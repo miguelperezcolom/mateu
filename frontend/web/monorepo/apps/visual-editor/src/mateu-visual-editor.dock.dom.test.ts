@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parse } from 'yaml'
 
 // The editor's dock (Actions, Triggers, Quick start, Templates, Tidy, YAML) against a fake IDE host:
@@ -17,7 +17,9 @@ const lastYaml = () => posted.filter((m) => m.type === 'contentChanged').at(-1)?
 
 const PAGE = 'type: Form\ntitle: Orders\ncontent:\n  - type: Text\n    text: Hello\n'
 
-beforeEach(async () => {
+// the first import of the editor is cold (it builds the whole bundle graph): it is done once, with
+// room for a loaded machine, and every test then boots from the module cache
+async function boot() {
     posted.length = 0
     ;(window as any).__mateuHost = host
     ;(window as any).__mateuBaseUrl = ''
@@ -28,7 +30,9 @@ beforeEach(async () => {
     ;(globalThis as any).ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
     ;(globalThis as any).IntersectionObserver ??= class { observe() {} unobserve() {} disconnect() {} }
     await import('./index')
-})
+}
+beforeAll(boot, 60_000)
+beforeEach(boot)
 afterEach(() => {
     document.body.innerHTML = ''
     vi.unstubAllGlobals()
