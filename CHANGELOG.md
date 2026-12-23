@@ -25,7 +25,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   state the browser sends, and a read-only one takes only what the server says, for every kind of page and
   whatever the field a page's code gives the list its parent from. A list about a record not saved yet is
   empty and its store is not asked; a child is saved under the parent of the page it is edited in (Java
-  now does as the other backends). A page
+  now does as the other backends), or that the route of its list names (`customers/:customerId/orders`). A page
   opened before the upgrade (or by an instance not upgraded yet) has to be loaded again before the lists
   it embeds answer. See [What a request can reach](https://mateu.io/java-user-manual/advanced/security/#what-a-request-can-reach).
 - **What the server does for a page uses the page's values.** In a proxied REST source (url, headers,
@@ -34,6 +34,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   selected rows no longer decide it. On a page defined only in YAML that holds for what the address names:
   use `${route.x}` for the key of a proxied source. See
   [Proxy mode](https://mateu.io/concepts/data-sources/#proxy-mode).
+
+- **A read-only field that the page sets itself no longer takes its value from the query string.** With a
+  default, or a value its code gives it (the signed-in customer), `?customerId=B` does not change it; a
+  field the page says nothing about is still filled by a link (`/profile?stayId=7`). Remove the default or
+  make the field part of the route if you relied on it.
 
 ### Fixed
 
