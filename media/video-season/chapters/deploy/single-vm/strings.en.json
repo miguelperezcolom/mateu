@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Deploy Mateu · 2/4",
+  "open.title": "**One VM**, docker compose and Caddy",
+  "open.sub": "automatic HTTPS · memory caps · a hardened VM",
+  "caddyservice.pill": "Only `caddy` publishes ports · `mem_limit` · `cpus`",
+  "appservice.pill": "`read_only` · `cap_drop: [ALL]` · no `ports:`",
+  "caddyfile.pill": "`{$APP_HOST}` → `app:8080` · `flush_interval -1` · no compressed event streams",
+  "up.pill": "`docker compose up -d` · real output",
+  "live.pill": "the Mateu starter, through Caddy",
+  "harden.pill": "`ufw` · keys-only SSH · `fail2ban` · `unattended-upgrades`",
+  "stats.pill": "`docker stats` · each container under its cap",
+  "close.line": "One VM · docker compose · Caddy",
+  "close.next": "Next: Kubernetes on Hetzner, and when it is worth it",
+  "close.guide": "Guide · mateu.io/deploy/single-vm-docker-compose",
+  "close.files": "Files · github.com/miguelperezcolom/mateu · deploy/single-vm",
+  "thumb.title": "**One VM** + Caddy",
+  "thumb.sub": "Deploy Mateu · 2/4"
+}
