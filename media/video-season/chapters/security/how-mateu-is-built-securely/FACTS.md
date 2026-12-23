@@ -11,7 +11,7 @@ Written 2026-12-22 on master at ef5bbc19 (Mateu 3.3.0). No app.
 | CodeQL + dependency review per PR (high, licences) | `.github/workflows/codeql.yml`, `dependency-review.yml` (`fail-on-severity: high`, `allow-licenses`) |
 | Scorecard + ZAP baseline weekly against the starter demo | `scorecard.yml`, `zap-baseline.yml` (cron Tuesdays, target `localhost:8089`) |
 | Release signs, attaches SBOMs, records provenance | `buid-and-publish.yml`; `doc/…/reference/verify-downloads.mdx` |
-| Adversarial test campaigns; backports | the 3.1.1/3.0.28 and 3.3.x security releases (CHANGELOG); support policy in `SECURITY.md` |
+| Adversarial test campaigns; patch releases | the 3.1.1/3.0.28 and 3.3.x security releases (CHANGELOG); support policy in `SECURITY.md` (latest minor only since 2026-12-23) |
 | "Next" items | `design/secure-development-lifecycle.md` (same PR) — PLANNED |
 
 Doc defect noticed while writing (not shown): the "Browser headers" row of the threat-model table has the mitigation text in

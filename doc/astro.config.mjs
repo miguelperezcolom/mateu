@@ -650,6 +650,7 @@ export default defineConfig({
 						{ slug: 'reference/parity', label: 'Feature parity matrix' },
 						{ slug: 'reference/stability-and-versioning', label: 'Stability & versioning' },
 						{ slug: 'reference/support-policy', label: 'Support policy' },
+						{ slug: 'reference/upgrading-to-3-3', label: 'Upgrading to 3.3' },
 						{ slug: 'reference/known-issues', label: 'Known issues' },
 					],
 				},

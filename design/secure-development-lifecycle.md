@@ -65,7 +65,7 @@ item is present and works, "~" partial, and "✗" absent.
 | `SECURITY.md` with private channel | ✓ `SECURITY.md` (PVR link, Discord fallback without details) | ✓ `SECURITY.md` (PVR, email, "not on Discord") | ✓ `SECURITY.md` (PVR) |
 | GitHub private vulnerability reporting | ✓ enabled | ✓ enabled | ✓ enabled |
 | Response SLA | ✓ ack 3 business days; first assessment 10; critical/high fix 30 days; medium/low 90 | ✓ ack 72 h; critical 7 d, high 30 d, medium 90 d | ✓ same as EventConductor |
-| Supported versions | ✓ latest minor + previous minor 6 months (high/critical); [Support policy](https://mateu.io/reference/support-policy/) | ~ "latest only" | ~ "latest only" |
+| Supported versions | ✓ latest minor only, fixes in its next patch (previous-minor window withdrawn 2026-12-23); [Support policy](https://mateu.io/reference/support-policy/) | ~ "latest only" | ~ "latest only" |
 | Advisories published | ✓ 14 published (Dec 2026), plus drafts in progress | ✓ 9 published (2.54.0, 2.55.0) | — none so far |
 | CVE IDs on published advisories | ~ requested, none assigned yet | ~ requested, none assigned yet | — |
 | Embargo procedure (private fix, neutral commits, advisory without recipe) | ~ followed in 3.1.1, 3.0.28 and 3.3.x, **not written down** | ~ followed in 2.54.0 and 2.55.0, **not written down** | ✗ not exercised yet |
