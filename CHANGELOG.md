@@ -55,7 +55,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   - A disabled or role-locked field whose value the **browser** fills (a client-side rule, a REST source it
     loads itself) no longer reaches those three from the browser. Compute the value on the server, or leave
     the field editable and check it.
-  - A page whose code decides what is locked, opened before the upgrade, asks to be reloaded once.
+  - A page whose code decides what is locked asks to be reloaded once when it was opened before the upgrade,
+    before signing in, more than 8 hours ago, or before the user's roles changed. Text typed on it has to be
+    copied first.
   - A call built on a field hidden by role goes out with the server's value; it went out empty.
   - `ReadOnlySupplier`, `VisibilitySupplier`, `DisabledSupplier`, `StereotypeSupplier` and the page's hooks can
     run several times in a request: keep them free of side effects.
