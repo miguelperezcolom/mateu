@@ -154,7 +154,42 @@
       "narration": {
         "en": [
           "Another card, with something the guest already took.",
-          "Added turns its button into a confirmation. And current marks the room they have now."
+          "Added turns its button into a confirmation."
+        ]
+      }
+    },
+    {
+      "id": "currentcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/offers-and-pricing/offers.yaml",
+        "from": 12,
+        "to": 19
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                17,
+                18
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 500
+        }
+      },
+      "narration": {
+        "en": [
+          "And current marks the room the guest has now."
         ]
       }
     },

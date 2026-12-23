@@ -5,7 +5,7 @@
   "open.sub": "everything you can do · behind one button",
   "code.pill": "`ActionPanel.builder()`",
   "itemcode.pill": "`actionId` · `parameters` · `count`",
-  "open.pill": "`count` · `populated`",
+  "press.pill": "`count` · `populated`",
   "run.pill": "`openLoans()` → runs on the server",
   "where.eyebrow": "No design system in the declaration",
   "where.title": "Six web renderers",

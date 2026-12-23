@@ -183,6 +183,8 @@
         if (src !== last) { img.src = src; last = src; pending.push(img.decode().catch(() => {})); }
         const k = base * fr.cam.z;
         img.style.transform = `translate(${bw / 2 - fr.cam.cx * k}px, ${bh / 2 - fr.cam.cy * k}px) scale(${k})`;
+        // where the pointer is on the output frame (render-video warns when a caption covers it)
+        if (fr.m && !fr.m.parked) { const r = body.getBoundingClientRect(); window.__pointer = { x: r.left + bw / 2 + (fr.m.x - fr.cam.cx) * k, y: r.top + bh / 2 + (fr.m.y - fr.cam.cy) * k, scene: sc.id }; } else window.__pointer = null;
         for (const tm of terms) { const v = vis(t, tm.from, tm.to, 0.35, 0.35); tm.win.style.opacity = v; tm.win.style.visibility = v > 0 ? 'visible' : 'hidden'; tm.win.style.transform = `translateY(${(1 - eout(v)) * 30}px)`; if (v > 0) tm.draw(t); }
         pills(t);
       };

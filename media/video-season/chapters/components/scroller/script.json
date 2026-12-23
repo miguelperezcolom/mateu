@@ -137,7 +137,7 @@
       },
       "narration": {
         "en": [
-          "Nothing in the declaration names a design system.",
+          "The same declaration works with every renderer.",
           "Change the renderer dependency, and the same lists are drawn by %OTHER_RENDERERS%."
         ]
       }

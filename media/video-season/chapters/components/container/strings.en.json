@@ -7,7 +7,7 @@
   "boxes.pill": "`Container` · one child, one style",
   "divcode.pill": "`type: Div`",
   "div.pill": "`Div` · text, or children",
-  "where.eyebrow": "No design system in the declaration",
+  "where.eyebrow": "One declaration, every renderer",
   "where.title": "Six web renderers",
   "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
   "close.line": "Container · declared once",

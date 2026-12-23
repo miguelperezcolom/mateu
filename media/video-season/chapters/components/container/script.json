@@ -27,10 +27,6 @@
       "en": "Div"
     },
     {
-      "at": "div",
-      "en": "Text or children"
-    },
-    {
       "at": "where",
       "en": "Every renderer"
     }
@@ -223,7 +219,7 @@
       },
       "narration": {
         "en": [
-          "Nothing in the declaration names a design system.",
+          "The same declaration works with every renderer.",
           "Change the renderer dependency, and the same boxes are drawn by %OTHER_RENDERERS%."
         ]
       }

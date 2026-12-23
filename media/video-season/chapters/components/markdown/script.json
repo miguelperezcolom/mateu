@@ -19,10 +19,6 @@
       "en": "Markdown: in YAML"
     },
     {
-      "at": "rules",
-      "en": "On the page"
-    },
-    {
       "at": "where",
       "en": "Every renderer"
     }
@@ -49,8 +45,8 @@
       "view": "code",
       "code": {
         "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/text/text.yaml",
-        "from": 25,
-        "to": 34
+        "from": 22,
+        "to": 31
       },
       "spec": {
         "fontSize": 30,
@@ -60,8 +56,8 @@
             "match": [],
             "lines": [
               [
-                27,
-                29
+                24,
+                26
               ]
             ]
           },
@@ -70,8 +66,8 @@
             "match": [],
             "lines": [
               [
-                31,
-                34
+                28,
+                31
               ]
             ]
           }
