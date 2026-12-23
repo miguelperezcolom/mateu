@@ -228,7 +228,7 @@ public class DataMapper {
                 field.getName(),
                 ((List<?>) value).stream().map(child -> mapItem(child, 0, httpRequest)).toList());
           } else if (value != null
-              && (io.mateu.core.domain.MadeClasses.isMade(value.getClass())
+              && (io.mateu.core.domain.MadeClasses.behind(value) != value
                   || FieldAccess.restrictsReading(value.getClass(), httpRequest))) {
             // what a library made of an object says of itself what no mapper need know how to
             // write;
@@ -272,7 +272,7 @@ public class DataMapper {
     return value != null
             && !(value instanceof Component)
             && FieldAccess.isApplicationType(value.getClass())
-            && (io.mateu.core.domain.MadeClasses.isMade(value.getClass())
+            && (io.mateu.core.domain.MadeClasses.behind(value) != value
                 || FieldAccess.restrictsReading(value.getClass(), httpRequest))
         ? readableNested(value, httpRequest)
         : value;
