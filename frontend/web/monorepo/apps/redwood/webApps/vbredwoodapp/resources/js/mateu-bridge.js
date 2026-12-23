@@ -5933,7 +5933,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** RENDER helper: collects the surface's buttons/actions (without crossing islands). */
   function collectActions(node, out = []) {
-    walkWithinSurface(node, (n) => { if (n.actionId && n.label && !n.fieldId) out.push(n) })
+    // an action panel draws its own entries: they are not buttons of the page
+    const entries = new Set()
+    walkWithinSurface(node, (n) => {
+      if (n.type === 'ActionPanel') for (const c of n.categories || []) for (const a of (c && c.actions) || []) entries.add(a)
+      if (n.actionId && n.label && !n.fieldId && !entries.has(n)) out.push(n)
+    })
     return out
   }
 
@@ -15160,7 +15165,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const scope = gridLayoutScope(opts.route != null ? opts.route : listingScope(), listingId)
     const remembered = opts.gridLayout !== undefined ? opts.gridLayout : readGridLayout(scope)
     const value = chosenGridLayout(offered, md.gridLayout, remembered)
-    const ICONS = { table: 'oj-ux-ico-table', list: 'oj-ux-ico-list', cards: 'oj-ux-ico-grid-view', masterDetail: 'oj-ux-ico-panel-right' }
+    const ICONS = { table: 'oj-ux-ico-table', list: 'oj-ux-ico-list', cards: 'oj-ux-ico-cards', masterDetail: 'oj-ux-ico-detail-view' }
     return {
       scope,
       value,
@@ -15228,15 +15233,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const badges = textual.filter((c) => c.dataType === 'status')
     const pairs = textual.filter((c) => c !== title && c.dataType !== 'status')
     const actionCols = visible.filter((c) => c.dataType === 'actionGroup')
-    const textOf = (c, v) => {
-      const shown = valueLabelOf(c, v)
-      return lineValueText(shown)
+    // as in the table: a @Lookup column reads as the row's label, a Bar as its text alternative
+    const textOf = (c, row) => {
+      if (c.dataType === 'bar') return barCellOf(row[c.id]).label
+      const label = c.labelPath ? row[c.labelPath] : null
+      return lineValueText(label != null && label !== '' ? label : valueLabelOf(c, row[c.id]))
     }
     return (rows || []).filter((row) => row && !row._group).map((row) => {
       const card = {
         key: row._rowNumber,
         rowId: row.id == null ? '' : String(row.id),
-        title: title ? textOf(title, row[title.id]) : '',
+        title: title ? textOf(title, row) : '',
         image: image && row[image.id] ? String(row[image.id]) : '',
         badges: badges.map((c) => {
           // the rows come through statusBadgeRows: a status (object or plain word) carries its badge
@@ -15245,10 +15252,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         }).filter((b) => b && b.text),
         lines: extra.map((line, i) => ({
           key: 'l' + (i + 2),
-          pairs: line.map((col) => col.metadata || col).map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) }))
+          pairs: line.map((col) => col.metadata || col).map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row) }))
             .filter((p) => p.text !== ''),
         })).filter((l) => l.pairs.length),
-        pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) })),
+        pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row) })),
         // like a table row: one action is a button, more are a ⋮ menu beside the title
         ...cardActionsOf(actionCols, row),
       }
