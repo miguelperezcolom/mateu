@@ -82,6 +82,37 @@ internal sealed class PageScope
         return scope;
     }
 
+    /// <summary><paramref name="state"/> — a request's, with whatever its parameters or its rows laid over
+    /// it — with every property the request may not decide as the page says it. What the server does on a
+    /// page's behalf (a proxied call, the re-check of an action's enabledWhen) reads this, never the request.
+    /// <paramref name="but"/>: left as it is.</summary>
+    public static Dictionary<string, object?> Checked(IReadOnlyDictionary<string, object?> state, string? but = null)
+    {
+        var known = new Dictionary<string, object?>(state);
+        if (InFlight.Value is not { } current) return known;
+        // a page with no object of its own (a definition) still has an address
+        var says = current.Pages.Count == 0 ? current.Address : current.Pages.SelectMany(p => p.Checked(current));
+        foreach (var (key, value) in says)
+            if (key != but) Lay(known, key, value);
+        return known;
+    }
+
+    /// <summary><paramref name="value"/> as what <paramref name="state"/> says of <paramref name="key"/>,
+    /// however the request spelled it (nested, flattened with dashes or with dots).</summary>
+    private static void Lay(Dictionary<string, object?> state, string key, object? value)
+    {
+        foreach (var other in state.Keys.Where(k => k != key && k.Replace('.', '-') == key).ToList()) state.Remove(other);
+        var at = key.IndexOf('-');
+        if (at < 0)
+        {
+            state[key] = value;
+            return;
+        }
+        var inner = NestedState(state, key[..at]);
+        Lay(inner, key[(at + 1)..], value);
+        state[key[..at]] = inner;
+    }
+
     /// <summary>What <paramref name="draw"/> answers, drawn as part of <paramref name="request"/>.</summary>
     public static T During<T>(Request? request, Func<T> draw)
     {
@@ -204,6 +235,29 @@ internal sealed class PageScope
             }
         }
 
+        /// <summary>What the page says of each property a request may not decide, as the wire says it: what the
+        /// request does when it says just what the server or the address did, else the address, the page's
+        /// seal, or the page itself.</summary>
+        public IEnumerable<KeyValuePair<string, object?>> Checked(Request current)
+        {
+            object? fresh = null;
+            foreach (var key in _rule.Guarded)
+            {
+                object? value;
+                if (_loose.All(l => l.Key != key)) value = StateAt(_rule.State, key) ?? OnTheWire(At(Page, key));
+                else if (_rule._address.TryGetValue(key, out var named)) value = named;
+                else if (_rule._sealed.TryGetValue(key, out var own)) value = Canonical(own).StartsWith(Digest, StringComparison.Ordinal) ? null : own;
+                else value = OnTheWire(At(fresh ??= Fresh(current), key));
+                yield return new(key, value);
+            }
+        }
+
+        private static object? OnTheWire(object? value) => value switch
+        {
+            null or string or bool or JsonElement => value,
+            _ => JsonSerializer.SerializeToElement(value, value.GetType(), Wire),
+        };
+
         /// <summary>Whether some property of it holds what only the request says.</summary>
         public bool Disagrees(Request current) => _doubt ??= Find(current);
 
@@ -268,6 +322,9 @@ internal sealed class PageScope
             .GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.Last().Value), StringComparer.Ordinal)),
     };
 
+    /// <summary>How a value too long for a seal is said in it.</summary>
+    private const string Digest = "#sha256:";
+
     /// <summary>A value as a seal says it: one too long, by its digest.</summary>
     private static object? SealedForm(object? value)
     {
@@ -280,7 +337,7 @@ internal sealed class PageScope
         var plain = text is not null ? text.Length <= 100
             : value is null or Enum or JsonElement { ValueKind: not (JsonValueKind.Array or JsonValueKind.Object) } || value.GetType().IsValueType;
         if (plain) return value is Enum e ? e.ToString() : value;
-        return "#sha256:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        return Digest + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
             System.Text.Encoding.UTF8.GetBytes(Canonical(value))));
     }
 
@@ -458,11 +515,11 @@ internal sealed class PageScope
             }
         }
         var said = record ? [] : Said(type, "", []).ToList();
-        if (!record && current.Loading && Embeds(type))
-            // its code may make the list about any of its properties: on a load the address says the ones it
-            // names. An action keeps what the user typed, and Bound checks it before any seal
-            foreach (var (name, _) in said)
-                if (address.ContainsKey(name) && !(_here && _sealed.ContainsKey(name))) Put([], name, address[name]);
+        // its code may make the list about any of its properties: the address says the ones it names. An
+        // action keeps what the user typed in one they can edit, and Bound checks it before any seal
+        var loads = current.Loading && !record && Embeds(type);
+        foreach (var (name, locked) in said)
+            if (address.ContainsKey(name) && (loads || locked) && !(_here && _sealed.ContainsKey(name))) Put([], name, address[name]);
         foreach (var level in levels)
             foreach (var (name, locked) in Feeding(level.Type))
             {

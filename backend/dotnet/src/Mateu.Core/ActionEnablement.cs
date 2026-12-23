@@ -213,7 +213,8 @@ internal static class ActionEnablement
 
     private static Scope ScopeOf(RunActionRqDto rq, string? listingId = null)
     {
-        var state = rq.ComponentState ?? new Dictionary<string, object?>();
+        // as the page has checked it: a read-only status is not the request's to say
+        var state = PageScope.Checked(rq.ComponentState ?? new Dictionary<string, object?>());
         var selection = SelectionOf(state, listingId);
         return new Scope(state, new Dictionary<string, object?>
         {

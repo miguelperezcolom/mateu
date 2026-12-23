@@ -67,7 +67,9 @@ internal static class ScopeSeals
         // whatever filled a page that did not come through PageScope may have been the request: no seal, and
         // the list answers 403
         if (!PageScope.Vouched(host)) return null;
-        if (ContextNames(island, SyncHandler.OwnProperties(island)).Count > 0 && PageScope.Unborn(host, scope.Values))
+        // a list: an editable view saved with its host is saved with a new one too
+        if (!typeof(IEditableView).IsAssignableFrom(island)
+            && ContextNames(island, SyncHandler.OwnProperties(island)).Count > 0 && PageScope.Unborn(host, scope.Values))
             scope = new Dictionary<string, object?>(scope) { [UnbornMark] = true };
         return Sealer.IssueSeal(island.FullName!, origin, scope, Sealer.Caller());
     }
