@@ -135,6 +135,12 @@ order changes it for every order.
 In a crud, if a visible field is a `UUID`, directly on the record or inside one of its objects, the edit form doesn't open;
 it gives an error. It was the same in 3.3.1. The fix is planned for 3.4.
 
+### Java: in a page's action, an object with a blank id loses a value the user can't see
+
+In an action of an ordinary page, an object inside it that comes with a blank id loses its id, and a value in it that the
+user can't see goes back to the class's default. An action that stores that object would lose the value. It was the same in
+3.3.1. Saving a record in a crud isn't affected. In .NET, Python and TypeScript the object keeps its id and the value.
+
 ### An application shell restricted only in the routes file is drawn at an open page beside it
 
 If `access:` is only on the shell's route in `routes.yaml`, and a page declared beside it has none, that page is open and

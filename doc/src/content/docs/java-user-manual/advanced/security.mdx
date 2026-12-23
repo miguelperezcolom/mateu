@@ -325,7 +325,9 @@ One rule decides what a caller may read and write of a field, on every path:
   the object. To keep a user from choosing another one, or none, restrict the field itself.
   In Java, a record of its own that comes without an `id` is a new one, and the save is refused if its fields were changed
   and its id was emptied, or if the relation can't create one; .NET, Python and TypeScript take it as the one there was, with
-  those changes. To let a user take a customer off an order, give the form its id with a list. To correct a record just
+  those changes. In the action of an ordinary page, when an object with a value the user can't see comes with a blank `id`,
+  .NET, Python and TypeScript keep its `id` and that value; Java doesn't: the object gets the default of its class there.
+  To let a user take a customer off an order, give the form its id with a list. To correct a record just
   picked from a list, save first and then edit it: in Java, what is typed in its fields at the same time is ignored.
 - **In an ordinary page, a read-only value comes back from the browser.** The previous rule is about
   records and rows that are saved. In a page of your own, a value that is read-only or hidden for
