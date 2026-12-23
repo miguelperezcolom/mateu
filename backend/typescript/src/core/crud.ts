@@ -1,6 +1,7 @@
 // CRUDs and capability listings: the listing page, its search, and the record forms (new / view /
 // edit) — Java's ListRouteResolver / PageListingBuilder / CrudFormComponentBuilder, the ports'
 // map_crud / map_listing / map_entity_form and handle_crud / handle_listing.
+import { ofRecord } from "./pageValues.js";
 import { ensureEnabled, lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
 import * as idempotency from "./idempotency.js";
@@ -1029,6 +1030,7 @@ export class CrudHandler {
     }
     if (aid.startsWith(NESTED_ACTION_PREFIX)) {
       const stored = id !== undefined ? await this.getOrNew(crud, element, id) : newChild(element);
+      if (id !== undefined) ofRecord(stored);
       const entity = structuredCloneObject(stored);
       const mode = id === undefined ? "new" : "edit";
       this.handler.bindState(entity, withoutHiddenInputs(element, rq.componentState ?? {}, mode));
@@ -1100,8 +1102,9 @@ export class CrudHandler {
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-row-${name}' on ${cls.name}`);
     this.handler.ensureMayInvoke(m.markers, `action-on-row-${name}`);
     // the selection is the STORED rows it names, for the rule's re-check and for the method alike
+    const posted = rq;
     rq = await this.withStoredSelection(view, element, rq);
-    ensureEnabled(view, m.markers, `action-on-row-${name}`, rq);
+    ensureEnabled(view, m.markers, `action-on-row-${name}`, rq, undefined, posted === rq ? undefined : posted);
     idempotency.checkpoint();
     const rq2 = { ...this.handler.actionRequest(rq), selectedRows: this.selectedRows(element, rq) };
     const result = await m.fn.call(view, rq2);
@@ -1112,10 +1115,17 @@ export class CrudHandler {
     const m = methodsWith(cls, "viewToolbarButton").find((x) => camelCase(x.name) === name);
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-view-${name}' on ${cls.name}`);
     this.handler.ensureMayInvoke(m.markers, `action-on-view-${name}`);
+    // (a record named by the state alone is read only for a condition to check)
+    const recordId = id ?? (lookOf(m.markers)?.enabledWhen ? ((rq.componentState?.["id"] as string | undefined) ?? undefined) : undefined);
+    const stored = recordId === undefined ? undefined : ((await crud.get(String(recordId))) as object | null | undefined);
+    // whether the button is enabled is the stored record's to say; the record page edits nothing unless the
+    // crud edits in place
+    if (recordId !== undefined) ofRecord(stored, !(crud.canEdit() && !classMarker<boolean>(cls, "readOnly") && crud.editInPlace()));
+    ensureEnabled(crud, m.markers, `action-on-view-${name}`, rq);
     idempotency.checkpoint();
     // the record as the page shows it — on a detached copy: an in-memory get() may hand out the
     // stored instance, and an action persists nothing by itself
-    const entity = structuredCloneObject(await this.getOrNew(crud, element, id));
+    const entity = structuredCloneObject((id !== undefined ? stored : undefined) ?? new (element as new () => object)());
     this.handler.bindState(entity, rq.componentState ?? {});
     currentRequest().onScreen = { instance: entity, record: true }; // what its answer shows is about this record
     const result = await m.fn.call(crud, entity, this.handler.actionRequest(rq));

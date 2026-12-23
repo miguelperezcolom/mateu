@@ -611,6 +611,7 @@ export class SyncHandler {
     // declared on a field the caller sees — and still the method's own gates (Java resolves it
     // through ActionMethods.resolve like any other action)
     this.ensureMayInvoke(methodMarkers(targetType, method!), actionId);
+    ensureEnabled(target, methodMarkers(targetType, method!), actionId, rq);
     idempotency.checkpoint();
     const result = await (fn as (rq: ActionRequest) => unknown).call(target, this.actionRequest(rq));
     if (result === undefined || result === null || result === target || result === instance) return this.render(type, instance, rq, options);
