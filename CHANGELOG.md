@@ -52,6 +52,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   - **Java, a file named after a menu entry:** its access keys now count for the class the entry opens, at every route.
     A file with access keys must name its class with `viewModel:`, unless the class has a route of its own. The log
     names each file that needs it, and the line to add: `add this line to the file`.
+    To see what a menu's fields hold, the server creates each app class once outside a request, and the classes that
+    hold its menu entries. Keep their constructors free of side effects.
   - **The four backends, a class another page shows:** what a class's YAML files hide from a user is now left out also where
     another page of yours shows that class, with the rules of all its files and of the business components they use. If you count on that page showing the
     field to someone its file hides it from, give them what the file asks for. The first time it happens to each
