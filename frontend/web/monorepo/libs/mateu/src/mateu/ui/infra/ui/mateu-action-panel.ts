@@ -133,7 +133,7 @@ export class MateuActionPanel extends LitElement {
                         <label class="toggle">
                             <input type="checkbox" role="switch" .checked="${this.hideUnpopulated}"
                                    @change="${(e: Event) => { this.hideUnpopulated = (e.target as HTMLInputElement).checked }}" />
-                            Hide unpopulated
+                            ${chromeText('hideUnpopulated')}
                         </label>` : nothing}
                     <div class="columns">
                         ${columns.map((column) => html`

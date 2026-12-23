@@ -1,5 +1,6 @@
 import { html, nothing, TemplateResult } from "lit";
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
+import { unsupportedText } from "@infra/ui/renderers/unsupportedText.ts";
 import { ComponentMetadataType } from "@mateu/shared/apiClients/dtos/ComponentMetadataType";
 
 /**
@@ -25,11 +26,7 @@ export const isUnsupportedType = (
     type: ComponentMetadataType | undefined
 ): boolean => type != undefined && supported != undefined && !supported.has(type)
 
-/** The placeholder's text: a wire type name is clamped (it is not ours to size the page by). */
-export const unsupportedText = (type: string, renderer: string): string => {
-    const clamp = (s: string) => (s.length > 80 ? s.slice(0, 80) + '…' : s)
-    return `⚠ Component “${clamp(type)}” is not supported by the “${clamp(renderer)}” renderer yet.`
-}
+export { unsupportedText }
 
 // HTMLElement does not exist under plain node (vitest); use a no-op base there so this module
 // stays importable from unit tests. The element is only defined when customElements exists.

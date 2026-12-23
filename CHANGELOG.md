@@ -45,6 +45,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   `Palete`, `TrendindDown`). On Redwood a name with no glyph left a badge empty and showed as text in a
   matrix cell. A test per renderer goes over the whole list.
   On Primer, UI5 and SLDS an avatar without a name is announced in the page's language.
+- **Primer, UI5 and SLDS: the action panel's switch reads "Hide unpopulated"**, as documented; it read "Hide
+  empty". On Vaadin and Aura it is now in the page's language.
+- **Primer, UI5 and SLDS: a custom component with no registered renderer shows the `<mateu-unsupported>`
+  notice**, with the same words as Vaadin; its children are still drawn under it.
 
 ## [3.3.1] - 2026-12-23
 

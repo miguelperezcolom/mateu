@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { ActionList, ActionMenu, Button, Dialog, Heading, Text, ToggleSwitch } from '@kit'
 import { TriangleDownIcon } from '@kit/icons'
 import { menuIntent, type MenuOptionLike } from '@rn/renderer/wireWidgets'
@@ -88,6 +88,7 @@ export function ActionPanel({ metadata: m }: CatalogueProps) {
   const [open, setOpen] = useState(false)
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
   const [hide, setHide] = useState(false)
+  const hideId = useId()
   const shortcut = str(m['shortcut']).toLowerCase()
   useEffect(() => {
     if (!shortcut) return
@@ -111,8 +112,8 @@ export function ActionPanel({ metadata: m }: CatalogueProps) {
         <Dialog title={label} onClose={() => setOpen(false)} width="xlarge">
           {m['hideUnpopulatedToggle'] === true && (
             <div className="mateu-st-row" style={{ marginBottom: 'var(--base-size-12)' }}>
-              <ToggleSwitch size="small" checked={hide} onClick={() => setHide(!hide)} aria-labelledby="mateu-ap-hide" />
-              <Text id="mateu-ap-hide" size="small">{tx('hideEmpty')}</Text>
+              <ToggleSwitch size="small" checked={hide} onClick={() => setHide(!hide)} aria-labelledby={hideId} />
+              <Text id={hideId} size="small">{tx('hideUnpopulated')}</Text>
             </div>
           )}
           <div className="mateu-st-grid">
