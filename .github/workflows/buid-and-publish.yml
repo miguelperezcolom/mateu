@@ -699,8 +699,12 @@ jobs:
           retention-days: 1
 
   # After Maven Central too, like pypi.
+  # OFF until 3.4: the unscoped name `mateu-vaadin` can no longer be published by us, so this job never
+  # runs, whatever NPM_TOKEN or NPM_TRUSTED_PUBLISHING say. npm-build still builds, checks and packs the
+  # bundle (provenance attests it). It comes back in 3.4 as `@mateu-io/vaadin`. Nothing needs this job.
   npm:
     needs: [npm-build, all]
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -808,8 +812,13 @@ jobs:
           retention-days: 1
 
   # After Maven Central too, like pypi and npm.
+  # OFF until 3.4: the `@mateu` scope is not ours, so nothing may be published under `@mateu/server`;
+  # this job never runs, whatever NPM_TOKEN or NPM_TRUSTED_PUBLISHING say. npm-server-build still tests,
+  # builds and packs the package (provenance attests it). It comes back in 3.4 as `@mateu-io/server`.
+  # Nothing needs this job.
   npm-server:
     needs: [npm-server-build, all]
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

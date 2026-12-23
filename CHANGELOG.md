@@ -8,6 +8,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Build
+
+- **Nothing is published to npm until 3.4.** The release no longer runs the npm publish jobs for the Vaadin
+  renderer and the TypeScript server, whatever credentials are configured; it still builds, tests and packs both, and
+  attests them. They come back in 3.4 as `@mateu-io/vaadin` and `@mateu-io/server`. The `mateu-vaadin` package on
+  npm (`0.0.15`, from before 3.0) does not work with 3.x: load the renderer from your Mateu app
+  ([Embedded UI](https://mateu.io/java-user-manual/use-cases/embedded-ui/#not-from-npm)).
+
 ### Documentation
 
 - **Only the latest minor is supported, and 3.0 and 3.1 no longer are.** Fixes, security fixes included, go into the

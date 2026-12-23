@@ -77,15 +77,15 @@ The renderer script comes from a Mateu app: every app that depends on `io.mateu:
 serves it at `/assets/mateu-vaadin.js`, at the version of Mateu that app runs. Load it from the app
 you embed (or from your own Mateu app), so the renderer and the backend always match.
 
-### Not from npm yet
+### Not from npm
 
-The release workflow builds the same bundle as an npm package, `mateu-vaadin`, at each Mateu
-release's number spelled as SemVer (`v3.0.0` → `3.0.0`), but no 3.0 version has been published to
-npm yet: the registry still ends at `0.0.15` (April 2026), a package from before the 3.0 betas that
-does not speak the 3.0 wire — do not use it, nor a CDN link to it. Until a 3.0 version is there
-(`npm view mateu-vaadin versions` shows it), load the renderer from a Mateu app as above, or copy
-`static/assets/mateu-vaadin.js` out of the `io.mateu:mateu-vaadin` jar of the release your backend
-runs and serve it yourself.
+The renderer is not published on npm. The package called `mateu-vaadin` there stops at `0.0.15`
+(April 2026), from before 3.0, and it does not work with 3.x: against a 3.3 app the first page is
+drawn without some of its values and the menu does not navigate (a script error). Do not use it,
+nor a CDN link to it (`cdn.jsdelivr.net/npm/mateu-vaadin/…`, `unpkg.com/mateu-vaadin/…`). Load the
+renderer from a Mateu app as above, or copy `static/assets/mateu-vaadin.js` out of the
+`io.mateu:mateu-vaadin` jar of the release your backend runs and serve it yourself. It will be
+published as `@mateu-io/vaadin`.
 
 ---
 
