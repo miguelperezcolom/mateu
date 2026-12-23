@@ -2,7 +2,7 @@
 import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/visualisation/bpmn';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
 // a text block is as wide as its panel: the box of its first `width` px, from `a` to the bottom of `b`
 const near = async (a, b, width) => { const p = await a.boundingBox(), q = await b.boundingBox(); return { x: p.x, y: p.y, width, height: q.y + q.height - p.y }; };
 

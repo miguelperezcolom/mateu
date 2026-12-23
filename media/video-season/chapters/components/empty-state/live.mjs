@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/notices';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('empty', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
@@ -11,10 +11,10 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera([page.getByText('No arrivals yet', { exact: true }).nth(0), page.getByText('Bookings for today will show up here as they come in.', { exact: true }).first()], { dur: 1.0, pad: 170, zmax: 2.0 });
+    await s.camera([page.getByText('No arrivals yet', { exact: true }).nth(0), page.getByText('Bookings for today will show up here as they come in.', { exact: true }).filter({ visible: true }).first()], { dur: 1.0, pad: 170, zmax: 2.0 });
     await s.moveTo(page.getByText('No arrivals yet', { exact: true }).nth(0), 0.9);
     await s.untilCue(1, -0.4);
-    await s.moveTo(page.getByText('Bookings for today will show up here as they come in.', { exact: true }).first(), 0.8);
+    await s.moveTo(page.getByText('Bookings for today will show up here as they come in.', { exact: true }).filter({ visible: true }).first(), 0.8);
     await s.hold(1.8);
     await s.park(0.6);
   }, VIEW);

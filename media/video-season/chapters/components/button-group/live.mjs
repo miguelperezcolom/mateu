@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/actions-and-navigation/button';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
 // the split "Save" groups (k: 0 the YAML one, 1 the Java one) and the "Export" group, by type and text, so
 // every renderer is filmed alike; a group's parts by role (Vaadin draws them as menu items, the React kits
 // as buttons) and an entry of the open menu by role

@@ -7,7 +7,7 @@ const ROUTE = '/components/display/card';
 
 export async function run(c) {
   const url = c.base + ROUTE;
-  const txt = (page, t) => page.getByText(t, { exact: true }).first();
+  const txt = (page, t) => page.getByText(t, { exact: true }).filter({ visible: true }).first();
 
   await c.shot('yaml', c.open(ROUTE, 'text=Card, Details, Tooltip & Popover'), async (s, page) => {
     await scrollNow(page, txt(page, 'In YAML'), 120);

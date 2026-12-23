@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/actions-and-navigation/button';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('styles', c.open(ROUTE, 'text=Styles, colours'), async (s, page) => {
@@ -11,7 +11,7 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera([t(page, 'Primary'), t(page, 'Contrast'), page.getByText('With icons', { exact: true }).first()], { dur: 1.0, pad: 90, zmax: 1.8 });
+    await s.camera([t(page, 'Primary'), t(page, 'Contrast'), page.getByText('With icons', { exact: true }).filter({ visible: true }).first()], { dur: 1.0, pad: 90, zmax: 1.8 });
     await s.moveTo(t(page, 'Primary'), 0.9);
     await s.hold(0.2);
     await s.moveTo(t(page, 'Tertiary'), 0.7);

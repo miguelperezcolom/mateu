@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/layout/tabs-and-accordions';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('tabs', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
@@ -17,7 +17,7 @@ export async function run(c) {
     await s.click(tab('Overview'));
     await waitOn(s, visible(page.getByText(/^Deluxe sea view, 32 m²/).filter({ visible: true })), 'the message');   // filmed: the page clock runs only per frame
     await s.hold(0.4);
-    await s.moveTo(page.getByText(/^Deluxe sea view, 32 m²/).first(), 0.7);
+    await s.moveTo(page.getByText(/^Deluxe sea view, 32 m²/).filter({ visible: true }).first(), 0.7);
     await s.untilCue(2, 0.7);
     await s.press('Alt+2');
     await t(page, 'Nespresso machine').waitFor({ timeout: 5000 });

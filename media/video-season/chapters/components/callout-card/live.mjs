@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/notices';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('cards', c.open(ROUTE, 'text=In YAML'), async (s, page) => {

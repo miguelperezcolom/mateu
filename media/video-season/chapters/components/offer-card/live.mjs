@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/status-and-kpis/offers-and-pricing';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('cards', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
@@ -12,11 +12,11 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera([page.locator(mt('OfferCard', 'mateu-offer-card')).nth(0), page.locator(mt('OfferCard', 'mateu-offer-card')).nth(2)], { dur: 1.0, pad: 50, zmax: 1.3 });
-    await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(1).getByText('Junior suite', { exact: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(1).getByText('Junior suite', { exact: true }).filter({ visible: true }).first(), 0.9);
     await s.hold(0.4);
     await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(1).getByRole('button', { name: /Upgrade/ }).first(), 0.9);
     await s.untilCue(1, -0.4);
-    await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(0).getByText('Current room', { exact: true }).first(), 1.0);
+    await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(0).getByText('Current room', { exact: true }).filter({ visible: true }).first(), 1.0);
     await s.hold(0.6);
     await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(2).getByText(/^\s*Added\b/).filter({ visible: true }).first(), 1.1);
     await s.hold(1.5);

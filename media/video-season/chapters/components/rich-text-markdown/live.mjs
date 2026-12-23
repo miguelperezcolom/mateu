@@ -9,7 +9,7 @@ export async function run(c) {
     const editor = page.locator('mateu-rich-text-editor').first();
     const area = editor.locator('[contenteditable="true"]').first();
     const bold = page.getByRole('button', { name: 'Bold' }).first();
-    const word = area.getByText('Rooms with a', { exact: false }).first();
+    const word = area.getByText('Rooms with a', { exact: false }).filter({ visible: true }).first();
     // each source editor has one toggle, which reads Preview, then Edit: take it inside its own editor
     const source = (i) => page.locator('mateu-markup-editor').nth(i);
     const toggle = (i) => source(i).getByRole('button').first();
@@ -28,7 +28,7 @@ export async function run(c) {
     await s.hold(0.6);
     await s.untilCue(2, -1.0);
     await s.camera('full', { dur: 0.6 });
-    await scrollTo(s, page, page.getByText('Summary', { exact: true }).first(), { top: 160, dur: 0.8 });
+    await scrollTo(s, page, page.getByText('Summary', { exact: true }).filter({ visible: true }).first(), { top: 160, dur: 0.8 });
     await s.click(toggle(0), { dur: 0.9 });
     await waitOn(s, () => previewing(0), 'the summary previewed');
     await s.untilCue(3, -0.4);

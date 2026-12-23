@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/layout/split-and-master-detail';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('drag', c.open(ROUTE, 'text=In YAML'), async (s, page) => {

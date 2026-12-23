@@ -5,7 +5,7 @@ import { VIEW, scrollNow, scrollTo, setOrigin } from '../../../scripts/explorer.
 const ROUTE = '/components/fields/form-layout';
 
 export async function run(c) {
-  const t = (page, text) => page.getByText(text, { exact: true }).first();
+  const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
   await c.shot('yaml', c.open(ROUTE, 'text=Form fields & layout'), async (s, page) => {
     await scrollNow(page, t(page, 'In YAML'), 110);
     await s.cameraNow('full');

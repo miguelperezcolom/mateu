@@ -2,7 +2,7 @@
 import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/listings-and-data/virtual-list';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('rows', c.open(ROUTE, 'text=ACC-202600002'), async (s, page) => {

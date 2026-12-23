@@ -11,8 +11,8 @@ const PANELS = 'vaadin-accordion-panel, oj-collapsible, details, ui5-panel, .sld
 export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Tabs, accordions & carousel'), async (s, page) => {
     const panel = (t) => page.locator(PANELS).filter({ hasText: t }).first();
-    const heading = (t) => panel(t).getByText(t).first();
-    await scrollNow(page, page.getByText('In YAML', { exact: true }).first(), 110);
+    const heading = (t) => panel(t).getByText(t).filter({ visible: true }).first();
+    await scrollNow(page, page.getByText('In YAML', { exact: true }).filter({ visible: true }).first(), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.camera([heading('Breakfast'), heading('Spa')], { dur: 1.0, pad: 80, zmax: 1.6 });

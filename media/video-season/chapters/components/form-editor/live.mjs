@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/interactive-widgets/form-editor';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('fields', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
@@ -12,10 +12,10 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0), { dur: 1.0, pad: 40, zmax: 1.35 });
-    await s.moveTo(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0).getByText('Borrowing museum').first(), 0.9);
+    await s.moveTo(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0).getByText('Borrowing museum').filter({ visible: true }).first(), 0.9);
     await s.hold(0.3);
     await s.untilCue(1, -0.3);
-    await s.click(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0).getByText('Insured value').first());
+    await s.click(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0).getByText('Insured value').filter({ visible: true }).first());
     await s.hold(2.2);
     await s.park(0.6);
   }, VIEW);
@@ -26,11 +26,11 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.click(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0).getByText('Add Field').first());
+    await s.click(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0).getByText('Add Field').filter({ visible: true }).first());
     await s.hold(0.6);
     // the new field's properties: a panel inside the editor (Vaadin) or a dialog over the page (the React kits)
     const props = (await page.getByRole('dialog').count()) ? page.getByRole('dialog').first() : page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0);
-    await s.click(props.getByText(/^\s*Field properties\s*$/i).first(), { dur: 0.6 });
+    await s.click(props.getByText(/^\s*Field properties\s*$/i).filter({ visible: true }).first(), { dur: 0.6 });
     await s.click(props.getByRole('textbox').nth(1), { dur: 0.5 });   // ID, then Label
     await s.press('ControlOrMeta+a');
     await s.type('Contact');

@@ -39,12 +39,12 @@ export async function run(c) {
     await s.camera(field(page, 'Subtotal'), { dur: 0.9, pad: 150, zmax: 1.6 });
     await s.moveTo(field(page, 'Subtotal'), 0.8);
     await s.untilCue(1, -0.5);
-    const credit = page.getByText('250,000.00', { exact: true }).first();
-    await s.camera([page.getByText('Credit limit', { exact: true }).first(), credit], { dur: 0.9, pad: 120, zmax: 1.6 });
+    const credit = page.getByText('250,000.00', { exact: true }).filter({ visible: true }).first();
+    await s.camera([page.getByText('Credit limit', { exact: true }).filter({ visible: true }).first(), credit], { dur: 0.9, pad: 120, zmax: 1.6 });
     await s.moveTo(credit, 0.8);
     await s.untilCue(2, -0.5);
-    const deposit = page.getByText('€1,200.75', { exact: true }).first();
-    await s.camera([page.getByText('Deposit', { exact: true }).first(), deposit], { dur: 0.9, pad: 120, zmax: 1.6 });
+    const deposit = page.getByText('€1,200.75', { exact: true }).filter({ visible: true }).first();
+    await s.camera([page.getByText('Deposit', { exact: true }).filter({ visible: true }).first(), deposit], { dur: 0.9, pad: 120, zmax: 1.6 });
     await s.moveTo(deposit, 0.8);
     await s.hold(1.4);
     await s.camera('full', { dur: 1.0 });

@@ -11,7 +11,7 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera([page.getByText('Name', { exact: true }).first(), page.getByText('Nights', { exact: true }).first()], { dur: 1.0, pad: 120, zmax: 1.5 });
+    await s.camera([page.getByText('Name', { exact: true }).filter({ visible: true }).first(), page.getByText('Nights', { exact: true }).filter({ visible: true }).first()], { dur: 1.0, pad: 120, zmax: 1.5 });
     await s.untilCue(1, -0.4);
     await s.camera([page.getByText('Preferences cut', { exact: true }).last(), page.getByText('Preferences wrapped', { exact: true }).last()], { dur: 1.0, pad: 120, zmax: 1.4 });
     await s.hold(1.4);

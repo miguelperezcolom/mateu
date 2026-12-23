@@ -7,7 +7,7 @@ const ROUTE = '/components/listings-and-data/grid';
 
 export async function run(c) {
   const url = c.base + ROUTE;
-  const txt = (page, t) => page.getByText(t, { exact: true }).first();
+  const txt = (page, t) => page.getByText(t, { exact: true }).filter({ visible: true }).first();
 
   await c.shot('yaml', c.open(ROUTE, 'text=Grid, GridColumn & GridGroupColumn'), async (s, page) => {
     await scrollNow(page, txt(page, 'In YAML — groups, a frozen column, money and dates'), 150);
@@ -19,7 +19,7 @@ export async function run(c) {
     await s.moveTo(txt(page, 'Loan'), 0.9);
     await s.untilCue(2, -0.3);
     await s.click(txt(page, 'Artist'), { dur: 0.8 });
-    await waitOn(s, async () => (await page.getByText(/^(Claude Monet|Diego Velázquez|Gustav Klimt|Vincent van Gogh)$/).first().textContent()) === 'Claude Monet', 'the sorted rows');
+    await waitOn(s, async () => (await page.getByText(/^(Claude Monet|Diego Velázquez|Gustav Klimt|Vincent van Gogh)$/).filter({ visible: true }).first().textContent()) === 'Claude Monet', 'the sorted rows');
     await s.hold(1.0);
     await s.untilCue(3, -0.3);
     await s.moveTo(txt(page, '12/1/2026'), 0.8);
