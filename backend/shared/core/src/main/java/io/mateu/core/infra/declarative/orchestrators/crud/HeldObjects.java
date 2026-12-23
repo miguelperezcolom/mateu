@@ -101,30 +101,61 @@ public final class HeldObjects {
     var objects = new HeldObjects(httpRequest);
     objects.surely = true;
     objects.path = field.getName();
+    objects.noteTheWizard(page);
     var chosen = objects.choiceOf(field, field.getName(), page);
     if (chosen == null) {
       chosen = new Choice(field, field.getName(), false, page);
     }
-    if (posted instanceof Map<?, ?> map && objects.isToBeFound(chosen, field.getType(), held)) {
-      return objects.referenceOf(chosen, map, held);
+    if (posted instanceof Map<?, ?> map
+        && objects.isToBeFound(chosen, field.getType(), contentOf(held))) {
+      return objects.referenceOf(chosen, map, contentOf(held));
     }
     return objects.inPage(field.getGenericType(), posted, held);
   }
 
   /** Whether it is one with something the user may not write, whose field may have another. */
   private boolean isToBeFound(Choice chosen, Class<?> declared, Object held) {
-    if (chosen == null || !FieldAccess.isApplicationType(declared)) {
+    if (chosen == null
+        || !FieldAccess.isApplicationType(
+            isAReference(chosen.field()) ? declared : typeOf(declared, held))) {
       return false;
     }
-    var type = classOf(declared, held);
+    var type = typeOf(declared, held);
     return (isAReference(chosen.field())
             ? held != null || chosen.offered()
             : held != null && isNotToldIts(type))
         && FieldAccess.protectsFrom(type, httpRequest);
   }
 
+  /**
+   * Whether nothing tells the user which one it is: its id is not theirs to see, or it has none. A
+   * wizard draws its steps again and again, each with what was typed before: there, one with no id
+   * is the step's.
+   */
   private boolean isNotToldIts(Class<?> type) {
-    return idOf(type) != null && !isToldIts(type);
+    return idOf(type) != null ? !isToldIts(type) : httpRequest.getAttribute(IN_A_WIZARD) == null;
+  }
+
+  private static final String IN_A_WIZARD = HeldObjects.class.getName() + ".wizard";
+
+  private void noteTheWizard(Object page) {
+    if (page instanceof io.mateu.core.infra.declarative.orchestrators.wizard.Wizard) {
+      httpRequest.setAttribute(IN_A_WIZARD, true);
+    }
+  }
+
+  private static Object contentOf(Object held) {
+    return held instanceof Optional<?> optional ? optional.orElse(null) : held;
+  }
+
+  /** The class of what is {@code held}, whatever its field declares: an Optional, or any object. */
+  private static Class<?> typeOf(Class<?> declared, Object held) {
+    return held != null
+            && !(held instanceof Enum)
+            && !FieldAccess.isApplicationType(declared)
+            && FieldAccess.isApplicationType(held.getClass())
+        ? io.mateu.core.domain.MadeClasses.real(held.getClass())
+        : classOf(declared, held);
   }
 
   /**
@@ -144,29 +175,47 @@ public final class HeldObjects {
     var asked =
         List.of(chosen.field().getDeclaringClass(), chosen.name(), new LinkedHashMap<>(posted));
     if (!found.containsKey(asked)) {
-      found.put(asked, foundFor(chosen, posted, held));
+      var one = foundFor(chosen, posted, held);
+      var declared = chosen.field().getType();
+      found.put(
+          asked,
+          one instanceof Map<?, ?> values
+                  && !isAReference(chosen.field())
+                  && !Optional.class.equals(declared)
+                  && !FieldAccess.isApplicationType(declared)
+              // its field does not say what it is of
+              ? made(typeOf(declared, held), (Map<String, Object>) values)
+              : one);
     }
     return found.get(asked) instanceof Map<?, ?> one
         ? new LinkedHashMap<Object, Object>(one)
         : found.get(asked);
   }
 
+  private Object made(Class<?> type, Map<String, Object> values) {
+    return FieldAccess.asServer(
+        () -> io.mateu.uidl.interfaces.MateuInstanceFactory.newInstance(type, values, httpRequest));
+  }
+
   private static final String FOUND = HeldObjects.class.getName() + ".found";
 
+  @SuppressWarnings("unchecked")
   private Object foundFor(Choice chosen, Map<?, ?> posted, Object held) {
     var name = chosen.field().getName();
-    var type = classOf(chosen.field().getType(), held);
+    var type = typeOf(chosen.field().getType(), held);
     var stored = saidOf(held);
     var was = new LinkedHashMap<String, Object>();
     if (stored != null) {
       was.put(name, stored);
     }
     var owner = chosen.owner();
-    var sent = asSent(name, chosen.name(), posted);
-    if (sent.get(name) instanceof Map<?, ?> object && isAnotherOfPage(type, object, stored, held)) {
+    var came = new LinkedHashMap<Object, Object>();
+    var sent = asSent(type, name, chosen.name(), posted, came);
+    if (sent.get(name) instanceof Map<?, ?> object
+        && isAnotherOfPage(type, came.isEmpty() ? object : came, stored, held)) {
       var edited = editedIn(type, name, object, sent, stored);
       if (edited != null) {
-        return anotherOfPage(chosen, type, object, edited);
+        return anotherOfPage(chosen, type, object, edited, sent, stored);
       }
     } else if (held != null && isNotToldIts(type) && sent.get(name) instanceof Map<?, ?> object) {
       // as it is here, however each value of it was written
@@ -176,7 +225,11 @@ public final class HeldObjects {
     }
     if (!isAReference(chosen.field())) {
       var own = new Stored(stored, held);
-      return object(type, withItsId(type, posted, own, null), own, false, 0);
+      var its = object(type, withItsId(type, posted, own, null), own, false, 0);
+      var declared = chosen.field().getType();
+      return its instanceof Map<?, ?> values && !Optional.class.equals(declared)
+          ? asItWas(declared, (Map<String, Object>) values, own)
+          : its;
     }
     try {
       var said =
@@ -193,16 +246,22 @@ public final class HeldObjects {
           ? null
           : of(chosen.field(), chosen.name(), said, stored, owner, false, httpRequest);
     } catch (NotSaved refused) {
-      return asItCame(type, posted);
+      return asItCame(type, posted, posted, Map.of(), null);
     }
   }
 
   /** One that is not the page's: the one its list offers, or as it came when it offers none. */
   private Object anotherOfPage(
-      Choice chosen, Class<?> type, Map<?, ?> object, Map<String, Object> edited) {
+      Choice chosen,
+      Class<?> type,
+      Map<?, ?> object,
+      Map<String, Object> edited,
+      Map<String, Object> sent,
+      Object stored) {
     var save = new HeldObjects(httpRequest);
     save.fixes = true;
     save.path = chosen.name();
+    save.inPage = true;
     var offered =
         chosen.offered() && !saysNothing(object) ? save.offered(chosen, type, object) : null;
     if (offered != null) {
@@ -214,7 +273,7 @@ public final class HeldObjects {
                   chosen.field(), chosen.owner(), httpRequest)
               + " could not be found. Nothing was saved.");
     }
-    return asItCame(type, edited);
+    return asItCame(type, edited, object, inputsOf(chosen.field().getName(), sent), stored);
   }
 
   /** Whether the object that came is not the one the page has. */
@@ -321,10 +380,59 @@ public final class HeldObjects {
     }
   }
 
-  /** With nothing of any other, nor what is not the user's to say. */
+  /**
+   * With nothing of any other, nor what is not the user's to say. What it refers to is still the
+   * one that its list offers.
+   */
   @SuppressWarnings("unchecked")
-  private Object asItCame(Class<?> type, Map<?, ?> posted) {
-    return FieldAccess.writable(type, (Map<String, Object>) posted, httpRequest);
+  private Map<String, Object> asItCame(
+      Class<?> type,
+      Map<?, ?> edited,
+      Map<?, ?> object,
+      Map<String, Object> inputs,
+      Object stored) {
+    var out =
+        new LinkedHashMap<String, Object>(
+            FieldAccess.writable(type, (Map<String, Object>) edited, httpRequest));
+    for (var field : fieldsOf(type)) {
+      var name = field.getName();
+      var chosen = choiceOf(field, path + "-" + name, null);
+      if (out.get(name) instanceof Map<?, ?>
+          && object.get(name) instanceof Map<?, ?> inside
+          && isToBeFound(chosen, field.getType(), null)) {
+        var own = stored instanceof Map<?, ?> said ? said.get(name) : null;
+        var its = new LinkedHashMap<String, Object>();
+        inputs.forEach(
+            (key, value) -> {
+              if (key.startsWith(name + "-")) {
+                its.put(key, value);
+              }
+            });
+        var typed = editedIn(field.getType(), name, inside, its, own);
+        out.put(
+            name,
+            anotherOfPage(
+                chosen,
+                field.getType(),
+                inside,
+                typed == null ? (Map<String, Object>) inside : typed,
+                its,
+                own));
+      }
+    }
+    return out;
+  }
+
+  /** What was typed in the inputs of the object {@code name}, by their names inside it. */
+  private static Map<String, Object> inputsOf(String name, Map<String, Object> sent) {
+    var out = new LinkedHashMap<String, Object>();
+    sent.forEach(
+        (key, value) -> {
+          if (key.startsWith(name + "-")) {
+            out.put(key.substring(name.length() + 1), value);
+          }
+        });
+    return out;
   }
 
   /**
@@ -351,20 +459,38 @@ public final class HeldObjects {
     if (saysTheSame(type, came, known)) {
       return true;
     }
+    var read = readAs(type, came);
+    return read != null
+        && read.keySet()
+            .containsAll(came.keySet().stream().filter(key -> came.get(key) != null).toList())
+        && saysTheSame(type, read, known);
+  }
+
+  /** The values of an object as those of its class are, or null when they can't be. */
+  private Map<Object, Object> readAs(Class<?> type, Map<?, ?> came) {
+    var values = new LinkedHashMap<String, Object>();
+    came.forEach((key, value) -> values.put(String.valueOf(key), isNoValue(value) ? null : value));
     try {
       var made =
           FieldAccess.asServer(
               () ->
                   io.mateu.uidl.interfaces.MateuInstanceFactory.newInstance(
-                      type, came, httpRequest));
-      var read = new LinkedHashMap<Object, Object>(withNoBlanks((Map<?, ?>) saidOf(made)));
-      read.keySet().retainAll(came.keySet());
-      return read.keySet()
-              .containsAll(came.keySet().stream().filter(key -> came.get(key) != null).toList())
-          && saysTheSame(type, read, known);
+                      type, values, httpRequest));
+      var read = withNoBlanks((Map<?, ?>) saidOf(made));
+      read.keySet().retainAll(values.keySet());
+      return read;
     } catch (RuntimeException unreadable) {
-      return false;
+      return null;
     }
+  }
+
+  /** The {@code posted} that is as the page has it, however each value of it was written. */
+  private static Map<?, ?> asSaid(Map<?, ?> posted, Object said) {
+    var out = new LinkedHashMap<Object, Object>(posted);
+    if (said instanceof Map<?, ?> own) {
+      out.replaceAll((key, value) -> own.containsKey(key) ? own.get(key) : value);
+    }
+    return out;
   }
 
   private static Map<Object, Object> withNoBlanks(Map<?, ?> said) {
@@ -375,9 +501,12 @@ public final class HeldObjects {
 
   /**
    * {@code posted} as the request says it: the object, and apart what was typed in its inputs.
-   * {@code path}: the name the field has in the form.
+   * {@code path}: the name the field has in the form. {@code came}: takes the object with all that
+   * was sent of it, also what is not the user's to change. It only serves to tell which one it is.
    */
-  private Map<String, Object> asSent(String name, String path, Map<?, ?> posted) {
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> asSent(
+      Class<?> type, String name, String path, Map<?, ?> posted, Map<Object, Object> came) {
     var action = httpRequest.runActionRq();
     var states = new ArrayList<Map<?, ?>>();
     if (action != null && action.componentState() != null) {
@@ -390,9 +519,19 @@ public final class HeldObjects {
     }
     for (var state : states) {
       var out = new LinkedHashMap<String, Object>();
-      sentIn(state, name, path, posted, out);
+      var raw = new LinkedHashMap<Object, Object>();
+      sentIn(state, name, path, posted, out, raw);
+      if (out.get(name) instanceof Map<?, ?> object) {
+        out.put(name, FieldAccess.writable(type, (Map<String, Object>) object, httpRequest));
+      }
+      out.keySet()
+          .removeIf(
+              key -> !key.equals(name) && !isWritable(type, key.substring(name.length() + 1)));
       var whole = io.mateu.core.infra.reflection.ReflectionInstanceFactory.unflatten(out).get(name);
-      if (posted.equals(whole) || (posted.isEmpty() && whole == null && out.containsKey(name))) {
+      if (posted.equals(whole)
+          || FieldAccess.writable(type, (Map<String, Object>) posted, httpRequest).equals(whole)
+          || (posted.isEmpty() && whole == null && out.containsKey(name))) {
+        came.putAll(raw);
         return out;
       }
     }
@@ -402,15 +541,33 @@ public final class HeldObjects {
     return out;
   }
 
+  private boolean isWritable(Class<?> type, String path) {
+    var asked =
+        io.mateu.core.infra.reflection.ReflectionInstanceFactory.unflatten(
+            new LinkedHashMap<>(Map.of(path, "x")));
+    return inside(FieldAccess.writable(type, asked, httpRequest), path) != null;
+  }
+
+  private static Map<Object, Object> copyOf(Map<?, ?> map) {
+    var out = new LinkedHashMap<Object, Object>(map);
+    out.replaceAll((key, value) -> value instanceof Map<?, ?> inside ? copyOf(inside) : value);
+    return out;
+  }
+
   private static void sentIn(
-      Map<?, ?> state, String name, String path, Map<?, ?> posted, Map<String, Object> out) {
+      Map<?, ?> state,
+      String name,
+      String path,
+      Map<?, ?> posted,
+      Map<String, Object> out,
+      Map<Object, Object> raw) {
     state.forEach(
         (one, value) -> {
           var key = String.valueOf(one);
           if (key.equals(path)) {
-            var object =
-                value instanceof Map<?, ?> map ? new LinkedHashMap<Object, Object>(map) : null;
+            var object = value instanceof Map<?, ?> map ? copyOf(map) : null;
             if (object != null) {
+              raw.putAll(copyOf(object)); // what is typed is put in the other one
               object.keySet().removeIf(inside -> !posted.containsKey(inside));
             }
             out.put(name, object);
@@ -420,7 +577,7 @@ public final class HeldObjects {
               out.put(name + "-" + rest, value);
             }
           } else if (path.startsWith(key + "-") && value instanceof Map<?, ?> around) {
-            sentIn(around, name, path.substring(key.length() + 1), posted, out);
+            sentIn(around, name, path.substring(key.length() + 1), posted, out, raw);
           }
         });
   }
@@ -429,6 +586,7 @@ public final class HeldObjects {
   public static Object ofPage(Type type, Object posted, Object held, HttpRequest httpRequest) {
     var objects = new HeldObjects(httpRequest);
     objects.surely = true;
+    httpRequest.setAttribute(IN_A_WIZARD, true); // only its steps are made this way
     return objects.inPage(type, posted, held);
   }
 
@@ -468,6 +626,23 @@ public final class HeldObjects {
         && !isSameId(declared, posted.get(id), said.get(id));
   }
 
+  /** What was sent for the value of a map that is being looked at, also what is not to change. */
+  private Object cameHere;
+
+  /** What was sent for the field {@code name} of the form. */
+  private Object cameAt(String name) {
+    var action = httpRequest.runActionRq();
+    if (action == null) {
+      return null;
+    }
+    var here = action.componentState() == null ? null : inside(action.componentState(), name);
+    return here == null
+            && action.parameters() != null
+            && action.parameters().get("initiatorState") instanceof Map<?, ?> form
+        ? inside(form, name)
+        : here;
+  }
+
   @SuppressWarnings("unchecked")
   private Object value(Type type, Object posted, Stored stored, int depth) {
     var raw = rawOf(type);
@@ -477,8 +652,13 @@ public final class HeldObjects {
     if (posted instanceof Map<?, ?> map) {
       if (Map.class.isAssignableFrom(raw)) {
         var out = new LinkedHashMap<Object, Object>(map);
+        var whole = surely && cameAt(path) instanceof Map<?, ?> all ? all : null;
         out.replaceAll(
-            (key, value) -> value(argumentOf(type, 1), value, underKey(stored, key), depth + 1));
+            (key, value) -> {
+              cameHere = whole == null ? null : whole.get(key);
+              return value(argumentOf(type, 1), value, underKey(stored, key), depth + 1);
+            });
+        cameHere = null;
         return out;
       }
       var object =
@@ -489,8 +669,23 @@ public final class HeldObjects {
       if (surely) {
         var reference = choice;
         choice = null;
-        if (!Optional.class.equals(raw) && isToBeFound(reference, declared, object.object())) {
+        var came = cameHere instanceof Map<?, ?> all ? all : map;
+        cameHere = null;
+        if ((!Optional.class.equals(raw) || (reference != null && !isAReference(reference.field())))
+            && isToBeFound(reference, declared, object.object())) {
           return referenceOf(reference, map, object.object());
+        }
+        var held = typeOf(declared, object.object());
+        if (object.object() != null
+            && FieldAccess.isApplicationType(held)
+            && isNotToldIts(held)
+            && FieldAccess.protectsFrom(held, httpRequest)) {
+          if (!cameAsItIs(held, came, object)) {
+            var other = asItCame(held, map, map, Map.of(), null);
+            return FieldAccess.isApplicationType(declared) ? other : made(held, other);
+          }
+          var same = asSaid(map, object.said());
+          return object(declared, withItsId(held, same, object, null), object, false, depth);
         }
         return idIn(declared, map) != null && isAnother(declared, map, object)
             ? object(declared, map, Stored.NONE, false, depth)
@@ -843,6 +1038,9 @@ public final class HeldObjects {
     return object(declared, withItsId(declared, all, offered, chosen), offered, true, depth);
   }
 
+  /** Whether it is of a page, where more than one that says the same is never taken for one. */
+  private boolean inPage;
+
   /** Whether more than one of those offered says what was sent. */
   private boolean several;
 
@@ -867,7 +1065,7 @@ public final class HeldObjects {
         .limit(3)
         .forEach(value -> texts.add(value.toString().toLowerCase()));
     texts.add("");
-    var byWhatItSays = idOf(declared) != null && idIn(declared, posted) == null;
+    var byWhatItSays = (inPage || idOf(declared) != null) && idIn(declared, posted) == null;
     Stored only = null;
     for (var text : byWhatItSays ? List.of("") : texts) {
       for (int page = 0; page < (text.isEmpty() ? OFFERED_PAGES : 1); page++) {
@@ -959,7 +1157,9 @@ public final class HeldObjects {
                       type,
                       asRow(
                           of[i] == null || idIn(type, row) == null
-                              ? row
+                              ? of[i] != null && surely && isNotToldIts(type)
+                                  ? withItsId(type, asSaid(row, of[i].said()), of[i], null)
+                                  : row
                               : withItsId(type, row, of[i], chosen)),
                       of[i] == null ? Stored.NONE : of[i],
                       stored,
@@ -1007,7 +1207,10 @@ public final class HeldObjects {
         var before = path;
         path = before.isEmpty() ? name : before + "-" + name;
         choice = choiceOf(field, path, stored.object());
-        if (surely && choice == null && FieldAccess.isApplicationType(field.getType())) {
+        if (surely
+            && choice == null
+            && FieldAccess.isApplicationType(
+                typeOf(field.getType(), contentOf(FieldAccess.valueIn(field, stored.object()))))) {
           choice = new Choice(field, path, false, stored.object());
         }
         out.put(
@@ -1272,6 +1475,10 @@ public final class HeldObjects {
    * changed it since, so one that cannot be told is no reason to refuse what the page is asked.
    */
   private Stored[] toldOfPage(Class<?> type, List<?> posted, List<Stored> stored) {
+    if (isNotToldIts(type)) {
+      var came = cameAt(path) instanceof List<?> all && all.size() == posted.size() ? all : posted;
+      return new Rows(type, posted, stored).asTheyAre(came);
+    }
     try {
       return new Rows(type, posted, stored).told();
     } catch (NotSaved untold) {
@@ -1340,6 +1547,47 @@ public final class HeldObjects {
       twins(twins, numbers, count);
       rest(numbers, count);
       return told;
+    }
+
+    /**
+     * Only those that {@code came} as one of the stored is, each of these once and in order. Of the
+     * ones that look the same and hide something different, none: nothing sent says which is which.
+     */
+    Stored[] asTheyAre(List<?> came) {
+      var fields =
+          visible().stream().filter(field -> !ClientWritableFields.neverTravels(field)).toList();
+      var alike = new LinkedHashMap<List<Object>, List<Integer>>();
+      for (int i = 0; i < stored.size(); i++) {
+        alike
+            .computeIfAbsent(
+                says(fields, stored.get(i).said(), stored.get(i)), k -> new ArrayList<>())
+            .add(i);
+      }
+      var rows = new LinkedHashMap<List<Integer>, List<Integer>>();
+      for (var i : List.copyOf(pending)) {
+        var row = came.get(i) instanceof Map<?, ?> one ? one : row(i);
+        var same = alike.get(says(fields, row, Stored.NONE));
+        if (same == null) {
+          var read = readAs(type, row);
+          same = read == null ? null : alike.get(says(fields, read, Stored.NONE));
+        }
+        if (same != null) {
+          rows.computeIfAbsent(same, k -> new ArrayList<>()).add(i);
+        }
+      }
+      rows.forEach(
+          (same, ones) -> {
+            if (same.size() == 1 || protectTheSame(new LinkedHashSet<>(same))) {
+              for (int n = 0; n < Math.min(ones.size(), same.size()); n++) {
+                tell(ones.get(n), same.get(n));
+              }
+            }
+          });
+      return told;
+    }
+
+    private List<Object> says(List<Field> fields, Object said, Stored of) {
+      return saying(fields, said instanceof Map<?, ?> map ? withNoBlanks(map) : said, of);
     }
 
     /**

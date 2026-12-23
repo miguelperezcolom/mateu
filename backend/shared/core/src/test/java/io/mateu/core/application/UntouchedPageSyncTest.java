@@ -60,6 +60,9 @@ class UntouchedPageSyncTest {
     @EyesOnly(roles = "boss")
     public String credit = "none";
 
+    @io.mateu.uidl.annotations.ReadOnlyUnless(roles = "boss")
+    public String lock = "free";
+
     static Rich ana() {
       var ana = new Rich();
       ana.id = 1L;
@@ -76,6 +79,7 @@ class UntouchedPageSyncTest {
       ana.tags = List.of("a", "b");
       ana.inner = new Inner();
       ana.credit = "HUSH1";
+      ana.lock = "L1";
       return ana;
     }
 

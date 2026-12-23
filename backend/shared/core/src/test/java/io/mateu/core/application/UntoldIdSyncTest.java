@@ -391,6 +391,9 @@ class UntoldIdSyncTest {
     "part,loadedOffered,null/Bea/Zed/none",
     "chosen,loadedBack,2/Bea/Palma/HUSH2",
     "part,beside,null/Bea/Soller/none",
+    // one that looks as the page's does is taken for it: nothing tells them apart
+    "part,lookAlike,1/Ana/Palma/HUSH1",
+    "relation,lookAlike,1/Ana/Palma/HUSH1",
     "chosen,untouched,1/Ana/Palma/HUSH1",
     "chosen,typed,1/Zoe/Palma/HUSH1",
     "chosen,picked,2/Bea/Soller/HUSH2",
@@ -419,6 +422,8 @@ class UntoldIdSyncTest {
         state.put(field + "-city", "Palma");
       }
       case "stranger" -> state.put(field, Map.of("name", "Eve", "city", "Inca"));
+      case "lookAlike" ->
+          state.putAll(Map.of(field, ana, field + "-name", "Ana", field + "-city", "Palma"));
       case "twins" -> state.put(field, Map.of("name", "Twin", "city", "Inca"));
       case "loadedOffered", "loadedBack" -> {
         // the inputs are of the one that was loaded, and one of them was edited

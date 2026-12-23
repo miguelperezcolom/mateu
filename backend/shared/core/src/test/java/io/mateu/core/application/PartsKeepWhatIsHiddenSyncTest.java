@@ -211,7 +211,13 @@ class PartsKeepWhatIsHiddenSyncTest {
       }
       var texts = answer.findValues("text").stream().map(JsonNode::asText).toList();
       assertEquals(
-          "finished " + (changed ? WHOLE.replace("o2/", "changed/") : WHOLE),
+          "finished "
+              + (!changed
+                  ? WHOLE
+                  // an ordinary page has only what it was made with: another row is not one of its
+                  : kind.equals("page")
+                      ? WHOLE.replace("o2/own-2/fixed-2", "changed/own-new/fixed-new")
+                      : WHOLE.replace("o2/", "changed/")),
           texts.stream().filter(one -> one.startsWith("finished")).findFirst().orElse("" + answer));
     }
   }
