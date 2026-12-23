@@ -79,6 +79,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   - **The four backends, fields without a class of their own:** Mateu applies the rules of the class that a field declares. In a
     field without its own class (`Object`, `Any`, `object`, `dynamic`, and lists or maps of them), it can't check what a caller
     adds: declare the class, or check it in your application.
+  - **.NET, a new entry in a `Dictionary<string, object>` or a `List<object>` whose entries are all of one class:** it is made
+    with that class, and data that the class doesn't have is dropped. If the entries are of several classes, or there are none,
+    the new one stays as it was sent.
   - **The four backends, another object in the place of one the user can't see whole:** a user who can't see or change some
     field of an object can no longer put another object in its place by sending it to the server, not even with only its id.
     The save is refused, because the server doesn't know what those fields should hold. In Java, to allow it, give the

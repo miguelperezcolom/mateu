@@ -190,6 +190,13 @@ In an action of an ordinary page, an object inside it that comes with a blank id
 user can't see goes back to the class's default. An action that stores that object would lose the value. It was the same in
 3.3.1. Saving a record in a crud isn't affected. In .NET, Python and TypeScript the object keeps its id and the value.
 
+### Java: rows of different classes in a list of `Object` or of an interface can't be added or removed
+
+In a save, a list declared as `Object` or as an interface can't have rows added or removed if its rows are of different
+classes.
+
+**Workaround:** declare a parent class with the fields they share.
+
 ### An application shell restricted only in the routes file is drawn at an open page beside it
 
 If `access:` is only on the shell's route in `routes.yaml`, and a page declared beside it has none, that page is open and
