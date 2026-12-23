@@ -1342,10 +1342,13 @@ class ComponentMapperMixin(MixinBase):
         turned into an INDEPENDENT ServerSideComponent carrying its OWN serverSideType + actions,
         so its actions dispatch back to itself (Java parity: the EmbeddedView branch of
         ComponentToFragmentDtoMapper)."""
-        from mateu_ui.uidl import Wizard
+        from mateu_ui.uidl import EditableView, Wizard
 
         if isinstance(view, fluent.Component):
             return self.map_component(view)
+        from ..page_scope import built, sealed
+
+        built(view)
         cls = type(view)
         from .view import HOST_ROUTE
 
@@ -1362,8 +1365,32 @@ class ComponentMapperMixin(MixinBase):
         if isinstance(view, Wizard):
             # The embedded wizard opens on its first step; its "next"/"back" buttons carry the
             # wizard's own serverSideType so navigation routes back to it.
-            return self.map_wizard(cls, view, route, 1)
+            return sealed(self, cls, self.map_wizard(cls, view, route, 1), None, route)
+        from ..islands import seed_state
+        from ..scope_seals import scoped
+
+        seeds = seed_state(view) if scoped(cls) else {}
+        if seeds and own is not None and issubclass(cls, EditableView):
+            # an editable view a page built: an island of its own, that keeps what the page made it about
+            return self.island_of(view, view, "embedded")
         mapped = self.map_view(cls, view, route)
+        from mateu_ui.dtos import ServerSideComponent
+
+        from .. import page_scope
+
+        # its page gives it an empty parent: it says so, or the list would be one of its own
+        orphan = own is not None and not issubclass(cls, EditableView) and page_scope.no_parent(view, cls, seeds)
+        if (seeds or orphan) and isinstance(mapped, ServerSideComponent):
+            # a list a page built (in a dialog, a composed page) keeps what the page made it about: it
+            # travels, sealed, in the list's own state — as a list in a tab has it
+            from .. import scope_seals
+            from ..islands import EMBEDDED_MARKER
+
+            seal = scope_seals.issue(self, cls, f"{cls.__name__}.embedded", seeds, subresource=False, host=view)
+            mapped = mapped.model_copy(update={"initial_data": {
+                **(mapped.initial_data or {}), **seeds, EMBEDDED_MARKER: True,
+                **({scope_seals.SEAL_MARKER: seal} if seal else {}),
+            }})
         # an island is a block of the host page, not a page: the automatic breadcrumb trail would
         # trace the HOST's menu and address above it (a trail the view DECLARES is still drawn) —
         # Java's EmbeddedView branch; a composed (tree-supplier) view gets no page of its own there
@@ -1378,7 +1405,7 @@ class ComponentMapperMixin(MixinBase):
         data = island_data(view) if callable(island_data) else None
         if data:
             mapped = mapped.model_copy(update={"data": data})
-        return mapped
+        return sealed(self, cls, mapped, None, route)
 
     def _comment(self, cm) -> CommentRecord:
         return CommentRecord(

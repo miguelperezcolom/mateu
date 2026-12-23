@@ -14,7 +14,9 @@ public class NewRouteResolver implements CrudOrchestratorRouteResolver {
 
   @Override
   public OrchestrationResult resolve(String route, HttpRequest httpRequest, Crud orchestrator) {
-    var editor = orchestrator.creationForm(httpRequest);
+    var editor =
+        io.mateu.core.infra.security.PageScope.notStored(
+            orchestrator.creationForm(httpRequest), httpRequest);
     httpRequest.setAttribute("selectedItem", editor);
     return new OrchestrationResult(
         "new", editor, CrudFormComponentBuilder.build(true, httpRequest, editor, orchestrator));

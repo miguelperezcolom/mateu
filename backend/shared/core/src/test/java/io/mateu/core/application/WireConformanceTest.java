@@ -3943,6 +3943,14 @@ class WireConformanceTest {
             && !(name.equals("id") && (inActions || Boolean.getBoolean("conformance.keepIds")))) {
           continue;
         }
+        if (name.equals("_pageSeal")) {
+          continue; // a token of this server's own: its tests say when a page carries one
+        }
+        // a page's seal (ScopeSeals): a per-run secret and an expiry, so its value is masked
+        if (name.equals(SEAL_KEY) && node.get(name).isTextual()) {
+          out.put(name, SEAL_PLACEHOLDER);
+          continue;
+        }
         var value = normalise(node.get(name), name.equals("actions"));
         if (isDefault(value) && !(MEANINGFUL_ZERO.contains(name) && isZero(value))) {
           continue; // absent and default mean the same thing to a renderer
@@ -3961,7 +3969,45 @@ class WireConformanceTest {
           .getNodeFactory()
           .textNode(REFERENCE.matcher(node.asText()).replaceAll("Reference: <ref>"));
     }
+    if (node.isTextual() && node.asText().contains(SEAL_KEY + "=")) {
+      return MAPPER
+          .getNodeFactory()
+          .textNode(SEAL.matcher(node.asText()).replaceAll(SEAL_KEY + "=" + SEAL_PLACEHOLDER));
+    }
     return node;
+  }
+
+  static final String SEAL_KEY = "_seal";
+  static final String SEAL_PLACEHOLDER = "<seal>";
+  static final java.util.regex.Pattern SEAL = java.util.regex.Pattern.compile("_seal=[^&\"]+");
+
+  /**
+   * A request naming {@code <seal>} gets a real one: what the island's page would have sealed — the
+   * {@code _subresource/<Host>/<field>} it names, with the state's values of the names its {@code
+   * _scope} lists.
+   */
+  static String withSeal(String route, Class<?> type, java.util.Map<String, Object> state) {
+    if (!route.contains(SEAL_PLACEHOLDER)) {
+      return route;
+    }
+    var path = route.split("\\?", 2)[0].replaceAll("^/+", "").split("/");
+    var scope = new java.util.LinkedHashMap<String, Object>();
+    for (var pair : route.split("\\?", 2)[1].split("&")) {
+      var kv = pair.split("=", 2);
+      if (kv[0].equals("_scope") && kv.length == 2) {
+        for (var n : kv[1].split(",")) {
+          if (!n.isBlank()) {
+            scope.put(n, state.get(n));
+          }
+        }
+      }
+    }
+    var seal =
+        io.mateu.core.infra.uploads.UploadTickets.issueSeal(
+            type.getName(), path[1] + "." + path[2], scope, null);
+    return route.replace(
+        SEAL_PLACEHOLDER,
+        java.net.URLEncoder.encode(seal, java.nio.charset.StandardCharsets.UTF_8));
   }
 
   /**
@@ -4156,7 +4202,7 @@ class WireConformanceTest {
             roundTrip(
                 mateu.run(
                     io.mateu.dtos.RunActionRqDto.builder()
-                        .route(request.path("route").asText(""))
+                        .route(withSeal(request.path("route").asText(""), requested, state))
                         .consumedRoute(
                             request.has("consumedRoute")
                                 ? request.get("consumedRoute").asText()

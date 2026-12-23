@@ -14,13 +14,20 @@ import type { Increment, SyncHandler } from "./sync.js";
 import { clientValidations, describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
 import { trimSlashes } from "./paths.js";
 import { fieldAt, ISLANDS, isHostSaveRequest, participatesInHostSave } from "./recordEditing.js";
-import { fieldClass } from "./subresources.js";
+import { EMBEDDED_MARKER, fieldClass } from "./subresources.js";
+import { fromServer } from "./pageScope.js";
+import * as scopeSeals from "./scopeSeals.js";
 import { isEditableView } from "../uidl/editableViews.js";
 
-export async function handleEditableView(handler: SyncHandler, cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+export async function handleEditableView(handler: SyncHandler, cls: Function, baseRoute: string, rq: RunActionRq, savedWithHost = false): Promise<Increment> {
   handler.ensureClassAccess(cls);
   const view = new (cls as new () => EditableView)();
-  handler.bindState(view, rq.componentState ?? {});
+  // what the page it is embedded in fixes: from the page's seal, never from the request
+  const fixed = scopeSeals.fixedScope(handler.mapper.uploads, cls, rq, savedWithHost);
+  handler.bindState(view, scopeSeals.trustedState(rq.componentState, fixed), { fixed });
+  if (fixed) scopeSeals.apply(view, fixed);
+  const seal = scopeSeals.tokenOf(rq);
+  const carried = seal === undefined ? {} : { [EMBEDDED_MARKER]: true, [scopeSeals.SEAL_MARKER]: seal };
   const aid = rq.actionId ?? "";
   const sub = trimSlashes(normalizeRoute(rq.route).slice(normalizeRoute(baseRoute).length));
   const editable = () => {
@@ -32,7 +39,7 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
   // host's Save posts its state and saves it (Java's EditableView.resolveInternalRoute)
   const hostSave = isHostSaveRequest(rq) && !view.readOnly();
   const page = async (editing: boolean): Promise<Increment> => {
-    const model = (await (editing ? view.editor() : view.view())) as object;
+    const model = fromServer((await (editing ? view.editor() : view.view())) as object);
     const modelType = model.constructor as Function;
     const readOnly = view.readOnly();
     const toolbar = hostSave
@@ -60,7 +67,9 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
       route: baseRoute + (editing ? "/edit" : ""),
       children: [client(meta("Page", { title, toolbar, toc: classMarker<boolean>(modelType, "toc") ?? classMarker<boolean>(cls, "toc") }), { children: handler.mapper.formCards(modelType, model, !editing) })],
       style: "width: 100%;",
-      initialData: handler.mapper.formInitialData(modelType, model),
+      // the seal of what its page fixes, and that it is embedded, travel with each of its pages, as a
+      // list's do: the next request is rebuilt from them
+      initialData: { ...handler.mapper.formInitialData(modelType, model), ...carried },
       actions,
       triggers: [],
       rules: handler.mapper.mapRules(modelType, model),
@@ -93,7 +102,7 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
   if (aid === "save") {
     editable();
     const editor = (await view.editor()) as object;
-    handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, rq.componentState ?? {}, "edit"));
+    handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, rq.componentState ?? {}, "edit"), { record: true });
     const broken = formViolations(handler.mapper, editor.constructor as Function, editor);
     if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
     await view.save(editor);
@@ -122,6 +131,6 @@ export async function saveHostSaveIslands(handler: SyncHandler, hostType: Functi
       throw new MateuForbiddenException(`island does not take part in the host's save: ${key}`);
     }
     const route = "/" + normalizeRoute(classMarker<string>(cls, "ui") ?? "");
-    await handleEditableView(handler, cls, route, { ...rq, route, actionId: "save", componentState: posted as Json, parameters: {} });
+    await handleEditableView(handler, cls, route, { ...rq, route, actionId: "save", componentState: posted as Json, parameters: {} }, true);
   }
 }

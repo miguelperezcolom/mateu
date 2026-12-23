@@ -1,0 +1,18 @@
+{
+  "about": "What a page fixes for a list it embeds (its scope: whose rows it lists, whose record it saves) is sealed by the server when it draws the page, never taken from the browser. The four servers open the list of journey.json's page, then send the list's requests as a browser could forge them. A request the seal does not cover is refused (forbidden) and the list's store is never called; values the request names beside a valid seal are ignored.",
+  "page": "/conformance/lists-in-tabs/bookings/7",
+  "lists": ["guests", "notes", "calls"],
+  "seal": "_seal",
+  "cases": [
+    { "name": "the page's own seal", "action": "search", "rows": ["Ana", "Luis"] },
+    { "name": "another booking in the state", "action": "search", "state": { "bookingId": "8" }, "rows": ["Ana", "Luis"] },
+    { "name": "another booking as the page's scope", "action": "search", "state": { "_pageScope": { "bookingId": "8" } }, "rows": ["Ana", "Luis"] },
+    { "name": "the seal changed", "action": "search", "seal": "tampered", "state": { "bookingId": "8" }, "refused": true },
+    { "name": "no seal", "action": "search", "seal": "stripped", "state": { "bookingId": "8" }, "refused": true },
+    { "name": "the seal of another list", "action": "search", "seal": "another list", "refused": true },
+    { "name": "a record saved under another booking", "action": "create", "after": "new", "state": { "name": "Eve", "bookingId": "8" }, "saved": { "bookingId": "7", "name": "Eve" } },
+    { "name": "a record saved without the seal", "action": "create", "after": "new", "seal": "stripped", "state": { "name": "Eve", "bookingId": "8" }, "refused": true },
+    { "name": "a record opened without the seal", "action": "view", "row": "g3", "seal": "stripped", "refused": true },
+    { "name": "a record deleted with a changed seal", "action": "delete", "row": "g3", "seal": "tampered", "refused": true }
+  ]
+}

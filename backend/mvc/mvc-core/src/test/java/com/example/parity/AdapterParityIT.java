@@ -60,6 +60,11 @@ class AdapterParityIT {
     }
 
     @Test
+    void bindsAnEmbeddedListToThePageThatDrewIt() {
+      contract.bindsAnEmbeddedListToThePageThatDrewIt();
+    }
+
+    @Test
     void refusesARestrictedActionToAnAnonymousCaller() {
       contract.refusesARestrictedActionToAnAnonymousCaller();
     }

@@ -54,6 +54,7 @@ from ..validation import editable, row_violations, violations
 from ..mapper.crud_modes import hidden_in_current_form
 from ..awaiting import awaited
 from ._base import MixinBase
+from .record_not_found import RecordNotFound
 from ._common import (
     _whole,
     _by_attr,
@@ -102,7 +103,7 @@ class SearchHandlerMixin(MixinBase):
         if not isinstance(raw, dict):
             return self.error("action-on-row-select requires a _clickedRow parameter")
         row = row_type()
-        self.bind_state(row, raw)
+        self.bind_state(row, raw, record=True)
 
         selected = view.selected(row)
         field_id = str((rq.component_state or {}).get("_fieldId") or "")
@@ -734,7 +735,14 @@ class SearchHandlerMixin(MixinBase):
             except Exception:  # noqa: BLE001 - a record with no settable id
                 pass
             return template
-        return (awaited(crud.get(id_)) if id_ is not None else None) or element()
+        from .. import page_scope
+
+        if id_ is None:
+            return page_scope.blank(element())
+        found = awaited(crud.get(id_))
+        if found is None:
+            raise RecordNotFound(id_)
+        return page_scope.drawn_record(found)
 
     @staticmethod
     def delete(crud, id_) -> str:

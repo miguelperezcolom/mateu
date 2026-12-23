@@ -101,6 +101,15 @@ public final class RoutedPage {
     if (!scope.isEmpty()) {
       stamped.put(SCOPE_KEY, scope);
     }
+    // the seal of what its page fixes travels with each of its pages: the next request is checked
+    // against it (ScopeSeals), whichever route the client sends it with
+    var rq = httpRequest.runActionRq();
+    var seal =
+        io.mateu.core.domain.out.componentmapper.ScopeSeals.tokenOf(
+            rq.route(), rq.serverSideComponentRoute(), sent);
+    if (seal != null) {
+      stamped.put(io.mateu.core.domain.out.componentmapper.ScopeSeals.SEAL_MARKER, seal);
+    }
     return stamped;
   }
 
@@ -136,7 +145,9 @@ public final class RoutedPage {
         || (!state.containsKey(ID_KEY)
             && !state.containsKey(ROUTE_KEY)
             && !state.containsKey(RECORD_KEY)
-            && !state.containsKey(SCOPE_KEY))) {
+            && !state.containsKey(SCOPE_KEY)
+            && !state.containsKey(
+                io.mateu.core.domain.out.componentmapper.ScopeSeals.SEAL_MARKER))) {
       return state;
     }
     var clean = new LinkedHashMap<>(state);
@@ -144,6 +155,7 @@ public final class RoutedPage {
     clean.remove(ROUTE_KEY);
     clean.remove(RECORD_KEY);
     clean.remove(SCOPE_KEY);
+    clean.remove(io.mateu.core.domain.out.componentmapper.ScopeSeals.SEAL_MARKER);
     clean.remove(EmbeddedOrchestratorFieldBuilder.EMBEDDED_MARKER);
     return clean;
   }

@@ -792,7 +792,7 @@ def _bind(entity, values: dict) -> None:
     """Writes ``values`` (wire keys) into ``entity`` the way a form's state binds."""
     handler = _handler.get()
     if handler is not None:
-        handler.bind_state(entity, values)
+        handler.bind_state(entity, values, record=True)
         return
     for key, value in values.items():
         f = _field_named(type(entity), key)
@@ -1095,14 +1095,14 @@ def push(handler, resolved: Resolved, parameters: dict) -> dict:
             # bean validation, as an online save: refused with the field errors, the source never
             # called (and never remembered: no checkpoint reached)
             candidate = _new(type_)
-            handler.bind_state(candidate, {**posted, _camel(dataset.key_field): key})
+            handler.bind_state(candidate, {**posted, _camel(dataset.key_field): key}, record=True)
             errors = _field_errors(handler, candidate, type_, creating)
             if errors:
                 log.info("Offline push to %s refused by validation: key %s, %d field(s)",
                          dataset.name, key, len(errors))
                 return {"result": "rejected", "message": VALIDATION_TITLE, "fieldErrors": errors}
             record = _new(type_)
-            handler.bind_state(record, writable)
+            handler.bind_state(record, writable, record=True)
         else:
             posted[dataset.key_field] = key
             record = posted

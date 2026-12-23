@@ -66,10 +66,14 @@ internal sealed partial class SyncHandler
                 throw new MateuForbiddenException($"island does not take part in the host's save: {key}");
             var type = property.PropertyType;
             var view = (IEditableView)Activator.CreateInstance(type)!;
-            BindState(view, islandState);
+            // what the host fixed for the island comes from its seal, as in the island's own requests
+            var islandRq = rq with { Route = "", ComponentState = new Dictionary<string, object?>(islandState) };
+            var fixedScope = ScopeSeals.FixedScope(type, OwnProperties(type), islandRq, embedded: true);
+            BindState(view, ScopeSeals.TrustedState(islandRq.ComponentState, fixedScope), fixedScope: fixedScope);
+            if (fixedScope is not null) SetScope(view, fixedScope, clear: false);
             EnsureEditable(type, view);
             var editor = view.LoadEditor();
-            BindState(editor, ReflectionMapper.WritableOnSave(editor.GetType(), islandState, creating: false));
+            BindState(editor, ReflectionMapper.WritableOnSave(editor.GetType(), islandState, creating: false), record: true);
             if (_mapper.Violations(editor.GetType(), editor) is { Count: > 0 } broken)
                 throw new UserFacingException(ReflectionMapper.ValidationTitle, string.Join("\n", broken));
             view.SaveEditor(editor);

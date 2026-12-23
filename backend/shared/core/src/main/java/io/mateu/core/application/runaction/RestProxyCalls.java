@@ -107,9 +107,31 @@ final class RestProxyCalls {
     // A route's fixedParams win over the client's state and the action's parameters on this leg
     // too (fixed > client state > path > query > defaults, as on the hydrating path): a pin
     // enforced only when hydrating the view model would be a suggestion to a proxied url.
-    var fixed = actionInstanceCreator.fixedParamsFor(command.route());
     var state = callState(command.componentState(), params);
+    var fixed = new LinkedHashMap<String, Object>();
+    // and what the page a list is embedded in fixes (its parent) is the page's, as in its search
+    var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(command.httpRequest());
+    if (guard != null) {
+      fixed.putAll(guard.pin(state));
+    }
+    fixed.putAll(actionInstanceCreator.fixedParamsFor(command.route()));
     state.putAll(fixed);
+    // and what the page itself says, whatever the request's state and parameters do
+    state = checked(state, command.httpRequest());
+    if (instance instanceof SeededYamlPage
+        && command.httpRequest() != null
+        && command
+                .httpRequest()
+                .getAttribute(io.mateu.core.infra.security.PageScope.LOCKED_ELSEWHERE)
+            instanceof java.util.Collection<?> locked) {
+      // what a definition's access keys hide or lock for the caller is what the route says of it:
+      // not
+      // the request's state, nor a parameter of its action
+      var says = actionInstanceCreator.routesOwnParams(command.route());
+      for (var name : locked) {
+        state.put(String.valueOf(name), says.get(String.valueOf(name)));
+      }
+    }
     // SAMPLE mode (opt-in only, see SampleSources): a source carrying sample data answers with it
     // instead of being called — the proxied twin of the browser's short-circuit in
     // fetchExternalJson, so both legs agree. A read gets the sample; a write (and a bulk one)
@@ -130,7 +152,8 @@ final class RestProxyCalls {
     // server-side, needs a single round trip, and sidesteps the client's write-exclusivity guard
     // (which would otherwise drop all but the first of N identical `__restfetch__` actions).
     if (Boolean.parseBoolean(String.valueOf(params.get("_forEachSelectedRow")))) {
-      return forEachSelectedRow(source, state, fixed, command.httpRequest());
+      return forEachSelectedRow(
+          source, state, fixed, declaresRows(instance, kind, id, command), command.httpRequest());
     }
     try {
       return body(performRestCall(source, state, command.httpRequest()));
@@ -140,10 +163,40 @@ final class RestProxyCalls {
     }
   }
 
+  private static Map<String, Object> checked(
+      Map<String, Object> state, io.mateu.uidl.interfaces.HttpRequest httpRequest, String... but) {
+    return io.mateu.core.domain.out.componentmapper.ScopeSeals.checked(state, httpRequest, but);
+  }
+
+  /**
+   * Whether the page declares that this action's call runs once per selected row: then {@code
+   * ${state.id}} is the row's.
+   */
+  private static boolean declaresRows(
+      Object instance, String kind, String id, RunActionCommand command) {
+    if (!"action".equals(kind) || instance == null) {
+      return false;
+    }
+    if (instance instanceof io.mateu.uidl.fluent.ActionSupplier supplier
+        && supplier.actions(command.httpRequest()).stream()
+            .anyMatch(
+                a ->
+                    id.equals(a.id())
+                        && a.restAction() != null
+                        && a.restAction().forEachSelectedRow())) {
+      return true;
+    }
+    return java.util.Arrays.stream(instance.getClass().getMethods())
+        .filter(m -> id.equals(m.getName()))
+        .map(m -> m.getAnnotation(io.mateu.uidl.annotations.RestAction.class))
+        .anyMatch(a -> a != null && a.forEachSelectedRow());
+  }
+
   private UIIncrementDto forEachSelectedRow(
       RestDataSource source,
       Map<String, Object> state,
       Map<String, Object> fixed,
+      boolean declared,
       io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var list = state.get("crud_selected_items") instanceof List<?> l ? l : List.of();
     int failed = 0;
@@ -155,7 +208,11 @@ final class RestProxyCalls {
       }
       rowState.putAll(fixed);
       try {
-        performRestCall(source, rowState, httpRequest);
+        // nor what the page itself says — but the row's own id, when the page declares the loop
+        performRestCall(
+            source,
+            declared ? checked(rowState, httpRequest, "id") : checked(rowState, httpRequest),
+            httpRequest);
       } catch (RestProxyException e) {
         failed++;
         if (firstError == null) {

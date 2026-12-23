@@ -173,10 +173,22 @@ def test_a_view_and_its_editor_can_be_different_objects_and_keep_the_orchestrato
     assert PERSISTED == ["S-1:5:x"]
 
 
-def test_embedded_as_an_island_the_toggle_stays_in_place():
+def _islands(tree):
+    """The server-side components of a page that start from a state of their own."""
+    if isinstance(tree, dict):
+        own = [tree] if tree.get("type") == "ServerSide" and tree.get("initialData") else []
+        return own + [i for v in tree.values() for i in _islands(v)]
+    return [i for v in tree for i in _islands(v)] if isinstance(tree, list) else []
+
+
+def test_embedded_as_an_island_the_toggle_stays_in_place(monkeypatch):
+    # each request meets a handler of its own, as behind a load balancer: they share the secret
+    monkeypatch.setenv("MATEU_UPLOADS_SECRET", "shared")
     host = handler().handle(RunActionRq(route="ev-host")).model_dump(by_alias=True, mode="json")
     assert '"stayId": "S-7"' in __import__("json").dumps(host)
-    state = {"_embeddedMediator": True, "_inline": True, "stayId": "S-7"}
+    state = next(
+        n["initialData"] for n in _islands(host) if n["serverSideType"] == type_name(SplitView)
+    )
     inc = run("ev-split?_embeddedMediator=1&_inline=1", SplitView, "edit", state)
     assert all(t != "PushStateToHistory" for t, _ in commands(inc))
     assert page(inc)["level"] == 1

@@ -92,7 +92,10 @@ class RenderHandlerMixin(MixinBase):
         state (the first time from an empty one); an action id the adapted view LISTS runs the
         model's method of that name; None or the model itself re-renders. Anything else is
         refused (403) — the id is wire input."""
-        model = adapter.deserialize(dict(rq.component_state or {}))
+        from .. import page_scope
+
+        # the adapter is the application's own reading of the state: what it builds is the app's to check
+        model = page_scope.from_server(adapter.deserialize(dict(rq.component_state or {})))
         if rq.action_id:
             allowed = set(adapter.adapt(model).actions or [])
             if rq.action_id not in allowed or rq.action_id.startswith("_"):

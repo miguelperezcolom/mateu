@@ -78,6 +78,26 @@ class ResponseHelpersMixin(MixinBase):
         blank.)"""
         return (rq.initiator_component_id if rq else None) or ""
 
+    def address_of(self, rq: RunActionRq | None) -> dict[str, Any]:
+        """The path parameters of the request's route, where the type it names is mounted."""
+        return self._address_at(rq.route, rq.server_side_type) if rq is not None else {}
+
+    def _address_at(self, route: str | None, server_side_type: str | None) -> dict[str, Any]:
+        from .. import routed_tabs
+
+        routes = getattr(self, "routes", None)
+        if routes is None:
+            return {}
+        match = routed_tabs.entry_of(routes, route, server_side_type, self.registry.known_type(server_side_type))
+        return {**match.path_params, **(match.entry.fixed_params or {})} if match is not None else {}
+
+    def _with_page_seal(self, component, rq: RunActionRq | None):
+        """A page with the seal of what the server says its lists are about (``page_scope``)."""
+        from .. import page_scope
+
+        cls = self.registry.known_type(component.server_side_type)
+        return page_scope.sealed(self.mapper, cls, component, self.address_of(rq), rq.route if rq else None)
+
     def fragment_response(
         self, title: str, component, rq: RunActionRq | None = None, data=None, with_title_command: bool = True,
         flatten: bool = True,
@@ -88,6 +108,7 @@ class ResponseHelpersMixin(MixinBase):
         # structure-cache hit that strips the component. Read it BEFORE stamping (which may drop it).
         state = None
         if isinstance(component, ServerSideComponent) and component.initial_data:
+            component = self._with_page_seal(component, rq)
             # a nested data object's map is repeated flattened under the prefixed ids its fields
             # bind to (supplier-name…), as Java's FormViewSerializer does
             # — a class view's nested objects only: a definition-only page's state is what its
@@ -248,8 +269,32 @@ class ResponseHelpersMixin(MixinBase):
             return value.name
         return value
 
-    def bind_state(self, instance, state: dict[str, Any]) -> None:
+    def bind_state(self, instance, state: dict[str, Any] | None, *, record: bool = False, fixed: dict[str, Any] | None = None) -> None:
+        """Binds the request's state to ``instance``: through ``page_scope.bind``, where what a page says
+        its lists are about is decided. ``record``, ``fixed``: see there."""
+        from .. import page_scope
+
+        page_scope.bind(self._bind_state, self._hydrated, instance, state, record=record, fixed=fixed)
+
+    def _bind_and_hydrate(self, instance, state: dict[str, Any]) -> None:
+        """The values and the hooks of an object NESTED in the one ``bind_state`` binds."""
         self._bind_state(instance, state)
+        self._hydrated(instance)
+
+    def under_parent(self, crud, record, rq: RunActionRq) -> None:
+        """``record``, about to be saved, under the parent ``crud`` is a list of: what its page sealed, or
+        its route says (``cust/:bookingId/orders``), whatever the record's form does."""
+        from .. import page_scope, routed_tabs, scope_seals, subresources
+
+        own = subresources.own_fields(type(crud))
+        parent = {name: value for name, value in page_scope.address().items() if name in own}
+        parent.update({camel_case(name): value for name, value in routed_tabs.scope_values_for(type(crud)).items()})
+        parent.update(scope_seals.sealed(scope_seals.fixed_scope(self.mapper, type(crud), rq)))
+        if parent:
+            self._bind_state(record, parent)
+
+    @staticmethod
+    def _hydrated(instance) -> None:
         # the view's own hooks, once its state is bound: hydrate() first (derive/load more data),
         # then on_hydrated() (Java's Hydratable.hydrate, then PostHydrationHandler.onHydrated)
         from mateu_ui.uidl.suppliers import Hydratable, PostHydrationHandler
@@ -263,6 +308,7 @@ class ResponseHelpersMixin(MixinBase):
         # a field a components.yaml business component hides or locks for the caller (the view's
         # own tree may draw it): never written from the wire
         from ..component_registry import without_locked
+        from ..subresources import is_orchestrator, is_subresource
 
         state = without_locked(type(instance).__qualname__, state, self._locked_by_pieces(instance))
         state = row_editing.without_blank_rows(self.mapper, type(instance), state)
@@ -270,6 +316,10 @@ class ResponseHelpersMixin(MixinBase):
             if (f.name.startswith("_") and nested_forms.is_nested_form_type(f.type)) or nested_forms.is_held(f):
                 # a _private object (a service, a client) or a ClassVar/Final one the view holds is
                 # never written from the wire (Y6)
+                continue
+            if is_orchestrator(f.type) or is_subresource(f) or getattr(f.type, "__mateu_ui__", None) is not None:
+                # a list (or a routed view) the page embeds is an island: the page says what it is
+                # about, and the island posts its own requests — nothing of it comes from the page's
                 continue
             # Mass-assignment guard: a field hidden (EyesOnly) or locked (ReadOnlyUnless) for this
             # caller is never written from the wire — it keeps its server-side value.
@@ -295,7 +345,7 @@ class ResponseHelpersMixin(MixinBase):
                             setattr(instance, f.name, target)
                         except Exception:  # noqa: BLE001 - an object that cannot be copied is not written
                             continue
-                        self.bind_state(target, incoming)
+                        self._bind_and_hydrate(target, incoming)
                 continue
             if key not in state:
                 continue
@@ -315,7 +365,7 @@ class ResponseHelpersMixin(MixinBase):
                 for i, raw in enumerate(state[key]):
                     if isinstance(raw, dict):
                         row = held(i, raw)
-                        self.bind_state(row, raw)
+                        self._bind_and_hydrate(row, raw)
                         rows.append(row)
                 setattr(instance, f.name, rows)
                 continue

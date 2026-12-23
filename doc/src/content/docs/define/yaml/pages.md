@@ -95,6 +95,13 @@ A listing's rows open the level below it with a **relative** `rowRoute`: `./${ro
 the route on screen. See [drilling into a dataset](/concepts/routes-and-mounts/#drilling-into-a-dataset-a-child-that-is-its-own-page)
 and [the route scope](/concepts/data-sources/#the-route-scope).
 
+### `readOnly` does not protect a value
+
+In a page defined in YAML, `readOnly` only controls what the screen lets the user type; it does not protect
+the value. A request can still send another one, also over a value set with the route's `state:`. When a
+value decides which data is read or changed, take it from the address (`${route.bookingId}`) or pin it with
+`fixedParams`. See [Proxy mode](/concepts/data-sources/#proxy-mode).
+
 ## Page type — `pageType:`
 
 A page has a coarse **page type** — `landing`, `collection`, `detail`, `form`, `process` or

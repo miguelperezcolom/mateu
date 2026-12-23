@@ -71,7 +71,7 @@ internal sealed partial class SyncHandler
             || raw is not JsonElement { ValueKind: JsonValueKind.Object } rowEl)
             return Error("action-on-row-select requires a _clickedRow parameter");
         var row = Activator.CreateInstance(rowType)!;
-        BindState(row, rowEl.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value));
+        BindState(row, rowEl.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value), record: true);
 
         var selected = (SelectedItem)view.GetType().GetMethod("Selected")!.Invoke(view, [row])!;
         var fieldId = StateString(GetState(rq.ComponentState, "_fieldId")) ?? "";

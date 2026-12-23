@@ -209,7 +209,19 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         rq = FoldRouteMarkers(rq);
         // the lazy levels a host's Save posted join its state (HostSaveIslands)
         rq = MergeLevels(rq);
+        LockedForRequest.Value = null;
         rq = GuardYamlAccess(rq);
+        using var bound = PageScope.Begin(_routes, rq, RequestQuery?.Invoke(), LockedForRequest.Value);
+        var answer = HandleBound(rq, requestBaseUrl);
+        Answered?.Invoke(registry, answer);
+        return answer;
+    }
+
+    /// <summary>For the tests: what each request answers, while it is in flight.</summary>
+    internal static Action<MateuRegistry, UIIncrementDto>? Answered { get; set; }
+
+    private UIIncrementDto HandleBound(RunActionRqDto rq, string? requestBaseUrl)
+    {
         // step-up authentication's confirmation: answers for the action that asked for it, no view
         if (rq.ActionId == StepUpGate.VerifyAction) return StepUpGate.Verify(rq);
 
@@ -386,7 +398,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // routed in-page tabs on /vcn/7/gateways is the page answering /vcn/7
         if (level is null && !string.IsNullOrEmpty(rq.ServerSideType)
             && RoutedTabs.MountOf(_routes, rq.Route, rq.ServerSideType) is { } knownMount)
-            routeMatch = _routes.Match(knownMount);
+            routeMatch = routeMatch?.Entry.ViewModel == rq.ServerSideType && !ReflectionMapper.IsOrchestratorType(registry.TypeByName(rq.ServerSideType!) ?? typeof(object))
+                ? routeMatch // the whole route is that page's: `path` and `path/:id` may be the same one
+                : _routes.Match(knownMount);
         if (routeMatch is not null)
         {
             var query = RequestQuery?.Invoke();
@@ -413,6 +427,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         var caller = identity?.Invoke();
         StepUpGate.Begin(new StepUpGate.Context(rq, RequestHeader, caller, caller?.Name ?? Principal?.Invoke(), StepUpProviders));
         FileUploads.SetCurrent(Uploads);
+        ScopeSeals.SetCurrent(Seals ?? Uploads ?? DefaultSeals);
         RequestLocale.Value = locale?.Invoke();
         MultilingualSupport.SetCurrent(Multilingual, RequestLocale.Value);
         MateuCatalogs.Set(_restSources.Catalog, _components.Catalog, _fieldTypes.Catalog);
@@ -545,9 +560,17 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// field, the class still has the property (GA review S1, Java's FieldAccess).</summary>
     private static readonly AsyncLocal<HashSet<string>?> HiddenForRequest = new();
 
+    /// <summary>The fields a YAML layout bound to the request, or a business component it draws, hides or locks
+    /// for the caller: what the page says of them is not the request's to say (<see cref="PageScope"/>).</summary>
+    private static readonly AsyncLocal<HashSet<string>?> LockedForRequest = new();
+
     private static void HideInAnswer(IEnumerable<string> fields)
     {
-        foreach (var field in fields) (HiddenForRequest.Value ??= []).Add(field);
+        foreach (var field in fields)
+        {
+            (HiddenForRequest.Value ??= []).Add(field);
+            (LockedForRequest.Value ??= []).Add(field);
+        }
     }
 
     /// <summary><paramref name="increment"/> without the state of the fields hidden for the request.</summary>
@@ -578,6 +601,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// <summary><paramref name="rq"/> without the posted state the business components lock for the caller.</summary>
     private static RunActionRqDto WithoutLockedByPieces(RunActionRqDto rq, IReadOnlyDictionary<string, string> lockedBy)
     {
+        (LockedForRequest.Value ??= []).UnionWith(lockedBy.Keys);
         var state = rq.ComponentState;
         var narrowed = MateuCatalogs.WithoutLocked(rq.Route ?? "", state, lockedBy);
         return ReferenceEquals(narrowed, state) ? rq : rq with { ComponentState = new Dictionary<string, object?>(narrowed) };
@@ -586,6 +610,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// <summary><paramref name="rq"/> without the posted state of the fields <paramref name="locked"/> names.</summary>
     private static RunActionRqDto WithoutLocked(RunActionRqDto rq, IReadOnlySet<string> locked)
     {
+        (LockedForRequest.Value ??= []).UnionWith(locked);
         if (locked.Count == 0 || !locked.Any(rq.ComponentState.ContainsKey)) return rq;
         var narrowed = new Dictionary<string, object?>(rq.ComponentState);
         foreach (var id in locked) narrowed.Remove(id);
@@ -658,8 +683,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // 2b. A declarative Listing — a read-only searchable listing with typed filters.
         if (ReflectionMapper.ListingTypes(type) is { } listing)
         {
+            if (OfNoParent(type, "/" + MateuRegistry.Normalize(rq.Route), rq) is { } nothing) return nothing;
             var view = Activator.CreateInstance(type)!;
-            if (IslandFlags(rq).Embedded) HydrateScope(view, rq);
+            ApplyScope(view, rq, IslandFlags(rq).Embedded);
             if (ExportKind(view, rq.ActionId) is { } listingExport)
             {
                 rq = NarrowListingQuery(rq, listing.Row, listing.Filters);
@@ -740,7 +766,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             var switched = switcher.SwitchTo(
                 StateString(GetState(rq.Parameters, IRecordSwitcherSupplier.ValueParameter)));
             return switched is null ? Render(type, instance, rq, layoutOverride)
-                : IsRoutedViewResult(switched) ? Render(switched.GetType(), switched, rq)
+                : IsRoutedViewResult(switched) ? Render(switched.GetType(), PageScope.Built(switched), rq)
                 : MapResult(switched, rq);
         }
         // 4a''. A CollectionDetail's built-in actions (Java's @Action methods on the archetype):
@@ -1289,13 +1315,13 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         result = Awaited(result);
         // An action returning a routed view (itself, or the model of the view's next state)
         // re-renders it in place — how a multi-state island switches between its states.
-        if (IsRoutedViewResult(result)) return Render(result!.GetType(), result, rq);
+        if (IsRoutedViewResult(result)) return Render(result!.GetType(), PageScope.Built(result), rq);
         // The new state AND something else in one answer — `[this, PageBanners.Append(...)]`,
         // `[this, Message]` (Java's FragmentListMapper over a returned Collection): the view
         // re-renders and the rest maps as usual, merged in order.
         if (result is IEnumerable<object> many && many.FirstOrDefault(IsRoutedViewResult) is { } view)
             return Merge([
-                Render(view.GetType(), view, rq),
+                Render(view.GetType(), PageScope.Built(view), rq),
                 MapResult(many.Where(r => !ReferenceEquals(r, view)).ToList(), rq),
             ]);
         return MapResult(result, rq);
@@ -1335,7 +1361,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             if (clickedRow is { } row && p.ParameterType is { IsClass: true } t && t != typeof(string))
             {
                 var entity = Activator.CreateInstance(t)!;
-                BindState(entity, row.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value));
+                BindState(entity, row.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value), record: true);
                 return (object?)entity;
             }
             if (clickedRow is null && !rq.Parameters.ContainsKey("_clickedRow")
@@ -1343,7 +1369,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
                 && LooseRow(rq.Parameters, looseType) is { Count: > 0 } loose)
             {
                 var entity = Activator.CreateInstance(looseType)!;
-                BindState(entity, loose);
+                BindState(entity, loose, record: true);
                 return (object?)entity;
             }
             return null;
@@ -1397,7 +1423,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         return answer is null || answer.PropertyType.Name == "VoidTaskResult" ? null : answer.GetValue(task);
     }
 
-    private static UIIncrementDto MapResult(object? result, RunActionRqDto? rq = null) => result switch
+    private static UIIncrementDto MapResult(object? result, RunActionRqDto? rq = null) => PageScope.Built(result) switch
     {
         null => UIIncrementDto.Of(),
         Task or ValueTask => MapResult(Awaited(result), rq),
@@ -1421,7 +1447,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // the page instead of replacing it (mirrors Java's FragmentDataSerializer.isOverlay).
         Drawer or Dialog => UIIncrementDto.Of(fragments:
             [new UIFragmentDto(rq?.InitiatorComponentId ?? "",
-                ComponentMapper.Map((IComponent)result), null, null, "Add", null)]),
+                ComponentMapper.Map((IComponent)result!), null, null, "Add", null)]),
         // A route string → navigate; a UICommand → pass through (dispatchEvent / closeModal),
         // retargeting the "ux_main" placeholder at the initiator (the frontend drops commands
         // whose target matches no component id).
@@ -1508,6 +1534,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
 
     private static UIIncrementDto FragmentResponse(
         string title, ComponentDto component, RunActionRqDto rq, object? data = null, bool emitWindowTitle = true) =>
+        FragmentOf(title, PageScope.Sealed(component, rq), rq, data, emitWindowTitle);
+
+    private static UIIncrementDto FragmentOf(
+        string title, ComponentDto component, RunActionRqDto rq, object? data, bool emitWindowTitle) =>
         UIIncrementDto.Of(
             // SetWindowTitle rides only for a PAGE (a reflected @UI form). A ComponentTreeSupplier
             // view is not the window — Java omits the command (ViewTypeClassifier.isPage → false).

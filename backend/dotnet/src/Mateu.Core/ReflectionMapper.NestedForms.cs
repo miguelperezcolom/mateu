@@ -97,8 +97,11 @@ internal sealed partial class ReflectionMapper
     /// sub-form card (see the file summary).</summary>
     private ClientSideComponentDto MapNestedFormField(PropertyInfo p, object instance, bool readOnly, int columns)
     {
+        // a lock on the section is one on all it holds
+        readOnly = readOnly || EditableNow.Shuts(instance, p);
         var value = NestedValue(p, instance);
         var nestedType = value.GetType();
+        readOnly = readOnly || nestedType.Find<ReadOnlyAttribute>() is not null;
         var fieldId = PrefixedFieldId(p);
         if (p.Find<InlineAttribute>() is not null)
         {

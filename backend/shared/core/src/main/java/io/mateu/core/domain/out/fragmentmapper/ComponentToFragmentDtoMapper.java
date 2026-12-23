@@ -303,6 +303,7 @@ public final class ComponentToFragmentDtoMapper {
     }
     if (component instanceof EmbeddedView embeddedView) {
       var view = embeddedView.view();
+      io.mateu.core.domain.out.componentmapper.ScopeSeals.built(view, httpRequest);
       // an orchestrator (a crud…) is a mediator island routed relative to ITSELF — mapped through
       // its own dto() it was bound to the host's route and loaded the host inside itself
       if (view instanceof io.mateu.core.infra.declarative.orchestrators.MultiView) {
@@ -374,7 +375,8 @@ public final class ComponentToFragmentDtoMapper {
           List.of(page),
           // The state as every page serialises it — field by field, not the object handed to the
           // JSON writer, which only sees what has a getter: a form without them travelled empty.
-          io.mateu.core.domain.ComponentState.getState(view, httpRequest),
+          io.mateu.core.domain.out.componentmapper.ScopeSeals.insideAPage(
+              view, io.mateu.core.domain.ComponentState.getState(view, httpRequest), httpRequest),
           "",
           "",
           TreeActionHarvester.withTreeActions(

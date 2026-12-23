@@ -143,6 +143,8 @@ file larger than `maxBytes`, or 10 MB when undeclared**, with *"This file is too
 - The ticket travels in the `X-Mateu-Upload-Ticket` header: a cross-site page cannot send it
   without a CORS preflight, which is what makes the endpoint CSRF-safe without a JSON body (Spring
   Security's CSRF exemption covers it). CORS follows the usual `mateu.cors.allowed-origins`.
+- The same secret seals what a page fixes for the lists it embeds (a `@Subresource`'s parent):
+  set it on every instance even when the app has no upload field.
 - Tickets are signed with `mateu.uploads.secret` / `MATEU_UPLOADS_SECRET`; without it each process
   draws a random secret — fine for one instance, but **a deployment of several instances must set
   it**, or a ticket issued by one is refused by the others.

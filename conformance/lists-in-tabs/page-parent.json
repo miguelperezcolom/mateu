@@ -1,0 +1,38 @@
+{
+  "about": "Whose list a page embeds is decided by the page, and the page by its address. An application may check the parent where the page loads, by the address (URL parent `A`, allowed) or by the page's field: both must name the parent the list then answers for. Each backend declares the pages below at `<page>/:parentId`, every one with a sub-resource fed by its fields `parentId` and `ownerId`; the page is asked for at parent A with the state of the case; `sees` is what the page's hydration hook read in `parentId`, `parent` and `owner` what the list's store was asked for when the list then searched with what the page gave it. `query`: the parameters after the address, part of it but never over its path, nor over what the page itself says of a field the user cannot edit. `refused`: forbidden.",
+  "pages": {
+    "loads": "read-only `ownerId`, set by the hook every time (owner-of-<parentId>)",
+    "loads-if-empty": "read-only `ownerId`, set by the hook only when it has none",
+    "initial": "read-only `ownerId`, given by the class itself (`me`)",
+    "mine": "read-only `ownerId`, set by the hook, when it has none, to who is signed in (`ana`)",
+    "opened": "read-only `ownerId` the page never sets, and whose loading fails without one: opened by a link that says it",
+    "unset": "read-only `ownerId` the page never sets",
+    "typed": "`ownerId` is a plain field: what the user types, so the request's to say"
+  },
+  "cases": [
+    { "page": "loads", "state": {}, "sees": "A", "parent": "A", "owner": "owner-of-A" },
+    { "page": "loads", "state": { "parentId": "B" }, "sees": "A", "parent": "A", "owner": "owner-of-A" },
+    { "page": "loads", "state": { "ownerId": "B" }, "sees": "A", "parent": "A", "owner": "owner-of-A" },
+    { "page": "loads-if-empty", "state": { "parentId": "B", "ownerId": "B" }, "sees": "A", "parent": "A", "owner": "owner-of-A" },
+    { "page": "initial", "state": { "parentId": "B", "ownerId": "B" }, "sees": "A", "parent": "A", "owner": "me" },
+    { "page": "unset", "state": {}, "sees": "A", "parent": "A", "owner": null },
+    { "page": "unset", "state": { "ownerId": "B" }, "refused": true },
+    { "page": "unset", "query": { "ownerId": "Q" }, "state": {}, "sees": "A", "parent": "A", "owner": "Q" },
+    { "page": "unset", "query": { "ownerId": "Q", "parentId": "B" }, "state": { "ownerId": "B" }, "sees": "A", "parent": "A", "owner": "Q" },
+    { "page": "loads", "query": { "ownerId": "Q" }, "state": {}, "sees": "A", "parent": "A", "owner": "owner-of-A" },
+    { "page": "loads-if-empty", "query": { "ownerId": "Q" }, "state": {}, "sees": "A", "parent": "A", "owner": "owner-of-A" },
+    { "page": "initial", "query": { "ownerId": "Q" }, "state": {}, "sees": "A", "parent": "A", "owner": "me" },
+    { "page": "initial", "query": { "ownerId": "Q" }, "state": { "ownerId": "Q" }, "sees": "A", "parent": "A", "owner": "me" },
+    { "page": "mine", "state": {}, "sees": "A", "parent": "A", "owner": "ana" },
+    { "page": "mine", "query": { "ownerId": "Q" }, "state": {}, "sees": "A", "parent": "A", "owner": "ana" },
+    { "page": "opened", "query": { "ownerId": "Q" }, "state": {}, "sees": "A", "parent": "A", "owner": "Q" },
+    { "page": "typed", "query": { "ownerId": "Q" }, "state": {}, "sees": "A", "parent": "A", "owner": "Q" },
+    { "page": "typed", "state": { "parentId": "B", "ownerId": "B" }, "sees": "A", "parent": "A", "owner": "B" }
+  ],
+  "moves": {
+    "about": "The page `moving` has a read-only `ownerId` (`first`) and a button `next` that sets it to `second` and draws the page again. What the server set lasts: with the state it answered, the next load of the page keeps `second`; with that state changed by hand, it is not taken.",
+    "first": "first",
+    "second": "second"
+  },
+  "record": "A button of a crud's record page (parent `7`) whose state names parent `8`: the page drawn again still embeds the list of the stored record's parent."
+}

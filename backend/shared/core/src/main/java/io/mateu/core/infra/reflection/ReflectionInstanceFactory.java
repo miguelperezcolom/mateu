@@ -35,7 +35,10 @@ public class ReflectionInstanceFactory implements InstanceFactory {
   public Mono<? extends Object> createInstance(
       String className, Map<String, Object> data, HttpRequest httpRequest) {
 
+    var type = loadClass(className);
     var newData = new HashMap<>(data != null ? data : Map.of());
+    // what the page a list is embedded in fixes is not the query string's to say either
+    var fixed = io.mateu.core.domain.out.componentmapper.ScopeSeals.fixedNames(type, httpRequest);
     httpRequest
         .getParameterNames()
         .forEach(
@@ -43,24 +46,55 @@ public class ReflectionInstanceFactory implements InstanceFactory {
               try {
                 // newData, not data: data may be null, and the NPE was swallowed below — so a
                 // request with no state silently lost every query parameter
-                if (!newData.containsKey(paramName)) {
+                if (!newData.containsKey(paramName) && !fixed.contains(paramName)) {
                   newData.put(paramName, httpRequest.getParameterValue(paramName));
                 }
               } catch (Exception ignored) {
               }
             });
 
-    var unflattenedData = unflatten(newData);
+    // THE place a page is made of a request: what it says its lists are about is decided there
+    return Mono.fromCallable(
+            () ->
+                io.mateu.core.infra.security.PageScope.bind(
+                    type,
+                    newData,
+                    httpRequest,
+                    new io.mateu.core.infra.security.PageScope.Writer(
+                        ReflectionInstanceFactory::unflatten,
+                        values -> newInstance(type, values, httpRequest),
+                        this::hooks)))
+        .onErrorMap(
+            java.util.concurrent.CompletionException.class,
+            e -> e.getCause() == null ? e : e.getCause());
+  }
 
-    return Mono.just(loadClass(className))
-        .map(uiClass -> newInstance(uiClass, unflattenedData, httpRequest))
-        .map(uiInstance -> hydrateIfNeeded(uiInstance, httpRequest))
-        .map(
-            uiInstance -> {
-              io.mateu.core.domain.RequestBound.bind(uiInstance, httpRequest);
-              return uiInstance;
-            })
-        .map(uiInstance -> postHydrateIfNeeded(uiInstance, httpRequest));
+  /** The page's own code, once its values are written. */
+  private Object hooks(Object uiInstance, HttpRequest httpRequest) {
+    hydrateIfNeeded(uiInstance, httpRequest);
+    io.mateu.core.domain.RequestBound.bind(uiInstance, httpRequest);
+    return postHydrateIfNeeded(uiInstance, httpRequest);
+  }
+
+  /**
+   * A part of a page (a wizard's step) made of the request's state: bound as a page of its own,
+   * whose hooks are the page's to run.
+   */
+  @SuppressWarnings("unchecked")
+  public static <T> T part(Class<T> type, HttpRequest httpRequest) {
+    var factory =
+        io.mateu.uidl.di.MateuBeanProvider.getSingletonBean(
+            io.mateu.uidl.interfaces.InstanceFactory.class);
+    var state = httpRequest.runActionRq().componentState();
+    return (T)
+        io.mateu.core.infra.security.PageScope.bind(
+            type,
+            state == null ? Map.of() : state,
+            httpRequest,
+            new io.mateu.core.infra.security.PageScope.Writer(
+                ReflectionInstanceFactory::unflatten,
+                values -> factory.newInstance(type, values, httpRequest),
+                (part, rq) -> part));
   }
 
   private Class<?> loadClass(String className) {
@@ -388,7 +422,7 @@ public class ReflectionInstanceFactory implements InstanceFactory {
   }
 
   @SuppressWarnings("unchecked")
-  private static Map<String, Object> unflatten(Map<String, Object> flatMap) {
+  public static Map<String, Object> unflatten(Map<String, Object> flatMap) {
     Map<String, Object> result = new LinkedHashMap<>();
     for (Map.Entry<String, Object> entry : flatMap.entrySet()) {
       String key = entry.getKey();

@@ -8,7 +8,8 @@ import { errorIncrement, newCorrelationId } from "../../src/core/errors.js";
 import { MateuRegistry, typeName } from "../../src/core/registry.js";
 import { withRequest } from "../../src/core/request.js";
 import { createSyncHandler } from "../../src/core/handler.js";
-import { normalise } from "./normalise.js";
+import { normalise, SEAL_PLACEHOLDER } from "./normalise.js";
+import * as scopeSeals from "../../src/core/scopeSeals.js";
 
 export const CORPUS = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../conformance/cases");
 
@@ -100,6 +101,17 @@ export async function actual(fixtures: Fixtures, kase: string, root = CORPUS): P
   }
   const handler = createSyncHandler(new MateuRegistry(fixtures.classes), {});
   if (existsSync(requestFile)) {
+    // a request naming <seal> gets a real one: what the island's page would have sealed — the
+    // _subresource/<Host>/<field> it names, with the state's values of the names its _scope lists
+    const route = (req["route"] as string) ?? "";
+    if (route.includes(SEAL_PLACEHOLDER)) {
+      const [path, query] = route.split("?", 2) as [string, string];
+      const parts = path.replace(/^\/+/, "").split("/");
+      const state = (req["componentState"] as Json) ?? {};
+      const names = (new URLSearchParams(query.replace(SEAL_PLACEHOLDER, "")).get("_scope") ?? "").split(",").filter(Boolean);
+      const seal = await withRequest({}, async () => scopeSeals.issue(handler.mapper.uploads, view, `${parts[1]}.${parts[2]}`, Object.fromEntries(names.map((n) => [n, state[n]])), true, {}));
+      req["route"] = route.replace(SEAL_PLACEHOLDER, encodeURIComponent(seal!));
+    }
     let inc: Json;
     try {
       inc = await withRequest({}, () =>

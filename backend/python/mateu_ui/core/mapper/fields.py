@@ -491,7 +491,10 @@ class FieldMapperMixin(MixinBase):
         if holder is not None:
             return holder
         if nested_forms.is_nested_form_field(f):
-            return self.map_nested_form(f, instance, read_only)
+            # a lock on the section is one on all it holds
+            from ..editable_now import shuts
+
+            return self.map_nested_form(f, instance, read_only, shuts(self, instance, f))
         if f.has(TextMarker):
             # Text(): the VALUE rendered as a sized text, interpolated from the state client-side
             # (mirrors Java's ReflectionFormFieldMapper @Text branch).
@@ -678,7 +681,7 @@ class FieldMapperMixin(MixinBase):
             for k, v in uploads.field_attributes(marker, field_id, multiple, read_only, identity)
         ]
 
-    def map_nested_form(self, f, instance, read_only: bool) -> ClientSideComponent:
+    def map_nested_form(self, f, instance, read_only: bool, shut: bool = False) -> ClientSideComponent:
         """A field holding a nested data object (Java's NestedFormFieldBuilder). ``Inline()``: its
         fields, prefixed ``<field>-``, expand into the section as a full-row CustomField holding
         a form layout. Otherwise a sub-form: an outlined Card holding a level+1 Page titled after
@@ -695,7 +698,7 @@ class FieldMapperMixin(MixinBase):
         label = self.T(f.marker(Label).value if f.has(Label) else humanize(f.name))
         if f.has(Inline):
             inline_read_only = (
-                read_only or f.has(ReadOnly) or bool(class_flag(cls, "__mateu_read_only__", False))
+                read_only or shut or f.has(ReadOnly) or bool(class_flag(cls, "__mateu_read_only__", False))
             )
             max_columns = _section_columns(
                 section_of(type(instance), f), form_columns_inference.form_columns(type(instance))
@@ -721,7 +724,7 @@ class FieldMapperMixin(MixinBase):
         level = 1
         action_prefix = nested_forms.NESTED_ACTION_PREFIX + prefix
         with nested_forms.nested(prefix, level, owner=cls):
-            content = self.form_cards(cls, value) if value is not None else []
+            content = self.form_cards(cls, value, shut) if value is not None else []
             toolbar = [
                 b.model_copy(update={"action_id": action_prefix + b.action_id})
                 for b in (self.map_toolbar_button(n, fn) for n, fn in methods_with(cls, "__mateu_toolbar__"))
@@ -771,7 +774,7 @@ class FieldMapperMixin(MixinBase):
                 style="width: 100%;",
             )
         if is_routed_view(value) and not isinstance(value, type(instance)):
-            return self.map_island(f, value)
+            return self.map_island(f, value, instance)
         from .. import subresources
 
         if subresources.is_subresource(f) or (
@@ -803,7 +806,7 @@ class FieldMapperMixin(MixinBase):
         and, for a ``Subresource()``, its title and help line above it (Java's
         EmbeddedOrchestratorFieldBuilder.build). ``current_tab`` = (label, sub-resources in it,
         fields in it) when it sits in a tab."""
-        from .. import routed_tabs, subresources
+        from .. import routed_tabs, scope_seals, subresources
 
         cls = f.type
         marker = subresources.marker_of(f)
@@ -874,6 +877,17 @@ class FieldMapperMixin(MixinBase):
         value = getattr(instance, f.name, None)
         if value is not None:
             initial.update(seed_state(value))
+        # what the page fixes (its context and the values it seeded), sealed: the island's requests
+        # are checked against it
+        seal = scope_seals.issue(
+            self, cls, scope_seals.origin_of(type(instance), f.name), scope_seals.scope_of_initial(initial),
+            subresource=marker is not None, host=instance,
+        )
+        marked += f"&{scope_seals.SEAL_MARKER}={seal}" if seal else ""
+        if isinstance(app.metadata, AppMetadata):  # it is: built just above
+            app.metadata.home_route = marked
+        if seal:
+            initial[scope_seals.SEAL_MARKER] = seal
         wrapper = ServerSideComponent(
             id=component_id,
             server_side_type=island_type,
@@ -997,16 +1011,27 @@ class FieldMapperMixin(MixinBase):
             css_classes="mateu-subresource",
         )
 
-    def map_island(self, f, value) -> ClientSideComponent:
+    def map_island(self, f, value, host) -> ClientSideComponent:
         """A field holding a routed VIEW: an embedded island — a MEDIATOR app shell bound to the
         view's own route and type, wrapped in a ServerSide component carrying the view's actions
         and its seeded state, in a full-row CustomField (Java's EmbeddedOrchestratorFieldBuilder)."""
+        wrapper = self.island_of(value, host, f.name, inline=f.has(Inline))
+        return ClientSideComponent(
+            # spans the whole row of the host form (widened in form_rows, Java: maxColumns)
+            metadata=CustomFieldMetadata(label="", content=wrapper, colspan=1),
+            id="fieldId",
+            children=[],
+            style="width: 100%;",
+        )
+
+    def island_of(self, value, host, name: str, inline: bool = False) -> ServerSideComponent:
+        """The island itself: the mediator bound to the view's route and type, started from the values
+        the page gave the view, sealed when they say what it is about."""
         cls = type(value)
         route = "/" + normalize(getattr(cls, "__mateu_ui__", "") or "")
-        inline = f.has(Inline)
         marked = f"{route}?{EMBEDDED_MARKER}=1" + (f"&{INLINE_MARKER}=1" if inline else "")
         island_type = type_name(cls)
-        component_id = f"_{camel_case(f.name)}"
+        component_id = f"_{camel_case(name)}"
         app = ClientSideComponent(
             metadata=AppMetadata(
                 title="",
@@ -1025,6 +1050,20 @@ class FieldMapperMixin(MixinBase):
         if inline:
             initial[INLINE_MARKER] = True
         initial.update(seed_state(value))
+        from .. import scope_seals
+
+        if scope_seals.scoped(cls):
+            # what the page seeded into the list or the editable view, sealed: the island's requests
+            # are checked against it (a plain view's fields are its form: what the user types)
+            seal = scope_seals.issue(
+                self, cls, scope_seals.origin_of(type(host), name), scope_seals.scope_of_initial(initial),
+                subresource=False, host=host,
+            )
+            if seal:
+                marked += f"&{scope_seals.SEAL_MARKER}={seal}"
+                initial[scope_seals.SEAL_MARKER] = seal
+            if isinstance(app.metadata, AppMetadata):  # it is: built just above
+                app.metadata.home_route = marked
         try:
             actions = list(self.map_view(cls, value, route).actions or [])
         except Exception as e:  # noqa: BLE001 - an island that cannot map its actions still mounts
@@ -1039,13 +1078,7 @@ class FieldMapperMixin(MixinBase):
             actions=actions,
             style="width: 100%;",
         )
-        return ClientSideComponent(
-            # spans the whole row of the host form (widened in form_rows, Java: maxColumns)
-            metadata=CustomFieldMetadata(label="", content=wrapper, colspan=1),
-            id="fieldId",
-            children=[],
-            style="width: 100%;",
-        )
+        return wrapper
 
     def adapter_of(self, value):
         """The ComponentAdapter for ``value``'s type, or None."""

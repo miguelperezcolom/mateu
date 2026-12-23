@@ -25,7 +25,7 @@ from mateu_ui.uidl import (
     SortSpec,
 )
 
-from .. import action_guard, idempotency_keys, step_up, subresources
+from .. import action_guard, idempotency_keys, page_scope, scope_seals, step_up, subresources
 from ..mapper import (
     capability_class,
     crud_element_type,
@@ -39,6 +39,7 @@ from ..registry import normalize
 from ._base import MixinBase
 from .crud import _messages_only, _with_messages_of
 from . import island_lists
+from .record_not_found import RECORD_GONE, RecordNotFound
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
 from ._common import (
     _whole,
@@ -105,18 +106,20 @@ class ListingHandlerMixin(MixinBase):
     def _invoke(method, *args):
         """Calls a listing/capability method passing as many of ``args`` as its signature
         accepts — so the trailing ``http`` request argument is optional in overrides (the
-        port's analogue of Java's optional HttpRequest injection)."""
+        port's analogue of Java's optional HttpRequest injection). What it answers is the server's (``page_scope``)."""
+        from ..page_scope import from_server
+
         try:
             sig = inspect.signature(method)
         except (TypeError, ValueError):
-            return method(*args)
+            return from_server(method(*args))
         if any(p.kind == p.VAR_POSITIONAL for p in sig.parameters.values()):
-            return method(*args)
+            return from_server(method(*args))
         arity = len([
             p for p in sig.parameters.values()
             if p.kind in (p.POSITIONAL_OR_KEYWORD, p.POSITIONAL_ONLY)
         ])
-        return method(*args[:arity])
+        return from_server(method(*args[:arity]))
 
     @staticmethod
     def _keyed_id(rq: RunActionRq, keys: list[str]) -> str | None:
@@ -141,22 +144,28 @@ class ListingHandlerMixin(MixinBase):
         ]
 
     def handle_listing(self, cls, base_route, rq: RunActionRq) -> UIIncrement:
+        nothing = island_lists.of_no_parent(self.mapper, cls, base_route, rq)
+        if nothing is not None:
+            return nothing
         if island_lists.is_embedded(rq):
             return island_lists.handle(
-                cls, base_route, rq, lambda r: self._handle_listing(cls, base_route, r),
+                self.mapper, cls, base_route, rq,
+                lambda r: self.or_not_found(lambda: self._handle_listing(cls, base_route, r), base_route, r),
                 (*(listing_types(cls) or ()), capability_class(cls, Editable), capability_class(cls, Creatable)),
             )
-        return self._handle_listing(cls, base_route, rq)
+        return self.or_not_found(lambda: self._handle_listing(cls, base_route, rq), base_route, rq)
 
     def _handle_listing(self, cls, base_route, rq: RunActionRq) -> UIIncrement:
         action_guard.ensure_class_access(self.mapper, cls)
         view = cls()
-        if island_lists.is_embedded(rq):
-            # what the page it is embedded in fixes (its booking): whose rows it lists
-            for wire, name in subresources.own_fields(cls).items():
-                value = (rq.component_state or {}).get(wire)
-                if value is not None and getattr(view, name, None) is None:
-                    setattr(view, name, value)
+        # what the page it is embedded in fixes (its booking): whose rows it lists — from the page's
+        # seal, never from the request (refused before the listing is searched)
+        fixed = scope_seals.fixed_scope(self.mapper, cls, rq)
+        if fixed is not None:
+            scope_seals.apply(view, fixed)
+        from .. import page_scope
+
+        page_scope.bind_list(view, rq.component_state if island_lists.is_embedded(rq) else None, fixed)
         filters_type, row_type = listing_types(cls) or (None, None)
         aid = rq.action_id
         navigable = issubclass(cls, Navigable)
@@ -194,7 +203,9 @@ class ListingHandlerMixin(MixinBase):
             if aid in ("view", "edit"):
                 row_id = self._keyed_id(rq, [k for k in (record_id_field(row_type), "id") if k])
                 if row_id is not None:
-                    editor = self._invoke(view.edit, row_id, rq)
+                    editor = page_scope.drawn_record(self._invoke(view.edit, row_id, rq))
+                    if editor is None:
+                        raise UserFacingException(RECORD_GONE)
                     return self.crud_drawer(
                         cls, editor_type or type(editor), editor, "edit",
                         f"{base_route}/{row_id}/edit", rq, save_action_id="save",
@@ -239,14 +250,12 @@ class ListingHandlerMixin(MixinBase):
             row_id = routed_id if routed_id is not None else self._keyed_id(rq, keys)
             editor = self._invoke(view.edit, row_id, rq) if row_id is not None else None
             if editor is None:
-                raise UserFacingException(
-                    "This record no longer exists. Reload the list to see the current records."
-                )
+                raise UserFacingException(RECORD_GONE)
             # the record saved is the one edited: a posted key never redirects the save to another
             # record carrying this one's protected values (GA round 2, D6 in .NET, the same here)
             key_names = set(keys) | {camel_case(k) for k in keys}
             state = {k: v for k, v in (rq.component_state or {}).items() if k not in key_names}
-            self.bind_state(editor, without_hidden_inputs(editor_type or type(editor), state, False))
+            self.bind_state(editor, without_hidden_inputs(editor_type or type(editor), state, False), record=True)
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             saved_id = self._invoke(view.save, editor, rq)
@@ -260,7 +269,7 @@ class ListingHandlerMixin(MixinBase):
             from ..mapper.crud_modes import without_hidden_inputs
 
             form = self._invoke(view.creation_form, rq)
-            self.bind_state(form, without_hidden_inputs(form_type or type(form), rq.component_state or {}, True))
+            self.bind_state(form, without_hidden_inputs(form_type or type(form), rq.component_state or {}, True), record=True)
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             self._invoke(view.create, form, rq)
@@ -291,7 +300,7 @@ class ListingHandlerMixin(MixinBase):
         if aid in (None, ""):
             mode, id_ = self.parse_crud_route(base_route, rq.route)
             if mode == "new" and creatable:
-                form = self._invoke(view.creation_form, rq)
+                form = page_scope.blank(self._invoke(view.creation_form, rq))
                 return self.fragment_response(
                     self.record_title(form_type or type(form), form),
                     self.mapper.map_entity_form(
@@ -301,7 +310,9 @@ class ListingHandlerMixin(MixinBase):
                     rq,
                 )
             if mode == "view" and navigable and id_ is not None:
-                detail = self._invoke(view.view, id_, rq)
+                detail = page_scope.drawn_record(self._invoke(view.view, id_, rq))
+                if detail is None:
+                    raise RecordNotFound(id_)
                 # a record that lives on another page: view answers where it is (a route string
                 # or a whole url), and the row goes there (mirrors Java's Navigable returning a URI)
                 if isinstance(detail, str) and (detail.startswith("/") or "://" in detail):
@@ -315,7 +326,9 @@ class ListingHandlerMixin(MixinBase):
                     rq,
                 )
             if mode == "edit" and editable and id_ is not None:
-                editor = self._invoke(view.edit, id_, rq)
+                editor = page_scope.drawn_record(self._invoke(view.edit, id_, rq))
+                if editor is None:
+                    raise RecordNotFound(id_)
                 return self.fragment_response(
                     self.record_title(editor_type or type(editor), editor),
                     self.mapper.map_entity_form(

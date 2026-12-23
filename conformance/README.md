@@ -29,7 +29,13 @@ its README.
 `conformance/lists-in-tabs/journey.json` pins BEHAVIOUR rather than one answer: the steps a user takes
 in a list embedded in a page's tab (New, open, Edit, Cancel, Back, Save), walked by the four servers'
 own tests with a small client. A server may answer with the next page or with the inner route to load;
-what the user sees, whose rows, and whose record is saved must be the same.
+what the user sees, whose rows, and whose record is saved must be the same. `forged-scope.json` beside it pins
+what a page fixes for that list: the page seals it (`_seal`), and a request that names another parent,
+or carries a changed, missing or foreign seal, is refused before the list's store is called.
+
+A `request.json` route naming `<seal>` gets a real seal from the runner (the island's
+`_subresource/<Host>/<field>`, with the state's values of the names its `_scope` lists), and every
+runner masks a seal's value as `<seal>`: it is signed with a per-run secret and expires.
 
 A case with a `request.json` (`route`, `consumedRoute`, `actionId`, `componentState`, each
 optional; a YAML case may also carry `parameters`) is rendered by sending that request to the case's fixture type — how an interaction step

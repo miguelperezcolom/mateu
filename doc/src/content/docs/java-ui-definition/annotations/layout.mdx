@@ -202,6 +202,11 @@ the record as its **context** — the route's path parameters, the host's same-n
 | `showTitle` | `true` | `false` hides its title; it is also dropped when it repeats the tab or the page |
 | `context` | `{}` | Extra bindings `listingField=hostField` |
 
+The context is **sealed** by the server when it draws the page: every request of the embedded list
+is checked against the seal, and a request that names another parent is refused before your store
+is called (see [What a request can reach](/java-user-manual/advanced/security/#what-a-request-can-reach)).
+Your store must still load, save and delete the records a request names scoped by that parent.
+
 The type may be a plain `Listing`: a read-only list needs no crud. An embedded list's own buttons
 (`@ListToolbarButton`) act on the rows selected in it (a plain `Listing` draws the checkboxes when its
 `selectionEnabled()` returns `true`).

@@ -74,7 +74,9 @@ internal static class ActionGuard
     /// or a [ReadOnlyUnless]/[DisabledUnless] field (or class) the caller cannot edit is dropped, keeping the
     /// server-side value (mirrors Java's Hydrater).</summary>
     internal static bool MayWrite(PropertyInfo p) =>
-        Authorized(p.Find<EyesOnlyAttribute>())
+        // what the server said itself is not the caller's to be refused
+        PageScope.Current is { ServerSays: true }
+        || Authorized(p.Find<EyesOnlyAttribute>())
         && Authorized(p.Find<ReadOnlyUnlessAttribute>())
         && Authorized(p.Find<DisabledUnlessAttribute>())
         && (p.DeclaringType is not { } owner || Authorized(owner.Find<ReadOnlyUnlessAttribute>()));
@@ -141,13 +143,13 @@ internal static class ActionGuard
     /// re-checked too: a false <c>enabledWhen</c> refuses it with its disabled reason
     /// (<see cref="ActionEnablement"/>, design D-B2) before the method runs.</para>
     internal static void EnsureMayInvoke(Type type, MethodInfo method, string actionId,
-        object? instance = null, RunActionRqDto? rq = null)
+        object? instance = null, RunActionRqDto? rq = null, RunActionRqDto? posted = null)
     {
         string? reason = null;
         if (!Authorized(method.Find<DisabledUnlessAttribute>())) reason = "[DisabledUnless]";
         else if (!Authorized(method.Find<EyesOnlyAttribute>())) reason = "[EyesOnly]";
         if (reason is not null) Deny($"action '{actionId}' on {type.FullName} denied by {reason}");
-        if (rq is not null) ActionEnablement.Ensure(instance, method, actionId, rq);
+        if (rq is not null) ActionEnablement.Ensure(instance, method, actionId, rq, posted);
         // a [StepUp] action waits for its proof here: answered with a challenge, it never claims its key
         StepUpGate.Check(method, type, actionId);
         // the action passed every check it is subject to: only NOW may a repeated Idempotency-Key

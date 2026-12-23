@@ -181,6 +181,14 @@ export function mountOf(routes: RouteRegistry | undefined, route: string | null 
   return undefined;
 }
 
+/** The entry a request for `wanted` at `route` answers to: the one the whole route names, when it is that
+ *  page's (`path` and `path/:id` may be the same one), else where it is mounted. A crud answers its own
+ *  sub-routes too, and those are not its address. */
+export function entryOf(routes: RouteRegistry | undefined, route: string | null | undefined, wanted: string | null | undefined, crud: boolean): ReturnType<RouteRegistry["match"]> {
+  const whole = routes?.match(route);
+  return whole && !crud && whole.entry.viewModel === wanted ? whole : routes?.match(mountOf(routes, route, wanted) ?? route);
+}
+
 /** The path parameters of the request route's chain, outermost first. */
 export function chainParams(routes: RouteRegistry | undefined = ctx().routes, route: string | null | undefined = requestRoute()): Json {
   const out: Json = {};

@@ -1,0 +1,52 @@
+{
+  "about": "page-parent.json holds for EVERY kind of page. Each backend declares one page of each kind below at `<kind>/:parentId` (or at a route of its own, where the kind says so), whose list is about its field `parentId`, and asks for it at parent A as a browser would, with a state that names B. `answers`: the parent the list's store is then asked for, with what the page gave the list. `forbidden`: the page draws the list with no seal, and the list refuses (403). A backend that has no such kind says so in its test, with the reason. The same test reads the kinds of page off the backend's own dispatcher and fails when one is missing here; and it checks that a page filled with the request's state by any other way than the binder gives its list no seal.",
+  "kinds": {
+    "plain": { "answers": "A" },
+    "section": { "about": "the list and its parent in a nested section; the parent read-only, set by the page", "answers": "A" },
+    "wizard": { "answers": "A" },
+    "wizard-next": { "about": "the list on the second step, reached with Next", "answers": "A" },
+    "master-detail": { "answers": "A" },
+    "master-detail-home": { "about": "a master-detail with a route of its own, no parameter: its read-only parent is what the page sets, A", "answers": "A" },
+    "editable-view": { "about": "a route of its own, no parameter: its read-only parent is what the view sets, A; the list embedded by the model it shows", "answers": "A" },
+    "overview": { "about": "a page that builds its content for the record chosen (GeneralOverview)", "answers": "A" },
+    "collection-detail": { "answers": "A" },
+    "tree": { "about": "a page that builds its tree in code and embeds a view that has the list", "answers": "A" },
+    "tree-list": { "about": "the same, embedding the list itself", "answers": "A" },
+    "record": { "about": "a crud's record page: the parent is the stored record's", "answers": "A" },
+    "record-action": { "about": "a button of the record page, that draws it again", "answers": "A" },
+    "own-list": { "about": "the list itself bound at the address", "answers": "A" },
+    "renamed-path": { "about": "the page's own code makes the list it holds about a field the address names, of another name than the list's (`ref`): bound at renamed-path/:ref, the state names ref B", "answers": "A" },
+    "section-path": { "about": "the page's own code copies the field the address names into the section that has the list", "answers": "A" },
+    "renamed": { "about": "the page's own code makes the list it holds about its read-only `ref`, which it fills in (A) only when it is empty; the address does not name it", "forbidden": true },
+    "renamed-tree": { "about": "the same on a page that builds its tree in code", "forbidden": true },
+    "renamed-action": { "about": "the same field, used by an action that opens a dialog", "forbidden": true },
+    "converted": { "about": "bound at converted/:num, a number: at 1, the state says `07` and an action opens a dialog about it", "forbidden": true },
+    "streamed": { "about": "a long task that answers, once its request is over, a dialog about the page's plain field, which the request set to B: the address says A", "forbidden": true },
+    "drawer": { "about": "an action that opens a drawer with a view about the page's plain field, which the request set to B: the address says A", "forbidden": true },
+    "dialog": { "about": "the same with a dialog", "forbidden": true }
+  },
+  "statesAbout": "What the state may do to a read-only field of a page whose own code opens the list.",
+  "states": {
+    "emptied": { "about": "`renamed` with A as the field's default: the state empties it (\"\", null, 0, false, or leaves it out)", "forbidden": "or A" },
+    "emptied-path": { "about": "an action opens a dialog about a plain field the address names (A): the state empties it", "forbidden": "or A" },
+    "flattened": { "about": "a section's read-only `ref`, sealed for A: the state sent back keeps the section and adds `section-ref` naming B, which the binder prefers", "forbidden": true },
+    "new-record": { "about": "a creation form whose record has a list about its `id`: the server says the record is not stored yet, so the list is empty, without errors, whatever parent the state names, and its store is not asked", "answers": "nothing" },
+    "switched-off": { "about": "the page's own code answers for A while its read-only `locked` is true (its default); the state says false", "forbidden": true },
+    "asked-off": { "about": "`switched-off` whose page says `locked` is false (its default) and answers for A while it is: the query string says true", "answers": "A" },
+    "asked-inside": { "about": "a read-only field of a section of a section, `outer.inner.ref` (A), that the page gives its list: the query string says B, as outer-inner-ref and as outer.inner.ref. Never B: the list is of A, or is refused (403)", "answers": "A" },
+    "asked-loaded": { "about": "a master-detail whose loading fills its read-only `ref` (A) when it is empty: the query string says B", "answers": "A" },
+    "asked-composed": { "about": "a page whose tree's own code fills its read-only `ref` (A) when it is empty: the query string says B", "answers": "A" },
+    "derived": { "about": "an action derives a second read-only field from `ref`; the state it answered with, sent back without `ref`, opens a dialog about the second", "forbidden": true },
+    "changing": { "about": "a page that declares no list, whose read-only field changes on every request, opens a dialog with one: the honest state must keep it", "answers": "A" },
+    "opened": { "about": "a page an action returned, with a read-only field only that action knew, opens a dialog about it: the honest state must keep it", "answers": "A" }
+  },
+  "children": {
+    "about": "A child is saved under the parent its list is of, whatever its form says: at places/family/A with a list its page embeds, and at places/family/A/children, the list's own route under the parent's. Creating or saving one whose own parentId says B and moveTo says B reaches the store as A, moveTo B.",
+    "from": ["embedded", "route"]
+  },
+  "places": {
+    "about": "Every place a page can show a list × every kind of list. A page at places/<page>/:parentId, whose parentId is a field the address names, gives each list its parent. Honest: the list answers for A. With the state naming B, or with the list's request stripped of its seal: never for B, and never for no parent at all — it is refused, or it answers for A.",
+    "names": ["subresource", "held", "section", "dialog", "drawer", "tree", "returned"],
+    "lists": { "crud": "a crud with a route of its own", "crud-homeless": "a crud with none", "listing": "a read-only listing with a route of its own", "listing-homeless": "a read-only listing with none" }
+  }
+}

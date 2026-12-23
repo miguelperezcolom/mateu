@@ -16,9 +16,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from mateu_ui.dtos import ServerSideComponent, UICommand, UIIncrement
+from mateu_ui.dtos import ServerSideComponent, UICommand, UIFragment, UIIncrement
+from mateu_ui.uidl import Message, MessageVariant
 
-from .. import islands, routed_tabs, subresources
+from .. import islands, page_scope, routed_tabs, scope_seals, subresources
 from ..naming import camel_case
 from ..reflection import view_fields
 from ..registry import normalize, type_name
@@ -38,10 +39,13 @@ def is_embedded(rq: RunActionRq) -> bool:
     )
 
 
-def scope_of(cls, rq: RunActionRq) -> dict[str, Any]:
-    """The orchestrator's own fields the host gave a value: carried by the page, else (the island's
-    first load) the ones its initial data brings. What the page carries wins over a form field of
-    the same name."""
+def scope_of(mapper, cls, rq: RunActionRq) -> dict[str, Any]:
+    """What the host fixes of the orchestrator: what its page sealed (``scope_seals``: a request
+    without the seal is refused). An orchestrator none of whose fields is context keeps the values
+    its page seeded it with: carried by the page, else (the island's first load) its initial data."""
+    fixed = scope_seals.fixed_scope(mapper, cls, rq)
+    if fixed is not None:
+        return scope_seals.sealed(fixed)
     state = rq.component_state or {}
     carried = state.get(SCOPE_KEY)
     if isinstance(carried, dict):
@@ -53,11 +57,12 @@ def scope_of(cls, rq: RunActionRq) -> dict[str, Any]:
     }
 
 
-def handle(cls, base_route: str, rq: RunActionRq, inner, record_types=()) -> UIIncrement:
+def handle(mapper, cls, base_route: str, rq: RunActionRq, inner, record_types=()) -> UIIncrement:
     """``inner(rq)`` for an embedded list: the request put where its page says it is, and the answer
     kept inside the island. ``record_types``: what its forms edit."""
     base = base_route.rstrip("/")
-    scope = scope_of(cls, rq)
+    scope = scope_of(mapper, cls, rq)
+    seal = scope_seals.token_of(rq)
     hides_title = (rq.component_state or {}).get(subresources.HIDE_TITLE_MARKER) not in (None, "", False)
     if routed_tabs.request_route() and subresources.hides_title(routed_tabs.request_route()):
         hides_title = True
@@ -76,6 +81,8 @@ def handle(cls, base_route: str, rq: RunActionRq, inner, record_types=()) -> UII
         marked += f"&{subresources.HIDE_TITLE_MARKER}=1"
     if scope:
         marked += f"&{subresources.SCOPE_MARKER}=" + ",".join(scope)
+    if seal:
+        marked += f"&{scope_seals.SEAL_MARKER}={seal}"
     token = routed_tabs.set_request_route(marked) if subresources.EMBEDDED_MARKER not in (
         routed_tabs.request_route() or ""
     ) else None
@@ -104,11 +111,34 @@ def handle(cls, base_route: str, rq: RunActionRq, inner, record_types=()) -> UII
         carried[subresources.HIDE_TITLE_MARKER] = True
     if scope:
         carried[SCOPE_KEY] = scope
+    if seal:
+        carried[scope_seals.SEAL_MARKER] = seal
     if came_from and not inner_route:
         # back on the list: the client keeps one state for the tab, and the record's values left in
         # it would be read as the list's filters
         carried.update(_forgotten(state, record_types, scope))
     return _kept_inside(cls, answer, carried, scope, inner_route)
+
+
+def of_no_parent(mapper, cls, base_route: str, rq: RunActionRq) -> UIIncrement | None:
+    """The answer of a list with no parent (its seal says so, whatever else the request carries: a record
+    still being created, a page that gives it an empty one): no rows, and nothing to do in it. Its store is
+    not asked.
+    None for any other list, and for the list's own drawing."""
+    route, base = normalize((rq.route or "").split("?", 1)[0]), normalize(base_route)
+    if route.startswith(scope_seals.SUBRESOURCE_PREFIX):
+        base = "/".join(route.split("/")[:3])  # a list with no route of its own: _subresource/<page>/<field>
+    inside = route != base and route.startswith(f"{base}/" if base else "")
+    if (rq.action_id in (None, "") and not inside) or not (why := scope_seals.no_parent(mapper, cls, rq)):
+        return None
+    if rq.action_id != "search":
+        text = "Save the record first" if why == page_scope.NOT_STORED else "There is no record to work on here."
+        return UIIncrement.of(messages=[Message(text=mapper.T(text), variant=MessageVariant.INFO).to_wire()])
+    state = rq.component_state or {}
+    page: dict[str, Any] = {"content": [], "pageSize": state.get("size") or 10, "pageNumber": 0, "totalElements": 0}
+    return UIIncrement.of(fragments=[
+        UIFragment(target_component_id=rq.initiator_component_id or "", data={"crud": {"page": page}}, action="Replace")
+    ])
 
 
 def _forgotten(state: dict, record_types, scope: dict) -> dict[str, None]:

@@ -186,6 +186,91 @@ public final class UploadTickets {
   }
 
   /**
+   * What a page fixed for a list it embeds (ScopeSeals): its type, where it embeds it, the values.
+   */
+  public record Seal(
+      String islandType,
+      String origin,
+      java.util.Map<String, Object> scope,
+      String callerHash,
+      long expiresEpochSeconds) {}
+
+  // A seal is signed for its own purpose: a ticket never passes for a seal, nor a seal for a
+  // ticket.
+  private static final String SEAL_VERSION = "s1";
+  private static final String SEAL_PURPOSE = "seal|";
+  private static final com.fasterxml.jackson.databind.ObjectMapper SEAL_JSON =
+      new com.fasterxml.jackson.databind.ObjectMapper()
+          .configure(
+              com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
+
+  /**
+   * The seal of what a page fixes for a list it embeds: signed with the tickets' secret, bound to
+   * the list's type, where the page embeds it, the caller and {@link #TTL_SECONDS}.
+   */
+  public static String issueSeal(
+      String islandType, String origin, java.util.Map<String, Object> scope, HttpRequest rq) {
+    String values;
+    try {
+      values = SEAL_JSON.writeValueAsString(new java.util.TreeMap<>(scope));
+    } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+      throw new IllegalStateException(e);
+    }
+    var payload =
+        String.join(
+            "|",
+            SEAL_VERSION,
+            encode(islandType),
+            encode(origin),
+            encode(values),
+            callerHash(rq),
+            String.valueOf(clock.instant().getEpochSecond() + TTL_SECONDS));
+    var body = base64(payload.getBytes(StandardCharsets.UTF_8));
+    return body + "." + base64(hmac(SEAL_PURPOSE + body));
+  }
+
+  /**
+   * What the seal fixes, when it is well formed, signed by this server, not expired and issued to
+   * the caller of {@code httpRequest}; null otherwise.
+   */
+  @SuppressWarnings("unchecked")
+  public static Seal openSeal(String seal, HttpRequest httpRequest) {
+    if (seal == null || seal.isBlank()) {
+      return null;
+    }
+    int dot = seal.indexOf('.');
+    if (dot <= 0 || dot != seal.lastIndexOf('.')) {
+      return null;
+    }
+    var body = seal.substring(0, dot);
+    if (!MessageDigest.isEqual(
+        seal.substring(dot + 1).getBytes(StandardCharsets.UTF_8),
+        base64(hmac(SEAL_PURPOSE + body)).getBytes(StandardCharsets.UTF_8))) {
+      return null;
+    }
+    try {
+      var parts =
+          new String(Base64.getUrlDecoder().decode(body), StandardCharsets.UTF_8).split("\\|", -1);
+      if (parts.length != 6 || !SEAL_VERSION.equals(parts[0])) {
+        return null;
+      }
+      var expires = Long.parseLong(parts[5]);
+      if (expires <= clock.instant().getEpochSecond()) {
+        return null;
+      }
+      if (!MessageDigest.isEqual(
+          parts[4].getBytes(StandardCharsets.UTF_8),
+          callerHash(httpRequest).getBytes(StandardCharsets.UTF_8))) {
+        return null;
+      }
+      var scope = SEAL_JSON.readValue(decode(parts[3]), java.util.Map.class);
+      return new Seal(decode(parts[1]), decode(parts[2]), scope, parts[4], expires);
+    } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
+      return null;
+    }
+  }
+
+  /**
    * The caller as the host framework authenticated it — name and every grant — hashed: the same
    * user with another role is another caller, and the ticket never carries the identity itself.
    */

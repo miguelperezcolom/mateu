@@ -7,10 +7,8 @@ import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.WizardCompletionAction;
 import io.mateu.uidl.data.Message;
 import io.mateu.uidl.data.NotificationVariant;
-import io.mateu.uidl.di.MateuBeanProvider;
 import io.mateu.uidl.interfaces.Draftable;
 import io.mateu.uidl.interfaces.HttpRequest;
-import io.mateu.uidl.interfaces.InstanceFactory;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -48,9 +46,8 @@ final class WizardActionDispatcher {
       setValue(
           stepField,
           wizard,
-          MateuBeanProvider.getSingletonBean(InstanceFactory.class)
-              .newInstance(
-                  stepField.getType(), httpRequest.runActionRq().componentState(), httpRequest));
+          io.mateu.core.infra.reflection.ReflectionInstanceFactory.part(
+              stepField.getType(), httpRequest));
       // A step is left only with its required fields filled in: the browser checks them first
       // (the action is validationRequired), and the server checks them again.
       var missing = requiredMissing(wizard, httpRequest);
@@ -135,9 +132,8 @@ final class WizardActionDispatcher {
       setValue(
           stepField,
           wizard,
-          MateuBeanProvider.getSingletonBean(InstanceFactory.class)
-              .newInstance(
-                  stepField.getType(), httpRequest.runActionRq().componentState(), httpRequest));
+          io.mateu.core.infra.reflection.ReflectionInstanceFactory.part(
+              stepField.getType(), httpRequest));
       var params = httpRequest.runActionRq().parameters();
       var stepId = params != null ? params.get("_stepId") : null;
       if (stepId != null) {
@@ -168,9 +164,8 @@ final class WizardActionDispatcher {
         setValue(
             stepField,
             wizard,
-            MateuBeanProvider.getSingletonBean(InstanceFactory.class)
-                .newInstance(
-                    stepField.getType(), httpRequest.runActionRq().componentState(), httpRequest));
+            io.mateu.core.infra.reflection.ReflectionInstanceFactory.part(
+                stepField.getType(), httpRequest));
         var missing = requiredMissing(wizard, httpRequest);
         if (missing != null) {
           return missing;
@@ -306,9 +301,8 @@ final class WizardActionDispatcher {
     setValue(
         stepField,
         wizard,
-        MateuBeanProvider.getSingletonBean(InstanceFactory.class)
-            .newInstance(
-                stepField.getType(), httpRequest.runActionRq().componentState(), httpRequest));
+        io.mateu.core.infra.reflection.ReflectionInstanceFactory.part(
+            stepField.getType(), httpRequest));
   }
 
   /**

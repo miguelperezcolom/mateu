@@ -21,7 +21,7 @@ from mateu_ui.uidl.editable_views import (
     NoSelection,
 )
 
-from .. import action_guard, islands
+from .. import action_guard, islands, page_scope
 from ..action_guard import MateuForbiddenException
 from ..mapper._common import _id
 from ..mapper.crud import declared_toc
@@ -69,9 +69,15 @@ class EditableViewHandlerMixin(MixinBase):
         ).lower() == "true"
 
     def _orchestrator(self, cls, rq: RunActionRq):
+        from .. import scope_seals
+
         instance = cls()
         instance.http_request = rq
-        self.bind_state(instance, rq.component_state or {})
+        # what the page it is embedded in fixes: from the page's seal, never from the request
+        fixed = scope_seals.fixed_scope(self.mapper, cls, rq)
+        self.bind_state(instance, scope_seals.trusted_state(rq.component_state, fixed), fixed=fixed)
+        if fixed is not None:
+            scope_seals.apply(instance, fixed)
         return instance
 
     # ── EditableView ───────────────────────────────────────────────────────────
@@ -121,7 +127,7 @@ class EditableViewHandlerMixin(MixinBase):
             # server-owned field keeps the loaded value (the crud editor's rule)
             from ..mapper.crud_modes import without_hidden_inputs
 
-            self.bind_state(editor, without_hidden_inputs(type(editor), rq.component_state or {}, False))
+            self.bind_state(editor, without_hidden_inputs(type(editor), rq.component_state or {}, False), record=True)
             # the editor advertises save as validationRequired: the server re-checks the same
             # constraints (Java's AutoEditableView.save → ServerConstraintCheck) instead of
             # trusting a client that may not have validated
@@ -151,7 +157,7 @@ class EditableViewHandlerMixin(MixinBase):
         return page.model_copy(update={"commands": [*page.commands, *extra]})
 
     def _view_page(self, view: EditableView, base_route: str, rq: RunActionRq) -> UIIncrement:
-        model = view.view()
+        model = page_scope.from_server(view.view())
         read_only = view.read_only()
         toolbar = [] if read_only else [Button(label="Edit", action_id="edit")]
         actions = (
@@ -162,7 +168,7 @@ class EditableViewHandlerMixin(MixinBase):
         return self._page(view, model, base_route, rq, toolbar, actions, read_only=True)
 
     def _editor_page(self, view: EditableView, base_route: str, rq: RunActionRq) -> UIIncrement:
-        model = view.editor()
+        model = page_scope.from_server(view.editor())
         toolbar = [
             Button(label="Cancel", action_id="cancel-edit", button_style="tertiary"),
             Button(label="Save", action_id="save", button_style="primary"),
@@ -176,7 +182,7 @@ class EditableViewHandlerMixin(MixinBase):
         return self._page(view, model, base_route, rq, toolbar, actions, read_only=False, editing=True)
 
     def _host_save_editor_page(self, view: EditableView, base_route: str, rq: RunActionRq) -> UIIncrement:
-        model = view.editor()
+        model = page_scope.from_server(view.editor())
         actions = list(self.mapper.field_actions(type(model)))
         return self._page(view, model, base_route, rq, [], actions, read_only=False, editing=True)
 
@@ -232,6 +238,12 @@ class EditableViewHandlerMixin(MixinBase):
         host_save = incoming.get(islands.HOST_SAVE_MARKER)
         if isinstance(host_save, str) and host_save:
             state[islands.HOST_SAVE_MARKER] = host_save
+        from .. import scope_seals
+
+        # the seal of what its page fixes travels with each of its pages, as a list's does
+        seal = scope_seals.token_of(rq)
+        if seal is not None:
+            state[scope_seals.SEAL_MARKER] = seal
         return state
 
     # ── MasterDetailView ───────────────────────────────────────────────────────

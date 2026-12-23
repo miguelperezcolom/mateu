@@ -1,0 +1,8 @@
+actions:
+  - id: load
+    restAction:
+      source: {url: "http://127.0.0.1:18744/now/${state.bookingId}", method: GET, proxy: true}
+layout:
+  type: VerticalLayout
+  content:
+    - {type: FormField, id: bookingId, label: Booking, dataType: string, disabledUnless: {roles: [boss]}}

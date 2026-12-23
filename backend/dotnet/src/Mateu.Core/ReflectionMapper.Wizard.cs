@@ -16,13 +16,13 @@ internal sealed partial class ReflectionMapper
         var total = stepProps.Count == 0 ? 1 : stepProps.Max(x => x.step);
         var current = Math.Clamp(step, 1, total);
         var currentProps = stepProps.Where(x => x.step == current).Select(x => x.p).ToList();
-        var fields = currentProps.Select(p => MapField(p, instance)).ToList();
 
         // Opt-in result step (Java's @WizardCompletionAction): the penultimate step's forward
         // button is the completion, the last step a read-only result with no navigation.
         var wizard = instance as Wizard;
         var completion = wizard?.CompletionActionLabel;
         var onResult = completion is not null && current == total;
+        var fields = currentProps.Select(p => MapField(p, instance, readOnly: onResult && total > 1)).ToList();
         var title = wizard?.WizardTitle ?? type.Find<TitleAttribute>()?.Value ?? Naming.Humanize(type.Name);
         // The heading, progress, step form and buttons are laid out exactly as Java's
         // Wizard.component() (pinned by the conformance corpus, case "wizard").

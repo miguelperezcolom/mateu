@@ -1,5 +1,5 @@
 {
-  "route": "/_subresource/RtVcnDetail/subnets?_embeddedMediator=1&_hideTitle=1&_scope=vcnId",
+  "route": "/_subresource/RtVcnDetail/subnets?_embeddedMediator=1&_hideTitle=1&_scope=vcnId&_seal=<seal>",
   "consumedRoute": "/_subresource/RtVcnDetail/subnets",
   "actionId": "search",
   "componentState": {

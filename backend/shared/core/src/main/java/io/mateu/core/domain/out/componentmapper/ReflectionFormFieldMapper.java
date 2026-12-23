@@ -172,12 +172,7 @@ public class ReflectionFormFieldMapper {
     if (MetaAnnotations.isPresent(field, Composition.class)) {
       return compositionField();
     }
-    if (List.class.isAssignableFrom(fieldType)
-        && !MetaAnnotations.isPresent(field, Lookup.class)
-        && !MetaAnnotations.isPresent(field, Searchable.class)
-        && !MetaAnnotations.isPresent(field, Composition.class)
-        && !ChoiceCollections.isChoiceCollection(field)
-        && !isBasic(getGenericClass(field, List.class, "E"))) {
+    if (isGrid(field, fieldType)) {
       return createCrudForField(
           field,
           prefix,
@@ -256,6 +251,16 @@ public class ReflectionFormFieldMapper {
     return key.matches("[A-Za-z_$][A-Za-z0-9_$]*")
         ? "${state." + key + "}"
         : "${state['" + key.replace("\\", "\\\\").replace("'", "\\'") + "']}";
+  }
+
+  /** Whether the field is drawn as a grid of rows. */
+  static boolean isGrid(Field field, Class<?> fieldType) {
+    return List.class.isAssignableFrom(fieldType)
+        && !MetaAnnotations.isPresent(field, Lookup.class)
+        && !MetaAnnotations.isPresent(field, Searchable.class)
+        && !MetaAnnotations.isPresent(field, Composition.class)
+        && !ChoiceCollections.isChoiceCollection(field)
+        && !isBasic(getGenericClass(field, List.class, "E"));
   }
 
   private static boolean isReadOnly(Field field, Object instance, HttpRequest httpRequest) {

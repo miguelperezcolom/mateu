@@ -36,6 +36,51 @@ final class RouteSegmentUtils {
     return value.startsWith("/") ? value.substring(1) : value;
   }
 
+  /**
+   * {@link #addParameterValues} for an instance of {@code className}: the fields a page fixes for a
+   * list it embeds are never taken from the client's state nor from the query string (ScopeSeals).
+   */
+  static Map<String, Object> hydrationState(
+      String className,
+      Map<String, Object> data,
+      String route,
+      ResolvedRoute matchingRoute,
+      HttpRequest httpRequest) {
+    // of a page that embeds a list, what says whose list it is comes from the address (PageScope)
+    io.mateu.core.domain.out.componentmapper.ScopeSeals.pageAt(
+        className, addressOf(route, matchingRoute), httpRequest);
+    var folded = addParameterValues(data, route, matchingRoute, httpRequest);
+    var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
+    if (guard == null) {
+      return folded;
+    }
+    return guard.routed(
+        className, folded, addParameterValues(Map.of(), route, matchingRoute, null));
+  }
+
+  /** The state an instance of {@code className} is hydrated from, with no route of its own. */
+  static Map<String, Object> hydrationState(
+      String className, Map<String, Object> data, HttpRequest httpRequest) {
+    var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
+    return guard == null ? data : guard.stateFor(className, data);
+  }
+
+  /** What the address itself says: the path's parameters, and what the route table fixes. */
+  private static Map<String, Object> addressOf(String route, ResolvedRoute matchingRoute) {
+    var address = new HashMap<String, Object>();
+    var tokens = stripLeadingSlash(matchingRoute.pattern()).split("/");
+    var slugs = stripLeadingSlash(route).split("[?#]", 2)[0].split("/");
+    for (int i = 0; i < tokens.length && i < slugs.length; i++) {
+      if (tokens[i].startsWith(":")) {
+        address.put(tokens[i].substring(1), slugs[i]);
+      }
+    }
+    if (matchingRoute.entry() != null) {
+      address.putAll(matchingRoute.entry().fixedParams());
+    }
+    return address;
+  }
+
   static Map<String, Object> addParameterValues(
       Map<String, Object> data,
       String route,

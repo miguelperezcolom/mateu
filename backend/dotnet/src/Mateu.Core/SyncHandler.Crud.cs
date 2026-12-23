@@ -50,7 +50,7 @@ internal sealed partial class SyncHandler
     {
         // a list in a tab moves inside its tab
         var answer = InsideIsland(crudType, baseRoute, rq,
-            r => HandleCrudAction(crudType, element, baseRoute, r), element);
+            r => OrNotFound(() => HandleCrudAction(crudType, element, baseRoute, r), baseRoute, r), element);
         // a conflict-dialog button: whatever it answers, the dialog it was pressed in closes (the
         // topmost overlay — an edit drawer under it is closed, or not, by the answer)
         return IsFromConflictDialog(rq)
@@ -78,7 +78,7 @@ internal sealed partial class SyncHandler
         // the request state hydrates its own properties (a sub-resource's parent context) — Java's
         // mountOf + the orchestrator hydrated from the component state
         foreach (var (p, v) in RoutedTabs.ScopeValuesFor(crudType)) SetSimple(p, crud, v);
-        HydrateScope(crud, rq);
+        ApplyScope(crud, rq, hydrate: true);
         var (mode, id) = ParseCrudRoute(baseRoute, rq.Route);
         // A drawer's Save names no record in its route (it is sent with the listing's): the record
         // is the one the drawer's form state names. Read off the route alone, a save of an EXISTING
@@ -99,8 +99,11 @@ internal sealed partial class SyncHandler
         // in-memory Get may hand out the stored instance itself, and an action must persist nothing.
         if (rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
         {
-            var entity = id is null ? New(element) : CopyOf(GetOrNew(crud, crudType, element, id), element);
-            BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null));
+            var stored = id is null ? null : GetOrNew(crud, crudType, element, id);
+            var entity = stored is null ? New(element) : CopyOf(stored, element);
+            if (stored is not null) PageScope.OfRecord(stored);
+            PageScope.OnScreen(entity, unsaved: id is null);
+            BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null), record: true);
             return RunNestedFormAction(element, entity, rq, null);
         }
 
@@ -161,7 +164,7 @@ internal sealed partial class SyncHandler
             // open the crud form in a Drawer over the listing instead of navigating; cancels just
             // close it. Route-based /new — /{id}/edit deep links keep working unchanged.
             "new" when EditInDrawer(crud) =>
-                CrudDrawer(crudType, element, New(element), "new", $"{baseRoute}/new", rq, crud),
+                CrudDrawer(crudType, element, PageScope.Blank(New(element)), "new", $"{baseRoute}/new", rq, crud),
             "view" or "edit" when EditInDrawer(crud) && RowId(rq, element) is { } rowId =>
                 CrudDrawer(crudType, element, GetOrNew(crud, crudType, element, rowId), "edit",
                     $"{baseRoute}/{rowId}/edit", rq, crud),
@@ -183,7 +186,7 @@ internal sealed partial class SyncHandler
             "cancel-edit" => Navigate(id is null ? baseRoute : $"{baseRoute.TrimEnd('/')}/{id}", null, rq),
             null or "" => mode switch
             {
-                "new" => RenderEntity(crudType, element, New(element), "new", $"{baseRoute}/new", rq),
+                "new" => RenderEntity(crudType, element, PageScope.Blank(New(element)), "new", $"{baseRoute}/new", rq),
                 // edit in place (Crud.EditInPlace, design A1): the record's page IS its edit form —
                 // Save / Reload, the unsaved-changes guard on, no /edit hop
                 "view" when RecordPageEdits(crud, crudType) =>
@@ -214,8 +217,9 @@ internal sealed partial class SyncHandler
         var method = ActionGuard.ResolveRowAction(crudType, name);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
         // the selection is the STORED rows it names, for the rule's re-check and for the method alike
+        var posted = rq;
         rq = WithStoredSelection(crud, crudType, element, rq);
-        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId!, crud, rq);
+        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId!, crud, rq, ReferenceEquals(posted, rq) ? null : posted);
         var result = method.Invoke(crud, BuildBulkArguments(method, rq));
         if (result is null) return CrudSearch(crud, element, rq);
         // A result that only TELLS the user something (a Message, or a list of them) changed the
@@ -331,7 +335,7 @@ internal sealed partial class SyncHandler
         {
             if (rowEl.ValueKind != JsonValueKind.Object) continue;
             var row = Activator.CreateInstance(rowType)!;
-            BindState(row, rowEl.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value));
+            BindState(row, rowEl.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value), record: true);
             rows.Add(row);
         }
         return rows;
@@ -512,7 +516,7 @@ internal sealed partial class SyncHandler
         // persist NOTHING.
         var entity = stored is null ? New(element) : CopyOf(stored, element);
         // a field the form did not render ([HiddenInEditor] / [HiddenInCreate]) keeps its value
-        BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null));
+        BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null), record: true);
         if (id is not null) EntityIds.SetId(entity, id);
         // the id is the user's to choose on a creation form: one that names a STORED record would
         // overwrite it, which is an edit — gated as one (Java's FilteredAutoCrud.create →
@@ -554,7 +558,8 @@ internal sealed partial class SyncHandler
             return UIIncrementDto.Of();
         try
         {
-            crudType.GetMethod("Save")!.Invoke(crud, [entity]);
+            UnderParent(crudType, entity, rq);
+        crudType.GetMethod("Save")!.Invoke(crud, [entity]);
             // a create the store keyed by no id: every new record lands on the same empty key,
             // each create replacing the last — said, never answered "Saved" (GA review 2, B-1;
             // Java's FilteredAutoCrud.create, Python's crud create)
@@ -679,7 +684,7 @@ internal sealed partial class SyncHandler
             .Where(ReflectionMapper.HiddenInList).Select(p => Naming.CamelCase(p.Name)).ToHashSet();
         BindState(entity, ReflectionMapper.WritableOnSave(element, row, creating: false)
             .Where(e => !hiddenInGrid.Contains(e.Key.Split('-', 2)[0]))
-            .ToDictionary(e => e.Key, e => e.Value));
+            .ToDictionary(e => e.Key, e => e.Value), record: true);
         EntityIds.SetId(entity, id!);
         // the row is the EDIT form's record: a [HiddenInEditor] field is not the user's to fill, and
         // the constraints the editor checks are checked here too (Java's FilteredAutoCrud.updateRow
@@ -704,6 +709,7 @@ internal sealed partial class SyncHandler
                 rq);
         BumpVersion(entity);
 
+        UnderParent(crudType, entity, rq);
         crudType.GetMethod("Save")!.Invoke(crud, [entity]);
         Observability.RequestObservation.RecordId(id);
         return UIIncrementDto.Of(messages: [new MessageDto("success", "middle", "", "Saved", 3000)]);
@@ -860,11 +866,13 @@ internal sealed partial class SyncHandler
         }
     }
 
-    private static object GetOrNew(object crud, Type crudType, Type element, string? id) =>
+    private static object GetOrNew(object crud, Type crudType, Type element, string? id)
+    {
+        if (id is null) return PageScope.Blank(New(element));
         // an offline pack's template sub-request asks for the template record: an empty one under
         // the template id, never a stored record (no value of a real record reaches a template)
-        OfflineTemplateOf(element, id)
-        ?? (id is not null ? crudType.GetMethod("Get")!.Invoke(crud, [id]) : null) ?? New(element);
+        return PageScope.DrawnRecord(OfflineTemplateOf(element, id) ?? crudType.GetMethod("Get")!.Invoke(crud, [id]) ?? throw new RecordNotFound(id));
+    }
 
     private static string? Delete(object crud, string id)
     {

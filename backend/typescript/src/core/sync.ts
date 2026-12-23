@@ -1,6 +1,12 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
+import { nestedStateOf } from "./nestedState.js";
+import { bind, bindingOf, built, fromServer, later, noParent, sealed, vouched, type Writer } from "./pageScope.js";
+import { entryOf, scopeValuesFor } from "./routedTabs.js";
+import { fixedScope, issue, SEAL_MARKER, sealed as sealedScope, simpleOwnFields } from "./scopeSeals.js";
+import { EMBEDDED_MARKER, fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
+import { isEditableView } from "../uidl/editableViews.js";
 import { inferredTree } from "./pageInference.js";
 import { builtInActionIds } from "./mapper/view.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
@@ -164,12 +170,30 @@ export class SyncHandler {
     this.ext = new SyncExtensions(this);
     this.mapper.embed = (view, hostRoute) => {
       const cls = view.constructor as Function;
+      built(view);
+      const seeds = isOrchestrator(cls) ? Object.fromEntries([...simpleOwnFields(cls)].map((n) => [n, (view as Json)[n]]).filter(([, v]) => (v ?? "") !== "")) : {};
+      if (Object.keys(seeds).length && isEditableView(cls) && classMarker<string>(cls, "ui") !== undefined) {
+        // an editable view a page built: an island of its own, that keeps what the page made it about (as a
+        // field that holds it does; Java's EmbeddedView)
+        const holder = { embedded: view };
+        if (vouched(view)) fromServer(holder);
+        const field = { name: "embedded", type: { kind: "class", cls }, has: () => false, marker: () => undefined } as unknown as FieldInfo;
+        return ((this.mapper.mapOrchestratorField(field, holder, 1) as unknown as Json)["metadata"] as Json)["content"] as Json;
+      }
       const island = mapView(this.mapper, cls, view, hostRoute);
+      // its page gives it an empty parent: it says so, or the list would be one of its own
+      const orphan = isOrchestrator(cls) && !isEditableView(cls) && !!noParent(view, cls, seeds);
+      if (Object.keys(seeds).length || orphan) {
+        // a list a page built (in a dialog, a composed page) keeps what the page made it about: it travels,
+        // sealed, in the list's own state — as a list in a tab has it
+        const seal = issue(this.mapper.uploads, cls, `${cls.name}.embedded`, seeds, false, view);
+        island["initialData"] = { ...((island["initialData"] as Json | undefined) ?? {}), ...seeds, [EMBEDDED_MARKER]: true, ...(seal ? { [SEAL_MARKER]: seal } : {}) };
+      }
       const page = ((island["children"] as Json[]) ?? [])[0];
       if (page && (page["metadata"] as Json | undefined)?.["type"] === "Page") (page["metadata"] as Json)["noBreadcrumbs"] = true;
       const data = this.lookupLabels(cls, view);
       if (data) island["data"] = data;
-      return island;
+      return sealed(this.mapper.uploads, cls, island, undefined, (island["route"] as string | undefined) ?? hostRoute);
     };
   }
 
@@ -203,7 +227,7 @@ export class SyncHandler {
     const microFrontends = { pending: false };
     // busy labels are translated like the button labels, through this request's translator
     const translate = (text: string) => this.mapper.T(text);
-    let answer = await withOverride({ routing, microFrontends, translate }, async () => {
+    let answer = await withOverride({ routing, microFrontends, translate, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
@@ -279,7 +303,7 @@ export class SyncHandler {
     const special = await this.ext.forType(type, rq);
     if (special) return special;
     const instance = this.newInstance(type);
-    this.bindState(instance, rq.componentState ?? {});
+    this.bindState(instance, rq.componentState);
     // an archetype whose data depends on the inbound request (Python's `http_request`)
     const bind = (instance as { mateuBindRequest?: (rq: RunActionRq) => void }).mateuBindRequest;
     if (typeof bind === "function") bind.call(instance, rq);
@@ -312,6 +336,8 @@ export class SyncHandler {
   // ── State ─────────────────────────────────────────────────────────────────────────────────
 
   mayWrite(f: FieldInfo, owner: Function): boolean {
+    // what the server said itself is not the caller's to be refused
+    if (currentRequest().binding?.serverSays) return true;
     return (
       this.mapper.authorized(f.marker<AccessGate>("eyesOnly")) &&
       this.mapper.authorized(f.marker<AccessGate>("readOnlyUnless")) &&
@@ -320,19 +346,50 @@ export class SyncHandler {
     );
   }
 
-  bindState(instance: object, state: Record<string, unknown>): void {
+  /** Binds the request's state to `instance`: through `pageScope.bind`, where what a page says its lists
+   *  are about is decided. `record`, `fixed`: see there. */
+  bindState(instance: object, state: Record<string, unknown> | null | undefined, how: { record?: boolean; fixed?: Json } = {}): void {
+    bind(this.writer, instance, state, how);
+  }
+
+  private readonly writer: Writer = {
+    values: (instance, state) => this.bindValues(instance, state),
+    hook: (instance) => this.hydrated(instance),
+  };
+
+  /** `record`, about to be saved, under the parent the list `cls` is of: what its page sealed, or its route
+   *  says (`cust/:bookingId/orders`), whatever the record's form does. */
+  underParent(cls: Function, record: object, rq: RunActionRq): void {
+    const own = new Set(viewFields(cls).map((f) => f.name));
+    const address = Object.fromEntries(Object.entries(currentRequest().binding?.address ?? {}).filter(([n]) => own.has(n)));
+    const parent = { ...address, ...scopeValuesFor(cls), ...sealedScope(fixedScope(this.mapper.uploads, cls, rq)) };
+    if (Object.keys(parent).length) this.bindValues(record, parent);
+  }
+
+  /** The page's own hook, once its state is bound. */
+  private hydrated(instance: object): void {
+    const hook = (instance as { onHydrated?: () => void }).onHydrated;
+    if (typeof hook === "function") hook.call(instance);
+  }
+
+  /** The values of ONE object: only for `bindState` and what it nests. */
+  private bindValues(instance: object, state: Record<string, unknown>): void {
     const cls = instance.constructor as Function;
     const target = instance as Record<string, unknown>;
     for (const f of viewFields(cls)) {
       if (!this.mayWrite(f, cls)) continue;
       if (f.type.kind === "component") continue;
+      // a list (or an editable view) the page embeds is an island: the page says what it is about, and
+      // the island posts its own requests — nothing of it comes from the page's
+      if (isSubresource(f) || isOrchestrator(fieldClass(f))) continue;
       if (f.type.kind === "class") {
         const incoming = nestedStateOf(state, f.name);
         if (incoming) {
           const current = target[f.name] as object | null | undefined;
           const copy = current ? Object.assign(Object.create(Object.getPrototypeOf(current)), current) : safeNew(f.type.cls);
           if (copy) {
-            this.bindState(copy, incoming);
+            this.bindValues(copy, incoming);
+            this.hydrated(copy);
             target[f.name] = copy;
           }
         }
@@ -349,7 +406,8 @@ export class SyncHandler {
             .filter((r) => r && typeof r === "object" && !(inPlace && isBlankRow(r)))
             .map((r) => {
               const row = safeNew(rowType) ?? {};
-              this.bindState(row, r as Record<string, unknown>);
+              this.bindValues(row, r as Record<string, unknown>);
+              this.hydrated(row);
               return row;
             });
         }
@@ -362,8 +420,6 @@ export class SyncHandler {
       const value = fromWire(f.type, raw, target[f.name]);
       if (value !== undefined) target[f.name] = value;
     }
-    const hook = (instance as { onHydrated?: () => void }).onHydrated;
-    if (typeof hook === "function") hook.call(instance);
   }
 
   // ── Rendering ─────────────────────────────────────────────────────────────────────────────
@@ -385,8 +441,22 @@ export class SyncHandler {
     return out;
   }
 
+  /** The path parameters of the request's route, where the type it names is mounted. */
+  addressOf(rq: RunActionRq | undefined): Json {
+    return this.addressAt(rq?.route, rq?.serverSideType);
+  }
+
+  private addressAt(route: string | null | undefined, type: string | null | undefined): Json {
+    const cls = this.registry.byTypeName(type ?? "");
+    const match = entryOf(this.routes, route, type, !!cls && isOrchestrator(cls));
+    return match ? { ...match.pathParams, ...((match.entry.fixedParams as Json | undefined) ?? {}) } : {};
+  }
+
   fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true, flatten = true): Increment {
     const t = this.target(rq);
+    // a page with the seal of what the server says its lists are about (`pageScope`)
+    const cls = component["type"] === "ServerSide" && component["initialData"] ? this.registry.byTypeName(component["serverSideType"] as string) : undefined;
+    component = sealed(this.mapper.uploads, cls, component, this.addressOf(rq), rq?.route);
     const initial = component["initialData"] as Json | undefined;
     const state = component["type"] === "ServerSide" && initial && Object.keys(initial).length ? (flatten ? flattenState({ ...initial }) : { ...initial }) : undefined;
     return increment({
@@ -599,6 +669,7 @@ export class SyncHandler {
     // declared on a field the caller sees — and still the method's own gates (Java resolves it
     // through ActionMethods.resolve like any other action)
     this.ensureMayInvoke(methodMarkers(targetType, method!), actionId);
+    ensureEnabled(target, methodMarkers(targetType, method!), actionId, rq);
     idempotency.checkpoint();
     const result = await (fn as (rq: ActionRequest) => unknown).call(target, this.actionRequest(rq));
     if (result === undefined || result === null || result === target || result === instance) return this.render(type, instance, rq, options);
@@ -682,6 +753,7 @@ export class SyncHandler {
 
   async afterAction(type: Function, instance: object, rq: RunActionRq, result: unknown, options: MapViewOptions = {}): Promise<Increment> {
     if (result === instance) return this.render(type, instance, rq, options);
+    built(result); // what the application's own code answered, from its page
     if (Array.isArray(result) && result.includes(instance)) {
       const rest = result.filter((r) => r !== instance);
       const rendered = await this.render(type, instance, rq, options);
@@ -700,10 +772,10 @@ export class SyncHandler {
     let increments = progress.stream(
       run,
       ctx.identity ?? null,
-      (item) => this.mapResult(item, rq),
+      later((item) => this.mapResult(item, rq)),
       (error) => describeError(error, rq?.actionId ?? null, undefined, undefined, this.logger),
     );
-    if (thenAnswer) increments = progress.followedBy(increments, thenAnswer);
+    if (thenAnswer) increments = progress.followedBy(increments, later(thenAnswer));
     const finish = (inc: Increment) => this.finishIncrement(inc, rq);
     const holder = ctx.pendingStreams;
     if (!holder) return finish(await progress.drain(increments));
@@ -877,20 +949,6 @@ export function flattenState(state: Json): Json {
     } else out[key] = value;
   }
   return out;
-}
-
-function nestedStateOf(state: Record<string, unknown>, key: string): Record<string, unknown> | undefined {
-  const nested = state[key];
-  const out: Record<string, unknown> = nested && typeof nested === "object" && !Array.isArray(nested) ? { ...(nested as Json) } : {};
-  let any = Object.keys(out).length > 0 || nested !== undefined;
-  const prefix = key + "-";
-  for (const [k, v] of Object.entries(state)) {
-    if (k.startsWith(prefix)) {
-      out[k.slice(prefix.length)] = v;
-      any = true;
-    }
-  }
-  return any ? out : undefined;
 }
 
 function safeNew(cls: Function): object | null {

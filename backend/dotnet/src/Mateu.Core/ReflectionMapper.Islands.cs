@@ -96,7 +96,7 @@ internal sealed partial class ReflectionMapper
     /// inner mateu-ux that loads that route with the wrapper's initialData as its state — the markers
     /// plus the host-configured value's SIMPLE properties, so the island hydrates with the context
     /// the host set on it (Java: EmbeddedOrchestratorFieldBuilder.build + seedInstanceState).</summary>
-    private ServerSideComponentDto MapEmbeddedIsland(PropertyInfo p, object value)
+    private ServerSideComponentDto MapEmbeddedIsland(PropertyInfo? p, object value)
     {
         var type = value.GetType();
         var route = "/" + (type.GetCustomAttribute<UIAttribute>()?.Route.Trim('/') ?? "");
@@ -104,28 +104,31 @@ internal sealed partial class ReflectionMapper
         if (route == "/")
             // the island would load the app's ROOT and render the page inside itself forever
             throw new InvalidOperationException(
-                $"{p.DeclaringType?.Name}.{p.Name} embeds {type.Name}, a view with no route of its own: give it a [UI(\"/…\")] route.");
-        var inline = p.Find<InlineAttribute>() != null;
+                $"{p?.DeclaringType?.Name}.{p?.Name} embeds {type.Name}, a view with no route of its own: give it a [UI(\"/…\")] route.");
+        var inline = p?.Find<InlineAttribute>() != null;
         var markedRoute = route + "?" + EmbeddedMarker + "=1" + (inline ? "&" + InlineMarker + "=1" : "");
         var initialData = new Dictionary<string, object?> { [EmbeddedMarker] = true };
         if (inline) initialData[InlineMarker] = true;
         // [Inline(ParticipatesInHostSave)]: the island posts its state with its host's Save under
         // its path in the host's state, and shows its editor without a Save of its own
-        if (value is IEditableView && p.Find<InlineAttribute>() is { ParticipatesInHostSave: true })
+        if (value is IEditableView && p?.Find<InlineAttribute>() is { ParticipatesInHostSave: true })
         {
             var key = PrefixedFieldId(p);
             markedRoute += "&" + HostSaveMarker + "=" + Uri.EscapeDataString(key);
             initialData[HostSaveMarker] = key;
         }
-        foreach (var member in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        foreach (var (name, seed) in SeedsOf(type, value)) initialData[name] = seed;
+        if (ScopeSeals.IsScoped(type))
         {
-            if (!member.CanRead || member.GetIndexParameters().Length > 0) continue;
-            var t = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
-            var simple = t == typeof(string) || t.IsPrimitive || t == typeof(decimal) || t.IsEnum;
-            if (!simple) continue;
-            var memberValue = member.GetValue(value);
-            if (memberValue is not null)
-                initialData[Naming.CamelCase(member.Name)] = t.IsEnum ? memberValue.ToString() : memberValue;
+            // what the page seeded into the list or the editable view, sealed: the island's requests are
+            // checked against it (a plain view's properties are its form: what the user types)
+            var seal = ScopeSeals.Issue(type, p is null ? type.Name + ".embedded" : ScopeSeals.OriginOf(p.ReflectedType ?? p.DeclaringType!, p.Name),
+                ScopeSeals.ScopeOfInitial(initialData), subresource: false, host: value);
+            if (seal is not null)
+            {
+                markedRoute += "&" + ScopeSeals.SealMarker + "=" + seal;
+                initialData[ScopeSeals.SealMarker] = seal;
+            }
         }
         // the island claims its own actions, so a toolbar click goes to the view, not the host
         var actions = value is IEditableView editable
@@ -138,10 +141,27 @@ internal sealed partial class ReflectionMapper
             HomeServerSideType = type.FullName!,
             ServerSideType = type.FullName!,
             Route = route,
-        }, Naming.CamelCase(p.Name) + "_app", []) with { Style = "width: 100%;" };
+        }, (p is null ? "" : Naming.CamelCase(p.Name)) + "_app", []) with { Style = "width: 100%;" };
         return new ServerSideComponentDto(
-            Naming.CamelCase(p.Name), type.FullName!, markedRoute, [app], initialData, actions, [],
+            p is null ? "" : Naming.CamelCase(p.Name), type.FullName!, markedRoute, [app], initialData, actions, [],
             "width: 100%;", null, null);
+    }
+
+    /// <summary>The simple values a page gave the view it embeds.</summary>
+    private static Dictionary<string, object?> SeedsOf(Type type, object value)
+    {
+        var initialData = new Dictionary<string, object?>();
+        foreach (var member in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (!member.CanRead || member.GetIndexParameters().Length > 0) continue;
+            var t = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+            var simple = t == typeof(string) || t.IsPrimitive || t == typeof(decimal) || t.IsEnum;
+            if (!simple) continue;
+            var memberValue = member.GetValue(value);
+            if (memberValue is not null)
+                initialData[Naming.CamelCase(member.Name)] = t.IsEnum ? memberValue.ToString() : memberValue;
+        }
+        return initialData;
     }
 
     /// <summary>[Inline] island demotion of a page's content: a single-section form drops its

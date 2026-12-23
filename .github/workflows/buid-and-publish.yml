@@ -397,6 +397,9 @@ jobs:
           path: ${{ runner.temp }}/sbom/*.cdx.json
           if-no-files-found: error
           retention-days: 1
+          # A re-run keeps the artifacts of the earlier attempt, and a download by name then finds
+          # that one: replace it, so the job that attaches this file gets what this attempt wrote.
+          overwrite: true
 
   # The write half of sbom: the generators (cyclonedx for Maven/npm/pip/.NET) run in the read-only
   # job above; this one only uploads their output.
@@ -942,6 +945,9 @@ jobs:
           path: ${{ runner.temp }}/checksums/SHA256SUMS
           if-no-files-found: ignore
           retention-days: 1
+          # A re-run keeps the artifacts of the earlier attempt, and a download by name then finds
+          # that one: replace it, so the job that attaches this file gets what this attempt wrote.
+          overwrite: true
 
   # The write half of provenance: SHA256SUMS onto the release. No checkout, no build.
   checksums-attach:

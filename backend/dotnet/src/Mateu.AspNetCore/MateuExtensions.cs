@@ -120,6 +120,8 @@ public static partial class MateuExtensions
                 // Uploads: Mateu ships no storage — every IFileStorage the app registers as a service
                 // receives the files of [FileUpload] fields (none → the data-URI fallback).
                 Uploads = UploadsOf(sp, options, accessor),
+                // the scope a page fixes for the lists it embeds is sealed with the same secret
+                Seals = new FileUploads([], options.UploadsSecret, () => UploadCaller(accessor.HttpContext, options)),
                 // Multilingual fields: Mateu ships no translation service — an ITextTranslator the
                 // app registers translates them; ILanguagesSupplier / Languages name their languages.
                 Multilingual = new Mateu.Core.MultilingualSupport(sp.GetServices<ITextTranslator>(),

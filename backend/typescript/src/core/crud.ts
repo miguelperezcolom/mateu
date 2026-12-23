@@ -5,7 +5,7 @@ import { ensureEnabled, lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
 import * as idempotency from "./idempotency.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
-import type { Component } from "../uidl/components.js";
+import { NotFound, type Component } from "../uidl/components.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
@@ -24,7 +24,9 @@ import { isoDate, rowCell } from "./values.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
-import { hydrateScope, insideIsland, isEmbeddedList } from "./islandLists.js";
+import { insideIsland, ofNoParent, isEmbeddedList } from "./islandLists.js";
+import { bindList, drawnRecord, fromServer, notStored, ofRecord, onScreen } from "./pageScope.js";
+import * as scopeSeals from "./scopeSeals.js";
 import { EMBEDDED_MARKER } from "./subresources.js";
 import { AUDIT_ISLAND_MARKER, AuditEntry, AuditFilters, HISTORY_ACTION, historyLabel, isAuditable, type Auditable } from "../uidl/auditTrail.js";
 import { Listing } from "../uidl/crud.js";
@@ -742,6 +744,15 @@ function matchesText(item: Json, props: FieldInfo[], text: string): boolean {
 
 const RECORD_NO_LONGER_EXISTS = "This record no longer exists. Reload the list to see the current records.";
 
+/** A record a crud or a listing does not have (a stale link, a mistyped id). Opening it answers the
+ *  not-found page (Java's NotFoundPage), never a blank form: that looked like a record, and the lists it
+ *  embeds asked their store with no parent. An action answers this message. */
+class RecordNotFound extends UserFacingException {
+  constructor(readonly recordId: string) {
+    super(RECORD_NO_LONGER_EXISTS);
+  }
+}
+
 /** The most rows one bulk action reads again — the bound an export has (Java's StoredSelection). */
 const MAX_SELECTED_ROWS = 10_000;
 
@@ -911,7 +922,7 @@ export class CrudHandler {
 
   assembleFilters(filtersType: Function, state: Json): unknown {
     const filters = new (filtersType as new () => object)();
-    this.handler.bindState(filters, state);
+    this.handler.bindState(filters, state, { record: true });
     return filters;
   }
 
@@ -939,8 +950,10 @@ export class CrudHandler {
   }
 
   private async getOrNew(crud: CrudBase<unknown>, element: Function, id: string | undefined): Promise<object> {
-    const found = id !== undefined ? await crud.get(id) : undefined;
-    return (found as object) ?? new (element as new () => object)();
+    if (id === undefined) return notStored(new (element as new () => object)());
+    const found = (await crud.get(id)) as object | null | undefined;
+    if (!found) throw new RecordNotFound(id);
+    return drawnRecord(found);
   }
 
   private renderEntity(crudType: Function, element: Function, entity: object, mode: "new" | "view" | "edit", route: string, rq: RunActionRq, opts: { canEdit?: boolean; saveActionId?: string; cancelLabel?: string } = {}): Increment {
@@ -948,10 +961,30 @@ export class CrudHandler {
     return this.handler.fragmentResponse(this.mapper.T(recordTitle(element, entity)), form, rq);
   }
 
+  /** `draw()`, or the not-found page when it opens a record that does not exist. */
+  private async orNotFound(draw: () => Promise<Increment>, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+    try {
+      return await draw();
+    } catch (e) {
+      if (!(e instanceof RecordNotFound) || (rq.actionId && rq.actionId !== "__load__")) throw e;
+      const title = `${this.mapper.T("Not found")}: ${e.recordId}`;
+      const page = new NotFound({
+        id: "not-found",
+        title,
+        message: this.mapper.T("It may have been deleted, or the link is wrong."),
+        backRoute: `/${trimSlashes(baseRoute)}`,
+        backLabel: this.mapper.T("Go back"),
+      });
+      return this.handler.fragmentResponse(title, this.mapper.mapComponent(page) as unknown as Json, rq);
+    }
+  }
+
   async handleCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+    const nothing = ofNoParent(this.mapper.uploads, crudType, baseRoute, rq);
+    if (nothing) return nothing;
     // a list in a tab moves inside its tab
-    if (isEmbeddedList(rq)) return insideIsland(crudType, baseRoute, rq, (r) => this.runCrud(crudType, element, baseRoute, r), [element]);
-    return this.runCrud(crudType, element, baseRoute, rq);
+    if (isEmbeddedList(rq)) return insideIsland(this.mapper.uploads, crudType, baseRoute, rq, (r) => this.orNotFound(() => this.runCrud(crudType, element, baseRoute, r), baseRoute, r), [element]);
+    return this.orNotFound(() => this.runCrud(crudType, element, baseRoute, rq), baseRoute, rq);
   }
 
   private async runCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
@@ -959,12 +992,14 @@ export class CrudHandler {
     const crud = new (crudType as new () => CrudBase<unknown>)();
     // a crud inside a record master's tab gets the chain's path parameters (its customerId), and
     // the request state hydrates its own fields (a sub-resource's parent context, its vcnId)
-    Object.assign(crud, scopeValuesFor(crudType));
-    const own = crud as unknown as Json;
-    for (const f of viewFields(crudType)) {
-      const value = rq.componentState?.[f.name];
-      if (value !== undefined && value !== null && (own[f.name] === null || own[f.name] === undefined)) own[f.name] = value;
-    }
+    const chain = scopeValuesFor(crudType);
+    Object.assign(crud, chain);
+    // what a page fixes for a crud it embeds (a sub-resource's parent context, its vcnId) comes from
+    // the page's seal, never from the request (refused before the store is called)
+    const fixed = scopeSeals.fixedScope(this.mapper.uploads, crudType, rq);
+    if (fixed) scopeSeals.apply(crud, fixed, chain);
+    // the fields that are no page's context: the address names them, else the request state
+    bindList(crudType, crud, rq.componentState, fixed);
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
     const aid = rq.actionId ?? "";
     if (aid === "search") return this.crudSearch(crud, element, rq);
@@ -1013,7 +1048,7 @@ export class CrudHandler {
     if (aid === "cancel-edit") return this.navigate(id === undefined ? baseRoute : `${base}/${id}`, undefined, rq);
     if (aid === "") {
       const canEdit = crud.canEdit() && !readOnlyCrud;
-      if (mode === "new") return this.renderEntity(crudType, element, newChild(element), "new", `${baseRoute}/new`, rq);
+      if (mode === "new") return this.renderEntity(crudType, element, notStored(newChild(element)), "new", `${baseRoute}/new`, rq);
       // edit in place (@recordPage({ editInPlace })): the record's page IS its edit form — Save /
       // Reload, the unsaved-changes guard on, no /edit hop
       if (mode === "view" && canEdit && crud.editInPlace())
@@ -1026,9 +1061,11 @@ export class CrudHandler {
     }
     if (aid.startsWith(NESTED_ACTION_PREFIX)) {
       const stored = id !== undefined ? await this.getOrNew(crud, element, id) : newChild(element);
+      if (id !== undefined) ofRecord(stored);
       const entity = structuredCloneObject(stored);
+      onScreen(entity, id === undefined);
       const mode = id === undefined ? "new" : "edit";
-      this.handler.bindState(entity, withoutHiddenInputs(element, rq.componentState ?? {}, mode));
+      this.handler.bindState(entity, withoutHiddenInputs(element, rq.componentState ?? {}, mode), { record: true });
       return withOverride({ crudMode: mode }, () => this.handler.runNestedAction(element, entity, rq));
     }
     if (aid.startsWith("action-on-row-")) return this.actionOnRows(crud, crudType, element, rq, aid.slice("action-on-row-".length));
@@ -1087,7 +1124,7 @@ export class CrudHandler {
       .filter((r) => r && typeof r === "object")
       .map((r) => {
         const row = new (element as new () => object)();
-        this.handler.bindState(row, r);
+        this.handler.bindState(row, r, { record: true });
         return row;
       });
   }
@@ -1097,8 +1134,9 @@ export class CrudHandler {
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-row-${name}' on ${cls.name}`);
     this.handler.ensureMayInvoke(m.markers, `action-on-row-${name}`);
     // the selection is the STORED rows it names, for the rule's re-check and for the method alike
+    const posted = rq;
     rq = await this.withStoredSelection(view, element, rq);
-    ensureEnabled(view, m.markers, `action-on-row-${name}`, rq);
+    ensureEnabled(view, m.markers, `action-on-row-${name}`, rq, undefined, posted === rq ? undefined : posted);
     idempotency.checkpoint();
     const rq2 = { ...this.handler.actionRequest(rq), selectedRows: this.selectedRows(element, rq) };
     const result = await m.fn.call(view, rq2);
@@ -1109,11 +1147,19 @@ export class CrudHandler {
     const m = methodsWith(cls, "viewToolbarButton").find((x) => camelCase(x.name) === name);
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-view-${name}' on ${cls.name}`);
     this.handler.ensureMayInvoke(m.markers, `action-on-view-${name}`);
+    // (a record named by the state alone is read only for a condition to check)
+    const recordId = id ?? (lookOf(m.markers)?.enabledWhen ? ((rq.componentState?.["id"] as string | undefined) ?? undefined) : undefined);
+    const stored = recordId === undefined ? undefined : ((await crud.get(String(recordId))) as object | null | undefined);
+    // whether the button is enabled is the stored record's to say; the record page edits nothing unless the
+    // crud edits in place
+    if (recordId !== undefined) ofRecord(stored, !(crud.canEdit() && !classMarker<boolean>(cls, "readOnly") && crud.editInPlace()));
+    ensureEnabled(crud, m.markers, `action-on-view-${name}`, rq);
     idempotency.checkpoint();
     // the record as the page shows it — on a detached copy: an in-memory get() may hand out the
     // stored instance, and an action persists nothing by itself
-    const entity = structuredCloneObject(await this.getOrNew(crud, element, id));
-    this.handler.bindState(entity, rq.componentState ?? {});
+    const entity = structuredCloneObject(id !== undefined && stored ? fromServer(stored) : fromServer(new (element as new () => object)()));
+    this.handler.bindState(entity, rq.componentState ?? {}, { record: true });
+    onScreen(entity);
     const result = await m.fn.call(crud, entity, this.handler.actionRequest(rq));
     return this.handler.mapResult(result, rq);
   }
@@ -1129,7 +1175,7 @@ export class CrudHandler {
     const entity = stored ? structuredCloneObject(stored) : newChild(element);
     const mode = id === undefined ? "new" : "edit";
     const state = withoutHiddenInputs(element, rq.componentState ?? {}, mode);
-    await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state));
+    await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state, { record: true }));
     if (id !== undefined) (entity as Json)["id"] = id;
     else {
       const chosen = crud.idOf(entity);
@@ -1156,6 +1202,7 @@ export class CrudHandler {
     });
     if (missing.length) return this.handler.error("Please fill: " + missing.join(", "));
     if (broken.length) return this.handler.error(broken.join("; "));
+    this.handler.underParent(crud.constructor, entity, rq);
     await crud.save(entity);
     observability.recordId(id ?? crud.idOf(entity));
     if (id === undefined && crud.display().create !== "off" && crud.display().create !== "disabled") return this.navigateAfterCreate(baseRoute, rq);
@@ -1163,18 +1210,23 @@ export class CrudHandler {
   }
 
   async handleListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+    const nothing = ofNoParent(this.mapper.uploads, cls, baseRoute, rq);
+    if (nothing) return nothing;
     if (isEmbeddedList(rq)) {
       const { row, options } = listingTypes(cls)!;
-      return insideIsland(cls, baseRoute, rq, (r) => this.runListing(cls, baseRoute, r), [row, options.filters]);
+      return insideIsland(this.mapper.uploads, cls, baseRoute, rq, (r) => this.orNotFound(() => this.runListing(cls, baseRoute, r), baseRoute, r), [row, options.filters]);
     }
-    return this.runListing(cls, baseRoute, rq);
+    return this.orNotFound(() => this.runListing(cls, baseRoute, rq), baseRoute, rq);
   }
 
   private async runListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
     this.handler.ensureClassAccess(cls);
     const view = new (cls as new () => ListingBase<unknown> & Record<string, (...a: unknown[]) => unknown>)();
     // what the page it is embedded in fixes (its booking): whose rows it lists
-    if (isEmbeddedList(rq)) hydrateScope(cls, view, rq);
+    // from the page's seal, never from the request (refused before the listing is searched)
+    const fixed = scopeSeals.fixedScope(this.mapper.uploads, cls, rq);
+    if (fixed) scopeSeals.apply(view, fixed);
+    bindList(cls, view, isEmbeddedList(rq) ? rq.componentState : undefined, fixed);
     const lt = listingTypes(cls)!;
     const caps = capabilities(cls);
     const aid = rq.actionId ?? "";
@@ -1194,18 +1246,18 @@ export class CrudHandler {
     if (aid === "cancel-edit") return this.navigate(caps.navigable && id !== undefined ? `${base}/${id}` : baseRoute, undefined, rq);
     if (caps.editable && aid === "save") {
       const rowId = id ?? this.rowId(rq);
-      const editor = rowId !== undefined ? ((await view["edit"]!(rowId)) as object | null) : null;
+      const editor = rowId !== undefined ? (fromServer(await view["edit"]!(rowId)) as object | null) : null;
       if (!editor) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
       const state = { ...(rq.componentState ?? {}) };
       delete state["id"];
-      await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit")));
+      await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit"), { record: true }));
       idempotency.checkpoint(); // the capability is declared: the write may replay
       const savedId = await view["save"]!(editor);
       return this.navigate(savedId !== undefined && savedId !== null ? `${baseRoute}/${savedId}` : baseRoute, "Saved", rq);
     }
     if (caps.creatable && aid === "create") {
-      const form = (await view["creationForm"]!()) as object;
-      await withOverride({ crudMode: "new" }, async () => this.handler.bindState(form, withoutHiddenInputs(form.constructor as Function, rq.componentState ?? {}, "new")));
+      const form = fromServer(await view["creationForm"]!()) as object;
+      await withOverride({ crudMode: "new" }, async () => this.handler.bindState(form, withoutHiddenInputs(form.constructor as Function, rq.componentState ?? {}, "new"), { record: true }));
       idempotency.checkpoint(); // the capability is declared: the write may replay
       await view["create"]!(form);
       return this.navigateAfterCreate(baseRoute, rq);
@@ -1219,13 +1271,14 @@ export class CrudHandler {
     }
     if (aid === "") {
       if (mode === "new" && caps.creatable) {
-        const form = (await view["creationForm"]!()) as object;
+        const form = notStored((await view["creationForm"]!()) as object);
         const ft = form.constructor as Function;
         return this.handler.fragmentResponse(this.mapper.T(recordTitle(ft, form)), this.crudMapper.mapEntityForm(cls, ft, form, "new", `${baseRoute}/new`, { canEdit: caps.editable }), rq);
       }
       if (mode === "view" && caps.navigable && caps.editable && id !== undefined && classMarker<{ editInPlace?: boolean }>(cls, "recordPage")?.editInPlace) {
         // edit in place on a capability listing: the record's page is its editor (Save / Reload)
-        const editor = (await view["edit"]!(id)) as object;
+        const editor = drawnRecord(await view["edit"]!(id)) as object;
+        if (!editor) throw new RecordNotFound(id);
         const et = editor.constructor as Function;
         return this.handler.fragmentResponse(
           this.mapper.T(recordTitle(et, editor)),
@@ -1234,13 +1287,15 @@ export class CrudHandler {
         );
       }
       if (mode === "view" && caps.navigable && id !== undefined) {
-        const detail = await view["view"]!(id);
+        const detail = drawnRecord(await view["view"]!(id));
+        if (detail === null || detail === undefined) throw new RecordNotFound(id);
         if (typeof detail === "string" && (detail.startsWith("/") || detail.includes("://"))) return this.navigate(detail, undefined, rq);
         const dt = (detail as object).constructor as Function;
         return this.handler.fragmentResponse(this.mapper.T(recordTitle(dt, detail as object)), this.crudMapper.mapEntityForm(cls, dt, detail as object, "view", `${baseRoute}/${id}`, { canEdit: caps.editable }), rq);
       }
       if (mode === "edit" && caps.editable && id !== undefined) {
-        const editor = (await view["edit"]!(id)) as object;
+        const editor = drawnRecord(await view["edit"]!(id)) as object;
+        if (!editor) throw new RecordNotFound(id);
         const et = editor.constructor as Function;
         return this.handler.fragmentResponse(this.mapper.T(recordTitle(et, editor)), this.crudMapper.mapEntityForm(cls, et, editor, "edit", `${baseRoute}/${id}/edit`, { canEdit: caps.editable, saveActionId: "save" }), rq);
       }

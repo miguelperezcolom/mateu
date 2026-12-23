@@ -283,6 +283,8 @@ export interface YamlSpec {
   pageType?: string;
   confirmOnNavigationIfDirty: boolean;
   hiddenFields: string[];
+  /** What its access keys hide or lock for the caller: of those the server says the value, never the request. */
+  lockedFields: string[];
   /** Every REST call the page declares: its actions', a select's options, a listing's rows. */
   sources: DeclaredSource[];
 }
@@ -408,7 +410,7 @@ export class YamlSpecs {
    * applied for the caller.
    */
   prepareLayout(node: unknown, authorized: (g: AccessGate | undefined) => boolean): Json {
-    return this.guard(this.withFieldTypes(this.expand(node, [])), authorized, []) as Json;
+    return this.guard(this.withFieldTypes(this.expand(node, [])), authorized, [], []) as Json;
   }
 
   /** The definition a route renders, as the caller sees it. */
@@ -432,7 +434,8 @@ export class YamlSpecs {
     // by convention it went out whole, as the members of a Div
     if (!isPageLayout(layoutNode)) return undefined;
     const hidden: string[] = [];
-    const layout = this.guard(this.withFieldTypes(this.expand(layoutNode, [])), authorized, hidden) as Json;
+    const locked: string[] = [];
+    const layout = this.guard(this.withFieldTypes(this.expand(layoutNode, [])), authorized, hidden, locked) as Json;
     const declared = (data["actions"] as Json[]) ?? (layoutNode["actions"] as Json[]) ?? [];
     const actions: Json[] = [];
     const refused: string[] = [];
@@ -452,6 +455,7 @@ export class YamlSpecs {
       pageType: data["pageType"] as string | undefined,
       confirmOnNavigationIfDirty: Boolean(layoutNode["confirmOnNavigationIfDirty"] ?? data["confirmOnNavigationIfDirty"]),
       hiddenFields: hidden,
+      lockedFields: [...new Set([...hidden, ...locked])],
       sources: declaredSources(layout, declared.filter((a) => !refused.includes(String(a["id"])))),
     };
   }
@@ -524,37 +528,50 @@ export class YamlSpecs {
   }
 
   /** Access keys applied for the caller: eyesOnly drops, readOnlyUnless / disabledUnless lock. */
-  private guard(node: unknown, authorized: (g: AccessGate | undefined) => boolean, hidden: string[]): unknown {
+  private guard(node: unknown, authorized: (g: AccessGate | undefined) => boolean, hidden: string[], locked: string[]): unknown {
     if (Array.isArray(node)) {
       return node
         .filter((item) => {
           if (item && typeof item === "object" && !authorized((item as Json)["eyesOnly"] as AccessGate)) {
-            const id = (item as Json)["id"];
-            if (typeof id === "string") hidden.push(id);
+            hidden.push(...idsIn(item)); // it, and what it holds
             return false;
           }
           return true;
         })
-        .map((item) => this.guard(item, authorized, hidden));
+        .map((item) => this.guard(item, authorized, hidden, locked));
     }
     if (node && typeof node === "object") {
       const out: Json = {};
       for (const [k, v] of Object.entries(node as Json)) {
         if (k === "eyesOnly") continue;
         if (k === "readOnlyUnless") {
-          if (!authorized(v as AccessGate)) out["readOnly"] = true;
+          if (!authorized(v as AccessGate)) {
+            out["readOnly"] = true;
+            locked.push(...idsIn(node));
+          }
           continue;
         }
         if (k === "disabledUnless") {
-          if (!authorized(v as AccessGate)) out["disabled"] = true;
+          if (!authorized(v as AccessGate)) {
+            out["disabled"] = true;
+            locked.push(...idsIn(node));
+          }
           continue;
         }
-        out[k] = this.guard(v, authorized, hidden);
+        out[k] = this.guard(v, authorized, hidden, locked);
       }
       return out;
     }
     return node;
   }
+}
+
+/** The ids of a node of a layout, and of what it holds. */
+function idsIn(node: unknown): string[] {
+  if (Array.isArray(node)) return node.flatMap(idsIn);
+  if (!node || typeof node !== "object") return [];
+  const { id } = node as Json;
+  return [...(typeof id === "string" ? [id] : []), ...Object.values(node).flatMap(idsIn)];
 }
 
 function triggerDto(t: Json): Json {

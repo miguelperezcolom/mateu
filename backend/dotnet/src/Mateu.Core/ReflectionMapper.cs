@@ -67,8 +67,11 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
 
     /// <summary>[EyesOnly]: the member is visible only to authorized callers; an unmatched
     /// [Audience] projects it out as well.</summary>
-    private bool Visible(MemberInfo member) =>
-        Authorized(member.Find<EyesOnlyAttribute>()) && ForCurrentAudience(member)
+    private bool Visible(MemberInfo member) => Authorized(member.Find<EyesOnlyAttribute>()) && IsField(member);
+
+    /// <summary>Whether the member is one of the form's fields, whoever may see it.</summary>
+    internal static bool IsField(MemberInfo member) =>
+        ForCurrentAudience(member)
         // a MasterDetailView's non-selected detail parts (ReflectionMapper.EditableViews.cs)
         && !HiddenParts(member)
         // [Timestamp] properties render as the header "last updated" text, never as form fields.
@@ -622,15 +625,33 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     /// EmbeddedView branch, reusing the same view→ServerSideComponent machinery a route would.</summary>
     public ServerSideComponentDto MapEmbeddedView(object view)
     {
+        PageScope.Built(view);
         var type = view.GetType();
+        var seeds = ScopeSeals.IsScoped(type) ? SeedsOf(type, view) : [];
+        // an editable view a page built: an island of its own, that keeps what the page made it about (as a
+        // property that holds it does; Java's EmbeddedView)
+        if (seeds.Count > 0 && view is IEditableView && (type.GetCustomAttribute<UIAttribute>() is not null || RoutedTabs.AuthoredRouteOf(type.FullName) is not null))
+            return MapEmbeddedIsland(null, view);
         // a routed view answers on its own route; a view with none is a block of the host page and
         // answers on the host's (Java's EmbeddedView branch: the consumed route, "_empty" on a load)
         var route = type.GetCustomAttribute<UIAttribute>() is { } ui ? "/" + ui.Route.Trim('/') : "_empty";
         // A wizard opens on its first step; any other routed view maps as its own page.
-        if (typeof(Wizard).IsAssignableFrom(type)) return MapWizard(type, view, route, 1);
+        if (typeof(Wizard).IsAssignableFrom(type)) return PageScope.SealedInside(MapWizard(type, view, route, 1), route);
         // what a page of its own carries in its fragment's data (a lookup's label…): the island has
         // no fragment, so it travels WITH it (Java's islandData)
-        var mapped = MapView(type, view, route) with { Data = SyncHandler.LookupLabels(type, view, view) };
+        var mapped = PageScope.SealedInside(MapView(type, view, route) with { Data = SyncHandler.LookupLabels(type, view, view) }, route);
+        // its page gives it an empty parent: it says so, or the list would be one of its own
+        if (seeds.Count > 0 || (ScopeSeals.IsScoped(type) && view is not IEditableView && PageScope.NoParent(view, type, seeds) is not null))
+        {
+            // a list a page built (in a dialog) keeps what the page made it about: it travels, sealed, in the
+            // list's own state — as a list in a tab has it
+            var initial = new Dictionary<string, object?>(mapped.InitialData as IReadOnlyDictionary<string, object?> ?? new Dictionary<string, object?>());
+            foreach (var (name, value) in seeds) initial[name] = value;
+            initial[EmbeddedMarker] = true;
+            if (ScopeSeals.Issue(type, type.Name + ".embedded", seeds, subresource: false, host: view) is { } seal)
+                initial[ScopeSeals.SealMarker] = seal;
+            mapped = mapped with { InitialData = initial };
+        }
         // an island is a block of the host page, not a page: the automatic breadcrumb trail would
         // trace the HOST's menu and address above it (a trail the view DECLARES is still drawn) —
         // Java's EmbeddedView branch; a composed (tree-supplier) view gets no page of its own there

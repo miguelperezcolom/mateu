@@ -124,7 +124,7 @@ from ..agent_push import (
 from .. import action_guard, host_save_islands, islands, progress
 from ..action_guard import _for_log
 from ..route_registry import has_unsafe_segments
-from ..yaml_access import yaml_hidden
+from ..yaml_access import yaml_hidden, yaml_locked
 from ._base import MixinBase
 from .dispatch import DispatchMixin
 from .audit import AuditHandlerMixin
@@ -674,15 +674,34 @@ class SyncHandler(
         # The YAML access keys (the data twin of @eyes_only & co.): a refused route / declared
         # action answers 403, and fields locked for the caller lose their client-sent values.
         hidden_token = yaml_hidden.set(frozenset())
+        locked_token = yaml_locked.set(frozenset())
         try:
-            rq = self._guard_yaml_access(rq)
+            asked, rq = rq, self._guard_yaml_access(rq)
             flags_token = islands.set_flags(markers)
             try:
-                return self._handle_routed(rq, request_base_url)
+                from .. import page_scope
+                from ..request_context import current_request
+
+                in_flight = current_request()
+                with page_scope.request(
+                    self.mapper, rq, self._address_at, dict(in_flight.query_params) if in_flight is not None else {},
+                    lambda cls: self._locked_elsewhere(cls, asked, rq),
+                ):
+                    return self._handle_routed(rq, request_base_url)
             finally:
                 islands.reset_flags(flags_token)
         finally:
             yaml_hidden.reset(hidden_token)
+            yaml_locked.reset(locked_token)
+
+    def _locked_elsewhere(self, cls: type, asked: RunActionRq, narrowed: RunActionRq) -> set[str]:
+        """The fields of ``cls`` the page's YAML layout, or a business component its own tree may draw, locks
+        for the caller."""
+        out = set(yaml_locked.get())
+        components = getattr(self, "components", None)
+        if components is not None and callable(getattr(cls, "component", None)):
+            out |= components.app_wide_locked_by(self.mapper.authorized).keys()
+        return out | (asked.component_state or {}).keys() - (narrowed.component_state or {}).keys()
 
     def _host_type_of(self, rq: RunActionRq):
         """The view a host action runs on, for its islands' states: the registered type it names,
@@ -789,6 +808,7 @@ class SyncHandler(
             # ...and what the layout hides from the caller is not SENT in the view model's state
             # either: the layout leaves the field out, its value travelled in the state all the same
             yaml_hidden.set(frozenset(hidden_fields))
+        yaml_locked.set(frozenset({*locked, *hidden_fields, *(by_pieces if any_spec else ())}))
         narrowed = self._without_locked(rq, locked)
         return self._without_locked_by_pieces(narrowed, by_pieces) if any_spec else narrowed
 

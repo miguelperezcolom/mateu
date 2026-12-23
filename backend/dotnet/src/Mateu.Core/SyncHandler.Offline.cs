@@ -253,7 +253,7 @@ internal sealed partial class SyncHandler
                 writable[dataset.KeyField] = keyValue;
                 // bean validation, as an online save: refused with the field errors, the source never called
                 var candidate = New(type);
-                BindState(candidate, new Dictionary<string, object?>(posted) { [dataset.KeyField] = keyValue });
+                BindState(candidate, new Dictionary<string, object?>(posted) { [dataset.KeyField] = keyValue }, record: true);
                 var errors = _mapper.FieldViolations(type, candidate, creation ? "new" : "edit");
                 if (errors.Count > 0)
                 {
@@ -267,7 +267,7 @@ internal sealed partial class SyncHandler
                     };
                 }
                 record = New(type);
-                BindState(record, writable);
+                BindState(record, writable, record: true);
                 var changes = changed is null || changed.Count == 0
                     ? writable.Where(e => e.Key != dataset.KeyField).ToDictionary(e => e.Key, e => e.Value)
                     : ReflectionMapper.WritableOnSave(type, changed, creating: creation);
@@ -363,7 +363,7 @@ internal sealed partial class SyncHandler
     private static Dictionary<string, object?> TypedChanges(Type type, Dictionary<string, object?> changes)
     {
         var blank = New(type);
-        BindState(blank, changes);
+        BindState(blank, changes, record: true);
         var typed = new Dictionary<string, object?>();
         foreach (var name in changes.Keys)
             if (OfflineCatalog.PropertyNamed(type, name) is { CanRead: true } p && ActionGuard.MayWrite(p))

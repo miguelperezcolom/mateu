@@ -239,6 +239,15 @@ public class RunActionUseCase {
                             command.route(),
                             command.httpRequest())
                         .run(instance, command)
+                        .doOnNext(
+                            result -> {
+                              // what the application's own code answered, from its page; the page
+                              // itself is not vouched for by being answered
+                              if (result != instance) {
+                                io.mateu.core.domain.out.componentmapper.ScopeSeals.answered(
+                                    result, command.httpRequest());
+                              }
+                            })
                         .flatMap(
                             result ->
                                 mapToUiIncrement(result, command)
@@ -292,6 +301,10 @@ public class RunActionUseCase {
                 return Mono.just(
                     io.mateu.core.infra.security.stepup.StepUpGate.answer(
                         stepUp, command.httpRequest()));
+              }
+              var noParent = io.mateu.core.domain.out.componentmapper.ScopeSeals.NoParent.in(error);
+              if (noParent != null) {
+                return Mono.just(noParent(noParent, command));
               }
               var notFound = missingOnLoad(error, command);
               if (notFound != null) {
@@ -369,11 +382,22 @@ public class RunActionUseCase {
                     io.mateu.core.infra.security.stepup.StepUpGate.answer(
                         stepUp, command.httpRequest()));
               }
+              var noParent = io.mateu.core.domain.out.componentmapper.ScopeSeals.NoParent.in(error);
+              if (noParent != null) {
+                return Flux.just(noParent(noParent, command));
+              }
               return mapToUiIncrement(
                       ErrorBoundary.toMessage(error, command.actionId(), command.httpRequest()),
                       command)
                   .flux();
             });
+  }
+
+  private static UIIncrementDto noParent(
+      io.mateu.core.domain.out.componentmapper.ScopeSeals.NoParent list, RunActionCommand command) {
+    return NoParentAnswer.to(
+        command,
+        io.mateu.core.infra.declarative.BuiltInTexts.translate(list.said(), command.httpRequest()));
   }
 
   /**
@@ -403,8 +427,10 @@ public class RunActionUseCase {
    */
   private Mono<?> resolveInstance(RunActionCommand command) {
     return Mono.just(command)
+        .doOnNext(this::guardScope)
         .flatMap(ignored -> actionInstanceCreator.createInstance(command))
         .map(instance -> enforceClassLevelAccess(instance, command))
+        .map(instance -> enforceSealedScope(instance, command))
         .map(
             instance ->
                 io.mateu.core.infra.declarative.orchestrators.crud.CapabilityCrud.bridgeIfNeeded(
@@ -655,6 +681,14 @@ public class RunActionUseCase {
         .map(io.mateu.core.domain.out.fragmentmapper.mappers.ReferencedRestSources::apply)
         // the `route` scope: every level's path parameters, in the data of each drawn view
         .map(increment -> RouteParamsData.apply(increment, command.route(), command.httpRequest()))
+        .map(
+            increment ->
+                io.mateu.core.domain.out.componentmapper.ScopeSeals.sealPage(
+                    increment, command.httpRequest()))
+        .map(
+            increment ->
+                io.mateu.core.domain.out.componentmapper.ScopeSeals.reseal(
+                    increment, command.httpRequest()))
         .map(increment -> StructureHashPostProcessor.apply(increment, knownStructureHash(command)))
         .doOnNext(RunActionUseCase::recordEmittedTypes);
   }
@@ -702,6 +736,39 @@ public class RunActionUseCase {
    * this a restricted screen was only hidden from the menu: typing its URL rendered it. Checked on
    * the instance created for the route and again on what a {@code RouteHandler} hands over.
    */
+  /**
+   * What the page a list is embedded in fixes (its booking: whose rows it lists) comes from the
+   * page's seal, never from the request: the instance's context fields, hydrated from the state,
+   * take the sealed values, and a request the seal does not cover is refused before the instance is
+   * built ({@link io.mateu.core.domain.out.componentmapper.ScopeSeals.Guard}).
+   */
+  private Object enforceSealedScope(Object instance, RunActionCommand command) {
+    if (instance == null || instance instanceof Mono<?>) {
+      return instance;
+    }
+    Class<?> type = instance.getClass();
+    if (type.getName().contains("$$") && type.getSuperclass() != null) {
+      type = type.getSuperclass();
+    }
+    io.mateu.core.domain.out.componentmapper.ScopeSeals.rememberRouted(type, command.httpRequest());
+    var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(command.httpRequest());
+    return guard == null ? instance : guard.enforce(instance, type);
+  }
+
+  /** What every instance created for this request is checked against (its page's seal). */
+  private void guardScope(RunActionCommand command) {
+    io.mateu.core.infra.security.PageScope.begin(command.httpRequest());
+    io.mateu.core.domain.out.componentmapper.ScopeSeals.guard(
+        command.route(),
+        command.serverSideComponentRoute(),
+        command.componentState(),
+        () ->
+            wireTypePolicy == null
+                ? java.util.List.<String>of()
+                : wireTypePolicy.exposedTypeNames(),
+        command.httpRequest());
+  }
+
   static Object enforceClassLevelAccess(Object instance, RunActionCommand command) {
     if (instance == null || instance instanceof Mono<?>) {
       return instance;

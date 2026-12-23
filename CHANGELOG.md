@@ -8,8 +8,107 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-12-23
+
+**Before you upgrade:**
+
+- **Several instances:** set the same `mateu.uploads.secret` / `MATEU_UPLOADS_SECRET` on every one, even
+  if you have no upload fields. Without it, lists inside pages can answer 403.
+- **Open pages** must be reloaded once. During a rolling upgrade, lists inside pages can answer 403 until
+  every instance is updated.
+- **A list whose parent is empty now shows no rows**, unless the user can still choose the parent. If yours
+  should show rows, declare its parent with `context`.
+- **Coming from 3.2.x or earlier: a button on a record (`@ViewToolbarButton`) no longer asks for
+  confirmation by default** (since 3.3.0; .NET, Python and TypeScript asked before). Set
+  `confirmationRequired` on every one that deletes or cannot be undone.
+
+### Changed
+
+- **An embedded list is bound to the page that drew it.** What a page fixes for a crud or listing it
+  embeds (a `@Subresource`'s parent, the values it seeds) is signed when the page is drawn (`_seal`,
+  with the uploads secret) and each request of the list is checked against it; a list with no route of
+  its own is reached only from its page. A deployment of several instances sets `mateu.uploads.secret`
+  / `MATEU_UPLOADS_SECRET` (.NET `UploadsSecret`, Python `uploads_secret`, TypeScript `uploadsSecret`)
+  even without upload fields. It holds for every way a page embeds a list: a sub-resource of a page, a
+  section or a crud's record, a crud or listing held in a field, an `EmbeddedView`, an editable view,
+  and the calls the server makes for the list (a proxied REST source). On a page of its own, a list that
+  a page embeds takes those fields from its route only, not from its state or the query string. The page's
+  own parent comes from its address: for the fields a list hangs from, the route's path wins over the
+  state the browser sends, and a read-only one takes only what the server says, for every kind of page and
+  whatever the field a page's code gives the list its parent from. A list about a record not saved yet is
+  empty and its store is not asked; a child is saved under the parent of the page it is edited in (Java
+  now does as the other backends), or that the route of its list names (`customers/:customerId/orders`). A page
+  opened before the upgrade (or by an instance not upgraded yet) has to be loaded again before the lists
+  it embeds answer. See [What a request can reach](https://mateu.io/java-user-manual/advanced/security/#what-a-request-can-reach).
+- **What the server does for a page uses the page's values.** In a proxied REST source (url, headers,
+  body) and in the server's re-check of an action's `enabledWhen`, `${state.x}` is what the page says of
+  a field the user cannot edit, or that its address names; the request's state, its parameters and the
+  selected rows no longer decide it. On a page defined only in YAML that holds for what the address names:
+  use `${route.x}` for the key of a proxied source. See
+  [Proxy mode](https://mateu.io/concepts/data-sources/#proxy-mode).
+- **A field is the user's only while they can edit it.** For whose lists a page embeds, for the calls the
+  server makes for it and for the re-check of `enabledWhen`, the server now asks the question it draws the
+  page with: can this user edit this field now? Every other field keeps the server's value, whatever locks
+  it: disabled, generated, locked or hidden by role, by the code of the page (`ReadOnlySupplier` and the like),
+  by its section, by the access keys of a YAML page (TypeScript only drew those), or drawn as a value. What
+  changes for you:
+  - A disabled or role-locked field whose value the **browser** fills (a client-side rule, a REST source it
+    loads itself) no longer reaches those three from the browser. Compute the value on the server, or leave
+    the field editable and check it.
+  - A page whose code decides what is locked asks to be reloaded once when it was opened before the upgrade,
+    before signing in, more than 8 hours ago, or before the user's roles changed. Text typed on it has to be
+    copied first.
+  - A call built on a field hidden by role goes out with the server's value; it went out empty.
+  - The page's constructor, `onHydrated` and the methods that lock its fields (`ReadOnlySupplier`,
+    `VisibilitySupplier`, `DisabledSupplier`, `StereotypeSupplier`) can run more than once in a request. Keep
+    them cheap and free of side effects: a counter or an audit entry written there would be written more than
+    once. A page with one of those suppliers and slow code in them answers its buttons more slowly.
+- **A condition the server cannot evaluate no longer lets an action run** (Python and Java; .NET and TypeScript
+  refused it already). `state.name.length > 0` fails while `name` is missing; the server refuses the action and
+  logs a warning with the page, the action and the expression. Write it so that it works on a missing value:
+  `state.name?.length > 0`. On an empty value the server now says what the screen does (`state.amount > 0`
+  with no amount is false). An action whose page cannot be built is refused too.
+- **Java: a button on a record page works on the record its address names**, as in the other backends; the
+  record named in the state the browser sends counts only where the address names none (a listing, a drawer).
+- **A section that is read-only is drawn read-only** in every backend, and so is the result step of a .NET
+  wizard.
+- **A list whose parent is empty is empty.** When a page gives an embedded list its parent and that
+  parent has no value, the list shows no rows and its store is not asked, to read or to write: always for
+  a record Mateu draws (one being created, a new row), and on any other page when the user cannot edit the
+  parent (a read-only or hidden field nobody filled, a page opened without its path parameter). A list a
+  page gives no parent, or whose parent the user can choose and has not yet, works as before. A primitive
+  number (`long`, `int`) nobody set is empty; `0` from the path or a stored record is an id. If a list
+  shows no rows although your code sets its parent, declare the parent with `context`. See
+  [What a request can reach](https://mateu.io/java-user-manual/advanced/security/#what-a-request-can-reach).
+- **A record that does not exist says so.** Opening a crud's or a listing's record by an old link or a
+  mistyped id answers the not-found page in Python, TypeScript and .NET as it did in Java; it drew an
+  empty form.
+- **A button on a crud's record is enabled by the stored record.** The server's re-check of `enabledWhen`
+  reads the record from the store for a record page's buttons (where nothing can be edited, every field; on
+  the record's form, the fields the user cannot edit) and for the rows a bulk action is asked for. When the
+  record changed, or was deleted, since the page was opened, the user is told "This is no longer possible.
+  Reload the page and try again." and the method does not run. A button with no condition costs no extra
+  read. TypeScript and .NET now re-check it for record pages and field actions too (TypeScript also for a
+  wizard's completion, .NET also for a proxied action). A listing that cannot find a row by its id keeps
+  the rows as sent: its action loads what it acts on.
+
+- **A read-only field that the page sets itself no longer takes its value from the query string.** With a
+  default, or a value its code gives it (the signed-in customer), `?customerId=B` does not change it; a
+  field the page says nothing about is still filled by a link (`/profile?stayId=7`). Remove the default or
+  make the field part of the route if you relied on it. A read-only field inside a section never takes
+  its value from the query string (Java did). To know what the page says, a request whose query
+  string names such a field may build the page a second time, and run its `onHydrated` and, if the field is
+  still empty, a master-detail's `load()` or a tree's `component()` a second time.
+
 ### Fixed
 
+- **A release's SHA256SUMS lists its SBOMs again.** When the release run was re-run, the step that
+  attaches SHA256SUMS took the file the earlier attempt had written, without the SBOMs (3.3.0 shipped
+  like that); each attempt now replaces it.
+- **A crud or listing shown through an `EmbeddedView` keeps the parent its page gave it** (Python, .NET,
+  TypeScript): in a dialog or a composed page it was drawn without it, so it asked its store with none.
+- **.NET: a path parameter fills a property that is not text** (`/orders/:number`, an `int`) on an action
+  too: the request failed.
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The
   list moves inside its tab and the address stays the same, so Back used to leave the page. Opening a
   record now writes one history entry (same address) and Back loads the page again with the tab on its
@@ -34,6 +133,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Primer, SLDS and UI5: the address of a list in a `@UI` with a path of its own** no longer repeats the
   path (`/sideways/sideways/s12`), and opening such an address (a reload, a copied link) shows the record
   instead of the list.
+
+### Security
+
+- **Dependencies with known critical and high vulnerabilities, updated within their lines.** The
+  Spring Boot BOM moves to 4.2.1 (Tomcat 11.0.30, Jackson 2.21.9; it fixes CVE-2026-118028 in Tomcat
+  and CVE-2026-89407, CVE-2026-89425, CVE-2026-68497, CVE-2026-91776 and CVE-2026-91777 in Jackson),
+  and the Helidon MP adapter is built against Helidon 4.5.8 (Jackson 2.21.9). An application that
+  manages these versions itself should move to the same releases. A scan of the Maven SBOM finds no critical or high vulnerability left.
 
 ## [3.3.0] - 2026-12-22
 

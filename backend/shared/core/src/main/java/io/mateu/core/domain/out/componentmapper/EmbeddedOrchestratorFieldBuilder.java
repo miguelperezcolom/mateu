@@ -351,18 +351,6 @@ public final class EmbeddedOrchestratorFieldBuilder {
         markedRoute += "&" + LAZY_MARKER + "=1";
       }
     }
-    var app =
-        AppShell.builder()
-            .clientSideComponentId(componentId + "_app")
-            .serverSideType(type.getName())
-            .homeServerSideType(type.getName())
-            .homeRoute(markedRoute)
-            .homeConsumedRoute(route)
-            .homeBaseUrl(baseUrl)
-            .route(route)
-            .variant(AppVariant.MEDIATOR)
-            .style("width: 100%;")
-            .build();
     Map<String, Object> initialData = new LinkedHashMap<>();
     initialData.put(EMBEDDED_MARKER, true);
     if (inline) {
@@ -384,6 +372,32 @@ public final class EmbeddedOrchestratorFieldBuilder {
     } else {
       seedInstanceState(field, hostInstance, initialData);
     }
+    // what the page fixes (its context and the values it seeded), sealed: the island's requests
+    // are checked against it (ScopeSeals)
+    var seal =
+        ScopeSeals.issue(
+            type,
+            ScopeSeals.originOf(field),
+            subresource != null,
+            initialData,
+            hostInstance,
+            httpRequest);
+    if (seal != null) {
+      markedRoute += "&" + ScopeSeals.SEAL_MARKER + "=" + seal;
+      initialData.put(ScopeSeals.SEAL_MARKER, seal);
+    }
+    var app =
+        AppShell.builder()
+            .clientSideComponentId(componentId + "_app")
+            .serverSideType(type.getName())
+            .homeServerSideType(type.getName())
+            .homeRoute(markedRoute)
+            .homeConsumedRoute(route)
+            .homeBaseUrl(baseUrl)
+            .route(route)
+            .variant(AppVariant.MEDIATOR)
+            .style("width: 100%;")
+            .build();
     // Wrap the mediator app in a ServerSideComponent that carries the orchestrator's own actions
     // (edit/save/cancel…). Mirrors the standalone mediator: its component claims those actions, so
     // a
@@ -439,6 +453,18 @@ public final class EmbeddedOrchestratorFieldBuilder {
     Map<String, Object> initialData = new LinkedHashMap<>();
     initialData.put(EMBEDDED_MARKER, true);
     seedValueState(orchestrator, initialData);
+    var seal =
+        ScopeSeals.issue(
+            type,
+            "_embedded." + type.getSimpleName(),
+            false,
+            initialData,
+            orchestrator,
+            httpRequest);
+    if (seal != null) {
+      markedRoute += "&" + ScopeSeals.SEAL_MARKER + "=" + seal;
+      initialData.put(ScopeSeals.SEAL_MARKER, seal);
+    }
     return mediator(type, route, markedRoute, componentId, initialData, httpRequest);
   }
 
@@ -590,7 +616,7 @@ public final class EmbeddedOrchestratorFieldBuilder {
   }
 
   /** {@link #seedInstanceState} for a value in hand (an EmbeddedView's orchestrator). */
-  private static void seedValueState(Object value, Map<String, Object> initialData) {
+  static void seedValueState(Object value, Map<String, Object> initialData) {
     if (value == null) {
       return;
     }
@@ -683,6 +709,12 @@ public final class EmbeddedOrchestratorFieldBuilder {
     var constructor = type.getDeclaredConstructor();
     constructor.setAccessible(true);
     return constructor.newInstance();
+  }
+
+  /** The route a list has of its own, with no slash around it, or "". */
+  static String homeOf(Class<?> type) {
+    var route = routeOf(type);
+    return (route.isEmpty() ? registryRouteOf(type) : route).replaceAll("^/+|/+$", "");
   }
 
   private static String routeOf(Class<?> type) {

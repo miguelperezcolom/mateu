@@ -163,7 +163,7 @@ class ActionHandlerMixin(MixinBase):
         of an island (its constraints, a read-only view) stops the host's save."""
         from mateu_ui.uidl.editable_views import EditableView
 
-        from .. import host_save_islands
+        from .. import host_save_islands, scope_seals
         from ..mapper.crud_modes import without_hidden_inputs
         from ..validation import VALIDATION_TITLE, describe, form_violations
 
@@ -184,11 +184,15 @@ class ActionHandlerMixin(MixinBase):
             island_rq = rq.model_copy(update={"component_state": dict(island_state)})
             view = island_type()
             view.http_request = island_rq
-            self.bind_state(view, island_rq.component_state)
+            # what the host fixed for the island comes from its seal, as in the island's own requests
+            fixed = scope_seals.fixed_scope(self.mapper, island_type, island_rq.model_copy(update={"route": None}), embedded=True)
+            self.bind_state(view, scope_seals.trusted_state(island_rq.component_state, fixed), fixed=fixed)
+            if fixed is not None:
+                scope_seals.apply(view, fixed)
             if view.read_only():
                 action_guard.deny(f"save: {island_type.__name__} is read-only")
             editor = view.editor()
-            self.bind_state(editor, without_hidden_inputs(type(editor), island_rq.component_state, False))
+            self.bind_state(editor, without_hidden_inputs(type(editor), island_rq.component_state, False), record=True)
             broken = form_violations(self.mapper, type(editor), editor)
             if broken:
                 raise UserFacingException(describe(broken), title=VALIDATION_TITLE)
@@ -315,7 +319,7 @@ class ActionHandlerMixin(MixinBase):
                 args.append(field_actions.event_of(rq))
             elif isinstance(clicked, dict) and isinstance(ann, type) and ann is not str:
                 row = ann()
-                self.bind_state(row, clicked)
+                self.bind_state(row, clicked, record=True)
                 args.append(row)
             elif (
                 clicked is None
@@ -324,7 +328,7 @@ class ActionHandlerMixin(MixinBase):
                 and (loose := _loose_row(rq.parameters or {}, ann))
             ):
                 row = ann()
-                self.bind_state(row, loose)
+                self.bind_state(row, loose, record=True)
                 args.append(row)
             else:
                 args.append(None)
@@ -338,19 +342,19 @@ class ActionHandlerMixin(MixinBase):
         once the task is over — lazily, so it sees whatever the work set while it ran — and its
         answer streams last, unless the task reported an error (an error message, or a failure),
         which leaves the screen where it was (Java's streamed wizard completion)."""
-        from .. import error_boundary, progress
+        from .. import error_boundary, page_scope, progress
 
         identity = self.mapper.identity_provider() if self.mapper.identity_provider else None
         increments = progress.stream(
             run,
             identity,
-            map_item=lambda item: self.map_result(item, rq),
+            map_item=page_scope.later(lambda item: self.map_result(item, rq)),
             describe_error=lambda error: error_boundary.describe(
                 error, rq.action_id if rq is not None else None
             ),
         )
         if then is not None:
-            increments = progress.then(increments, then)
+            increments = progress.then(increments, page_scope.later(then))
         holder = progress.pending_streams.get()
         if holder is None:
             return progress.drain(increments)
@@ -359,6 +363,9 @@ class ActionHandlerMixin(MixinBase):
 
     def map_result(self, result, rq: RunActionRq | None = None) -> UIIncrement:
         result = awaited(result)  # an ``async def`` handler's answer, on whichever path ran it
+        from .. import page_scope
+
+        page_scope.built(result)  # what the application's own code answered, from its page
         if result is None:
             return UIIncrement.of()
         # A Document is shown or downloaded: a DownloadFile command, the bytes inline when small,

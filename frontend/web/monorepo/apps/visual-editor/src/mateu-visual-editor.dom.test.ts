@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The whole editor element, mounted in jsdom against a fake IDE host (the JCEF channel): what the
 // host is told and when. The model under it has its own suites; this pins the wiring.
@@ -15,7 +15,9 @@ const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) =
 
 const PAGE = 'type: Form\ntitle: Orders\ncontent:\n  - type: Text\n    text: Hello\n'
 
-beforeEach(async () => {
+// the first import of the editor is cold (it builds the whole bundle graph): it is done once, with
+// room for a loaded machine, and every test then boots from the module cache
+async function boot() {
     posted.length = 0
     ;(window as any).__mateuHost = host
     ;(window as any).__mateuBaseUrl = ''
@@ -30,7 +32,9 @@ beforeEach(async () => {
     // (the editor's own switch to the project's renderer is async; without it a Play render could find no
     // component renderer at all)
     await import('./index')
-})
+}
+beforeAll(boot, 60_000)
+beforeEach(boot)
 afterEach(() => {
     document.body.innerHTML = ''
     vi.unstubAllGlobals()

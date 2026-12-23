@@ -15,7 +15,16 @@ public class EditActionHandler implements CrudOrchestratorActionHandler {
     io.mateu.core.infra.declarative.orchestrators.crud.CrudWriteGate.checkEdit(orchestrator);
     var id = CrudIdExtractor.extractId(orchestrator, httpRequest);
     if (orchestrator.editInDrawer()) {
-      var editor = orchestrator.edit(orchestrator.toId(String.valueOf(id)), httpRequest);
+      Object editor;
+      try {
+        editor =
+            io.mateu.core.infra.security.PageScope.found(
+                () -> orchestrator.edit(orchestrator.toId(String.valueOf(id)), httpRequest),
+                httpRequest);
+      } catch (java.util.NoSuchElementException gone) {
+        throw new io.mateu.uidl.UserFacingException(
+            "This record no longer exists. Reload the list to see the current records.");
+      }
       httpRequest.setAttribute("selectedItem", editor);
       return CrudDrawerBuilder.build(
           false, orchestrator.editLabel(), editor, orchestrator, httpRequest);

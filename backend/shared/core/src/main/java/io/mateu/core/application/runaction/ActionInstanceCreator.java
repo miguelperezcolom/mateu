@@ -270,6 +270,19 @@ public class ActionInstanceCreator {
         .orElse(java.util.Map.of());
   }
 
+  /**
+   * What the route itself says of its page: the request, its query string included, says nothing.
+   */
+  java.util.Map<String, Object> routesOwnParams(String route) {
+    return route == null
+        ? java.util.Map.of()
+        : routeRegistry
+            .match(stripQuery(route))
+            .filter(match -> match.entry() != null)
+            .map(match -> match.entry().resolveParams(match.pathParams()))
+            .orElse(java.util.Map.of());
+  }
+
   private boolean isAuthoredHere(String route) {
     return route != null && routeRegistry.match(stripQuery(route)).isPresent();
   }
@@ -550,6 +563,10 @@ public class ActionInstanceCreator {
     }
     var entry = match.entry();
     var httpRequest = command.httpRequest();
+    // the page has no object of its own to check: its address still says what it says
+    var address = new java.util.HashMap<String, Object>(match.pathParams());
+    address.putAll(entry.fixedParams());
+    io.mateu.core.domain.out.componentmapper.ScopeSeals.pageAt(null, address, httpRequest);
     var hasQueryParams =
         httpRequest != null && httpRequest.getParameterNames().iterator().hasNext();
     var seeds =
@@ -650,8 +667,12 @@ public class ActionInstanceCreator {
       command.httpRequest().setAttribute(KNOWN_TYPE_MOUNT, mount.route());
       command =
           command.withComponentState(
-              RouteSegmentUtils.addParameterValues(
-                  command.componentState(), mount.route(), mount, command.httpRequest()));
+              RouteSegmentUtils.hydrationState(
+                  command.serverSideType(),
+                  command.componentState(),
+                  mount.route(),
+                  mount,
+                  command.httpRequest()));
       if (command.httpRequest().getAttribute("resolvedPath") == null) {
         setResolvedPath(command.httpRequest(), mount.route());
       }
@@ -1014,6 +1035,9 @@ public class ActionInstanceCreator {
   private Mono<?> createInstance(String className, RunActionCommand command) {
     var instanceFactory = instanceFactoryProvider.get(className);
     return instanceFactory.createInstance(
-        className, command.componentState(), command.httpRequest());
+        className,
+        RouteSegmentUtils.hydrationState(
+            className, command.componentState(), command.httpRequest()),
+        command.httpRequest());
   }
 }

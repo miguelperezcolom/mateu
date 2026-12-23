@@ -92,6 +92,9 @@ restricted element asks *who is the caller?* and gets its answer, first match wi
 3. otherwise the caller is **anonymous**: every `@EyesOnly`, `@ReadOnlyUnless`, `@DisabledUnless`
    and YAML `access:` element is hidden or denied.
 
+**Authorize pages with a role on the page** (`@EyesOnly`, `access:`) or in its code. Do not rely on a rule on
+the URL path to decide who may use a page or a UI.
+
 Mateu never decodes the `Authorization` header itself: a token's payload is the client's to write,
 so on its own it grants nothing. When no security module is on the classpath (and no
 `PrincipalResolver` is registered) the server logs one WARN at startup saying restricted UI will be
@@ -338,6 +341,159 @@ toggle that is `off` or `disabled` refuse `create` / `save` (and `update-row`) /
 write is not advertised either. The ids of a bulk delete reach your store as its declared id type
 (a `long` id arrives as a `Long`, not as the `Integer` JSON produced). The .NET and Python backends
 apply the same gate (`[ReadOnly]` / `@read_only`, the `CanX` switches, `Display`).
+
+**What a page fixes for a list it embeds is sealed.** A `@Subresource` list gets its parent as
+context (`bookingId = 7`), and any embedded crud or listing starts from the values its page seeds
+into it. The list is an island: the browser sends each of its requests on its own, and used to send
+that context back with them, so a request could name another parent. Now the page **seals** the
+context when it draws the island: `_seal`, in the island's route and its initial state, an HMAC
+signed with the upload tickets' secret (`mateu.uploads.secret` / `MATEU_UPLOADS_SECRET`; a
+deployment of several instances must set it) over the list's type, where the page embeds it, the
+values, the caller and an expiry of eight hours. Every request of the island is checked before the
+list is used:
+
+- with a valid seal, the list's context fields take the sealed values, whatever the request says —
+  before the list is built, so `onHydrated` never sees another parent, and in the calls the server
+  makes for it (`@RestListing(proxy = true)` with `${state.bookingId}`) too;
+- a missing, changed, expired or foreign seal (another list's, another page's, another user's) is
+  refused with HTTP 403, and your store is never called;
+- the same list reached on a page of its own (its menu route) takes **no** context from the
+  request; a list with no route of its own is reachable only through its page's seal.
+
+The rule is the same however the page embeds the list: a `@Subresource` of a page, of a nested
+section or of a crud's record; a crud or listing a page holds in a field (or a `Callable` /
+`Supplier` that produces it); an `EmbeddedView`; an editable view, also when it is saved with its
+host. Which fields are context depends on it: for a `@Subresource`, the list's own fields it fills
+(named like a field of the host, like a path parameter of the route table, or bound by `context`);
+for a list the page holds, every simple field of the list (`String`, numbers, booleans, enums), since
+the page may set any of them. A field the list's own code changes while it answers (a button that
+switches a mode) keeps the change: the server seals it again. The four backends seal and check the
+same way.
+
+On a page of its own, a list takes those fields only from its route (`customers/:customerId/orders`,
+the parameters the route table fixes), not from its state nor from the query string.
+
+**Whose lists a page embeds is decided by its address.** For the fields of a page that say what a
+list it embeds is about (`bookingId`), the parameters of the route's path win over the state the
+browser sends: a check on the address and a check on the page's field (in `onHydrated`) see the
+booking the list then answers for. A field the user cannot edit (`@ReadOnly`, `@Hidden`) and the path
+does not name takes, in this order, what this server itself set it to (sealed in the page's state,
+`_pageSeal`), what the page's own code says, and, only when the code says nothing (null or empty), the
+address's query string; a request that claims another value never wins, and is refused (403) when nobody
+says one. A plain editable field stays what it is: the user's input. Mark a field that holds a path
+parameter as read-only: a button's method receives an editable one as the request sent it. On a page
+with no list, a button's method receives any other read-only field as the request sent it too: load again
+what the method decides on.
+
+A "my bookings" page is the case to have in mind:
+
+```java
+@ReadOnly String customerId;
+@Subresource(context = "customerId") BookingsCrud bookings;
+
+public void onHydrated(HttpRequest httpRequest) {
+    if (customerId == null) customerId = currentCustomer(httpRequest);
+}
+```
+
+`/my-bookings?customerId=B` lists the signed-in customer's bookings: the page says whose they are. A page
+whose code says nothing about a field is still opened by a link that does (`/profile?stayId=7`): check
+there that the user may see that stay.
+
+The rule is applied where a request is bound to a page, so it is the same for every kind of page: a
+plain view, a wizard and its steps, a master-detail, an overview, a page that builds its tree, a dialog
+an action opens. Your code may give a list its parent from any field, whatever its name. The server
+seals the list only while the page agrees with it: when a field the user cannot edit, or one the address
+names, holds a value that only the request says, the list is drawn without its seal and answers 403. To
+compare, or to know what the page says without its query string, the server may build the page a second
+time with nothing from the request, which runs its `onHydrated` (and a master-detail's `load`, or a tree's
+`component`) again: keep them free of side effects. A seal, the list's and the page's, is for one user and
+lasts 8 hours.
+
+**A list whose parent is empty is empty.** When a page gives an embedded list its parent (a field of the
+same name, or a `context` pair) and it has no value, the list shows no rows, and your store is not asked
+to read or to write. That holds for every record Mateu draws, such as the one a creation form starts, and
+on any other page when the user cannot edit the parent. Three cases to know:
+
+- a parent the user **can** edit and has not chosen yet: the store is asked with an empty parent, so have
+  it answer no rows;
+- a page that gives the list no parent: it is a list of its own, and shows what its store answers;
+- a primitive number nobody set (`long bookingId`) counts as empty. If your code sets it to `0` on
+  purpose, use `Long`, or name it in the route.
+
+**If a list shows no rows although your code sets its parent, declare the parent with `context`.** Mateu
+cannot tell a parent your code sets from a filter it sets, so it looks only at the fields the page gives
+the list. Here the page's empty `status` is the only one it sees:
+
+```java
+public class Trip {
+  @ReadOnly String ref;                       // whose guests these are
+  @ReadOnly String status;                    // empty, and the list has a `status` too
+  @Subresource(context = "bookingId=ref")     // names the parent
+  Guests guests;
+}
+```
+
+A list your code builds and shows in a dialog, a tree or a plain field has no `context`. It has a parent
+when your code hands it something that is on screen and the user cannot type: a read-only field, a path
+parameter, the record or its id. `invoices.orderId = this.ref` works whatever `status` says; a constant
+filter (`invoices.status = "OPEN"`) is not a parent, so with no parent the list stays empty. If the parent
+comes from a field the user can edit and the list stays empty, use a `@Subresource` with `context`.
+
+A record that does not exist answers the not-found page, never an empty form.
+
+**A child belongs to the page it is edited in.** When a record of an embedded list has a field named
+like one its page fixes (`bookingId`), or like one the route of the list names
+(`customers/:customerId/orders`), saving or creating it writes that value, whatever the form sent. To move a child to another parent on purpose, use an action of your own, or a field with another
+name (`moveToBookingId`) that your store reads.
+
+**What the server does for a page uses the same values.** A proxied REST source (`${state.bookingId}`
+in its url, headers or body) and the re-check of an action's `enabledWhen` take the fields the user
+cannot edit, and those the address names, from the page and not from the request. See
+[Proxy mode](/concepts/data-sources/#proxy-mode), also for pages defined only in YAML.
+
+**A field is the user's only while they can edit it.** For those calls and conditions, and for whose lists a
+page embeds, the server asks what it draws the page with: can this user edit this field now? Everything else
+keeps the server's value, whatever locks it. When the page's code decides (a `ReadOnlySupplier`…), the server
+builds its page from the address, the caller and what it signed, takes from the request what can be edited
+there, and asks again with it, until nothing changes. So whatever unlocks a field is something the user could
+edit. A value stays only if its field can be edited in the end; what does not settle, or fails, is locked. That
+code can run several times in a request: keep it free of side effects.
+
+A call built on a field **hidden by role** (`@EyesOnly`) goes out with the server's value. The value is never
+sent to the browser, but the service's answer may reveal it: restrict that call by role as well.
+
+**A button on a record is enabled by the stored record.** For a CRUD's record page, its form and the rows
+a bulk action is asked for, `enabledWhen` is checked against the record as your store has it now. If the
+record changed or was deleted since the page was opened, the user is asked to reload and the method does
+not run. On the form, a field the user can edit counts as they typed it. Three things are only drawn, and
+the server does not check them: `visibleWhen`, a `confirm` question, and the `disabled` flag of a row's
+`ColumnAction`. A method behind one of those must check the record itself.
+
+What the seal does not do, and your store still must:
+
+- **check the records a request names.** The seal fixes *whose* list it is, not *which* row: an id
+  in the route (`/{id}`, `/{id}/edit`), the ids of a bulk delete or action and the rows of an export
+  come from the browser. Load, save and delete them scoped by the sealed parent
+  (`findById(bookingId, id)`, not `findById(id)`), and refuse an id that is not the parent's;
+- **authorize the parent itself.** The seal only says the page drew this parent for this user; that
+  the user may see the parent is decided where the page loaded it, as for any route;
+- **check what a page of its own is opened for.** An editable view with a route of its own
+  (`/profile` opened for a `stayId`) keeps that field in its state, which the browser holds; inside
+  another page it is sealed. A list with a route of its own that is embedded ONLY by a page no
+  declaration leads to (built inside a method: an `EmbeddedView`, an action that returns `Object`)
+  is known as embedded once that page has been drawn by the same instance. When the parent matters,
+  let your store check that the user may see it, or give the list no route of its own;
+- **check what the user types.** If a list hangs from an editable field (a customer the user picks),
+  its value is the request's: your store decides whether the user may see it;
+- **return no rows when there is no parent.** Mateu does not ask your store when the user cannot edit an
+  empty parent, but it does when they can and have not chosen one yet;
+- **check the state your own code reads.** A `ComponentAdapter` rebuilds its object from the state, and
+  `httpRequest.getComponentState(...)` is what the browser sent: neither has been through this rule;
+- **treat the URL as input.** A crud under `customers/:customerId/orders` takes `customerId` from
+  the address, which the user can type: check it like any URL;
+- **validate form fields and lookups.** What the user edits, and the value a dependent lookup
+  filters by, are the user's input, not the page's.
 
 **A `nested-form-action-<field>-<method>`** must name a field of the view: a prefix naming no
 field is refused (it used to fall back to the view's own method), and a validated nested button is

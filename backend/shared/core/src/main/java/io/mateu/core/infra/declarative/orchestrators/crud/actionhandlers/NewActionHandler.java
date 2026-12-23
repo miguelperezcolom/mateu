@@ -14,7 +14,9 @@ public class NewActionHandler implements CrudOrchestratorActionHandler {
   public Object handleAction(String actionId, HttpRequest httpRequest, Crud orchestrator) {
     io.mateu.core.infra.declarative.orchestrators.crud.CrudWriteGate.checkCreate(orchestrator);
     if (orchestrator.editInDrawer()) {
-      var creationForm = orchestrator.creationForm(httpRequest);
+      var creationForm =
+          io.mateu.core.infra.security.PageScope.notStored(
+              orchestrator.creationForm(httpRequest), httpRequest);
       return CrudDrawerBuilder.build(
           true, orchestrator.newLabel(), creationForm, orchestrator, httpRequest);
     }

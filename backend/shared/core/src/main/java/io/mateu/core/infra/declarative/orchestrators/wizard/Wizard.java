@@ -15,7 +15,6 @@ import io.mateu.uidl.annotations.WizardLabels;
 import io.mateu.uidl.annotations.WizardLayoutMode;
 import io.mateu.uidl.data.*;
 import io.mateu.uidl.data.HorizontalLayout;
-import io.mateu.uidl.di.MateuBeanProvider;
 import io.mateu.uidl.fluent.Action;
 import io.mateu.uidl.fluent.ActionSupplier;
 import io.mateu.uidl.fluent.Component;
@@ -52,14 +51,14 @@ public abstract class Wizard
 
   @Override
   public void onHydrated(HttpRequest httpRequest) {
-    var state = httpRequest.runActionRq().componentState();
-    final InstanceFactory instanceFactory =
-        MateuBeanProvider.getSingletonBean(InstanceFactory.class);
     try {
       setValue(
           currentStepField(),
           this,
-          instanceFactory.newInstance(currentStepField().getType(), state, httpRequest));
+          io.mateu.core.infra.reflection.ReflectionInstanceFactory.part(
+              currentStepField().getType(), httpRequest));
+    } catch (io.mateu.core.application.security.MateuForbiddenException refused) {
+      throw refused;
     } catch (Exception e) {
       log.error("Failed to hydrate wizard step", e);
     }

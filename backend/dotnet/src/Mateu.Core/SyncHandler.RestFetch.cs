@@ -16,6 +16,7 @@ internal sealed partial class SyncHandler
     /// so the renderer shows an error rather than toasting "Saved" over a write that never happened.</summary>
     private async Task<UIIncrementDto> RestFetchResponseAsync(RunActionRqDto rq, CancellationToken cancellationToken)
     {
+        using var bound = PageScope.Begin(_routes, rq, RequestQuery?.Invoke());
         // the route's parameters over the state on this leg too — FIXED ones win over whatever the
         // client sent, as on the route load (a pin enforced only in the browser would be a suggestion;
         // mirrors Java's RouteSegmentUtils applied to the proxied fetch)
@@ -30,6 +31,20 @@ internal sealed partial class SyncHandler
             ActionGuard.EnsureViewVisible(type);
             EnsureMayFetch(type, kind, id);
         }
+        // the list of a record not stored yet: no rows, and nobody to ask for them
+        if (type is not null && ScopeSeals.NoParent(type, FoldRouteMarkers(rq)) is not null)
+            return new UIIncrementDto([], [], [], [], false, new Dictionary<string, object?> { ["_restfetch"] = Array.Empty<object>() }, null);
+        // what the page a list is embedded in fixes (its parent) is the page's, as in its search: neither
+        // the state, the parameters nor the selected rows of the request say it
+        var fixedScope = type is not null && ScopeSeals.IsScoped(type)
+            ? ScopeSeals.FixedScope(type, OwnProperties(type), FoldRouteMarkers(rq), IslandFlags(FoldRouteMarkers(rq)).Embedded)
+            : null;
+        if (fixedScope is not null)
+            rq = rq with
+            {
+                ComponentState = ScopeSeals.TrustedState(rq.ComponentState, fixedScope),
+                Parameters = (rq.Parameters ?? []).Where(e => !fixedScope.ContainsKey(e.Key)).ToDictionary(e => e.Key, e => e.Value),
+            };
         // a definition-only page (no class): the source is the one its OWN `actions:` declares for
         // that id, resolved against the server's catalogue (Java's SeededYamlPage as a
         // RestSourceSupplier) — the only channel that injects ${secret.X} for such a page. A refused
@@ -49,7 +64,12 @@ internal sealed partial class SyncHandler
         if (type is null) definitionSource ??= routeData;
         if (type is not null || definitionSource is not null)
         {
-            var source = type is not null ? ResolveProxySource(type, rq, kind, id) ?? routeData : definitionSource;
+            var source = type is not null ? ResolveProxySource(type, rq, kind, id, fixedScope) ?? routeData : definitionSource;
+            // its button's enabledWhen too, before the server makes the call (Java's checkAccess): asked now,
+            // for what a read-only property says is the page's, and the page has just been built
+            if (type is not null && kind == "action" && !string.IsNullOrEmpty(id))
+                foreach (var m in type.GetMethods().Where(m => m.Name == id || Naming.CamelCase(m.Name) == id))
+                    ActionEnablement.Ensure(null, m, id, rq);
             // a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
             if (source is { Ref.Length: > 0 } named && _restSources.Catalog.Get(named.Ref)?.StepUp is { } stepUp)
                 StepUpGate.Require(stepUp);
@@ -66,13 +86,22 @@ internal sealed partial class SyncHandler
             else if (source is not null)
             {
                 // the pin wins over the action's parameters too, and over each selected row below
-                var pinned = _routes.Match(rq.Route)?.Entry.FixedParams;
-                var state = WithPinned(CallState(rq), pinned);
+                var pinned = ScopeSeals.Sealed(fixedScope);
+                foreach (var (key, value) in _routes.Match(rq.Route)?.Entry.FixedParams ?? new Dictionary<string, object?>())
+                    pinned[key] = value;
+                var state = PageScope.Checked(WithPinned(CallState(rq), pinned));
+                // what a definition's access keys hide or lock for the caller is what the route says of it: not the
+                // request's state, nor a parameter of its action
+                if (type is null && LockedForRequest.Value is { Count: > 0 } locked)
+                {
+                    var says = _routes.Match(rq.Route)?.Params(new Dictionary<string, object?>());
+                    foreach (var name in locked) state[name] = says?.GetValueOrDefault(name);
+                }
                 // Bulk (forEachSelectedRow): the loop runs HERE, once per selected listing row, each
                 // row merged over the state so `.../people/${state.id}` resolves to that row's id —
                 // one round trip, the secret stays server-side (Java's RestProxyCalls.forEachSelectedRow)
                 if (StateString(GetState(rq.Parameters, "_forEachSelectedRow")) is "true" or "True")
-                    return await ForEachSelectedRowAsync(source, state, pinned, cancellationToken).ConfigureAwait(false);
+                    return await ForEachSelectedRowAsync(source, state, pinned, DeclaresRows(rq, kind, id), cancellationToken).ConfigureAwait(false);
                 var (body, status, detail) = await FetchProxyAsync(source, state, cancellationToken).ConfigureAwait(false);
                 if (status is { } failed)
                     return RestFetchError(failed, "Request failed" + StatusSuffix(failed), detail);
@@ -166,9 +195,15 @@ internal sealed partial class SyncHandler
             new Dictionary<string, object?> { ["_restfetch"] = body ?? new Dictionary<string, object?>() }, null);
     }
 
+    /// <summary>Whether the page declares that this action's call runs once per selected row (only a
+    /// definition can): then <c>${state.id}</c> is the row's.</summary>
+    private bool DeclaresRows(RunActionRqDto rq, string? kind, string? id) =>
+        kind == "action" && PersonalSpec(rq.Route) is { Shell: null } spec
+        && spec.Actions.Any(a => a.Dto.Id == id && a.Dto.RestAction is { ForEachSelectedRow: true });
+
     private async Task<UIIncrementDto> ForEachSelectedRowAsync(
         RestDataSourceDto source, Dictionary<string, object?> state, IReadOnlyDictionary<string, object?>? pinned,
-        CancellationToken cancellationToken)
+        bool declared, CancellationToken cancellationToken)
     {
         var rows = new List<object?>();
         switch (GetState(state, "crud_selected_items"))
@@ -195,6 +230,8 @@ internal sealed partial class SyncHandler
                     break;
             }
             WithPinned(rowState, pinned);
+            // nor what the page itself says — but the row's own id, when the page declares the loop
+            rowState = PageScope.Checked(rowState, declared ? "id" : null);
             var (_, status, detail) = await FetchProxyAsync(source, rowState, cancellationToken).ConfigureAwait(false);
             if (status is { } failed)
             {
@@ -404,15 +441,16 @@ internal sealed partial class SyncHandler
     /// attribute, or at runtime as an <see cref="Mateu.Uidl.IRestSourceSupplier"/> (the instance is
     /// built and bound from the state like any action target) — with a catalogue reference resolved
     /// from the server's table. Never a url from the request.</summary>
-    private RestDataSourceDto? ResolveProxySource(Type type, RunActionRqDto rq, string? kind, string? id)
+    private RestDataSourceDto? ResolveProxySource(Type type, RunActionRqDto rq, string? kind, string? id,
+        IReadOnlyDictionary<string, object?>? fixedScope)
     {
         object? instance = null;
-        if (typeof(Mateu.Uidl.IRestSourceSupplier).IsAssignableFrom(type)
-            && type is { IsAbstract: false } && type.GetConstructor(Type.EmptyTypes) is not null)
+        if (type is { IsAbstract: false } && type.GetConstructor(Type.EmptyTypes) is not null)
         {
+            // bound whatever declares the source: the call is made for what the page says
             instance = Activator.CreateInstance(type)!;
-            BindState(instance, rq.ComponentState);
+            BindState(instance, rq.ComponentState, fixedScope: fixedScope);
         }
-        return ReflectionMapper.ResolveRestSource(type, instance, kind, id);
+        return ReflectionMapper.ResolveRestSource(type, instance as Mateu.Uidl.IRestSourceSupplier, kind, id);
     }
 }

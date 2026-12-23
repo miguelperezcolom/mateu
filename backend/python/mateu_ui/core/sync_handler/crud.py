@@ -42,6 +42,7 @@ from ..awaiting import awaited
 from ._base import MixinBase
 from mateu_ui.uidl import Restorable, UserFacingError
 from . import island_lists
+from .record_not_found import RecordNotFound
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
 from ._common import (
     _whole,
@@ -78,13 +79,17 @@ def _from_conflict_dialog(rq: RunActionRq) -> bool:
 
 class CrudHandlerMixin(MixinBase):
     def handle_crud(self, crud_type, element, base_route, rq: RunActionRq) -> UIIncrement:
+        nothing = island_lists.of_no_parent(self.mapper, crud_type, base_route, rq)
+        if nothing is not None:
+            return nothing
         if island_lists.is_embedded(rq):
             answer = island_lists.handle(
-                crud_type, base_route, rq, lambda r: self._handle_crud(crud_type, element, base_route, r),
+                self.mapper, crud_type, base_route, rq,
+                lambda r: self.or_not_found(lambda: self._handle_crud(crud_type, element, base_route, r), base_route, r),
                 (element,),
             )
         else:
-            answer = self._handle_crud(crud_type, element, base_route, rq)
+            answer = self.or_not_found(lambda: self._handle_crud(crud_type, element, base_route, rq), base_route, rq)
         if _from_conflict_dialog(rq) and answer is not None:
             # a conflict-dialog button: whatever it answers, the dialog it was pressed in closes
             # (the topmost overlay — an edit drawer under it is closed, or not, by the answer)
@@ -94,6 +99,16 @@ class CrudHandlerMixin(MixinBase):
             answer = answer.model_copy(update={"commands": [close, *answer.commands]})
         return answer
 
+    def or_not_found(self, draw, base_route: str, rq: RunActionRq) -> UIIncrement:
+        """``draw()``, or the not-found page when it opens a record that does not exist."""
+        try:
+            return draw()
+        except RecordNotFound as missing:
+            if rq.action_id not in (None, "", "__load__"):
+                raise
+            page = missing.page(self.mapper.T, base_route)
+            return self.fragment_response(page.title or "", self.mapper.map_component(page), rq)
+
     def _handle_crud(self, crud_type, element, base_route, rq: RunActionRq) -> UIIncrement:
         # a crud bound only by the authored route table never passes _handle_core's @ui/@app check
         action_guard.ensure_class_access(self.mapper, crud_type)
@@ -102,16 +117,21 @@ class CrudHandlerMixin(MixinBase):
         # Java's mountOf applies them to the known type's state on every request
         from .. import routed_tabs
 
-        for name, value in routed_tabs.scope_values_for(crud_type).items():
+        chain = routed_tabs.scope_values_for(crud_type)
+        for name, value in chain.items():
             setattr(crud, name, value)
-        # the request state hydrates the crud's own fields (a sub-resource's parent context —
-        # its vcnId), as Java hydrates the orchestrator from the component state
-        from .. import subresources
+        from .. import scope_seals, subresources
 
-        for wire, name in subresources.own_fields(crud_type).items():
-            value = (rq.component_state or {}).get(wire)
-            if value is not None and getattr(crud, name, None) is None:
-                setattr(crud, name, value)
+        # what a page fixes for a crud it embeds (a sub-resource's parent context — its vcnId)
+        # comes from the page's seal, never from the request (refused before the store is called)
+        fixed = scope_seals.fixed_scope(self.mapper, crud_type, rq)
+        if fixed is not None:
+            scope_seals.apply(crud, fixed, keep=chain)
+        # the fields that are no page's context: the request state seeds them, as Java hydrates the
+        # orchestrator from the component state
+        from .. import page_scope
+
+        page_scope.bind_list(crud, rq.component_state, fixed)
         mode, id_ = self.parse_crud_route(base_route, rq.route)
         aid = rq.action_id
         # A drawer's Save names no record in its route (it is sent with the listing's): the record
@@ -201,7 +221,7 @@ class CrudHandlerMixin(MixinBase):
         # close it. Route-based /new — /{id}/edit deep links keep working unchanged.
         if getattr(crud_type, "__mateu_edit_in_drawer__", False):
             if aid == "new":
-                return self.crud_drawer(crud_type, element, element(), "new", f"{base_route}/new", rq)
+                return self.crud_drawer(crud_type, element, page_scope.blank(element()), "new", f"{base_route}/new", rq)
             if aid in ("view", "edit"):
                 row_id = self._row_id(rq)
                 if row_id is not None:
@@ -247,7 +267,7 @@ class CrudHandlerMixin(MixinBase):
         if aid in (None, ""):
             if mode == "new":
                 return self.render_entity(
-                    crud_type, element, self.new_child(element), "new", f"{base_route}/new", rq
+                    crud_type, element, page_scope.blank(self.new_child(element)), "new", f"{base_route}/new", rq
                 )
             if mode == "view":
                 if self.record_page_edits(crud, may_edit):
@@ -281,9 +301,15 @@ class CrudHandlerMixin(MixinBase):
             # nothing.
             import copy
 
-            entity = copy.deepcopy(self.get_or_new(crud, element, id_)) if id_ is not None else element()
+            from .. import page_scope
+
+            stored = self.get_or_new(crud, element, id_) if id_ is not None else None
+            entity = copy.deepcopy(stored) if stored is not None else element()
+            if id_ is not None:
+                page_scope.of_record(lambda: stored)
+            page_scope.on_screen(entity, unsaved=id_ is None)
             self.bind_state(
-                entity, without_hidden_inputs(element, rq.component_state or {}, id_ is None)
+                entity, without_hidden_inputs(element, rq.component_state or {}, id_ is None), record=True
             )
             with crud_form_mode("new" if id_ is None else "edit"):
                 return self._run_nested_action(element, entity, rq)
@@ -301,10 +327,23 @@ class CrudHandlerMixin(MixinBase):
         fn = action_guard.resolve_view_action(crud_type, (rq.action_id or "")[len("action-on-view-"):])
         if fn is None:
             action_guard.no_such_action(crud_type, rq.action_id)
+        from .. import page_scope
+
+        record_id = id_ if id_ is not None else self._row_id(rq)
+        may_edit = not class_flag(crud_type, "__mateu_read_only__", False) and _capable(crud, "can_edit")
+        if record_id is not None:
+            # whether the button is enabled is the stored record's to say; the record page edits nothing
+            # unless the crud edits in place
+            page_scope.of_record(
+                lambda: self._stored_record(crud, record_id), whole=not self.record_page_edits(crud, may_edit)
+            )
         action_guard.ensure_may_invoke(self.mapper, crud_type, fn, rq.action_id)
         record = element()
-        self.bind_state(record, rq.component_state or {})
-        record_id = id_ if id_ is not None else self._row_id(rq)
+        self.bind_state(record, rq.component_state or {}, record=True)
+        page_scope.on_screen(record)
+        if id_ is not None and page_scope.feeding(element):
+            # whose lists the record page embeds: the stored record's to say, not the request's
+            page_scope.stored(element, record, crud.get(id_))
         if record_id is not None and hasattr(record, "id"):
             setattr(record, "id", record_id)
         method = fn.__get__(crud, crud_type)
@@ -323,7 +362,7 @@ class CrudHandlerMixin(MixinBase):
                 shown = record
             elif record_id is not None:
                 # it acted on the record and only has something to SAY: show it again, reloaded
-                shown = awaited(crud.get(record_id)) or record
+                shown = page_scope.from_server(awaited(crud.get(record_id))) or record
         elif len(others) == 1 and isinstance(others[0], element):
             shown = others[0]
         if shown is None:
@@ -335,6 +374,13 @@ class CrudHandlerMixin(MixinBase):
                 "messages": [*page.messages, *self.map_result(messages, rq).messages]
             })
         return page
+
+    @staticmethod
+    def _stored_record(crud, record_id):
+        try:
+            return awaited(crud.get(record_id))
+        except (ValueError, LookupError):
+            return None  # an id this crud rejects is a record it does not have
 
     def export_listing(self, crud, crud_type, element, action_id: str, rq: RunActionRq) -> UIIncrement:
         """export-csv / export-excel / export-pdf on an exportable crud: the WHOLE filtered result
@@ -387,8 +433,8 @@ class CrudHandlerMixin(MixinBase):
         if fn is None:
             action_guard.no_such_action(crud_type, rq.action_id)
         # the selection is the STORED rows it names, for the rule's re-check and for the method alike
-        rq = self._with_stored_selection(crud, element, rq)
-        action_enablement.begin(rq)
+        posted, rq = rq, self._with_stored_selection(crud, element, rq)
+        action_enablement.begin(rq, posted)
         action_guard.ensure_may_invoke(self.mapper, crud_type, fn, rq.action_id)
         method = fn.__get__(crud, crud_type)
         result = method(*self._build_bulk_arguments(method, element, rq))
@@ -485,7 +531,7 @@ class CrudHandlerMixin(MixinBase):
             for item in selection:
                 if isinstance(item, dict):
                     row = row_type()
-                    self.bind_state(row, item)
+                    self.bind_state(row, item, record=True)
                     rows.append(row)
             args.append(rows)
         return args
@@ -669,7 +715,7 @@ class CrudHandlerMixin(MixinBase):
                     )
         # a field the form does not render (HiddenInCreate / HiddenInEditor) takes no value from
         # the client either — Java's ClientWritableFields
-        self.bind_state(entity, without_hidden_inputs(element, rq.component_state, id_ is None))
+        self.bind_state(entity, without_hidden_inputs(element, rq.component_state, id_ is None), record=True)
         if id_ is not None:
             setattr(entity, "id", id_)
         else:
@@ -705,6 +751,7 @@ class CrudHandlerMixin(MixinBase):
             setattr(entity, version.name, self._version_of(entity, version) + 1)
         in_drawer = getattr(type(crud), "__mateu_edit_in_drawer__", False)
         try:
+            self.under_parent(crud, entity, rq)
             awaited(crud.save(entity))
             if id_ is None and _saved_without_id(crud, entity):
                 # a create the store keyed by no id: every new record lands on the same empty key,
@@ -923,6 +970,7 @@ class CrudHandlerMixin(MixinBase):
                 # one (999) used to be saved and bumped to 1000 (the editor save's rule)
                 setattr(entity, version.name, stored_version)
             setattr(entity, version.name, self._version_of(entity, version) + 1)
+        self.under_parent(crud, entity, rq)
         awaited(crud.save(entity))
         observability.record_id(getattr(entity, "id", None))
         return UIIncrement.of(

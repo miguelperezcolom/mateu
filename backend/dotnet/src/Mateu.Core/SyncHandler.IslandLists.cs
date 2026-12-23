@@ -27,18 +27,70 @@ internal sealed partial class SyncHandler
 
     /// <summary>The properties an orchestrator declares itself (never the framework's), by wire name:
     /// the ones the page it is embedded in may fix.</summary>
-    private static IEnumerable<PropertyInfo> OwnProperties(Type type) =>
+    internal static IEnumerable<PropertyInfo> OwnProperties(Type type) =>
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Concat(OwnBaseProperties(type))
             .Where(p => p.CanWrite && p.GetIndexParameters().Length == 0);
 
-    /// <summary>The orchestrator's own properties still empty, given what the page fixes (its
-    /// booking): whose rows it lists.</summary>
-    private static void HydrateScope(object orchestrator, RunActionRqDto rq)
+    /// <summary>A sealer of its own when the host gives none (tests, a bare handler): the
+    /// MATEU_UPLOADS_SECRET, else one per process, and the caller of the request.</summary>
+    private FileUploads DefaultSeals => _defaultSeals ??= new FileUploads([], null,
+        () => FileUploads.CallerHash(identity?.Invoke()?.Name ?? Principal?.Invoke(), identity?.Invoke()));
+
+    private FileUploads? _defaultSeals;
+
+    /// <summary>What the page it is embedded in fixes of an orchestrator (its booking: whose rows it
+    /// lists): the page's seal (<see cref="ScopeSeals"/>; a request it does not cover is refused before
+    /// the orchestrator is used). One none of whose properties is any page's context is seeded from
+    /// the request state when <paramref name="hydrate"/>, as before.</summary>
+    private static void ApplyScope(object orchestrator, RunActionRqDto rq, bool hydrate)
+    {
+        var type = orchestrator.GetType();
+        var fixedScope = ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded);
+        if (fixedScope is not null) SetScope(orchestrator, fixedScope, clear: false);
+        PageScope.OfList(type, fixedScope);
+        if (!hydrate) return;
+        // the properties that are no page's context: the address names them, else the request state
+        var address = PageScope.Current?.Address;
+        foreach (var p in OwnProperties(type))
+        {
+            var name = Naming.CamelCase(p.Name);
+            if (fixedScope?.ContainsKey(name) == true || !p.CanRead || p.GetValue(orchestrator) is not null) continue;
+            if ((address?.TryGetValue(name, out var named) == true ? named : GetState(rq.ComponentState, name)) is { } raw)
+                SetSimple(p, orchestrator, raw);
+        }
+    }
+
+    /// <summary><paramref name="record"/>, about to be saved, under the parent the list
+    /// <paramref name="type"/> is of: what its page sealed, or its route says
+    /// (<c>cust/:bookingId/orders</c>), whatever the record's form does.</summary>
+    private static void UnderParent(Type type, object record, RunActionRqDto rq)
+    {
+        var own = OwnProperties(type).Select(p => Naming.CamelCase(p.Name)).ToHashSet();
+        var parent = (PageScope.Current?.Address ?? new Dictionary<string, object?>()).Where(e => own.Contains(e.Key))
+            .ToDictionary(e => e.Key, e => e.Value);
+        foreach (var (p, v) in RoutedTabs.ScopeValuesFor(type)) parent[Naming.CamelCase(p.Name)] = v;
+        foreach (var (name, value) in ScopeSeals.Sealed(ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded)))
+            parent[name] = value;
+        foreach (var p in record.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            if (p.CanWrite && parent.TryGetValue(Naming.CamelCase(p.Name), out var value) && value is not null) SetSimple(p, record, value);
+    }
+
+    /// <summary>The context properties set to what the seal fixed; an unsealed one is cleared when
+    /// <paramref name="clear"/> (the request bound it), else left as the route set it.</summary>
+    private static void SetScope(object orchestrator, Dictionary<string, object?> fixedScope, bool clear)
     {
         foreach (var p in OwnProperties(orchestrator.GetType()))
-            if (p.GetValue(orchestrator) is null && GetState(rq.ComponentState, Naming.CamelCase(p.Name)) is { } raw)
-                SetSimple(p, orchestrator, raw);
+        {
+            if (!fixedScope.TryGetValue(Naming.CamelCase(p.Name), out var value)) continue;
+            if (value is null or JsonElement { ValueKind: JsonValueKind.Null })
+            {
+                if (clear && p.CanWrite && (!p.PropertyType.IsValueType || Nullable.GetUnderlyingType(p.PropertyType) is not null))
+                    p.SetValue(orchestrator, null);
+                continue;
+            }
+            SetSimple(p, orchestrator, value);
+        }
     }
 
     /// <summary>The own properties the host gave a value: carried by the page, else (the island's
@@ -46,6 +98,8 @@ internal sealed partial class SyncHandler
     /// the same name.</summary>
     private static Dictionary<string, object?> ScopeOf(Type type, RunActionRqDto rq)
     {
+        if (ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded) is { } fixedScope)
+            return ScopeSeals.Sealed(fixedScope);
         switch (GetState(rq.ComponentState, PageScopeKey))
         {
             case JsonElement { ValueKind: JsonValueKind.Object } carried:
@@ -66,9 +120,11 @@ internal sealed partial class SyncHandler
     private UIIncrementDto InsideIsland(Type type, string baseRoute, RunActionRqDto rq,
         Func<RunActionRqDto, UIIncrementDto> inner, params Type?[] recordTypes)
     {
+        if (OfNoParent(type, baseRoute, rq) is { } nothing) return nothing;
         if (!IslandFlags(rq).Embedded) return inner(rq);
         var root = baseRoute.TrimEnd('/');
         var scope = ScopeOf(type, rq);
+        var seal = ScopeSeals.TokenOf(rq);
         var hidesTitle = RoutedTabs.HidesListingTitle()
                          || IsTrue(GetState(rq.ComponentState, ReflectionMapper.HideTitleMarker));
         var state = new Dictionary<string, object?>(rq.ComponentState);
@@ -81,7 +137,8 @@ internal sealed partial class SyncHandler
         // the island's markers, whichever way the client named it: its own route, or its host's
         var markers = "?" + ReflectionMapper.EmbeddedMarker + "=1"
                       + (hidesTitle ? "&" + ReflectionMapper.HideTitleMarker + "=1" : "")
-                      + (scope.Count > 0 ? "&" + ReflectionMapper.ScopeMarker + "=" + string.Join(",", scope.Keys) : "");
+                      + (scope.Count > 0 ? "&" + ReflectionMapper.ScopeMarker + "=" + string.Join(",", scope.Keys) : "")
+                      + (seal is not null ? "&" + ScopeSeals.SealMarker + "=" + Uri.EscapeDataString(seal) : "");
         // the mapping reads the listing's title and its fixed filters from the request's route
         using var routed = RoutedTabs.RequestRoute?.Contains(ReflectionMapper.EmbeddedMarker, StringComparison.Ordinal) == true
             ? null
@@ -112,6 +169,7 @@ internal sealed partial class SyncHandler
         var carried = new Dictionary<string, object?> { [ReflectionMapper.EmbeddedMarker] = true };
         if (hidesTitle) carried[ReflectionMapper.HideTitleMarker] = true;
         if (scope.Count > 0) carried[PageScopeKey] = scope;
+        if (seal is not null) carried[ScopeSeals.SealMarker] = seal;
         // back on the list: the client keeps one state for the tab, and the record's values left in
         // it would be read as the list's filters
         if (cameFrom.Length > 0 && where.Length == 0)
@@ -124,6 +182,28 @@ internal sealed partial class SyncHandler
         }
         carried[InnerRouteKey] = where;
         return KeptInside(type, answer, carried, scope);
+    }
+
+    /// <summary>The answer of a list with no parent (its seal says so, whatever else the request carries: a
+    /// record still being created, a page that gives it an empty one): no rows, and nothing to do in it. Its
+    /// store is not asked. Null for any other list, and for the list's own drawing.</summary>
+    private UIIncrementDto? OfNoParent(Type type, string baseRoute, RunActionRqDto rq)
+    {
+        var route = MateuRegistry.Normalize((rq.Route ?? "").Split('?')[0]);
+        // a list with no route of its own answers on _subresource/<page>/<property>
+        var home = route.StartsWith("_subresource/", StringComparison.Ordinal)
+            ? string.Join('/', route.Split('/').Take(3))
+            : MateuRegistry.Normalize(baseRoute);
+        var inside = route != home && route.StartsWith(home.Length > 0 ? home + "/" : "", StringComparison.Ordinal);
+        if ((string.IsNullOrEmpty(rq.ActionId) && !inside) || ScopeSeals.NoParent(type, rq) is not { } why) return null;
+        if (rq.ActionId != "search")
+            return MapResult(new Message(_mapper.Translate(why == PageScope.NotStored ? "Save the record first" : "There is no record to work on here."), MessageVariant.Info), rq);
+        var page = new Dictionary<string, object?>
+        {
+            ["content"] = Array.Empty<object>(), ["pageSize"] = PageableOf(rq).Size, ["pageNumber"] = 0, ["totalElements"] = 0,
+        };
+        return UIIncrementDto.Of(fragments: [new UIFragmentDto(Target(rq), null, null,
+            new Dictionary<string, object?> { ["crud"] = new Dictionary<string, object?> { ["page"] = page } }, "Replace", null)]);
     }
 
     /// <summary>The crud's own page with what the next request needs, and without the commands that

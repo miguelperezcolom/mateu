@@ -162,7 +162,7 @@ internal sealed partial class SyncHandler
     private UIIncrementDto StreamCompletion(LongTaskRun run, Type type, Wizard w, string route, int total,
         RunActionRqDto rq) =>
         ParkStream(Then(run, () => FragmentResponse(w.WizardTitle ?? Title(type),
-            _mapper.MapWizard(type, w, route, total), rq)), rq);
+            _mapper.MapWizard(type, w, route, total), rq), PageScope.Current), rq);
 
     private static int? GoToStepTarget(RunActionRqDto rq)
     {

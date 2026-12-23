@@ -1,0 +1,386 @@
+{
+  "about": "Can THIS user edit THIS field of THIS page, as the server draws it? From a request, only the fields whose answer is yes are the user's; of every other one the server's value counts: what it signed, what the address says, what the store has, or what the page's own code says. This is about whose lists a page embeds, the calls made on its behalf (proxied sources) and the re-check of a button's enabledWhen.",
+  "rule": "The server builds its page (its address, the caller, what is signed) and asks what can be edited of it. That is taken from the request, and it is asked again with it, until nothing changes, 5 times at most. A value stays only if its field can be edited in the end. What does not settle, or cannot be answered, is locked. A page whose code decides the locks asks to be reloaded when a request brings values with no signature.",
+  "locks": {
+    "about": "Each is a page at /now/<kind> with a field `bookingId` that is A, locked in one way (the caller has no role), another, `kept`, that is read-only; a list about it; a source that calls /now/<state.bookingId>; and a button enabled for booking B. Asked with bookingId B (over what was drawn, the same with no signature, and alone) the call is made for A or refused (Reload), the button does not run and the list is A's or none. And the page is drawn with no input for it: what is drawn and what is accepted agree. `dense` and `propertyList`: in a section drawn so. `free` is the control: there it is B, everywhere.",
+    "kinds": [
+      "readOnly",
+      "plainText",
+      "disabled",
+      "hidden",
+      "generatedValue",
+      "editableOnlyWhenCreating",
+      "readOnlyUnless",
+      "disabledUnless",
+      "eyesOnly",
+      "notice",
+      "text",
+      "badgeStereotype",
+      "readOnlyClass",
+      "readOnlyUnlessClass",
+      "readOnlySupplier",
+      "visibilitySupplier",
+      "disabledSupplier",
+      "stereotypeSupplier",
+      "dense",
+      "propertyList"
+    ],
+    "free": "free"
+  },
+  "sections": {
+    "about": "The field is in a section of the page (`section-ref`, A), locked by the section: the field that holds it is read-only, or its class is, or the caller lacks its role. The source calls /now/<state.section.ref>.",
+    "kinds": [
+      "readOnlyField",
+      "readOnlyClass",
+      "readOnlyUnlessField"
+    ]
+  },
+  "unlocks": {
+    "about": "A page at /now/form. Editable: `other`, `one`, `left`, `right`, `note`. Read-only: `admin` (false), `confirmed` (false; the action `confirm` sets it). By its code (a read-only supplier): `address` (home) is locked unless `other` is true, and always once `confirmed`; `discount` (none) unless `admin`; `two` (2) unless `one` is go; `three` (3) unless `two` is go; `left` (empty) while `right` is set, `right` while `left` is; `broken` (b): it fails when `note` is fail. The source calls /form/<address>/<discount>/<two>/<three>/<left>/<right>/<broken>: an empty value leaves its place empty. `token`: with the signature it was drawn with; `after`: an action first. asks null: Reload.",
+    "cases": [
+      {
+        "name": "as drawn",
+        "token": true,
+        "state": {},
+        "asks": "home/none/2/3///b"
+      },
+      {
+        "name": "a locked field",
+        "token": true,
+        "state": {
+          "address": "X"
+        },
+        "asks": "home/none/2/3///b"
+      },
+      {
+        "name": "one the user unlocked",
+        "token": true,
+        "state": {
+          "other": true,
+          "address": "X"
+        },
+        "asks": "X/none/2/3///b"
+      },
+      {
+        "name": "unlocked by a locked one",
+        "token": true,
+        "state": {
+          "admin": true,
+          "discount": "90"
+        },
+        "asks": "home/none/2/3///b"
+      },
+      {
+        "name": "unlocked in two steps",
+        "token": true,
+        "state": {
+          "one": "go",
+          "two": "go",
+          "three": "X"
+        },
+        "asks": "home/none/go/X///b"
+      },
+      {
+        "name": "the second step without the first",
+        "token": true,
+        "state": {
+          "two": "go",
+          "three": "X"
+        },
+        "asks": "home/none/2/3///b"
+      },
+      {
+        "name": "one of two that lock each other",
+        "token": true,
+        "state": {
+          "left": "L"
+        },
+        "asks": "home/none/2/3/L//b"
+      },
+      {
+        "name": "two that lock each other",
+        "token": true,
+        "state": {
+          "left": "L",
+          "right": "R"
+        },
+        "asks": "home/none/2/3///b"
+      },
+      {
+        "name": "one nobody can answer for",
+        "token": true,
+        "state": {
+          "note": "fail",
+          "broken": "X"
+        },
+        "asks": "home/none/2/3///b"
+      },
+      {
+        "name": "locked by an action",
+        "after": "confirm",
+        "token": true,
+        "state": {
+          "other": true,
+          "address": "X"
+        },
+        "asks": "home/none/2/3///b"
+      },
+      {
+        "name": "locked by an action, denied",
+        "after": "confirm",
+        "token": true,
+        "state": {
+          "confirmed": false,
+          "other": true,
+          "address": "X"
+        },
+        "asks": "home/none/2/3///b"
+      },
+      {
+        "name": "locked by an action, with no signature",
+        "after": "confirm",
+        "token": false,
+        "state": {
+          "other": true,
+          "address": "X"
+        },
+        "asks": null
+      },
+      {
+        "name": "no signature",
+        "token": false,
+        "state": {
+          "other": true,
+          "address": "X"
+        },
+        "asks": null
+      },
+      {
+        "name": "nothing said",
+        "token": false,
+        "drawn": false,
+        "state": {},
+        "asks": "home/none/2/3///b"
+      }
+    ]
+  },
+  "fails": {
+    "about": "A page at /now/fails with a read-only `bookingId` (A) and a field `note` that makes it fail when it is fail: when it is written (`write`), and in its own code once bound (`bound`). Its source calls /now/<state.bookingId>. Asked with note fail and bookingId B the call is made for A, or refused; a page that cannot be made of a request does not leave the request to say it all.",
+    "notes": [
+      "write",
+      "bound"
+    ]
+  },
+  "callers": {
+    "about": "/now/readOnlyUnless for two callers in turn, the role `boss` first, then none, then `boss`: with the role the call is B's, without it A's. Nothing of what one can edit is kept for the other."
+  },
+  "yaml": {
+    "about": "A page with no class: the route `now-yaml-<kind>` of routes.yaml, with state {bookingId: A}, and a layout whose field bookingId is locked for who lacks the role `boss`. Its action `load` calls /now/<state.bookingId>, proxied. The caller has no role: whatever the state, the parameters or the query string say, the call is made for A, also when they say nothing. `free` has no lock: there it is what the request says. A plain `readOnly: true` is only drawn: its author checks it.",
+    "kinds": [
+      "readOnlyUnless",
+      "disabledUnless",
+      "eyesOnly"
+    ],
+    "free": "free",
+    "field": "{type: FormField, id: bookingId, label: Booking, dataType: string, <lock>}",
+    "lock": "<kind>: {roles: [boss]}"
+  },
+  "markers": {
+    "about": "Every marker a field may carry, in any backend, and whether it leaves the field without an input. A backend's test fails when it has one that is not here: whoever adds a marker says here whether it locks, and if it does, gives it a page in `locks`. `typescript`: there a class, a method and a type are marked with the same kind of function; those are none of a field's.",
+    "lock": [
+      "readOnly",
+      "plainText",
+      "disabled",
+      "hidden",
+      "generatedValue",
+      "editableOnlyWhenCreating",
+      "readOnlyUnless",
+      "disabledUnless",
+      "eyesOnly",
+      "notice",
+      "text",
+      "version",
+      "bulletedList",
+      "status",
+      "audience",
+      "aside",
+      "headerBadge",
+      "badgeInHeader",
+      "kpi",
+      "kPI",
+      "timestamp",
+      "avatar",
+      "header",
+      "footer",
+      "hiddenInView",
+      "hiddenInEditor",
+      "hiddenInCreate",
+      "pageAvatar",
+      "pageHeader",
+      "pageFooter"
+    ],
+    "sometimes": [
+      "stereotype",
+      "section"
+    ],
+    "no": [
+      "action",
+      "actions",
+      "aggregate",
+      "appContext",
+      "appShortcut",
+      "autocomplete",
+      "badge",
+      "banner",
+      "breadcrumb",
+      "breadcrumbs",
+      "businessComponent",
+      "button",
+      "colspan",
+      "columnWidth",
+      "composition",
+      "contentSlot",
+      "cssClasses",
+      "detailForm",
+      "detailFormCustomisation",
+      "detailPart",
+      "details",
+      "divStyle",
+      "experimental",
+      "fieldAction",
+      "fieldActionEvent",
+      "fieldActions",
+      "fieldStyle",
+      "fieldType",
+      "fileUpload",
+      "filterable",
+      "formValidation",
+      "groupBy",
+      "groupDisplay",
+      "help",
+      "hiddenInList",
+      "icon",
+      "iconCell",
+      "iconFor",
+      "id",
+      "identity",
+      "identityGated",
+      "inline",
+      "inlineEditing",
+      "internal",
+      "label",
+      "length",
+      "line",
+      "linkTo",
+      "lookup",
+      "mainFilter",
+      "mappedValue",
+      "masterDetail",
+      "max",
+      "menu",
+      "menuGroup",
+      "min",
+      "money",
+      "multiline",
+      "multilingual",
+      "onRowSelected",
+      "optionsLayout",
+      "panel",
+      "password",
+      "pattern",
+      "photoCapture",
+      "placeholder",
+      "primaryColumn",
+      "primaryKey",
+      "priority",
+      "rangeFilter",
+      "remoteMenu",
+      "representation",
+      "required",
+      "restOptions",
+      "restSource",
+      "rowStatus",
+      "rule",
+      "searchable",
+      "separatorBefore",
+      "signature",
+      "size",
+      "sliderMax",
+      "sliderMin",
+      "statusMapping",
+      "step",
+      "style",
+      "subresource",
+      "subscribeTo",
+      "tab",
+      "toneWhen",
+      "toneWhens",
+      "toolbar",
+      "tooltip",
+      "treeSelect",
+      "trigger",
+      "uploadableImage",
+      "useRadioButtons",
+      "validation",
+      "valueMapping",
+      "weight",
+      "widget",
+      "wizardCompletionAction",
+      "zone"
+    ],
+    "typescript": [
+      "actionOptions",
+      "app",
+      "autoLayout",
+      "autoPage",
+      "autoSave",
+      "bool",
+      "compact",
+      "confirmOnNavigationIfDirty",
+      "date",
+      "dateTime",
+      "decimal",
+      "drawerClosed",
+      "editInDrawer",
+      "emits",
+      "enumOf",
+      "fab",
+      "favicon",
+      "foldoutDetail",
+      "formLayout",
+      "ignored",
+      "integer",
+      "level",
+      "listOf",
+      "listToolbarButton",
+      "logo",
+      "menuItem",
+      "mobileApp",
+      "noBreadcrumbs",
+      "objectOf",
+      "overline",
+      "pageSize",
+      "pageTemplate",
+      "pageTitle",
+      "pageWidth",
+      "recordPage",
+      "shortcut",
+      "staticView",
+      "subtitle",
+      "summary",
+      "textField",
+      "time",
+      "title",
+      "titlePlaceholder",
+      "toc",
+      "type",
+      "ui",
+      "viewToolbarButton",
+      "welcomeBanner",
+      "wizardLabels",
+      "wizardLayout",
+      "wizardProgress",
+      "zones"
+    ]
+  }
+}

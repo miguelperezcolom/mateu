@@ -1,6 +1,7 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import { shuts } from "../editableNow.js";
 import { contentSlotComponent, withServerResolution } from "../microfrontends.js";
 import type { ContentSlotOptions } from "../../uidl/decorators.js";
 import { lookMembers, lookOf } from "../actionEnablement.js";
@@ -40,6 +41,7 @@ import {
 } from "../reflection.js";
 import { currentRequest } from "../request.js";
 import { Uploads, type FileUploadOptions } from "../uploads.js";
+import * as scopeSeals from "../scopeSeals.js";
 import { iconsWire, listingDataType, toneRulesWire } from "../crud.js";
 import { normalizeRoute, typeName } from "../registry.js";
 import { editedInPlace, VALIDATIONS_ATTRIBUTE } from "../rowEditing.js";
@@ -339,7 +341,7 @@ export class Mapper {
     if (this.gridRowType(f)) return this.mapGridField(f, instance, readOnly, prefix);
     // an orchestrator held by a field (a sub-listing): its own island
     if (isSubresource(f) || (isOrchestrator(fieldClass(f)) && !(instance instanceof fieldClass(f)!))) return this.mapOrchestratorField(f, instance, 1);
-    if (isNestedFormField(f)) return this.mapNestedForm(f, instance, readOnly);
+    if (isNestedFormField(f)) return this.mapNestedForm(f, instance, readOnly, shuts(this, instance, f)); // a lock on the section is one on all it holds
     const holder = this.mapHolderField(f, instance);
     if (holder) return holder;
     const text = f.marker<{ container: string; size: string; noMargins: boolean }>("text");
@@ -499,6 +501,7 @@ export class Mapper {
       if (Object.keys(ctx).length) marked += `&${SCOPE_MARKER}=` + Object.keys(ctx).join(",");
       if (String(marker.load).toUpperCase() !== "EAGER") marked += `&${LAZY_MARKER}=1`;
     }
+
     const islandType = typeName(cls);
     const componentId = "_" + camelCase(f.name);
     const app = client(
@@ -522,6 +525,14 @@ export class Mapper {
     if (marker) Object.assign(initial, { [HIDE_TITLE_MARKER]: true }, ctx);
     const value = (instance as Json)[f.name];
     if (value && typeof value === "object") Object.assign(initial, seedState(value));
+    // what the page fixes (its context and the values it seeded), sealed: the island's requests are
+    // checked against it
+    const seal = scopeSeals.issue(this.uploads, cls, scopeSeals.originOf(instance.constructor, f.name), scopeSeals.scopeOfInitial(initial), !!marker, instance);
+    if (seal) {
+      marked += `&${scopeSeals.SEAL_MARKER}=${seal}`;
+      initial[scopeSeals.SEAL_MARKER] = seal;
+    }
+    ((app as unknown as Json)["metadata"] as Json)["homeRoute"] = marked;
     const wrapper: ComponentDto = { type: "ServerSide", id: componentId, serverSideType: islandType, route: marked, children: [app], initialData: initial, actions: [], style: "width: 100%;" } as unknown as ComponentDto;
     let content: ComponentDto = wrapper;
     if (marker) {
@@ -590,7 +601,7 @@ export class Mapper {
   }
 
   /** A field holding a nested data object (Java's NestedFormFieldBuilder). */
-  mapNestedForm(f: FieldInfo, instance: object, readOnly: boolean): ComponentDto {
+  mapNestedForm(f: FieldInfo, instance: object, readOnly: boolean, shut = false): ComponentDto {
     const type = (f.type as { cls: Function }).cls;
     if (this.owners.includes(type) || instance instanceof type) return client(meta("Div"), { id: f.name });
     const value = this.nestedValue(instance, f);
@@ -598,7 +609,7 @@ export class Mapper {
     const prefix = this.prefix + f.name + "-";
     const label = this.T(f.marker<string>("label") ?? humanize(f.name));
     if (f.has("inline")) {
-      const inlineReadOnly = readOnly || f.has("readOnly") || classMarker<boolean>(cls, "readOnly") === true;
+      const inlineReadOnly = readOnly || shut || f.has("readOnly") || classMarker<boolean>(cls, "readOnly") === true;
       const owner = instance.constructor as Function;
       const maxColumns = sectionColumns(sectionOf(owner, f), this.formColumns(owner));
       const fields = viewFields(cls).filter((x) => this.visible(x) && (inlineReadOnly || !x.has("version")));
@@ -612,7 +623,7 @@ export class Mapper {
     const level = 1;
     const actionPrefix = NESTED_ACTION_PREFIX + prefix;
     const [content, toolbar, buttons, badges] = this.nested(prefix, level, cls, () => [
-      value ? this.formCards(cls, value) : [],
+      value ? this.formCards(cls, value, shut) : [],
       methodsWith(cls, "toolbar").map((m) => ({ ...this.mapToolbarButton(m), actionId: actionPrefix + camelCase(m.name) })),
       methodsWith(cls, "button")
         .filter((m) => m.markers["toolbar"] === undefined && !forGridOf(m))

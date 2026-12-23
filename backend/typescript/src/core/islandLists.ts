@@ -10,14 +10,17 @@
 // the crud it is, and what the host fixes (its scope: `{bookingId: 7}`) — the forms have no such
 // field, so without it Create would not know which record its rows belong to and Cancel would lose the
 // page's scope (Java's RoutedPage + CrudNavigationAdjuster, Python's island_lists).
-import type { Json } from "../dtos/build.js";
+import { stripUndefined, type Json } from "../dtos/build.js";
+import { Message } from "../uidl/messages.js";
 import { trimTrailingSlashes } from "./paths.js";
 import { viewFields } from "./reflection.js";
 import { normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { requestRoute } from "./routedTabs.js";
-import type { Increment } from "./sync.js";
+import { increment, type Increment } from "./sync.js";
 import { EMBEDDED_MARKER, HIDE_TITLE_MARKER, SCOPE_MARKER } from "./subresources.js";
+import * as scopeSeals from "./scopeSeals.js";
+import type { Uploads } from "./uploads.js";
 
 /** Where inside the crud the page is: `""` (the listing), `/new`, `/{id}`, `/{id}/edit`. */
 export const INNER_ROUTE_KEY = "_islandRoute";
@@ -36,7 +39,10 @@ export function isEmbeddedList(rq: RunActionRq): boolean {
 /** The orchestrator's own fields the host gave a value: carried by the page, else (the island's
  *  first load) the ones its initial data brings. What the page carries wins over a form field of the
  *  same name. */
-function scopeOf(cls: Function, rq: RunActionRq): Json {
+function scopeOf(uploads: Uploads | undefined, cls: Function, rq: RunActionRq): Json {
+  // what the page sealed (scopeSeals: a request without the seal is refused)
+  const fixed = scopeSeals.fixedScope(uploads, cls, rq);
+  if (fixed) return scopeSeals.sealed(fixed);
   const state = rq.componentState ?? {};
   if (isJson(state[SCOPE_KEY])) return { ...state[SCOPE_KEY] };
   return Object.fromEntries(
@@ -46,18 +52,10 @@ function scopeOf(cls: Function, rq: RunActionRq): Json {
   );
 }
 
-/** Whose rows an embedded listing lists: its own fields, from what the host gave it. */
-export function hydrateScope(cls: Function, view: object, rq: RunActionRq): void {
-  const own = view as Json;
-  for (const f of viewFields(cls)) {
-    const value = rq.componentState?.[f.name];
-    if (value !== undefined && value !== null && (own[f.name] === null || own[f.name] === undefined)) own[f.name] = value;
-  }
-}
-
 /** `inner(rq)` for an embedded list: the request put where its page says it is, and the answer kept
  *  inside the island. `recordTypes`: what its forms edit. */
 export async function insideIsland(
+  uploads: Uploads | undefined,
   cls: Function,
   baseRoute: string,
   rq: RunActionRq,
@@ -65,7 +63,8 @@ export async function insideIsland(
   recordTypes: (Function | undefined)[] = [],
 ): Promise<Increment> {
   const base = trimTrailingSlashes(baseRoute);
-  const scope = scopeOf(cls, rq);
+  const scope = scopeOf(uploads, cls, rq);
+  const seal = scopeSeals.tokenOf(rq);
   const [path, query] = (rq.route ?? "").split("?", 2);
   const hidesTitle = (query ?? "").includes(HIDE_TITLE_MARKER) || isSet(rq.componentState?.[HIDE_TITLE_MARKER]);
   const state: Json = { ...(rq.componentState ?? {}), ...scope };
@@ -73,6 +72,7 @@ export async function insideIsland(
   let markers = (query ?? "").includes(EMBEDDED_MARKER) ? query! : `${EMBEDDED_MARKER}=1`;
   if (hidesTitle && !markers.includes(HIDE_TITLE_MARKER)) markers += `&${HIDE_TITLE_MARKER}=1`;
   if (Object.keys(scope).length && !markers.includes(SCOPE_MARKER + "=")) markers += `&${SCOPE_MARKER}=` + Object.keys(scope).join(",");
+  if (seal && !markers.includes(scopeSeals.SEAL_MARKER + "=")) markers += `&${scopeSeals.SEAL_MARKER}=` + encodeURIComponent(seal);
   const route = "/" + normalizeRoute(path);
   let innerRoute = route.startsWith(base + "/") ? route.slice(base.length) : "";
   if (rq.actionId && innerRoute === "" && typeof state[INNER_ROUTE_KEY] === "string") innerRoute = state[INNER_ROUTE_KEY];
@@ -101,11 +101,32 @@ export async function insideIsland(
   const carried: Json = { [EMBEDDED_MARKER]: true };
   if (hidesTitle) carried[HIDE_TITLE_MARKER] = true;
   if (Object.keys(scope).length) carried[SCOPE_KEY] = scope;
+  if (seal) carried[scopeSeals.SEAL_MARKER] = seal;
   // back on the list: the client keeps one state for the tab, and the record's values left in it
   // would be read as the list's filters
   if (cameFrom && !innerRoute) Object.assign(carried, forgotten(state, recordTypes, scope));
   carried[INNER_ROUTE_KEY] = innerRoute;
   return keptInside(cls, answer, carried, scope);
+}
+
+/** The answer of a list with no parent (its seal says so, whatever else the request carries: a record still
+ *  being created, a page that gives it an empty one): no rows, and nothing to do in it. Its store is not asked.
+ *  Undefined for any other list, and for the list's own drawing. */
+export function ofNoParent(uploads: Uploads | undefined, cls: Function, baseRoute: string, rq: RunActionRq): Increment | undefined {
+  const route = normalizeRoute((rq.route ?? "").split("?")[0]);
+  // a list with no route of its own answers on _subresource/<page>/<field>
+  const base = route.startsWith("_subresource/") ? route.split("/").slice(0, 3).join("/") : normalizeRoute(baseRoute);
+  const inside = route !== base && route.startsWith(base ? `${base}/` : "");
+  if ((!rq.actionId || rq.actionId === "__load__") && !inside) return undefined;
+  const why = scopeSeals.noParent(uploads, cls, rq);
+  if (!why) return undefined;
+  if (rq.actionId !== "search") {
+    const said = why === "new" ? "Save the record first" : "There is no record to work on here.";
+    const text = currentRequest().translate?.(said) ?? said;
+    return increment({ messages: [Message.info(text).toWire()] });
+  }
+  const page = { content: [], pageSize: Number(rq.componentState?.["size"]) || 10, pageNumber: 0, totalElements: 0 };
+  return increment({ fragments: [stripUndefined({ targetComponentId: rq.initiatorComponentId ?? "", data: { crud: { page } }, action: "Replace" })] });
 }
 
 function forgotten(state: Json, recordTypes: (Function | undefined)[], scope: Json): Json {

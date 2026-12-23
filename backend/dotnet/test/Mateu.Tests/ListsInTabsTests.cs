@@ -25,16 +25,26 @@ public sealed class ListsInTabsTests
     {
         public List<(string Booking, Guest Guest)> Rows { get; } = [];
         public List<(string? Booking, string? Name)> Saved { get; } = [];
+        /// <summary>Every call the lists make to their store.</summary>
+        public List<string> Calls { get; } = [];
     }
 
-    private static List<Guest> RowsOf(string? booking) =>
-        [.. Current.Value!.Rows.Where(r => booking is null || r.Booking == booking).Select(r => r.Guest)];
+    private static List<Guest> RowsOf(string? booking)
+    {
+        Current.Value!.Calls.Add("rows");
+        return [.. Current.Value!.Rows.Where(r => booking is null || r.Booking == booking).Select(r => r.Guest)];
+    }
 
-    private static Guest? Known(string id) => RowsOf(null).FirstOrDefault(g => g.Id == id);
+    private static Guest? Known(string id)
+    {
+        Current.Value!.Calls.Add("find");
+        return Current.Value!.Rows.Select(r => r.Guest).FirstOrDefault(g => g.Id == id);
+    }
 
     private static string Keep(string? booking, Guest guest)
     {
         var store = Current.Value!;
+        store.Calls.Add("save");
         guest.Id = string.IsNullOrEmpty(guest.Id) ? $"g{10 + store.Saved.Count}" : guest.Id;
         store.Saved.Add((booking, guest.Name));
         var at = store.Rows.FindIndex(r => r.Guest.Id == guest.Id);
@@ -50,7 +60,7 @@ public sealed class ListsInTabsTests
         public override IEnumerable<Guest> Fetch(string? searchText) => RowsOf(BookingId);
         public override Guest? Get(string id) => Known(id);
         public override void Save(Guest entity) => Keep(BookingId, entity);
-        public override void Delete(string id) { }
+        public override void Delete(string id) => Current.Value!.Calls.Add("delete");
     }
 
     [UI("/conformance/lists-in-tabs/guests"), Title("Guests")]
@@ -87,13 +97,105 @@ public sealed class ListsInTabsTests
             [RouteEntry.Of("conformance/lists-in-tabs/bookings/:bookingId", typeof(BookingPage).FullName!)];
     }
 
-    private static readonly JsonObject Spec = ReadSpec();
+    private static readonly JsonObject Spec = ReadSpec("journey.json");
+    private static readonly JsonObject Forged = ReadSpec("forged-scope.json");
 
-    private static JsonObject ReadSpec()
+    private static JsonObject ReadSpec(string file)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "conformance", "lists-in-tabs"))) dir = dir.Parent;
-        return (JsonObject)JsonNode.Parse(File.ReadAllText(Path.Combine(dir!.FullName, "conformance", "lists-in-tabs", "journey.json")))!;
+        return (JsonObject)JsonNode.Parse(File.ReadAllText(Path.Combine(dir!.FullName, "conformance", "lists-in-tabs", file)))!;
+    }
+
+    public static IEnumerable<object[]> ForgedCases() =>
+        from list in new[] { ("guests", typeof(Guests)), ("notes", typeof(Notes)), ("calls", typeof(Calls)) }
+        from c in Forged["cases"]!.AsArray()
+        select new object[] { list.Item1, list.Item2, $"{c!["name"]}" };
+
+    [Theory]
+    [MemberData(nameof(ForgedCases))]
+    public void A_forged_scope_is_refused_or_ignored(string list, Type type, string name)
+    {
+        Assert.Contains(list, Forged["lists"]!.AsArray().Select(l => $"{l}"));
+        var c = Forged["cases"]!.AsArray().First(x => $"{x!["name"]}" == name)!;
+        var store = Stored();
+        var tab = new Tab(type);
+        tab.Open($"{Forged["page"]}");
+        var other = new Tab(type == typeof(Notes) ? typeof(Guests) : typeof(Notes));
+        other.Open($"{Forged["page"]}");
+        if (c["after"] is { } after) tab.Press($"{after}");
+        var seal = tab.Seal;
+        switch (c["seal"]?.GetValue<string>())
+        {
+            case "tampered":
+                var dot = seal!.IndexOf('.');
+                seal = seal[..(dot + 1)] + (seal[dot + 1] == 'A' ? 'B' : 'A') + seal[(dot + 2)..];
+                break;
+            case "another list": seal = other.Seal; break;
+            case "stripped": seal = null; break;
+        }
+        tab.Forge(seal);
+        foreach (var (k, v) in c["state"]?.AsObject() ?? []) tab.State[k] = v!.DeepClone();
+        store.Calls.Clear();
+        store.Saved.Clear();
+        if (c["refused"]?.GetValue<bool>() == true)
+        {
+            Assert.Throws<MateuForbiddenException>(() => tab.Press($"{c["action"]}", c["row"]?.GetValue<string>()));
+            Assert.Empty(store.Calls);
+            return;
+        }
+        tab.Press($"{c["action"]}", c["row"]?.GetValue<string>());
+        if (c["rows"] is JsonArray rows) Assert.Equal(rows.Select(r => $"{r}"), tab.Rows);
+        if (c["saved"] is { } saved) Assert.Equal([($"{saved["bookingId"]}", $"{saved["name"]}")], store.Saved);
+    }
+
+    [Fact]
+    public void A_list_on_its_own_page_takes_no_scope_from_the_request()
+    {
+        Stored();
+        var handler = new SyncHandler(new MateuRegistry(typeof(ListsInTabsTests).Assembly));
+        var answer = JsonSerializer.SerializeToNode(handler.Handle(new RunActionRqDto
+        {
+            Route = "/conformance/lists-in-tabs/guests", ConsumedRoute = "/conformance/lists-in-tabs/guests",
+            ServerSideType = typeof(Guests).FullName, ActionId = "search",
+            ComponentState = new() { ["bookingId"] = "8" },
+        }), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var names = answer["fragments"]!.AsArray()
+            .SelectMany(f => f!["data"]?["crud"]?["page"]?["content"]?.AsArray() ?? [])
+            .Select(r => $"{r!["name"]}").ToList();
+        Assert.Equal(3, names.Count);
+    }
+
+    [Fact]
+    public void A_list_with_no_route_is_reached_only_through_its_page()
+    {
+        var store = Stored();
+        var handler = new SyncHandler(new MateuRegistry(typeof(ListsInTabsTests).Assembly));
+        Assert.Throws<MateuForbiddenException>(() => handler.Handle(new RunActionRqDto
+        {
+            Route = "/_subresource/BookingPage/notes", ConsumedRoute = "/_subresource/BookingPage/notes",
+            ServerSideType = typeof(Notes).FullName, ActionId = "search",
+            ComponentState = new() { ["bookingId"] = "8" },
+        }));
+        Assert.Empty(store.Calls);
+    }
+
+    [Fact]
+    public void A_seal_is_the_callers_own_expires_and_is_no_upload_ticket()
+    {
+        var uploads = new FileUploads([], "s");
+        var ana = FileUploads.CallerHash("ana", new Identity());
+        var seal = uploads.IssueSeal("app.Notes", "BookingPage.notes", new Dictionary<string, object?> { ["bookingId"] = "7" }, ana,
+            DateTimeOffset.FromUnixTimeSeconds(1000));
+        var opened = uploads.OpenSeal(seal, ana, DateTimeOffset.FromUnixTimeSeconds(1001));
+        Assert.Equal(("app.Notes", "BookingPage.notes", "7"), (opened!.IslandType, opened.Origin, $"{opened.Scope["bookingId"]}"));
+        Assert.Null(uploads.OpenSeal(seal, FileUploads.CallerHash("luis", new Identity()), DateTimeOffset.FromUnixTimeSeconds(1001)));
+        Assert.Null(uploads.OpenSeal(seal, ana, DateTimeOffset.FromUnixTimeSeconds(1000 + 8 * 3600)));
+        Assert.Null(new FileUploads([], "other").OpenSeal(seal, ana, DateTimeOffset.FromUnixTimeSeconds(1001)));
+        Assert.Null(uploads.Verify(seal, ana, DateTimeOffset.FromUnixTimeSeconds(1001)));
+        var ticket = uploads.Issue("", "file", 10, "", false, ana, DateTimeOffset.FromUnixTimeSeconds(1000));
+        Assert.Null(uploads.OpenSeal(ticket, ana, DateTimeOffset.FromUnixTimeSeconds(1001)));
+        foreach (var garbage in new[] { "", "x", "a.b.c", "Zm9v.YmFy" }) Assert.Null(uploads.OpenSeal(garbage, ana));
     }
 
     private static Store Stored()
@@ -161,6 +263,19 @@ public sealed class ListsInTabsTests
         public JsonObject State { get; private set; } = [];
         public List<string> Rows { get; private set; } = [];
         public List<string> Commands { get; } = [];
+
+        /// <summary>The seal the page gave the list.</summary>
+        public string? Seal => _seed["_seal"]?.GetValue<string>();
+
+        /// <summary>The list's next requests carry <paramref name="seal"/> (none when null), in the
+        /// route and the state, as a forged request could.</summary>
+        public void Forge(string? seal)
+        {
+            _query = System.Text.RegularExpressions.Regex.Replace(_query, "&_seal=[^&]*",
+                seal is null ? "" : "&_seal=" + Uri.EscapeDataString(seal));
+            if (seal is null) State.Remove("_seal");
+            else State["_seal"] = seal;
+        }
 
         public void Open(string host)
         {
