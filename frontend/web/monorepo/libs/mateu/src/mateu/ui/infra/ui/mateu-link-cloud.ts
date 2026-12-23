@@ -133,7 +133,7 @@ export class MateuLinkCloud extends LitElement {
         .link.disabled { color: var(--lumo-disabled-text-color, #999); cursor: default; }
         .count {
             display: inline-block; min-width: 1.25em; padding: 0 0.35em; margin-inline-start: 0.15em;
-            border-radius: 999px; font-size: 0.8em; font-weight: 600; text-align: center;
+            border-radius: 999px; font-size: var(--lumo-font-size-xs, 0.8em); font-weight: 600; text-align: center;
             background: var(--lumo-primary-color-10pct, rgba(11,107,203,.1));
         }
         .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
