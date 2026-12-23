@@ -66,6 +66,10 @@ internal sealed partial class SyncHandler
                || typeof(IComponent).IsAssignableFrom(type) || typeof(Delegate).IsAssignableFrom(type);
     }
 
+    /// <summary>A text, a number, or something as it was sent: it has nothing of its own to lay anything over.</summary>
+    private static bool IsValue(object value) => value is System.Text.Json.Nodes.JsonNode
+        || (IsPlain(value.GetType()) && !IsHolder(value.GetType()) && value is not (IComponent or Delegate));
+
     /// <summary>What the platform makes to hold others (a pair, a tuple, a Lazy): what is written of one is what it holds.</summary>
     private static bool IsHolder(Type type) =>
         type.IsGenericType && !typeof(Delegate).IsAssignableFrom(type) && !typeof(IComponent).IsAssignableFrom(type) && IsPlain(type)
@@ -165,6 +169,12 @@ internal sealed partial class SyncHandler
     /// object there, a map key by key, a list row by row (<see cref="Rows"/>). Null: nothing to write.</summary>
     private static object? Laid(JsonElement raw, Type declared, object? held, PropertyInfo of, IReadOnlySet<string> shut)
     {
+        if (declared == typeof(object))
+        {
+            // nothing says of what class it is: it is what was sent, unless there is something there to say it
+            if (raw.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array) || held is null || IsValue(held)) return ConvertValue(raw, declared);
+            if (held is IEnumerable) declared = held.GetType();
+        }
         if (raw.ValueKind == JsonValueKind.Object && !typeof(IEnumerable).IsAssignableFrom(declared) && held is not IEnumerable)
         {
             var target = held is not null ? Copy(held) : Made(declared);
@@ -206,8 +216,21 @@ internal sealed partial class SyncHandler
             // a new row is of the declared class, and keeps from the caller what the ones there keep too
             var also = shut.Concat(own.SelectMany(t => ReflectionMapper.EditableProperties(t)).Where(p => !Theirs(p))
                 .Select(p => Naming.CamelCase(p.Name))).ToHashSet();
-            for (var i = 0; i < rows.Count; i++)
+            var i = -1;
+            foreach (var one in posted)
             {
+                // a text or a number among them, in a list of anything
+                if (one.ValueKind != JsonValueKind.Object)
+                {
+                    if (element == typeof(object) && ConvertValue(one, element) is { } said) bound.Add(said);
+                    continue;
+                }
+                i++;
+                if (over[i] is null && rowType == typeof(object))
+                {
+                    if (ConvertValue(one, element) is { } sent) bound.Add(sent);
+                    continue;
+                }
                 var row = over[i] is { } mine ? Copy(mine) : Made(rowType);
                 if (row is null) continue;
                 BindInner(row, rows[i], (over[i] is null ? also : shut).Concat(FixedIn(row.GetType(), over[i] is null)).ToHashSet());
@@ -235,23 +258,28 @@ internal sealed partial class SyncHandler
 
     private static object? LaidMap(JsonElement raw, Type declared, object? held, PropertyInfo of, IReadOnlySet<string> shut)
     {
-        var values = ReadableValues.ElementTypes(declared).FirstOrDefault() ?? typeof(object);
         // its keys as the type of the map reads them; its values, one by one
         IDictionary? built;
         try { built = JsonSerializer.SerializeToElement(new Dictionary<string, object?>()).Deserialize(declared, WebJson) as IDictionary; }
         catch (Exception) { built = null; }
         if (built is null) return null;
+        var values = ReadableValues.ElementTypes(built.GetType()).FirstOrDefault() ?? typeof(object);
         var keys = declared.GetInterfaces().Append(declared).FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDictionary<,>))
             ?.GetGenericArguments()[0] ?? typeof(string);
         var before = held as IDictionary;
+        // a map that says of no class what it holds says it with what is there, when it is all of one: as a list does
+        var single = (values == typeof(object) || values.IsAbstract) && before?.Values.OfType<object>().Select(ClassOf).Distinct().ToList() is [var only]
+            && !IsPlain(only) && !typeof(IEnumerable).IsAssignableFrom(only) ? only : null;
         foreach (var entry in raw.EnumerateObject())
         {
             if (ConvertValue(JsonSerializer.SerializeToElement(entry.Name), keys) is not { } key) continue;
             var there = before?.Contains(key) == true ? before[key] : null;
-            var value = entry.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array
-                ? Laid(entry.Value, values == typeof(object) && there is not null ? there.GetType() : values, there, of, shut) ?? there
+            var value = there is null && single is not null && entry.Value.ValueKind == JsonValueKind.Object
+                ? Laid(entry.Value, single, null, of, shut.Concat(ReflectionMapper.EditableProperties(single).Where(p => !Theirs(p))
+                    .Select(p => Naming.CamelCase(p.Name))).ToHashSet())
+                : entry.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array ? Laid(entry.Value, values, there, of, shut) ?? there
                 : ConvertValue(entry.Value, values) ?? there;
-            if (value is not null || !values.IsValueType) built[key] = value;
+            if (value is not null || !values.IsValueType || Nullable.GetUnderlyingType(values) is not null) built[key] = value;
         }
         return built;
     }
