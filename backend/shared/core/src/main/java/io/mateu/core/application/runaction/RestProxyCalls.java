@@ -248,7 +248,7 @@ final class RestProxyCalls {
    */
   Callable<UIIncrementDto> appSourceCall(RunActionCommand command) {
     var params = parametersOf(command);
-    var shell = actionInstanceCreator.declaredShellFor(command.route());
+    var shell = actionInstanceCreator.declaredShellFor(command.route(), command.httpRequest());
     var declared =
         AppShellSources.declared(
             shell,

@@ -112,8 +112,7 @@ final class FlattenedNames {
             && (state.containsKey(name) ? isSame(sentId, hadId) : true)
             && names.stream()
                 .anyMatch(
-                    key ->
-                        !isSame(state.get(key), in(before, key.substring(prefix.length()))))) {
+                    key -> !isSame(state.get(key), in(before, key.substring(prefix.length()))))) {
           // whoever empties the form of one that others may have does not mean to empty that one
           throw new NotSaved(
               FieldMetadataExtractor.getLabel(field, held, httpRequest)
