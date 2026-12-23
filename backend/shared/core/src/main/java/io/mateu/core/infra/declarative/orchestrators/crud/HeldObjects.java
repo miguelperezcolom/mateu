@@ -1101,12 +1101,33 @@ public final class HeldObjects {
     return only;
   }
 
+  /**
+   * The class of the rows, all of one, when the {@code declared} one has nothing to tell them by.
+   */
+  private static Class<?> realOf(Class<?> declared, List<Stored> stored) {
+    if (declared == null || !(Object.class.equals(declared) || declared.isInterface())) {
+      return declared;
+    }
+    var classes =
+        stored.stream()
+            .map(Stored::object)
+            .map(one -> one == null ? null : typeOf(declared, one))
+            .distinct()
+            .toList();
+    return classes.size() == 1
+            && classes.get(0) != null
+            && FieldAccess.isApplicationType(classes.get(0))
+        ? classes.get(0)
+        : declared;
+  }
+
   private List<Object> list(Type element, List<?> posted, List<Stored> stored, int depth) {
     var type = rawOf(element);
     var chosen = choice;
     choice = null;
     var out = new ArrayList<Object>(posted.size());
-    if (!FieldAccess.isApplicationType(type)) {
+    var real = surely ? type : realOf(type, stored);
+    if (!FieldAccess.isApplicationType(real)) {
       // a list of lists has nothing to tell an inner one by but its place
       if (!stored.isEmpty()
           && posted.size() != stored.size()
@@ -1127,12 +1148,12 @@ public final class HeldObjects {
     // one of a class that extends the declared one: the form does not say which, nor what is its
     // own
     var mixed = stored.stream().anyMatch(one -> classOf(type, one) != type);
-    var fixed = fixes && fixesSome(type);
+    var fixed = fixes && fixesSome(real);
     if (!mixed && !fixed && !isGuarded(type, stored)) {
       out.addAll(posted);
       return out;
     }
-    var rows = new Rows(type, posted, stored);
+    var rows = new Rows(real, type, posted, stored);
     var of =
         surely
             ? toldOfPage(type, posted, stored)
@@ -1147,6 +1168,11 @@ public final class HeldObjects {
           && (chosen.offered() ? of[i] == null : idIn(type, row) != null)
           && (of[i] == null || isAnother(type, row, of[i]))) {
         out.add(another(chosen, type, asRow(row), false, depth + 1));
+        continue;
+      }
+      if (real != type && of[i] == null && posted.get(i) instanceof Map<?, ?> row) {
+        // a new one is of the class of the others: the declared one says nothing of it
+        out.add(made(real, object(real, asRow(row), Stored.NONE, stored, false, depth + 1)));
         continue;
       }
       out.add(
@@ -1477,10 +1503,10 @@ public final class HeldObjects {
   private Stored[] toldOfPage(Class<?> type, List<?> posted, List<Stored> stored) {
     if (isNotToldIts(type)) {
       var came = cameAt(path) instanceof List<?> all && all.size() == posted.size() ? all : posted;
-      return new Rows(type, posted, stored).asTheyAre(came);
+      return new Rows(type, type, posted, stored).asTheyAre(came);
     }
     try {
-      return new Rows(type, posted, stored).told();
+      return new Rows(type, type, posted, stored).told();
     } catch (NotSaved untold) {
       if (UNTOLD.add(type.getName())) {
         log.warn(
@@ -1489,7 +1515,7 @@ public final class HeldObjects {
                 + " visible id.",
             type.getSimpleName());
       }
-      var rows = new Rows(type, posted, stored);
+      var rows = new Rows(type, type, posted, stored);
       rows.unchanged(Map.of());
       return rows.told;
     }
@@ -1500,6 +1526,7 @@ public final class HeldObjects {
   private final class Rows {
 
     private final Class<?> type;
+    private final Class<?> declared;
     private final List<?> posted;
     private final List<Stored> stored;
     private final Stored[] told;
@@ -1509,8 +1536,10 @@ public final class HeldObjects {
 
     private final TreeSet<Integer> free = new TreeSet<>();
 
-    Rows(Class<?> type, List<?> posted, List<Stored> stored) {
+    /** {@code declared}: by the list, where {@code type} is what its rows are of. */
+    Rows(Class<?> type, Class<?> declared, List<?> posted, List<Stored> stored) {
       this.type = type;
+      this.declared = declared;
       this.posted = posted;
       this.stored = stored;
       this.told = new Stored[posted.size()];
@@ -1867,7 +1896,7 @@ public final class HeldObjects {
 
     private boolean protectTheSame(Set<Integer> places) {
       return places.stream()
-              .map(at -> Optional.ofNullable(protectedOf(type, stored.get(at), 0)))
+              .map(at -> Optional.ofNullable(protectedOf(declared, stored.get(at), 0)))
               .distinct()
               .count()
           <= 1;
@@ -1879,7 +1908,8 @@ public final class HeldObjects {
             io.mateu.uidl.interfaces.MateuInstanceFactory.newInstance(type, Map.of(), httpRequest);
         var said = io.mateu.core.infra.declarative.FormViewModel.toMap(made);
         return Objects.equals(
-            protectedOf(type, stored.get(at), 0), protectedOf(type, new Stored(said, made), 0));
+            protectedOf(declared, stored.get(at), 0),
+            protectedOf(declared, new Stored(said, made), 0));
       } catch (RuntimeException unknown) {
         return false;
       }
