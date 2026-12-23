@@ -40,6 +40,10 @@ test('docs-only: the core test that runs the pages\' YAML examples, nothing else
   assert.deepEqual(on(['doc/package-lock.json', 'doc/astro.config.mjs']), [])
 })
 
+test('the sign-in guide: every suite that runs its recipes', () => {
+  assert.deepEqual(on(['doc/src/content/docs/deploy/sign-in.mdx']), ['java', 'micronaut5', 'python'])
+})
+
 test('design prose, root prose and other workflows: no gated job', () => {
   assert.deepEqual(on(['design/ga-review/notes.md', 'README.md', 'CHANGELOG.md', '.github/dependabot.yml', '.github/workflows/docs.yml']), [])
 })

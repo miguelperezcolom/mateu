@@ -27,8 +27,12 @@ public class MyApp {
     Orders orders;
 
     @Menu
-    @EyesOnly(roles = "admin")
     AdminPanel admin;
+}
+
+@EyesOnly(roles = "admin")      // on the page, not on the menu entry
+public class AdminPanel {
+    String note;
 }
 ```
 
@@ -221,13 +225,20 @@ principal it authenticates) and combine the shell with `@EyesOnly`:
 public class MyApp {
 
     @Menu
-    Products products;          // visible to all authenticated users
+    Products products;          // no role: for everybody
 
     @Menu
-    @EyesOnly(roles = "admin")
-    AdminPanel admin;           // only visible to admins
+    AdminPanel admin;           // offered only to those who may open it
+}
+
+@EyesOnly(roles = "admin")
+public class AdminPanel {
+    String note;
 }
 ```
+
+A role on the shell's class protects only that class, and a role on a menu entry does not protect the page it opens:
+put it on every page ([Give permissions](/deploy/sign-in/#give-permissions)).
 
 See [Security](/java-user-manual/advanced/security/) for details.
 

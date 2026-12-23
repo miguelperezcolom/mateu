@@ -17,6 +17,9 @@ class SecurityConfigTest {
     assertThat(needsSignIn("POST", "/mateu/v3/sync/orders")).isTrue();
     assertThat(needsSignIn("POST", "/mateu/v3/sse/orders")).isTrue();
     assertThat(needsSignIn("POST", "/mateu/v3/upload")).isTrue();
+    assertThat(needsSignIn("POST", "/another/ui/mateu/v3/sync/orders")).isTrue();
+    assertThat(needsSignIn("DELETE", "/own/thing")).isTrue();
+    assertThat(needsSignIn("POST", "/mateu/%763/sync/orders")).isTrue();
   }
 
   @Test

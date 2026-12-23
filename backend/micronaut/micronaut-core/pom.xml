@@ -31,6 +31,7 @@
     <micronaut.serialization.version>2.17.0</micronaut.serialization.version>
     <micronaut.reactor.version>3.9.1</micronaut.reactor.version>
     <micronaut.test.version>4.10.3</micronaut.test.version>
+    <micronaut.security.version>4.13.1</micronaut.security.version>
   </properties>
 
   <profiles>
@@ -44,6 +45,7 @@
         <micronaut.serialization.version>3.2.6</micronaut.serialization.version>
         <micronaut.reactor.version>4.3.0</micronaut.reactor.version>
         <micronaut.test.version>5.2.0</micronaut.test.version>
+        <micronaut.security.version>5.5.4</micronaut.security.version>
       </properties>
     </profile>
   </profiles>
@@ -182,6 +184,19 @@
       <groupId>io.micronaut</groupId>
       <artifactId>micronaut-inject-java</artifactId>
       <version>${micronaut.core.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- the sign-in guide's recipe, run as it is printed (SignInRuleTest) -->
+    <dependency>
+      <groupId>io.micronaut</groupId>
+      <artifactId>micronaut-management</artifactId>
+      <version>${micronaut.core.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.micronaut.security</groupId>
+      <artifactId>micronaut-security</artifactId>
+      <version>${micronaut.security.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>

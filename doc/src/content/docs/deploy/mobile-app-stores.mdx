@@ -156,7 +156,7 @@ If the manifest names an `auth` block, the app signs the user in with **OpenID C
 Authorization Code + PKCE, in the system browser**. The app never sees the password.
 
 On your identity provider (Keycloak, Entra ID, Okta, Auth0… — a recipe for each is on
-[Sign-in providers](/deploy/sign-in/#recipes)):
+[Sign-in providers](/deploy/sign-in-settings/#on-the-identity-provider)):
 
 1. Create a **public** client (no client secret, since a mobile app can't keep one) with the
    `clientId` your manifest names.

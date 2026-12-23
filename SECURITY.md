@@ -34,14 +34,15 @@ longer, we tell you why and agree a new date.
 | Version | Supported |
 |---|---|
 | 3.3.x — the latest 3.3 release | ✅ security fixes, in the next patch release |
-| 3.2.x — the latest 3.2 release | ✅ critical and high severity fixes, for 6 months after 3.3.0 is released |
+| 3.2.x | ❌ upgrade to the latest 3.3: it replaced 3.2.0 within a day, and the fixes for 3.2 are in 3.3.1 |
 | 3.1.x — the latest 3.1 release | ✅ critical and high severity fixes, until 2027-06-21 |
 | 3.0.x — the latest 3.0 release | ✅ critical and high severity fixes, until 2027-06-18 |
 | Older 3.0 betas and alphas | ❌ — upgrade to the latest release ([migration guide](https://mateu.io/reference/migrating-from-alpha/)) |
 | 1.x / 2.x | ❌ |
 
 From 3.0 GA on, security fixes go to the **latest minor of the current major**, and critical and
-high severity fixes also to the **previous minor for 6 months** after the next one is released.
+high severity fixes also to the **previous minor for 6 months** after the next one is released (3.2 is the exception,
+see the table).
 The full policy, with the supported Java, .NET, Python and IDE versions, is the
 [Support policy](https://mateu.io/reference/support-policy/). Every release attaches CycloneDX
 SBOMs and a `SHA256SUMS` to its GitHub release, and every file it distributes has a build provenance
@@ -49,7 +50,25 @@ attestation — how to check them, and the signatures: [Verify what you download
 
 ## Scope
 
-In scope: the framework artifacts published from this repository (`io.mateu:*` on Maven Central, the
+**Mateu is the UI. It helps with security; your application is responsible for it.** What Mateu says it does, it answers for.
+
+**A vulnerability of Mateu** is Mateu not doing what it says. For example:
+
+- a role you declared is not enforced;
+- the server believes what the browser says about something Mateu drew as locked;
+- something is shown to somebody who should not see it, although the application said so.
+
+**The application's own**, and not a vulnerability of Mateu:
+
+- no rule asks for a sign-in;
+- no role is declared where one was needed;
+- whose data it is: a store or a service that returns somebody else's record.
+
+If you are not sure which one it is, report it: we would rather look. If our documentation told you to do something
+unsafe, that is ours too. Who does what, in one page:
+[What Mateu secures and what your application secures](https://mateu.io/deploy/who-secures-what/).
+
+Which code: the framework artifacts published from this repository (`io.mateu:*` on Maven Central, the
 .NET and Python packages, the web and native renderers, the Maven plugins and the IDE plugins).
 
 Out of scope: the demo applications and their hosted instances (`demo.mateu.io`, `swapi.mateu.io`),

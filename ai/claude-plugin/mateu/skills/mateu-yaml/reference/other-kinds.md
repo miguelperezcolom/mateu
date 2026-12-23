@@ -121,5 +121,9 @@ framework authenticated (Mateu does not authenticate):
 | component | `readOnlyUnless:` | read-only unless authorised |
 | component | `disabledUnless:` | disabled unless authorised |
 
+`access:` on a route does not cover a class that a dialog shows and that is not one of its nested routes: put the role on
+that class and on the button. The TypeScript backend applies it only to a route with a `layout` of its own, not to one
+bound to a `viewModel` nor to nested routes: there, put the role on each class.
+
 In Play and static bundles they are cosmetic (everything shows); `staticOnly` refuses them — a
 bundle is one file for everyone.

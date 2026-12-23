@@ -113,6 +113,8 @@ Keep it that way:
 
 ## 4. Authentication and authorization
 
+Mateu is the UI. It helps with security; [your application is responsible for it](/deploy/who-secures-what/).
+
 Mateu does not authenticate users itself; it reads an identity the platform established:
 
 - **Login**: put your identity provider in front of the app — an OIDC-aware gateway, Spring Security,
@@ -245,13 +247,13 @@ only where an agent should operate the app, behind the same authentication as th
 
 ## 8. Before go-live
 
+- [ ] The application asks for a sign-in: [the two-step check](/deploy/sign-in/#check-your-application-in-a-minute) passes on every UI, there is a role on every class a request can open, and services check permissions. Mateu is the UI. It helps with security; [your application is responsible for it](/deploy/who-secures-what/).
 - [ ] `mateu.version` pinned to a release; all `io.mateu` artifacts on it
 - [ ] Generated controllers present in the artifact; every menu entry loads
 - [ ] Served at the host root, or `@UI` path + `/assets/**` both routed to the backend, or under a prefix (context path, or `X-Forwarded-Prefix` with `mateu.forwarded-prefix.trusted=true`)
 - [ ] Proxy read timeout above your longest silent stretch of a stream (if you use long-running actions)
 - [ ] JSON responses compressed by the server or the proxy (`server.compression.enabled=true` on Spring Boot)
 - [ ] No singleton view model with mutable fields
-- [ ] Your framework authenticates requests (resource server / OIDC / JWT module); services check permissions
 - [ ] CSP set (report-only first), CORS limited to the origins you need
 - [ ] Static bundle: SPA fallback, cache headers, `staticOnly` on, no secrets in direct sources
 - [ ] Runtime bundle endpoint off (`mateu.bundle.endpoint.enabled` unset) unless something consumes it

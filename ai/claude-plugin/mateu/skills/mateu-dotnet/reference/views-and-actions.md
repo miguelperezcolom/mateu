@@ -45,7 +45,9 @@ public class Companion { [Required] public string? Name { get; set; } public int
 
 `[Title]`, `[Subtitle]`, `[Overline]`, `[Compact]` (dense), `[AutoLayout]` (layout inference),
 `[ConfirmOnNavigationIfDirty]`, `[PageWidth(...)]`, `[Zones]`/`[Zone]` + `[Section(Zone = "left")]`
-(side-by-side columns), `[EyesOnly]` (whole view refused with 403, menu entries hidden).
+(side-by-side columns), `[EyesOnly]` (that view refused with 403, menu entries hidden; put it on EVERY page, crud, record class and dialog
+page: on the app class it protects only that class, nested classes do not inherit it, and on a menu entry it does not
+protect the page).
 
 ## Actions
 

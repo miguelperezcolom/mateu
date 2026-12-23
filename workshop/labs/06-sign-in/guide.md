@@ -42,8 +42,8 @@ mateu.auth.providers.keycloak.scopes=openid,profile,email
 spring.security.oauth2.resourceserver.jwt.issuer-uri=${workshop.issuer}
 ```
 
-and a `SecurityConfig` (copy it from `java/solution`): the page stays open, every `/mateu/v3/` call
-needs a valid token and answers **401** — not a redirect — without one. That 401 is what makes the
+and a `SecurityConfig` (copy it from `java/solution`): the page stays open, everything but a `GET` (Mateu opens
+a page and runs an action with a `POST`) needs a valid token and answers **401** — not a redirect — without one. That 401 is what makes the
 client sign in.
 
 **C#** — `dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer --version 10.0.15`, then in
@@ -66,12 +66,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 ```
 
 plus `app.UseAuthentication()` and a small middleware that answers 401 to an unauthenticated
-`/mateu/v3/` call.
+call that is not a `GET`.
 
 **Python** — add `pyjwt[crypto]` to `requirements.txt` (`pip install -r requirements.txt`), then in
 `main.py` (full file in `python/solution`): a middleware that verifies the bearer token against
 Keycloak's keys (`jwt.PyJWKClient`) and sets `request.state.mateu_identity =
-identity_from_claims(claims)`, answering 401 without a valid one; and
+identity_from_claims(claims)`, answering 401 to anything but a `GET` without a valid one; and
 
 ```python
 add_mateu(app, views,

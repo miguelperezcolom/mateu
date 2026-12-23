@@ -127,6 +127,11 @@ curl -LO https://repo1.maven.org/maven2/io/mateu/mateu-vaadin/$V/mateu-vaadin-$V
 MATEU_UI=mateu-vaadin-$V.jar dotnet run      # http://localhost:8593: the shell, opening on Products
 ```
 
+:::caution[Before anybody else can reach it]
+This UI is open to anybody until your application [asks for a sign-in](/deploy/sign-in/#ask-for-a-sign-in).
+Mateu is the UI. It helps with security; [your application is responsible for it](/deploy/who-secures-what/).
+:::
+
 **New** creates, a row opens the record, **Edit** edits; `[Required]` is checked in the browser and
 on the server. Add a screen by writing its `[UI]` class (see [Forms](#forms)) and a `[MenuItem]`
 method returning it. To deploy, publish as any ASP.NET Core app and keep `MATEU_UI` (or

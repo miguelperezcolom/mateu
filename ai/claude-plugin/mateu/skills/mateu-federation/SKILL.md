@@ -26,9 +26,13 @@ public class Shell {
     @Menu String reports = "/reports";                      // a route string
     @Menu RouteLink docs = new RouteLink("/docs", "Docs");  // labelled route
     @Menu Settings settings;                                // nested @Menu → submenu
-    @Menu @EyesOnly(roles = "admin") AdminPanel admin;      // role-gated
+    @Menu AdminPanel admin;                                 // its class carries @EyesOnly(roles = "admin")
 }
 ```
+
+A role on a menu entry only hides the entry, and one on the shell class protects only that class: put
+`@EyesOnly(roles = "admin")` on every class a request can open (each page, each crud and its record class, each
+page a dialog shows, and the button that opens that dialog).
 
 ## Build-time — several modules, one deployment
 

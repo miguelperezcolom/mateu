@@ -52,6 +52,8 @@ export const RULES = [
 
   // the docs site: core's DocumentedYamlExamplesTest runs every YAML example of the pages; the site
   // build itself is docs.yml's
+  // each adapter's and port's suite runs the sign-in guide's recipe as the page prints it
+  ['doc/src/content/docs/deploy/sign-in.mdx', ['java', 'micronaut5', 'python']],
   ['doc/src/content/docs/', ['java']],
   ['doc/', []],
 

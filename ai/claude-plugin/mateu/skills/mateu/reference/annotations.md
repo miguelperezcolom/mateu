@@ -25,7 +25,7 @@ Use single-type imports: several names exist both as an annotation and as a reco
 | `@EditableOnlyWhenCreating`, `@NotEditable` | edit constraints |
 | `@NotCreatable`, `@NotDeletable` | CRUD constraints |
 | `@Hidden("!state.flag")`, `@Disabled("…")` | hide / disable, optionally by a client-side expression over `state` |
-| `@EyesOnly(roles/groups/scopes/permissions)` | hide a field / menu entry unless the user matches (evaluated server-side; also strips it from the state) |
+| `@EyesOnly(roles/groups/scopes/permissions)` | on a class: refuse that page and its actions unless the user matches (put it on EVERY page, crud, record class and dialog page: on the `@UI` class it protects only that class); on a field or an action: hide it (evaluated server-side; also strips it from the state); on a menu entry: only hides the entry, the page needs its own |
 | `@ReadOnlyUnless(roles/groups/scopes/permissions)` | read-only unless the user matches (field or class); same 4 dimensions as `@EyesOnly` |
 | `@DisabledUnless(roles/groups/scopes/permissions)` | disabled unless the user matches (field or `@Button`/`@Toolbar`) |
 | `@Filterable` | makes a column of a grid FIELD filterable (an `AutoCrud` already offers every basic entity field as a filter — see crud.md) |
