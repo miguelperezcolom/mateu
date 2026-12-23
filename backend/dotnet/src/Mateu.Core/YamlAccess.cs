@@ -130,6 +130,42 @@ internal static class YamlAccess
         }
     }
 
+    /// <summary>One log line for each page file that ends in <c>.yml</c>: a page is looked for in the <c>.yaml</c> file
+    /// of its route's name, so it is not read, and neither are the rules in it. The files a kind is read by, the
+    /// partials and the ones another file names are read with either ending.</summary>
+    internal static void NoteIgnoredPages(string dir)
+    {
+        foreach (var at in IgnoredPages(dir))
+            Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(MateuLogging.For("Mateu.Yaml"),
+                "{File} is not read, so the page and the rules in it do not count: page files end in .yaml. Rename it to {Name}.yaml", at, at[..^".yml".Length]);
+    }
+
+    internal static IEnumerable<string> IgnoredPages(string dir)
+    {
+        if (!Directory.Exists(dir)) yield break;
+        var roots = new SortedDictionary<string, object?>(StringComparer.Ordinal);
+        foreach (var file in Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".yaml") || f.EndsWith(".yml")))
+        {
+            try { roots[Path.GetRelativePath(dir, file).Replace('\\', '/')] = YamlComponentBuilder.Deserialize(File.ReadAllText(file)); }
+            catch { } // said where it is used
+        }
+        var named = new HashSet<string>(StringComparer.Ordinal);
+        void NamedIn(object? node)
+        {
+            if (node is string text) { if (text.Trim().EndsWith(".yml", StringComparison.Ordinal)) named.Add(text.Trim().TrimStart('/')); }
+            else if (node is IDictionary<object, object> map) foreach (var child in map.Values) NamedIn(child);
+            else if (node is IEnumerable<object> list) foreach (var child in list) NamedIn(child);
+        }
+        foreach (var root in roots.Values) NamedIn(root);
+        foreach (var (at, root) in roots)
+        {
+            if (!at.EndsWith(".yml", StringComparison.Ordinal) || at.StartsWith("partials/", StringComparison.Ordinal) || named.Contains(at)) continue;
+            if (root is not IDictionary<object, object> page || page.TryGetValue("type", out var type) && type is not null and not "") continue;
+            if (!page.ContainsKey("layout") && !page.ContainsKey("layoutDelta") && !page.ContainsKey("viewModel")) continue;
+            yield return at;
+        }
+    }
+
     /// <summary>Whether the tree declares any access key anywhere — a tree that does not can be shared.</summary>
     public static bool DeclaresAccess(object? node) => node switch
     {

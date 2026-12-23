@@ -106,6 +106,7 @@ internal sealed class RouteRegistry : ISpecsCache
         _supplied = new RouteTable(Flatten(supplied ?? []));
         DevSpecs.Register(this);
         YamlAccess.NoteClosingLocks(_dir);
+        YamlAccess.NoteIgnoredPages(_dir);
     }
 
     /// <summary>Dev mode: a spec changed — the authored table is read again on next use.</summary>

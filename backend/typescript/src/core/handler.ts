@@ -29,7 +29,7 @@ import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
 import { entryOf, mountOf, pendingAppAncestor } from "./routedTabs.js";
 import { islandCrud, isOrchestrator } from "./subresources.js";
 import { levelIsland } from "./recordEditing.js";
-import { definitionPageType, definitionWindowTitle, mapYamlNode, mayOpen, noteClosingLocks, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
+import { definitionPageType, definitionWindowTitle, mapYamlNode, mayOpen, noteClosingLocks, noteIgnoredPages, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
 import { currentRequest, withOverride } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
@@ -225,6 +225,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const routes = new RouteRegistry(specsDirectory, supplied);
   const specs = new YamlSpecs(specsDirectory, routes);
   noteClosingLocks(specsDirectory, (text) => handler.logger.warn(text));
+  noteIgnoredPages(specsDirectory, (text) => handler.logger.warn(text));
   handler.routes = routes;
   handler.hasDefinition = (route) => specs.deepest(route) === route;
   handler.layoutAccess = (rq, types) => {

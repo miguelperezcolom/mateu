@@ -202,6 +202,22 @@ def test_it_stays_closed_whatever_the_request_names(tmp_path, monkeypatch, guard
         "{holds-nested}": f"{__name__}.PlacesHoldsNested",
         "{holds-lists}": f"{__name__}.PlacesHoldsLists",
         "{page}": f"{__name__}.PlacesPage",
+def test_a_page_file_that_ends_in_yml_is_said_at_startup(tmp_path, monkeypatch, caplog):
+    page = "layout: {type: Text, text: hi, eyesOnly: {roles: [boss]}}\n"
+    (tmp_path / "partials").mkdir()
+    for name in ("ignored.yml", "read.yaml", "named.yml"):
+        (tmp_path / name).write_text(page)
+    (tmp_path / "partials/part.yml").write_text("- {type: Text, text: hi}\n")
+    (tmp_path / "more.yml").write_text("type: Routes\nroutes:\n  - {route: n, layout: named.yml}\n")
+    monkeypatch.setenv("MATEU_SPECS_DIR", str(tmp_path))
+    with caplog.at_level("WARNING", logger="mateu_ui.yaml"):
+        add_mateu(FastAPI(), sys.modules[__name__], uploads_secret="s3cret")
+    assert [r.getMessage() for r in caplog.records if "is not read" in r.getMessage()] == [
+        "ignored.yml is not read, so the page and the rules in it do not count: page files end in .yaml. "
+        "Rename it to ignored.yaml"
+    ]
+
+
         "{class}": f"{__name__}.{Opened.cls.__name__}",
         "{other}": f"{__name__}.PlacesOtherPage",
     }

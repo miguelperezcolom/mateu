@@ -125,7 +125,7 @@ from .. import action_guard, host_save_islands, islands, progress
 from ..action_guard import _for_log
 from ..route_registry import has_unsafe_segments
 from ..unreadable import refuse as refuse_unreadable
-from ..yaml_access import elsewhere, hidden_of, note_closing_locks, shut, shut_in, shut_of, yaml_hidden, yaml_locked
+from ..yaml_access import elsewhere, hidden_of, note_closing_locks, note_ignored_pages, shut, shut_in, shut_of, yaml_hidden, yaml_locked
 from ._base import MixinBase
 from .dispatch import DispatchMixin
 from .audit import AuditHandlerMixin
@@ -379,6 +379,7 @@ class SyncHandler(
         )
         self.yaml_specs.action_catalog = self.action_catalog
         note_closing_locks(self.yaml_specs._dir)
+        note_ignored_pages(self.yaml_specs._dir)
         #: The live UI sessions an MCP caller may push UI to; None = live UI push is off.
         self.agent_push: AgentSessions | None = None
         #: Whether the reserved __content_slots__ action answers the content slot descriptor.

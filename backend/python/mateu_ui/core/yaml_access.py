@@ -232,6 +232,40 @@ def note_closing_locks(directory: Any) -> None:
             )
 
 
+def note_ignored_pages(directory: Any) -> None:
+    """One log line for each page file that ends in ``.yml``: a page is looked for in the ``.yaml`` file of its
+    route's name, so it is not read, and neither are the rules in it. The files a kind is read by, the partials
+    and the ones another file names are read with either ending."""
+    from .yaml_text import safe_load
+
+    roots: dict[str, Any] = {}
+    for path in sorted(directory.rglob("*")) if directory.is_dir() else []:
+        if path.suffix in (".yaml", ".yml") and path.is_file():
+            try:
+                roots[path.relative_to(directory).as_posix()] = safe_load(path.read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001 - said where it is used
+                continue
+    named: set[str] = set()
+
+    def named_in(node: Any) -> None:
+        if isinstance(node, str) and node.strip().endswith(".yml"):
+            named.add(node.strip().lstrip("/"))
+        elif isinstance(node, (dict, list)):
+            for child in node.values() if isinstance(node, dict) else node:
+                named_in(child)
+
+    named_in(list(roots.values()))
+    for at, root in roots.items():
+        if not at.endswith(".yml") or at.startswith("partials/") or at in named or not isinstance(root, dict):
+            continue
+        if root.get("type") or not {"layout", "layoutDelta", "viewModel"} & root.keys():
+            continue
+        logging.getLogger("mateu_ui.yaml").warning(
+            "%s is not read, so the page and the rules in it do not count: page files end in .yaml. Rename it to %s.yaml",
+            at, at.removesuffix(".yml"),
+        )
+
+
 def guarded(holder: Any, items: list[Any]) -> list[Any]:
     """``items`` under the access keys ``holder`` declares, where the holder itself is not drawn and they
     are (a partial or its reference, an entry of the component catalogue): stacked in a

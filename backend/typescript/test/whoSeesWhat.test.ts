@@ -137,6 +137,22 @@ const ANY = TABLE.anyRoute;
 test.each(ANY.guards.filter((g) => !g.only).map((g) => [g.guard, g] as const))("closed whatever the request names: %s", async (_name, guard) => {
   const dir = mkdtempSync(join(tmpdir(), "places-"));
   try {
+test("a page file that ends in .yml is said at startup", () => {
+  const dir = mkdtempSync(join(tmpdir(), "places-"));
+  try {
+    const page = "layout: {type: Text, text: hi, eyesOnly: {roles: [boss]}}\n";
+    mkdirSync(join(dir, "partials"));
+    for (const name of ["ignored.yml", "read.yaml", "named.yml"]) writeFileSync(join(dir, name), page);
+    writeFileSync(join(dir, "partials/part.yml"), "- {type: Text, text: hi}\n");
+    writeFileSync(join(dir, "more.yml"), "type: Routes\nroutes:\n  - {route: n, layout: named.yml}\n");
+    const said: string[] = [];
+    new MateuHttp([PlacesPage] as never, { uploadsSecret: "s3cret", specsDirectory: dir, logger: { error: () => {}, warn: (text: string) => said.push(text) } } as never);
+    expect(said.filter((t) => t.includes("is not read"))).toEqual(["ignored.yml is not read, so the page and the rules in it do not count: page files end in .yaml. Rename it to ignored.yaml"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
     opened = guard.class === "page" ? PlacesPage : PlacesOwnPage;
     const names: Record<string, string> = { "{class}": opened.name, "{host}": "PlacesHostPage", "{other}": "PlacesOtherPage", "{holds-field}": "PlacesHoldsField", "{holds-list}": "PlacesHoldsList", "{holds-nested}": "PlacesHoldsNested", "{holds-lists}": "PlacesHoldsLists" };
     for (const [name, text] of Object.entries(guard.files)) writeFileSync(join(dir, name), text.replaceAll("{page}", "PlacesPage").replaceAll("{class}", opened.name));

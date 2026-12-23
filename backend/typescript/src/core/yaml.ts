@@ -883,6 +883,25 @@ export function noteClosingLocks(directory: string | null, warn: (text: string) 
   }
 }
 
+/** One log line for each page file that ends in `.yml`: a page is looked for in the `.yaml` file of its route's name,
+ *  so it is not read, and neither are the rules in it. The files a kind is read by, the partials and the ones another
+ *  file names are read with either ending. */
+export function noteIgnoredPages(directory: string | null, warn: (text: string) => void): void {
+  const files = (directory ? yamlFiles(directory) : []).map((file) => ({ at: relative(directory!, file).replace(/\\/g, "/"), data: readYaml(file) }));
+  const named = new Set<string>();
+  const namedIn = (node: unknown): void => {
+    if (typeof node === "string" && node.trim().endsWith(".yml")) named.add(node.trim().replace(/^\/+/, ""));
+    else if (node && typeof node === "object") Object.values(node).forEach(namedIn);
+  };
+  files.forEach(({ data }) => namedIn(data));
+  for (const { at, data } of files) {
+    if (!at.endsWith(".yml") || at.startsWith("partials/") || named.has(at) || !data || typeof data !== "object") continue;
+    const page = data as Json;
+    if (page["type"] || !["layout", "layoutDelta", "viewModel"].some((key) => key in page)) continue;
+    warn(`${at} is not read, so the page and the rules in it do not count: page files end in .yaml. Rename it to ${at.slice(0, -".yml".length)}.yaml`);
+  }
+}
+
 /** Whether the caller may open a route, as far as the route itself says (not the ones it hangs from). */
 export const mayOpen = (entry: RouteEntry, authorized: Authorized): boolean => authorized(entry.access) && holds((entry as AuthoredRoute).also, authorized);
 
