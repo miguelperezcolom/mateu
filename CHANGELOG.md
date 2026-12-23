@@ -8,6 +8,15 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Changed
+
+- **Vaadin and Aura: the left-menu shell (`MENU_ON_LEFT`) has a header over the content.** The bell,
+  the theme toggle and the other header widgets used to trail the last menu entry, and the shell had
+  no user menu and nothing on screen for the ⌘K palette. The header now holds a search box that opens
+  the palette (⌘K, or Ctrl K outside Apple platforms) and the same widgets as the other shells,
+  including the signed-in user's menu, as Redwood's global header does. On a phone it is the bar of
+  the overlay menu too (☰, title, search icon, widgets), so there is still one bar.
+
 ### Fixed
 
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The

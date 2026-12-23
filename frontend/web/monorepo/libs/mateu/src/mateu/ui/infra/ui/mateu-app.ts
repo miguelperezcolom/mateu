@@ -208,6 +208,13 @@ export class MateuApp extends ComponentElement {
         }
     }
 
+    /** Opens the ⌘K palette from its button (MENU_ON_LEFT's header), as the shortcut does. */
+    openCommandPalette = () => {
+        this.commandPaletteOpen = true
+        this.commandPaletteQuery = ''
+        this.commandPaletteSelectedIndex = 0
+    }
+
     toggleLeftMenu = () => {
         if (this.leftMenuOpen) this.closeLeftMenu(true)
         else void this.openLeftMenu()
@@ -1502,6 +1509,17 @@ export class MateuApp extends ComponentElement {
            own overlay breakpoint (NARROW_SHELL_QUERY) the menu becomes an overlay drawer, closed until
            the ☰ toggle — of a top bar, or of HAMBURGER_MENU's own header — opens it. */
         .mateu-left-menu-bar, .mateu-left-menu-backdrop { display: none; }
+        /* MENU_ON_LEFT's header (appRenderer renderLeftHeader): over the content, the palette's search on
+           the start and the header widgets on the end; the ☰ and the title only on a narrow viewport. */
+        .mateu-left-main { display: flex; flex-direction: column; flex: 1; min-width: 0; height: 100vh; }
+        .mateu-left-main > .app-content { flex: 1; min-height: 0; height: auto; }
+        .mateu-left-menu-bar.mateu-left-header { display: flex; align-items: center; gap: var(--lumo-space-s, .5rem); flex-shrink: 0; min-height: 3.5rem; padding: 0 2rem; box-sizing: border-box; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); background: var(--lumo-base-color, #fff); }
+        .mateu-left-header > .mateu-left-menu-toggle, .mateu-left-header > .mateu-left-menu-title { display: none; }
+        .mateu-palette-button { display: inline-flex; align-items: center; gap: var(--lumo-space-s, .5rem); min-width: 14rem; max-width: 22rem; flex: 0 1 22rem; height: 2.25rem; padding: 0 .5rem 0 .75rem; box-sizing: border-box; border: 1px solid var(--lumo-contrast-20pct, rgba(0,0,0,.2)); border-radius: var(--lumo-border-radius-m, 6px); background: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); color: var(--lumo-secondary-text-color, #5f6b7a); font: inherit; font-size: var(--lumo-font-size-s, .875rem); cursor: pointer; text-align: start; }
+        .mateu-palette-button:hover { background: var(--lumo-contrast-10pct, rgba(0,0,0,.08)); }
+        .mateu-palette-button:focus-visible { outline: 2px solid var(--lumo-primary-color, #1676f3); outline-offset: 1px; }
+        .mateu-palette-button-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mateu-palette-button-kbd { flex-shrink: 0; padding: 0 .35rem; border: 1px solid var(--lumo-contrast-20pct, rgba(0,0,0,.2)); border-radius: var(--lumo-border-radius-s, 4px); font: inherit; font-size: var(--lumo-font-size-xs, .75rem); line-height: 1.4; }
         .mateu-rail-menu { display: flex; flex-shrink: 0; }
         .mateu-rail-content { height: 100vh; padding: 2rem 2rem 0; }
         @media (max-width: 800px), (max-height: 600px) {
@@ -1517,7 +1535,15 @@ export class MateuApp extends ComponentElement {
             .mateu-left-shell.left-menu-open > .mateu-app-left-menu.mateu-rail-menu { display: flex; }
             .mateu-left-shell > .mateu-rail-content { height: auto; padding: 1rem 1rem 0; }
             .left-menu-open > .mateu-left-menu-backdrop { display: block; position: fixed; inset: 0; z-index: 1000; background: var(--lumo-shade-20pct, rgba(0,0,0,.3)); }
-            .mateu-left-shell > .app-content { width: auto; flex: 1; min-height: 0; padding-left: 1rem; padding-right: 1rem; }
+            .mateu-left-shell > .app-content, .mateu-left-main > .app-content { width: auto; flex: 1; min-height: 0; padding-left: 1rem; padding-right: 1rem; }
+            .mateu-left-main { height: auto; flex: 1; min-height: 0; }
+            .mateu-left-menu-bar.mateu-left-header { min-height: 3rem; padding: 0 .5rem; }
+            .mateu-left-header > .mateu-left-menu-toggle { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+            .mateu-left-header > .mateu-left-menu-toggle > * { width: var(--lumo-icon-size-m, 1.5rem); height: var(--lumo-icon-size-m, 1.5rem); }
+            .mateu-left-header > .mateu-left-menu-title { display: block; flex: 0 1 auto; }
+            /* a phone: the search is its icon, the widgets keep the rest of the bar */
+            .mateu-palette-button { min-width: 0; flex: 0 0 auto; width: 2.25rem; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
+            .mateu-palette-button-label, .mateu-palette-button-kbd { display: none; }
         }
 
         .app-content {
@@ -1540,7 +1566,7 @@ export class MateuApp extends ComponentElement {
            the menu, the drawer and the shell's FABs are put away (display: none takes them out of
            the tab order too) and the content area is the whole viewport. */
         :host([data-page-owns-viewport]) :is(.mateu-app-band1, .mateu-app-band2, .app-navbar, .app-drawer,
-            .mateu-app-header, .mateu-sections-panel, .mateu-app-left-menu, .app-fab, .ai-fab, mateu-sign-out-corner) {
+            .mateu-app-header, .mateu-left-header, .mateu-sections-panel, .mateu-app-left-menu, .app-fab, .ai-fab, mateu-sign-out-corner) {
             display: none !important;
         }
         :host([data-page-owns-viewport]) .app-content {
