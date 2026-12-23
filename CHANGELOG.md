@@ -22,12 +22,25 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   and the calls the server makes for the list (a proxied REST source). On a page of its own, a list that
   a page embeds takes those fields from its route only, not from its state or the query string. The page's
   own parent comes from its address: for the fields a list hangs from, the route's path wins over the
-  state the browser sends, and a read-only one takes only what the server says. A page
+  state the browser sends, and a read-only one takes only what the server says, for every kind of page and
+  whatever the field a page's code gives the list its parent from. A list about a record not saved yet is
+  empty and its store is not asked; a child is saved under the parent of the page it is edited in (Java
+  now does as the other backends). A page
   opened before the upgrade (or by an instance not upgraded yet) has to be loaded again before the lists
   it embeds answer. See [What a request can reach](https://mateu.io/java-user-manual/advanced/security/#what-a-request-can-reach).
+- **What the server does for a page uses the page's values.** In a proxied REST source (url, headers,
+  body) and in the server's re-check of an action's `enabledWhen`, `${state.x}` is what the page says of
+  a field the user cannot edit, or that its address names; the request's state, its parameters and the
+  selected rows no longer decide it. On a page defined only in YAML that holds for what the address names:
+  use `${route.x}` for the key of a proxied source. See
+  [Proxy mode](https://mateu.io/concepts/data-sources/#proxy-mode).
 
 ### Fixed
 
+- **A crud or listing shown through an `EmbeddedView` keeps the parent its page gave it** (Python, .NET,
+  TypeScript): in a dialog or a composed page it was drawn without it, so it asked its store with none.
+- **.NET: a path parameter fills a property that is not text** (`/orders/:number`, an `int`) on an action
+  too: the request failed.
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The
   list moves inside its tab and the address stays the same, so Back used to leave the page. Opening a
   record now writes one history entry (same address) and Back loads the page again with the tab on its

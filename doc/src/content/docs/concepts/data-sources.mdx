@@ -233,6 +233,19 @@ What the client receives of a proxied source is only what it needs to ask for it
 `proxy` flag and the reading rules (`itemsPath`, `fields`, `totalPath`…). Its **headers and body
 template never leave the server** — not in the app's catalogue, not in a screen, not in a bundle's
 `manifest.json` — so neither a secret placeholder nor an internal header is visible in the browser.
+**Whose values a proxied call uses.** The call is the server's, with the server's credentials, so on a
+page with a view class `${state.x}` is what the page says of `x`, not what the browser sent, when the
+user cannot edit `x` (read-only, hidden) or the page's address names it. That holds for the url, the
+headers and the body, whatever the action's parameters or the selected rows carry. What the user types,
+and a parameter the page has no such field for (the target column of a kanban move), pass as they come.
+In a call that runs once per selected row, `${state.id}` is the row's `id` only when the action declares
+`forEachSelectedRow`.
+
+A page defined only in YAML has no class to ask: there, the server trusts what the **address** names and
+nothing else. `readOnly: true` is presentation, not a security boundary. Take the key of a proxied source
+from the address (`${route.orderId}`), or have the service it calls check that the caller may see the
+record.
+
 The server, in turn, only proxies sources declared `proxy: true`: a `__restfetch__` (the reserved
 action a renderer sends for a proxied call) naming a direct source is refused with a 403, in Java,
 .NET and Python — relaying it would run a server-side call, `${secret.X}` resolved, the author never

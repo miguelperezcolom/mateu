@@ -379,6 +379,28 @@ does not name takes, in this order, what this server itself set it to (sealed in
 another value never wins, and is refused (403) when the page says none. A plain editable field stays
 what it is: the user's input.
 
+The rule is applied where a request is bound to a page, so it is the same for every kind of page: a
+plain view, a wizard and its steps, a master-detail, an overview, a page that builds its tree, a dialog
+an action opens. Your code may give a list its parent from any field, whatever its name. The server
+seals the list only while the page agrees with it: when a field the user cannot edit, or one the address
+names, holds a value that only the request says, the list is drawn without its seal and answers 403. To
+compare, the server may build the page a second time with nothing from the request, which runs its
+`onHydrated` again: keep it free of side effects. A seal, the list's and the page's, is for one user and
+lasts 8 hours.
+
+**A record not saved yet has no children.** On a creation form, a list about the record being created is
+empty, and your store is not asked. Its other buttons answer *Save the record first*.
+
+**A child belongs to the page it is edited in.** When a record of an embedded list has a field named
+like one its page fixes (`bookingId`), saving or creating it writes the page's value, whatever the form
+sent. To move a child to another parent on purpose, use an action of your own, or a field with another
+name (`moveToBookingId`) that your store reads.
+
+**What the server does for a page uses the same values.** A proxied REST source (`${state.bookingId}`
+in its url, headers or body) and the re-check of an action's `enabledWhen` take the fields the user
+cannot edit, and those the address names, from the page and not from the request. See
+[Proxy mode](/concepts/data-sources/#proxy-mode), also for pages defined only in YAML.
+
 What the seal does not do, and your store still must:
 
 - **check the records a request names.** The seal fixes *whose* list it is, not *which* row: an id
@@ -394,9 +416,11 @@ What the seal does not do, and your store still must:
   is known as embedded once that page has been drawn by the same instance. When the parent matters,
   let your store check that the user may see it, or give the list no route of its own;
 - **check what the user types.** If a list hangs from an editable field (a customer the user picks),
-  its value is the request's: your store decides whether the user may see it. The same for a page
-  that builds its list inside a method (an `EmbeddedView`): no declaration says which of its fields
-  the list hangs from, so check the parent there;
+  its value is the request's: your store decides whether the user may see it;
+- **return no rows when there is no parent.** A page whose parent is really empty asks your store with
+  none: a query without it must not list everybody's rows;
+- **check the state your own code reads.** A `ComponentAdapter` rebuilds its object from the state, and
+  `httpRequest.getComponentState(...)` is what the browser sent: neither has been through this rule;
 - **treat the URL as input.** A crud under `customers/:customerId/orders` takes `customerId` from
   the address, which the user can type: check it like any URL;
 - **validate form fields and lookups.** What the user edits, and the value a dependent lookup

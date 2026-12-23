@@ -1024,7 +1024,10 @@ that names another parent, or carries no seal or a changed one, is refused (403)
 built; the list's own page (its menu route) takes no context from the request. An editable view
 with a route of its own keeps, there, what its state says. The page's own parent comes from its
 address: for the fields a list hangs from, the route's path wins over the state the browser sends,
-and a read-only one takes only what the server says. Your store must
+and a read-only one takes only what the server says. A list about a record that is not saved yet is
+empty and its store is not asked, and a child is saved under the parent of the page it is edited in.
+A proxied REST source reads such fields from the page too
+([details](/java-user-manual/advanced/security/#what-a-request-can-reach)). Your store must
 still scope by that parent the records a request names (route ids, bulk selections, exports).
 
 ## Listing exports
