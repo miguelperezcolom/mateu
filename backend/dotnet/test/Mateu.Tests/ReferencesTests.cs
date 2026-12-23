@@ -34,6 +34,12 @@ public class RfReadOnly
     [ReadOnly] public string? Code { get; set; } = "new";
 }
 
+public class RfRecord
+{
+    [Id] public long? Id { get; set; }
+    public string? Name { get; set; }
+}
+
 public class RfKept
 {
     public long? Id { get; set; }
@@ -50,6 +56,7 @@ public class RfOrder
     [Lookup] public RfPlain? Chosen { get; set; }
     [Lookup] public RfKept? Kept { get; set; }
     public RfKept? Owned { get; set; }
+    public RfRecord? Record { get; set; }
     [ReadOnlyUnless(Roles = ["boss"])] public RfPlain? Locked { get; set; }
 }
 
@@ -62,7 +69,7 @@ public class RfOrders : Crud<RfOrder>
     {
         Id = "1", Plain = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1", Place = new() { Town = "Deia" } }, Hidden = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1" },
         ReadOnly = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1" }, Chosen = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1" },
-        Kept = new() { Id = 1, Name = "Ana", Credit = "hush" }, Owned = new() { Id = 1, Name = "Ana", Credit = "hush" }, Locked = new() { Id = 1, Name = "Ana" },
+        Kept = new() { Id = 1, Name = "Ana", Credit = "hush" }, Owned = new() { Id = 1, Name = "Ana", Credit = "hush" }, Locked = new() { Id = 1, Name = "Ana" }, Record = new() { Id = 1, Name = "Ana" },
     };
     public override void Save(RfOrder entity)
     {
@@ -149,7 +156,26 @@ public class ReferencesTests
         Assert.EndsWith("/Bo/Inca/new", Text(Save(state, "rf-orders/new"), field));
     }
 
-    [Theory, InlineData("plain"), InlineData("hidden"), InlineData("readOnly"), InlineData("chosen"), InlineData("kept")]
+    [Fact]
+    public void The_id_of_a_value_is_one_more_field()
+    {
+        JsonObject Typed(string field, string name)
+        {
+            var state = Form();
+            state[field + "-id"] = 2;
+            state[field + "-name"] = name;
+            return state;
+        }
+        Assert.Equal("2/Ana/Palma/c1", Text(Save(Typed("plain", "Ana")), "plain"));
+        Assert.Equal("2/Bo/Palma/c1", Text(Save(Typed("plain", "Bo")), "plain"));
+        Assert.Equal("1/Bo/Palma/c1", Text(Save(Typed("hidden", "Bo")), "hidden"));
+        Assert.Equal("1/Bo/Palma/c1", Text(Save(Typed("readOnly", "Bo")), "readOnly"));
+        RfOrders.Saved.Value = [];
+        Assert.Contains("data that you can't see", Assert.Throws<UserFacingException>(() => Ask("save", Typed("owned", "Ana"), Edit)).Message);
+        Assert.Empty(RfOrders.Saved.Value);
+    }
+
+    [Theory, InlineData("chosen"), InlineData("kept"), InlineData("record")]
     public void Another_id_written_in_its_input_is_not_saved(string field)
     {
         foreach (var name in new[] { null, "Bo" })

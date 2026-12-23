@@ -371,6 +371,8 @@ class ResponseHelpersMixin(MixinBase):
                     raise UserFacingException(
                         f"{validation._label(f)} can't be changed by its id alone: what the form shows of it is of another one."
                     )
+                if which == "not theirs":
+                    self._refuse_half(f)
                 if which == "none":
                     setattr(instance, f.name, None)
                     continue
@@ -455,6 +457,12 @@ class ResponseHelpersMixin(MixinBase):
                             value = get_origin(f.type)(value)
                 setattr(instance, f.name, value)
 
+    def _refuse_half(self, f):
+        """Refuses to save what would be half of one object and half of another."""
+        from mateu_ui.uidl import UserFacingException
+
+        raise UserFacingException(f"{validation._label(f)} can't be changed here, because it has data that you can't see.")
+
     def _bind_another(self, instance, f, held, another, incoming) -> None:
         """Another object in the place of the one a field holds (held_values.said_of): whole, or the server's own when it
         has something this caller may not write; without one, a save is refused: it would be half of each."""
@@ -463,9 +471,7 @@ class ResponseHelpersMixin(MixinBase):
         from .. import held_values
 
         if held is not None and held_values.creating.get() is not None and held_values.keeps_from_them(self.mapper, f.type, held):
-            raise UserFacingException(
-                f"{validation._label(f)} can't be changed here, because it has data that you can't see."
-            )
+            self._refuse_half(f)
         chosen = held_values.chosen.set(True)
         try:
             self._bind_and_hydrate(another, incoming)

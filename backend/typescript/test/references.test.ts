@@ -2,7 +2,7 @@
 // with nothing of the one before. With the same id its own fixed fields stay as they are; with none there is no customer
 // any more. The four backends.
 import { expect, test } from "vitest";
-import { Crud, createSyncHandler, eyesOnly, hidden, lookup, MateuRegistry, readOnly, readOnlyUnless, type, ui } from "../src/index.js";
+import { Crud, createSyncHandler, eyesOnly, generatedValue, hidden, lookup, MateuRegistry, readOnly, readOnlyUnless, type, ui } from "../src/index.js";
 
 type J = Record<string, any>;
 
@@ -28,6 +28,10 @@ class RfReadOnly {
   city = "";
   @readOnly() code = "new";
 }
+class RfRecord {
+  @generatedValue(() => "9") id = "";
+  name = "";
+}
 class RfKept {
   id = "";
   name = "";
@@ -41,6 +45,7 @@ class RfOrder {
   @lookup() @type(RfPlain) chosen: RfPlain | null = null;
   @lookup() @type(RfKept) kept: RfKept | null = null;
   @type(RfKept) owned: RfKept | null = null;
+  @type(RfRecord) record: RfRecord | null = null;
   @readOnlyUnless({ roles: ["boss"] }) @type(RfPlain) locked: RfPlain | null = null;
   options(field: string) {
     return field === "id" ? [{ value: ana(RfKept, { credit: "hush" }), label: "Ana", children: [{ value: ana(RfKept, { credit: "hush" }), label: "in" }] }] : [];
@@ -52,7 +57,7 @@ const stored = (): RfOrder => {
   const at = { city: "Palma", code: "c1", place: Object.assign(new RfPlace(), { town: "Deia" }) };
   return Object.assign(new RfOrder(), {
     id: "1", plain: ana(RfPlain, at), hidden: ana(RfHidden, { city: "Palma", code: "c1" }), readOnly: ana(RfReadOnly, { city: "Palma", code: "c1" }), chosen: ana(RfPlain, at),
-    kept: ana(RfKept, { credit: "hush" }), owned: ana(RfKept, { credit: "hush" }), locked: ana(RfPlain),
+    kept: ana(RfKept, { credit: "hush" }), owned: ana(RfKept, { credit: "hush" }), locked: ana(RfPlain), record: ana(RfRecord),
   });
 };
 const SAVED: J[] = [];
@@ -104,7 +109,17 @@ test.each(FIELDS)("a new record has the one it says: %s", async (field) => {
   expect(text((await save({ ...(await form(NEW)), [field]: { ...BO, id: "" } }, NEW))[field])).toBe("/Bo/Inca/new");
 });
 
-test.each([...FIELDS, "kept"])("another id written in its input is not saved: %s", async (field) => {
+test("the id of a value is one more field", async () => {
+  for (const name of ["Ana", "Bo"])
+    expect(text((await save({ ...(await form()), "plain-id": "P2", "plain-name": name }))["plain"])).toBe(`P2/${name}/Palma/c1`);
+  for (const field of ["hidden", "readOnly"])
+    expect(text((await save({ ...(await form()), [`${field}-id`]: "P2", [`${field}-name`]: "Bo" }))[field])).toBe("1/Bo/Palma/c1");
+  SAVED.length = 0;
+  await expect(ask("save", { ...(await form()), "owned-id": "P2" }, EDIT)).rejects.toThrow(/data that you can't see/);
+  expect(SAVED).toEqual([]);
+});
+
+test.each(["chosen", "kept", "record"])("another id written in its input is not saved: %s", async (field) => {
   for (const more of [{}, { [`${field}-name`]: "Bo" }])
     for (const whole of [true, false]) {
       const state: J = { ...(await form()), [`${field}-id`]: "2", ...more };

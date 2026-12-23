@@ -319,7 +319,8 @@ One rule decides what a caller may read and write of a field, on every path:
   `id` (another customer for the order) is saved as it comes, with nothing of the one before, even if the
   `id` is hidden or read-only in the form. If it has a value the user may not see
   or change, the server doesn't guess it. Java takes that value from the field's own options, and refuses the save if the
-  object is not among them; .NET, Python and TypeScript always refuse it, with a message. If only the object's `id` field is changed in the form, and the rest still says the one before, the save is refused
+  object is not among them; .NET, Python and TypeScript always refuse it, with a message. If the object is a record of its own (a `@Lookup`, a relation, a class with a marked or generated id) and only its
+  `id` field is changed in the form, the save is refused
   (Java takes the object from the options of a `@Lookup` field when it has them). `null` removes
   the object. To keep a user from choosing another one, or none, restrict the field itself.
 - **In an ordinary page, a read-only value comes back from the browser.** The previous rule is about

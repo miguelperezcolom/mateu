@@ -500,7 +500,12 @@ def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) 
     typed = text_of(beside.get(camel_case(name)))
     had = text_of(nested.get(camel_case(name))) if isinstance(nested, dict) else now
     if creating.get() is not None and typed not in ("", "0", now, had) and had not in ("", "0"):
-        return incoming, "only its id"
+        from mateu_ui.uidl import GeneratedValue, Lookup
+
+        if f.has(Lookup) or any(one.name == name and one.has(GeneratedValue) for one in view_fields(type(held) if held is not None else f.type)):
+            return incoming, "only its id"
+        # nothing says it is a record of its own: its id is one more field of the record that has it (a passport's number)
+        return incoming, "not theirs" if keeps_from_them(mapper, f.type, held) else "same"
     if isinstance(nested, dict) and typed in ("", "0", now) and (other := text_of(nested.get(camel_case(name)))) not in ("", "0", now):
         incoming, wanted = {**nested, **{k: v for k, v in beside.items() if text_of(v) not in ("", text_of(_inside(shown, k)))}}, other
     # a page is made anew on each request: what it has before it is bound may have no id yet

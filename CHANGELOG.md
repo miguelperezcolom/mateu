@@ -79,10 +79,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   - **The four backends, another object in the place of one the user can't see whole:** a user who can't see or change some
     field of an object can no longer put another object in its place by sending it to the server, not even with only its id.
     The save is refused, because the server doesn't know what those fields should hold. In Java, to allow it, give the
-    field an option supplier (`@Lookup`): it is where the server reads the object from. It doesn't by itself draw a list on
-    screen; for that, put the id in the form (`@Lookup String customerId`).
-  - **The four backends, the id of an object changed alone:** changing only the id in an object's own fields
-    (`customer-id`) is refused. Before, Mateu said it was saved and ignored it.
+    field an option supplier (`@Lookup`), from which the server reads it, and that offers it. It doesn't by itself draw a
+    list on screen; for that, put the id in the form (`@Lookup String customerId`). When creating, a referenced object's id
+    isn't drawn if the database generates it. To point to an existing one, put its id in the form with a list, in the same way.
+  - **The four backends, the id of an object changed alone:** if the object is a record of its own (a `@Lookup`, a relation, a class
+    with a marked or generated id), changing only the id in its fields (`customer-id`) is refused. Before, Mateu said it was saved
+    and ignored it, or saved the other fields under the new id. In any other object the id is one more field, and is saved.
   - **.NET and TypeScript, a subclass of a page with a route:** if it declares no route of its own, it no longer opens at
     its parent's. The class that declares the route does, whatever the order they are registered in. If you
     counted on the subclass replacing its parent there, give the route to the subclass only.
@@ -193,8 +195,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Choosing another object for a field saves that object; `null` removes it.** In the four backends, when a record is
   saved, an object that comes with another `id` is another object: it is saved as it comes, with nothing of the one before. If
   the one before has values the user may not see or change, .NET, Python and TypeScript refuse the save with a message.
-- **Changing only the id of an object inside a form is refused, instead of being ignored**, or saved with the data of the one
-  before, in the four backends: "can't be changed by its id alone".
+- **Changing only the id of a record inside a form is refused, instead of being ignored**, or saved with the data of the one
+  before, in the four backends: "can't be changed by its id alone". The id of an object that is no record of its own (the
+  number of a passport) is saved as one more field.
 - **Options whose value is an object say only what the user may read of it**, in Python and TypeScript: in a select, a
   lookup's search, a grid's editor or a context selector. They carried the restricted fields too. In Python, a lookup
   whose options are objects of a plain class no longer answers 500.

@@ -404,7 +404,7 @@ export function refuseHalf(mapper: Mapper, f: FieldInfo, held: object | null | u
  * is what was changed. "only its id": the form of the one there was says another id, and all the rest it shows is still of
  * the one before.
  */
-export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undefined, state: Json, incoming: Json | undefined): [Json | undefined, "same" | "another" | "none" | "only its id"] {
+export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undefined, state: Json, incoming: Json | undefined): [Json | undefined, "same" | "another" | "none" | "only its id" | "not theirs"] {
   const cls = (f.type as { cls: Function }).cls;
   const prefix = `${f.name}-`;
   const beside = Object.entries(state).filter(([k]) => k.startsWith(prefix) && k.length > prefix.length).map(([k, v]): [string, unknown] => [k.slice(prefix.length), v]);
@@ -429,7 +429,11 @@ export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undef
   const other = nested && typeof nested === "object" ? canonical(nested[id.name]) : "";
   const typed = canonical(Object.fromEntries(beside)[id.name]);
   const had = nested && typeof nested === "object" ? other : now;
-  if (saves() && !blank(typed) && typed !== now && typed !== had && !blank(had)) return [incoming, "only its id"];
+  if (saves() && !blank(typed) && typed !== now && typed !== had && !blank(had)) {
+    if (f.has("lookup") || id.has("generatedValue")) return [incoming, "only its id"];
+    // nothing says it is a record of its own: its id is one more field of the record that has it (a passport's number)
+    return [incoming, keepsFromThem(mapper, f.type, held) ? "not theirs" : "same"];
+  }
   if ((blank(typed) || typed === now) && !blank(other) && other !== now) {
     incoming = { ...nested, ...Object.fromEntries(beside.filter((one) => !old(one))) };
     wanted = other;

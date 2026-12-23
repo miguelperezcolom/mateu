@@ -12,7 +12,7 @@ import pytest
 from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler, type_name
 from mateu_ui.dtos import Option
 from mateu_ui.uidl import (
-    Crud, EyesOnly, Hidden, InlineEditing, Lookup, ReadOnly, ReadOnlyUnless, Stereotype, UserFacingException, app, app_context, ui,
+    Crud, EyesOnly, GeneratedValue, Hidden, InlineEditing, Lookup, ReadOnly, ReadOnlyUnless, Stereotype, UserFacingException, app, app_context, ui,
 )
 from mateu_ui.uidl.components import Component, FormField, OptionItem, VerticalLayout
 
@@ -40,6 +40,10 @@ class RfReadOnly(RfPlain):
     id: Annotated[str, ReadOnly()] = None
 
 
+class RfRecord(RfPlain):
+    id: Annotated[str, GeneratedValue(lambda: "9")] = None
+
+
 class RfKept:
     id: str = None
     name: str = ""
@@ -61,6 +65,7 @@ class RfOrder:
     chosen: Annotated[RfPlain, Lookup()] = None
     kept: Annotated[RfKept, Lookup()] = None
     owned: RfKept = None
+    record: RfRecord = None
     locked: Annotated[RfPlain, ReadOnlyUnless(roles="boss")] = None
 
 
@@ -102,7 +107,7 @@ def make_order():
     order.id = "1"
     for field, cls in {"plain": RfPlain, "hidden": RfHidden, "read_only": RfReadOnly, "chosen": RfPlain}.items():
         setattr(order, field, make(cls, city="Palma", code="c1", place=make_place()))
-    order.locked = make(RfPlain)
+    order.locked, order.record = make(RfPlain), make(RfRecord)
     order.kept, order.owned = make(RfKept, credit="hush"), make(RfKept, credit="hush")
     return order
 
@@ -157,7 +162,18 @@ def test_a_new_record_has_the_one_it_says(field):
     assert str(the(save({**form(route), field: {**BO, "id": ""}}, route), field)).endswith("/Bo/Inca/new")
 
 
-@pytest.mark.parametrize("field", [*FIELDS, "kept"])
+def test_the_id_of_a_value_is_one_more_field():
+    for name in ("Ana", "Bo"):
+        assert str(save({**form(), "plain-id": "P2", "plain-name": name}).plain) == f"P2/{name}/Palma/c1"
+    for field in ("hidden", "readOnly"):
+        assert str(the(save({**form(), f"{field}-id": "P2", f"{field}-name": "Bo"}), field)) == "1/Bo/Palma/c1"
+    SAVED.clear()
+    with pytest.raises(UserFacingException, match="data that you can't see"):
+        ask("save", {**form(), "owned-id": "P2"})
+    assert SAVED == []
+
+
+@pytest.mark.parametrize("field", ["chosen", "kept", "record"])
 @pytest.mark.parametrize("whole", [True, False])
 @pytest.mark.parametrize("more", [{}, {"name": "Bo"}])
 def test_another_id_written_in_its_input_is_not_saved(field, whole, more):
