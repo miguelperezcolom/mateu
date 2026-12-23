@@ -193,6 +193,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   object (`address-city`) was lost although the answer said "accepted". In .NET, a changed list or object also lost the values
   the user can't see. The key of a record is never one of its changes. A sync source of your own gets objects and rows without
   what the user may not write; in .NET, if the dataset has a CRUD screen, with what that CRUD has stored there.
+- **Java: a field of an inner object is saved when it is edited**, in the form of the record and offline. Offline data is downloaded
+  once more by each device after you upgrade, here too.
+- **Java: a list is not sorted, grouped or summed by a field that doesn't say what it holds** (one declared `Object`, an interface or
+  an abstract class). The request is ignored and the log says so once. Declare the concrete type, or use a field of the row.
 - **.NET and Python: the cursor of an offline dataset served from a CRUD** depends only on what its user may read. Each device
   downloads those datasets once more after you upgrade, and again when its user's roles change what they may read.
 - **A CSV import only fills in the fields its user may write**, and says how many columns it left out.
