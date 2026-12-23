@@ -102,6 +102,20 @@ mixes its own sections with an island's, or embeds two islands, indexes only its
 **Workaround:** give the host page the sections, or open the island's screen on its own route when
 it needs its index.
 
+### Redwood: the row buttons of a list on an ordinary page don't work
+
+With the Redwood renderer, the row buttons of a list on an ordinary page don't work: removing leaves the row, and
+editing opens an empty dialog. Lists in a crud work. It will be fixed in 3.4.
+
+**Workaround:** edit those rows in a crud, or use the Vaadin renderer for that page.
+
+### React Native: what is typed while an answer is on its way can be lost
+
+If the user types in a field while the server is still answering an earlier action, the answer can put back the
+value that was there. The Vaadin and Redwood renderers keep what was typed. It will be looked at for 3.4.
+
+**Workaround:** none in the application; the user has to type it again once the answer is there.
+
 ### React Native: push to a closed phone needs your FCM and APNs credentials
 
 A suspended or closed Mateu app is reached by a remote push
