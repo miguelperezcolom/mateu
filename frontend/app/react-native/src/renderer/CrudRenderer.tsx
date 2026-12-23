@@ -43,7 +43,7 @@ import { buttonA11y } from '../a11y/a11y';
 import { cellTooltipText } from './hoverDetails';
 import { ComponentRenderer } from './ComponentRenderer';
 import { showsPreSearch } from './patternGaps';
-import { cellText } from './cellText';
+import { cellText, rowCellText } from './cellText';
 import { useButtonPress } from './useButtonPress';
 import { ActionToolbar } from './ToolbarButton';
 import { RowActionsButton } from './RowActionsButton';
@@ -242,7 +242,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // leading picture, a tooltip): not columns, so a row mapped to the columns alone dropped them
   const columnIds = [...new Set([
     ...columns.map((c) => c.metadata?.id ?? c.id ?? c.fieldId),
-    ...columns.flatMap((c) => ['captionPath', 'leadingPath', 'tooltipPath'].map((k) => (c.metadata as Record<string, unknown> | undefined)?.[k])),
+    ...columns.flatMap((c) => ['captionPath', 'leadingPath', 'tooltipPath', 'labelPath'].map((k) => (c.metadata as Record<string, unknown> | undefined)?.[k])),
     // …and the fields the rowRoute needs (its record id): also what a bulk action on the selected
     // rows reads (`${state.id}` per row)
     ...rowRouteFields(metadata['rowRoute']),
@@ -545,7 +545,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     if (!rowOpen) return buttonA11y();
     const cellActions = colDefs.filter((c) => c.display && cellPress(c, row));
     return {
-      ...buttonA11y({ label: [rowOpenLabel(cellText(row[colDefs[0]?.fieldId ?? ''], colDefs[0]?.valueLabels)), notSyncedOf(row, uiLocale()),
+      ...buttonA11y({ label: [rowOpenLabel(rowCellText(row, colDefs[0])), notSyncedOf(row, uiLocale()),
         ...extraLinesOf(row).flat().map(linePairTitle)].filter(Boolean).join(', ') }),
       ...(cellActions.length ? {
         accessibilityActions: [{ name: 'activate' }, ...cellActions.map((c) => ({ name: c.fieldId, label: c.label }))],
@@ -801,7 +801,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     dragType: dropZones.length > 0 ? dragType : null,
     registry: controller.session.dropZones,
     selectedRows,
-    titleOf: (row) => cellText(row[colDefs[0]?.fieldId ?? ''], colDefs[0]?.valueLabels, colDefs[0]),
+    titleOf: (row) => rowCellText(row, colDefs[0]),
     onDropped: (rows) => { if (rows === selectedRows) syncSelection([]); },
     onStillPress: (rows) => { syncSelection(rows); setMoveOpen(true); },
   });
@@ -1008,7 +1008,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                           <CellValue col={col} row={shownOf(item)} textStyle={styles.cardValue} />
                         ) : (
                           <Text style={styles.cardPrimary} numberOfLines={2}>
-                            {cellText(shownOf(item)[col.fieldId], col.valueLabels, col)}
+                            {rowCellText(shownOf(item), col)}
                           </Text>
                         )}
                       </>
@@ -1134,7 +1134,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                     {colDefs.map((c) => (
                       <View key={c.fieldId} style={styles.mdDetailRow}>
                         <Text style={styles.cardLabel}>{c.label}</Text>
-                        <Text style={styles.cardValue}>{cellText(item[c.fieldId], c.valueLabels, c) || '—'}</Text>
+                        <Text style={styles.cardValue}>{rowCellText(item, c) || '—'}</Text>
                       </View>
                     ))}
                     {!!rowOpen && <MateuButton label="Open" icon="open-in-new" onPress={() => handleRowPress(item)} style={styles.mdOpen} />}
@@ -1434,8 +1434,8 @@ function TreeRows({ rows, colDefs, depth, onPress, expandAll, opens, selected, r
         // @Line: the node's line-1 columns are its name and supporting text; the other lines are
         // drawn under them as «Label: value» pairs, as the table and list layouts do
         const lineOne = splitLines(colDefs).first;
-        const name = cellText(row[lineOne[0]?.fieldId ?? ''], lineOne[0]?.valueLabels);
-        const supporting = lineOne.slice(1).map((c) => cellText(row[c.fieldId], c.valueLabels, c as never)).filter(Boolean).join(' · ');
+        const name = rowCellText(row, lineOne[0]);
+        const supporting = lineOne.slice(1).map((c) => rowCellText(row, c)).filter(Boolean).join(' · ');
         const lines = isMultiLine(colDefs) ? rowLines(colDefs, row, lineColumnOf as never) : [];
         const toggle = () => setOpenRows(openRows.includes(i) ? openRows.filter((n) => n !== i) : [...openRows, i]);
         const isSelected = !!selected?.(row);

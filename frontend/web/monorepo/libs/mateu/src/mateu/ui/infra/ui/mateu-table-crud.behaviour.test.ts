@@ -440,6 +440,15 @@ describe('row actions in the shared layouts', () => {
         expect(actions().at(-1)).toMatchObject({ actionId: 'view', parameters: { id: 'A1' } })
     })
 
+    it('list and cards read a @Lookup column by its label', async () => {
+        const lookupCols = [col('name'), col('teamId', { labelPath: 'teamId-label' })]
+        for (const gridLayout of ['list', 'cards']) {
+            const { root } = await mount(crud({ gridLayout, columns: lookupCols }), [{ name: 'Ana', teamId: 'team#2', 'teamId-label': 'Billing' }])
+            expect(root.textContent, gridLayout).toContain('Billing')
+            expect(root.textContent, gridLayout).not.toContain('team#2')
+        }
+    })
+
     it('cards on a selector: clicking a card selects the row', async () => {
         const cols = [col('id', { identifier: true }), col('customer'), col('select', { dataType: 'action' })]
         const { root, actions } = await mount(crud({ gridLayout: 'cards', columns: cols }), rows)

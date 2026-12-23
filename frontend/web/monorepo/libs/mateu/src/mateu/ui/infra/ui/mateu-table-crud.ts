@@ -54,7 +54,8 @@ import {
 } from "@infra/ui/layout/weightEngine.ts";
 import { badge } from "@infra/ui/badgeStyles.ts";
 import { getThemeForBadgetType, toStatus } from "@infra/ui/renderers/columnRenderers/statusColumnRenderer.ts";
-import { plainCellText } from "@infra/ui/renderers/columnRenderers/plainCellText.ts";
+import { plainCellText, rowCellText } from "@infra/ui/renderers/columnRenderers/plainCellText.ts";
+import { lookupCellValue } from '@infra/ui/lookupLabel.ts'
 import { onActivate } from '@infra/a11y/activate.ts';
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts';
 import { isBackButton, isNavButton } from '@infra/ui/toolbarButtonKinds.ts';
@@ -1092,7 +1093,7 @@ export class MateuTableCrud extends LitElement {
         const columnIds = [
             ...new Set([
                 ...this.cols.map(c => c.id).filter(Boolean),
-                ...this.cols.flatMap(c => [c.captionPath, c.leadingPath, c.tooltipPath]).filter((f): f is string => !!f),
+                ...this.cols.flatMap(c => [c.captionPath, c.leadingPath, c.tooltipPath, c.labelPath]).filter((f): f is string => !!f),
                 ...rowRouteFields(metadata.rowRoute),
                 // whether the row opens at all (a group of a tree answers `viewable: false`)
                 ...(metadata.rowRoute || this.effectiveGridLayout === 'tree' ? ['viewable'] : []),
@@ -1822,7 +1823,7 @@ export class MateuTableCrud extends LitElement {
         const emptyBlock = () => clearConditions ? noMatchesTemplate(emptyMsg, clearConditions) : emptyStateTemplate(emptyMsg)
 
         const formatListValue = (col: GridColumn, item: any) => {
-            const val = item[col.id]
+            const val = lookupCellValue(item, col, item[col.id])
             if (val === null || val === undefined) return html``
             if (col.dataType === 'status') {
                 const status = toStatus(val, col.tones, col.valueLabels)!
@@ -1959,7 +1960,7 @@ export class MateuTableCrud extends LitElement {
                             @click="${() => openRow(item)}" @keydown="${onActivate(() => openRow(item))}"
                             style="cursor: pointer;"
                         >
-                            <div style="font-weight: 600;">${idCol ? plainCellText(item[idCol.id], idCol) ?? '' : ''}</div>
+                            <div style="font-weight: 600;">${idCol ? rowCellText(item, idCol) ?? '' : ''}</div>
                             <div style="font-size: var(--lumo-font-size-s); color: var(--lumo-secondary-text-color); display: flex; flex-wrap: wrap; gap: var(--lumo-space-xs); align-items: center;">
                                 ${secCols.map(c => c.label
                                     ? html`<span>${c.label}: ${formatListValue(c, item)}</span>`
@@ -2069,7 +2070,7 @@ export class MateuTableCrud extends LitElement {
                                 : handleCardClick(e.target as HTMLElement, 'view', item))}"
                         >
                             ${imageCols.length ? cardImage(item[imageCols[0].id], titleCol ? String(item[titleCol.id] ?? '') : '') : nothing}
-                            ${titleCol ? html`<div class="crud-card-title">${plainCellText(item[titleCol.id], titleCol) ?? ''}</div>` : nothing}
+                            ${titleCol ? html`<div class="crud-card-title">${rowCellText(item, titleCol) ?? ''}</div>` : nothing}
                             <div style="display: flex; flex-direction: column; gap: var(--lumo-space-xs); padding: var(--lumo-space-s) 0;">
                                 ${dataCols.map(col => html`
                                     <div style="display: flex; gap: var(--lumo-space-s); font-size: var(--lumo-font-size-s);">
@@ -2107,7 +2108,7 @@ export class MateuTableCrud extends LitElement {
                                     @click="${() => { this.selectedItem = item }}" @keydown="${onActivate(() => { this.selectedItem = item })}"
                                     style="cursor: pointer;"
                                 >
-                                    <div style="font-weight: 600;">${idCol ? plainCellText(item[idCol.id], idCol) ?? '' : ''}</div>
+                                    <div style="font-weight: 600;">${idCol ? rowCellText(item, idCol) ?? '' : ''}</div>
                                     <div style="font-size: var(--lumo-font-size-s); color: var(--lumo-secondary-text-color); display: flex; flex-wrap: wrap; gap: var(--lumo-space-xs); align-items: center;">
                                         ${secCols.map(c => html`${formatListValue(c, item)} `)}
                                     </div>
@@ -2198,10 +2199,10 @@ export class MateuTableCrud extends LitElement {
                         ${node.hasChildren ? html`<button class="crud-tree-toggle" tabindex="-1" aria-hidden="true"
                             @click="${(e: Event) => { e.stopPropagation(); toggle(node.key, !node.expanded) }}">${node.expanded ? '▾' : '▸'}</button>`
                             : html`<span class="crud-tree-toggle" aria-hidden="true"></span>`}
-                        ${plainCellText(item[treeCol.id], treeCol) ?? ''}</td>` : nothing}
+                        ${rowCellText(item, treeCol) ?? ''}</td>` : nothing}
                     ${restCols.map((c: any) => c.id === 'select'
                         ? html`<td role="gridcell"><button class="crud-btn small" @click="${(e: Event) => { e.stopPropagation(); this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'action-on-row-select', parameters: { _clickedRow: item } }, bubbles: true, composed: true })) }}">${chromeText('select')}</button></td>`
-                        : html`<td role="gridcell">${plainCellText(item[c.id], c) ?? ''}</td>`)}
+                        : html`<td role="gridcell">${rowCellText(item, c) ?? ''}</td>`)}
                     ${viewCell ? html`<td role="gridcell" style="text-align: end;">${rowOpens(item) ? html`<button class="crud-btn small" tabindex="-1" @click="${(e: Event) => { e.stopPropagation(); openRow(item) }}">${chromeText('view')}</button>` : nothing}</td>` : nothing}
                 </tr>`
             }

@@ -34,6 +34,16 @@ const ctxOf = (metadata) => ({
     columns: [col('name', { identifier: true }), col('category'), col('price')], ...metadata } }] },
 })
 
+test('a card reads as the table does: a @Lookup column by its label, a Bar by its text', () => {
+  const ctx = ctxOf({ gridLayout: 'cards', columns: [col('name'), col('teamId', { labelPath: 'teamId-label' }), col('time', { dataType: 'bar' })] })
+  ctx.data.crud.page.content = [
+    { name: 'charge', teamId: 't-2', 'teamId-label': 'Billing', time: { start: 10, length: 5, scale: 100, label: '+10 ms' } },
+    { name: 'retry', teamId: 't-9', time: null },
+  ]
+  const cards = listingOf(ctx, { route: '/spans' }).cards
+  assert.deepEqual(cards.map((c) => c.pairs.map((p) => p.text)), [['Billing', '+10 ms'], ['t-9', '']])
+})
+
 test('the conformance golden offers table, list and cards, the table first (the wire default)', () => {
   const golden = JSON.parse(readFileSync(join(here, '../../../../../../conformance/cases/grid-layouts/expected.json'), 'utf8'))
   const crud = JSON.stringify(golden).match(/"gridLayouts":\[[^\]]*\]/)

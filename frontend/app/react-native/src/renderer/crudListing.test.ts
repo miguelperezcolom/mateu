@@ -146,6 +146,16 @@ test('a list row: first column headlines, statuses and true booleans become chip
   assert.deepEqual(listRowModel({ id: '1', name: 'N', certified: false, status: null, price: 1 }, cols, text).chips, []);
 });
 
+test('a list row: a @Lookup column reads as its label, and as the id when it has none', () => {
+  const cols = [
+    { fieldId: 'name', label: 'Name', dataType: 'string', stereotype: '', valueLabels: null, tones: null },
+    { fieldId: 'teamId', label: 'Team', dataType: 'string', stereotype: '', valueLabels: null, tones: null, labelPath: 'teamId-label' },
+  ];
+  const text = (v: unknown) => String(v ?? '');
+  assert.equal(listRowModel({ name: 'Ana', teamId: 't-2', 'teamId-label': 'Billing' }, cols, text).supporting, 'Billing');
+  assert.equal(listRowModel({ name: 'Bo', teamId: 't-9' }, cols, text).supporting, 't-9');
+});
+
 test('a list row: a primary first column leads with its picture and its caption', () => {
   const cols = [
     { fieldId: 'name', label: 'Name', dataType: 'string', stereotype: 'primary', valueLabels: null, tones: null, leadingPath: 'image', captionPath: 'homeworldName' },

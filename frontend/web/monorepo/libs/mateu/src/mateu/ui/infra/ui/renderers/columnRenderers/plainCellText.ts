@@ -2,6 +2,7 @@ import type GridColumn from '@mateu/shared/apiClients/dtos/componentmetadata/Gri
 import { barGeometry } from '@infra/ui/barCell.ts'
 import { formatNumberCell } from '@infra/ui/columnAlign.ts'
 import { formatTemporalCell } from '@infra/ui/dateFormat.ts'
+import { lookupCellValue } from '@infra/ui/lookupLabel.ts'
 import { formatMoneyValue, uiLocale } from '@infra/ui/moneyFormat.ts'
 import { isFreeMap, mapCellText } from '@infra/ui/renderers/columnRenderers/mapCellText.ts'
 import { valueLabel } from '@infra/ui/renderers/columnRenderers/valueLabel.ts'
@@ -25,3 +26,9 @@ export const plainCellText = (
             typeof document === 'undefined' ? '' : document.documentElement.lang),
         column?.dataType, uiLocale())
 }
+
+/** The text of a row's cell: a @Lookup column reads as its label, never as the id (a card, a list). */
+export const rowCellText = (
+    row: Record<string, unknown> | undefined | null,
+    column: Pick<GridColumn, 'id' | 'labelPath' | 'dataType' | 'stereotype' | 'valueLabels'>,
+): unknown => plainCellText(lookupCellValue(row, column, row?.[column.id]), column)

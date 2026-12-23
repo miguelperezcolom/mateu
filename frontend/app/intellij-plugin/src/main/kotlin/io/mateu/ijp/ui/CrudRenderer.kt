@@ -922,7 +922,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
             addAll(columnIds)
             for (col in metadata.leafColumns()) {
                 val cm = col.path("metadata")
-                for (k in listOf("captionPath", "leadingPath", "tooltipPath")) cm.text(k).takeIf { it.isNotBlank() }?.let(::add)
+                for (k in listOf("captionPath", "leadingPath", "tooltipPath", "labelPath")) cm.text(k).takeIf { it.isNotBlank() }?.let(::add)
             }
             addAll(RowOpen.rowRouteFields(metadata.text("rowRoute")))
         }

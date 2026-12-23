@@ -2,7 +2,7 @@ import { moneyValueText } from '../core/money.ts';
 import { temporalText } from '../core/temporalText.ts';
 import { humanizeConstant } from '../core/readOnlyDisplay.ts';
 import { isFreeMap, mapCellText } from '../core/mapCellText.ts';
-import { barGeometry } from '../shared/mateuLib.ts';
+import { barGeometry, lookupCellValue } from '../shared/mateuLib.ts';
 
 /**
  * What a listing cell shows for a row value. A column that declares `valueLabels` (an enum column:
@@ -32,4 +32,12 @@ export function cellText(
   if (column?.dataType === 'status' && typeof value === 'string') return humanizeConstant(value);
   // a date / dateTime / time column: in the UI's locale ("5/11/2026"), not the ISO text
   return String(temporalText(value, column?.dataType));
+}
+
+/** The text of a row's cell: a @Lookup column reads as its label, never as the id (a card, a list). */
+export function rowCellText(
+  row: Record<string, unknown>,
+  col?: { fieldId: string; labelPath?: string; valueLabels?: Record<string, string> | null; dataType?: string; stereotype?: string },
+): string {
+  return col ? cellText(lookupCellValue(row, col, row[col.fieldId]), col.valueLabels, col) : '';
 }

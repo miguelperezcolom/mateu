@@ -1,4 +1,4 @@
-import { BAR_CELL_SUFFIX, barCellRows } from './barCell.mjs'
+import { BAR_CELL_SUFFIX, barCellOf, barCellRows } from './barCell.mjs'
 import { textPx, withSlack } from './textWidth.mjs'
 import { applyColumnPrefs, chosenGridLayout, gridLayoutScope, listingScope, offeredGridLayouts, readGridLayout } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
@@ -1596,7 +1596,7 @@ export function gridLayoutSwitcherOf(md, listingId, opts = {}) {
   const scope = gridLayoutScope(opts.route != null ? opts.route : listingScope(), listingId)
   const remembered = opts.gridLayout !== undefined ? opts.gridLayout : readGridLayout(scope)
   const value = chosenGridLayout(offered, md.gridLayout, remembered)
-  const ICONS = { table: 'oj-ux-ico-table', list: 'oj-ux-ico-list', cards: 'oj-ux-ico-grid-view', masterDetail: 'oj-ux-ico-panel-right' }
+  const ICONS = { table: 'oj-ux-ico-table', list: 'oj-ux-ico-list', cards: 'oj-ux-ico-cards', masterDetail: 'oj-ux-ico-detail-view' }
   return {
     scope,
     value,
@@ -1664,15 +1664,17 @@ export function listingCardsOf(rows, columns) {
   const badges = textual.filter((c) => c.dataType === 'status')
   const pairs = textual.filter((c) => c !== title && c.dataType !== 'status')
   const actionCols = visible.filter((c) => c.dataType === 'actionGroup')
-  const textOf = (c, v) => {
-    const shown = valueLabelOf(c, v)
-    return lineValueText(shown)
+  // as in the table: a @Lookup column reads as the row's label, a Bar as its text alternative
+  const textOf = (c, row) => {
+    if (c.dataType === 'bar') return barCellOf(row[c.id]).label
+    const label = c.labelPath ? row[c.labelPath] : null
+    return lineValueText(label != null && label !== '' ? label : valueLabelOf(c, row[c.id]))
   }
   return (rows || []).filter((row) => row && !row._group).map((row) => {
     const card = {
       key: row._rowNumber,
       rowId: row.id == null ? '' : String(row.id),
-      title: title ? textOf(title, row[title.id]) : '',
+      title: title ? textOf(title, row) : '',
       image: image && row[image.id] ? String(row[image.id]) : '',
       badges: badges.map((c) => {
         // the rows come through statusBadgeRows: a status (object or plain word) carries its badge
@@ -1681,10 +1683,10 @@ export function listingCardsOf(rows, columns) {
       }).filter((b) => b && b.text),
       lines: extra.map((line, i) => ({
         key: 'l' + (i + 2),
-        pairs: line.map((col) => col.metadata || col).map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) }))
+        pairs: line.map((col) => col.metadata || col).map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row) }))
           .filter((p) => p.text !== ''),
       })).filter((l) => l.pairs.length),
-      pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) })),
+      pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row) })),
       // like a table row: one action is a button, more are a ⋮ menu beside the title
       ...cardActionsOf(actionCols, row),
     }

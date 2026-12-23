@@ -4,13 +4,13 @@
  * stays the row's value (selection, actions, editing); with no label for a row, the id is drawn.
  * Platform-neutral (React Native imports it as it is).
  */
-export const lookupCellValue = (
+export const lookupCellValue = <T,>(
     row: Record<string, unknown> | null | undefined,
     column: { labelPath?: string | null } | null | undefined,
-    value: unknown,
-): unknown => {
+    value: T,
+): T => {
     const path = column?.labelPath
     if (!path || !row) return value
     const label = row[path]
-    return label === null || label === undefined || label === '' ? value : label
+    return label === null || label === undefined || label === '' ? value : label as T
 }

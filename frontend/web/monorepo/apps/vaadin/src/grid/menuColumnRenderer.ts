@@ -1,3 +1,4 @@
+import { lookupCellValue } from '@infra/ui/lookupLabel.ts'
 import { html, nothing } from "lit";
 import type { GridItemModel } from "@vaadin/grid/src/vaadin-grid";
 import type { GridColumn as VaadinGridColumn } from '@vaadin/grid/vaadin-grid-column';
@@ -174,7 +175,7 @@ export const renderButtonCell = (item: any,
     if (column.actionId) {
         // A label read off the row is a value like any other cell's: a date in the UI's locale, a UUID
         // abbreviated.
-        const label = column.text || uuidAwareText(plainCellText(item[vaadinColumn.path!], column))
+        const label = column.text || uuidAwareText(plainCellText(lookupCellValue(item, column, item[vaadinColumn.path!]), column))
         return html`
             <vaadin-button theme="tertiary" @click="${(_e: any) => handleButtonColumnClick(vaadinColumn, column, item)}" .row="${item}">
                 ${label}

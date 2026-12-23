@@ -204,7 +204,7 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
 
   const columnIds = [...new Set([
     ...columnMetas.map((cm) => String(cm['id'] ?? '')),
-    ...columnMetas.flatMap((cm) => ['captionPath', 'leadingPath', 'tooltipPath'].map((k) => cm[k])),
+    ...columnMetas.flatMap((cm) => ['captionPath', 'leadingPath', 'tooltipPath', 'labelPath'].map((k) => cm[k])),
     ...rowRouteFields(metadata['rowRoute']),
     ...(typeof metadata['detailPath'] === 'string' ? [metadata['detailPath']] : []),
   ].filter((f): f is string => typeof f === 'string' && !!f))]

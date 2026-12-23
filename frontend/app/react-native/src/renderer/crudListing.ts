@@ -3,7 +3,7 @@
 // they are written into the component state, the mobile row shortcut and the column definitions.
 // Pure TypeScript, so node's runner tests it; the .tsx keeps only hooks and views.
 import { chromeLanguageOf, type ChromeLanguage } from '../core/chromeLanguage.ts';
-import { conditionKeysOf, hasConditions, type ConditionFilter } from '../shared/mateuLib.ts';
+import { conditionKeysOf, hasConditions, lookupCellValue, type ConditionFilter } from '../shared/mateuLib.ts';
 import { cellActionOf, isDisplayColumn, type RowOpen } from '../core/rowOpen.ts';
 import { toneOfStatusWord } from '../core/readOnlyDisplay.ts';
 import { cellIcon, firstRuleTone, rowTone, type CellIcon, type IconEntry, type ToneRule } from '../core/toneRules.ts';
@@ -385,14 +385,14 @@ export interface ListRowModel {
  */
 export function listRowModel(
   row: Dict,
-  allCols: Pick<ColDef, 'fieldId' | 'label' | 'dataType' | 'stereotype' | 'valueLabels' | 'tones' | 'leadingPath' | 'captionPath' | 'icons' | 'toneWhen'>[],
+  allCols: Pick<ColDef, 'fieldId' | 'label' | 'dataType' | 'stereotype' | 'valueLabels' | 'tones' | 'leadingPath' | 'captionPath' | 'labelPath' | 'icons' | 'toneWhen'>[],
   text: (value: unknown, col: (typeof allCols)[number]) => string,
 ): ListRowModel {
   // a picture column is the row's leading picture: a url among the values tells nobody anything
   const pictureCol = allCols.find(isImageColumn);
   const cols = allCols.filter((c) => !isImageColumn(c));
   const [first, ...rest] = cols;
-  const headline = first ? text(row[first.fieldId], first) : '';
+  const headline = first ? text(lookupCellValue(row, first, row[first.fieldId]), first) : '';
   const supporting: string[] = [];
   // a primary first column: its caption leads the supporting text, its picture leads the row
   const caption = first?.captionPath ? row[first.captionPath] : undefined;
@@ -415,7 +415,7 @@ export function listRowModel(
     } else if (isBooleanColumn(col, value)) {
       if (value === true || value === 'true') chips.push({ label: col.label || col.fieldId, tone: 'neutral' });
     } else {
-      const t = text(value, col);
+      const t = text(lookupCellValue(row, col, value), col);
       if (t) supporting.push(t);
     }
   }
