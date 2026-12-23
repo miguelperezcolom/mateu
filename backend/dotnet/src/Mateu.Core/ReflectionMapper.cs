@@ -650,7 +650,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             }
             // what is on screen gives the list an empty parent: it shows no rows, its store is not asked
             if (OnScreen.Value is { } screen && !ReferenceEquals(screen.Instance, view)
-                && NoParent(type, screen.Instance, seeds, [], screen.Record ? "view" : null))
+                && NoParent(type, screen.Instance, seeds, [], screen.Record ? "view" : null, built: true))
                 seeds[NoParentMarker] = true;
             if (seeds.Count > 0)
             {

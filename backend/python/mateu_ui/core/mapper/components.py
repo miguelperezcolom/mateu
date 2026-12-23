@@ -1310,7 +1310,7 @@ class ComponentMapperMixin(MixinBase):
 
             screen = subresources.ON_SCREEN.get()
             if screen is not None and screen[0] is not view and subresources.no_parent(
-                cls, screen[0], seeds, mode="view" if screen[1] else None
+                cls, screen[0], seeds, mode="view" if screen[1] else None, built=True, rebuilt=screen[1]
             ):
                 # what is on screen gives the list an empty parent: it shows no rows, its store is not asked
                 seeds = {**seeds, subresources.NO_PARENT_MARKER: True}

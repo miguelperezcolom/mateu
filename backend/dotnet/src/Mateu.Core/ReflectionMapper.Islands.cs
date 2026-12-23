@@ -130,7 +130,7 @@ internal sealed partial class ReflectionMapper
         // a list the page holds: its page gives it an empty parent → no rows, its store is not asked
         if ((CrudElementType(type) is not null
              || type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IListing<>)))
-            && NoParent(type, host, initialData, [], CrudFormMode.Value, p))
+            && NoParent(type, host, initialData, [], CrudFormMode.Value, p, built: true))
             initialData[NoParentMarker] = CrudFormMode.Value == "new" ? "new" : true;
         // the island claims its own actions, so a toolbar click goes to the view, not the host
         var actions = value is IEditableView editable
