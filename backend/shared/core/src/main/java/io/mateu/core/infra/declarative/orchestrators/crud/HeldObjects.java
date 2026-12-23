@@ -322,20 +322,23 @@ public final class HeldObjects {
   private Object another(
       Choice chosen, Class<?> declared, Map<?, ?> posted, boolean instead, int depth) {
     var kept = FieldAccess.protectsFrom(declared, httpRequest);
-    var bare = posted instanceof FlattenedNames.WrittenId;
-    if (!kept && !bare && !fixesSome(declared)) {
+    var written = posted instanceof FlattenedNames.WrittenId;
+    // the list is asked first, whatever the client says of it
+    var listed = written || (chosen != null && chosen.offered() && idIn(declared, posted) != null);
+    if (!kept && !listed && !fixesSome(declared)) {
       return object(declared, posted, Stored.NONE, false, depth);
     }
     var offered = chosen == null || !chosen.offered() ? null : offered(chosen, declared, posted);
     if (offered != null) {
-      return object(
-          declared,
-          bare && offered.said() instanceof Map<?, ?> said ? said : posted,
-          offered,
-          true,
-          depth);
+      // and so is what the client does not say of it
+      var all = new LinkedHashMap<Object, Object>();
+      if (offered.said() instanceof Map<?, ?> said) {
+        all.putAll(said);
+      }
+      all.putAll(posted);
+      return object(declared, all, offered, true, depth);
     }
-    if (bare || (kept && (instead || chosen != null))) {
+    if (written || (kept && (instead || chosen != null))) {
       throw new NotSaved(
           chosen != null && chosen.offered()
               ? label + " could not be found. Nothing was saved."

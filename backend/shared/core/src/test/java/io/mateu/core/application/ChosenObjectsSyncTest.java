@@ -84,11 +84,41 @@ class ChosenObjectsSyncTest {
     }
   }
 
+  /** With nothing that anybody may not see or edit. */
+  public static class Open {
+    public String id;
+    public String city;
+
+    @Override
+    public String toString() {
+      return id + "/" + city;
+    }
+  }
+
+  public static class Opens implements LookupOptionsSupplier {
+    @Override
+    public ListingData<Option> search(
+        String fieldName, String searchText, Pageable pageable, HttpRequest httpRequest) {
+      var one = new Open();
+      one.id = "2";
+      one.city = "city2";
+      return ListingData.of(new Option(one, one.city));
+    }
+  }
+
   public static class Order implements Identifiable {
     public String id = "9";
 
     @Lookup(search = Customers.class)
     public Customer customer;
+
+    @Lookup(search = Opens.class)
+    public Open open;
+
+    /** The store writes it with the record. */
+    @Lookup(search = Customers.class)
+    @jakarta.persistence.ManyToOne(cascade = jakarta.persistence.CascadeType.MERGE)
+    public Customer linked;
 
     @Lookup(search = Customers.class)
     public List<Customer> others = new ArrayList<>();
@@ -97,6 +127,7 @@ class ChosenObjectsSyncTest {
       var order = new Order();
       order.id = "1";
       order.customer = Customer.of(1);
+      order.linked = Customer.of(1);
       order.others = new ArrayList<>(List.of(Customer.of(3), Customer.of(4)));
       return order;
     }
@@ -206,6 +237,56 @@ class ChosenObjectsSyncTest {
     assertEquals(is, saved == null ? "" + answer : saved.customer.toString());
     assertEquals(
         "[3/name3/HUSH3/code3, 4/name4/HUSH4/code4, 5/name5/HUSH5/code5]", "" + saved.others);
+  }
+
+  /** What the client does not say of it is as the list has it, whoever sends it. */
+  @ParameterizedTest(name = "{0} {1} {2}")
+  @CsvSource({
+    "staff,save,only",
+    "staff,save,beside",
+    "staff,create,only",
+    "boss,save,only",
+    "boss,save,beside",
+    "boss,create,only",
+    "staff,save,plain",
+    "boss,save,plain",
+    "boss,create,plain",
+    "staff,save,linked",
+    "staff,create,linked",
+    "boss,save,linked",
+    "boss,create,linked",
+    "staff,save,part",
+    "staff,create,part",
+    "boss,save,part",
+    "boss,create,part",
+  })
+  void oneThatIsSentByItsIdIsTheOneOfTheList(String role, String action, String how) {
+    var route = action.equals("create") ? "/chosen/new" : "/chosen/1/edit";
+    var state = form(role, route);
+    var field = how.equals("plain") ? "open" : how.equals("linked") ? "linked" : "customer";
+    state.set(field, JSON.createObjectNode().put("id", "2"));
+    if (how.equals("part")) {
+      ((ObjectNode) state.get(field)).put("name", "said");
+    }
+    if (how.equals("beside")) {
+      state.put("customer-id", "1").put("customer-name", "name1").put("customer-credit", "HUSH1");
+    }
+    state.withArray("others").add(JSON.createObjectNode().put("id", "5"));
+    var answer = save(role, route, action, state);
+    assertTrue(saved != null, "" + answer);
+    assertEquals(
+        switch (how) {
+          case "plain" -> "2/city2";
+          case "part" -> "2/said/HUSH2/code2";
+          default -> "2/name2/HUSH2/code2";
+        },
+        ""
+            + (switch (field) {
+              case "open" -> saved.open;
+              case "linked" -> saved.linked;
+              default -> saved.customer;
+            }));
+    assertEquals("5/name5/HUSH5/code5", "" + saved.others.get(saved.others.size() - 1));
   }
 
   @Test
