@@ -213,6 +213,13 @@ class SwitchedOff {
     this.rows = about(new BuiltRows(), this.locked ? "A" : "B");
   }
 }
+class AskedOff {
+  @readOnly() locked = false;
+  rows = new BuiltRows();
+  onHydrated(): void {
+    this.rows = about(new BuiltRows(), this.locked ? "B" : "A");
+  }
+}
 class Derived {
   @readOnly() ref = "";
   @readOnly() other = "";
@@ -301,7 +308,7 @@ class Opener {
     return new Dialog({ headerTitle: "d", content: new EmbeddedView(Object.assign(new Opened(), { ref: "A" })) });
   }
 }
-const STATES: Record<string, Function> = { emptied: Emptied, "switched-off": SwitchedOff, "emptied-path": Opening, flattened: Flattened, "new-record": NewRecord, derived: Derived, changing: Changing, opened: Opener };
+const STATES: Record<string, Function> = { emptied: Emptied, "switched-off": SwitchedOff, "asked-off": AskedOff, "emptied-path": Opening, flattened: Flattened, "new-record": NewRecord, derived: Derived, changing: Changing, opened: Opener };
 
 /** kind → its page, the action asked for, the list drawn. */
 const KINDS: Record<string, [Function, string, Function]> = {
@@ -434,6 +441,12 @@ describe("what the state may do to a field the user cannot edit", () => {
     const handler = make();
     expect(await asked(handler, await page(handler, SwitchedOff), BuiltRows)).toBe("A");
     await refused(handler, await page(handler, SwitchedOff, "", { locked: false }), BuiltRows);
+  });
+  test("asked on by the query string", async () => {
+    const handler = make();
+    const route = "/states/AskedOff";
+    const answer = JSON.parse(JSON.stringify(await withRequest({ query: { locked: "true" } }, () => handler.handle({ route, consumedRoute: route, serverSideType: typeName(AskedOff), parameters: {}, componentState: {} } as never)))) as J;
+    expect(await asked(handler, answer, BuiltRows)).toBe("A");
   });
   test("derived by a doubtful page", async () => {
     const handler = make();

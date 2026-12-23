@@ -3,8 +3,8 @@
 // state, run the action, map the result.
 import { nestedStateOf } from "./nestedState.js";
 import { bind, bindingOf, built, fromServer, later, sealed, vouched, type Writer } from "./pageScope.js";
-import { mountOf } from "./routedTabs.js";
-import { issue, SEAL_MARKER, simpleOwnFields } from "./scopeSeals.js";
+import { mountOf, scopeValuesFor } from "./routedTabs.js";
+import { fixedScope, issue, SEAL_MARKER, sealed as sealedScope, simpleOwnFields } from "./scopeSeals.js";
 import { EMBEDDED_MARKER, fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
 import { isEditableView } from "../uidl/editableViews.js";
 import { inferredTree } from "./pageInference.js";
@@ -352,6 +352,15 @@ export class SyncHandler {
     values: (instance, state) => this.bindValues(instance, state),
     hook: (instance) => this.hydrated(instance),
   };
+
+  /** `record`, about to be saved, under the parent the list `cls` is of: what its page sealed, or its route
+   *  says (`cust/:bookingId/orders`), whatever the record's form does. */
+  underParent(cls: Function, record: object, rq: RunActionRq): void {
+    const own = new Set(viewFields(cls).map((f) => f.name));
+    const address = Object.fromEntries(Object.entries(currentRequest().binding?.address ?? {}).filter(([n]) => own.has(n)));
+    const parent = { ...address, ...scopeValuesFor(cls), ...sealedScope(fixedScope(this.mapper.uploads, cls, rq)) };
+    if (Object.keys(parent).length) this.bindValues(record, parent);
+  }
 
   /** The page's own hook, once its state is bound. */
   private hydrated(instance: object): void {

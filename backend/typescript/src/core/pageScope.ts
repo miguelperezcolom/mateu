@@ -9,10 +9,11 @@
 //
 // - the page's own seal (`_pageSeal`, in the state the server answered): what the server itself set, for
 //   this caller; over the address only when the page was drawn at this address;
-// - the address: the path parameters of the route (its query string, for a field the user cannot edit);
+// - the address: the path parameters of the route;
 // - a field the user can edit: the request — it is what the user typed;
-// - a field the user cannot edit (`@readOnly`, `@hidden`): what the page itself says. When it says
-//   nothing and the request claims a value, the request is refused: a list with no parent may list all.
+// - a field the user cannot edit (`@readOnly`, `@hidden`): what the page itself says, else the
+//   query string. When neither says anything and the request claims a value, the request is refused: a
+//   list with no parent may list all.
 //
 // No kind of page can forget it, for it is not theirs to remember:
 //
@@ -161,7 +162,20 @@ export function bind(writer: Writer, instance: object, state: Json | null | unde
     writer.hook(instance);
     return;
   }
-  const page = new Page(binding, instance.constructor, state, how.record === true, how.fixed ?? {});
+  /** The page as its own code leaves it when neither the request nor its query string says anything (and as
+   *  far as its code gets: one opened by a link may not load without it). */
+  const silent = (): object | undefined => {
+    let made: object | undefined;
+    try {
+      made = new (instance.constructor as new () => object)();
+      const quiet = made;
+      withOverride({ binding: { ...binding, sent: {}, query: {}, loading: true, known: [], pages: [], blank: [] } }, () => bind(writer, quiet, { ...(how.fixed ?? {}) }, { fixed: how.fixed ?? {} }));
+    } catch {
+      // what it says until then is what it says
+    }
+    return made;
+  };
+  const page = new Page(binding, instance.constructor, state, how.record === true, how.fixed ?? {}, silent);
   const before = new Map(page.guarded.map((key) => [key, at(instance, key)]));
   writer.values(instance, page.state);
   // as bound: what the page's code does with it from here on is its own
@@ -361,11 +375,12 @@ export class Page {
   readonly address: Json;
   private readonly query: Json;
   private here = false;
+  private saidAlone: { page: object | undefined } | undefined;
 
-  constructor(binding: PageBinding, private readonly cls: Function, state: Json | null | undefined, record: boolean, readonly fixed: Json) {
+  constructor(binding: PageBinding, private readonly cls: Function, state: Json | null | undefined, record: boolean, readonly fixed: Json, private readonly silent: () => object | undefined) {
     this.state = { ...(state ?? {}) };
     const address = (this.address = record ? {} : binding.address);
-    this.query = binding.query;
+    this.query = record ? {} : binding.query;
     const all = levels(cls, this.state);
     if (record && !all.length) return;
     const seal = record ? undefined : sealerOf(binding.uploads).openSeal(this.state[PAGE_SEAL], currentRequest().identity);
@@ -378,6 +393,12 @@ export class Page {
     // keeps what the user typed in one they can edit, and `Bound` checks it before any seal
     const loads = binding.loading && embeds(cls);
     for (const [name, locked] of fields) if (name in address && (loads || locked) && !(this.here && name in this.sealed)) this.put([], name, address[name]);
+    // the query string says what the page itself does not, of a field the user cannot edit
+    for (const [name, locked] of fields) {
+      if (!locked || name.includes("-") || name in address || name in fixed || !says(this.query[name])) continue;
+      if (name in this.sealed && canonical(sealedForm(this.state[name])) === canonical(this.sealed[name])) continue;
+      this.put([], name, this.asked(name));
+    }
     for (const level of all) {
       const root = !level.path.length;
       for (const [name, locked] of feeding(level.cls)) {
@@ -386,7 +407,7 @@ export class Page {
         const addressed = root && name in address;
         if (key in this.sealed && (this.here || !addressed)) this.put(level.path, name, this.sealed[key]);
         else if (addressed) this.put(level.path, name, address[name]);
-        else if (locked && root && !record && says(binding.query[name])) this.put(level.path, name, binding.query[name]);
+        else if (locked && root && this.asked(name) !== undefined) this.put(level.path, name, this.asked(name));
         else if (locked) {
           if (says(level.state[name])) this.claims.push([...level.path, name]);
           this.put(level.path, name, undefined);
@@ -396,13 +417,20 @@ export class Page {
     this.guarded = fields.filter(([key, locked]) => (locked || key in address) && !(key in fixed)).map(([key]) => key);
   }
 
+  /** What the query string says of a field the user cannot edit: only when the page says nothing. */
+  private asked(name: string): unknown {
+    if (!says(this.query[name])) return undefined;
+    this.saidAlone ??= { page: this.silent() };
+    return says(at(this.saidAlone.page, name)) ? undefined : this.query[name];
+  }
+
   /** Whether what the request says of `key` (`held`, once bound) is what the page's seal, or its address,
    *  says. */
   confirmed(key: string, held: string): boolean {
     const raw = stateAt(this.state, key);
     const addressed = key in this.address;
     if (key in this.sealed && (this.here || !addressed) && canonical(sealedForm(raw)) === canonical(this.sealed[key])) return true;
-    const said = addressed ? this.address[key] : this.query[key];
+    const said = addressed ? this.address[key] : this.asked(key);
     return said !== undefined && said !== null && [held, canonical(raw)].includes(canonical(said));
   }
 

@@ -48,15 +48,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const make = () => createSyncHandler(new MateuRegistry([Calls, Section, Routes]), {});
-const send = async (handler: ReturnType<typeof make>, actionId = "", componentState: J = {}, parameters: J = {}): Promise<J> =>
-  JSON.parse(JSON.stringify(await withRequest({}, () => handler.handle(structuredClone({ route: "/calls/page/A", consumedRoute: "/calls/page/A", serverSideType: typeName(Calls), actionId, componentState, parameters }) as never)))) as J;
+const send = async (handler: ReturnType<typeof make>, actionId = "", componentState: J = {}, parameters: J = {}, query: Record<string, string> = {}): Promise<J> =>
+  JSON.parse(JSON.stringify(await withRequest({ query }, () => handler.handle(structuredClone({ route: "/calls/page/A", consumedRoute: "/calls/page/A", serverSideType: typeName(Calls), actionId, componentState, parameters }) as never)))) as J;
 const drawn = (answer: J): J => answer["fragments"][0]["component"]["initialData"] as J;
 
 describe.each(["options", "data"])("a proxied call (%s) is made for what the page says", (kind) => {
   test.each((SPEC["calls"] as J[]).flatMap((c) => [[c["name"], false, c], [c["name"], true, c]] as [string, boolean, J][]))("%s, with the page seal: %s", async (_name, sealed, c) => {
     const handler = make();
     const state = sealed ? drawn(await send(handler)) : {};
-    await send(handler, "__restfetch__", { ...state, ...c["state"] }, { _sourceKind: kind, _sourceId: "option", ...c["parameters"] });
+    await send(handler, "__restfetch__", { ...state, ...c["state"] }, { _sourceKind: kind, _sourceId: "option", ...c["parameters"] }, c["query"]);
     expect(asked).toEqual([c["asks"]]);
   });
 });

@@ -58,6 +58,25 @@ class Initial {
     seen.push(this.parentId);
   }
 }
+const signedIn = (): string => "ana";
+class Mine {
+  @readOnly() parentId = "";
+  @readOnly() ownerId = "";
+  @subresource(Rows, { context: ["parentId", "ownerId"] }) rows: Rows | null = null;
+  onHydrated(): void {
+    seen.push(this.parentId);
+    this.ownerId ||= signedIn();
+  }
+}
+class Opened {
+  @readOnly() parentId = "";
+  @readOnly() ownerId = "";
+  @subresource(Rows, { context: ["parentId", "ownerId"] }) rows: Rows | null = null;
+  onHydrated(): void {
+    seen.push(this.parentId);
+    if (!this.ownerId) throw new Error("no owner to load");
+  }
+}
 class Unset {
   @readOnly() parentId: string | null = null;
   @readOnly() ownerId: string | null = null;
@@ -102,7 +121,7 @@ class Records extends Crud(Rec) {
     return record;
   }
 }
-const PAGES: Record<string, Function> = { loads: Loads, "loads-if-empty": LoadsIfEmpty, initial: Initial, unset: Unset, typed: Typed, moving: Moving };
+const PAGES: Record<string, Function> = { loads: Loads, "loads-if-empty": LoadsIfEmpty, initial: Initial, unset: Unset, mine: Mine, opened: Opened, typed: Typed, moving: Moving };
 class Routes extends RouteEntrySupplier {
   routes(): RouteEntry[] {
     return Object.entries(PAGES).map(([name, cls]) => ({ route: `parent/${name}/:parentId`, viewModel: typeName(cls) }));

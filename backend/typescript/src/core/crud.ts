@@ -1162,6 +1162,7 @@ export class CrudHandler {
     });
     if (missing.length) return this.handler.error("Please fill: " + missing.join(", "));
     if (broken.length) return this.handler.error(broken.join("; "));
+    this.handler.underParent(crud.constructor, entity, rq);
     await crud.save(entity);
     observability.recordId(id ?? crud.idOf(entity));
     if (id === undefined && crud.display().create !== "off" && crud.display().create !== "disabled") return this.navigateAfterCreate(baseRoute, rq);

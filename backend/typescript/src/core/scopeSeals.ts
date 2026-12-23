@@ -234,7 +234,7 @@ export function fixedScope(uploads: Uploads | undefined, cls: Function, rq: RunA
     throw new MateuForbiddenException(`Forbidden: ${typeName(cls)} ${tokens.length ? "with a seal that is not its own" : "without the seal of its page"}`);
   }
   // on a page of its own: what the route itself names (`customers/:customerId/orders`), else nothing
-  const given = chainParams();
+  const given = { ...(currentRequest().binding?.address ?? {}), ...chainParams() };
   return Object.fromEntries([...names].map((n) => [n, given[n] ?? null]));
 }
 
