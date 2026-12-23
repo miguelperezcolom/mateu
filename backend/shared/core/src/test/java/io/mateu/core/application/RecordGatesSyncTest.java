@@ -220,6 +220,25 @@ class RecordGatesSyncTest {
     public String text = "";
   }
 
+  public static class Coded
+      implements io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep {
+    @ReadOnly public String status = "open";
+
+    public io.mateu.uidl.fluent.Component go =
+        io.mateu.uidl.data.Button.builder()
+            .label("Go")
+            .actionId("go")
+            .enabledWhen("state.status == 'open'")
+            .build();
+  }
+
+  @UI("/gates/guided-coded")
+  public static class ByCode extends io.mateu.core.infra.declarative.orchestrators.wizard.Wizard {
+    public Ask ask = new Ask();
+    public Coded coded = new Coded();
+    public Done done = new Done();
+  }
+
   @UI("/gates/guided")
   public static class Guided extends io.mateu.core.infra.declarative.orchestrators.wizard.Wizard {
     public Ask ask = new Ask();
@@ -319,6 +338,21 @@ class RecordGatesSyncTest {
         assertThat(RAN).as(state.toString()).isEmpty();
       }
     }
+  }
+
+  /**
+   * Whoever declares the condition: past the first step, the page must be able to say where it is.
+   */
+  @org.junit.jupiter.api.Test
+  void everyWizardSaysWhichStepItIsOn() {
+    var mateu = TestMateu.withUis(ByCode.class);
+    var type = ByCode.class.getName();
+    var first = stateOf(run(mateu, "/gates/guided-coded", type, "", empty()));
+    var second = stateOf(run(mateu, "/gates/guided-coded", type, "next", first));
+    assertThat(second.path("position").asInt()).isEqualTo(1);
+    assertThat(second.path("_pageSeal").asText()).isNotEmpty();
+    assertThat(run(mateu, "/gates/guided-coded", type, "go", second).toString())
+        .doesNotContain("out of date");
   }
 
   private static ObjectNode empty() {
