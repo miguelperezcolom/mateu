@@ -382,7 +382,7 @@ class ResponseHelpersMixin(MixinBase):
                 # the initializer made the screen (empty) and the server disagree.
                 setattr(instance, f.name, None)
                 continue
-            value = self.convert_value(raw, f.type)
+            value = self.convert_value(raw, f.type, f.name)
             if value is not None:
                 setattr(instance, f.name, value)
 
@@ -440,7 +440,7 @@ class ResponseHelpersMixin(MixinBase):
         return components.app_wide_locked_by(self.mapper.authorized)
 
     @staticmethod
-    def convert_value(raw, target):
+    def convert_value(raw, target, field: str = ""):
         try:
             if raw is None:
                 return None
@@ -475,13 +475,17 @@ class ResponseHelpersMixin(MixinBase):
                 args = [a for a in get_args(target) if a is not Ellipsis]
                 item = args[0] if args else None
                 items = [
-                    ResponseHelpersMixin.convert_value(v, item) if item is not None else v for v in raw
+                    ResponseHelpersMixin.convert_value(v, item, field) if item is not None else v for v in raw
                 ]
                 items = [v for v in items if v is not None]
                 return items if origin is list else origin(items)
             return raw
         except Exception as e:  # noqa: BLE001 - logged, not fatal
-            log.warning("convert_value(%r -> %s) failed, the field keeps its value (%s)", raw, target, e)
+            # never the value (nor the exception's text, which quotes it): it may be personal data or a secret
+            log.warning(
+                "field %s: a %s could not be converted to %s, the field keeps its value (%s)",
+                field or "?", type(raw).__name__, getattr(target, "__name__", target), type(e).__name__,
+            )
             return None
 
 

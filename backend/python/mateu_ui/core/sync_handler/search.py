@@ -214,7 +214,7 @@ class SearchHandlerMixin(MixinBase):
                         continue  # stale constant after a URL restore — dropped, not fatal
                 setattr(filters, f.name, values)
             elif key in state and state[key] is not None:
-                value = self.convert_value(state[key], t)
+                value = self.convert_value(state[key], t, f.name)
                 if value is not None:
                     setattr(filters, f.name, value)
         return filters

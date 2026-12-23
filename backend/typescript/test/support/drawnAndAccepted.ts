@@ -59,4 +59,4 @@ proto.handleInner = async function (this: SyncHandler, ...args: unknown[]) {
   return answer;
 };
 beforeEach(() => wrong.clear());
-afterEach(() => expect([...wrong].sort(), "what is drawn and what is accepted differ (editableNow)").toEqual([]));
+afterEach(() => expect([...wrong].sort((a, b) => a.localeCompare(b)), "what is drawn and what is accepted differ (editableNow)").toEqual([]));
