@@ -475,15 +475,11 @@ class WizardMapperMixin(MixinBase):
             # state is typed, not stringified).
             row_type = self.grid_row_type(f)
             if row_type is not None:
-                initial[camel_case(f.name)] = [
-                    {camel_case(c.name): self.readable(_row_cell(getattr(item, c.name, None)))
-                     for c in view_fields(row_type) if self.permitted_in(type(item), c)}
-                    for item in (getattr(instance, f.name, None) or [])
-                ]
+                initial[camel_case(f.name)] = self.grid_rows(f, row_type, instance)
             else:
                 value = getattr(instance, f.name, None)
                 initial[camel_case(f.name)] = (
-                    self.readable(value) if isinstance(value, (list, tuple, set, frozenset, dict))
+                    self.readable(value, hint=f.type) if isinstance(value, (list, tuple, set, frozenset, dict))
                     or nested_forms.is_nested_form_type(type(value)) else _field_value(value)
                 )
         return ServerSideComponent(

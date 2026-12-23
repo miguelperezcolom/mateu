@@ -225,6 +225,222 @@ def test_what_is_not_shown_is_not_lost(tmp_path, monkeypatch, guard, case):
         assert _plain(SAVED[-1]) == expected, role
 
 
+class SavedLine:
+    open: str = ""
+    own: str = "own-new"
+    fixed: str = "fixed-new"
+
+
+class SavedCodedLine:
+    open: str = ""
+    own: Annotated[str, EyesOnly(roles=("boss",))] = "own-new"
+    fixed: Annotated[str, ReadOnlyUnless(roles=("boss",))] = "fixed-new"
+
+
+@pytest.mark.parametrize("run", UNTOUCHED["noId"]["runs"], ids=lambda r: r["case"])
+@pytest.mark.parametrize("guard", [g for g in GUARDS if g["class"] in ("page", "coded")], ids=lambda g: g["guard"])
+def test_rows_without_an_id(tmp_path, monkeypatch, guard, run):
+    line, rows = SavedCodedLine if guard["class"] == "coded" else SavedLine, UNTOUCHED["noId"]["rows"]
+
+    class SavedDocument:
+        id: str = ""
+        name: str = ""
+        lines: list[line] = None  # type: ignore[valid-type]
+
+    class SavedLines(Crud[SavedDocument]):
+        def fetch(self, search):
+            return [self.get("1")]
+
+        def get(self, id):
+            one = SavedDocument()
+            one.id, one.name, one.lines = "1", "REC", []
+            for row in rows:
+                one.lines.append(line())
+                for key, value in row.items():
+                    setattr(one.lines[-1], key, value)
+            return one
+
+        def save(self, record):
+            SAVED.append(record)
+
+        def delete(self, id):
+            pass
+
+    SavedLines.__qualname__ = "SavedLines"
+    monkeypatch.setattr(sys.modules[__name__], "SavedLines", ui("saved-lines")(SavedLines), raising=False)
+    files = {name: text.replace("{page}", f"{__name__}.SavedLine") for name, text in guard["files"].items()}
+    ask = _server(tmp_path, monkeypatch, {**guard, "files": files}, "SavedLines")
+    for role in ("staff", "boss"):
+        state = _state_of(ask(role, "/saved-lines/1/edit", "", {}))
+        shown = state["lines"]
+        state["lines"] = [{**shown[at], **(change[0] if change else {})} for at, *change in run["rows"]]
+        SAVED.clear()
+        answer = ask(role, "/saved-lines/1/edit", "save", state)
+        if run.get("refused") and role == "staff":
+            assert not SAVED
+            assert "can't be told apart" in json.dumps(answer)
+            continue
+        assert SAVED, answer
+        assert _plain(SAVED[-1])["lines"] == [{**rows[at], **(change[0] if change else {})} for at, *change in run["rows"]], role
+
+
+class SavedKept(SavedPart):
+    pass
+
+
+class SavedSub(SavedKept):
+    extra: str = ""
+
+
+class SavedSubSub(SavedSub):
+    pass
+
+
+class SavedCodedSub(SavedCodedPart):
+    extra: str = ""
+
+
+class SavedCodedSubSub(SavedCodedSub):
+    pass
+
+
+def _made(cls: type, values: dict) -> Any:
+    one = cls()
+    for key, value in values.items():
+        setattr(one, key, value)
+    return one
+
+
+@pytest.mark.parametrize("guard", [g for g in GUARDS if g["class"] in ("page", "coded")], ids=lambda g: g["guard"])
+def test_what_a_class_inherits_is_still_kept(tmp_path, monkeypatch, guard):
+    said, coded = UNTOUCHED["inherited"], guard["class"] == "coded"
+    top, sub, last = (SavedCodedPart, SavedCodedSub, SavedCodedSubSub) if coded else (SavedKept, SavedSub, SavedSubSub)
+
+    class SavedDocument:
+        id: str = ""
+        name: str = ""
+        held: top = None  # type: ignore[valid-type]
+        lines: list[top] = None  # type: ignore[valid-type]
+
+    class SavedFamily(Crud[SavedDocument]):
+        def fetch(self, search):
+            return [self.get("1")]
+
+        def get(self, id):
+            return _made(SavedDocument, {
+                "id": "1", "name": "REC", "held": _made(last, said["held"]),
+                "lines": [_made(cls, row) for cls, row in zip((top, sub, last), said["lines"], strict=True)],
+            })
+
+        def save(self, record):
+            SAVED.append(record)
+
+        def delete(self, id):
+            pass
+
+    class SavedSubs(Crud[sub]):  # type: ignore[valid-type]
+        def fetch(self, search):
+            return [self.get("5")]
+
+        def get(self, id):
+            return _made(sub, said["record"])
+
+        def save(self, record):
+            SAVED.append(record)
+
+        def delete(self, id):
+            pass
+
+    for name, cls in (("SavedFamily", SavedFamily), ("SavedSubs", SavedSubs)):
+        cls.__qualname__ = name
+        monkeypatch.setattr(sys.modules[__name__], name, ui(name.lower())(cls), raising=False)
+    files = {name: text.replace("{page}", f"{__name__}.{top.__name__}") for name, text in guard["files"].items()}
+    files |= {name: text.replace("{sub}", f"{__name__}.{sub.__name__}") for name, text in said["sub"].items()}
+    ask = _server(tmp_path, monkeypatch, {**guard, "files": files}, "")
+    forged = {"open": "changed", "own": "forged", "fixed": "forged", "extra": "forged"}
+
+    def stored(row: dict, role: str) -> dict:
+        return {**row, **{k: v for k, v in forged.items() if k in row and (role == "boss" or k == "open")}}
+
+    for role in ("staff", "boss"):
+        answers = [ask(role, path, action, {}) for path, action in (
+            ("/savedfamily/1/edit", ""), ("/savedfamily/1", ""), ("/savedsubs", "search"), ("/savedsubs/5/edit", ""), ("/savedsubs/5", ""))]
+        assert ["own-" in json.dumps(a) for a in answers] == [role == "boss"] * 5
+        state = _state_of(answers[0])
+        state = {k: v for k, v in state.items() if not k.startswith("held-")}
+        state["held"] |= forged
+        state["lines"] = [{**row, **{k: v for k, v in forged.items() if k != "extra" or at}} for at, row in enumerate(state["lines"])]
+        SAVED.clear()
+        answer = ask(role, "/savedfamily/1/edit", "save", state)
+        assert SAVED, answer
+        saved = SAVED[-1]
+        assert type(saved.held) is last
+        assert _plain(saved.held) == stored(said["held"], role)
+        if role == "staff":
+            assert [type(row) for row in saved.lines] == [top, sub, last]
+            assert [_plain(row) for row in saved.lines] == [stored(row, role) for row in said["lines"]]
+        else:  # hers are made anew from what she sends, as always: of the class the list declares
+            assert [(row.open, row.own, row.fixed) for row in saved.lines] == [("changed", "forged", "forged")] * 3
+        SAVED.clear()
+        answer = ask(role, "/savedsubs/5/edit", "save", {**said["record"], **forged})
+        assert SAVED, answer
+        assert _plain(SAVED[-1]) == stored(said["record"], role)
+
+
+ROWS = TABLE["rows"]
+
+
+class SavedMoreLine(SavedLine):
+    more: str = ""
+
+
+class SavedCodedMoreLine(SavedCodedLine):
+    more: str = ""
+
+
+@pytest.mark.parametrize("case", ROWS["cases"], ids=lambda c: c["case"])
+@pytest.mark.parametrize("guard", [g for g in GUARDS if g["class"] in ("page", "coded")], ids=lambda g: g["guard"])
+def test_which_row_is_which(tmp_path, monkeypatch, guard, case):
+    line = SavedCodedMoreLine if guard["class"] == "coded" else SavedMoreLine
+
+    class SavedDocument:
+        id: str = ""
+        name: str = ""
+        lines: list[line] = None  # type: ignore[valid-type]
+
+    class SavedMore(Crud[SavedDocument]):
+        def fetch(self, search):
+            return []
+
+        def get(self, id):
+            return _made(SavedDocument, {"id": "1", "lines": [_made(line, r) for r in ROWS["twins" if case.get("twins") else "stored"]]})
+
+        def save(self, record):
+            SAVED.append(record)
+
+        def delete(self, id):
+            pass
+
+    SavedMore.__qualname__ = "SavedMore"
+    monkeypatch.setattr(sys.modules[__name__], "SavedMore", ui("saved-more")(SavedMore), raising=False)
+    files = {name: text.replace("{page}", f"{__name__}.SavedMoreLine") for name, text in guard["files"].items()}
+    ask = _server(tmp_path, monkeypatch, {**guard, "files": files}, "SavedMore")
+    for role in ("staff", "boss"):
+        SAVED.clear()
+        answer = ask(role, "/saved-more/1/edit", "save", {"id": "1", "lines": case["posted"]})
+        if role == "staff" and case.get("refused"):
+            assert not SAVED
+            assert ROWS["message"] in json.dumps(answer)
+            continue
+        assert SAVED, answer
+        saved = [f"{r.open}/{r.own}/{r.fixed}" for r in SAVED[-1].lines]
+        if role == "staff":
+            assert saved == case["saved"]
+        else:
+            assert [r.open for r in SAVED[-1].lines] == [r["open"] for r in case["posted"]]
+            assert all(r.own == p["own"] for r, p in zip(SAVED[-1].lines, case["posted"], strict=True) if "own" in p)
+
+
 @pytest.mark.parametrize("run", UNTOUCHED["itself"]["runs"])
 @pytest.mark.parametrize("guard", GUARDS, ids=lambda g: g["guard"])
 def test_the_record_of_a_crud_keeps_what_its_reader_may_not_change(tmp_path, monkeypatch, guard, run):

@@ -286,7 +286,7 @@ class ResponseHelpersMixin(MixinBase):
         self._bind_state(instance, state, shut)
         self._hydrated(instance)
 
-    def under_parent(self, crud, record, rq: RunActionRq) -> None:
+    def under_parent(self, crud, record, rq: RunActionRq, stored: bool) -> None:
         """``record``, about to be saved, under the parent ``crud`` is a list of: what its page sealed, or
         its route says (``cust/:bookingId/orders``), whatever the record's form does."""
         from .. import page_scope, routed_tabs, scope_seals, subresources
@@ -296,9 +296,11 @@ class ResponseHelpersMixin(MixinBase):
         parent.update({camel_case(name): value for name, value in routed_tabs.scope_values_for(type(crud)).items()})
         parent.update(scope_seals.sealed(scope_seals.fixed_scope(self.mapper, type(crud), rq)))
         if parent:
-            # the parent of one that has it already is not to be changed by opening it under another
+            # the parent of one that has it already is not to be changed by opening it under another; a zero or
+            # an empty text is one too, but in a record that is new
             put = frozenset(
-                camel_case(f.name) for f in view_fields(type(record)) if getattr(record, f.name, None) in (None, "", 0)
+                camel_case(f.name) for f in view_fields(type(record))
+                if (value := getattr(record, f.name, None)) is None or (not stored and value in ("", 0))
             )
             self._bind_state(record, parent, put=put)
 

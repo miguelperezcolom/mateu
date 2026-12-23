@@ -54,7 +54,7 @@ class LocatedOrder:
     parent: str = ""
 
 
-@pytest.mark.parametrize("held,saved", [("7", "7"), ("", "8")])
+@pytest.mark.parametrize("held,saved", [("7", "7"), ("", ""), (0, 0), (None, "8")])
 def test_a_record_with_a_parent_is_not_taken_to_another(tmp_path, monkeypatch, held, saved):
     """Saved in the crud of another parent of the address by a user who may not change it."""
     from mateu_ui.uidl import Crud, ui
@@ -90,3 +90,43 @@ def test_a_record_with_a_parent_is_not_taken_to_another(tmp_path, monkeypatch, h
     ask: Any = saves._server(tmp_path, monkeypatch, {"class": "page", "files": files}, "LocatedOrders")
     answer = ask("staff", "/cust/8/orders/5/edit", "save", {"id": "5", "name": "m", "parent": "9"})
     assert stored == [saved], answer
+
+
+@pytest.mark.parametrize("held,says", [(0, "0"), (None, "7")])
+def test_a_zero_is_a_value_the_address_does_not_replace(tmp_path, monkeypatch, held, says):
+    """What a list of the page is about, when the server has a zero there; when it has nothing the address says it."""
+    from mateu_ui.uidl import Crud
+
+    class LocatedOrdersOfNumber(Crud[LocatedOrder]):
+        num: int = None
+
+        def fetch(self, search):
+            return []
+
+        def get(self, id):
+            return None
+
+        def save(self, record):
+            pass
+
+        def delete(self, id):
+            pass
+
+    class LocatedNumberPage:
+        num: int = held
+        orders: LocatedOrdersOfNumber = None
+
+        @button
+        def store(self):
+            return Message(f"stored num={self.num}.")
+
+    for cls in (LocatedOrdersOfNumber, LocatedNumberPage):
+        cls.__qualname__ = cls.__name__
+        monkeypatch.setitem(globals(), cls.__name__, cls)
+    monkeypatch.setattr(saves, "__name__", __name__)
+    files = {
+        "routes.yaml": f"type: Routes\nroutes:\n  - {{route: 'at-num/:num', viewModel: '{__name__}.LocatedNumberPage', layout: num-page.yaml}}\n",
+        "num-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: num, dataType: integer, readOnlyUnless: {roles: [boss]}}\n",
+    }
+    ask: Any = saves._server(tmp_path, monkeypatch, {"class": "page", "files": files}, "LocatedNumberPage")
+    assert f"stored num={says}." in json.dumps(ask("staff", "/at-num/7", "store", {}))

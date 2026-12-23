@@ -859,7 +859,7 @@ class Page:
         lose what they are about. What the address names only says what is shown or what a list is about, and never
         takes the place of a value the server has."""
         feeds = feeding(type(instance))
-        return self.signed | {w for w in self.named if (loading or w in feeds) and _at(instance, w) in _NOTHING}
+        return self.signed | {w for w in self.named if (loading or w in feeds) and _at(instance, w) is None}
 
     def _feed(self, levels: Any, address: dict[str, Any], here: bool) -> None:
         """What the lists it embeds are about."""
@@ -1001,6 +1001,7 @@ class Page:
 
 
 _NOTHING = (None, "", 0)
+
 
 #: How many times a page is asked what can be edited of it before what still changes counts as locked.
 _ROUNDS = 5

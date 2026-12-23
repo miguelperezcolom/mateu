@@ -125,7 +125,7 @@ from .. import action_guard, host_save_islands, islands, progress
 from ..action_guard import _for_log
 from ..route_registry import has_unsafe_segments
 from ..unreadable import refuse as refuse_unreadable
-from ..yaml_access import elsewhere, hidden_of, note_closing_locks, shut, shut_of, yaml_hidden, yaml_locked
+from ..yaml_access import elsewhere, hidden_of, note_closing_locks, shut, shut_in, shut_of, yaml_hidden, yaml_locked
 from ._base import MixinBase
 from .dispatch import DispatchMixin
 from .audit import AuditHandlerMixin
@@ -685,11 +685,18 @@ class SyncHandler(
         try:
             asked, rq = rq, self._guard_yaml_access(rq)
             known = set(self._view_model_names(rq))
+            seen: set[type] = set()
 
             def opened(cls: type) -> None:
+                if cls in seen:
+                    return
+                seen.add(cls)
                 if type_name(cls) not in known:
-                    known.add(type_name(cls))
                     self._opened_elsewhere(cls, rq.route or "")
+                # what a class inherits is still kept from the caller: its own files only add to it
+                for base in cls.__bases__:
+                    if base is not object and (kept := shut_in(base)):
+                        shut(cls, [k for k, hides in kept.items() if hides], [k for k, hides in kept.items() if not hides])
 
             elsewhere.set(opened)
             flags_token = islands.set_flags(markers)

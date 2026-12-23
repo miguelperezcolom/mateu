@@ -655,6 +655,32 @@
       "table": [[{"id": "9", "open": "o9", "own": "own-9", "fixed": "fixed-9"}], [{"id": "10", "open": "o10", "own": "own-10", "fixed": "fixed-10"}]]
     },
     "fresh": {"own": "own-new", "fixed": "fixed-new"},
+    "noId": {
+      "about": "The rows of a list whose class is the guard's without `id`. staff opens the editor of the record that has `rows` in `lines`, and saves the rows of each run: the place each had and what changes in it. What is stored is that and nothing else; `refused`: nothing is stored, and the answer says the rows can't be told apart. boss is never refused, and stores what is sent.",
+      "rows": [
+        {"open": "a", "own": "own-1", "fixed": "f"}, {"open": "a", "own": "own-2", "fixed": "f"},
+        {"open": "c", "own": "own-3", "fixed": "fixed-3"}, {"open": "d", "own": "own-4", "fixed": "fixed-4"}
+      ],
+      "runs": [
+        {"case": "untouched, two of them look the same", "rows": [[0], [1], [2], [3]]},
+        {"case": "two changed", "rows": [[0], [1], [2, {"open": "x"}], [3, {"open": "y"}]]},
+        {"case": "the two that look the same, changed", "rows": [[0, {"open": "x"}], [1, {"open": "y"}], [2], [3]]},
+        {"case": "one changed to look like another", "rows": [[0], [1], [2], [3, {"open": "c"}]]},
+        {"case": "one alone, changed to look like another", "rows": [[3, {"open": "c"}]], "refused": true},
+        {"case": "one of the two that look the same removed", "rows": [[1], [2], [3]], "refused": true}
+      ]
+    },
+    "inherited": {
+      "about": "`{page}` has a subclass, and that one another; `sub` binds the first subclass to a file of its own, that locks `extra` and says nothing of the rest. A crud's record holds the last one in `held`, declared as `{page}`, and one of each in `lines`; another crud is of the first subclass. What a file or the code keeps from the caller of `{page}` is kept of all of them: `own-1` to `own-5` are not in what staff is sent; saving `open` changed, with `forged` in the rest, stores what the server has in `own` and `fixed`, and in `extra` of the subclasses. boss is sent and stores all.",
+      "sub": {"sub-of-it.yaml": "viewModel: '{sub}'\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string}\n    - {type: FormField, id: fixed, dataType: string}\n    - {type: FormField, id: extra, dataType: string, readOnlyUnless: {roles: [boss]}}\n"},
+      "held": {"id": "4", "open": "o4", "own": "own-4", "fixed": "fixed-4", "extra": "extra-4"},
+      "lines": [
+        {"id": "1", "open": "o1", "own": "own-1", "fixed": "fixed-1"},
+        {"id": "2", "open": "o2", "own": "own-2", "fixed": "fixed-2", "extra": "extra-2"},
+        {"id": "3", "open": "o3", "own": "own-3", "fixed": "fixed-3", "extra": "extra-3"}
+      ],
+      "record": {"id": "5", "open": "o5", "own": "own-5", "fixed": "fixed-5", "extra": "extra-5"}
+    },
     "itself": {
       "about": "The class of the guard is the record of a crud: each of `runs` changes `open` and sends `forged` in `own` and `fixed`. staff's stores what the server has in them (`create`: what the class gives by default); boss's, what was sent.",
       "record": {"id": "1", "open": "o1", "own": "own-1", "fixed": "fixed-1"},
@@ -676,7 +702,7 @@
     ]
   },
   "address": {
-    "about": "A field locked for the caller does not take its value from the address, that anybody writes, to have it stored. A page has `open`, `parent` and `memo` (empty) and `fixed` (`server`); its action `store` answers `stored parent=<parent>; fixed=<fixed>; memo=<memo>.` staff asks it at each of `asks`, with `state`, and gets `stored`; boss gets what the state says (`changed`). What the address names may be shown. `files`: the three locked in a file; `code`: with ReadOnlyUnless in the class.",
+    "about": "A field locked for the caller does not take its value from the address, that anybody writes, to have it stored. A page has `open`, `parent` and `memo` (empty) and `fixed` (`server`); its action `store` answers `stored parent=<parent>; fixed=<fixed>; memo=<memo>.` staff asks it at each of `asks`, with `state`, and gets `stored`; boss gets what the state says (`changed`). What the address names may be shown where the server has nothing (null: a zero, a false or an empty text is something). `files`: the three locked in a file; `code`: with ReadOnlyUnless in the class.",
     "files": {
       "routes.yaml": "type: Routes\nroutes:\n  - {route: 'located/:parent', viewModel: '{page}', layout: located-page.yaml}\n",
       "located-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: parent, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: FormField, id: memo, dataType: string, readOnlyUnless: {roles: [boss]}}\n"
@@ -1124,5 +1150,551 @@
       "fixed": "forged"
     },
     "heldIn": "holder"
+  },
+  "rows": {
+    "about": "A list of a record that is saved by who has no role, whose rows have no id and hide `own` and lock `fixed` for them. `stored`: the rows there are; `twins`: the ones of the cases with `twins`, which look the same to them. A row of `saved` is open/own/fixed. Saved by who has the role, every row is as it was sent. `refused`: nothing is saved, and the answer says `message`.",
+    "message": "can't be told apart. Reload the page and change them one at a time.",
+    "stored": [
+      {
+        "open": "a",
+        "more": "more-a",
+        "own": "own-a",
+        "fixed": "fixed-a"
+      },
+      {
+        "open": "b",
+        "more": "more-b",
+        "own": "own-b",
+        "fixed": "fixed-b"
+      }
+    ],
+    "twins": [
+      {
+        "open": "t",
+        "more": "more-t",
+        "own": "own-1",
+        "fixed": "fixed-1"
+      },
+      {
+        "open": "t",
+        "more": "more-t",
+        "own": "own-2",
+        "fixed": "fixed-2"
+      }
+    ],
+    "defaults": {
+      "own": "own-new",
+      "fixed": "fixed-new"
+    },
+    "cases": [
+      {
+        "case": "untouched",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "a/own-a/fixed-a",
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "untouched, without numbers",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a"
+          },
+          {
+            "open": "b",
+            "more": "more-b"
+          }
+        ],
+        "saved": [
+          "a/own-a/fixed-a",
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "what is hidden or locked, sent",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0,
+            "own": "forged",
+            "fixed": "forged"
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1,
+            "own": "forged",
+            "fixed": "forged"
+          }
+        ],
+        "saved": [
+          "a/own-a/fixed-a",
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "one changed",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          },
+          {
+            "open": "x",
+            "more": "y",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "a/own-a/fixed-a",
+          "x/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "one changed, without numbers",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y"
+          },
+          {
+            "open": "b",
+            "more": "more-b"
+          }
+        ],
+        "saved": [
+          "x/own-a/fixed-a",
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "both changed",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y",
+            "_rowNumber": 0
+          },
+          {
+            "open": "z",
+            "more": "y",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "x/own-a/fixed-a",
+          "z/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "both changed, without numbers",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y"
+          },
+          {
+            "open": "z",
+            "more": "y"
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "the first removed",
+        "posted": [
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "the first removed, numbered again",
+        "posted": [
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 0
+          }
+        ],
+        "saved": [
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "the first removed and the other changed",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y",
+            "_rowNumber": 0
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "moved",
+        "posted": [
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          },
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          }
+        ],
+        "saved": [
+          "b/own-b/fixed-b",
+          "a/own-a/fixed-a"
+        ]
+      },
+      {
+        "case": "moved, numbered again",
+        "posted": [
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 0
+          },
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "b/own-b/fixed-b",
+          "a/own-a/fixed-a"
+        ]
+      },
+      {
+        "case": "moved and both changed",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y",
+            "_rowNumber": 1
+          },
+          {
+            "open": "z",
+            "more": "y",
+            "_rowNumber": 0
+          }
+        ],
+        "saved": [
+          "x/own-b/fixed-b",
+          "z/own-a/fixed-a"
+        ]
+      },
+      {
+        "case": "one added",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          },
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": "new-1",
+            "own": "forged",
+            "fixed": "forged"
+          }
+        ],
+        "saved": [
+          "a/own-a/fixed-a",
+          "b/own-b/fixed-b",
+          "c/own-new/fixed-new"
+        ]
+      },
+      {
+        "case": "one added first",
+        "posted": [
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": "new-1",
+            "own": "forged",
+            "fixed": "forged"
+          },
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "c/own-new/fixed-new",
+          "a/own-a/fixed-a",
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "one changed and one added",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          },
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": "new-1"
+          }
+        ],
+        "saved": [
+          "x/own-a/fixed-a",
+          "b/own-b/fixed-b",
+          "c/own-new/fixed-new"
+        ]
+      },
+      {
+        "case": "one changed and one added, numbered by the browser",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          },
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": 2
+          }
+        ],
+        "saved": [
+          "x/own-a/fixed-a",
+          "b/own-b/fixed-b",
+          "c/own-new/fixed-new"
+        ]
+      },
+      {
+        "case": "the first removed and one added",
+        "posted": [
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          },
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": "new-1",
+            "own": "forged",
+            "fixed": "forged"
+          }
+        ],
+        "saved": [
+          "b/own-b/fixed-b",
+          "c/own-new/fixed-new"
+        ]
+      },
+      {
+        "case": "both removed and one added",
+        "posted": [
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": "new-1",
+            "own": "forged",
+            "fixed": "forged"
+          }
+        ],
+        "saved": [
+          "c/own-new/fixed-new"
+        ]
+      },
+      {
+        "case": "the first removed and one added, all numbered again",
+        "posted": [
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 0
+          },
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": 1
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "all removed",
+        "posted": [],
+        "saved": []
+      },
+      {
+        "case": "a number twice",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 0
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "a negative number",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": -1
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "a fraction",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0.5
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "a number of none, and one more row",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          },
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": 7,
+            "own": "forged",
+            "fixed": "forged"
+          }
+        ],
+        "saved": [
+          "a/own-a/fixed-a",
+          "b/own-b/fixed-b",
+          "c/own-new/fixed-new"
+        ]
+      },
+      {
+        "case": "twins untouched",
+        "twins": true,
+        "posted": [
+          {
+            "open": "t",
+            "more": "more-t"
+          },
+          {
+            "open": "t",
+            "more": "more-t"
+          }
+        ],
+        "saved": [
+          "t/own-1/fixed-1",
+          "t/own-2/fixed-2"
+        ]
+      },
+      {
+        "case": "twins untouched, numbered",
+        "twins": true,
+        "posted": [
+          {
+            "open": "t",
+            "more": "more-t",
+            "_rowNumber": 0
+          },
+          {
+            "open": "t",
+            "more": "more-t",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "t/own-1/fixed-1",
+          "t/own-2/fixed-2"
+        ]
+      },
+      {
+        "case": "a twin removed",
+        "twins": true,
+        "posted": [
+          {
+            "open": "t",
+            "more": "more-t",
+            "_rowNumber": 0
+          }
+        ],
+        "refused": true
+      }
+    ]
   }
 }

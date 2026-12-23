@@ -200,14 +200,21 @@ def rows_over(mapper, posted: list[dict], stored: list, row_type: Any, name: str
         shown = mapper.readable(one)
         texts = {k: text_of(v) for k, v in shown.items()} if isinstance(shown, dict) else {}
         seen.append(texts)
-        # a locked value the request changes is not the caller's to say: it does not make the row another one
+        # a locked value the request makes up is not the caller's to say: it does not make the row another one
         own = {camel_case(f.name) for f in fields_of(type(one)) if theirs(mapper, f, type(one))}
         asked.append({k: v for k, v in texts.items() if k in own})
     for row, raw in enumerate(posted):
         if added[row]:
             continue
         known = {k: text_of(v) for k, v in raw.items() if not str(k).startswith("_")}
-        same = _alike(known, seen) or _alike(known, asked)
+        same = _alike(known, seen) or [
+            i for i in _alike(known, asked)
+            # one it has of another stored row says it is that one, changed
+            if not any(known.get(k) not in (None, v) and any(known[k] == other.get(k) for other in seen)
+                       for k, v in seen[i].items() if k not in asked[i])
+        ]
+        if len(same) > 1 and not said and len(posted) == len(stored) and row in same and row in free:
+            same = [row]  # they look the same, and nothing says that they are not where they were
         if len(same) != 1 or same[0] not in free:
             continue
         take(row, same[0])
