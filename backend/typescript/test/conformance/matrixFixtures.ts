@@ -23,7 +23,8 @@ import {
 
 /** A cell of the strip: past before 4 May, closed 10–14 May, on request 20 May, an event 1 June. */
 export function stripCell(day: string): MatrixCell {
-  const cell: MatrixCell = { value: "" };
+  // the strip declares no layers: these values must not travel
+  const cell: MatrixCell = { value: "", values: { cost: "LEAK" } };
   if (day < "2026-05-04") return { ...cell, past: true };
   const weekday = new Date(day + "T00:00:00Z").getUTCDay();
   const weekend = weekday === 0 || weekday === 6;
@@ -202,7 +203,7 @@ class RatesSheetPage implements ComponentTreeSupplier {
 }
 
 function stockCell(allotment: number, sold: number, rate: string): MatrixCell {
-  return MatrixCell.ofLayers({ allotment, sold, available: allotment - sold, rate });
+  return MatrixCell.ofLayers({ allotment, sold, available: allotment - sold, rate, cost: "LEAK" }); // no layer declares cost: it must not travel
 }
 
 /**

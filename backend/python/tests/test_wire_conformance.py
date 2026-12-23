@@ -3022,7 +3022,8 @@ def _strip_cell(day: _mdate) -> _mx.MatrixCell:
         mark, tooltip = "warning", "On request"
     if day == _mdate(2026, 6, 1):
         icon, tooltip = "star", "Trade fair"
-    return _mx.MatrixCell("", tone=tone, mark=mark, icon=icon, tooltip=tooltip)
+    # the strip declares no layers: these values must not travel
+    return _mx.MatrixCell("", tone=tone, mark=mark, icon=icon, tooltip=tooltip, values={"cost": "LEAK"})
 
 
 @ui("/conformance/matrix-selection")
@@ -3209,7 +3210,8 @@ class RatesSheetPage(ComponentTreeSupplier):
 
 def _stock_cell(allotment: int, sold: int, rate: str) -> _mx.MatrixCell:
     return _mx.MatrixCell.of_layers(
-        {"allotment": allotment, "sold": sold, "available": allotment - sold, "rate": rate}
+        {"allotment": allotment, "sold": sold, "available": allotment - sold, "rate": rate,
+         "cost": "LEAK"}  # no layer declares it: it must not travel
     )
 
 

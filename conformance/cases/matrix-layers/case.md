@@ -7,3 +7,7 @@ first layer's. `windowActionId`, `windowStart` and `windowLabel` draw « / » ar
 
 Which layers are SHOWN is the user's choice, in the browser (no round trip, remembered per grid):
 the client corpus `conformance/client/matrix-layers.json` pins that part.
+
+A cell's value of a layer the grid does NOT declare never travels (every fixture's cells hold a `cost`
+that no layer names), and in a grid with no layers no `values` do (`matrix-selection`): a page leaves a
+layer out for who may not see it.

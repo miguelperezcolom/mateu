@@ -1893,12 +1893,13 @@ def _matrix_layers(layers) -> list:
     return out
 
 
-def _matrix_values(values):
-    out = {str(k): str(v) for k, v in (values or {}).items() if k is not None and v is not None}
+def _matrix_values(values, layer_ids):
+    # only the layers the grid DECLARES: a page leaves one out for who may not see it
+    out = {str(k): str(v) for k, v in (values or {}).items() if v is not None and str(k) in layer_ids}
     return out or None
 
 
-def _matrix_row(row, n_cols, first_layer=None):
+def _matrix_row(row, n_cols, layer_ids=()):
     # one cell per column, always: a short row is padded with blanks, a long one cut
     cells = []
     for i in range(n_cols):
@@ -1906,11 +1907,11 @@ def _matrix_row(row, n_cols, first_layer=None):
         if cell is None:
             cells.append(MatrixCellRecord(value="", tone=None, link=False))
         else:
-            values = _matrix_values(cell.values)
+            values = _matrix_values(cell.values, layer_ids)
             value = "" if cell.value is None else cell.value
             # in a layered grid a blank value travels as the first layer's (for clients that know no layers)
-            if value == "" and first_layer is not None and values and first_layer in values:
-                value = values[first_layer]
+            if value == "" and layer_ids and values and layer_ids[0] in values:
+                value = values[layer_ids[0]]
             cells.append(MatrixCellRecord(
                 value=value,
                 tone=cell.tone,
@@ -1928,7 +1929,7 @@ def _matrix_row(row, n_cols, first_layer=None):
         cells=cells,
         editable=row.editable,
         emphasis=row.emphasis,
-        children=[_matrix_row(child, n_cols, first_layer) for child in (row.children or ()) if child is not None],
+        children=[_matrix_row(child, n_cols, layer_ids) for child in (row.children or ()) if child is not None],
         collapsed=row.collapsed,
         editor=_matrix_editor(row.editor),
         attributes={
@@ -1943,7 +1944,7 @@ def _matrix_grid_metadata(c) -> MatrixGridMetadata:
     selection = _enum_name(c.selection)
     edit_mode = _enum_name(c.edit_mode)
     layers = _matrix_layers(c.layers)
-    first_layer = layers[0].id if layers else None
+    layer_ids = [layer.id for layer in layers or ()]
     return MatrixGridMetadata(
         row_header_label=c.row_header_label,
         columns=columns,
@@ -1952,7 +1953,7 @@ def _matrix_grid_metadata(c) -> MatrixGridMetadata:
                 id=sec.id if sec.id and sec.id.strip() else f"section{i}",
                 title=sec.title,
                 collapsed=sec.collapsed,
-                rows=[_matrix_row(r, n_cols, first_layer) for r in sec.rows if r is not None],
+                rows=[_matrix_row(r, n_cols, layer_ids) for r in sec.rows if r is not None],
                 header=_blank_to_null(sec.header),
             )
             for i, sec in enumerate(c.sections)

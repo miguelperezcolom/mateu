@@ -1850,22 +1850,23 @@ function matrixLayers(raw: unknown): Json[] {
   return out;
 }
 
-function matrixValues(raw: unknown): Record<string, string> | undefined {
+/** A cell's values in the layers the grid DECLARES: a page leaves one out for who may not see it. */
+function matrixValues(raw: unknown, layerIds: readonly string[]): Record<string, string> | undefined {
   if (!isObj(raw)) return undefined;
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(raw)) if (v !== null && v !== undefined) out[k] = String(v);
+  for (const [k, v] of Object.entries(raw)) if (v !== null && v !== undefined && layerIds.includes(k)) out[k] = String(v);
   return Object.keys(out).length ? out : undefined;
 }
 
-function matrixRow(row: Json, columnCount: number, firstLayer?: string): Json {
+function matrixRow(row: Json, columnCount: number, layerIds: readonly string[]): Json {
   const given = Array.isArray(row["cells"]) ? (row["cells"] as unknown[]) : [];
   const cells: Json[] = [];
   for (let i = 0; i < columnCount; i++) {
     const cell = i < given.length ? given[i] : null;
-    const values = isObj(cell) ? matrixValues(cell["values"]) : undefined;
+    const values = isObj(cell) ? matrixValues(cell["values"], layerIds) : undefined;
     let value = isObj(cell) && cell["value"] !== null && cell["value"] !== undefined ? String(cell["value"]) : "";
     // in a layered grid a blank value travels as the first layer's (for clients that know no layers)
-    if (value === "" && firstLayer !== undefined && values && firstLayer in values) value = values[firstLayer]!;
+    if (value === "") value = values?.[layerIds[0]!] ?? "";
     cells.push(
       isObj(cell)
         ? {
@@ -1890,7 +1891,7 @@ function matrixRow(row: Json, columnCount: number, firstLayer?: string): Json {
     cells,
     editable: row["editable"] === true,
     emphasis: row["emphasis"] === true,
-    children: (Array.isArray(row["children"]) ? row["children"] : []).filter(isObj).map((c) => matrixRow(c, columnCount, firstLayer)),
+    children: (Array.isArray(row["children"]) ? row["children"] : []).filter(isObj).map((c) => matrixRow(c, columnCount, layerIds)),
     collapsed: row["collapsed"] === true,
     editor: matrixEditor(row["editor"]),
     attributes,
@@ -1900,14 +1901,14 @@ function matrixRow(row: Json, columnCount: number, firstLayer?: string): Json {
 function matrixGridMetadata(props: Json): Json {
   const columns = matrixColumns(props["columns"]);
   const layers = matrixLayers(props["layers"]);
-  const firstLayer = layers.length ? String(layers[0]!["id"]) : undefined;
+  const layerIds = layers.map((l) => String(l["id"]));
   const sections = (Array.isArray(props["sections"]) ? props["sections"] : []).map((s, i) => {
     const section = isObj(s) ? s : {};
     return {
       id: blankToNull(section["id"]) ?? "section" + i,
       title: section["title"],
       collapsed: section["collapsed"] === true,
-      rows: (Array.isArray(section["rows"]) ? section["rows"] : []).filter(isObj).map((r) => matrixRow(r, columns.length, firstLayer)),
+      rows: (Array.isArray(section["rows"]) ? section["rows"] : []).filter(isObj).map((r) => matrixRow(r, columns.length, layerIds)),
       header: blankToNull(section["header"]),
     };
   });

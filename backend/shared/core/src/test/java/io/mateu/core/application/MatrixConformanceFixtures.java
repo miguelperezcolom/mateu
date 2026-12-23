@@ -46,7 +46,8 @@ public final class MatrixConformanceFixtures {
    * A cell of the strip: past before 4 May, closed 10–14 May, on request 20 May, an event 1 June.
    */
   static MatrixCell stripCell(LocalDate day) {
-    var builder = MatrixCell.builder().value("");
+    // the strip declares no layers: these values must not travel
+    var builder = MatrixCell.builder().value("").values(java.util.Map.of("cost", "LEAK"));
     if (day.isBefore(LocalDate.of(2026, 5, 4))) {
       return builder.past(true).build();
     }
@@ -368,6 +369,8 @@ public final class MatrixConformanceFixtures {
     values.put("sold", sold);
     values.put("available", allotment - sold);
     values.put("rate", rate);
+    // no layer declares it: it must not travel
+    values.put("cost", "LEAK");
     return MatrixCell.ofLayers(values);
   }
 

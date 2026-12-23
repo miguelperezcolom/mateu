@@ -780,7 +780,7 @@ internal static class ComponentMapper
     {
         var columns = MatrixColumns(mg.Columns);
         var layers = MatrixLayers(mg.Layers);
-        var firstLayer = layers.Count > 0 ? layers[0].Id : null;
+        var layerIds = layers.Select(l => l.Id).ToList();
         return new MatrixGridMetadataDto(
             mg.RowHeaderLabel,
             columns,
@@ -788,7 +788,7 @@ internal static class ComponentMapper
                 string.IsNullOrWhiteSpace(s.Id) ? "section" + i : s.Id!,
                 s.Title,
                 s.Collapsed,
-                (s.Rows ?? []).Where(r => r is not null).Select(r => MatrixRowOf(r, columns.Count, firstLayer)).ToList())
+                (s.Rows ?? []).Where(r => r is not null).Select(r => MatrixRowOf(r, columns.Count, layerIds)).ToList())
             {
                 Header = BlankToNull(s.Header),
             }).ToList(),
@@ -839,18 +839,21 @@ internal static class ComponentMapper
             .ToList();
     }
 
-    private static string CellValueOf(MatrixCell cell, string? firstLayer) =>
-        string.IsNullOrEmpty(cell.Value) && firstLayer is not null && cell.Values is { } values
-            && values.TryGetValue(firstLayer, out var first) && first is not null
+    private static string CellValueOf(MatrixCell cell, IReadOnlyList<string> layerIds) =>
+        string.IsNullOrEmpty(cell.Value) && layerIds.Count > 0 && cell.Values is { } values
+            && values.TryGetValue(layerIds[0], out var first) && first is not null
             ? first
             : cell.Value ?? "";
 
-    private static IReadOnlyDictionary<string, string>? MatrixValuesOf(IReadOnlyDictionary<string, string>? values)
+    /// <summary>The cell's values in the layers the grid DECLARES: a page leaves one out for who may
+    /// not see it, and may still build its cells from one shared map.</summary>
+    private static IReadOnlyDictionary<string, string>? MatrixValuesOf(
+        IReadOnlyDictionary<string, string>? values, IReadOnlyList<string> layerIds)
     {
         if (values is null || values.Count == 0) return null;
         var map = new OrderedDictionary<string, string>();
         foreach (var (key, value) in values)
-            if (key is not null && value is not null) map[key] = value;
+            if (key is not null && value is not null && layerIds.Contains(key)) map[key] = value;
         return map.Count == 0 ? null : map;
     }
 
@@ -870,17 +873,17 @@ internal static class ComponentMapper
     /// <summary>One cell per column, always: a short row is padded with blanks, a long one cut.</summary>
     /// <remarks>In a layered grid a cell with a blank Value carries its first layer's value as Value,
     /// so a client that knows no layers still shows the first layer.</remarks>
-    private static MatrixRowDto MatrixRowOf(MatrixRow row, int columnCount, string? firstLayer)
+    private static MatrixRowDto MatrixRowOf(MatrixRow row, int columnCount, IReadOnlyList<string> layerIds)
     {
         var cells = Enumerable.Range(0, columnCount).Select(ci => row.Cells is not null && ci < row.Cells.Count && row.Cells[ci] is { } cell
-            ? new MatrixCellDto(CellValueOf(cell, firstLayer), cell.Tone, cell.Link)
+            ? new MatrixCellDto(CellValueOf(cell, layerIds), cell.Tone, cell.Link)
             {
                 Mark = BlankToNull(cell.Mark),
                 Icon = BlankToNull(cell.Icon),
                 Tooltip = BlankToNull(cell.Tooltip),
                 Disabled = cell.Disabled,
                 Past = cell.Past,
-                Values = MatrixValuesOf(cell.Values),
+                Values = MatrixValuesOf(cell.Values, layerIds),
             }
             : new MatrixCellDto("", null, false)).ToList();
         var attributes = new Dictionary<string, string>();
@@ -888,7 +891,7 @@ internal static class ComponentMapper
             if (key is not null && value is not null) attributes[key] = value;
         return new MatrixRowDto(row.Id, row.Label, cells, row.Editable, row.Emphasis)
         {
-            Children = (row.Children ?? []).Where(c => c is not null).Select(c => MatrixRowOf(c, columnCount, firstLayer)).ToList(),
+            Children = (row.Children ?? []).Where(c => c is not null).Select(c => MatrixRowOf(c, columnCount, layerIds)).ToList(),
             Collapsed = row.Collapsed,
             Editor = MatrixEditorOf(row.Editor),
             Attributes = attributes,

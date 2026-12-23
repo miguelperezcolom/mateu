@@ -32,11 +32,11 @@ public class MatrixGridMapper {
   public static ClientSideComponentDto mapMatrixGridToDto(MatrixGrid grid) {
     var columns = columns(grid.columns());
     var layers = layers(grid.layers());
-    var firstLayer = layers.isEmpty() ? null : layers.get(0).id();
+    var layerIds = layers.stream().map(MatrixLayerDto::id).toList();
     var sections = new ArrayList<MatrixSectionDto>();
     if (grid.sections() != null) {
       for (int i = 0; i < grid.sections().size(); i++) {
-        sections.add(section(grid.sections().get(i), i, columns.size(), firstLayer));
+        sections.add(section(grid.sections().get(i), i, columns.size(), layerIds));
       }
     }
     return new ClientSideComponentDto(
@@ -121,23 +121,28 @@ public class MatrixGridMapper {
         .toList();
   }
 
-  private static String valueOf(MatrixCell cell, String firstLayer) {
+  private static String valueOf(MatrixCell cell, List<String> layerIds) {
     var value = cell.value() == null ? "" : cell.value();
-    if (value.isEmpty() && firstLayer != null && cell.values() != null) {
-      var first = cell.values().get(firstLayer);
+    if (value.isEmpty() && !layerIds.isEmpty() && cell.values() != null) {
+      var first = cell.values().get(layerIds.get(0));
       return first == null ? "" : first;
     }
     return value;
   }
 
-  private static java.util.Map<String, String> values(java.util.Map<String, String> values) {
+  /**
+   * The cell's values in the layers the grid DECLARES. A page leaves a layer out for who may not
+   * see it, and may still build its cells from one shared map: what no layer names does not travel.
+   */
+  private static java.util.Map<String, String> values(
+      java.util.Map<String, String> values, List<String> layerIds) {
     if (values == null || values.isEmpty()) {
       return null;
     }
     var out = new LinkedHashMap<String, String>();
     values.forEach(
         (k, v) -> {
-          if (k != null && v != null) {
+          if (k != null && v != null && layerIds.contains(k)) {
             out.put(k, v);
           }
         });
@@ -168,14 +173,14 @@ public class MatrixGridMapper {
   }
 
   private static MatrixSectionDto section(
-      MatrixSection section, int index, int columnCount, String firstLayer) {
+      MatrixSection section, int index, int columnCount, List<String> layerIds) {
     var id = section.id() != null && !section.id().isBlank() ? section.id() : "section" + index;
     var rows =
         section.rows() == null
             ? List.<MatrixRowDto>of()
             : section.rows().stream()
                 .filter(Objects::nonNull)
-                .map(r -> row(r, columnCount, firstLayer))
+                .map(r -> row(r, columnCount, layerIds))
                 .toList();
     return new MatrixSectionDto(
         id, section.title(), section.collapsed(), rows, blankToNull(section.header()));
@@ -185,7 +190,7 @@ public class MatrixGridMapper {
    * One cell per column, always: a short row is padded with blanks, a long one cut. In a layered
    * grid a blank {@code value} takes the first layer's, so a client that knows no layers shows it.
    */
-  private static MatrixRowDto row(MatrixRow row, int columnCount, String firstLayer) {
+  private static MatrixRowDto row(MatrixRow row, int columnCount, List<String> layerIds) {
     var cells = new ArrayList<MatrixCellDto>();
     for (int i = 0; i < columnCount; i++) {
       MatrixCell cell = row.cells() != null && i < row.cells().size() ? row.cells().get(i) : null;
@@ -193,7 +198,7 @@ public class MatrixGridMapper {
           cell == null
               ? new MatrixCellDto("", null, false)
               : new MatrixCellDto(
-                  valueOf(cell, firstLayer),
+                  valueOf(cell, layerIds),
                   cell.tone(),
                   cell.link(),
                   blankToNull(cell.mark()),
@@ -201,14 +206,14 @@ public class MatrixGridMapper {
                   blankToNull(cell.tooltip()),
                   cell.disabled(),
                   cell.past(),
-                  values(cell.values())));
+                  values(cell.values(), layerIds)));
     }
     var children =
         row.children() == null
             ? List.<MatrixRowDto>of()
             : row.children().stream()
                 .filter(Objects::nonNull)
-                .map(c -> row(c, columnCount, firstLayer))
+                .map(c -> row(c, columnCount, layerIds))
                 .toList();
     var attributes = new LinkedHashMap<String, String>();
     if (row.attributes() != null) {

@@ -174,6 +174,8 @@ panel.
 The row a method receives is the one the browser sent, as with any row action, and `count`, `populated`
 and `disabled` only say how an item is drawn: a request can name any action and any row. Check in the
 method what this user may do with that record, and read what matters from your store by its id.
+Once the panel is open its actions can also be requested with no row at all: the method then receives
+`null`, so check for it.
 :::
 
 ## Where it works

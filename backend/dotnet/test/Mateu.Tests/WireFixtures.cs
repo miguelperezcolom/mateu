@@ -2042,7 +2042,8 @@ public static class MatrixFixtureCells
     public static MatrixCell StripCell(DateOnly day)
     {
         if (day < new DateOnly(2026, 5, 4)) return new MatrixCell("") { Past = true };
-        var cell = new MatrixCell("");
+        // the strip declares no layers: these values must not travel
+        var cell = new MatrixCell("") { Values = new Dictionary<string, string> { ["cost"] = "LEAK" } };
         var weekend = day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
         if (day >= new DateOnly(2026, 5, 10) && day <= new DateOnly(2026, 5, 14))
             cell = cell with { Tone = "danger", Tooltip = "Closed" };
@@ -2261,6 +2262,7 @@ public class StockLayersPage : IComponentTreeSupplier
     private static MatrixCell StockCell(int allotment, int sold, string rate) => MatrixCell.OfLayers(
     [
         new("allotment", allotment), new("sold", sold), new("available", allotment - sold), new("rate", rate),
+        new("cost", "LEAK"), // no layer declares it: it must not travel
     ]);
 
     public IComponent Component() => new Form
