@@ -4,4 +4,6 @@
        xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/beans_4_0.xsd"
        version="4.0"
        bean-discovery-mode="annotated">
+  <!-- only the test of the guide's recipe asks for a sign-in: it adds its filter itself -->
+  <scan><exclude name="com.example.signin.**"/></scan>
 </beans>

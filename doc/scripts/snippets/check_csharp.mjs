@@ -78,8 +78,9 @@ function elide(code) {
   return out;
 }
 
-const TYPE_DECL = /^(?:\[[^\]]*\]\s*)*(?:(?:public|internal|private|protected|sealed|abstract|static|partial|readonly|file)\s+)*(?:record\s+(?:class|struct)\s+|class\s+|record\s+|interface\s+|enum\s+|struct\s+)([A-Z]\w*)/;
-const MEMBER = /^(?:\[[^\]]*\]\s*)*(?:public|private|protected|internal|static|override|virtual|abstract|async|readonly|sealed|const|required|extern|unsafe|event)\b/;
+// an attribute may hold a list: `[EyesOnly(Roles = ["admin"])]`
+const TYPE_DECL = /^(?:\[(?:[^[\]]|\[[^\]]*\])*\]\s*)*(?:(?:public|internal|private|protected|sealed|abstract|static|partial|readonly|file)\s+)*(?:record\s+(?:class|struct)\s+|class\s+|record\s+|interface\s+|enum\s+|struct\s+)([A-Z]\w*)/;
+const MEMBER = /^(?:\[(?:[^[\]]|\[[^\]]*\])*\]\s*)*(?:public|private|protected|internal|static|override|virtual|abstract|async|readonly|sealed|const|required|extern|unsafe|event)\b/;
 const STATEMENT = /^(?:if|for|foreach|while|do|using|var|return|await|try|switch|lock|throw|yield|const|goto|break|continue|checked)\b/;
 
 /** Splits code into its top-level pieces: [{start, lines}], start = 1-based snippet line. */

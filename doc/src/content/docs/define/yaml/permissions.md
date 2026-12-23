@@ -8,6 +8,8 @@ A YAML-only app restricts what each user sees and does with the same rules the a
 matching, **same evaluator**: the YAML keys are read by the very `Authorizer` that reads the
 annotations. There is one rule, written two ways.
 
+Mateu is the UI. It helps with security; [your application is responsible for it](/deploy/who-secures-what/).
+
 ```yaml nocheck
 # specs/ui/routes.yaml
 routes:
@@ -59,13 +61,23 @@ authenticated — Mateu does not authenticate, and never reads a Bearer token it
 
 | Annotation (Java) | YAML key | Where | Unauthorized caller |
 |---|---|---|---|
-| `@EyesOnly` on a `@UI` class | `access:` | a route entry in `routes.yaml` | **403** for the route and every route nested under it (its `children`, a crud's `/new`, `/:id/edit`) |
+| `@EyesOnly` on every page class | `access:` | a route entry in `routes.yaml` | **403** for the route and every route nested under it (its `children`, a crud's `/new`, `/:id/edit`) |
 | `@EyesOnly` on a menu field | `access:` | an app-shell menu item | the item is not sent. A `RouteLink` with no `access:` of its own **inherits its route's**, so a link to a page you cannot open is not offered. A `Menu` group left empty disappears too |
 | `@EyesOnly` / `@DisabledUnless` on an action method | `access:` | an entry of a definition's `actions:` | the action is **not advertised**, every `Button` naming it is **disabled**, and a call that reaches the server anyway (dispatched, or proxied through `__restfetch__`) answers **403** |
 | `@EyesOnly` on a field | `eyesOnly:` | any component of a definition | the component (and everything inside it) is removed |
-| `@EyesOnly` on a `@UI` class | `eyesOnly:` / `access:` | the ROOT of a definition (its `layout:`, or a bare layout) | nothing of the page is left for the caller: **403**, before any state is hydrated or any action of its view model runs |
+| `@EyesOnly` on a page class | `eyesOnly:` / `access:` | the ROOT of a definition (its `layout:`, or a bare layout) | nothing of the page is left for the caller: **403**, before any state is hydrated or any action of its view model runs |
 | `@ReadOnlyUnless` | `readOnlyUnless:` | any component | `readOnly: true` on it and on every `FormField` inside it |
 | `@DisabledUnless` | `disabledUnless:` | any component | `disabled: true` (a `Button`, a `RouteLink`, a `Menu`…); a `FormField`, which has no disabled state, becomes **read-only** |
+
+`access:` on a route covers the routes nested under it. It does not cover a class that a dialog shows and that is not
+one of those routes: put the role on that class and on the button. A key on a menu item does not protect the page it
+opens: put it on the route.
+
+:::caution[TypeScript backend]
+It applies `access:` only to a route that has a `layout` of its own. It does not apply it yet to a route bound to a
+`viewModel`, nor to the routes nested under a restricted one. There, put the role on each class (`@eyesOnly`), and
+`access:` on every route with a `layout`.
+:::
 
 A field that ends up hidden or read-only for the caller is also **locked on the way in**: its value
 is dropped from the state the client sends, so the server keeps its own value. A read-only field

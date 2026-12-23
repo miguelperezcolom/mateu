@@ -4,6 +4,8 @@ title: "Security"
 
 import YouTube from '../../../../components/YouTube.astro';
 
+Mateu is the UI. It helps with security; [your application is responsible for it](/deploy/who-secures-what/).
+
 Mateu does not authenticate: **identity comes from your host framework** (Spring Security, Quarkus
 OIDC, Micronaut Security, MicroProfile JWT, ASP.NET Core authentication, your FastAPI dependency) or
 from a `PrincipalResolver` bean — see [How authorization works](#how-authorization-works). On top of
@@ -47,26 +49,45 @@ wildcard imports of both packages fail with "reference is ambiguous" — see
 
 `@EyesOnly` can be applied to fields, methods, and types. It hides the annotated element from any user who does not satisfy the required conditions.
 
+To protect a page, put the role **on the page's class**:
+
 ```java
+@EyesOnly(roles = "admin")
+public class AdminPanel {       // refused to anybody without the "admin" role
+    String note;
+}
+
+@EyesOnly(roles = {"editor", "admin"})
+public class CmsPages {         // "editor" OR "admin"
+    String note;
+}
+
 public class App {
     @Menu
-    Products products;          // visible to all authenticated users
+    Products products;          // no role: for everybody
 
     @Menu
-    @EyesOnly(roles = "admin")
-    AdminPanel admin;           // only visible to users with the "admin" role
+    AdminPanel admin;           // offered only to those who may open it
 
     @Menu
-    @EyesOnly(roles = {"editor", "admin"})
-    CmsPages pages;             // visible to "editor" OR "admin"
+    CmsPages pages;
 }
 ```
 
+Put the role on **every class a request can open**: each page, each crud and its record class, each page a dialog
+shows, and also on the button that opens that dialog. A role on the UI (or app) class protects only that class, and
+a role on a menu entry does not protect the page it opens.
+Classes nested inside a class with a role inherit it. A class does not inherit the role of the class it extends: put it
+on each page.
+
+To write the role once and put it on every page, use an annotation of your own (`@AdminPage`):
+[Give permissions](/deploy/sign-in/#give-permissions).
+
 `@EyesOnly` can be applied to:
-- `@Menu` fields — hides the menu entry (`@Menu` targets fields, not methods)
+- classes (types) — refuses that page or orchestrator and its actions, and hides the menu entries that lead to it
+- `@Menu` fields — only hides the menu entry (`@Menu` targets fields, not methods); the page needs its own role
 - form fields — hides the field and keeps its value out of the page state
 - action methods (`@Button`, `@Toolbar`, …) — hides the button and refuses the call
-- classes (types) — hides the whole page or orchestrator and refuses its actions
 
 ---
 
@@ -92,7 +113,8 @@ restricted element asks *who is the caller?* and gets its answer, first match wi
 3. otherwise the caller is **anonymous**: every `@EyesOnly`, `@ReadOnlyUnless`, `@DisabledUnless`
    and YAML `access:` element is hidden or denied.
 
-**Authorize pages with a role on the page** (`@EyesOnly`, `access:`) or in its code. Do not rely on a rule on
+**Authorize pages with a role on [every class a request can open](#authorization-with-eyesonly)** (`@EyesOnly`,
+`access:`) or in its code. Do not rely on a rule on
 the URL path to decide who may use a page or a UI.
 
 Mateu never decodes the `Authorization` header itself: a token's payload is the client's to write,
@@ -101,6 +123,10 @@ so on its own it grants nothing. When no security module is on the classpath (an
 hidden for everyone.
 
 ### Wiring each framework
+
+The rule that asks for a sign-in is one [recipe per framework](/deploy/sign-in/#ask-for-a-sign-in); this section is
+what Mateu needs from each. What is yours and what is Mateu's:
+[What Mateu secures and what your application secures](/deploy/who-secures-what/).
 
 **Spring Boot (MVC or WebFlux)** — a resource server validating your identity provider's tokens:
 
@@ -168,25 +194,10 @@ micronaut:
 
 …and say who may reach Mateu's routes. Micronaut Security refuses every route no rule allows —
 **401** to an anonymous caller and **403** to a signed-in one — and Mateu's controllers carry no
-`@Secured`: with the lines above alone the app serves nothing, not even its page. An
-`intercept-url-map` (the first match wins) opens them; Mateu still applies `@EyesOnly` / `access:`
-to every call:
-
-```yaml
-micronaut:
-  security:
-    intercept-url-map:
-      - pattern: /**/mateu/v3/sync/**   # the actions: signed-in callers only
-        access: isAuthenticated()
-      - pattern: /**/mateu/v3/sse/**    # the streamed ones
-        access: isAuthenticated()
-      - pattern: /**                    # the page and its deep links, the assets, the manifest,
-        access: isAnonymous()           # the sign-in (/mateu/auth/bff/**), one-time document links
-```
-
-A UI with public screens uses `isAnonymous()` for the first two as well. The last line also opens
-any controller **of yours** that has no `@Secured` of its own (an annotation is read before the
-map): annotate them, or list their paths above it.
+`@Secured`: with the lines above alone the app serves nothing, not even its page. The rule
+of the [sign-in recipe](/deploy/sign-in/#micronaut) opens what the browser loads and asks for a sign-in for
+everything else; Mateu still applies `@EyesOnly` / `access:` to every call. It also opens any `GET` controller
+**of yours** that has no `@Secured` of its own (an annotation is read before it): annotate them.
 
 **Helidon MP** — `helidon-microprofile-jwt-auth`, with `@LoginConfig(authMethod = "MP-JWT")` on
 your JAX-RS `Application` and `mp.jwt.verify.publickey.location` /

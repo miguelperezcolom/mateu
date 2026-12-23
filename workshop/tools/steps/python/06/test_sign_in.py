@@ -35,4 +35,5 @@ def test_the_roles_of_a_keycloak_token_count():
 def test_a_mateu_call_without_a_token_is_refused():
     r = TestClient(main.app).post("/mateu/v3/sync/quote", json={"route": "quote", "actionId": "", "componentState": {}})
     assert r.status_code == 401
+    assert TestClient(main.app).post("/mateu/%763/sync/quote", json={"route": "quote"}).status_code == 401
 

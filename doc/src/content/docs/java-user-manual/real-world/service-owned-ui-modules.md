@@ -31,8 +31,12 @@ public class ContentServiceApp {
     Templates templates;
 
     @Menu
-    @EyesOnly(roles = "admin")
     Settings settings;
+}
+
+@EyesOnly(roles = "admin")      // on the page, not on the menu entry
+public class Settings {
+    String note;
 }
 ```
 
@@ -98,10 +102,17 @@ public class OrdersServiceUI {
     OrdersOrchestrator orders;
 
     @Menu
-    @EyesOnly(roles = "manager")
     ReportsPage reports;
 }
+
+@EyesOnly(roles = "manager")
+public class ReportsPage {
+    String note;
+}
 ```
+
+A role on a menu entry does not protect the page it opens, and one on the `@UI` class protects only that class: put it
+on every page ([Give permissions](/deploy/sign-in/#give-permissions)).
 
 The `@UI` path acts as the namespace for all routes in that service.
 

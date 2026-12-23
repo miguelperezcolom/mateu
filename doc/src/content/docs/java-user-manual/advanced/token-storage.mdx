@@ -31,7 +31,7 @@ tokens out of storage limits what a successful injection takes with it.
 | `memory` (**default since 3.1**) | no | no | no |
 | a provider (`setAuthTokenProvider`) | whatever your OIDC library does | — | whatever your library does |
 | a [`bff` provider](#bff-the-server-keeps-the-refresh-token) | yes — the page asks the server again | yes | **no** — the refresh token is HttpOnly, the access token in memory |
-| a [`redirect` provider](/deploy/sign-in/#httponly-cookie-let-the-server-keep-the-session) (your framework's session) | yes | yes | **no** — there is no token in the page |
+| a [`redirect` provider](/deploy/sign-in-settings/#the-kinds-of-provider) (your framework's session) | yes | yes | **no** — there is no token in the page |
 | `cookie` (the default before 3.1) — *deprecated* | yes | yes | yes |
 | `sessionStorage` — *deprecated* | yes (same tab) | no | yes |
 | `localStorage` — *deprecated* | yes | yes | yes |
@@ -135,4 +135,4 @@ page cannot add without a CORS preflight that Mateu does not grant) and check th
 your own. The login endpoint only starts a sign-in, which ends at the identity provider's page.
 
 The server side — settings, the session store and multi-instance deployments — is described with
-the [sign-in providers](/deploy/sign-in/#bff-mateus-server-is-the-oidc-client).
+the [sign-in providers](/deploy/sign-in-settings/#bff-mateus-server-is-the-oidc-client).

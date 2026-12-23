@@ -150,6 +150,10 @@ and `Products` classes compile and run here unchanged — leave out its Spring `
 (Quarkus needs no main class) and replace this `HelloWorld`, which takes the same root path as
 `Shell`.
 
+:::caution[Before anybody else can reach it]
+This UI is open to anybody until your application [asks for a sign-in](/deploy/sign-in/#ask-for-a-sign-in).
+Mateu is the UI. It helps with security; [your application is responsible for it](/deploy/who-secures-what/).
+:::
 
 ### Views as CDI beans
 

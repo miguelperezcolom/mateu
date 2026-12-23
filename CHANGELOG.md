@@ -8,6 +8,16 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Documentation
+
+- **The sign-in guide is now one tested recipe per framework, and asks for a sign-in by default.** If you copied a
+  recipe from it before 23 December 2026, replace it: [the guide](https://mateu.io/deploy/sign-in/) says how to check
+  your application in a minute. The rule is about the method, not about the text of the address: everything but a `GET` needs a sign-in. The workshop's lab 6
+  and `demo-sign-in` do the same.
+- **Where a role goes**: on every class a request can open, not only on the UI class or the menu entry. The examples say
+  so in Java, C#, Python and YAML.
+- New page: [What Mateu secures and what your application secures](https://mateu.io/deploy/who-secures-what/).
+
 ## [3.3.1] - 2026-12-23
 
 **Before you upgrade:**

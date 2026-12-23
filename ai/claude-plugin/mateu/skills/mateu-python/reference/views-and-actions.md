@@ -57,7 +57,9 @@ class CheckIn:
 
 `@title`, `@subtitle`, `@overline`, `@compact`, `@auto_layout` (layout inference),
 `@confirm_on_navigation_if_dirty`, `@page_width(...)`, `@zones(...)`, `@read_only`, `@plain_text`,
-`@eyes_only(roles=[…])` (whole view refused with 403 and hidden from menus).
+`@eyes_only(roles=[…])` (that view refused with 403 and hidden from menus). Put it on every
+page, crud, record class and dialog page: on the app class it protects only that class, and on a menu entry it does
+not protect the page it opens.
 
 ## Actions
 

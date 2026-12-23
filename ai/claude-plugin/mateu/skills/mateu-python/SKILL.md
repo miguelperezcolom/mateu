@@ -38,6 +38,19 @@ Run `uvicorn main:app --port 8080`. **To see it in a browser** set `MATEU_UI` (o
 (VS Code "Mateu: New Project", IntelliJ New Project › Mateu, runtime "Python") or `starters/python`
 from https://github.com/miguelperezcolom/mateu.
 
+## Security
+
+Mateu is the UI. It helps with security; your application is responsible for it.
+A new UI is open to anybody. Before anybody else can reach it:
+
+1. add the sign-in rule of the framework: https://mateu.io/deploy/sign-in/ (`GET`, `HEAD` and `OPTIONS` open, everything
+   else asks for a sign-in; never decide on the text of the path);
+2. put a role on every class a request can open: each page, each crud and its record class, each page a dialog shows, and
+   the button that opens that dialog;
+3. check in the store or service whose data it is.
+
+Who does what: https://mateu.io/deploy/who-secures-what/
+
 ## A screen is a class
 
 ```python

@@ -500,12 +500,14 @@ Restricts access to parts of the UI.
 
 ```java
 @EyesOnly(roles = "admin")
-@Menu
-Users users;
+public class Users {
+    String note;
+}
 ```
 
-Use it for authorization. It gates **menu entries** and, on a **form field**, hides the field
-when the current user is not authorized. Mateu does not authenticate: the identity is the one your
+Use it for authorization. On a **class** it refuses that page and its actions; on a **form field** it hides the field,
+and on an **action** the button, when the current user is not authorized. On a **menu entry** it only hides the entry:
+the page needs its own role. [Give permissions](/deploy/sign-in/#give-permissions). Mateu does not authenticate: the identity is the one your
 host framework authenticated (Spring Security, Quarkus, Micronaut, JAX-RS), or what a
 `PrincipalResolver` bean of yours returns — never a Bearer token's payload, which Mateu does not
 decode. No identity → every restricted element is denied. See

@@ -22,6 +22,19 @@ tree in code) only for a custom or data-dependent layout.
 Mateu generates all of that from the model. Validate with Bean Validation
 (`@NotEmpty`, `@Email`, `@Min`, `@NotNull`, …), enforced client- and server-side.
 
+## Security
+
+Mateu is the UI. It helps with security; your application is responsible for it.
+A new UI is open to anybody. Before anybody else can reach it:
+
+1. add the sign-in rule of the framework: https://mateu.io/deploy/sign-in/ (`GET`, `HEAD` and `OPTIONS` open, everything
+   else asks for a sign-in; never decide on the text of the path);
+2. put a role on every class a request can open: each page, each crud and its record class, each page a dialog shows, and
+   the button that opens that dialog;
+3. check in the store or service whose data it is.
+
+Who does what: https://mateu.io/deploy/who-secures-what/
+
 ## Pick the pattern
 
 | You want | Use | Reference |

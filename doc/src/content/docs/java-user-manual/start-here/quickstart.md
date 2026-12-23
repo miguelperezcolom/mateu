@@ -395,6 +395,11 @@ both sides (browser and server):
 
 ![The generated edit form](/images/docs/first-app/starter-product-edit.png)
 
+:::caution[Before anybody else can reach it]
+This UI is open to anybody until your application [asks for a sign-in](/deploy/sign-in/#ask-for-a-sign-in).
+Mateu is the UI. It helps with security; [your application is responsible for it](/deploy/who-secures-what/).
+:::
+
 ## Not seeing it?
 
 | Symptom | Cause |

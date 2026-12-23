@@ -30,11 +30,14 @@ builder.Services.AddAuthorization();
 var app = builder.Build();
 
 app.UseAuthentication();
-// The page and its assets stay open (the client has to load to sign in); every Mateu call needs a
-// valid token and answers 401 without one — which is what makes the client sign in.
+// The page and its assets stay open (the client has to load to sign in); everything but a GET
+// (Mateu opens a page and runs an action with a POST) needs a valid token and answers 401 without one — which is
+// what makes the client sign in.
 app.Use(async (ctx, next) =>
 {
-    if (ctx.Request.Path.Value?.Contains("/mateu/v3/") == true && ctx.User.Identity?.IsAuthenticated != true)
+    var method = ctx.Request.Method;
+    var loads = HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method);
+    if (!loads && ctx.User.Identity?.IsAuthenticated != true)
     {
         ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
         return;

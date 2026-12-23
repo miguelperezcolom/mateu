@@ -1,5 +1,6 @@
 package io.mateu.demo.signin;
 
+import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -26,17 +27,13 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 public class SecurityConfig {
 
   /**
-   * Mateu's calls — but not its public files: the PWA (manifest, service worker, register script)
-   * and the UI manifest are read at boot, before anybody signed in. Refused, every first load logged
-   * a 401 and a MIME error for {@code /mateu/v3/pwa/register.js}.
+   * What needs a signed-in user: everything but a GET, whatever its address. Mateu opens a page and
+   * runs an action with a POST. What a browser loads before anybody signed in (the page, its assets, the PWA
+   * files) is a GET, and stays open. The rule is the sign-in guide's; do not decide on the text of
+   * the address, which can be written in more ways than one.
    */
   static final RequestMatcher MATEU_CALLS =
-      request -> {
-        var uri = request.getRequestURI();
-        return uri.startsWith("/mateu/")
-            && !uri.startsWith("/mateu/v3/pwa/")
-            && !uri.equals("/mateu/v3/manifest");
-      };
+      request -> !Set.of("GET", "HEAD", "OPTIONS").contains(request.getMethod());
 
   /**
    * {@code keycloak} — an {@code oidc} provider: the Mateu client runs the login itself

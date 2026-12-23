@@ -1,0 +1,269 @@
+---
+title: Sign-in settings
+description: Every setting of the sign-in providers a Mateu UI declares, the user menu, the bff provider and what to register at the identity provider.
+---
+
+The reference behind [Sign-in](/deploy/sign-in/): what each setting does. That page is the one to start with: it
+has the rule your application needs so that nobody uses the UI without signing in.
+
+## The kinds of provider
+
+| Kind | What the client does | What your framework does |
+|---|---|---|
+| `oidc` | signs in at the issuer (OpenID Connect Authorization Code + PKCE, a public client), keeps the tokens in memory and sends `Authorization: Bearer <access token>` on every Mateu call | validates the token, as a resource server |
+| `redirect` | sends the browser to the provider's `url` (adding `continue=<the current address>`) | owns the login and keeps its session in a cookie. It is how a login that needs a client secret works (GitHub, Facebook, Apple, Google on the web), and SAML or a login form |
+| `bff` (3.1, web only) | goes to `<base>/mateu/auth/bff/<id>/login`, then keeps a short-lived access token in memory | validates the token; [Mateu's server](#bff-mateus-server-is-the-oidc-client) keeps the refresh token |
+
+## Declaring the providers
+
+In the settings — `application.properties`, a JVM `-D` property, or the environment variable of the
+same name (`mateu.auth.providers.acme.client-id` → `MATEU_AUTH_PROVIDERS_ACME_CLIENT_ID`):
+
+```properties
+mateu.auth.providers=acme,github
+
+mateu.auth.providers.acme.label=Acme SSO
+mateu.auth.providers.acme.issuer=https://sso.acme.com/realms/acme
+mateu.auth.providers.acme.client-id=mateu-ui
+
+# a well-known id needs nothing else: GitHub is a redirect to /oauth2/authorization/github
+```
+
+The order of `mateu.auth.providers` is the order of the chooser.
+
+In code (Java), a `SignInProvidersSupplier` bean — used when the settings name no provider:
+
+```java
+@Component
+public class SignIn implements SignInProvidersSupplier {
+  @Override
+  public List<SignInProvider> signInProviders() {
+    return List.of(
+        SignInProvider.oidc("acme", "Acme SSO", "https://sso.acme.com/realms/acme", "mateu-ui"),
+        SignInProvider.preset("github"));
+  }
+}
+```
+
+C# (`MateuOptions`) and Python (`add_mateu`) — the same environment variables win over them:
+
+```csharp
+builder.Services.AddMateu(o =>
+{
+    o.SignIn = [new SignInProvider("acme") { Label = "Acme SSO", Issuer = "https://sso.acme.com/realms/acme", ClientId = "mateu-ui" },
+                new SignInProvider("github")];
+}, typeof(Program).Assembly);
+```
+
+```python
+add_mateu(app, views, sign_in=[
+    SignInProvider("acme", label="Acme SSO", issuer="https://sso.acme.com/realms/acme", client_id="mateu-ui"),
+    SignInProvider("github"),
+])
+```
+
+**Where the providers come from**, the first that names any wins — they are never merged:
+
+1. the settings (`mateu.auth.providers`);
+2. the code (`SignInProvidersSupplier` beans in bean order, `MateuOptions.SignIn`, `add_mateu(sign_in=…)`);
+3. the single provider of before — `@MobileApp(oidcIssuer, oidcClientId, scopes)` /
+   `mateu.mobile.oidc.issuer|client-id|scopes` — offered as provider `default` on the phone and the
+   desktop only (its client is the apps', which a browser cannot complete). It keeps working
+   unchanged; declare `mateu.auth.providers` to offer a sign-in on the web too.
+
+An unusable provider — an `oidc` one without issuer or client id, a `redirect` one without a usable
+url, an unknown type — is **left out with a WARN** in the log when the app starts. The rest still
+work.
+
+### Settings reference
+
+Per provider, `mateu.auth.providers.<id>.<member>`:
+
+| Member | Values | Default |
+|---|---|---|
+| `type` | `oidc` \| `redirect` \| `bff` | the preset's; else `redirect` when a `url` is given, else `oidc` |
+| `label` | the button's text | the preset's; else the id (`acme-sso` → "Acme sso") |
+| `icon` | `google` `microsoft` `apple` `github` `facebook` `x` `linkedin` `gitlab` `okta` `auth0` `keycloak` `key` | the preset's; else `key` |
+| `issuer` | the OpenID Connect issuer (oidc) | the preset's |
+| `client-id` | the **public** client id at that issuer (oidc), or the confidential one Mateu's server uses (bff) | — required for oidc and bff |
+| `client-secret` | the client secret (bff only) — read by the server, **never** written to the page or the manifest; prefer the environment variable | — required for bff |
+| `scopes` | comma- or space-separated (oidc) | `openid profile` |
+| `audience` | the API audience to ask for (oidc; Auth0 needs it) | none |
+| `tenant` | Microsoft tenant (`microsoft`, `entra`): an id, a domain, `organizations`, `consumers` | `common` for `microsoft` |
+| `url` | where the browser goes (redirect): a path of this site or an `http(s)` URL; for bff, a path of this site (set it when a proxy adds a prefix) | the preset's: `/oauth2/authorization/<id>`; bff: `/mateu/auth/bff/<id>/login` |
+| `platforms` | a subset of `web`, `mobile`, `desktop` | all three for oidc; `web` for redirect; always `web` for bff |
+| `continue-param` | `false` = the client adds no `continue=` to the url | `true` |
+
+For the whole UI:
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `mateu.auth.login-on-start` | `true`: sign in before the first screen — at load, whether or not the server would answer 401 (see below); `false`: only when a call answers 401 | `true` |
+| `mateu.auth.logout-url` | where **Sign out** sends the browser for a framework-owned session (oidc providers end the provider's session themselves) | none |
+
+The icon tokens are drawn as a neutral glyph or initial with the label beside it — no trademark
+artwork is shipped.
+
+### The user menu
+
+Once someone is signed in, the app shell's header shows **who**: their picture (or their initials),
+and a menu with their name, their e-mail and **Sign out**. The server names the user on the wire
+(`AppDto.user`), from the identity your framework authenticated — never from anything the browser
+sends:
+
+| Shown | Read from the principal (first that has it) |
+|---|---|
+| name | `name`; `given_name` + `family_name`; `preferred_username`; `login` (GitHub); `nickname`; the principal's name |
+| e-mail | `email` |
+| picture | `picture` (OpenID Connect); `avatar_url` (GitHub) — `http(s)` only, else initials |
+
+With Spring's `oauth2Login` these are the logged-in user's attributes (GitHub's user API, an OIDC
+id token); with a resource server, the token's claims. To show something else, register a
+`UserProfileSupplier` bean (Java) — it is asked first, and an empty answer falls back to the
+defaults:
+
+```java
+@Component
+public class Directory implements UserProfileSupplier {
+  public Optional<UserProfile> profile(HttpRequest httpRequest) {
+    return employees.byLogin(httpRequest.getUserPrincipal().getName())
+        .map(e -> new UserProfile(e.fullName(), e.email(), e.photoUrl()));
+  }
+}
+```
+
+C# — an `IUserProfileSupplier` service (`UserProfile? Profile(ClaimsPrincipal user)`, null = the
+defaults); Python — `add_mateu(user_profile_suppliers=[...])`, each a `UserProfileSupplier` whose
+`profile(identity)` returns a `UserProfile` or None. The defaults read `HttpContext.User`'s claims
+(.NET) and the verified claims of the identity your app established (Python).
+
+The user menu is display only: access control keeps reading the identity (roles, groups, scopes,
+permissions), never the profile. An anonymous caller is named nowhere.
+
+A session the server names nobody for still gets the plain **Sign out** button in the header. A UI
+with no header to carry it — no app shell, or a `chromeless` one — gets **Sign out** in the
+bottom-left corner of the page instead (web renderer).
+
+### Presets
+
+| Id | Kind | What it fills in |
+|---|---|---|
+| `google` | oidc | issuer `https://accounts.google.com`, label Google; platforms `mobile`, `desktop` (Google's web clients need a secret: on the web, let your framework do that login) |
+| `microsoft` | oidc | issuer `https://login.microsoftonline.com/<tenant>/v2.0`, tenant `common` |
+| `entra` | oidc | the same issuer from `tenant` (or give `issuer`), label Microsoft Entra ID |
+| `keycloak`, `okta`, `auth0`, `cognito`, `zitadel`, `authentik` | oidc | label and icon — the **issuer is yours** and required |
+| `apple`, `github`, `facebook`, `x`, `linkedin`, `gitlab` | redirect | url `/oauth2/authorization/<id>` (Spring Security's convention) — override `url` on other frameworks |
+
+Any other id is a provider of your own: give it its type and issuer or url.
+
+### What the clients receive
+
+The phone and desktop apps read the providers from the UI manifest
+(`GET <baseUrl>/mateu/v3/manifest`, member `auth`); the web renderers from a
+`<meta name="mateu-auth">` the served page carries — only the providers offered on the web, and
+only when there is one. Nothing in either is secret. (For the published phone app 1.0.1, `auth`
+also keeps `type`, `issuer`, `clientId` and `scopes` of the first `oidc` provider offered on mobile.)
+The exact JSON for each case is pinned by `conformance/client/sign-in.json`, identical in the Java,
+.NET and Python servers.
+
+## On the identity provider
+
+For every `oidc` provider, create a **public client** (no secret) with **Authorization Code +
+PKCE (S256)**, and allow:
+
+- **web** — the address of the UI (its mount: `https://crm.example.com/`, or
+  `https://example.com/crm` for a nested mount) as a redirect URI and a post-logout redirect URI,
+  and the UI's origin for CORS (the browser calls the token endpoint itself);
+- **phone** — `mateu://auth` as a redirect and post-logout redirect URI
+  ([details](/deploy/mobile-app-stores/#4-sign-in-register-mateuauth-with-your-identity-provider));
+- **desktop** — the **device authorization grant** ([details](/native/desktop-app/#signing-in)).
+
+Some providers want one client per kind of app (a "single-page app" and a "native app"). Declare
+two providers then, one per client, and split them with `platforms`:
+
+```properties
+mateu.auth.providers=okta-web,okta-apps
+mateu.auth.providers.okta-web.label=Okta
+mateu.auth.providers.okta-web.icon=okta
+mateu.auth.providers.okta-web.issuer=https://acme.okta.com/oauth2/default
+mateu.auth.providers.okta-web.client-id=0oa-spa
+mateu.auth.providers.okta-web.platforms=web
+mateu.auth.providers.okta-apps.label=Okta
+mateu.auth.providers.okta-apps.icon=okta
+mateu.auth.providers.okta-apps.issuer=https://acme.okta.com/oauth2/default
+mateu.auth.providers.okta-apps.client-id=0oa-native
+mateu.auth.providers.okta-apps.platforms=mobile,desktop
+```
+
+If your page sets a Content Security Policy, add each issuer to `connect-src`: the web client
+fetches the discovery document and the tokens from it.
+
+## bff: Mateu's server is the OIDC client
+
+Since 3.1 Mateu can run the "backend for frontend" pattern itself, on every backend (Spring MVC,
+WebFlux, Micronaut, Quarkus, Helidon MP, and the TypeScript, Python and .NET servers): the refresh
+token stays on the server, the browser holds an opaque `HttpOnly; SameSite=Strict` cookie that
+rotates on every use, and the page keeps only a short-lived access token in memory. Why and how
+the browser side works: [Where the token lives](/java-user-manual/advanced/token-storage/#bff-the-server-keeps-the-refresh-token).
+
+```properties
+mateu.auth.providers=sso
+mateu.auth.providers.sso.type=bff
+mateu.auth.providers.sso.label=Company SSO
+mateu.auth.providers.sso.issuer=https://sso.acme.com/realms/acme
+mateu.auth.providers.sso.client-id=mateu-web
+# the secret: from the environment, never committed
+mateu.auth.providers.sso.client-secret=${SSO_CLIENT_SECRET}
+```
+
+**At the identity provider** register a *confidential* client (Keycloak: "Client authentication"
+on, standard flow) with the redirect URI `https://<your host><base>/mateu/auth/bff/callback` and
+the post-logout redirect URI `https://<your host><base>/`. Keep access tokens short (5–15 minutes):
+the page asks for a new one a minute before it expires. The server authenticates with
+`client_secret_basic` and uses PKCE as well.
+
+**Your framework** validates the access token exactly as for an `oidc` provider (a resource
+server). Leave `/mateu/auth/bff/**` open to anonymous callers (it is how they sign in):
+the [recipes](/deploy/sign-in/#ask-for-a-sign-in) do. Mateu exempts the refresh and
+logout calls from Spring's CSRF filter itself.
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `mateu.auth.bff.secure-cookies` | `true`/`false`: the `Secure` flag of the cookies; `false` is the explicit development switch for plain http on a non-loopback host | on, except for plain http on a loopback host (`localhost`, `*.localhost`, `127.x.x.x`, `[::1]`). Behind a TLS-terminating proxy the cookie is Secure anyway; over plain http on any other name the browser refuses it — use https |
+| `mateu.auth.bff.redirect-uri` | the callback URI sent to the provider, when the one derived from the request is not the public one | `<origin><base>/mateu/auth/bff/callback` |
+| `mateu.auth.bff.allowed-origins` | extra origins allowed to call refresh/logout (comma-separated) | only the site's own |
+| `mateu.auth.bff.session-max-age` | seconds a sign-in lasts at most, whatever the refreshes | `43200` (12 h) |
+| `mateu.auth.bff.grace-seconds` | how long a just-replaced handle still answers (two tabs refreshing at once) | `10` |
+
+**What the endpoints guard against:**
+
+- **A stolen cookie** — every refresh rotates the handle. A handle used again after it was replaced
+  (past the grace window) means a copy exists: the whole session is revoked, the legitimate holder
+  signs in again, the refresh token is revoked at the provider (RFC 7009, where it supports it),
+  and a WARN is logged. The store keeps only the SHA-256 of each handle.
+- **CSRF** — the handle is `SameSite=Strict` and scoped to `<base>/mateu/auth/bff`; refresh and
+  logout are `POST`s that need `X-Mateu-Bff: 1` and an `Origin` of this site; the callback must
+  come back to the browser that started the sign-in (an HttpOnly `SameSite=Lax` state cookie,
+  ten minutes) with the state and nonce it sent.
+- **Open redirects** — `returnTo` is followed only to this site.
+
+**Several instances.** The sessions live in the instance's memory by default, so a refresh that a
+load balancer sends to another instance finds nothing and the user signs in again. Declare a bean
+of `io.mateu.core.infra.security.bff.BffSessionStore` backed by Redis or a database table (five
+methods: save and take a pending login, save a session, find it by any handle it has had, delete
+it), or keep sessions sticky. The other servers take the same five methods: TypeScript
+`createMateu(classes, { bffSessionStore })` (`BffSessionStore` from `@mateu/server`), Python
+`add_mateu(app, …, bff_session_store=…)` (`mateu_ui.core.bff_auth.BffSessionStore`), .NET a
+singleton `IBffSessionStore` in the services.
+
+**Settings on the TypeScript, Python and .NET servers** are the same keys read from environment
+variables, upper-cased with `.` and `-` as `_` (`MATEU_AUTH_PROVIDERS_SSO_CLIENT_SECRET`,
+`MATEU_AUTH_BFF_SECURE_COOKIES`). Every server makes the cookies `Secure` by default — the same
+rule as the Java backends, whatever scheme its adapter reports.
+
+## Related
+
+- [Sign-in](/deploy/sign-in/): the rule to add to your framework
+- [Where the token lives](/java-user-manual/advanced/token-storage/)
+- [App Store & Google Play](/deploy/mobile-app-stores/) and [the desktop app](/native/desktop-app/): signing in on the
+  native apps

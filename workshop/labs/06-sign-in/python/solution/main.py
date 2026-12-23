@@ -35,9 +35,10 @@ app = FastAPI(title="Mateu starter")
 
 @app.middleware("http")
 async def mateu_calls_need_a_valid_token(request: Request, call_next):
-    # The page and its assets stay open (the client has to load to sign in); every Mateu call needs
-    # a valid token and answers 401 without one — which is what makes the client sign in.
-    if "/mateu/v3/" in request.url.path:
+    # The page and its assets stay open (the client has to load to sign in); everything but a GET
+    # (Mateu opens a page and runs an action with a POST) needs a valid token and answers 401 without one — which
+    # is what makes the client sign in.
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
         auth = request.headers.get("authorization", "")
         try:
             claims = verify_token(auth.removeprefix("Bearer ").strip()) if auth.startswith("Bearer ") else None

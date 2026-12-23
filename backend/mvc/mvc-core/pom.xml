@@ -80,6 +80,12 @@
             <artifactId>spring-boot-starter-security</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- the sign-in guide's recipe, run as it is printed (SignInRuleTest) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+            <scope>test</scope>
+        </dependency>
 
         <!-- The cross-adapter HTTP contract (AdapterParityITFoundation) and the generated controllers
              it runs against: the test sources are compiled with this adapter's annotation processor. -->
