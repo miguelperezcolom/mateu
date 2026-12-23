@@ -1143,3 +1143,43 @@ depender de su ancho de banda.
 **Resumen en una línea:** la ingeniería va por delante del producto, y la brecha está en el lado
 barato — que es también el que es fácil posponer indefinidamente, porque nada se rompe hoy por no
 hacerlo.
+
+---
+
+## 16. Catálogo de plantillas de página compuestas (2026-12-22)
+
+El dueño aprobó ampliar el catálogo (`doc/…/ux-patterns/page-templates.md`) con plantillas que salen
+del trabajo con clones: cada una es una demo genérica en Java (`demo-redwood-showcase`), la misma
+página en YAML en la galería de conformidad (`tpl-*`, la sirven todos los backends) y una página de
+docs. Se construyen con lo que master ya tiene; lo que falta se apunta aquí, plantilla a plantilla.
+
+Lista aprobada: (1) página de registro · (2) búsqueda → resultados → acciones de fila · (3) matriz
+de asignación · (4) tablero de planificación · (5) calendario de disponibilidad/restricciones ·
+(6) ajustes con niveles heredados · (7) área de administración · (8) bandeja de trabajo ·
+(9) catálogo de informes con programación · (10) búsqueda multi-unidad con alternativas. Para más
+adelante (solo apuntadas, sin construir): correo en tres paneles, explorador de ficheros, feed de
+actividad, revisión de diferencias, detalle de ejecución con log en vivo.
+
+Esperan a PRs de 3.4 abiertos: (3) entera a #1604 (capas de matriz) y #1603 (acciones sobre la
+selección de la matriz); el selector de vistas de (2) a #1606; el panel de acciones de fila de (2)
+a #1607; columnas congeladas en las rejillas densas a #1608; la nube de enlaces del área de
+administración a #1609; el modo denso a #1602.
+
+### 16.1 Página de registro y búsqueda con acciones de fila — huecos
+
+- **Totales de la lista de un registro en Redwood.** `@Aggregate` en un `List<Fila>` de un
+  formulario pinta el pie de totales en Vaadin, no en Redwood (tampoco alinea a la derecha los
+  números de esa tabla).
+- **Tono de un `@KPI` en Redwood.** `ToneSupplier` colorea la cifra en Vaadin; Redwood la pinta
+  neutra.
+- **Totales con filas estáticas.** Un `Listing` YAML con filas de una URL `data:` no lleva
+  totales: los calcula la búsqueda del servidor y una fuente estática no la tiene. O el expansor
+  del navegador los calcula sobre las filas, o el esquema lo avisa. Además, paridad: el port de
+  Python descarta el `aggregate` de un `GridColumn` YAML y el de TypeScript lo conserva (la
+  galería no lo usa por eso).
+- **Selección en `SmartSearchPage`.** Sus resultados no son seleccionables, así que un
+  `@ListToolbarButton` se queda deshabilitado para siempre; o se permite la selección o la
+  validación debería rechazar la combinación.
+- **Acciones secundarias de cabecera en Vaadin.** Con tres secundarias y espacio, Vaadin las deja en
+  línea (y la que pide confirmación como enlace a la izquierda) mientras Redwood las pliega en «…»;
+  la doc dice "dos o más se pliegan". Decidir la regla y que los dos renderers la sigan.
