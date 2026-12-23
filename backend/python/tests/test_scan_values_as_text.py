@@ -18,7 +18,7 @@ ALLOWED = {
         "yaml_spec_loader.py:definition_sources", "yaml_spec_loader.py:required_field_validations",
     },
     "compares or tells apart what the server has: nothing of it is sent": {
-        "held_values.py:_has", "held_values.py:of_other_class", "held_values.py:text_of", "page_scope.py:_holds",
+        "held_values.py:_has", "held_values.py:in_part", "held_values.py:of_other_class", "held_values.py:text_of", "page_scope.py:_holds",
         "page_scope.py:_at", "page_scope.py:check", "sync_handler/helpers.py:under_parent",
         "sync_handler/crud.py:_version_of", "editable_now.py:_walk", "offline.py:corpus_type",
     },
