@@ -13,7 +13,7 @@ import { MateuRegistry } from "../src/core/registry.js";
 import { withRequest, type CallerIdentity } from "../src/core/request.js";
 import {
   app, banner, button, Crud, disabledUnless, eyesOnly, fab, fieldAction, kpi, Listing, listToolbarButton, menuItem, Message, readOnlyUnless,
-  section, step, toolbar, ui, viewToolbarButton, Wizard, wizardCompletionAction,
+  step, toolbar, ui, viewToolbarButton, Wizard, wizardCompletionAction,
 } from "../src/index.js";
 
 type J = Record<string, unknown>;
