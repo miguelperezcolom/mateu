@@ -119,6 +119,27 @@ fields are shown empty too, but the change is stored. It will be fixed in 3.4.
 **Workaround:** put the fields directly in the class of the row, or edit the object on an ordinary page of its own that a
 button opens. We have seen both work in a crud with Java.
 
+### Java with JPA: a change to a related record isn't saved without a cascade
+
+If a relation has no cascade, the fields of the related record can be edited in the form, but the change isn't saved,
+although Mateu says it is. It was the same in 3.3.1.
+
+**Workaround:** add `cascade = CascadeType.MERGE` to the relation if you want the change saved.
+
+### A related record sent with only part of its fields is emptied of the rest
+
+This is about clients that send requests themselves. When a client points a field to another record by its `id` and
+leaves out some of its fields:
+
+- **Java with JPA**, when the relation has the cascade `MERGE`: what is missing is emptied in the related record.
+- **.NET, Python and TypeScript**: your `Save` gets the related object with the default values of its class in what is missing.
+  If your code stores that object too, and not only its `id`, those values replace the stored ones.
+
+It was the same in Java in 3.3.1.
+
+**Workaround:** send all the fields of the related record. In Java, an option supplier on the field that offers that record
+is enough too. In .NET, Python and TypeScript, you can also store only the `id` of the related object.
+
 ### React Native: what is typed while an answer is on its way can be lost
 
 If the user types in a field while the server is still answering an earlier action, the answer can put back the
