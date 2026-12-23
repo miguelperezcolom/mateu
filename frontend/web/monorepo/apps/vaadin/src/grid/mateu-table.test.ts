@@ -305,13 +305,15 @@ describe('mateu-table: rows', () => {
     })
 
     it('@Frozen: the wire flags reach vaadin-grid, and the selection and detail columns before a start-frozen column freeze too', async () => {
-        const { cols } = await mount({ rowsSelectionEnabled: true, detailPath: 'detail', columns: [
+        const { t, cols } = await mount({ rowsSelectionEnabled: true, detailPath: 'detail', columns: [
             column({ id: 'customer', label: 'Customer', frozen: true }),
             column({ id: 'city', label: 'City' }),
             column({ id: 'total', label: 'Total', frozenToEnd: true }),
         ] })
         const byPath = (path: string) => cols().find(c => c.getAttribute('path') === path)!
         expect(byPath('customer').hasAttribute('frozen')).toBe(true)
+        // the pinned column is the edge: no fade over it
+        expect(t.shadowRoot!.querySelector('.scroll-cue')).toBeNull()
         expect(byPath('city').hasAttribute('frozen')).toBe(false)
         expect(byPath('city').hasAttribute('frozen-to-end')).toBe(false)
         expect(byPath('total').hasAttribute('frozen-to-end')).toBe(true)

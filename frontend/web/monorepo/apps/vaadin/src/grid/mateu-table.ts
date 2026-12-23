@@ -646,7 +646,7 @@ export class MateuTable extends LitElement {
                     : emptyStateTemplate(this.emptyStateMessage??this.metadata?.emptyStateMessage)}</span>
                 ${this.metadata?.columns?.find(column => (column.metadata as GridColumn).tooltipPath)?html`<vaadin-tooltip slot="tooltip" .generator="${this.tooltipGenerator}"></vaadin-tooltip>`:nothing}
             </vaadin-grid>
-            <div class="scroll-cue" aria-hidden="true"></div>
+            ${actionsPinned ? nothing : html`<div class="scroll-cue" aria-hidden="true"></div>`}
             <slot></slot>
        `
     }
