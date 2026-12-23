@@ -6,6 +6,70 @@ git tag `vX.Y-…` and a GitHub release whose artifacts are on Maven Central und
 
 This file starts at `v3.0-alpha.400`. For older releases, see the GitHub releases page.
 
+## [3.0.29] - 2026-12-23
+
+Built from 3.0.28 plus these fixes and dependency updates only. On 3.2.x or 3.3.0, upgrade to 3.3.1 or later.
+
+### Fixed
+
+- **A list whose parent is empty is empty.** When a page gives an embedded list its parent and that
+  parent has no value (a record being created, a record that does not exist, a read-only or hidden
+  field nobody filled), the list shows no rows and its store is not asked, to read or to write. A
+  parent the user can choose and has not chosen yet works as before. A record that does not exist now
+  says so instead of showing an empty form. If a list shows no rows although your code sets its
+  parent, declare the parent with `context`. Java, .NET, Python and TypeScript.
+- **A release's SHA256SUMS lists its SBOMs again.** When the release run was re-run, the step that
+  attaches SHA256SUMS took the file the earlier attempt had written, without the SBOMs (3.3.0 shipped
+  like that); each attempt now replaces it.
+- **A list embedded in a page keeps the parent its page gave it** in .NET and Python: in a tab, and
+  in a dialog, a drawer, a composed page or a panel that shows it through an `EmbeddedView`. Its
+  search, and a record created from it, no longer reach the store without that parent. In the
+  TypeScript server, a read-only listing embedded in a page now keeps it too.
+- **.NET: YamlDotNet 18.1.2**, which fixes a stack exhaustion on deeply nested YAML (GHSA-r5w3-c3gf-w53h).
+
+- **What the server does for a page uses the page's values, not the request's.** In a proxied REST
+  source (url, headers, body) and in the server's re-check of an action's `enabledWhen`, `${state.x}` is
+  what the page says of a field the user cannot edit, or that its address names. A button on a crud's
+  record page, on a section of its form or over selected rows is checked against the stored record. A
+  page now carries a signature of those values (`_pageSeal`, with the uploads secret, for one user and 8
+  hours): with several instances set `mateu.uploads.secret` / `MATEU_UPLOADS_SECRET` even without upload
+  fields. A page open since before the upgrade may have to be reloaded once ("This page is out of date.
+  Reload it and try again."). On a page defined only in YAML, use `${route.x}` for the key of a proxied
+  source: a read-only field of its state is not covered.
+- **A field is the user's only while they can edit it.** For the calls the server makes for a page and for the
+  re-check of `enabledWhen`, the server asks the question it draws the page with: can this user edit this field
+  now? Every other field keeps the server's value, whatever locks it: disabled, generated, locked or hidden by
+  role, by the code of the page (`ReadOnlySupplier` and the like), by its section, by the access keys of a YAML
+  page (TypeScript only drew those), or drawn as a value. What changes for you:
+  - A disabled or role-locked field whose value the **browser** fills (a client-side rule, a REST source it
+    loads itself) no longer reaches those two from the browser. Compute the value on the server, or leave the
+    field editable and check it.
+  - A page whose code decides what is locked asks to be reloaded once when it was opened before the upgrade,
+    before signing in, more than 8 hours ago, or before the user's roles changed. Text typed on it has to be
+    copied first. So does a page where an action had changed a value the user cannot edit.
+  - A call built on a field hidden by role goes out with the server's value; it went out empty.
+  - The page's constructor, `onHydrated` and the methods that lock its fields (`ReadOnlySupplier`,
+    `VisibilitySupplier`, `DisabledSupplier`, `StereotypeSupplier`) can run more than once in a request. Keep
+    them cheap and free of side effects: a counter or an audit entry written there would be written more than
+    once. A page with one of those suppliers and slow code in them answers its buttons more slowly.
+- **A condition the server cannot evaluate no longer lets an action run** (Python and Java; .NET and TypeScript
+  refused it already). `state.name.length > 0` fails while `name` is missing; the server refuses the action and
+  logs a warning with the page, the action and the expression. Write it so that it works on a missing value:
+  `state.name?.length > 0`. On an empty value the server now says what the screen does (`state.amount > 0`
+  with no amount is false). An action whose page cannot be built is refused too.
+- **Java: a button on a record page works on the record its address names**, as in the other backends; the
+  record named in the state the browser sends counts only where the address names none (a listing, a drawer).
+- **A section that is read-only is drawn read-only** in every backend, and so is the result step of a .NET
+  wizard.
+
+### Security
+
+- **Dependencies with known critical and high vulnerabilities, updated within their lines.** The
+  Spring Boot BOM moves to 4.2.1 (Tomcat 11.0.30, Jackson 2.21.9; it fixes CVE-2026-118028 in Tomcat
+  and CVE-2026-89407, CVE-2026-89425, CVE-2026-68497, CVE-2026-91776 and CVE-2026-91777 in Jackson),
+  and the Helidon MP adapter is built against Helidon 4.5.8 (Jackson 2.21.9). An application that
+  manages these versions itself should move to the same releases.
+
 ## [3.0.28] - 2026-12-20
 
 Security fixes of 3.1.1 for the 3.0 line (`SECURITY.md`: critical and high severity fixes reach

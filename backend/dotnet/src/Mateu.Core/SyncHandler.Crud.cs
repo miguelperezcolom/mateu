@@ -48,7 +48,9 @@ internal sealed partial class SyncHandler
 
     private UIIncrementDto HandleCrud(Type crudType, Type element, string baseRoute, RunActionRqDto rq)
     {
-        var answer = HandleCrudAction(crudType, element, baseRoute, rq);
+        // a list in a tab moves inside its tab
+        var answer = InsideIsland(crudType, baseRoute, rq,
+            r => HandleCrudAction(crudType, element, baseRoute, r), element);
         // a conflict-dialog button: whatever it answers, the dialog it was pressed in closes (the
         // topmost overlay — an edit drawer under it is closed, or not, by the answer)
         return IsFromConflictDialog(rq)
@@ -76,11 +78,8 @@ internal sealed partial class SyncHandler
         // the request state hydrates its own properties (a sub-resource's parent context) — Java's
         // mountOf + the orchestrator hydrated from the component state
         foreach (var (p, v) in RoutedTabs.ScopeValuesFor(crudType)) SetSimple(p, crud, v);
-        foreach (var p in crudType.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-                     .Concat(OwnBaseProperties(crudType)))
-            if (p.CanWrite && p.GetIndexParameters().Length == 0 && p.GetValue(crud) is null
-                && rq.ComponentState.TryGetValue(Naming.CamelCase(p.Name), out var raw) && raw is not null)
-                SetSimple(p, crud, raw);
+        HydrateScope(crud, rq);
+        if (WithoutParent(rq) is { } orphan) return orphan; // no parent: its store is not asked
         var (mode, id) = ParseCrudRoute(baseRoute, rq.Route);
         // A drawer's Save names no record in its route (it is sent with the listing's): the record
         // is the one the drawer's form state names. Read off the route alone, a save of an EXISTING
@@ -101,7 +100,9 @@ internal sealed partial class SyncHandler
         // in-memory Get may hand out the stored instance itself, and an action must persist nothing.
         if (rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
         {
-            var entity = id is null ? New(element) : CopyOf(GetOrNew(crud, crudType, element, id), element);
+            var stored = id is null ? null : GetOrNew(crud, crudType, element, id);
+            var entity = stored is null ? New(element) : CopyOf(stored, element);
+            if (stored is not null) PageValues.OfRecord(stored);
             BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null));
             return RunNestedFormAction(element, entity, rq, null);
         }
@@ -164,6 +165,10 @@ internal sealed partial class SyncHandler
             // close it. Route-based /new — /{id}/edit deep links keep working unchanged.
             "new" when EditInDrawer(crud) =>
                 CrudDrawer(crudType, element, New(element), "new", $"{baseRoute}/new", rq, crud),
+            "view" or "edit" when EditInDrawer(crud) && RowId(rq, element) is { } goneId && OfflineTemplateOf(element, goneId) is null
+                                  && crudType.GetMethod("Get")!.Invoke(crud, [goneId]) is null =>
+                UIIncrementDto.Of(messages: [new MessageDto("error", "middle", "",
+                    "This record no longer exists. Reload the list to see the current records.", 5000)]),
             "view" or "edit" when EditInDrawer(crud) && RowId(rq, element) is { } rowId =>
                 CrudDrawer(crudType, element, GetOrNew(crud, crudType, element, rowId), "edit",
                     $"{baseRoute}/{rowId}/edit", rq, crud),
@@ -183,6 +188,15 @@ internal sealed partial class SyncHandler
             "edit" when id is not null => Navigate($"{baseRoute.TrimEnd('/')}/{id}/edit", null, rq),
             "cancel-new" or "cancel-view" => Navigate(baseRoute, null, rq),
             "cancel-edit" => Navigate(id is null ? baseRoute : $"{baseRoute.TrimEnd('/')}/{id}", null, rq),
+            // a stale link, a deleted or mistyped id: a not-found page, no form (a blank one would
+            // draw its lists with no parent)
+            null or "" when mode is "view" or "edit" && id is not null && OfflineTemplateOf(element, id) is null
+                            && crudType.GetMethod("Get")!.Invoke(crud, [id]) is null =>
+                FragmentResponse($"Not found: {id}", ComponentMapper.Map(new NotFound
+                {
+                    Id = "not-found", Title = $"Not found: {id}", Message = "It may have been deleted, or the link is wrong.",
+                    BackRoute = baseRoute, BackLabel = "Go back",
+                }), rq),
             null or "" => mode switch
             {
                 "new" => RenderEntity(crudType, element, New(element), "new", $"{baseRoute}/new", rq),
@@ -216,8 +230,9 @@ internal sealed partial class SyncHandler
         var method = ActionGuard.ResolveRowAction(crudType, name);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
         // the selection is the STORED rows it names, for the rule's re-check and for the method alike
+        var posted = rq;
         rq = WithStoredSelection(crud, crudType, element, rq);
-        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId!, crud, rq);
+        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId!, crud, rq, ReferenceEquals(posted, rq) ? null : posted);
         var result = method.Invoke(crud, BuildBulkArguments(method, rq));
         if (result is null) return CrudSearch(crud, element, rq);
         // A result that only TELLS the user something (a Message, or a list of them) changed the

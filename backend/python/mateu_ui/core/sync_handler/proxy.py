@@ -15,6 +15,7 @@ from mateu_ui.dtos import UIIncrement
 
 from .. import sample_sources
 from ..url_template import interpolate_url, resolve_expression, secret_env_name, template_text
+from ..yaml_access import yaml_locked
 from ._base import MixinBase
 from ._common import (
     _route_seed,
@@ -319,6 +320,14 @@ class ProxyHandlerMixin(MixinBase):
                     action_guard.ensure_field_visible(self.mapper, cls, f)
                     return
 
+    def _own_of_a_definition(self, rq: RunActionRq, match) -> dict[str, Any]:
+        """What a page with no class says of the fields its access keys hide or lock for the caller: what the
+        route says, never the request."""
+        if not (locked := yaml_locked.get()) or self.registry.resolve(rq.server_side_type, rq.route) is not None:
+            return {}
+        says = match.params({}) if match is not None else {}
+        return {name: says.get(name) for name in locked}
+
     def _proxied_answer(self, source, rq: RunActionRq) -> UIIncrement:
         """What ``__restfetch__`` answers for a source the page declares, a class view's or a
         definition-only page's alike (Java's RestProxyCalls.fetch)."""
@@ -352,9 +361,11 @@ class ProxyHandlerMixin(MixinBase):
         # hydrating the view would be a suggestion to a proxied url (Java's RestProxyCalls.fetch).
         match = self.routes.match(rq.route) if getattr(self, "routes", None) else None
         fixed = dict(match.entry.fixed_params or {}) if match is not None else {}
-        state = {**_call_state(rq), **fixed}
+        from .. import page_values
+
+        state = {**page_values.checked({**_call_state(rq), **fixed}), **self._own_of_a_definition(rq, match)}
         if str(rq.parameters.get("_forEachSelectedRow")).lower() == "true":
-            return self._for_each_selected_row(source, state, fixed)
+            return self._for_each_selected_row(source, state, fixed, self._declares_rows(rq))
         try:
             return UIIncrement(app_data={"_restfetch": self._fetch_proxy(source, state)})
         except ProxyError as e:
@@ -377,11 +388,24 @@ class ProxyHandlerMixin(MixinBase):
         resolve = self.rest_sources.resolve if self.rest_sources is not None else None
         return source_for(definition_sources(spec, resolve), kind, source_id)
 
-    def _for_each_selected_row(self, source, state: dict, fixed: dict) -> UIIncrement:
+    def _declares_rows(self, rq: RunActionRq) -> bool:
+        """Whether the page declares that this action's call runs once per selected row (only a definition
+        can): then ``${state.id}`` is the row's."""
+        from ..translations import locale_of
+
+        spec = self.yaml_specs.load_spec_for(rq.route, self.mapper.authorized, locale_of(self.mapper)) if self.yaml_specs else None
+        wanted = str(rq.parameters.get("_sourceId") or "")
+        return spec is not None and any(
+            a.id == wanted and getattr(getattr(a.dto, "rest_action", None), "for_each_selected_row", False) for a in spec.actions
+        )
+
+    def _for_each_selected_row(self, source, state: dict, fixed: dict, declared: bool = False) -> UIIncrement:
         """Bulk (``forEachSelectedRow``): the loop runs HERE, once per selected listing row, each row
         merged over the state so ``.../people/${state.id}`` resolves to that row's id — except the
         route's ``fixed`` params, which a row cannot override — one round trip, the secret stays
         server-side (Java's RestProxyCalls.forEachSelectedRow)."""
+        from .. import page_values
+
         rows = state.get("crud_selected_items")
         rows = rows if isinstance(rows, list) else []
         failed = 0
@@ -391,6 +415,7 @@ class ProxyHandlerMixin(MixinBase):
             if isinstance(row, dict):
                 row_state.update({str(k): v for k, v in row.items()})
             row_state.update(fixed)
+            row_state = page_values.checked(row_state, but=("id",) if declared else ())
             try:
                 self._fetch_proxy(source, row_state)
             except ProxyError as e:

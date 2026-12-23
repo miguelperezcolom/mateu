@@ -205,7 +205,7 @@ internal sealed partial class SyncHandler
     }
 
     /// <summary>A wire value that is a JSON object (or an already-built map) as a state map; else null.</summary>
-    private static Dictionary<string, object?>? AsStateMap(object? raw) => raw switch
+    internal static Dictionary<string, object?>? AsStateMap(object? raw) => raw switch
     {
         JsonElement { ValueKind: JsonValueKind.Object } el =>
             el.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value),

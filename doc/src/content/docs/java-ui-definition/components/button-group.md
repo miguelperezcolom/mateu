@@ -126,13 +126,15 @@ ButtonGroup.menu("Documents",
 **Expressions** see `state`, `data`, `appState`, `appData`, `selection` (the selected rows) and
 `selectionCount`, and are re-evaluated as the screen changes. A disabled item stays in the menu
 with its reason as a tooltip and as its accessible description. An expression that fails to evaluate
-leaves the item enabled.
+leaves the item enabled on screen, and the server then refuses the action: write it so that it works
+while a value is missing (`state.name?.length > 0`, not `state.name.length > 0`).
 
 **The server re-checks `enabledWhen`** before it runs the action, in every backend, on top of strict
 action mode. A false rule answers the interpolated `disabledReason` as an error, or "This action
 is not available." when no reason is given. The server sees `state`, `appState`, `selection` and
-`selectionCount`. A rule that reads `data`/`appData`, or that the server cannot evaluate, is not
-checked there. `state` and `selection` are what the browser posted: the re-check stops a button the
+`selectionCount`. A rule that reads `data`/`appData`, or that is written in syntax the server does
+not know, is not checked there. One that fails over the values the page holds is refused, with a warning in
+the log that names the page, the action and the expression. `state` and `selection` are what the browser posted: the re-check stops a button the
 screen showed disabled, it is not a rule over the stored record. Only an `AutoCrud` /
 `FilteredAutoCrud` listing reads the selected rows again from its store first (see
 [Bulk actions](/ux-patterns/bulk-actions/)). Anywhere else, enforce what must hold in the method.

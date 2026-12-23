@@ -3,6 +3,7 @@
 // state, run the action, map the result.
 import { inferredTree } from "./pageInference.js";
 import { builtInActionIds } from "./mapper/view.js";
+import { nestedStateOf, PageValues, signed } from "./pageValues.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { WIRE_VERSION } from "../dtos/wire.js";
 import type { AccessGate } from "../uidl/decorators.js";
@@ -18,6 +19,8 @@ import { camelCase } from "./naming.js";
 import { methodMarkers, viewFields, type FieldInfo } from "./reflection.js";
 import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
+import { crudElementType, listingTypes } from "../uidl/crud.js";
+import { NO_PARENT_MARKER, noParent, seedState } from "./subresources.js";
 import { mergeLevels } from "./recordEditing.js";
 import { saveHostSaveIslands } from "./editableView.js";
 import { CONTENT_SLOTS_ACTION, CONTENT_SLOTS_KEY, contentSlotDescriptor, MicroFrontendServerResolver, stampFragmentCache, withoutWindowCommands } from "./microfrontends.js";
@@ -163,12 +166,20 @@ export class SyncHandler {
     this.ext = new SyncExtensions(this);
     this.mapper.embed = (view, hostRoute) => {
       const cls = view.constructor as Function;
+      const screen = currentRequest().onScreen;
       const island = mapView(this.mapper, cls, view, hostRoute);
+      // a crud or listing the code built: what is on screen gives it an empty parent → no rows, its
+      // store is not asked
+      if ((crudElementType(cls) || listingTypes(cls)) && screen && screen.instance !== view) {
+        const seeds = (island["initialData"] as Json | undefined) ?? {};
+        if (noParent(cls, screen.instance, { ...seedState(view), ...seeds }, [], screen.record ? "view" : null, undefined, true))
+          island["initialData"] = { ...seeds, [NO_PARENT_MARKER]: true };
+      }
       const page = ((island["children"] as Json[]) ?? [])[0];
       if (page && (page["metadata"] as Json | undefined)?.["type"] === "Page") (page["metadata"] as Json)["noBreadcrumbs"] = true;
       const data = this.lookupLabels(cls, view);
       if (data) island["data"] = data;
-      return island;
+      return signed(island);
     };
   }
 
@@ -196,7 +207,9 @@ export class SyncHandler {
     const route = rq.route;
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
     const microFrontends = { pending: false };
-    let answer = await withOverride({ routing, microFrontends }, async () => {
+    const pageValues = new PageValues(this, rq);
+    let answer = await withOverride({ routing, microFrontends, pageValues }, async () => {
+      rq = pageValues.settled();
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
@@ -305,6 +318,8 @@ export class SyncHandler {
   // ── State ─────────────────────────────────────────────────────────────────────────────────
 
   mayWrite(f: FieldInfo, owner: Function): boolean {
+    // what the server said itself is not the caller's to be refused
+    if (currentRequest().serverSays) return true;
     return (
       this.mapper.authorized(f.marker<AccessGate>("eyesOnly")) &&
       this.mapper.authorized(f.marker<AccessGate>("readOnlyUnless")) &&
@@ -377,6 +392,7 @@ export class SyncHandler {
   }
 
   fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true): Increment {
+    component = signed(component);
     const t = this.target(rq);
     const initial = component["initialData"] as Json | undefined;
     const state = component["type"] === "ServerSide" && initial && Object.keys(initial).length ? flattenState({ ...initial }) : undefined;
@@ -533,6 +549,8 @@ export class SyncHandler {
       // refusal stops the host's action here
       await saveHostSaveIslands(this, type, rq);
     }
+    // what its answer shows is about this page
+    currentRequest().onScreen = { instance, record: false };
     const result = await fn.call(instance, this.actionRequest(rq, "", grid));
     return this.afterAction(type, instance, rq, result, options);
   }
@@ -549,6 +567,7 @@ export class SyncHandler {
     // declared on a field the caller sees — and still the method's own gates (Java resolves it
     // through ActionMethods.resolve like any other action)
     this.ensureMayInvoke(methodMarkers(targetType, method!), actionId);
+    ensureEnabled(target, methodMarkers(targetType, method!), actionId, rq);
     idempotency.checkpoint();
     const result = await (fn as (rq: ActionRequest) => unknown).call(target, this.actionRequest(rq));
     if (result === undefined || result === null || result === target || result === instance) return this.render(type, instance, rq, options);
@@ -827,20 +846,6 @@ export function flattenState(state: Json): Json {
     } else out[key] = value;
   }
   return out;
-}
-
-function nestedStateOf(state: Record<string, unknown>, key: string): Record<string, unknown> | undefined {
-  const nested = state[key];
-  const out: Record<string, unknown> = nested && typeof nested === "object" && !Array.isArray(nested) ? { ...(nested as Json) } : {};
-  let any = Object.keys(out).length > 0 || nested !== undefined;
-  const prefix = key + "-";
-  for (const [k, v] of Object.entries(state)) {
-    if (k.startsWith(prefix)) {
-      out[k.slice(prefix.length)] = v;
-      any = true;
-    }
-  }
-  return any ? out : undefined;
 }
 
 function safeNew(cls: Function): object | null {

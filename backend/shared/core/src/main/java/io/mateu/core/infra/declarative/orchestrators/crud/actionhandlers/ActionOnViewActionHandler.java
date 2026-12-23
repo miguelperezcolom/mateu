@@ -27,7 +27,11 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
   public Object handleAction(String actionId, HttpRequest httpRequest, Crud orchestrator) {
     String methodName = actionId.substring("action-on-view-".length());
     var item = recordOf(httpRequest, orchestrator);
+    httpRequest.setAttribute(
+        io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder.ON_SCREEN, item);
     var idField = orchestrator.getIdFieldForRow();
+    CrudIdExtractor.keepId(orchestrator, item, httpRequest);
+    io.mateu.core.infra.security.PageValues.ofACrud(item.getClass(), httpRequest);
     Object savedId;
     try {
       savedId = getValue(idField, item);
@@ -35,6 +39,11 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
       throw new RuntimeException(e);
     }
 
+    // what the user cannot edit of the record is the stored one's to say, not the request's
+    io.mateu.core.infra.security.PageValues.ofRecord(
+        () -> orchestrator.view(orchestrator.toId(String.valueOf(savedId)), httpRequest),
+        !orchestrator.recordPageEdits(),
+        httpRequest);
     var result = CrudViewMethodInvoker.invoke(methodName, item, orchestrator, httpRequest);
     var pageId = RoutedPage.id(httpRequest);
     if (pageId != null) {

@@ -532,10 +532,10 @@ public final class ProxyExpression {
       case "toLowerCase" -> s.toLowerCase(java.util.Locale.ROOT);
       case "toUpperCase" -> s.toUpperCase(java.util.Locale.ROOT);
       case "trim" -> s.strip();
-      case "includes" -> s.contains(text(a0));
-      case "startsWith" -> s.startsWith(text(a0));
-      case "endsWith" -> s.endsWith(text(a0));
-      case "indexOf" -> (double) s.indexOf(text(a0));
+      case "includes" -> s.contains(sought(a0));
+      case "startsWith" -> s.startsWith(sought(a0));
+      case "endsWith" -> s.endsWith(sought(a0));
+      case "indexOf" -> (double) s.indexOf(sought(a0));
       case "slice" -> {
         int[] r = sliceRange(s.length(), a0, a1);
         yield r[0] < r[1] ? s.substring(r[0], r[1]) : "";
@@ -660,10 +660,10 @@ public final class ProxyExpression {
       case "!=" -> !looseEquals(l, r);
       case "===" -> strictEquals(l, r);
       case "!==" -> !strictEquals(l, r);
-      case "<" -> compare(l, r) < 0;
-      case "<=" -> compare(l, r) <= 0;
-      case ">" -> compare(l, r) > 0;
-      case ">=" -> compare(l, r) >= 0;
+      case "<" -> compare(l, r) instanceof Integer order && order < 0;
+      case "<=" -> compare(l, r) instanceof Integer order && order <= 0;
+      case ">" -> compare(l, r) instanceof Integer order && order > 0;
+      case ">=" -> compare(l, r) instanceof Integer order && order >= 0;
       case "+" -> (isStringy(l) || isStringy(r)) ? text(l) + text(r) : toNumber(l) + toNumber(r);
       case "-" -> toNumber(l) - toNumber(r);
       case "*" -> toNumber(l) * toNumber(r);
@@ -726,9 +726,22 @@ public final class ProxyExpression {
     return l == r;
   }
 
-  private static int compare(Object l, Object r) {
+  /** Null when one of them is no number: then no comparison holds, as in JavaScript. */
+  private static Integer compare(Object l, Object r) {
+    l = l instanceof java.util.Collection || l instanceof Map ? text(l) : l;
+    r = r instanceof java.util.Collection || r instanceof Map ? text(r) : r;
     if (l instanceof String a && r instanceof String b) return a.compareTo(b);
-    return Double.compare(toNumber(l), toNumber(r));
+    double left = toNumber(l);
+    double right = toNumber(r);
+    if (Double.isNaN(left) || Double.isNaN(right)) return null;
+    return left < right ? -1 : left > right ? 1 : 0;
+  }
+
+  /**
+   * What a text is searched for: an absent value is found in none (JavaScript looks for its name).
+   */
+  private static String sought(Object v) {
+    return v == UNDEFINED ? "undefined" : v == null ? "null" : text(v);
   }
 
   /**

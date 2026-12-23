@@ -3879,6 +3879,9 @@ class WireConformanceTest {
             && !(name.equals("id") && (inActions || Boolean.getBoolean("conformance.keepIds")))) {
           continue;
         }
+        if (name.equals("_pageSeal")) {
+          continue; // a token of this server's own: its tests say when a page carries one
+        }
         var value = normalise(node.get(name), name.equals("actions"));
         if (isDefault(value) && !(MEANINGFUL_ZERO.contains(name) && isZero(value))) {
           continue; // absent and default mean the same thing to a renderer

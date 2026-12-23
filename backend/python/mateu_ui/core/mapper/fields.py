@@ -475,7 +475,10 @@ class FieldMapperMixin(MixinBase):
         if holder is not None:
             return holder
         if nested_forms.is_nested_form_field(f):
-            return self.map_nested_form(f, instance, read_only)
+            # a lock on the section is one on all it holds
+            from ..editable_now import shuts
+
+            return self.map_nested_form(f, instance, read_only, shuts(self, instance, f))
         if f.has(TextMarker):
             # Text(): the VALUE rendered as a sized text, interpolated from the state client-side
             # (mirrors Java's ReflectionFormFieldMapper @Text branch).
@@ -662,7 +665,7 @@ class FieldMapperMixin(MixinBase):
             for k, v in uploads.field_attributes(marker, field_id, multiple, read_only, identity)
         ]
 
-    def map_nested_form(self, f, instance, read_only: bool) -> ClientSideComponent:
+    def map_nested_form(self, f, instance, read_only: bool, shut: bool = False) -> ClientSideComponent:
         """A field holding a nested data object (Java's NestedFormFieldBuilder). ``Inline()``: its
         fields, prefixed ``<field>-``, expand into the section as a full-row CustomField holding
         a form layout. Otherwise a sub-form: an outlined Card holding a level+1 Page titled after
@@ -679,7 +682,7 @@ class FieldMapperMixin(MixinBase):
         label = self.T(f.marker(Label).value if f.has(Label) else humanize(f.name))
         if f.has(Inline):
             inline_read_only = (
-                read_only or f.has(ReadOnly) or bool(class_flag(cls, "__mateu_read_only__", False))
+                read_only or shut or f.has(ReadOnly) or bool(class_flag(cls, "__mateu_read_only__", False))
             )
             max_columns = _section_columns(
                 section_of(type(instance), f), form_columns_inference.form_columns(type(instance))
@@ -705,7 +708,7 @@ class FieldMapperMixin(MixinBase):
         level = 1
         action_prefix = nested_forms.NESTED_ACTION_PREFIX + prefix
         with nested_forms.nested(prefix, level, owner=cls):
-            content = self.form_cards(cls, value) if value is not None else []
+            content = self.form_cards(cls, value, shut) if value is not None else []
             toolbar = [
                 b.model_copy(update={"action_id": action_prefix + b.action_id})
                 for b in (self.map_toolbar_button(n, fn) for n, fn in methods_with(cls, "__mateu_toolbar__"))
@@ -858,6 +861,11 @@ class FieldMapperMixin(MixinBase):
         value = getattr(instance, f.name, None)
         if value is not None:
             initial.update(seed_state(value))
+        if subresources.has_no_parent(f, instance, initial):
+            # its parent is empty: the list shows no rows and its store is not asked
+            from .crud_modes import current_mode
+
+            initial[subresources.NO_PARENT_MARKER] = "new" if current_mode() == "new" else True
         wrapper = ServerSideComponent(
             id=component_id,
             server_side_type=island_type,
@@ -1009,6 +1017,16 @@ class FieldMapperMixin(MixinBase):
         if inline:
             initial[INLINE_MARKER] = True
         initial.update(seed_state(value))
+        from .. import subresources
+        from .crud_modes import current_mode
+
+        screen = subresources.ON_SCREEN.get()
+        if screen is not None and screen[0] is not value and subresources.no_parent(
+            cls, screen[0], initial, mode=current_mode() or ("view" if screen[1] else None), skip=f.name, built=True,
+            rebuilt=screen[1] and current_mode() is None,
+        ):
+            # the page gives the list it holds an empty parent: no rows, its store is not asked
+            initial[subresources.NO_PARENT_MARKER] = True
         try:
             actions = list(self.map_view(cls, value, route).actions or [])
         except Exception as e:  # noqa: BLE001 - an island that cannot map its actions still mounts

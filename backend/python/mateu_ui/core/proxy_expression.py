@@ -216,12 +216,14 @@ def _strict_equals(left: Any, right: Any) -> bool:
     return left is right
 
 
-def _compare(left: Any, right: Any) -> int:
+def _compare(left: Any, right: Any) -> int | None:
+    """None when one of them is no number: then no comparison holds, as in JavaScript."""
+    left, right = (text(v) if isinstance(v, (list, tuple, dict)) else v for v in (left, right))
     if isinstance(left, str) and isinstance(right, str):
         return (left > right) - (left < right)
     a, b = _to_number(left), _to_number(right)
     if math.isnan(a) or math.isnan(b):
-        return 1 if (math.isnan(a) and not math.isnan(b)) else (-1 if math.isnan(b) and not math.isnan(a) else 0)
+        return None
     return (a > b) - (a < b)
 
 
@@ -529,6 +531,11 @@ def _pad(s: str, length: Any, filler: Any, start: bool) -> str:
     return padding + s if start else s + padding
 
 
+def _sought(v: Any) -> str:
+    """What a text is searched for: an absent value is found in none (JavaScript looks for its name)."""
+    return "undefined" if v is UNDEFINED else "null" if v is None else text(v)
+
+
 def _string_method(s: str, name: str, a0: Any, a1: Any) -> Any:
     if name == "toLowerCase":
         return s.lower()
@@ -537,13 +544,13 @@ def _string_method(s: str, name: str, a0: Any, a1: Any) -> Any:
     if name == "trim":
         return s.strip()
     if name == "includes":
-        return text(a0) in s
+        return _sought(a0) in s
     if name == "startsWith":
-        return s.startswith(text(a0))
+        return s.startswith(_sought(a0))
     if name == "endsWith":
-        return s.endswith(text(a0))
+        return s.endswith(_sought(a0))
     if name == "indexOf":
-        return float(s.find(text(a0)))
+        return float(s.find(_sought(a0)))
     if name == "slice":
         lo, hi = _slice_range(len(s), a0, a1)
         return s[lo:hi] if lo < hi else ""
@@ -626,13 +633,13 @@ def _apply(op: str, left: Any, right: Any) -> Any:
     if op == "!==":
         return not _strict_equals(left, right)
     if op == "<":
-        return _compare(left, right) < 0
+        return (order := _compare(left, right)) is not None and order < 0
     if op == "<=":
-        return _compare(left, right) <= 0
+        return (order := _compare(left, right)) is not None and order <= 0
     if op == ">":
-        return _compare(left, right) > 0
+        return (order := _compare(left, right)) is not None and order > 0
     if op == ">=":
-        return _compare(left, right) >= 0
+        return (order := _compare(left, right)) is not None and order >= 0
     if op == "+":
         if _is_stringy(left) or _is_stringy(right):
             return text(left) + text(right)

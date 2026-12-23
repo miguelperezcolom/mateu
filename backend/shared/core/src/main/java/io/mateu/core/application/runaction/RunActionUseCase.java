@@ -116,7 +116,13 @@ public class RunActionUseCase {
       var guarded = yamlUidlLoader != null ? yamlUidlLoader.guard(relative) : relative;
       // the islands that take part in the host's save (design A2/A5): a lazy level's state joins
       // the host's under its path before the host is built
-      command = io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.mergeLevels(guarded);
+      var whole =
+          io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.mergeLevels(guarded);
+      // what was typed in a field the page's code has locked since is not of the page any more
+      var settled =
+          io.mateu.core.infra.security.PageValues.settled(
+              whole.componentState(), whole.httpRequest());
+      command = settled == whole.componentState() ? whole : whole.withComponentState(settled);
     } catch (io.mateu.core.application.security.MateuForbiddenException e) {
       return Flux.error(e);
     }
@@ -135,6 +141,17 @@ public class RunActionUseCase {
   }
 
   private Flux<UIIncrementDto> dispatch(RunActionCommand command) {
+    // a list whose page gave it an empty parent: no rows, nothing to do in it, no store asked
+    var noParent =
+        io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder.saidWithNoParent(
+            command.componentState(), command.actionId());
+    if (noParent != null) {
+      return Flux.just(
+          NoParentAnswer.to(
+              command,
+              io.mateu.core.infra.declarative.BuiltInTexts.translate(
+                  noParent, command.httpRequest())));
+    }
     // The reserved actions answer through the same error boundary as every other action: an
     // exception in one of them is the generic message + reference, never a raw 500 (NM2).
     if (CONTRACT_ACTION.equals(command.actionId())) {
@@ -655,6 +672,13 @@ public class RunActionUseCase {
         .map(io.mateu.core.domain.out.fragmentmapper.mappers.ReferencedRestSources::apply)
         // the `route` scope: every level's path parameters, in the data of each drawn view
         .map(increment -> RouteParamsData.apply(increment, command.route(), command.httpRequest()))
+        .map(
+            increment ->
+                io.mateu.core.infra.security.PageValues.signed(increment, command.httpRequest()))
+        .map(
+            increment ->
+                io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder
+                    .stillWithNoParent(increment, command.httpRequest()))
         .map(increment -> StructureHashPostProcessor.apply(increment, knownStructureHash(command)))
         .doOnNext(RunActionUseCase::recordEmittedTypes);
   }

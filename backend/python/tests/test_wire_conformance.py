@@ -1831,6 +1831,8 @@ def normalise(node, in_actions: bool = False):
         for key in sorted(node):
             if key in VOLATILE and not (key == "id" and in_actions):
                 continue
+            if key == "_pageSeal":
+                continue  # a token of this server's own: its tests say when a page carries one
             value = normalise(node[key], key == "actions")
             if _is_default(value) and not (key in MEANINGFUL_ZERO and _is_zero(value)):
                 continue  # absent and default mean the same thing to a renderer

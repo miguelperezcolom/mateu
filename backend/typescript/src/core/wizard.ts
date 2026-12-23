@@ -1,5 +1,6 @@
 // Wizards: steps, progress, navigation (Java's Wizard orchestrator, the ports' map_wizard /
 // handle_wizard).
+import { ensureEnabled } from "./actionEnablement.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import { classMarker } from "../uidl/meta.js";
 import { Message } from "../uidl/messages.js";
@@ -312,6 +313,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
     if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
     const fn = (wizard as unknown as Record<string, (...a: unknown[]) => unknown>)[completion[0]]!;
     handler.ensureMayInvoke(methodMarkers(cls, completion[0]), aid);
+    ensureEnabled(wizard, methodMarkers(cls, completion[0]), aid, rq);
     const outcome = await fn.call(wizard, handler.actionRequest(rq));
     if (outcome !== undefined && outcome !== null && !(outcome instanceof Message && outcome.options.variant !== "error")) return handler.mapResult(outcome, rq);
     let response = render(steps.total);

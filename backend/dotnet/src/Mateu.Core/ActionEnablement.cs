@@ -22,6 +22,9 @@ internal static class ActionEnablement
     /// <summary>The refusal when the button declares no reason (identical in the three backends).</summary>
     public const string NotAvailable = "This action is not available.";
 
+    /// <summary>The refusal when the page says the button is enabled and the stored record no longer does.</summary>
+    public const string NoLonger = "This is no longer possible. Reload the page and try again.";
+
     /// <summary>The roots only the browser has: an expression naming one is not re-checked.</summary>
     private static readonly string[] ClientOnly = ["data", "appData"];
 
@@ -96,30 +99,43 @@ internal static class ActionEnablement
     // ── the server re-check (D-B2) ──────────────────────────────────────────────────────────
 
     /// <summary>Refuses <paramref name="actionId"/> when the button dispatching it declares an
-    /// <c>enabledWhen</c> that is false for this request.</summary>
-    internal static void Ensure(object? instance, MethodInfo? method, string actionId, RunActionRqDto rq)
+    /// <c>enabledWhen</c> that is false for this request.
+    /// <paramref name="posted"/>: the request as the browser sent it, when <paramref name="rq"/> carries the
+    /// stored rows in the place of the selected ones.</summary>
+    internal static void Ensure(object? instance, MethodInfo? method, string actionId, RunActionRqDto rq, RunActionRqDto? posted = null)
     {
         var (enabledWhen, reason) = Find(instance, method, actionId);
         if (enabledWhen is null) return;
-        var scope = ScopeOf(rq, method is null ? null : BulkBarGridOf(method, actionId));
-        bool enabled;
-        try
+        var grid = method is null ? null : BulkBarGridOf(method, actionId);
+        var scope = ScopeOf(rq, grid);
+        // null: outside the subset, only the client decides
+        bool? Holds(Scope over)
         {
-            if (ProxyExpression.NamesRoot(enabledWhen, ClientOnly)) return;
-            enabled = ProxyExpression.Truthy(ProxyExpression.EvaluateWithRoots(enabledWhen, scope.State, scope.Roots));
+            try
+            {
+                return ProxyExpression.NamesRoot(enabledWhen, ClientOnly) ? null
+                    : ProxyExpression.Truthy(ProxyExpression.EvaluateWithRoots(enabledWhen, over.State, over.Roots));
+            }
+            catch (ProxyExpression.UnsupportedException) { return null; }
+            catch (Exception e)
+            {
+                // nobody can say it is enabled: a member of a missing value…
+                EditableNow.Warn($"refused: '{actionId}' of {rq.ServerSideType} is enabled when \"{enabledWhen}\", which cannot be evaluated over what the page holds ({e.GetType().Name}). Write it so that it can be when a value is missing (state.name?.length > 0)");
+                return false;
+            }
         }
-        catch (ProxyExpression.UnsupportedException)
-        {
-            return; // outside the subset: only the client decides
-        }
-        catch (Exception)
-        {
-            enabled = false; // e.g. a member of a missing value: the browser's evaluation fails too
-        }
-        if (enabled) return;
-        var text = reason is null ? null : Blank(Interpolate(reason, scope));
+        var record = PageValues.Record;
+        var gone = record is { Stored: null };
+        if (Holds(scope) is not { } enabled || (enabled && !gone)) return;
+        // the page is behind the store: it says itself that the button is enabled
+        if (gone || ((record is not null || posted is not null) && Holds(ScopeOf(posted ?? rq, grid, asSent: true)) == true))
+            throw new UserFacingException(NoLonger);
+        var text = reason is null ? null : Blank(Interpolate(reason, scope with { State = PageValues.Seen(scope.State) }));
         throw new UserFacingException(text ?? NotAvailable);
     }
+
+    /// <summary>Whether the button of a method declares when it is enabled.</summary>
+    internal static bool DeclaresIt(MethodInfo method) => Of(method).Compiled.EnabledWhen is not null;
 
     /// <summary>The <c>enabledWhen</c> (and reason) of the button that dispatches
     /// <paramref name="actionId"/>: the action method's attributes first, then a fluent button of the
@@ -135,7 +151,7 @@ internal static class ActionEnablement
         {
             IComponent? tree;
             try { tree = supplier.Component(); }
-            catch { tree = null; }
+            catch (Exception e) { throw Undrawn(instance, actionId, e); }
             if (FindButton(tree, actionId, new HashSet<object>(ReferenceEqualityComparer.Instance), 0) is { } b)
                 return (Blank(b.EnabledWhen), Blank(b.DisabledReason));
         }
@@ -143,11 +159,18 @@ internal static class ActionEnablement
         {
             IReadOnlyList<AppHeaderAction>? actions;
             try { actions = app.AppActions(); }
-            catch { actions = null; }
+            catch (Exception e) { throw Undrawn(instance, actionId, e); }
             if (FindHeaderAction(actions, actionId) is { } h)
                 return (Blank(h.EnabledWhen), Blank(h.DisabledReason));
         }
         return (null, null);
+    }
+
+    /// <summary>Nobody can say whether the button is enabled: it is not.</summary>
+    private static UserFacingException Undrawn(object instance, string actionId, Exception failure)
+    {
+        EditableNow.Warn($"{instance.GetType().FullName} could not be drawn, so '{actionId}' is refused: {failure.Message}");
+        return new UserFacingException(NotAvailable);
     }
 
     private static AppHeaderAction? FindHeaderAction(IEnumerable<AppHeaderAction>? actions, string actionId)
@@ -205,9 +228,11 @@ internal static class ActionEnablement
         return path + grid;
     }
 
-    private static Scope ScopeOf(RunActionRqDto rq, string? listingId = null)
+    private static Scope ScopeOf(RunActionRqDto rq, string? listingId = null, bool asSent = false)
     {
-        var state = rq.ComponentState ?? new Dictionary<string, object?>();
+        // as the page says it: a read-only status is not the request's to say
+        var sent = rq.ComponentState ?? new Dictionary<string, object?>();
+        var state = asSent ? sent : PageValues.Checked(sent);
         var selection = SelectionOf(state, listingId);
         return new Scope(state, new Dictionary<string, object?>
         {

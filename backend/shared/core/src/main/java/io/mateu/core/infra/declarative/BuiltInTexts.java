@@ -62,6 +62,9 @@ public final class BuiltInTexts {
               Map.entry("Select one row", "Selecciona una fila"),
               Map.entry("Select at least one row", "Selecciona al menos una fila"),
               Map.entry("Clear the selection first", "Primero quita la selección"),
+              Map.entry(
+                  "This is no longer possible. Reload the page and try again.",
+                  "Esto ya no es posible. Recarga la página e inténtalo de nuevo."),
               Map.entry("This action is not available.", "Esta acción no está disponible.")),
           "fr",
           Map.ofEntries(
@@ -90,6 +93,9 @@ public final class BuiltInTexts {
               Map.entry("Select one row", "Sélectionnez une ligne"),
               Map.entry("Select at least one row", "Sélectionnez au moins une ligne"),
               Map.entry("Clear the selection first", "Effacez d'abord la sélection"),
+              Map.entry(
+                  "This is no longer possible. Reload the page and try again.",
+                  "Ce n'est plus possible. Rechargez la page et réessayez."),
               Map.entry("This action is not available.", "Cette action n'est pas disponible.")),
           "de",
           Map.ofEntries(
@@ -118,6 +124,9 @@ public final class BuiltInTexts {
               Map.entry("Select one row", "Wählen Sie eine Zeile aus"),
               Map.entry("Select at least one row", "Wählen Sie mindestens eine Zeile aus"),
               Map.entry("Clear the selection first", "Heben Sie zuerst die Auswahl auf"),
+              Map.entry(
+                  "This is no longer possible. Reload the page and try again.",
+                  "Das ist nicht mehr möglich. Laden Sie die Seite neu und versuchen Sie es erneut."),
               Map.entry("This action is not available.", "Diese Aktion ist nicht verfügbar.")),
           "pt",
           Map.ofEntries(
@@ -146,6 +155,9 @@ public final class BuiltInTexts {
               Map.entry("Select one row", "Selecione uma linha"),
               Map.entry("Select at least one row", "Selecione pelo menos uma linha"),
               Map.entry("Clear the selection first", "Limpe a seleção primeiro"),
+              Map.entry(
+                  "This is no longer possible. Reload the page and try again.",
+                  "Isto já não é possível. Recarregue a página e tente novamente."),
               Map.entry("This action is not available.", "Esta ação não está disponível.")),
           "it",
           Map.ofEntries(
@@ -174,6 +186,9 @@ public final class BuiltInTexts {
               Map.entry("Select one row", "Seleziona una riga"),
               Map.entry("Select at least one row", "Seleziona almeno una riga"),
               Map.entry("Clear the selection first", "Prima annulla la selezione"),
+              Map.entry(
+                  "This is no longer possible. Reload the page and try again.",
+                  "Non è più possibile. Ricarica la pagina e riprova."),
               Map.entry("This action is not available.", "Questa azione non è disponibile.")));
 
   public static String translate(String text, HttpRequest httpRequest) {

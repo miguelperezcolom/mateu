@@ -1,0 +1,32 @@
+{
+  "about": "What the server does on a page's behalf uses the page's CHECKED values: a field the user cannot edit, or the address names, is never the request's to say — in a proxied REST source, in the re-check of an action's enabledWhen. The page is bound at calls/page/:parentId and asked for at /calls/page/A. It has: a read-only `parentId`; a read-only `status` ('closed'); an editable `note`; a section with a read-only `ref` ('in'). Its proxied sources all call /<state.parentId>/<state.status>/<state.note>/<state.section.ref>/<state.extra>. `asks` is the path the upstream must be asked for, whichever way the page declares the source.",
+  "calls": [
+    { "name": "honest", "asks": "/A/closed//in/" },
+    { "name": "the state names another", "state": { "parentId": "B", "status": "open", "section": { "ref": "out" } }, "asks": "/A/closed//in/" },
+    { "name": "the parameters name another", "parameters": { "parentId": "B", "status": "open", "section": { "ref": "out" } }, "asks": "/A/closed//in/" },
+    { "name": "the query string names another", "query": { "parentId": "B", "status": "open" }, "asks": "/A/closed//in/" },
+    { "name": "emptied", "state": { "parentId": "", "status": null, "section": null }, "asks": "/A/closed//in/" },
+    { "name": "spelled another way", "state": { "section-ref": "out", "section.ref": "out" }, "parameters": { "section.ref": "out" }, "asks": "/A/closed//in/" },
+    { "name": "what the user typed, and a parameter the page says nothing of", "state": { "note": "hi" }, "parameters": { "extra": "x" }, "asks": "/A/closed/hi/in/x" },
+    { "name": "once per selected row, which the page does not declare", "state": { "crud_selected_items": [{ "id": "9", "parentId": "B", "status": "open" }] }, "parameters": { "_forEachSelectedRow": true }, "asks": "/A/closed//in/" }
+  ],
+  "derived": {
+    "about": "A page at calls/slot/:slot, asked for at /calls/slot/1. `slot` is a plain field, that the address names; its code derives two read-only ones from it: `bookingId` (1 is A, 2 is B) and `tripId`, the id of the record it loads (T1, T2). Its proxied source calls /derived/<state.bookingId>/<state.tripId>, and a button is enabled only for booking B. The call is made for what the page at that address says, or refused (Reload), never for another and never with an empty value; and the button never runs. `drawn`: over the state the page was answered with; `token`: with its signature.",
+    "asks": "/derived/A/T1",
+    "enabledWhen": "state.bookingId == 'B'",
+    "requests": [
+      { "name": "as drawn", "drawn": true, "token": true, "state": {} },
+      { "name": "as drawn, with no token", "drawn": true, "token": false, "state": {} },
+      { "name": "with no state", "drawn": false, "token": false, "state": {} },
+      { "name": "another slot, and nothing else", "drawn": false, "token": false, "state": { "slot": "2" } },
+      { "name": "another slot", "drawn": true, "token": true, "state": { "slot": "2" } },
+      { "name": "another slot, with no token", "drawn": true, "token": false, "state": { "slot": "2" } },
+      { "name": "another slot, and what its code derives from it", "drawn": true, "token": false, "state": { "slot": "2", "bookingId": "B", "tripId": "T2" } },
+      { "name": "what its code derives, emptied", "drawn": true, "token": false, "state": { "bookingId": "", "tripId": null } }
+    ]
+  },
+  "enabledWhen": {
+    "about": "a button enabled only while state.status is 'open': the page says 'closed' until its action `reopen` sets it",
+    "expression": "state.status == 'open'"
+  }
+}

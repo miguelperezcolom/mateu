@@ -92,6 +92,9 @@ restricted element asks *who is the caller?* and gets its answer, first match wi
 3. otherwise the caller is **anonymous**: every `@EyesOnly`, `@ReadOnlyUnless`, `@DisabledUnless`
    and YAML `access:` element is hidden or denied.
 
+**Authorize pages with a role on the page** (`@EyesOnly`, `access:`) or in its code. Do not rely on a rule on
+the URL path to decide who may use a page or a UI.
+
 Mateu never decodes the `Authorization` header itself: a token's payload is the client's to write,
 so on its own it grants nothing. When no security module is on the classpath (and no
 `PrincipalResolver` is registered) the server logs one WARN at startup saying restricted UI will be
@@ -296,6 +299,8 @@ Anything else — a library class, a service or repository bean, an interface �
 - a method whose id the view itself **advertises** — an id a response to that view handed to the client (the `confirmActionId("doArchive")` of a dialog one of its actions returned, the action of an undo toast, a command, the `ColumnAction` of a listing row it served), or one it names in one of its declarations: a component it holds or supplies (a fluent `Button`, a `MetricCard`, a map marker, an `EntityHeader` fact, a toolbar or header button, a menu `Rule` leaf, an `AppHeaderAction`), its triggers and subscriptions (`@Trigger`, `@SubscribeTo`, a `TriggersSupplier`), `@OnRowSelected`, `@AutoSave`, `@AppShortcut`, a `@Section` affordance (`addAction`/`editAction`/`viewMoreAction`), its `ActionSupplier` list, or the YAML layout bound to it. The method must not be plumbing: not a getter/setter, not `toString`/`equals`/…, not a framework callback such as `search` or `handleAction`;
 - an id a `ComponentAdapter` declares in its `AdaptedView`;
 - a field marked as an action, or holding a function (`Runnable`, `Callable`, `Supplier`, `Function`, `Consumer`).
+
+A button's method receives the page's fields as the request sent them: load again what the method decides on.
 
 **Writes.** A save takes from the posted state only what the form let the user change. On a CRUD
 edit, the record saved is the one the route names: its id, and every field the editor showed

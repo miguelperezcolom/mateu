@@ -161,7 +161,7 @@ class ForgedSelectionSyncTest {
             "action-on-row-cancel",
             List.of(Map.of("id", "i2", "customer", "Globex", "status", "DRAFT")));
     assertThat(cancelled).as("a paid invoice posted as a draft: %s", answer).isNull();
-    assertThat(answer).contains("Only drafts can be cancelled");
+    assertThat(answer).contains("no longer possible");
   }
 
   @Test

@@ -396,3 +396,18 @@ test('the macOS signature check refuses mixed Team IDs and a hardened JVM withou
     for (const e of ['com.apple.security.cs.allow-jit', 'com.apple.security.cs.disable-library-validation']) assert.ok(check.includes(e), e)
     assert.match(check, /exit "\$fail"/)
 })
+
+// v3.3.0's SHA256SUMS left out the SBOMs: the release run was re-run, the earlier attempt's
+// `checksums` artifact was still there, and checksums-attach downloaded that one by name. An artifact
+// one job uploads and another attaches by name must replace any earlier attempt's.
+for (const [job, artifact] of [['sbom', 'sbom'], ['provenance', 'checksums']]) {
+    test(`buid-and-publish.yml ${job} replaces the ${artifact} artifact of an earlier attempt`, () => {
+        const text = readFileSync(new URL('../.github/workflows/buid-and-publish.yml', import.meta.url), 'utf8')
+        const start = text.indexOf(`\n  ${job}:\n`)
+        assert.ok(start >= 0, `buid-and-publish.yml has job ${job}`)
+        const body = text.slice(start, start + 1 + text.slice(start + 1).search(/\n {2}[a-z-]+:\n/)) // up to the next job
+        const upload = body.match(new RegExp(`upload-artifact@[^\\n]*\\n {8}with:\\n(?: {10}.*\\n)*? {10}name: ${artifact}\\n((?: {10}.*\\n)*)`))
+        assert.ok(upload, `${job} uploads ${artifact}`)
+        assert.match(upload[0], /\n {10}overwrite: true\n/, `${job}'s ${artifact} upload has overwrite: true`)
+    })
+}
