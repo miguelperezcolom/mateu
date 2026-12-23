@@ -51,7 +51,7 @@ interface Place {
   state?: Record<string, unknown>;
   boss?: boolean;
 }
-const TABLE = JSON.parse(readFileSync(join(__dirname, "../../../conformance/who-sees-what/places.json"), "utf8")) as { places: Place[]; keys: Record<string, string[]>; anyRoute: { routes: string[]; consumed: string[]; types: string[]; hostActions: string[]; guards: { guard: string; only?: string; hosted?: boolean; class: string; at: string; open?: string; skip: string[]; files: Record<string, string> }[] } };
+const TABLE = JSON.parse(readFileSync(join(__dirname, "../../../conformance/who-sees-what/places.json"), "utf8")) as { places: Place[]; keys: Record<string, string[]>; anyRoute: { routes: string[]; consumed: string[]; types: string[]; hostActions: string[]; guards: { guard: string; only?: string; hosted?: boolean; class: string; at: string; open?: string; skip: string[]; routes?: string[]; files: Record<string, string> }[] } };
 
 test.each(TABLE.places.flatMap((p) => TABLE.keys[p.keys]!.map((key) => [p.place, key, p] as const)))("%s | %s", async (_place, key, p) => {
   const dir = mkdtempSync(join(tmpdir(), "places-"));
@@ -94,7 +94,7 @@ test.each(ANY.guards.filter((g) => !g.only).map((g) => [g.guard, g] as const))("
   try {
     opened = guard.class === "page" ? PlacesPage : PlacesOwnPage;
     const names: Record<string, string> = { "{class}": opened.name, "{host}": "PlacesHostPage", "{other}": "PlacesOtherPage" };
-    for (const [name, text] of Object.entries(guard.files)) writeFileSync(join(dir, name), text.replaceAll("{page}", "PlacesPage"));
+    for (const [name, text] of Object.entries(guard.files)) writeFileSync(join(dir, name), text.replaceAll("{page}", "PlacesPage").replaceAll("{class}", opened.name));
     const http = new MateuHttp([PlacesPage, PlacesOwnPage, PlacesOtherPage, PlacesHostPage] as never, { uploadsSecret: "s3cret", specsDirectory: dir, logger: { error: () => {}, warn: () => {} } } as never);
     const ask = async (role: string, route: string, consumedRoute: string, type: string, actionId: string, componentState: Record<string, unknown> = {}) => {
       const body = { route, consumedRoute, serverSideType: names[type] ?? "", actionId, componentState, appState: {}, parameters: {}, initiatorComponentId: "x" };
@@ -102,7 +102,7 @@ test.each(ANY.guards.filter((g) => !g.only).map((g) => [g.guard, g] as const))("
       return Buffer.from((r as { body: Uint8Array }).body).toString();
     };
     const seen: string[] = [];
-    for (const route of ANY.routes.filter((r) => r !== guard.open && !guard.skip.includes(r)))
+    for (const route of [...ANY.routes, ...(guard.routes ?? [])].filter((r) => r !== guard.open && !guard.skip.includes(r)))
       for (const consumed of ANY.consumed)
         for (const type of ANY.types)
           for (const action of ["", "act"])

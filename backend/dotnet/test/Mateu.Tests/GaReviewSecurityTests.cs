@@ -364,14 +364,16 @@ public class GaReviewSecurityTests
     [Fact]
     public void A_bound_view_model_answers_where_it_is_bound_and_at_its_own_route()
     {
-        // the locked layout keeps the server's value; the class's own [UI] route is the author's
-        // public declaration; an admin passes everywhere
+        // the locked layout keeps the server's value, also at the class's own [UI] route, which has no
+        // definition to say otherwise (as in the other backends); an admin passes everywhere
         Assert.Equal("paid 100", Assert.Single(Pay("/ga-payroll-locked").Messages).Text);
         // under the entry (a sub-path its layout does not name): that entry's locks still hold
         Assert.Equal("paid 100", Assert.Single(Pay("/ga-payroll-locked/7").Messages).Text);
-        Assert.Equal("paid 999", Assert.Single(Pay("/ga-payroll-own").Messages).Text);
+        Assert.Equal("paid 100", Assert.Single(Pay("/ga-payroll-own").Messages).Text);
         Assert.Equal("paid 999", Assert.Single(Pay("/ga-hello", new Identity(Roles: ["admin"])).Messages).Text);
-        Assert.Equal("paid 999", Assert.Single(Pay<GaVaultView>("/ga-vault-own").Messages).Text);
+        Assert.Equal("paid 999", Assert.Single(Pay("/ga-payroll-own", new Identity(Roles: ["admin"])).Messages).Text);
+        Assert.Throws<MateuForbiddenException>(() => Pay<GaVaultView>("/ga-vault-own"));
+        Assert.Equal("paid 999", Assert.Single(Pay<GaVaultView>("/ga-vault-own", new Identity(Roles: ["admin"])).Messages).Text);
     }
 
     [Fact]

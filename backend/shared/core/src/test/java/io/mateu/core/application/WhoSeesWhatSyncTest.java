@@ -196,6 +196,46 @@ class WhoSeesWhatSyncTest {
     public io.mateu.uidl.interfaces.MenuSupplier group = request -> List.of(link("/inner"));
   }
 
+  /** Its field declares only the class above it. */
+  public static class HeldPage extends PlacesPage {}
+
+  /** Its field declares nothing. */
+  public static class AnyPage extends PlacesPage {}
+
+  @io.mateu.uidl.annotations.UI("/held")
+  public static class Held {
+    @io.mateu.uidl.annotations.Menu public PlacesPage entry = new HeldPage();
+    @io.mateu.uidl.annotations.Menu public Object any = new AnyPage();
+    @io.mateu.uidl.annotations.Menu public OtherPage other;
+  }
+
+  /** Its entry is only in the menu of who may open it. */
+  public static class LeftOutPage extends PlacesPage {}
+
+  /** Nothing but running the supplier says what it builds. */
+  public static class BuiltPage extends PlacesPage {}
+
+  public static class LeftOut {
+    public LeftOutPage page;
+  }
+
+  @io.mateu.uidl.annotations.UI("/left")
+  public static class LeftOutMenu implements io.mateu.uidl.interfaces.MenuSupplier {
+    @Override
+    public List<io.mateu.uidl.interfaces.Actionable> menu(
+        io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+      var out = new java.util.ArrayList<io.mateu.uidl.interfaces.Actionable>();
+      out.add(
+          new io.mateu.uidl.data.ContentLink(
+              "/built", "Built", rq -> new io.mateu.uidl.data.EmbeddedView(new BuiltPage())));
+      if (httpRequest != null
+          && "boss".equals(httpRequest.getHeaderValue(TestIdentities.ROLES_HEADER))) {
+        out.add(new io.mateu.uidl.data.FieldLink("/entry", "Entry", LeftOut.class, "page"));
+      }
+      return out;
+    }
+  }
+
   static java.util.function.Supplier<Object> opened = PlacesPage::new;
 
   @io.mateu.uidl.annotations.UI("/host-page")
@@ -233,6 +273,10 @@ class WhoSeesWhatSyncTest {
           case "page" -> PlacesPage::new;
           case "own" -> OwnPage::new;
           case "coded" -> CodedPage::new;
+          case "held" -> HeldPage::new;
+          case "any" -> AnyPage::new;
+          case "left" -> LeftOutPage::new;
+          case "built" -> BuiltPage::new;
           default -> MenuPage::new;
         };
     var names =
@@ -244,7 +288,10 @@ class WhoSeesWhatSyncTest {
             f ->
                 files.put(
                     f.getKey(),
-                    f.getValue().asText().replace("{page}", PlacesPage.class.getName())));
+                    f.getValue()
+                        .asText()
+                        .replace("{page}", PlacesPage.class.getName())
+                        .replace("{class}", names.get("{class}"))));
     io.mateu.core.application.runaction.PartialRegistry.instance().reset();
     io.mateu.core.infra.security.ClientLockedFields.reset();
     SpecsDir.write(dir, files);
@@ -262,9 +309,14 @@ class WhoSeesWhatSyncTest {
                       Shell.class,
                       CodedMenu.class,
                       CodedApp.class,
-                      CodedFields.class)) {
+                      CodedFields.class,
+                      Held.class,
+                      LeftOutMenu.class)) {
                 var out = new java.util.ArrayList<String>();
-                for (var route : any.get("routes")) {
+                var routes = new java.util.ArrayList<JsonNode>();
+                any.get("routes").forEach(routes::add);
+                g.path("routes").forEach(routes::add);
+                for (var route : routes) {
                   if (route.asText().equals(open)
                       || g.get("skip").toString().contains("\"" + route.asText() + "\"")) {
                     continue;
@@ -322,7 +374,7 @@ class WhoSeesWhatSyncTest {
                         "boss",
                         at,
                         "",
-                        List.of("menu", "coded").contains(g.get("class").asText()) ? type : "",
+                        List.of("page", "own").contains(g.get("class").asText()) ? "" : type,
                         "")
                     .contains("HUSH-own")) {
                   out.add("boss does not read it");
@@ -337,6 +389,59 @@ class WhoSeesWhatSyncTest {
               }
             });
     assertEquals(List.of(), said, guard);
+  }
+
+  /** Without {@code viewModel:} it holds at the entry's own path, and the log says what to add. */
+  @ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(strings = {"entry", "built"})
+  void aFileThatNamesNoClassHoldsAtItsPathAndIsSaid(String entry) throws Exception {
+    var layout =
+        StreamSupport.stream(table().get("anyRoute").get("guards").spliterator(), false)
+            .filter(g -> g.get("at").asText().equals("/shell/entry"))
+            .findFirst()
+            .orElseThrow()
+            .get("files")
+            .get("shell/entry.yaml")
+            .asText();
+    io.mateu.core.application.runaction.PartialRegistry.instance().reset();
+    io.mateu.core.infra.security.ClientLockedFields.reset();
+    SpecsDir.write(dir, Map.of("left/" + entry + ".yaml", layout));
+    var logger =
+        (ch.qos.logback.classic.Logger)
+            org.slf4j.LoggerFactory.getLogger(
+                io.mateu.core.application.runaction.YamlUidlLoader.class);
+    var log = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+    log.start();
+    logger.addAppender(log);
+    try {
+      SpecsDir.over(
+          dir,
+          cl -> {
+            try (var mateu = TestMateu.withUis(LeftOutMenu.class, OtherPage.class)) {
+              var type = (entry.equals("built") ? BuiltPage.class : LeftOutPage.class).getName();
+              var shell = LeftOutMenu.class.getName();
+              for (var as : new String[] {"", type, shell}) {
+                for (var action : new String[] {"", "act"}) {
+                  assertEquals(
+                      false,
+                      ask(mateu, "staff", "/left/" + entry, "", as, action).contains("HUSH"),
+                      "staff, as '" + as + "' " + action);
+                }
+              }
+              assertEquals(
+                  true, ask(mateu, "boss", "/left/" + entry, "", type, "").contains("HUSH-own"));
+              return null;
+            }
+          });
+    } finally {
+      logger.detachAppender(log);
+    }
+    var said =
+        log.list.stream()
+            .map(ch.qos.logback.classic.spi.ILoggingEvent::getFormattedMessage)
+            .filter(m -> m.contains("left/" + entry + ".yaml") && m.contains("viewModel: "))
+            .toList();
+    assertEquals(1, said.size(), said.toString());
   }
 
   private static String ask(

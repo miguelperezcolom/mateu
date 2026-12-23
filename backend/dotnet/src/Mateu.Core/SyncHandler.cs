@@ -484,9 +484,12 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         foreach (var each in own is not null ? [own] : every)
         {
             RefuseUnreadable(each);
-            if (_yaml.LoadSpec(each) is not { DependsOnRequest: true }) continue;
-            if (_yaml.LoadSpec(each, ActionGuard.Authorized, _i18n.Locale) is not { HiddenFields.Count: > 0 } personal) continue;
-            hidden.UnionWith(personal.HiddenFields);
+            if (_yaml.LoadSpec(each) is not { } spec) continue;
+            if ((spec.DependsOnRequest ? _yaml.LoadSpec(each, ActionGuard.Authorized, _i18n.Locale) : spec) is not { } personal) continue;
+            // its own keys, and what the business components it is made of keep from the caller
+            HashSet<string> here = [.. personal.HiddenFields, .. MateuCatalogs.OfLayout(spec.Layout, personal.Layout).Hidden];
+            if (here.Count == 0) continue;
+            hidden.UnionWith(here);
             files.Add(each);
         }
         if (hidden.Count == 0) return;
@@ -564,35 +567,52 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// <item>the route IS an entry binding the type: that entry's keys apply (below, as for any route);</item>
     /// <item>the route is UNDER an entry binding it (a record master's tab, a crud's <c>/new</c>):
     /// that entry's locks apply too — its layout's, not the sub-path's (which has none);</item>
-    /// <item>the route is the type's own declared ([UI]/[App]) route: the author's public declaration;</item>
+    /// <item>the route is the type's own declared ([UI]/[App]) route: its definition's keys or, when it has
+    /// none, those of the entries that bind the type;</item>
     /// <item>anywhere else (another route, no route, a route with dot segments): the union of every
     /// binding entry — any <c>access:</c> refusing the caller answers 403, any action one of them
     /// refuses is refused, every field one of their layouts locks is dropped from the posted state.</item>
     /// </list></summary>
     private RunActionRqDto GuardBoundType(RunActionRqDto rq)
     {
-        if (string.IsNullOrEmpty(rq.ServerSideType)) return rq;
-        var (binding, inline) = BindingsOf(rq.ServerSideType);
-        if (binding.Count == 0) return rq;
         var plain = !HasDotSegments(rq.Route);
-        if (plain && _routes.Match(rq.Route)?.Entry.ViewModel == rq.ServerSideType) return rq;
+        // the type that runs: the one the request names, else the one whose own route it is
+        var name = rq.ServerSideType is { Length: > 0 } named ? named
+            : plain && _routes.Match(rq.Route) is null ? registry.ResolveByPrefix(rq.Route)?.Type.FullName : null;
+        if (name is null) return rq;
+        var (binding, inline) = BindingsOf(name);
+        if (binding.Count == 0) return rq;
+        if (plain && _routes.Match(rq.Route)?.Entry.ViewModel == name) return rq;
         // at (or under) a definition that declares the type: THAT definition's keys
-        if (plain && InlineOwnerOf(rq.Route, inline) is { } owner) return WithRouteKeys(rq, owner);
-        if (plain && RoutedTabs.MountOf(_routes, rq.Route, rq.ServerSideType) is { } mount)
+        if (plain && InlineOwnerOf(rq.Route, inline) is { } owner) return Under(owner);
+        if (plain && RoutedTabs.MountOf(_routes, rq.Route, name) is { } mount)
         {
             var under = _routes.Match(mount)!.Entry;
-            return WithRouteKeys(rq, under.Route);
+            return Under(under.Route);
         }
-        if (plain && registry.Registered(rq.ServerSideType) is { } declared
+        // at another of its own routes, one without a definition: only the ones that name the type say something
+        if (plain && registry.Registered(name) is { } declared
             && (registry.ResolveByPrefix(rq.Route)?.Type == declared
                 || (MateuRegistry.Normalize(rq.Route) == "" && registry.AppType == declared)))
-            return rq;
+        {
+            binding = [.. binding.Except(inline)];
+            if (binding.Count == 0) return rq;
+        }
         // allowed only when one of the type's OWN routes is reachable for the caller (Java's rule);
         // then the union of every binding entry's keys applies
         if (!binding.Any(route => _routes.IsReachable(route, ActionGuard.Authorized)))
-            ActionGuard.Deny($"view {rq.ServerSideType} denied by access: of its routes");
-        foreach (var route in binding) rq = WithRouteKeys(rq, route);
-        return rq;
+            ActionGuard.Deny($"view {name} denied by access: of its routes");
+        var narrowed = rq with { ServerSideType = name };
+        foreach (var route in binding) narrowed = WithRouteKeys(narrowed, route);
+        return narrowed with { ServerSideType = rq.ServerSideType };
+
+        // the screen of that route, whatever is said of the path below it: who may not open it, neither this
+        RunActionRqDto Under(string route)
+        {
+            if (!_routes.IsReachable(route, ActionGuard.Authorized))
+                ActionGuard.Deny($"view {name} denied by access: of route '{route}'");
+            return WithRouteKeys(rq with { ServerSideType = name }, route) with { ServerSideType = rq.ServerSideType };
+        }
     }
 
     /// <summary>The convention route among <paramref name="inline"/> that <paramref name="route"/>

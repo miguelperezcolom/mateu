@@ -912,17 +912,29 @@ class SyncHandler(
             return
         foreign = self._foreign_bindings_of(name, route)
         at = route if self._has_definition(route) else self._deepest_spec_prefix(route)
+        components = getattr(self, "components", None)
         hidden: set[str] = set()
         files = []
         for each in foreign if foreign is not None else [at] if at in every else every:
             if (problem := self.yaml_specs.problem_of(each)) is not None:
                 refuse_unreadable(problem)
             spec = self.yaml_specs.load_spec(each)
-            if spec is not None and spec.depends_on_request():
-                spec = self.yaml_specs.load_spec_for(each, self.mapper.authorized, locale_of(self.mapper))
-                if spec is not None and spec.hidden_fields:
-                    hidden |= set(spec.hidden_fields)
-                    files.append(each)
+            if spec is None:
+                continue
+            personal = (
+                self.yaml_specs.load_spec_for(each, self.mapper.authorized, locale_of(self.mapper))
+                if spec.depends_on_request()
+                else spec
+            )
+            if personal is None:
+                continue
+            here = set(personal.hidden_fields)
+            if components is not None:
+                # what the business components it is made of keep from the caller
+                here |= components.of_layout(spec.layout, personal.layout, self.mapper.authorized)[1]
+            if here:
+                hidden |= here
+                files.append(each)
         if not hidden:
             return
         hide(cls, hidden)

@@ -132,7 +132,7 @@ def test_it_stays_closed_whatever_the_request_names(tmp_path, monkeypatch, guard
         "{other}": f"{__name__}.PlacesOtherPage",
     }
     for name, text in guard["files"].items():
-        (tmp_path / name).write_text(text.replace("{page}", names["{page}"]))
+        (tmp_path / name).write_text(text.replace("{page}", names["{page}"]).replace("{class}", names["{class}"]))
     monkeypatch.setenv("MATEU_SPECS_DIR", str(tmp_path))
     api = FastAPI()
 
@@ -160,7 +160,7 @@ def test_it_stays_closed_whatever_the_request_names(tmp_path, monkeypatch, guard
 
     seen = [
         f"{action or 'read'} at {route!r}, consumed {consumed!r}, type {type_!r}"
-        for route in ANY["routes"]
+        for route in ANY["routes"] + guard.get("routes", [])
         if route != guard.get("open") and route not in guard["skip"]
         for consumed in ANY["consumed"]
         for type_ in ANY["types"]

@@ -121,7 +121,8 @@ public sealed class WhoSeesWhatTests
         try
         {
             foreach (var (name, text) in g["files"]!.AsObject())
-                File.WriteAllText(Path.Combine(dir, name), $"{text}".Replace("{page}", typeof(PlacesPage).FullName));
+                File.WriteAllText(Path.Combine(dir, name), $"{text}".Replace("{page}", typeof(PlacesPage).FullName)
+                    .Replace("{class}", names["{class}"]));
             string Ask(string role, string route, string consumed, string type, string action, Dictionary<string, object?>? state = null)
             {
                 var handler = new SyncHandler(new MateuRegistry(typeof(PlacesPage).Assembly), specsDir: dir,
@@ -140,7 +141,7 @@ public sealed class WhoSeesWhatTests
             List<string> Strings(string key) => any[key]!.AsArray().Select(x => $"{x}").ToList();
             var open = g["open"] is { } o ? $"{o}" : null;
             var seen =
-                (from route in Strings("routes") where route != open && !g["skip"]!.AsArray().Any(x => $"{x}" == route)
+                (from route in Strings("routes").Concat(g["routes"]?.AsArray().Select(x => $"{x}") ?? []) where route != open && !g["skip"]!.AsArray().Any(x => $"{x}" == route)
                  from consumed in Strings("consumed")
                  from type in Strings("types")
                  from action in new[] { "", "act" }

@@ -77,9 +77,22 @@ On a route, a route file, a `type: UI` file or an action, `eyesOnly:` means the 
 `readOnlyUnless:` and `disabledUnless:`: there is nothing there to show read-only. If it has several, all must hold.
 Write `access:` there; the log says at startup which files have one of those two.
 
-`access:` on a route covers the routes nested under it. It does not cover a class that a dialog shows and that is not
-one of those routes: put the role on that class and on the button. A key on a menu item does not protect the page it
-opens: put it on the route.
+`access:` on a route closes that route and the ones nested under it. It does not keep the route's class out of other
+pages: if a page shows that class in a field, a dialog or a drawer, put the role on that field or button too. A key on
+a menu item does not protect the page it opens: put it on the route.
+
+**A file with access keys must name its class with `viewModel:`**, unless the class has a route of its own:
+
+```yaml nocheck
+# specs/ui/shop/orders.yaml, the page of the menu entry "orders" of /shop
+viewModel: com.example.OrdersPage
+layout: ...
+```
+
+A menu may leave an entry out for some users, or build its content in code. Without `viewModel:`, the server cannot
+always tell which class the file is about, and its keys then count only at the entry's own path. The log names each
+file that needs the line. The keys are about that class: if a page shows a subclass of it, put the role on the field or
+button that shows it.
 
 If a page or an action has a class or a method behind it, declare the role there: it then holds whatever address is
 used to open it. If another page shows that class inside it, in a field, a dialog or a drawer, put the role on that

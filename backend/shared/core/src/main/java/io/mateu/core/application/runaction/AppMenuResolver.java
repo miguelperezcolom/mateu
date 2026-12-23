@@ -58,6 +58,10 @@ public class AppMenuResolver {
             .equals(io.mateu.core.application.MountPaths.mountOf(command))) {
       yamlUidlLoader.judge(path, command); // authored relative to the mount
     }
+    if (!(entry instanceof io.mateu.uidl.data.RouteLink)) {
+      yamlUidlLoader.opensByMenu(
+          java.util.List.of(home + path, path), instance, command.httpRequest());
+    }
     if (entry instanceof io.mateu.uidl.data.RouteLink link
         && link.route() != null
         && link.route().startsWith("/")

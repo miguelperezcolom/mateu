@@ -44,13 +44,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
     403: move the key to the page's layout. To find them before you upgrade, search `specs/ui` for `readOnlyUnless` and
     `disabledUnless` in the files with `routes:`, `type: UI` or `actions:`. After it, the log names each file at startup:
     look for `closes it to whoever does not meet it`.
-  - **The four backends, one class with several YAML files:** what a file named after a class's route says of its fields
-    and actions now holds for the class, like the file of a route that names it. At one of its own routes, that route's
-    file decides; anywhere else, all of them do. In Java the same goes for a file named after the menu entry that opens
-    the class, also in a menu built in code, except that those files count at every route. If two of them say different things of one action or field,
-    a user needs what both ask for. The log says `Refused request`, or `denied`, with the route or the action.
+  - **The four backends, one class with several YAML files:** every YAML file that applies to a class now counts for
+    it, not only the file of the route that opens it. At one of the class's own routes, that route's file decides. If
+    it has no file, the routes that name the class decide, now in .NET too. Anywhere else, all the files do. Where two
+    files say different things of one field or action, a user needs what both ask for. The log says `Refused request`,
+    or `denied`, with the route or the action.
+  - **Java, a file named after a menu entry:** its access keys now count for the class the entry opens, at every route.
+    A file with access keys must name its class with `viewModel:`, unless the class has a route of its own: a menu may
+    leave an entry out for some users, or build its content in code, and then nothing else ties the file to the class.
+    The log names each file that needs it, and the line to add: `add this line to the file`.
   - **The four backends, a class another page shows:** what a class's YAML files hide from a user is now left out also where
-    another page of yours shows that class, with the rules of all its files. If you count on that page showing the
+    another page of yours shows that class, with the rules of all its files and of the business components they use. If you count on that page showing the
     field to someone its file hides it from, give them what the file asks for. The first time it happens to each
     class, the log says `another page shows it, without`, with the fields and the files.
   - **Titles from a generated `toString()`:** a record or a Lombok `@Data` class without a `toString()` of your own

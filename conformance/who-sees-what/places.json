@@ -745,6 +745,104 @@
         }
       },
       {
+        "guard": "the access of the class's own route, with an open route under it",
+        "class": "own",
+        "at": "/own-page",
+        "skip": [],
+        "routes": [
+          "/own-page/7",
+          "/own-page/7/edit",
+          "/own-page/new"
+        ],
+        "hosted": false,
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: own-page, access: {roles: [boss]}}\n  - {route: 'own-page/:id'}\n"
+        }
+      },
+      {
+        "guard": "the access of a route that names the class, with an open route under it",
+        "class": "page",
+        "at": "/p",
+        "skip": [
+          "/own-page"
+        ],
+        "routes": [
+          "/p/7",
+          "/p/7/edit",
+          "/p/new"
+        ],
+        "hosted": false,
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', access: {roles: [boss]}}\n  - {route: 'p/:id'}\n"
+        }
+      },
+      {
+        "guard": "the layout of another route, at the class's own one too",
+        "class": "own",
+        "at": "/p",
+        "skip": [],
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{class}', layout: page.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the access of another route, at the class's own one too",
+        "class": "own",
+        "at": "/p",
+        "skip": [],
+        "hosted": false,
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{class}', access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of the class's own route, the key inside a component",
+        "class": "own",
+        "at": "/own-page",
+        "skip": [],
+        "files": {
+          "own-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: ComponentRef, ref: secret}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n",
+          "components.yaml": "type: Components\ncomponents:\n  - {name: secret, component: {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}}\n"
+        }
+      },
+      {
+        "guard": "the layout of a route, the key inside a component",
+        "class": "page",
+        "at": "/p",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: ComponentRef, ref: secret}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n",
+          "components.yaml": "type: Components\ncomponents:\n  - {name: secret, component: {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}}\n"
+        }
+      },
+      {
+        "guard": "the file of the class's own route, the key on the reference to a component",
+        "class": "own",
+        "at": "/own-page",
+        "skip": [],
+        "files": {
+          "own-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: ComponentRef, ref: secret, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n",
+          "components.yaml": "type: Components\ncomponents:\n  - {name: secret, component: {type: FormField, id: own, dataType: string}}\n"
+        }
+      },
+      {
+        "guard": "the layout of a route, the key on the reference to a component",
+        "class": "page",
+        "at": "/p",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: ComponentRef, ref: secret, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n",
+          "components.yaml": "type: Components\ncomponents:\n  - {name: secret, component: {type: FormField, id: own, dataType: string}}\n"
+        }
+      },
+      {
         "guard": "the file of a menu entry",
         "only": "java",
         "class": "menu",
@@ -838,6 +936,54 @@
         ],
         "files": {
           "fields/group/inner.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of a menu entry whose field holds a subclass",
+        "only": "java",
+        "class": "held",
+        "at": "/held/entry",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "held/entry.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of a menu entry whose field says no class",
+        "only": "java",
+        "class": "any",
+        "at": "/held/any",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "held/any.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of an entry a menu leaves out, naming its class",
+        "only": "java",
+        "class": "left",
+        "at": "/left/entry",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "left/entry.yaml": "viewModel: {class}\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of an entry that builds its content, naming its class",
+        "only": "java",
+        "class": "built",
+        "at": "/left/built",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "left/built.yaml": "viewModel: {class}\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
         }
       }
     ],
