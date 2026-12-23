@@ -136,6 +136,15 @@ public final class JsonSerializer {
     }
   }
 
+  /** A value of a declared generic type ({@code List<List<Line>>}). */
+  public static Object listFromJson(String json, java.lang.reflect.Type type) {
+    try {
+      return mapper.readValue(json, mapper.constructType(type));
+    } catch (JsonProcessingException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
   public static Map<String, Object> fromJson(String json) {
     if (json == null || "".equals(json)) json = "{}";
     try {

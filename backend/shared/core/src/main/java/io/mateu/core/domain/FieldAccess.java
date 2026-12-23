@@ -520,6 +520,23 @@ public final class FieldAccess {
     return restrictsReading(type) || keepsWithin(type, httpRequest, false);
   }
 
+  /**
+   * Whether reading {@code type}, or an object nested in it, depends on who asks: by its
+   * annotations, or by some file.
+   */
+  public static boolean restrictsSome(Class<?> type) {
+    return restrictsReading(type) || hidesFromSome(type, new java.util.HashSet<>());
+  }
+
+  private static boolean hidesFromSome(Class<?> type, java.util.Set<Class<?>> visited) {
+    if (!isApplicationType(type) || !visited.add(type)) {
+      return false;
+    }
+    return !io.mateu.core.application.runaction.YamlUidlLoader.hiddenFromSome(type).isEmpty()
+        || SHAPES.get(type).slots().values().stream()
+            .anyMatch(slot -> slot.nested() != null && hidesFromSome(slot.nested(), visited));
+  }
+
   /** As {@link #isGuarded(Class)}, for this request: also when a YAML file locks or hides one. */
   public static boolean isGuarded(Class<?> type, HttpRequest httpRequest) {
     return isGuarded(type) || keepsWithin(type, httpRequest, true);
@@ -715,13 +732,22 @@ public final class FieldAccess {
     if (rq == null || !isApplicationType(type)) {
       return List.of();
     }
-    var out = new java.util.LinkedHashSet<>(keptByItsFile(type, rq, write));
-    out.addAll(
-        depth > 0
-            ? ComponentState.hiddenOf(type, rq)
-            : io.mateu.core.application.runaction.YamlUidlLoader.hiddenElsewhere(type, rq));
-    if (write) {
-      out.addAll(io.mateu.core.application.runaction.YamlUidlLoader.lockedElsewhere(type, rq));
+    var out = new java.util.LinkedHashSet<String>();
+    // what is said of a class is said of the ones that extend it, a container's proxy among them:
+    // the file of a subclass only adds
+    for (Class<?> c = type; isApplicationType(c); c = c.getSuperclass()) {
+      out.addAll(keptByItsFile(c, rq, write));
+      out.addAll(
+          depth > 0
+              ? ComponentState.hiddenOf(c, rq)
+              : io.mateu.core.application.runaction.YamlUidlLoader.hiddenElsewhere(c, rq));
+      if (write) {
+        out.addAll(io.mateu.core.application.runaction.YamlUidlLoader.lockedElsewhere(c, rq));
+        if (depth > 0) {
+          // another object of the page's own class
+          out.addAll(io.mateu.core.application.runaction.YamlUidlLoader.lockedOfJudged(c, rq));
+        }
+      }
     }
     return out;
   }

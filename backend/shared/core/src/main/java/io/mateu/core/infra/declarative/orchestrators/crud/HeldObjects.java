@@ -85,12 +85,9 @@ final class HeldObjects {
           stored.object() instanceof Optional<?> optional
               ? new Stored(stored.said(), optional.orElse(null))
               : stored;
-      return object(
-          Optional.class.equals(raw) ? rawOf(argumentOf(type, 0)) : raw,
-          (Map<String, Object>) map,
-          object,
-          List.of(),
-          depth);
+      var declared = Optional.class.equals(raw) ? rawOf(argumentOf(type, 0)) : raw;
+      return asItWas(
+          declared, object(declared, (Map<String, Object>) map, object, List.of(), depth), object);
     }
     if (posted instanceof List<?> list) {
       var element = raw.isArray() ? raw.getComponentType() : argumentOf(type, 0);
@@ -119,18 +116,20 @@ final class HeldObjects {
       }
       return out;
     }
-    if (!isGuarded(type, stored)) {
+    if (!isGuarded(type, stored) && stored.stream().allMatch(one -> classOf(type, one) == type)) {
       out.addAll(posted);
       return out;
     }
+    var rows = new Rows(type, posted, stored);
     var of =
-        protectsFrom(type, stored)
-            ? new Rows(type, posted, stored).told()
-            : inOrder(posted, stored);
+        protectsFrom(type, stored) || rows.idOf() != null ? rows.told() : inOrder(posted, stored);
     for (int i = 0; i < posted.size(); i++) {
       out.add(
           posted.get(i) instanceof Map<?, ?> row
-              ? object(type, asRow(row), of[i] == null ? Stored.NONE : of[i], stored, depth + 1)
+              ? asItWas(
+                  type,
+                  object(type, asRow(row), of[i] == null ? Stored.NONE : of[i], stored, depth + 1),
+                  of[i])
               : posted.get(i));
     }
     return out;
@@ -142,10 +141,15 @@ final class HeldObjects {
    * the stored ones of its list, for one that is new.
    */
   private Map<String, Object> object(
-      Class<?> type, Map<String, Object> posted, Stored stored, List<Stored> others, int depth) {
-    if (!FieldAccess.isApplicationType(type)) {
+      Class<?> declared,
+      Map<String, Object> posted,
+      Stored stored,
+      List<Stored> others,
+      int depth) {
+    if (!FieldAccess.isApplicationType(declared)) {
       return posted;
     }
+    var type = classOf(declared, stored);
     var all = stored == Stored.NONE ? others : List.of(stored);
     if (stored.object() == null && !isGuarded(type, all)) {
       return posted;
@@ -176,6 +180,48 @@ final class HeldObjects {
       }
     }
     return out;
+  }
+
+  /**
+   * The class a stored object is of, which may extend the {@code declared} one: not the one a
+   * container or a persistence library made of it.
+   */
+  private static Class<?> classOf(Class<?> declared, Stored stored) {
+    if (declared == null || stored == null || !declared.isInstance(stored.object())) {
+      return declared;
+    }
+    Class<?> type = stored.object().getClass();
+    while (type != declared && isMade(type)) {
+      type = type.getSuperclass();
+    }
+    return declared.isAssignableFrom(type) ? type : declared;
+  }
+
+  private static boolean isMade(Class<?> type) {
+    return type.isSynthetic()
+        || type.isAnonymousClass()
+        || type.getName().contains("$$")
+        || type.getName().contains("$HibernateProxy$")
+        || type.getName().contains("_ClientProxy")
+        || type.getName().contains("_Subclass");
+  }
+
+  /**
+   * {@code state} as it is, or made an object of the class the stored one is of: the field declares
+   * only the class above it, and what is its own would be lost.
+   */
+  private Object asItWas(Class<?> declared, Map<String, Object> state, Stored stored) {
+    var type = classOf(declared, stored);
+    if (type == null || type == declared) {
+      return state;
+    }
+    var all = new LinkedHashMap<String, Object>();
+    if (stored.said() instanceof Map<?, ?> said) {
+      said.forEach((name, value) -> all.put(String.valueOf(name), value));
+    }
+    all.putAll(state);
+    return FieldAccess.asServer(
+        () -> io.mateu.uidl.interfaces.MateuInstanceFactory.newInstance(type, all, httpRequest));
   }
 
   /**
@@ -213,6 +259,9 @@ final class HeldObjects {
 
   private static Stored[] inOrder(List<?> posted, List<Stored> stored) {
     var out = new Stored[posted.size()];
+    if (posted.size() != stored.size()) {
+      return out; // nothing of them is kept from the caller, and nothing says which is which
+    }
     for (int i = 0; i < out.length && i < stored.size(); i++) {
       out[i] = stored.get(i);
     }
@@ -271,6 +320,7 @@ final class HeldObjects {
     if (!FieldAccess.isApplicationType(raw)) {
       return null;
     }
+    raw = classOf(raw, stored);
     for (var field : fieldsOf(raw)) {
       var name = field.getName();
       if (!mayWrite(raw, List.of(stored), field)) {

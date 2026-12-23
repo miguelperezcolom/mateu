@@ -275,6 +275,12 @@ public final class ScopeSeals {
     io.mateu.core.infra.security.PageScope.at(className, address, httpRequest);
   }
 
+  /** {@link io.mateu.core.infra.security.PageScope#notFromTheAddress}. */
+  public static Set<String> notFromTheAddress(
+      Class<?> type, Set<String> path, HttpRequest httpRequest) {
+    return io.mateu.core.infra.security.PageScope.notFromTheAddress(type, path, httpRequest);
+  }
+
   /** {@link io.mateu.core.infra.security.PageScope#checked}. */
   public static Map<String, Object> checked(
       Map<String, Object> state, HttpRequest httpRequest, String... but) {

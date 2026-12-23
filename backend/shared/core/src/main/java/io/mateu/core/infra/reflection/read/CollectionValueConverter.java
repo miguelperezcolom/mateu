@@ -1,6 +1,7 @@
 package io.mateu.core.infra.reflection.read;
 
 import static io.mateu.core.domain.BasicTypeChecker.isBasic;
+import static io.mateu.core.infra.JsonSerializer.listFromJson;
 import static io.mateu.core.infra.JsonSerializer.pojoFromJson;
 import static io.mateu.core.infra.JsonSerializer.toJson;
 import static io.mateu.uidl.reflection.GenericClassProvider.getGenericClass;
@@ -20,6 +21,9 @@ final class CollectionValueConverter {
   static Object convertListValue(
       Field f, Object rawValue, InstanceFactory instanceFactory, HttpRequest httpRequest)
       throws Exception {
+    if (holdsLists(f)) {
+      return listFromJson(toJson(rawValue), f.getGenericType());
+    }
     if (FileChecker.isFile(f)) {
       List t = new ArrayList();
       List<Map<String, Object>> files = (List) rawValue;
@@ -81,11 +85,14 @@ final class CollectionValueConverter {
     }
     if (!isBasic(getGenericClass(f.getGenericType()))) {
       List value = new ArrayList();
-      ((List<Map<String, Object>>) rawValue)
+      ((List<Object>) rawValue)
           .stream()
               .map(
                   m -> {
                     try {
+                      if (getGenericClass(f.getGenericType()).isInstance(m)) {
+                        return m; // made already, of its own class
+                      }
                       return pojoFromJson(toJson(m), getGenericClass(f.getGenericType()));
                     } catch (Exception e) {
                       log.error("Failed to convert pojo for field {}", f.getName(), e);
@@ -97,6 +104,15 @@ final class CollectionValueConverter {
       return value;
     }
     return rawValue;
+  }
+
+  /** A list of lists (or of anything else that says of what): each element as it is declared. */
+  private static boolean holdsLists(Field f) {
+    return f.getGenericType() instanceof java.lang.reflect.ParameterizedType list
+        && list.getActualTypeArguments().length == 1
+        && list.getActualTypeArguments()[0] instanceof java.lang.reflect.ParameterizedType element
+        && element.getRawType() instanceof Class<?> raw
+        && java.util.Collection.class.isAssignableFrom(raw);
   }
 
   static Object convertArrayValue(

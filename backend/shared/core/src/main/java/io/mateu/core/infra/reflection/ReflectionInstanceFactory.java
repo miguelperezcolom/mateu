@@ -39,6 +39,10 @@ public class ReflectionInstanceFactory implements InstanceFactory {
     var newData = new HashMap<>(data != null ? data : Map.of());
     // what the page a list is embedded in fixes is not the query string's to say either
     var fixed = io.mateu.core.domain.out.componentmapper.ScopeSeals.fixedNames(type, httpRequest);
+    // nor what a file locks for the caller
+    var locked =
+        io.mateu.core.infra.security.PageScope.notFromTheAddress(
+            type, java.util.Set.of(), httpRequest);
     httpRequest
         .getParameterNames()
         .forEach(
@@ -46,7 +50,9 @@ public class ReflectionInstanceFactory implements InstanceFactory {
               try {
                 // newData, not data: data may be null, and the NPE was swallowed below — so a
                 // request with no state silently lost every query parameter
-                if (!newData.containsKey(paramName) && !fixed.contains(paramName)) {
+                if (!newData.containsKey(paramName)
+                    && !fixed.contains(paramName)
+                    && !locked.contains(paramName)) {
                   newData.put(paramName, httpRequest.getParameterValue(paramName));
                 }
               } catch (Exception ignored) {

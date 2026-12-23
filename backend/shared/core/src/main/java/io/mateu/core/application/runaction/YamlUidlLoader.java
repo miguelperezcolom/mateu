@@ -218,6 +218,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     menusMatter = null;
     askedMenus.clear();
     menusSaid = null;
+    menusHeard = null;
     specProblems.reset();
   }
 
@@ -489,6 +490,79 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     return keptElsewhere(type, httpRequest).locked();
   }
 
+  static {
+    io.mateu.uidl.reflection.RestrictedByFile.answeredBy(
+        new io.mateu.uidl.reflection.RestrictedByFile.Files() {
+          @Override
+          public java.util.Set<String> hiddenOf(Class<?> type) {
+            return hiddenFromSome(type);
+          }
+
+          @Override
+          public boolean restricts(Class<?> type) {
+            return io.mateu.core.domain.FieldAccess.restrictsSome(type);
+          }
+        });
+  }
+
+  /**
+   * The fields of {@code type} that a file shows only to some callers, whoever asks: every file
+   * that says something of the class, read for a caller nobody knows.
+   */
+  public static java.util.Set<String> hiddenFromSome(Class<?> type) {
+    if (type == null
+        || type.getName().startsWith("java.")
+        || !io.mateu.uidl.di.MateuBeanProvider.isInitialized()) {
+      return java.util.Set.of();
+    }
+    var loader = io.mateu.uidl.di.MateuBeanProvider.getBean(YamlUidlLoader.class);
+    return loader == null ? java.util.Set.of() : loader.hiddenFromSomeByFiles(type);
+  }
+
+  private java.util.Set<String> hiddenFromSomeByFiles(Class<?> type) {
+    var nobody =
+        new io.mateu.core.infra.HeadlessHttpRequest(io.mateu.dtos.RunActionRqDto.builder().build());
+    var out = new java.util.HashSet<String>();
+    for (Class<?> c = type;
+        io.mateu.core.domain.FieldAccess.isApplicationType(c);
+        c = c.getSuperclass()) {
+      hiddenFromSomeByFiles(c, nobody, out);
+    }
+    return out;
+  }
+
+  private void hiddenFromSomeByFiles(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest nobody, java.util.Set<String> out) {
+    var named = specOf(type, nobody);
+    if (named != null) {
+      out.addAll(named.hiddenFields());
+    }
+    var name = type.getName();
+    var files =
+        new java.util.LinkedHashSet<>(
+            bindingsOf(name, ownRoutesOf(name).stream().filter(this::hasDefinition).toList()));
+    files.addAll(menuFilesOf(name, null));
+    for (var said : java.util.Arrays.asList(menusSaid, menusHeard)) {
+      if (said != null) {
+        said.getOrDefault(name, java.util.Set.of()).stream()
+            .filter(this::hasDefinition)
+            .forEach(files::add);
+      }
+    }
+    for (var file : files) {
+      refuse(problemOf(file));
+      var spec = loadSpec(file);
+      var theirs = spec == null ? null : loadSpec(file, nobody);
+      if (theirs != null) {
+        out.addAll(theirs.hiddenFields());
+        out.addAll(
+            io.mateu.core.infra.security.ClientLockedFields.ofLayout(
+                    spec.layout(), theirs.layout(), nobody)
+                .hidden());
+      }
+    }
+  }
+
   private static KeptElsewhere keptElsewhere(
       Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     if (type == null
@@ -620,6 +694,9 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
   /** The last answer in which every menu built in code said its entries. */
   private volatile java.util.Map<String, java.util.Set<String>> menusSaid;
 
+  /** The last answer, also when some menu failed. */
+  private volatile java.util.Map<String, java.util.Set<String>> menusHeard;
+
   /** Whether a file no route names says who sees or runs something, or cannot be read. */
   private volatile Boolean menusMatter;
 
@@ -654,6 +731,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     var failed = new java.util.HashSet<String>();
     var routes = MenuRoutes.inCode(menuApps(), httpRequest, failed);
     var after = System.nanoTime();
+    menusHeard = routes;
     if (failed.isEmpty()) {
       menusSaid = routes;
     } else {
@@ -909,6 +987,21 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
 
   /** The type of the view the request was last judged for, as a request attribute. */
   private static final String JUDGED = "mateu.judgedType";
+
+  /** What the files of the view of {@code type} the request was judged for lock, if it is that. */
+  public static java.util.Collection<String> lockedOfJudged(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return isJudged(type, httpRequest)
+            && httpRequest.getAttribute(io.mateu.core.infra.security.PageScope.LOCKED_ELSEWHERE)
+                instanceof java.util.Set<?> names
+        ? names.stream().map(String::valueOf).toList()
+        : java.util.List.of();
+  }
+
+  /** Whether the request was judged for a view of {@code type}: what is said of it is known. */
+  public static boolean isJudged(Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return httpRequest != null && type.getName().equals(httpRequest.getAttribute(JUDGED));
+  }
 
   /**
    * {@link #guard} once more, for the view that was opened: it may be another than the one the

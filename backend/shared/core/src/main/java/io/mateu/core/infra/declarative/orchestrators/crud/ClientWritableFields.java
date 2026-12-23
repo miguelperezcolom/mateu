@@ -124,7 +124,7 @@ public final class ClientWritableFields {
       merged.putAll(baseline);
     }
     merged.putAll(restricted);
-    merged.putAll(parentOf(entityClass, httpRequest));
+    merged.putAll(parentOf(entityClass, creation ? null : baselineInstance, httpRequest));
     T entity =
         FieldAccess.asServer(
             () ->
@@ -134,12 +134,26 @@ public final class ClientWritableFields {
     return keepUntravelled(entity, baselineInstance);
   }
 
-  /** The parent the list's page fixes, for the fields the record has of the same names. */
-  private static Map<String, Object> parentOf(Class<?> record, HttpRequest httpRequest) {
+  /**
+   * The parent the list's page fixes, for the fields the record has of the same names. Not over the
+   * one {@code stored} has already, when the caller may not change it: a zero or an empty text is
+   * one too.
+   */
+  private static Map<String, Object> parentOf(
+      Class<?> record, Object stored, HttpRequest httpRequest) {
     var parent =
         new LinkedHashMap<>(
             io.mateu.core.domain.out.componentmapper.ScopeSeals.parentOfRecords(httpRequest));
     parent.keySet().retainAll(getAllFields(record).stream().map(f -> f.getName()).toList());
+    if (stored != null && !parent.isEmpty()) {
+      for (var field : getAllFields(stored.getClass())) {
+        if (parent.containsKey(field.getName())
+            && !FieldAccess.mayWrite(stored, field, httpRequest)
+            && FieldAccess.valueIn(field, stored) != null) {
+          parent.remove(field.getName());
+        }
+      }
+    }
     return parent;
   }
 
@@ -194,7 +208,7 @@ public final class ClientWritableFields {
       merged.putAll(baseline);
     }
     merged.putAll(restricted);
-    merged.putAll(parentOf(formClass, httpRequest));
+    merged.putAll(parentOf(formClass, creation ? null : baselineInstance, httpRequest));
     io.mateu.dtos.RunActionRqDto copy;
     if (bubbled != null) {
       var newParameters = new LinkedHashMap<String, Object>(parameters);

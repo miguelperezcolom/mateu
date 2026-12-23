@@ -80,6 +80,8 @@ public final class EditableNow {
         || MetaAnnotations.isPresent(type, PlainText.class)
         || (unless != null && !Authorizer.isAuthorized(unless, httpRequest))
         || !PageFormBuilder.isEditable(field, null, creating, httpRequest)
+        // the files of the class at hand count for what it inherits too
+        || FieldAccess.isLockedByItsFiles(type, field, httpRequest)
         // always: one disabled while an expression holds is an input when it does not
         || (MetaAnnotations.find(field, Disabled.class) instanceof Disabled disabled
             && disabled.value().isEmpty())
@@ -209,9 +211,10 @@ public final class EditableNow {
       if (!shape.isSection(f)) {
         out.put(key, locked);
       } else if (!inside.contains(f.getType())) {
+        var held = page == null ? null : valueOf(f, page);
         walk(
-            f.getType(),
-            page == null ? null : valueOf(f, page),
+            f.getType().isInstance(held) ? held.getClass() : f.getType(),
+            held,
             asks,
             creating,
             key + "-",

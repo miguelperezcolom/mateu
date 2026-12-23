@@ -570,6 +570,131 @@ class HeldObjectSaveSyncTest {
         });
   }
 
+  /** An action that draws the page again says no number: who draws them numbers them again. */
+  @UI("/redrawn")
+  public static class Redrawn {
+    public List<Roled> many =
+        new ArrayList<>(List.of(part(Roled::new, "a"), part(Roled::new, "b")));
+
+    @io.mateu.uidl.annotations.Button
+    public Object again() {
+      return this;
+    }
+  }
+
+  @org.junit.jupiter.api.Test
+  void aRowDrawnAgainHasNotTheNumberItHad() {
+    try (var mateu = TestMateu.withUis(Redrawn.class)) {
+      var left = row("open", "b", "more", "more-b");
+      left.put("_rowNumber", 1);
+      var answer =
+          JSON.valueToTree(
+              mateu.run(
+                  RunActionRqDto.builder()
+                      .route("/redrawn")
+                      .consumedRoute("/redrawn")
+                      .serverSideType(Redrawn.class.getName())
+                      .actionId("again")
+                      .initiatorComponentId("x")
+                      .componentState(Map.of("many", List.of(left)))
+                      .parameters(Map.of())
+                      .build(),
+                  TestIdentities.headersWithRoles("staff")));
+      var numbers = new ArrayList<String>();
+      for (var many : answer.findValues("many")) {
+        for (var one : many) {
+          numbers.add(one.path("open").asText() + one.path("_rowNumber"));
+        }
+      }
+      assertEquals(List.of("b"), numbers.stream().distinct().toList(), answer.toString());
+    }
+  }
+
+  static String asked;
+
+  /** A list of a page, whose own file does not let the user change what it is about. */
+  public static class About implements io.mateu.uidl.interfaces.Listing<RowOfAbout> {
+    public String fixed;
+
+    @Override
+    public io.mateu.uidl.data.ListingData<RowOfAbout> search(
+        io.mateu.uidl.data.SearchRequest request,
+        io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+      asked = String.valueOf(fixed);
+      return io.mateu.uidl.data.ListingData.from(List.of(new RowOfAbout("1")));
+    }
+  }
+
+  public record RowOfAbout(String id) {}
+
+  @UI("/holds-about")
+  public static class HoldsAbout {
+    public String name = "PARENT";
+
+    @io.mateu.uidl.annotations.Subresource(context = "fixed=name")
+    public About list;
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"readOnlyUnless", "eyesOnly"})
+  void aListKeepsWhatItsPageSaidOfIt(String key) {
+    SpecsDir.write(
+        dir,
+        Map.of(
+            "about.yaml",
+            "viewModel: '"
+                + About.class.getName()
+                + "'\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id:"
+                + " fixed, dataType: string, "
+                + key
+                + ": {roles: [boss]}}\n"));
+    SpecsDir.over(
+        dir,
+        cl -> {
+          try (var mateu = TestMateu.withUis(HoldsAbout.class)) {
+            for (var role : List.of("boss", "staff")) {
+              var page = JSON.valueToTree(open(mateu, role));
+              JsonNode list = null;
+              for (var one : page.findParents("serverSideType")) {
+                if (one.path("serverSideType").asText().equals(About.class.getName())
+                    && one.path("initialData").isObject()) {
+                  list = one;
+                }
+              }
+              assertTrue(list != null && list.get("initialData").has("_seal"), role + ": " + list);
+              asked = null;
+              var answer =
+                  mateu.run(
+                      RunActionRqDto.builder()
+                          .route(list.path("route").asText())
+                          .consumedRoute(list.path("route").asText())
+                          .serverSideType(About.class.getName())
+                          .actionId("search")
+                          .initiatorComponentId("x")
+                          .componentState(JSON.convertValue(list.get("initialData"), Map.class))
+                          .parameters(Map.of("page", 0, "size", 10))
+                          .build(),
+                      TestIdentities.headersWithRoles(role));
+              assertEquals("PARENT", asked, role + ": " + JSON.valueToTree(answer));
+            }
+            return null;
+          }
+        });
+  }
+
+  private static Object open(TestMateu mateu, String role) {
+    return mateu.run(
+        RunActionRqDto.builder()
+            .route("/holds-about")
+            .consumedRoute("_empty")
+            .actionId("")
+            .initiatorComponentId("x")
+            .componentState(Map.of())
+            .parameters(Map.of())
+            .build(),
+        TestIdentities.headersWithRoles(role));
+  }
+
   private String was;
   private boolean opened;
   private java.util.function.Consumer<Map<String, Object>> then;

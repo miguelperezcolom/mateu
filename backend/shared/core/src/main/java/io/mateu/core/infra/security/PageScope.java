@@ -163,8 +163,16 @@ public final class PageScope {
    */
   static Map<String, Boolean> declaredLocks(Class<?> type, HttpRequest httpRequest) {
     return isAPage(type, httpRequest)
-        ? locksOf(type, null, false, httpRequest)
+        ? locksOf(type, pageOf(type, httpRequest), false, httpRequest)
         : recordLocks(type, null, isBlank(type, httpRequest), httpRequest);
+  }
+
+  private static Object pageOf(Class<?> type, HttpRequest httpRequest) {
+    return of(httpRequest).pages.stream()
+        .map(bound -> bound.page)
+        .filter(page -> page.getClass() == type)
+        .findFirst()
+        .orElse(null);
   }
 
   static boolean isAPage(Class<?> type, HttpRequest httpRequest) {
@@ -827,6 +835,10 @@ public final class PageScope {
     var read = writer.read().apply(page.state);
     var instance = made(request, writer, read);
     var servers = new LinkedHashMap<String, Object>(page.address);
+    if (!draws(httpRequest)) {
+      // anybody writes an address: it says what is shown, and what a list of the page is about
+      servers.keySet().retainAll(whatListsAreAbout(type));
+    }
     servers.putAll(page.sealed);
     servers
         .entrySet()
@@ -941,6 +953,72 @@ public final class PageScope {
     } finally {
       httpRequest.setAttribute(REQUEST, request);
     }
+  }
+
+  /** Whether the request only opens the page: no action of it runs. */
+  private static boolean draws(HttpRequest httpRequest) {
+    var rq = httpRequest == null ? null : httpRequest.runActionRq();
+    return rq == null || NotAnAction.is(rq.actionId());
+  }
+
+  /** The fields the files of the page keep its caller from writing. */
+  private static java.util.Collection<String> lockedElsewhere(HttpRequest httpRequest) {
+    return httpRequest != null
+            && httpRequest.getAttribute(LOCKED_ELSEWHERE) instanceof java.util.Collection<?> names
+        ? names.stream().map(String::valueOf).toList()
+        : List.of();
+  }
+
+  /**
+   * The fields of {@code type} a file locks for the caller that do not take what the address says.
+   * The path may still say one the class gives no value to: when the page is only opened, any of
+   * them (it is what it is shown for); when an action runs, the ones its lists are about. What the
+   * query string says of them never counts.
+   */
+  public static Set<String> notFromTheAddress(
+      Class<?> type, Set<String> path, HttpRequest httpRequest) {
+    if (type == null
+        || !io.mateu.core.application.runaction.YamlUidlLoader.isJudged(type, httpRequest)) {
+      return Set.of();
+    }
+    var names = new HashSet<>(lockedElsewhere(httpRequest));
+    if (names.stream().noneMatch(path::contains)) {
+      return names;
+    }
+    var about = draws(httpRequest) ? path : whatListsAreAbout(type);
+    var made = freshOf(type);
+    names.removeIf(
+        name -> path.contains(name) && about.contains(name) && !saysSomething(made, name));
+    return names;
+  }
+
+  private static Object freshOf(Class<?> type) {
+    try {
+      var constructor = type.getDeclaredConstructor();
+      constructor.setAccessible(true);
+      return constructor.newInstance();
+    } catch (ReflectiveOperationException | RuntimeException | LinkageError unknown) {
+      return null; // its values are the ones the request brings
+    }
+  }
+
+  /** Whether the class itself gives the field a value: nothing, an empty text or a zero is none. */
+  private static boolean saysSomething(Object made, String name) {
+    var value = made == null ? null : valueOf(made, name);
+    return value != null
+        && !"".equals(value)
+        && !(value instanceof Number number && number.doubleValue() == 0);
+  }
+
+  private static Set<String> whatListsAreAbout(Class<?> page) {
+    var names = new HashSet<String>();
+    for (var field : getAllFields(page)) {
+      var list = ScopeSeals.listOf(field);
+      if (list != null) {
+        names.addAll(ScopeSeals.sourcesOf(field, list));
+      }
+    }
+    return names;
   }
 
   /**
@@ -1592,10 +1670,12 @@ public final class PageScope {
     }
     var said = record ? List.<Said>of() : saidNow();
     var loads = (rq == null || NotAnAction.is(rq.actionId())) && embeds(type);
+    var shut = record ? Set.<String>of() : notFromTheAddress(type, address.keySet(), httpRequest);
     for (var field : said) {
       var name = field.key();
       if (address.containsKey(name)
           && (loads || field.locked() || byAddress || !this.state.containsKey(name))
+          && !shut.contains(name)
           && !(here && sealed.containsKey(name))) {
         put(List.of(), name, address.get(name));
       }
@@ -1607,6 +1687,7 @@ public final class PageScope {
           && !name.contains("-")
           && !address.containsKey(name)
           && !fixed.contains(name)
+          && !shut.contains(name)
           && queried(httpRequest, name) != null
           && !(sealed.containsKey(name)
               && canonical(sealedForm(this.state.get(name))).equals(canonical(sealed.get(name))))) {
@@ -1632,7 +1713,7 @@ public final class PageScope {
         } else if (addressed) {
           put(level.path(), name, address.get(name));
         } else if (locked) {
-          var asked = root ? asked(name) : null;
+          var asked = root && !shut.contains(name) ? asked(name) : null;
           if (asked == null
               && says(level.state().get(name))
               && !(root && onlyQueried(name, level.state().get(name)))) {
