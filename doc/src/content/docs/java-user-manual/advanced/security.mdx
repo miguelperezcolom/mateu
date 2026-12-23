@@ -95,8 +95,9 @@ To write the role once and put it on every page, use an annotation of your own (
 > and actions; `eyesOnly`/`readOnlyUnless`/`disabledUnless` on components — evaluated by the same
 > authorizer. See [Permissions in YAML](/define/yaml/permissions/).
 >
-> If a page or an action has a class or a method behind it, declare the role there: it then holds however
-> the screen is reached. Use the keys in the file for pages that are only YAML.
+> If a page or an action has a class or a method behind it, declare the role there: it then holds whatever
+> address is used to open it. If another page shows that class inside it, in a field, a dialog or a drawer, put
+> the role on that field or button too. Use the keys in the file for pages that are only YAML.
 
 ## How authorization works
 
