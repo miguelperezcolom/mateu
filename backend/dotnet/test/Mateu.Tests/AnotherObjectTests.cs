@@ -32,8 +32,11 @@ public class AoRecordKept : AoRecord
     [EyesOnly(Roles = ["boss"])] public string? Credit { get; set; } = "none";
 }
 
-public class AoRow
+public class AoRow : IOptionsSupplier
 {
+    // what the list of a field offers: none of it is ever taken for what was sent, whatever its id
+    internal static readonly IReadOnlyList<Option> Offered = [new("", "Zed"), new("1", "Zed"), new("2", "Zed")];
+    public IReadOnlyList<Option> Options(string fieldName) => Offered;
     public string? Id { get; set; }
     public AoValue? Value { get; set; }
     public AoValueKept? ValueKept { get; set; }
@@ -63,8 +66,9 @@ public class AoOrder : AoRow
 }
 
 [UI("ao-orders")]
-public class AoOrders : Crud<AoOrder>
+public class AoOrders : Crud<AoOrder>, IOptionsSupplier
 {
+    public IReadOnlyList<Option> Options(string fieldName) => AoRow.Offered;
     internal static readonly AsyncLocal<List<AoOrder>> Saved = new();
     public override IEnumerable<AoOrder> Fetch(string? search) => [Get("1")!];
     public override AoOrder? Get(string id) => AoRow.Filled(new AoOrder { Rows = [.. new[] { "1", "2", "3" }.Select(one => AoRow.Filled(new AoRow(), one))] }, id);

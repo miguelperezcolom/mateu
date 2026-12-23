@@ -35,7 +35,11 @@ class AoRecordKept {
   @readOnly() code = "new";
   @eyesOnly({ roles: ["boss"] }) credit = "none";
 }
+// what the list of a field offers: none of it is ever taken for what was sent, whatever its id
+const offered = (field: string) => [null, "1", "2"].map((id) =>
+  ({ value: Object.assign(new ((CLASSES as J)[field] ?? AoValue)(), { id, name: "Zed", city: "Zaragoza" }), label: "Zed" }));
 class AoRow {
+  options(field: string) { return offered(field); }
   id = "";
   @type(AoValue) value: AoValue | null = null;
   @type(AoValueKept) valueKept: AoValueKept | null = null;
@@ -64,6 +68,7 @@ function filled<T extends AoRow>(order: T, id: string): T {
 
 @ui("/ao-orders")
 class AoOrders extends Crud(AoOrder) {
+  options(field: string) { return offered(field); }
   override fetch() { return [this.get("1")]; }
   override get(id: string) {
     return Object.assign(filled(new AoOrder(), id), { rows: Object.values(IDS).map((one) => filled(new AoRow(), one)) });

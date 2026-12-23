@@ -11,6 +11,7 @@ from typing import Annotated
 from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler, type_name
 from mateu_ui.core.identity import Identity
 from mateu_ui.core.naming import camel_case
+from mateu_ui.dtos import Option
 from mateu_ui.uidl import Crud, EyesOnly, GeneratedValue, Lookup, ReadOnly, UserFacingException, ui
 
 TABLE = json.loads((Path(__file__).resolve().parents[3] / "conformance/client/another-object.json").read_text())
@@ -36,6 +37,9 @@ class AoRecordKept(AoRecord):
 
 
 class AoRow:
+    def options(self, field_name):
+        return offered(field_name)
+
     id: str = None
     value: AoValue = None
     value_kept: AoValueKept = None
@@ -66,8 +70,21 @@ def filled(order, id):
     return order
 
 
+def offered(field):
+    """What the list of a field offers: none of it is ever taken for what was sent, whatever its id."""
+    options = []
+    for id in (None, "1", "2"):
+        one = {camel_case(f): c for f, c in CLASSES.items()}.get(camel_case(field), AoValue)()
+        one.id, one.name, one.city = id, "Zed", "Zaragoza"
+        options.append(Option(value=one, label="Zed"))
+    return options
+
+
 @ui("ao-orders")
 class AoOrders(Crud[AoOrder]):
+    def options(self, field_name):
+        return offered(field_name)
+
     def fetch(self, search=None):
         return [self.get("1")]
 
