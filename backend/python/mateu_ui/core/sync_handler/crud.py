@@ -41,6 +41,9 @@ from ..mapper.crud_modes import crud_form_mode, without_hidden_inputs
 from ._base import MixinBase
 from mateu_ui.uidl import Restorable, UserFacingError
 from . import island_lists
+
+#: A record asked for by id that the store does not have.
+RECORD_GONE = "This record no longer exists. Reload the list to see the current records."
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
 from ._common import (
     DRAWER_HOST_KEY,
@@ -110,6 +113,11 @@ class CrudHandlerMixin(MixinBase):
             value = (rq.component_state or {}).get(wire)
             if value is not None and getattr(crud, name, None) is None:
                 setattr(crud, name, value)
+        orphan = island_lists.without_parent(rq)
+        if orphan == "no rows":
+            crud.fetch = lambda *_a, **_k: []  # type: ignore[method-assign]  # no parent: nothing to ask
+        elif orphan is not None:
+            return orphan
         mode, id_ = self.parse_crud_route(base_route, rq.route)
         aid = rq.action_id
         # A drawer's Save names no record in its route (it is sent with the listing's): the record
@@ -203,9 +211,11 @@ class CrudHandlerMixin(MixinBase):
             if aid in ("view", "edit"):
                 row_id = self._row_id(rq)
                 if row_id is not None:
+                    found = self.stored_record(crud, row_id)
+                    if found is None:
+                        return self.error(RECORD_GONE)
                     return self.crud_drawer(
-                        crud_type, element, self.get_or_new(crud, element, row_id), "edit",
-                        f"{base_route}/{row_id}/edit", rq,
+                        crud_type, element, found, "edit", f"{base_route}/{row_id}/edit", rq,
                     )
             if aid == "cancel-edit" and _from_conflict_dialog(rq) and id_ is not None:
                 # the conflict dialog's Reload: discard my changes and show THEIRS in the same
@@ -247,6 +257,16 @@ class CrudHandlerMixin(MixinBase):
                 return self.render_entity(
                     crud_type, element, self.new_child(element), "new", f"{base_route}/new", rq
                 )
+            if mode in ("view", "edit") and self.stored_record(crud, id_) is None:
+                # a stale link, a deleted or mistyped id: a not-found page, no form (a blank one
+                # would draw its lists with no parent)
+                from mateu_ui.uidl.more_components import NotFound
+
+                title = f"Not found: {id_}"
+                return self.fragment_response(title, self.mapper.map_component(NotFound(
+                    id="not-found", title=title, message="It may have been deleted, or the link is wrong.",
+                    back_route=base_route, back_label="Go back",
+                )), rq)
             if mode == "view":
                 if self.record_page_edits(crud, may_edit):
                     # edit in place (Java's ViewRouteResolver + Crud.recordPageEdits): the record's
@@ -600,6 +620,17 @@ class CrudHandlerMixin(MixinBase):
             and not getattr(type(crud), "__mateu_edit_in_drawer__", False)
             and bool(crud.edit_in_place())
         )
+
+    @staticmethod
+    def stored_record(crud, id_):
+        """The record the store has under ``id_``, or None (an offline template counts as one)."""
+        from .. import offline
+
+        if id_ is None:
+            return None
+        if offline.is_template(id_):
+            return True
+        return crud.get(id_)
 
     def render_entity(
         self, crud_type, element, entity, mode, route, rq: RunActionRq | None = None,

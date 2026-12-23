@@ -858,6 +858,11 @@ class FieldMapperMixin(MixinBase):
         value = getattr(instance, f.name, None)
         if value is not None:
             initial.update(seed_state(value))
+        if marker is not None and subresources.has_no_parent(f, instance, initial):
+            # its parent is empty: the list shows no rows and its store is not asked
+            from .crud_modes import current_mode
+
+            initial[subresources.NO_PARENT_MARKER] = "new" if current_mode() == "new" else True
         wrapper = ServerSideComponent(
             id=component_id,
             server_side_type=island_type,
