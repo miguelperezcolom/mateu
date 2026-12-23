@@ -9,7 +9,7 @@ import type { Component } from "../uidl/components.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
-import { capabilities, crudElementType, CrudBase, ListingBase, ListingData, listingTypes, type Pageable, type SearchRequest } from "../uidl/crud.js";
+import { Bar, capabilities, crudElementType, CrudBase, ListingBase, ListingData, listingTypes, type Pageable, type SearchRequest } from "../uidl/crud.js";
 import { isTechnicalId, NESTED_ACTION_PREFIX, type Mapper } from "./mapper/mapper.js";
 import { pageTypeOf } from "./mapper/pageType.js";
 import { recordTitle, titledByData } from "./mapper/titles.js";
@@ -159,6 +159,9 @@ export function listingDataType(t: FieldType): string {
       return "date";
     case "time":
       return "time";
+    // a Bar is drawn as a block on its scale (Java's ColumnTypeMapper)
+    case "class":
+      return t.cls === Bar ? "bar" : "string";
     default:
       return "string";
   }

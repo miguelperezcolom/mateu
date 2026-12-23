@@ -4029,7 +4029,7 @@
     },
     "FieldDataType" : {
       "type" : "string",
-      "enum" : [ "integer", "string", "number", "date", "time", "dateTime", "bool", "array", "file", "status", "money", "component", "menu", "range", "action", "actionGroup", "dateRange" ]
+      "enum" : [ "integer", "string", "number", "date", "time", "dateTime", "bool", "array", "file", "status", "money", "component", "menu", "range", "action", "actionGroup", "dateRange", "bar" ]
     },
     "FieldLink" : {
       "description" : "A menu entry that navigates to a screen exposed by a field of the app class.",

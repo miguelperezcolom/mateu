@@ -7,6 +7,7 @@ import { cellIcon, firstRuleTone } from '@rn/core/toneRules'
 import { WireIcon } from '../catalogue/display/shared'
 import { dragMimeOf } from '@infra/ui/dragAndDrop.ts'
 import { formatNumberCell } from '@infra/ui/columnAlign.ts'
+import { barGeometry } from '@infra/ui/barCell.ts'
 import { useController } from '@mr/render/ViewHost'
 import { actionScopeOf, rowActionNodes } from '@rn/core/actionMenus'
 import { RowActionsMenu, useActionRunner } from '../actions/ActionMenus'
@@ -41,6 +42,23 @@ function BoolCell({ value }: { value: unknown }) {
   return on
     ? <span role="img" aria-label={tx('yes')} style={{ color: 'var(--fgColor-success)' }}><CheckIcon /></span>
     : <span role="img" aria-label={tx('no')} style={{ color: 'var(--fgColor-muted)' }}>—</span>
+}
+
+/**
+ * A `bar` cell: a full-width track with the block at its offset, in the value's tone (accent when
+ * none), named by its label. Where the block goes is libs/mateu's barCell.ts — the web's own rule,
+ * held to conformance/client/bar-cells.json.
+ */
+export function BarCell({ value }: { value: unknown }) {
+  const bar = barGeometry(value)
+  if (!bar) return null
+  return (
+    <span className="mateu-bar-cell" role="img" aria-label={bar.label} title={bar.label} data-tone={bar.tone ?? undefined}
+      style={{ position: 'relative', display: 'block', width: '100%', minWidth: '4rem', height: '0.75rem', borderRadius: 'var(--borderRadius-small, 3px)', background: 'var(--bgColor-neutral-muted)' }}>
+      <span className="mateu-bar-block"
+        style={{ position: 'absolute', top: 0, bottom: 0, left: `${bar.left}%`, width: `${bar.width}%`, minWidth: 2, borderRadius: 'inherit', background: bar.tone ? TONE_FG[bar.tone] : 'var(--bgColor-accent-emphasis)' }} />
+    </span>
+  )
 }
 
 /** What a cell shows: an editor, a picture, a status label, a check, the row's link, a cell action, or the text. */
@@ -128,6 +146,8 @@ export function useCellRenderer(ctx: CellContext) {
       const src = pictureUrlOf(value)
       return src ? <Avatar src={src} size={24} alt="" square /> : null
     }
+    // a Bar: a block on a track at its offset (a trace's waterfall, a share, a progress)
+    if (col.dataType === 'bar') return <BarCell value={value} />
     // a number in the page's locale, grouped, at most two decimals — the web renderer's own rule
     const number = formatNumberCell(value, col.dataType, document.documentElement.lang || undefined)
     const text = number !== value ? String(number) : cellText(value, col.valueLabels, col)

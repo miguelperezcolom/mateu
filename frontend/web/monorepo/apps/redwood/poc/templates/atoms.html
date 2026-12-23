@@ -1313,6 +1313,9 @@
                             <oj-button chroming="borderless" class="oj-button-sm mateu-grid-action-link" :data-action-id="[[ $current.data.actionId ]]"
                               on-oj-action="[[ $listeners.{{blockAction}} ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></oj-button>
                           </template>
+                          <template slot="cellBar">
+                            <span class="mateu-bar-cell" role="img" :aria-label="[[ ($current.data && $current.data.label) || '' ]]" :title="[[ ($current.data && $current.data.label) || '' ]]"><span :class="[[ ($current.data && $current.data.cls) || 'mateu-bar-block' ]]" :style="[[ ($current.data && $current.data.style) || {} ]]"></span></span>
+                          </template>
                           <template slot="cellStatusBadge">
                             <span :class="[[ ($current.data && $current.data.badgeClass) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.message) || $current.data ]]"></oj-bind-text></span>
                           </template>

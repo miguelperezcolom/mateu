@@ -199,7 +199,7 @@
       "kind" : "component",
       "errors" : [ {
         "code" : "invalid_value",
-        "message" : "\"decimal\" is not a valid dataType — use one of: integer, string, number, date, time, dateTime, bool, array, file, status, money, component, menu, range, action, actionGroup, dateRange.",
+        "message" : "\"decimal\" is not a valid dataType — use one of: integer, string, number, date, time, dateTime, bool, array, file, status, money, component, menu, range, action, actionGroup, dateRange, bar.",
         "path" : "$.content[0].dataType",
         "line" : 6,
         "column" : 15

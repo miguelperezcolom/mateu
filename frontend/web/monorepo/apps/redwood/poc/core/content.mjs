@@ -9,6 +9,7 @@ import { CELL_ATOM_FLAGS, RICH_TEXT_STEREOTYPES, actionPanelAtomOf, avatarOf, ch
 import { findAllByType, tabIdOf, tabStripKeyOf } from './overviews.mjs'
 import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
 import { findOutsidePanes, factProjectionOf, pageHeaderExtrasOf, pageKpisOf, pageSubtitleOf } from './pageHeader.mjs'
+import { BAR_CELL_SUFFIX, barCellRows } from './barCell.mjs'
 import { nestedListingAtomOf, templateNestsListings, pageListingNodeOf, findByType, findFirst, statusBadgeRows, labelCellRows, labelColumn, isFreeMap, leafColumnsOf, LABEL_CELL_SUFFIX, alignOf, columnWidthOf, nestedListingKeyOf, valueLabelOf, listingToolbarOf, hasNestedSelection } from './listing.mjs'
 import { editedInRows, rowsInPlaceAtomOf } from './gridRows.mjs'
 import { EMPTY_VALUE, isModalRowEditor, layoutFieldOf, plainValueOf, propertyRowBoolOf, readOnlyDisplayOf } from './rowEditor.mjs'
@@ -1407,6 +1408,8 @@ export function islandContentOf(ctx, opts = {}) {
           .map((c) => {
             const def = { headerText: c.label || c.id, field: c.id }
             if (c.dataType === 'status') def.template = 'cellStatusBadge'
+            // a Bar (a trace's waterfall, a share): the block on its track (barCellRows)
+            if (c.dataType === 'bar') { def.field = c.id + BAR_CELL_SUFFIX; def.template = 'cellBar'; def.sortable = 'disabled' }
             // an enum is read by its label («In house»): the cell reads <id>__labelCell
             if (!def.template && labelColumn(c, rows)) def.field = c.id + LABEL_CELL_SUFFIX
             return def
@@ -1427,7 +1430,7 @@ export function islandContentOf(ctx, opts = {}) {
         // a BULK BAR (FormFieldDto.bulkActions): the rows are checked (multiple selection, read-only
         // too) and the bar over the table acts on them — each row keyed by its position
         const bulkActions = Array.isArray(m.bulkActions) ? m.bulkActions.filter(Boolean) : []
-        const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
+        const shown = barCellRows(labelCellRows(statusBadgeRows(rows, leafCols), leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
           ? { ...row, _rowNumber: row._rowNumber == null ? i : row._rowNumber }
           : rowEditable
           ? {
@@ -3025,7 +3028,7 @@ export function withSubresources(blocks, contexts, opts = {}) {
       // the per-row actions have no place in the query-only table
       .filter((c) => c.dataType !== 'actionGroup' && !(c.id === '_select' && c.stereotype === 'button'))
     const page = (((ctx.data || {}).crud || {}).page) || {}
-    const named = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+    const named = barCellRows(labelCellRows(statusBadgeRows(page.content || [], wire), wire), wire)
     // the column that opens the record (or runs an action on its row): the cell is a link
     const links = wire.filter((c) => c.actionId && c.dataType !== 'status')
     const rows = !links.length ? named : named.map((r, i) => {
@@ -3052,6 +3055,8 @@ export function withSubresources(blocks, contexts, opts = {}) {
       columns: wire.map((c) => {
         const def = c.dataType === 'status'
           ? { headerText: c.label || c.id, field: c.id, template: 'cellStatusBadge' }
+          : c.dataType === 'bar'
+          ? { headerText: c.label || c.id, field: c.id + BAR_CELL_SUFFIX, template: 'cellBar', sortable: 'disabled' }
           : links.includes(c)
             ? { headerText: c.label || c.id, field: c.id + GRID_ACTION_CELL_SUFFIX, template: 'cellGridAction', sortable: 'disabled' }
             : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }

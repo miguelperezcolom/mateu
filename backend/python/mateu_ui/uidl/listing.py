@@ -261,6 +261,26 @@ class NumberRange:
 
 
 @dataclass(frozen=True)
+class Bar:
+    """A bar drawn in a listing cell, on a scale from 0 to ``scale``: a block from ``start`` to
+    ``start + length``, in a tone — one row's span on a shared time axis (a trace's waterfall), a
+    share of a total, a progress. A row field typed ``Bar`` is a ``bar`` column. ``scale`` 0 or less
+    = 100; ``tone`` success | warning | danger | info | neutral (``None`` = the accent colour);
+    ``label`` = the text alternative. The Python analogue of ``io.mateu.uidl.data.Bar``."""
+
+    start: float = 0.0
+    length: float = 0.0
+    scale: float = 100.0
+    tone: "str | None" = None
+    label: "str | None" = None
+
+    @staticmethod
+    def percent(percent: float) -> "Bar":
+        """A progress or a share: a block from 0 to ``percent``, on a scale of 100."""
+        return Bar(0.0, float(percent), 100.0)
+
+
+@dataclass(frozen=True)
 class SelectedItem:
     """The item a :class:`Selector` reports as chosen: its id (stored as the field value) and
     its human label (shown next to it). The Python analogue of

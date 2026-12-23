@@ -1,0 +1,38 @@
+{
+  "fragments" : [ {
+    "action" : "Replace",
+    "data" : {
+      "crud" : {
+        "page" : {
+          "content" : [ {
+            "span" : "checkout",
+            "timeline" : {
+              "length" : 6300.0,
+              "scale" : 6300.0
+            }
+          }, {
+            "_rowNumber" : 1,
+            "span" : "charge-payment",
+            "timeline" : {
+              "label" : "+2593 ms · 3.7 s",
+              "length" : 3717.0,
+              "scale" : 6300.0,
+              "start" : 2593.0,
+              "tone" : "danger"
+            }
+          }, {
+            "_rowNumber" : 2,
+            "span" : "progress",
+            "timeline" : {
+              "length" : 40.0,
+              "scale" : 100.0
+            }
+          } ],
+          "pageSize" : 3,
+          "totalElements" : 3
+        }
+      }
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

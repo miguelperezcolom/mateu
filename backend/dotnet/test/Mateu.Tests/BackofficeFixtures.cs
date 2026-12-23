@@ -65,3 +65,23 @@ public class PaymentsListing : IListing<Payment>
         new() { Ref = "P-3", Currency = "EUR", Amount = 2, Invoice = "F-3" },
     });
 }
+
+// ── bar-cells ───────────────────────────────────────────────────────────────────────────────────
+
+public class TraceSpan
+{
+    public string Span { get; set; } = "";
+    public Bar? Timeline { get; set; }
+}
+
+[UI("conformance/bar-cells"), Title("Trace")]
+public class TraceListing : IListing<TraceSpan>
+{
+    public ListingData<TraceSpan> Search(SearchRequest request) => ListingData.From(new List<TraceSpan>
+    {
+        new() { Span = "checkout", Timeline = new Bar(0, 6300, 6300) },
+        new() { Span = "charge-payment", Timeline = new Bar(2593, 3717, 6300, "danger", "+2593 ms · 3.7 s") },
+        new() { Span = "progress", Timeline = Bar.Percent(40) },
+    });
+}
+

@@ -75,3 +75,8 @@ export {
   type RemoteAnswer,
   type RemoteApp,
 } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/navTree.ts';
+export {
+  barGeometry,
+  type BarGeometry,
+  type BarTone,
+} from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/barCell.ts';
