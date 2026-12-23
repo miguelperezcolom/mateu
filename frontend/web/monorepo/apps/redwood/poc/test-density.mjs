@@ -32,8 +32,8 @@ test('on a phone a table listing is drawn as list items, unless it needs its col
   assert.equal(listItemsOnPhone({ columns: cols }, { totals: { size: '3' } }), false)
   assert.equal(listItemsOnPhone({}), false)
   // the table and the items never at once
-  assert.match(body, /mateuListing\.showCards \|\| \(\$application\.variables\.mateuListing\.phoneItems && \$application\.variables\.mateuNarrow\)/)
-  assert.match(body, /!\$application\.variables\.mateuListing\.cardLayout && !\(\$application\.variables\.mateuListing\.phoneItems && \$application\.variables\.mateuNarrow\)/)
+  assert.match(body, /mateuListing\.showCards \|\| \$application\.variables\.mateuListing\.listLayout \|\| \(\$application\.variables\.mateuListing\.phoneItems && \$application\.variables\.mateuNarrow\)/)
+  assert.match(body, /!\$application\.variables\.mateuListing\.cardLayout && !\(\$application\.variables\.mateuListing\.phoneItems && \$application\.variables\.mateuNarrow\) && !\$application\.variables\.mateuListing\.listLayout/)
 })
 
 test('a card\'s row actions follow the table\'s rule', () => {
