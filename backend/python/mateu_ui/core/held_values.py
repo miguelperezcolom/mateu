@@ -302,7 +302,8 @@ def rows_over(mapper, posted: list[dict], stored: list, row_type: Any, name: str
     none is missing and it contradicts nothing; the only one left at its place, or any when they all keep the
     same. Whatever is still unclear is refused: a wrong guess gives one row what another one hides. Rows of one
     class that keep nothing from the caller are never refused: one that nothing tells is a new one. Nor is the
-    state of a page: only the rows left as they were are told then, and the others are new ones."""
+    state of a page: only the rows left as they were are told then, and the others are new ones. Where the rows have an
+    id that the caller can't see, that is all that ever tells them in a page (``_as_in_the_page``)."""
     from mateu_ui.uidl import UserFacingException
 
     over: list[Any] = [None] * len(posted)
@@ -360,6 +361,12 @@ def _tell_rows(mapper, posted: list[dict], stored: list, row_type: Any, over: li
             ), None) if text_of(said) else None
             if found is not None:
                 take(row, found)
+        return
+
+    if saving.get() is False and any(f is not None and not theirs(mapper, f, cls) for f, cls in own_ids):
+        _as_in_the_page(mapper, posted, stored, row_type, take, free)
+        if free and any(one is None and (raw.get("_rowNumber") in (None, "") or _number(raw["_rowNumber"]) is not None) for one, raw in zip(over, posted)):
+            _unclear_in_a_page(row_type)
         return
 
     numbers: list[int | None] = [None] * len(posted)
@@ -443,6 +450,21 @@ def _tell_rows(mapper, posted: list[dict], stored: list, row_type: Any, over: li
     for row in left:
         if over[row] is None and free:
             take(row, min(free))
+
+
+def _as_in_the_page(mapper, posted, stored, row_type, take, free) -> None:
+    """The rows of a page that say all the caller sees of only one of those it has, or of several that keep the same
+    from them. Never by a number or a place: another one may be there by now."""
+    seen = []
+    for one in stored:
+        shown = mapper.readable(one)
+        seen.append({k: text_of(v) for k, v in shown.items() if not str(k).startswith("_")} if isinstance(shown, dict) else {})
+    for row, raw in enumerate(posted):
+        same = [i for i, texts in enumerate(seen) if texts.keys() & raw.keys() and all(text_of(raw.get(k)) == v for k, v in texts.items())]
+        left = next((i for i in same if i in free), None)
+        kept = [_kept(mapper, stored[i], row_type) for i in same]
+        if left is not None and all(k == kept[0] for k in kept):
+            take(row, left)
 
 
 def _tell_by_what_is_fixed(posted, stored, seen, left, free, numbers, take) -> None:

@@ -230,8 +230,8 @@ function textOf(value: unknown): string {
  *  another class than it declares; undefined for a new one. In this order, the same in the four backends: by an id the caller has; the ones they left as they were;
  *  the number they were drawn with, when none is missing and it contradicts nothing; the only one left at its place,
  *  or any when they all keep the same. Whatever is still unclear is refused: a wrong guess gives one row what
- *  another one hides. The state of a page is not refused: only the rows left as they were are told then, and the
- *  others are new ones. */
+ *  another one hides. The state of a page is not refused: its own code may have put others there, so that only an
+ *  id or all they see of a row tells it (`asInThePage`), and the others are new ones. */
 export function rowsOver(mapper: Mapper, posted: Json[], stored: object[], rowType: Function, name: string): (object | undefined)[] {
   const over: (object | undefined)[] = posted.map(() => undefined);
   try {
@@ -289,6 +289,12 @@ function tellRows(mapper: Mapper, posted: Json[], stored: object[], rowType: Fun
       const one = wanted ? [...free].find((i) => is(stored[i] as Json)) : undefined;
       if (one !== undefined) take(row, one);
     }
+    return;
+  }
+
+  if (currentRequest().bindsPage) {
+    asInThePage(mapper, posted, stored, declared, take, free);
+    if (free.size && posted.some((raw, row) => !over[row] && !isAdded(raw))) unclearInAPage(rowType);
     return;
   }
 
@@ -368,6 +374,20 @@ function tellRows(mapper: Mapper, posted: Json[], stored: object[], rowType: Fun
   if (kept.size > 1 || ([...free].some((i) => !left.includes(i)) && !kept.has(keptBy(mapper, made(rowType), declared)))) unclear();
   for (const row of left.filter((r) => free.has(r))) take(row, row);
   for (const row of left) if (!over[row] && free.size) take(row, Math.min(...free));
+}
+
+/** Whether a posted row says that it is one the user added: its number is not one. */
+const isAdded = (raw: Json): boolean => canonical(raw["_rowNumber"]) !== "" && !Number.isFinite(Number(raw["_rowNumber"]));
+
+/** The rows of a page that say all the caller sees of only one of those it has, or of several that keep the same from
+ *  them. Never by a number or a place: another one may be there by now. */
+function asInThePage(mapper: Mapper, posted: Json[], stored: object[], declared: FieldType, take: (row: number, one: number) => void, free: Set<number>): void {
+  const seen = stored.map((one) => Object.entries(mapper.rowMap(one.constructor, one)).filter(([k]) => !k.startsWith("_")).map(([k, v]) => [k, canonical(v)] as const));
+  for (const [row, raw] of posted.entries()) {
+    const same = [...stored.keys()].filter((i) => seen[i]!.some(([k]) => k in raw) && seen[i]!.every(([k, v]) => canonical(raw[k]) === v));
+    const one = same.find((i) => free.has(i));
+    if (one !== undefined && new Set(same.map((i) => keptBy(mapper, stored[i], declared))).size === 1) take(row, one);
+  }
 }
 
 /** The rows still untold in a list that keeps nothing from this caller, only what no form writes: by those values, which

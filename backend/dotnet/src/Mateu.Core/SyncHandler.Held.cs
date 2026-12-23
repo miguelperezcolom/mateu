@@ -212,6 +212,7 @@ internal sealed partial class SyncHandler
             var single = known.Select(ClassOf).Distinct().ToList() is [var only] && (element == typeof(object) || element.IsAbstract) ? only : null;
             var rowType = single ?? element;
             var own = known.Select(ClassOf).Append(rowType).Distinct().ToList();
+            if (single is not null && BindsPage.Value != true && !InTheirPlaces(rows, known.Count)) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
             var over = Rows(rows, known, rowType, own, of);
             // a new row is of the declared class, and keeps from the caller what the ones there keep too
             var also = shut.Concat(own.SelectMany(t => ReflectionMapper.EditableProperties(t)).Where(p => !Theirs(p))
@@ -333,7 +334,8 @@ internal sealed partial class SyncHandler
     /// is missing and it contradicts nothing; the only one left at its place, or any when they all keep the same.
     /// Whatever is still unclear is refused: a wrong guess gives one row what another one hides. Rows of one class that
     /// keep nothing from the caller are never refused: one that nothing tells is a new one. Nor is the state of a page: only
-    /// the rows left as they were are told then, and the others are new ones.</summary>
+    /// the rows left as they were are told then, and the others are new ones. Where the rows have an id that the caller
+    /// can't see, that is all that ever tells them in a page.</summary>
     private static object?[] Rows(List<Dictionary<string, object?>> posted, List<object> stored, Type element, List<Type> types, PropertyInfo of)
     {
         var over = new object?[posted.Count];
@@ -357,6 +359,18 @@ internal sealed partial class SyncHandler
     }
 
     private sealed class UnclearException : Exception;
+
+    /// <summary>A list that says of no class what its rows are is drawn without their fields: only their place tells them,
+    /// and only while all the stored ones are there. False when one is missing, or is not where it was.</summary>
+    private static bool InTheirPlaces(List<Dictionary<string, object?>> posted, int stored)
+    {
+        bool Bare(int i) => posted[i].Keys.All(k => k.StartsWith('_')) && PageScope.Canonical(posted[i].GetValueOrDefault("_rowNumber")) is var number && (number.Length == 0 || IsNumber(number));
+        bool Same(int i) => i < posted.Count && Bare(i) && PageScope.Canonical(posted[i].GetValueOrDefault("_rowNumber")) is var number && (number.Length == 0 || number == $"{i}");
+        return !Enumerable.Range(0, Math.Min(posted.Count, stored)).Any(Bare) || Enumerable.Range(0, stored).All(Same);
+    }
+
+    /// <summary>Whether a row's number is one: what a row that was added has there is not.</summary>
+    private static bool IsNumber(string text) => decimal.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _);
 
     /// <summary>Whether a list, or one of the lists in it, has a row of another class than it declares, or of several.</summary>
     private static bool OfSeveralClasses(Type declared, object? held)
@@ -400,6 +414,22 @@ internal sealed partial class SyncHandler
         {
             // nothing here to mix up: by its place
             for (var row = 0; row < Math.Min(posted.Count, stored.Count); row++) over[row] = stored[row];
+            return;
+        }
+
+        if (BindsPage.Value == true && types.Any(t => EntityIds.PropertyOf(t) is { } own && !Theirs(own)))
+        {
+            // never by a number or a place, where another one may be by now: by all they see of only one of those there,
+            // or of several that keep the same from them
+            var shown = stored.Select(r => ReflectionMapper.GridRow(r.GetType(), r).Where(e => !e.Key.StartsWith('_')).ToDictionary(e => e.Key, e => PageScope.Canonical(e.Value))).ToList();
+            for (var row = 0; row < posted.Count; row++)
+            {
+                var alike = Enumerable.Range(0, stored.Count).Where(i => shown[i].Keys.Any(posted[row].ContainsKey)
+                    && shown[i].All(e => PageScope.Canonical(posted[row].GetValueOrDefault(e.Key)) == e.Value)).ToList();
+                if (alike.Any(free.Contains) && alike.Select(i => Kept(stored[i], element)).Distinct().Count() == 1) Take(row, alike.First(free.Contains));
+            }
+            bool Added(int row) => PageScope.Canonical(posted[row].GetValueOrDefault("_rowNumber")) is { Length: > 0 } number && !IsNumber(number);
+            if (free.Count > 0 && Enumerable.Range(0, posted.Count).Any(row => over[row] is null && !Added(row))) UnclearInAPage(element);
             return;
         }
 

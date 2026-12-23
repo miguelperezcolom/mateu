@@ -9,6 +9,7 @@ namespace Mateu.Tests;
 
 public class UvSecret { public string Open { get; set; } = ""; [EyesOnly(Roles = ["boss"])] public string Pay { get; set; } = ""; }
 public class UvOther { public string Name { get; set; } = ""; [EyesOnly(Roles = ["boss"])] public string Pay { get; set; } = ""; }
+public class UvPlain { public string Open { get; set; } = ""; public string Extra { get; set; } = "x"; }
 public class UvInner { public string Title { get; set; } = ""; public Dictionary<string, object?> Deep { get; set; } = []; }
 
 public class UvData
@@ -29,6 +30,8 @@ public class UvData
     public UvInner In { get; set; } = new() { Title = "t", Deep = new() { ["a"] = new UvSecret { Open = "a", Pay = "9" } } };
     public dynamic Any { get; set; } = new Dictionary<string, object?> { ["a"] = new UvSecret { Open = "a", Pay = "9" } };
     public List<object?> Row { get; set; } = [new UvSecret { Open = "a", Pay = "9" }];
+    public List<object> Kin { get; set; } = [new UvPlain { Open = "a" }, new UvPlain { Open = "b" }, new UvPlain { Open = "c" }];
+    public List<object> Shy { get; set; } = [new UvSecret { Open = "a", Pay = "1" }, new UvSecret { Open = "b", Pay = "2" }, new UvSecret { Open = "c", Pay = "3" }];
     public List<object?> Rows { get; set; } = [new UvSecret { Open = "a", Pay = "9" }, new UvOther { Name = "b", Pay = "8" }];
 }
 
@@ -59,6 +62,7 @@ public class UntypedValuesTests
         string text => text,
         UvSecret one => $"secret({one.Open}/{one.Pay})",
         UvOther one => $"other({one.Name}/{one.Pay})",
+        UvPlain one => $"{one.Open}/{one.Extra}",
         UvInner one => $"{one.Title} {Said(one.Deep)}",
         IDictionary map => "{" + string.Join(", ", map.Keys.Cast<object>().Select(k => $"{k}={Said(map[k])}")) + "}",
         IEnumerable items => "[" + string.Join(", ", items.Cast<object?>().Select(Said)) + "]",
@@ -120,5 +124,44 @@ public class UntypedValuesTests
             Assert.Equal((save, boss), (save, Sent("boss", save, field, sent)));
             Assert.Equal((save, staff), (save, Sent("staff", save, field, sent)));
         }
+    }
+
+    /// <summary>The browser gets the rows of such a list without their fields: the wrong one is never taken away without a word.</summary>
+    [Theory]
+    // untouched, all removed, and what is added after the ones there
+    [InlineData("""[{"_rowNumber":0},{"_rowNumber":1},{"_rowNumber":2}]""", "[a/x, b/x, c/x]")]
+    [InlineData("[{},{},{}]", "[a/x, b/x, c/x]")]
+    [InlineData("[]", "[]")]
+    [InlineData("""[{"_rowNumber":0},{"_rowNumber":1},{"_rowNumber":2},{"_rowNumber":"new-1","open":"n"}]""", "[a/x, b/x, c/x, n/x]")]
+    [InlineData("""[{"_rowNumber":0},{"_rowNumber":1},{"_rowNumber":2},{"_rowNumber":3,"open":"n"}]""", "[a/x, b/x, c/x, n/x]")]
+    [InlineData("""[{"_rowNumber":0},{"_rowNumber":1},{"_rowNumber":2},{"_rowNumber":"new-1"}]""", "[a/x, b/x, c/x, /x]")]
+    [InlineData("""[{"_rowNumber":0},{"_rowNumber":1},{"_rowNumber":2},{"_rowNumber":"6f1c1f0e-3a2b-4a47-8f0e-9f7d5a1b2c3d"}]""", "[a/x, b/x, c/x, /x]")]
+    // rows that carry their fields
+    [InlineData("""[{"_rowNumber":1,"open":"b"},{"_rowNumber":2,"open":"c"}]""", "[b/x, c/x]")]
+    [InlineData("""[{"_rowNumber":0,"open":"a"},{"_rowNumber":1,"open":"B"},{"_rowNumber":2,"open":"c"}]""", "[a/x, B/x, c/x]")]
+    [InlineData("""[{"_rowNumber":1,"open":"b"},{"_rowNumber":2,"open":"c"},{"_rowNumber":"new-1","open":"n"}]""", "[b/x, c/x, n/x]")]
+    // one removed: as numbered at first, and numbered again
+    [InlineData("""[{"_rowNumber":1},{"_rowNumber":2}]""", "refused")]
+    [InlineData("""[{"_rowNumber":0},{"_rowNumber":1}]""", "refused")]
+    [InlineData("[{},{}]", "refused")]
+    // one removed and one added: as many as there were
+    [InlineData("""[{"_rowNumber":1},{"_rowNumber":2},{"_rowNumber":"new-1","open":"n"}]""", "refused")]
+    [InlineData("""[{"_rowNumber":0},{"_rowNumber":1},{"_rowNumber":2,"open":"n"}]""", "refused")]
+    [InlineData("""[{"_rowNumber":1},{"_rowNumber":2},{"_rowNumber":"new-1"}]""", "refused")]
+    [InlineData("""[{"_rowNumber":1},{"_rowNumber":2},{"_rowNumber":2}]""", "refused")]
+    // moved
+    [InlineData("""[{"_rowNumber":1},{"_rowNumber":0},{"_rowNumber":2}]""", "refused")]
+    public void A_row_that_says_nothing_is_not_taken_for_another(string sent, string stored)
+    {
+        foreach (var role in new[] { "boss", "staff" }) Assert.Equal((role, stored), (role, Sent(role, true, "kin", sent)));
+    }
+
+    /// <summary>All removed and one added, which is still empty: whatever its number is made of, it says that it is new.</summary>
+    [Theory]
+    [InlineData("new-1")]
+    [InlineData("6f1c1f0e-3a2b-4a47-8f0e-9f7d5a1b2c3d")]
+    public void An_empty_row_that_was_added_is_not_refused(string number)
+    {
+        foreach (var role in new[] { "boss", "staff" }) Assert.NotEqual("refused", Sent(role, true, "kin", $$"""[{"_rowNumber":"{{number}}"}]"""));
     }
 }
