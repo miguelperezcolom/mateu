@@ -1,4 +1,5 @@
 import UIFragment from "@mateu/shared/apiClients/dtos/UIFragment";
+import { echoed, sentWith } from "@infra/ui/echo";
 import { viewKeyOf } from "@infra/ui/viewIdentity.ts";
 import MetadataDrivenElement from "@infra/ui/MetadataDrivenElement";
 import {property} from "lit/decorators.js";
@@ -252,12 +253,23 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
                 // a local edit of the same field stops being defended from here on. Without this,
                 // willUpdate would keep re-applying the value the user typed over the one the
                 // server just sent, and a server-computed field could never change on screen.
-                Object.keys(fragment.state).forEach(key => this._locallyEdited.delete(key))
+                // Except what it only says back of the request while the user went on editing it: what is
+                // here is newer (echo.ts).
+                const newer = echoed(fragment.state, sentWith(fragment), this.state, this._locallyEdited)
+                const said = newer.length === 0 ? fragment.state
+                    : Object.fromEntries(Object.entries(fragment.state).filter(([key]) => !newer.includes(key)))
+                Object.keys(said).forEach(key => this._locallyEdited.delete(key))
+                const seeds = (this.component as ServerSideComponent | undefined)?.initialData
+                if (newer.length > 0 && fragment.component && seeds && typeof seeds === 'object') {
+                    // its seeds have spoken here already: willUpdate would take them for newer ones
+                    Object.keys(seeds).filter(key => !newer.includes(key)).forEach(key => this._locallyEdited.delete(key))
+                    this._lastSeed = seeds
+                }
                 // a state-only answer (no view): what it says is ours against a parent re-bind
                 if (!fragment.component) {
-                    Object.keys(fragment.state).forEach(key => this._serverSaid.add(key))
+                    Object.keys(said).forEach(key => this._serverSaid.add(key))
                 }
-                this.state = { ...this.state, ...fragment.state }
+                this.state = { ...this.state, ...said }
             }
             // `_lastOwnState` is the value THIS element last committed — the authority
             // _keepEditedFieldValues restores an edited field to when the parent re-binds `.state`

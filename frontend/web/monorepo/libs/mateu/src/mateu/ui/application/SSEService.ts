@@ -1,3 +1,4 @@
+import { carrying, sentText } from "@infra/ui/echo";
 import { Service } from "@application/service.ts";
 import { addReferencedRestSources } from "@infra/http/restSourceCatalogue.ts";
 import { AxiosMateuApiClient } from "../infra/http/AxiosMateuApiClient";
@@ -31,6 +32,7 @@ import { isFinished } from '@infra/progress/taskStore.ts'
 export class SSEService implements Service {
 
     async runAction(mateuApiClient: AxiosMateuApiClient, baseUrl: string, route: string, consumedRoute: string, actionId: string, initiatorComponentId: string, _appState: ComponentState, serverSideType: string, componentState: ComponentState, parameters: Record<string, unknown>, initiator: HTMLElement, background: boolean, callback: ((result?: unknown) => void) | undefined, callbackonly: boolean, callbackToken: string, options: RunActionOptions = {}): Promise<void> {
+        const sent = sentText(componentState)
         // Same contract as HttpService: "Retry" re-runs the whole streamed action.
         const rerun = (changes: RunActionOptions = {}) => {
             void this.runAction(mateuApiClient, baseUrl, route, consumedRoute, actionId,
@@ -196,7 +198,7 @@ export class SSEService implements Service {
 
                             const origin = { baseUrl, route: '/' + route, serverSideType, actionId, retry: retryFromTaskCenter, initiator }
                             if (!callbackonly) {
-                                this.handleUIIncrement(uiIncrement, initiator, callbackToken, origin, screenGone)
+                                this.handleUIIncrement(uiIncrement, initiator, callbackToken, origin, screenGone, sent)
                             } else if (reportsTask) {
                                 // the caller handles the answer; the task center still sees its task
                                 (uiIncrement as UIIncrement | undefined)?.commands?.forEach((command: UICommand) => applyGlobalCommand(command, origin))
@@ -319,7 +321,7 @@ export class SSEService implements Service {
     }
 
     handleUIIncrement = (uiIncrement: UIIncrement | undefined, initiator: HTMLElement, callbackToken: string,
-                         origin?: TaskOrigin, pageLevelOnly = false) => {
+                         origin?: TaskOrigin, pageLevelOnly = false, sent?: string) => {
         // first: the components about to render may fetch from the sources they name right away
         addReferencedRestSources(uiIncrement?.restSources)
         uiIncrement?.messages?.forEach(message => {
@@ -354,7 +356,7 @@ export class SSEService implements Service {
         uiIncrement?.fragments?.forEach(fragment => {
             upstream.next({
                 command: undefined,
-                fragment,
+                fragment: carrying(fragment, sent),
                 ui: undefined,
                 error: undefined,
                 callbackToken,

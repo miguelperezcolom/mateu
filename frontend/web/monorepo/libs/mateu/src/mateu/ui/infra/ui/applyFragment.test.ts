@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import ComponentElement from './ComponentElement'
+import { carrying, sentText } from './echo'
 import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
 import { UIFragmentAction } from '@mateu/shared/apiClients/dtos/UIFragmentAction.ts'
 import UIFragment from '@mateu/shared/apiClients/dtos/UIFragment'
@@ -438,5 +439,43 @@ describe('an island keeps what its own server said when its host re-renders', ()
         })
         probe.willUpdate(new Map<string, any>([['state', { times: 1, last: 'from A' }], ['component', serverSide('FilteredListener')]]) as any)
         expect(probe.state).toEqual({ times: 0, last: 'nothing' })
+    })
+})
+
+describe('an answer that comes when the user has gone on editing', () => {
+    const editing = (state: Record<string, any>, edited: string[], over: Record<string, any> = {}) =>
+        componentElement({ component: serverSide('Page'), state, _lastOwnState: state, _locallyEdited: new Set(edited), ...over })
+    const answer = (sent: object, state: Record<string, any>, component?: ServerSideComponent): UIFragment =>
+        carrying({ targetComponentId: 'target', action: UIFragmentAction.Replace, component, state } as unknown as UIFragment, sentText(sent))
+
+    it('does not put back what the request carried over what was typed since', () => {
+        const rows = [{ name: 'a', nights: 5 }]
+        const el = editing({ rows, title: 'newer' }, ['rows', 'title'])
+        // the server writes the same rows its own way: another order, a number as text, what is empty
+        el.applyFragment(answer({ rows: [{ name: 'a', nights: 2, note: null }], title: 'sent' },
+            { rows: [{ nights: '2', name: 'a', note: '' }], title: 'sent', _selected: 0 }))
+        expect(el.state).toEqual({ rows, title: 'newer', _selected: 0 })
+        expect(el._lastOwnState).toEqual(el.state)
+        expect([...el._locallyEdited].sort()).toEqual(['rows', 'title'])
+        expect([...el._serverSaid]).toEqual(['_selected'])
+    })
+
+    it('takes a value the server did change, and one nobody has edited since', () => {
+        const el = editing({ total: 'typed', code: 'x', city: 'old' }, ['total', 'code'])
+        el.applyFragment(answer({ total: 'sent', code: 'x' }, { total: 'worked out', code: 'x', city: 'new' }))
+        expect(el.state).toEqual({ total: 'worked out', code: 'x', city: 'new' })
+        expect([...el._locallyEdited]).toEqual([])
+    })
+
+    it('keeps it also when the whole view comes again, and gives it up to another view', () => {
+        const again = { ...serverSide('Page'), initialData: { title: 'sent', other: 1 } } as ServerSideComponent
+        const el = editing({ title: 'newer', other: 2 }, ['title', 'other'])
+        el.applyFragment(answer({ title: 'sent', other: 2 }, { title: 'sent', other: 1 }, again))
+        expect(el.state).toEqual({ title: 'newer', other: 1 })
+        expect([...el._locallyEdited]).toEqual(['title'])
+        expect((el as any)._lastSeed).toBe(again.initialData)
+        const left = editing({ title: 'newer' }, ['title'])
+        left.applyFragment(answer({ title: 'sent' }, { title: 'sent' }, serverSide('Another')))
+        expect(left.state).toEqual({ title: 'sent' })
     })
 })

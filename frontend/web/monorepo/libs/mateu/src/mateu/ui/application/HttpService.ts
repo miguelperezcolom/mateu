@@ -1,3 +1,4 @@
+import { carrying, sentText } from "@infra/ui/echo";
 import {AxiosMateuApiClient} from "@infra/http/AxiosMateuApiClient";
 import { addReferencedRestSources } from "@infra/http/restSourceCatalogue.ts";
 import {appData, appState, upstream} from "@domain/state";
@@ -15,7 +16,7 @@ import {isStaleResponse} from "@infra/ui/staleViewGuard.ts";
 
 export class HttpService implements Service {
 
-    handleUIIncrement = (uiIncrement: UIIncrement | undefined, initiator: HTMLElement, callbackToken: string) => {
+    handleUIIncrement = (uiIncrement: UIIncrement | undefined, initiator: HTMLElement, callbackToken: string, sent?: string) => {
         // first: the components about to render may fetch from the sources they name right away
         addReferencedRestSources(uiIncrement?.restSources)
 
@@ -23,7 +24,7 @@ export class HttpService implements Service {
         uiIncrement?.fragments?.forEach(fragment => {
             upstream.next({
                 command: undefined,
-                fragment,
+                fragment: carrying(fragment, sent),
                 ui: undefined,
                 error: undefined,
                 callbackToken,
@@ -91,6 +92,7 @@ export class HttpService implements Service {
                 initiatorComponentId, _appState, serverSideType, componentState, parameters,
                 initiator, background, callback, callbackonly, callbackToken, options)
         }
+        const sent = sentText(componentState)
         try {
             const uiIncrement = await runActionCommandHandler.handle(mateuApiClient, {
                 baseUrl,
@@ -123,7 +125,7 @@ export class HttpService implements Service {
             }
 
             if (!callbackonly) {
-                this.handleUIIncrement(uiIncrement, initiator, callbackToken)
+                this.handleUIIncrement(uiIncrement, initiator, callbackToken, sent)
             }
 
             // The server answers an exception with an error message (the error boundary), not an
