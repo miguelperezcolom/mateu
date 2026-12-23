@@ -1,0 +1,621 @@
+package io.mateu.core.application;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.mateu.core.infra.declarative.orchestrators.crud.AutoCrud;
+import io.mateu.core.testutil.TestIdentities;
+import io.mateu.core.testutil.TestMateu;
+import io.mateu.dtos.RunActionRqDto;
+import io.mateu.uidl.annotations.EyesOnly;
+import io.mateu.uidl.annotations.Hidden;
+import io.mateu.uidl.annotations.Lookup;
+import io.mateu.uidl.annotations.UI;
+import io.mateu.uidl.data.ListingData;
+import io.mateu.uidl.data.Option;
+import io.mateu.uidl.data.Pageable;
+import io.mateu.uidl.interfaces.CrudStore;
+import io.mateu.uidl.interfaces.HttpRequest;
+import io.mateu.uidl.interfaces.Identifiable;
+import io.mateu.uidl.interfaces.LookupOptionsSupplier;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.ManyToOne;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+/** Which object a request refers to, in every way it can say it. */
+class WhichObjectSyncTest {
+
+  private static final ObjectMapper JSON = new ObjectMapper().findAndRegisterModules();
+
+  static final String[] NAMES = {"", "Ana", "Bea", "Cai"};
+  static final String[] CITIES = {"", "Palma", "Soller", "Alcudia"};
+
+  /** A new one of the database's says no id, or 0. */
+  static String said(Long id) {
+    return id == null || id == 0 ? "null" : "" + id;
+  }
+
+  static String said(String text) {
+    return text == null || text.isEmpty() ? "null" : text;
+  }
+
+  public static class Open {
+    public Long id;
+    public String name;
+    public String city;
+
+    @Override
+    public String toString() {
+      return said(id) + "/" + said(name) + "/" + said(city);
+    }
+  }
+
+  public static class Customer {
+    public Long id;
+    public String name;
+    public String city;
+
+    @EyesOnly(roles = "boss")
+    public String credit = "none";
+
+    @Hidden public String code = "none";
+
+    @Override
+    public String toString() {
+      return said(id) + "/" + said(name) + "/" + said(city) + "/" + credit + "/" + code;
+    }
+  }
+
+  static Open open(int n) {
+    var one = new Open();
+    one.id = (long) n;
+    one.name = NAMES[n];
+    one.city = CITIES[n];
+    return one;
+  }
+
+  static Customer customer(int n) {
+    var one = new Customer();
+    one.id = (long) n;
+    one.name = NAMES[n];
+    one.city = CITIES[n];
+    one.credit = "HUSH" + n;
+    one.code = "code" + n;
+    return one;
+  }
+
+  public static class Opens implements LookupOptionsSupplier {
+    @Override
+    public ListingData<Option> search(
+        String fieldName, String searchText, Pageable pageable, HttpRequest httpRequest) {
+      return ListingData.of(
+          Stream.of(1, 2, 3)
+              .map(WhichObjectSyncTest::open)
+              .filter(one -> one.name.toLowerCase().contains(searchText.toLowerCase()))
+              .map(one -> new Option(one, one.name))
+              .toArray(Option[]::new));
+    }
+  }
+
+  public static class Customers implements LookupOptionsSupplier {
+    @Override
+    public ListingData<Option> search(
+        String fieldName, String searchText, Pageable pageable, HttpRequest httpRequest) {
+      return ListingData.of(
+          Stream.of(1, 2, 3)
+              .map(WhichObjectSyncTest::customer)
+              .filter(one -> one.name.toLowerCase().contains(searchText.toLowerCase()))
+              .map(one -> new Option(one, one.name))
+              .toArray(Option[]::new));
+    }
+  }
+
+  public static class OpenOrder implements Identifiable {
+    public String id = "9";
+    @ManyToOne public Open relation;
+
+    @ManyToOne(cascade = CascadeType.MERGE)
+    public Open merged;
+
+    @Lookup(search = Opens.class)
+    @ManyToOne
+    public Open chosen;
+
+    @Lookup(search = Opens.class)
+    @ManyToOne(cascade = CascadeType.MERGE)
+    public Open chosenMerged;
+
+    public Open part;
+
+    @Override
+    public String id() {
+      return id;
+    }
+
+    static OpenOrder stored() {
+      var order = new OpenOrder();
+      order.id = "1";
+      order.relation = open(1);
+      order.merged = open(1);
+      order.chosen = open(1);
+      order.chosenMerged = open(1);
+      order.part = open(1);
+      return order;
+    }
+
+    Object the(String field) {
+      return switch (field) {
+        case "relation" -> relation;
+        case "merged" -> merged;
+        case "chosen" -> chosen;
+        case "chosenMerged" -> chosenMerged;
+        default -> part;
+      };
+    }
+  }
+
+  public static class Order implements Identifiable {
+    public String id = "9";
+    @ManyToOne public Customer relation;
+
+    @ManyToOne(cascade = CascadeType.MERGE)
+    public Customer merged;
+
+    @Lookup(search = Customers.class)
+    @ManyToOne
+    public Customer chosen;
+
+    @Lookup(search = Customers.class)
+    @ManyToOne(cascade = CascadeType.MERGE)
+    public Customer chosenMerged;
+
+    public Customer part;
+
+    @Override
+    public String id() {
+      return id;
+    }
+
+    static Order stored() {
+      var order = new Order();
+      order.id = "1";
+      order.relation = customer(1);
+      order.merged = customer(1);
+      order.chosen = customer(1);
+      order.chosenMerged = customer(1);
+      order.part = customer(1);
+      return order;
+    }
+
+    Object the(String field) {
+      return switch (field) {
+        case "relation" -> relation;
+        case "merged" -> merged;
+        case "chosen" -> chosen;
+        case "chosenMerged" -> chosenMerged;
+        default -> part;
+      };
+    }
+  }
+
+  static Object saved;
+
+  @UI("/which-open")
+  public static class OpenOrders extends AutoCrud<OpenOrder> {
+    @Override
+    public CrudStore<OpenOrder> store() {
+      return new CrudStore<>() {
+        @Override
+        public Optional<OpenOrder> findById(String id) {
+          return "1".equals(id) ? Optional.of(OpenOrder.stored()) : Optional.empty();
+        }
+
+        @Override
+        public String save(OpenOrder entity) {
+          saved = entity;
+          return entity.id;
+        }
+
+        @Override
+        public List<OpenOrder> findAll() {
+          return List.of(OpenOrder.stored());
+        }
+
+        @Override
+        public void deleteAllById(List<String> ids) {}
+      };
+    }
+  }
+
+  @UI("/which")
+  public static class Orders extends AutoCrud<Order> {
+    @Override
+    public CrudStore<Order> store() {
+      return new CrudStore<>() {
+        @Override
+        public Optional<Order> findById(String id) {
+          return "1".equals(id) ? Optional.of(Order.stored()) : Optional.empty();
+        }
+
+        @Override
+        public String save(Order entity) {
+          saved = entity;
+          return entity.id;
+        }
+
+        @Override
+        public List<Order> findAll() {
+          return List.of(Order.stored());
+        }
+
+        @Override
+        public void deleteAllById(List<String> ids) {}
+      };
+    }
+  }
+
+  static final List<String> FIELDS =
+      List.of("relation", "merged", "chosen", "chosenMerged", "part");
+
+  /**
+   * staff: some of it is not theirs to see; boss: all of it is; open: nothing in it is anyone's.
+   */
+  static final List<String> USERS = List.of("staff", "boss", "open");
+
+  static final List<String> IDS =
+      List.of("absent", "null", "blank", "zero", "same", "offered", "unknown");
+
+  /** A form can post the first five; the others, only a client of its own. */
+  static final List<String> WAYS =
+      List.of(
+          "form",
+          "idInput",
+          "picked",
+          "typedPicked",
+          "nullTyped",
+          "alone",
+          "whole",
+          "names",
+          "aloneBeside",
+          "blankBeside");
+
+  private static JsonNode ask(
+      TestMateu mateu, String user, String route, String action, Object state) {
+    var ui = user.equals("open") ? OpenOrders.class : Orders.class;
+    var base = user.equals("open") ? "/which-open" : "/which";
+    return JSON.valueToTree(
+        mateu.run(
+            RunActionRqDto.builder()
+                .route(base + route)
+                .consumedRoute(base)
+                .serverSideType(ui.getName())
+                .actionId(action)
+                .initiatorComponentId("x")
+                .componentState(Map.of())
+                .parameters(state == null ? Map.of() : Map.of("initiatorState", state))
+                .build(),
+            TestIdentities.headersWithRoles(user.equals("boss") ? "boss" : "staff")));
+  }
+
+  private static ObjectNode form(TestMateu mateu, String user, String route) {
+    for (var one : ask(mateu, user, route, "", null).findValues("initialData")) {
+      if (one.has("relation") || one.has("relation-name")) {
+        return (ObjectNode) one.deepCopy();
+      }
+    }
+    return JSON.createObjectNode();
+  }
+
+  private static void id(ObjectNode node, String key, String id) {
+    switch (id) {
+      case "null" -> node.putNull(key);
+      case "blank" -> node.put(key, "");
+      case "zero" -> node.put(key, 0);
+      case "same" -> node.put(key, 1);
+      case "offered" -> node.put(key, 2);
+      case "unknown" -> node.put(key, 999);
+      default -> {}
+    }
+  }
+
+  /** What is posted: over what the form had, as a browser does, or by hand. */
+  private static ObjectNode posted(
+      ObjectNode form, String field, String id, String way, boolean creating) {
+    var state = form.deepCopy();
+    var had = state.get(field);
+    List.copyOf(iterable(state)).stream()
+        .filter(key -> key.equals(field) || key.startsWith(field + "-"))
+        .forEach(state::remove);
+    var object = JSON.createObjectNode();
+    id(object, "id", id);
+    var named = List.of("whole", "picked", "typedPicked").contains(way);
+    if (named) {
+      var n = id.equals("offered") ? 2 : 0;
+      object.put("name", way.endsWith("icked") && n > 0 ? NAMES[n] : "Zoe");
+      object.put("city", way.endsWith("icked") && n > 0 ? CITIES[n] : "Inca");
+    }
+    switch (way) {
+      case "form", "idInput" -> {
+        // the object as it came, and what is written in its inputs
+        state.set(field, had == null || creating ? JSON.nullNode() : had);
+        id(state, field + "-id", id);
+        var typed = way.equals("form");
+        state.put(field + "-name", typed ? "Zoe" : creating ? "" : "Ana");
+        state.put(field + "-city", typed ? "Inca" : creating ? "" : "Palma");
+      }
+      case "nullTyped" -> {
+        // taken away, and then typed in what was left
+        state.putNull(field);
+        id(state, field + "-id", id);
+        state.put(field + "-name", "Zoe").put(field + "-city", creating ? "" : "Palma");
+      }
+      case "names" -> {
+        id(state, field + "-id", id);
+        state.put(field + "-name", "Zoe").put(field + "-city", "Inca");
+      }
+      default -> {
+        state.set(field, object);
+        if (way.endsWith("icked") || way.equals("aloneBeside")) {
+          // the inputs still say the one before
+          if (creating) {
+            state.putNull(field + "-id").put(field + "-name", "").put(field + "-city", "");
+          } else {
+            state.put(field + "-id", 1).put(field + "-name", "Ana").put(field + "-city", "Palma");
+          }
+        }
+        if (way.equals("typedPicked")) {
+          state.put(field + "-name", "Typed").put(field + "-city", creating ? "" : "Palma");
+        }
+        if (way.equals("blankBeside")) {
+          state.putNull(field + "-id");
+        }
+      }
+    }
+    return state;
+  }
+
+  private static List<String> iterable(ObjectNode node) {
+    var out = new ArrayList<String>();
+    node.fieldNames().forEachRemaining(out::add);
+    return out;
+  }
+
+  private static String outcome(String user, String field, JsonNode answer) {
+    if (saved == null) {
+      var text = answer.at("/messages/0/text").asText();
+      return "refused: " + (text.isEmpty() ? "?" : text);
+    }
+    var order = saved;
+    var others = new StringBuilder();
+    for (var other : FIELDS) {
+      if (!other.equals(field)) {
+        others.append(the(order, other)).append(' ');
+      }
+    }
+    return "saved "
+        + the(order, field)
+        + " | others "
+        + (others.toString().contains("Zoe")
+            ? "?"
+            : others.toString().replace("null", "").isBlank()
+                ? "none"
+                : others.toString().split("Ana").length == 5 ? "kept" : others);
+  }
+
+  private static Object the(Object order, String field) {
+    return order instanceof Order one ? one.the(field) : ((OpenOrder) order).the(field);
+  }
+
+  private static String one(String user, String id, String name, String city, int of) {
+    var secret = of == 0 ? "/none/none" : "/HUSH" + of + "/code" + of;
+    return "saved " + id + "/" + name + "/" + city + (user.equals("open") ? "" : secret);
+  }
+
+  static final String NOT_FOUND = "refused: could not be found";
+  static final String NOT_BY_ID = "refused: by its id alone";
+  static final String OVER = "refused: written over";
+  static final String UNSEEN = "refused: data that you can't see";
+
+  /**
+   * What each one must do. A reference (all but {@code part}) is the one its id says. With none it
+   * is a new one: never one of the list, nor the one there was with another name. What is not known
+   * of it is read from the list; else its user is told, when some of it is not theirs to see.
+   */
+  private static String expected(String action, String user, String field, String way, String id) {
+    var part = field.equals("part");
+    var lookup = field.startsWith("chosen");
+    var merged = field.toLowerCase().endsWith("merged");
+    var staff = user.equals("staff");
+    var number =
+        switch (id) {
+          case "same" -> "1";
+          case "offered" -> "2";
+          case "unknown" -> "999";
+          default -> "null";
+        };
+    var none = number.equals("null");
+    var n = none || id.equals("unknown") ? 0 : Integer.parseInt(number);
+    if (action.equals("create")) {
+      switch (way) {
+        case "form", "names", "idInput", "nullTyped" -> {
+          var name = way.equals("idInput") ? "null" : "Zoe";
+          var city = List.of("form", "names").contains(way) ? "Inca" : "null";
+          if (none && way.equals("idInput")) {
+            // what is typed in the field of a part is of that part, a 0 too
+            return part && id.equals("zero") ? one(user, "null", name, city, 0) : "saved null";
+          }
+          if (part) {
+            return one(user, number, name, city, 0);
+          }
+          if (none) {
+            return merged ? one(user, "null", name, city, 0) : NOT_FOUND;
+          }
+          if (lookup && n > 0) {
+            return one(user, number, NAMES[n], CITIES[n], n);
+          }
+          if (lookup) {
+            return staff || merged || way.equals("idInput")
+                ? NOT_FOUND
+                : one(user, number, name, city, 0);
+          }
+          return merged
+              ? OVER
+              : way.equals("idInput")
+                  ? NOT_BY_ID
+                  : staff ? UNSEEN : one(user, number, name, city, 0);
+        }
+        default -> {
+          var said = says(way, n, null, null);
+          if (none || part) {
+            return one(user, number, said[0], said[1], 0);
+          }
+          if (lookup && n > 0) {
+            said = says(way, n, NAMES[n], CITIES[n]);
+            return one(user, number, said[0], said[1], n);
+          }
+          return staff ? lookup ? NOT_FOUND : UNSEEN : one(user, number, said[0], said[1], 0);
+        }
+      }
+    }
+    switch (way) {
+      case "form", "names", "idInput" -> {
+        var name = way.equals("idInput") ? "Ana" : "Zoe";
+        var city = way.equals("idInput") ? "Palma" : "Inca";
+        if (id.equals("absent") || id.equals("same") || none && !part) {
+          return one(user, "1", name, city, 1);
+        }
+        if (part) {
+          return staff && !none ? UNSEEN : one(user, number, name, city, 1);
+        }
+        return !lookup ? NOT_BY_ID : n > 0 ? one(user, number, NAMES[n], CITIES[n], n) : NOT_FOUND;
+      }
+      case "nullTyped" -> {
+        // the one there was is gone, whatever its inputs still say
+        var typed = none || n == 1;
+        if (part) {
+          return staff && !typed
+              ? UNSEEN
+              : one(user, number, "Zoe", "Palma", 1).replace("HUSH1", staff ? "HUSH1" : "none");
+        }
+        if (typed) {
+          return !merged || lookup && staff
+              ? NOT_FOUND
+              : staff ? UNSEEN : one(user, "null", "Zoe", "null", 0);
+        }
+        return !lookup ? NOT_BY_ID : n > 0 ? one(user, number, NAMES[n], CITIES[n], n) : NOT_FOUND;
+      }
+      default -> {
+        if (part) {
+          if (!none && n != 1) {
+            var said = says(way, n, null, null);
+            return staff ? UNSEEN : one(user, number, said[0], said[1], 0);
+          }
+          var beside = way.equals("aloneBeside");
+          var said = says(way, n, beside ? "Ana" : null, beside ? "Palma" : null);
+          var is =
+              way.equals("blankBeside")
+                  ? "null"
+                  : id.equals("absent") && (beside || way.endsWith("icked")) ? "1" : number;
+          return one(user, is, said[0], said[1], 1).replace("HUSH1", staff ? "HUSH1" : "none");
+        }
+        if (n == 1) {
+          var said = says(way, n, "Ana", "Palma");
+          return one(user, "1", said[0], said[1], 1);
+        }
+        if (lookup && n > 0) {
+          var said = says(way, n, NAMES[n], CITIES[n]);
+          return one(user, number, said[0], said[1], n);
+        }
+        var said = says(way, n, null, null);
+        return staff ? lookup ? NOT_FOUND : UNSEEN : one(user, number, said[0], said[1], 0);
+      }
+    }
+  }
+
+  /** The name and the city the object posted says, or what they are when it says none. */
+  private static String[] says(String way, int n, String name, String city) {
+    return switch (way) {
+      case "picked" -> n == 2 ? new String[] {"Bea", "Soller"} : new String[] {"Zoe", "Inca"};
+      case "typedPicked" -> new String[] {"Typed", n == 2 ? "Soller" : "Inca"};
+      case "whole" -> new String[] {"Zoe", "Inca"};
+      default -> new String[] {"" + name, "" + city};
+    };
+  }
+
+  private static boolean isAsExpected(String is, String expected) {
+    return expected.startsWith("refused: ")
+        ? is.startsWith("refused: ") && is.contains(expected.substring(9))
+        : is.equals(expected);
+  }
+
+  @ParameterizedTest(name = "{0} {1}")
+  @CsvSource({
+    "save,staff",
+    "save,boss",
+    "save,open",
+    "create,staff",
+    "create,boss",
+    "create,open",
+  })
+  void eachIsTheOneTheRequestSays(String action, String user) throws Exception {
+    var creating = action.equals("create");
+    var route = creating ? "/new" : "/1/edit";
+    var out = new ArrayList<String>();
+    var wrong = new ArrayList<String>();
+    try (var mateu = TestMateu.withUis(Orders.class, OpenOrders.class)) {
+      var form = form(mateu, user, route);
+      for (var field : FIELDS) {
+        var asks = new java.util.LinkedHashMap<String, ObjectNode>();
+        for (var way : WAYS) {
+          for (var id : IDS) {
+            asks.put(way + "," + id, posted(form, field, id, way, creating));
+          }
+        }
+        asks.put("untouched,-", form.deepCopy());
+        asks.put("removed,-", form.deepCopy().putNull(field));
+        asks.forEach(
+            (how, state) -> {
+              saved = null;
+              String is;
+              try {
+                is =
+                    outcome(
+                        user,
+                        field,
+                        ask(mateu, user, route, action, JSON.convertValue(state, Map.class)));
+              } catch (RuntimeException | AssertionError failed) {
+                is = "error: " + failed;
+              }
+              var of = how.split(",");
+              var expected =
+                  how.startsWith("removed") || (how.startsWith("untouched") && creating)
+                      ? "saved null"
+                      : how.startsWith("untouched")
+                          ? one(user, "1", "Ana", "Palma", 1)
+                          : expected(action, user, field, of[0], of[1]);
+              var row = String.join(",", action, user, field, how) + " = " + is;
+              out.add(row + " = " + expected);
+              var others = saved == null ? "" : creating ? " | others none" : " | others kept";
+              if (!isAsExpected(is, expected.startsWith("saved") ? expected + others : expected)) {
+                wrong.add(row + " and not " + expected);
+              }
+            });
+      }
+    }
+    if (System.getenv("WHICH_OBJECT_TABLE") != null) {
+      Files.write(Path.of(System.getenv("WHICH_OBJECT_TABLE"), action + "-" + user + ".txt"), out);
+    }
+    assertEquals(FIELDS.size() * (WAYS.size() * IDS.size() + 2), out.size());
+    assertEquals(List.of(), wrong, String.join("\n", wrong));
+  }
+}

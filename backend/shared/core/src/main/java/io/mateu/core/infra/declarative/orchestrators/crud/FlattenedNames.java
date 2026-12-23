@@ -32,8 +32,13 @@ final class FlattenedNames {
    * is in the list. One that a client sends with nothing but its id is a reference, and no such.
    */
   static final class WrittenId extends LinkedHashMap<String, Object> {
-    private WrittenId(String name, Object id) {
+
+    /** All that was written of a new one, when it may be one that is not in the list; or null. */
+    final transient Map<String, Object> asNew;
+
+    private WrittenId(String name, Object id, Map<String, Object> asNew) {
       put(name, id);
+      this.asNew = asNew;
     }
   }
 
@@ -100,7 +105,36 @@ final class FlattenedNames {
         // not sent itself: what no name says of it is as it was
         before.forEach((key, one) -> object.put(String.valueOf(key), one));
       }
-      if (before != null && isAnother(inner, value, before)) {
+      var id = HeldObjects.idOf(inner);
+      var record = id != null && HeldObjects.isARecord(field, inner);
+      var sentId = value instanceof Map<?, ?> said && !isNone(said.get(id)) ? said.get(id) : null;
+      var hadId = before == null || isNone(before.get(id)) ? null : before.get(id);
+      if (id != null
+          && names.contains(prefix + id)
+          && isNone(state.get(prefix + id))
+          && (record || (sentId != null && !isSame(sentId, hadId)))) {
+        // an input with no id says nothing of which one it is
+        names.remove(prefix + id);
+        old.add(prefix + id);
+      }
+      if (record && sentId != null && !isSame(sentId, hadId)) {
+        // nor does a blank one take anything away from the one that is sent
+        for (var key : java.util.List.copyOf(names)) {
+          if (isBlank(state.get(key))) {
+            names.remove(key);
+            old.add(key);
+          }
+        }
+      }
+      var gone = value == null && before != null && state.containsKey(name);
+      if (before != null
+          && (isAnother(inner, value, before)
+              || (record && gone)
+              || (record
+                  && value != null
+                  && sentId == null
+                  && hadId != null
+                  && HeldObjects.isTold(inner, id, httpRequest)))) {
         // what the inputs say as it was is of the one before, and no part of this one
         names.removeIf(
             key -> {
@@ -114,21 +148,33 @@ final class FlattenedNames {
       for (var key : names) {
         over(object, key.substring(prefix.length()), state.get(key), before);
       }
-      var removed = value == null && before != null && state.containsKey(name);
       if (value == null
           && names.stream()
               .allMatch(
                   key ->
                       isBlank(state.get(key))
-                          || (removed
+                          || (gone
                               && isSame(
                                   state.get(key), in(before, key.substring(prefix.length())))))) {
         // no object, or no longer, and nothing was written for one
-        if (!names.isEmpty()) {
+        if (!names.isEmpty() || !old.isEmpty()) {
           out = out == null ? new LinkedHashMap<>(state) : out;
           out.keySet().removeAll(names);
+          out.keySet().removeAll(old);
         }
         continue;
+      }
+      if (value == null
+          && record
+          && (before == null || gone)
+          && isNone(object.get(id))
+          && HeldObjects.isRelation(field)
+          && !HeldObjects.creates(field)
+          && object.values().stream().anyMatch(one -> !isNone(one))) {
+        // something was typed of it, and it is none there is, nor does the store make it
+        throw new NotSaved(
+            FieldMetadataExtractor.getLabel(field, held, httpRequest)
+                + " could not be found. Nothing was saved.");
       }
       var written =
           names.isEmpty()
@@ -175,9 +221,20 @@ final class FlattenedNames {
     if (isNone(said)) {
       return null;
     }
-    var had = sent instanceof Map<?, ?> map ? map.get(id) : before == null ? null : before.get(id);
+    var had =
+        sent instanceof Map<?, ?> map && !isNone(map.get(id))
+            ? map.get(id)
+            : before == null ? null : before.get(id);
     if (isSame(said, had)) {
       return null; // the whole object says which it is
+    }
+    var listed =
+        depth == 0 && MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class);
+    if (isNone(had) && listed) {
+      var more =
+          object.entrySet().stream()
+              .anyMatch(one -> !one.getKey().equals(id) && !isNone(one.getValue()));
+      return new WrittenId(id, said, more && !HeldObjects.writesOver(field) ? object : null);
     }
     if (isNone(had)) {
       if (HeldObjects.writesOver(field)) {
@@ -193,9 +250,8 @@ final class FlattenedNames {
               .anyMatch(one -> !one.getKey().equals(id) && !isNone(one.getValue()))) {
         return null;
       }
-    } else if (depth == 0
-        && MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class)) {
-      return new WrittenId(id, said);
+    } else if (listed) {
+      return new WrittenId(id, said, null);
     } else if (!HeldObjects.isARecord(field, type)) {
       if (!FieldAccess.protectsFrom(type, httpRequest)) {
         return null; // one more field of the record that has it
@@ -235,6 +291,9 @@ final class FlattenedNames {
     }
     if (object.containsKey(name) && before != null && isSame(value, before.get(name))) {
       return;
+    }
+    if (before == null && isBlank(value) && !isBlank(object.get(name))) {
+      return; // an input left blank, where there was nothing to take away
     }
     object.put(name, value);
   }

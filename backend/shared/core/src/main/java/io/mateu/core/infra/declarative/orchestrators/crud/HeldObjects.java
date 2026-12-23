@@ -124,7 +124,7 @@ public final class HeldObjects {
     return id != null
         && posted.get(id) != null
         && stored.said() instanceof Map<?, ?> said
-        && !posted.get(id).toString().equals(String.valueOf(said.get(id)));
+        && (said.get(id) == null || !posted.get(id).toString().equals(said.get(id).toString()));
   }
 
   @SuppressWarnings("unchecked")
@@ -154,7 +154,7 @@ public final class HeldObjects {
       if (!fixes
           || map instanceof FlattenedNames.EditedValue
           || is(declared, map, object, chosen)) {
-        return object(declared, map, object, false, depth);
+        return object(declared, withAllItHas(declared, map, object, chosen), object, false, depth);
       }
       return another(chosen, declared, map, object.object() != null, depth);
     }
@@ -163,6 +163,22 @@ public final class HeldObjects {
       return list(element, list, rowsOf(stored), depth);
     }
     return posted;
+  }
+
+  /** One that says, by its id, that it is the stored one: what it does not say is as it was. */
+  private Map<?, ?> withAllItHas(
+      Class<?> declared, Map<?, ?> posted, Stored stored, Choice chosen) {
+    if (!fixes
+        || chosen == null
+        || posted instanceof FlattenedNames.EditedValue
+        || stored.object() == null
+        || !(stored.said() instanceof Map<?, ?> said)
+        || idIn(declared, posted) == null) {
+      return posted;
+    }
+    var all = new LinkedHashMap<Object, Object>(said);
+    all.putAll(posted);
+    return all;
   }
 
   /** {@code posted} over {@code stored}; {@code offered}: it is not the record's, and exists. */
@@ -215,6 +231,15 @@ public final class HeldObjects {
 
   /** Whether the store writes, with the record, the object that is there already. */
   static boolean writesOver(Field field) {
+    return cascades(field, List.of("ALL", "MERGE"));
+  }
+
+  /** Whether the store makes, with the record, an object that is new. */
+  static boolean creates(Field field) {
+    return cascades(field, List.of("ALL", "MERGE", "PERSIST"));
+  }
+
+  private static boolean cascades(Field field, List<String> which) {
     return java.util.Arrays.stream(field.getAnnotations())
         .filter(one -> one.annotationType().getName().contains(".persistence."))
         .anyMatch(
@@ -222,13 +247,22 @@ public final class HeldObjects {
               try {
                 var all =
                     (Object[]) relation.annotationType().getMethod("cascade").invoke(relation);
-                return java.util.Arrays.stream(all)
-                    .map(String::valueOf)
-                    .anyMatch(one -> one.equals("ALL") || one.equals("MERGE"));
+                return java.util.Arrays.stream(all).map(String::valueOf).anyMatch(which::contains);
               } catch (ReflectiveOperationException | ClassCastException none) {
                 return false; // it has nothing to say of it
               }
             });
+  }
+
+  /** Whether the user is told the {@code id} of an object of the {@code type}. */
+  static boolean isTold(Class<?> type, String id, HttpRequest httpRequest) {
+    return fieldsOf(type).stream()
+        .filter(field -> field.getName().equals(id))
+        .anyMatch(
+            field ->
+                !ClientWritableFields.unconditionallyHidden(field)
+                    && !ClientWritableFields.neverTravels(field)
+                    && FieldAccess.mayRead(type, field, httpRequest));
   }
 
   /** The field that says which object it is: Mateu's, or the one its persistence mapping names. */
@@ -281,11 +315,19 @@ public final class HeldObjects {
       return true;
     }
     if (stored.object() == null) {
-      return !chosen && idIn(declared, posted) == null; // a new one
+      // a new one, that nobody looks for: with no id it is none of those there are
+      return idIn(declared, posted) == null
+          && (!chosen || idOf(declared) != null || saysNothing(posted));
     }
     var id = idOf(declared);
     if (id == null) {
       return !chosen || saysTheSame(declared, posted, stored);
+    }
+    if (choice != null
+        && idIn(declared, posted) == null
+        && idIn(declared, stored.said() instanceof Map<?, ?> said ? said : Map.of()) != null
+        && isTold(declared, id, httpRequest)) {
+      return false; // its user is told the id, and does not say it: it is a new one
     }
     if (!isAnother(declared, posted, stored) || (!chosen && idIn(declared, posted) == null)) {
       return true;
@@ -295,6 +337,10 @@ public final class HeldObjects {
         && fieldsOf(declared).stream()
             .filter(field -> field.getName().equals(id))
             .anyMatch(field -> !mayWrite(declared, List.of(stored), field));
+  }
+
+  private static boolean saysNothing(Map<?, ?> posted) {
+    return posted.values().stream().allMatch(one -> one == null || one.toString().isBlank());
   }
 
   private boolean saysTheSame(Class<?> declared, Map<?, ?> posted, Stored stored) {
@@ -324,11 +370,18 @@ public final class HeldObjects {
     var kept = FieldAccess.protectsFrom(declared, httpRequest);
     var written = posted instanceof FlattenedNames.WrittenId;
     // the list is asked first, whatever the client says of it
-    var listed = written || (chosen != null && chosen.offered() && idIn(declared, posted) != null);
+    // but for one that says no id, though it has one: it is none of the list's
+    var listed =
+        written
+            || (chosen != null
+                && chosen.offered()
+                && (idOf(declared) != null
+                    ? idIn(declared, posted) != null
+                    : !saysNothing(posted)));
     if (!kept && !listed && !fixesSome(declared)) {
       return object(declared, posted, Stored.NONE, false, depth);
     }
-    var offered = chosen == null || !chosen.offered() ? null : offered(chosen, declared, posted);
+    var offered = listed ? offered(chosen, declared, posted) : null;
     if (offered != null) {
       // and so is what the client does not say of it
       var all = new LinkedHashMap<Object, Object>();
@@ -338,7 +391,11 @@ public final class HeldObjects {
       all.putAll(posted);
       return object(declared, all, offered, true, depth);
     }
-    if (written || (kept && (instead || chosen != null))) {
+    if (!kept && posted instanceof FlattenedNames.WrittenId one && one.asNew != null) {
+      return object(declared, one.asNew, Stored.NONE, false, depth);
+    }
+    var isNew = !instead && !listed && idIn(declared, posted) == null;
+    if (written || (kept && !isNew && (instead || chosen != null))) {
       throw new NotSaved(
           chosen != null && chosen.offered()
               ? label + " could not be found. Nothing was saved."

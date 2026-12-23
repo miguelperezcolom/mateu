@@ -106,8 +106,40 @@ class ChosenObjectsSyncTest {
     }
   }
 
+  /** With nothing that says which one it is, but what it says. */
+  public static class Tag {
+    public String text;
+
+    @Hidden public String code = "none";
+
+    @Override
+    public String toString() {
+      return text + "/" + code;
+    }
+  }
+
+  public static class Tags implements LookupOptionsSupplier {
+    @Override
+    public ListingData<Option> search(
+        String fieldName, String searchText, Pageable pageable, HttpRequest httpRequest) {
+      return ListingData.of(
+          java.util.stream.Stream.of("a", "b")
+              .map(
+                  text -> {
+                    var one = new Tag();
+                    one.text = text;
+                    one.code = "code-" + text;
+                    return new Option(one, text);
+                  })
+              .toArray(Option[]::new));
+    }
+  }
+
   public static class Order implements Identifiable {
     public String id = "9";
+
+    @Lookup(search = Tags.class)
+    public Tag tag;
 
     @Lookup(search = Customers.class)
     public Customer customer;
@@ -287,6 +319,84 @@ class ChosenObjectsSyncTest {
               default -> saved.customer;
             }));
     assertEquals("5/name5/HUSH5/code5", "" + saved.others.get(saved.others.size() - 1));
+  }
+
+  /** One that says nothing is none of the list's. */
+  @ParameterizedTest
+  @CsvSource({"b,b/code-b", "'',/none", ",null/none", "z,z/none"})
+  void oneWithNoIdIsTheOneThatSaysTheSame(String text, String is) {
+    var state = form("staff", "/chosen/new");
+    state.set("tag", JSON.createObjectNode().put("text", text));
+    save("staff", "/chosen/new", "create", state);
+    assertEquals(is, "" + saved.tag);
+    state.set("tag", JSON.createObjectNode());
+    save("staff", "/chosen/new", "create", state);
+    assertEquals("null/none", "" + saved.tag);
+  }
+
+  /** Typed, and not chosen, where nothing says that the store makes none: it is a new one. */
+  @ParameterizedTest
+  @CsvSource({"staff", "boss"})
+  void aNameTypedForANewOneIsNoneOfTheList(String role) {
+    var state = form(role, "/chosen/new");
+    state.putNull("customer").put("customer-name", "Zoe").put("customer-id", "");
+    var answer = save(role, "/chosen/new", "create", state);
+    assertEquals("null/Zoe/none/none", saved == null ? "" + answer : "" + saved.customer);
+  }
+
+  /** The same one: what is not sent of it is as it was, and what is sent empty is emptied. */
+  @ParameterizedTest(name = "{0} {1} {2}")
+  @CsvSource({
+    "staff,customer,none,1/name1/HUSH1/code1", "boss,customer,none,1/name1/HUSH1/code1",
+    "staff,linked,none,1/name1/HUSH1/code1", "boss,linked,none,1/name1/HUSH1/code1",
+    "staff,linked,null,1/null/HUSH1/code1", "boss,linked,null,1/null/HUSH1/code1",
+    "staff,linked,blank,1//HUSH1/code1", "boss,linked,blank,1//HUSH1/code1",
+    "staff,linked,credit,1/name1/HUSH1/code1", "boss,linked,credit,1/name1/null/code1",
+  })
+  void whatIsNotSentOfTheSameOneIsAsItWas(String role, String field, String sent, String is) {
+    var one = JSON.createObjectNode().put("id", "1");
+    switch (sent) {
+      case "null" -> one.putNull("name");
+      case "blank" -> one.put("name", "");
+      case "credit" -> one.putNull("credit");
+      default -> {}
+    }
+    var state = JSON.createObjectNode();
+    state.set(field, one);
+    var answer = save(role, "/chosen/1/edit", "save", state);
+    assertTrue(saved != null, "" + answer);
+    assertEquals(is, "" + (field.equals("linked") ? saved.linked : saved.customer));
+  }
+
+  /** One that says nothing, beside the id of another written in its input. */
+  @Test
+  void theIdWrittenBesideAnEmptyOneIsLookedFor() {
+    var state = form("boss", "/chosen/1/edit");
+    state.set("customer", JSON.createObjectNode());
+    state.put("customer-id", "999").put("customer-name", "Zoe");
+    save("boss", "/chosen/1/edit", "save", state);
+    assertNull(saved);
+  }
+
+  /** Nor in a list: it is a new one, with nothing of those there are. */
+  @ParameterizedTest
+  @CsvSource({"staff,save", "staff,create", "boss,save", "boss,create"})
+  void aNewOneInAListIsNoneOfTheOthers(String role, String action) {
+    var route = action.equals("create") ? "/chosen/new" : "/chosen/1/edit";
+    for (var one :
+        List.of(
+            JSON.createObjectNode().put("name", "Zoe"),
+            JSON.createObjectNode().put("name", "Zoe").putNull("id"))) {
+      saved = null;
+      var state = form(role, route);
+      state.withArray("others").add(one);
+      var answer = save(role, route, action, state);
+      assertTrue(saved != null, "" + answer);
+      assertEquals("null/Zoe/none/none", "" + saved.others.get(saved.others.size() - 1));
+      if (action.equals("save")) {
+        assertEquals("[3/name3/HUSH3/code3, 4/name4/HUSH4/code4]", "" + saved.others.subList(0, 2));
+      }
+    }
   }
 
   @Test
