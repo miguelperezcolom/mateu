@@ -9,6 +9,7 @@ import io.mateu.core.testutil.FakeHttpRequest;
 import io.mateu.core.testutil.TestMateu;
 import io.mateu.dtos.RunActionRqDto;
 import io.mateu.uidl.annotations.App;
+import io.mateu.uidl.annotations.EyesOnly;
 import io.mateu.uidl.annotations.Menu;
 import io.mateu.uidl.annotations.Title;
 import io.mateu.uidl.annotations.UI;
@@ -20,6 +21,8 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * A RECORD route an author registered under a menu entry's route: the «Runs» entry is {@code runs}
@@ -42,6 +45,24 @@ class RecordRouteUnderMenuEntrySyncTest {
   public static class Ops {
     @Menu RunList runs;
     @Menu Schedules schedules;
+    @Menu Archive runsArchive;
+  }
+
+  public static class Archive implements TitleSupplier {
+    @Override
+    public String title() {
+      return "The archive";
+    }
+  }
+
+  @EyesOnly(roles = "ops-admin")
+  public static class SecretPage implements TitleSupplier {
+    public String id;
+
+    @Override
+    public String title() {
+      return "The secret " + id;
+    }
   }
 
   public static class RunList implements TitleSupplier {
@@ -70,7 +91,9 @@ class RecordRouteUnderMenuEntrySyncTest {
   public static class Routes implements RouteEntrySupplier {
     @Override
     public List<RouteEntry> routes() {
-      return List.of(RouteEntry.of("ops/runs/:id", RunPage.class.getName()));
+      return List.of(
+          RouteEntry.of("ops/runs/:id", RunPage.class.getName()),
+          RouteEntry.of("ops/schedules/:id", SecretPage.class.getName()));
     }
   }
 
@@ -87,11 +110,15 @@ class RecordRouteUnderMenuEntrySyncTest {
   }
 
   private String content(String route) {
+    return content(route, Ops.class.getName());
+  }
+
+  private String content(String route, String type) {
     var rq =
         RunActionRqDto.builder()
             .route(route)
             .consumedRoute("")
-            .serverSideType(Ops.class.getName())
+            .serverSideType(type)
             .actionId("")
             .initiatorComponentId("ux_root")
             .build();
@@ -119,5 +146,35 @@ class RecordRouteUnderMenuEntrySyncTest {
   @Test
   void aMenuEntryWithNoAuthoredRouteUnderItIsUntouched() {
     assertThat(content("/schedules")).contains("Every schedule");
+  }
+
+  /** Ids that read like something else: the same page whether or not the request names the app. */
+  @ParameterizedTest
+  @ValueSource(strings = {"new", "edit", "r%2F7", "unknown"})
+  void namingTheAppChangesNothingOfAnAuthoredRecordRoute(String id) {
+    assertThat(content("/runs/" + id)).contains("The run").doesNotContain("All the runs");
+    assertThat(content("/ops/runs/" + id, "")).contains("The run");
+  }
+
+  @Test
+  void aLongerPathIsNotTheRecords() {
+    assertThat(content("/runs/r-7/lines")).doesNotContain("The run r-7");
+  }
+
+  @Test
+  void anEntryWhoseRouteStartsTheSameKeepsItsPage() {
+    assertThat(content("/runsArchive")).contains("The archive").doesNotContain("The run");
+    assertThat(content("/runsArchive/r-7")).doesNotContain("The run r-7");
+  }
+
+  @Test
+  void aRecordPageTheCallerMayNotSeeStaysClosed() {
+    String wire;
+    try {
+      wire = content("/schedules/s-1");
+    } catch (AssertionError refused) {
+      return; // refused outright
+    }
+    assertThat(wire).doesNotContain("The secret");
   }
 }

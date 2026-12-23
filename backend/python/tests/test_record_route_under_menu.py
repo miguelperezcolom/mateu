@@ -12,9 +12,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import pytest  # noqa: E402
+
 from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler, type_name  # noqa: E402
 from mateu_ui.core.route_registry import RouteEntry, RouteEntrySupplier  # noqa: E402
-from mateu_ui.uidl import app, menu_item, ui  # noqa: E402
+from mateu_ui.uidl import app, eyes_only, menu_item, ui  # noqa: E402
 
 MODULE = sys.modules[__name__]
 
@@ -27,6 +29,17 @@ class RrRunList:
 @ui("/rr-ops/schedules")
 class RrSchedules:
     heading: str = "Every schedule"
+
+
+@ui("/rr-ops/runs-archive")
+class RrArchive:
+    heading: str = "The archive"
+
+
+@eyes_only(roles=["ops-admin"])
+class RrSecretPage:
+    id: str = ""
+    heading: str = "The secret"
 
 
 class RrRunPage:
@@ -45,10 +58,17 @@ class RrOps:
     def schedules(self) -> RrSchedules:
         return RrSchedules()
 
+    @menu_item("Archive")
+    def archive(self) -> RrArchive:
+        return RrArchive()
+
 
 class RrRoutes(RouteEntrySupplier):
     def routes(self):
-        return [RouteEntry(route="rr-ops/runs/:id", view_model=type_name(RrRunPage))]
+        return [
+            RouteEntry(route="rr-ops/runs/:id", view_model=type_name(RrRunPage)),
+            RouteEntry(route="rr-ops/schedules/:id", view_model=type_name(RrSecretPage)),
+        ]
 
 
 def _content(route: str, cls=RrOps) -> str:
@@ -71,3 +91,26 @@ def test_the_menu_entry_itself_still_opens_its_page():
 
 def test_a_menu_entry_with_no_authored_route_under_it_is_untouched():
     assert "Every schedule" in _content("/schedules", RrSchedules)
+
+
+@pytest.mark.parametrize("record_id", ["new", "edit", "r%2F7", "unknown"])
+def test_an_id_that_reads_like_something_else_is_still_the_records(record_id):
+    wire = _content(f"/runs/{record_id}")
+    assert "The run" in wire and "All the runs" not in wire
+
+
+def test_a_longer_path_is_not_the_records():
+    assert "The run\"" not in _content("/runs/r-7/lines")
+
+
+def test_an_entry_whose_route_starts_the_same_keeps_its_page():
+    assert "The archive" in _content("/runs-archive", RrArchive)
+    assert "The run\"" not in _content("/runs-archive/r-7")
+
+
+def test_a_record_page_the_caller_may_not_see_stays_closed():
+    try:
+        wire = _content("/schedules/s-1")
+    except Exception:  # noqa: BLE001 - refused outright
+        return
+    assert "The secret" not in wire

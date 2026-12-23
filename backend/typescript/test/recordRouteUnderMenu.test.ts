@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { createSyncHandler } from "../src/core/handler.js";
 import { MateuRegistry } from "../src/core/registry.js";
 import { withRequest } from "../src/core/request.js";
-import { app, menuItem, RouteEntrySupplier, typeName, ui, type RouteEntry } from "../src/index.js";
+import { app, eyesOnly, menuItem, RouteEntrySupplier, typeName, ui, type RouteEntry } from "../src/index.js";
 
 @ui("/ops/runs")
 class RunList {
@@ -17,6 +17,17 @@ class RunList {
 @ui("/ops/schedules")
 class Schedules {
   heading = "Every schedule";
+}
+
+@ui("/ops/runs-archive")
+class Archive {
+  heading = "The archive";
+}
+
+@eyesOnly({ roles: ["ops-admin"] })
+class SecretPage {
+  id = "";
+  heading = "The secret";
 }
 
 class RunPage {
@@ -29,15 +40,19 @@ class RunPage {
 class Ops {
   @menuItem({ label: "Runs", view: RunList }) runs(): void {}
   @menuItem({ label: "Schedules", view: Schedules }) schedules(): void {}
+  @menuItem({ label: "Archive", view: Archive }) archive(): void {}
 }
 
 class Routes extends RouteEntrySupplier {
   routes(): RouteEntry[] {
-    return [{ route: "ops/runs/:id", viewModel: typeName(RunPage) }];
+    return [
+      { route: "ops/runs/:id", viewModel: typeName(RunPage) },
+      { route: "ops/schedules/:id", viewModel: typeName(SecretPage) },
+    ];
   }
 }
 
-const handler = createSyncHandler(new MateuRegistry([Ops, RunList, Schedules, RunPage, Routes]));
+const handler = createSyncHandler(new MateuRegistry([Ops, RunList, Schedules, Archive, SecretPage, RunPage, Routes]));
 
 const content = async (route: string): Promise<string> =>
   JSON.stringify(
@@ -62,5 +77,25 @@ describe("a record route under a menu entry (3.5)", () => {
 
   test("a menu entry with no authored route under it is untouched", async () => {
     expect(await content("/schedules")).toContain("Every schedule");
+  });
+
+  test.each(["new", "edit", "r%2F7", "unknown"])("the id %s is still the record's", async (id) => {
+    const wire = await content(`/runs/${id}`);
+    expect(wire).toContain("The run");
+    expect(wire).not.toContain("All the runs");
+  });
+
+  test("a longer path is not the record's", async () => {
+    expect(await content("/runs/r-7/lines")).not.toContain('The run"');
+  });
+
+  test("an entry whose route starts the same keeps its page", async () => {
+    expect(await content("/runs-archive")).toContain("The archive");
+    expect(await content("/runs-archive/r-7")).not.toContain('The run"');
+  });
+
+  test("a record page the caller may not see stays closed", async () => {
+    const wire = await content("/schedules/s-1").catch(() => "refused");
+    expect(wire).not.toContain("The secret");
   });
 });

@@ -43,6 +43,37 @@ public class RecordRouteUnderMenuTests
     [Fact]
     public void A_menu_entry_with_no_authored_route_under_it_is_untouched() =>
         Assert.Contains("Every schedule", Content("/schedules", typeof(RrSchedules)));
+
+    [Theory]
+    [InlineData("new")]
+    [InlineData("edit")]
+    [InlineData("r%2F7")]
+    [InlineData("unknown")]
+    public void An_id_that_reads_like_something_else_is_still_the_records(string id)
+    {
+        var wire = Content("/runs/" + id);
+        Assert.Contains("The run\"", wire);
+        Assert.DoesNotContain("All the runs", wire);
+    }
+
+    [Fact]
+    public void A_longer_path_is_not_the_records() => Assert.DoesNotContain("The run\"", Content("/runs/r-7/lines"));
+
+    [Fact]
+    public void An_entry_whose_route_starts_the_same_keeps_its_page()
+    {
+        Assert.Contains("The archive", Content("/runs-archive", typeof(RrArchive)));
+        Assert.DoesNotContain("The run\"", Content("/runs-archive/r-7"));
+    }
+
+    [Fact]
+    public void A_record_page_the_caller_may_not_see_stays_closed()
+    {
+        string wire;
+        try { wire = Content("/schedules/s-1"); }
+        catch (Exception e) when (e is not Xunit.Sdk.XunitException) { return; } // refused outright
+        Assert.DoesNotContain("The secret", wire);
+    }
 }
 
 [UI("rr-ops"), App("Ops")]
@@ -50,6 +81,17 @@ public class RrOps
 {
     [MenuItem("Runs")] public RrRunList Runs() => new();
     [MenuItem("Schedules")] public RrSchedules Schedules() => new();
+    [MenuItem("Archive")] public RrArchive Archive() => new();
+}
+
+[UI("rr-ops/runs-archive")]
+public class RrArchive { public string Heading { get; set; } = "The archive"; }
+
+[EyesOnly(Roles = ["ops-admin"])]
+public class RrSecretPage
+{
+    public string Id { get; set; } = "";
+    public string Heading { get; set; } = "The secret";
 }
 
 [UI("rr-ops/runs")]
@@ -67,5 +109,6 @@ public class RrRunPage
 public class RrRoutes : IRouteEntrySupplier
 {
     IReadOnlyList<RouteEntry> IRouteEntrySupplier.Routes() =>
-        [RouteEntry.Of("rr-ops/runs/:id", typeof(RrRunPage).FullName!)];
+        [RouteEntry.Of("rr-ops/runs/:id", typeof(RrRunPage).FullName!),
+         RouteEntry.Of("rr-ops/schedules/:id", typeof(RrSecretPage).FullName!)];
 }
