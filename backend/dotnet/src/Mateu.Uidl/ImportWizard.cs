@@ -48,6 +48,10 @@ public class RowIssue
 ///     protected override void ImportRows(List&lt;Product&gt; rows) => rows.ForEach(repository.Save);
 /// }
 /// </code>
+///
+/// <para>A property the user may not see or change ([EyesOnly], [ReadOnlyUnless], [DisabledUnless], or a definition
+/// file of the class) takes no column: in the rows it has what the class gives a new object. An import that updates
+/// records keeps what they have there itself.</para>
 /// </summary>
 public abstract class ImportWizard<Row> : Wizard, IOptionsSupplier where Row : new()
 {
@@ -65,6 +69,9 @@ public abstract class ImportWizard<Row> : Wizard, IOptionsSupplier where Row : n
 
     [Step(3), PlainText, Label("Rows with problems")]
     public int InvalidRows { get; set; }
+
+    [Step(3), PlainText, Label("Columns left out")]
+    public int ColumnsLeftOut { get; set; }
 
     [Step(3), ReadOnly, Label("Issues")]
     public List<RowIssue> Issues { get; set; } = [];
@@ -112,7 +119,7 @@ public abstract class ImportWizard<Row> : Wizard, IOptionsSupplier where Row : n
     {
         if (fieldName != "targetField") return [];
         var options = new List<Option> { new("", "— skip —") };
-        options.AddRange(AssignableProperties().Select(p => new Option(CamelCase(p.Name), CamelCase(p.Name))));
+        options.AddRange(TheirProperties().Select(p => new Option(CamelCase(p.Name), CamelCase(p.Name))));
         return options;
     }
 
@@ -125,7 +132,7 @@ public abstract class ImportWizard<Row> : Wizard, IOptionsSupplier where Row : n
         if (records.Count == 0) return;
         var header = records[0];
         var sample = records.Count > 1 ? records[1] : [];
-        var targets = AssignableProperties().Select(p => CamelCase(p.Name)).ToList();
+        var targets = TheirProperties().Select(p => CamelCase(p.Name)).ToList();
         for (var i = 0; i < header.Count; i++)
             Mappings.Add(new ColumnMapping
             {
@@ -156,7 +163,18 @@ public abstract class ImportWizard<Row> : Wizard, IOptionsSupplier where Row : n
         var (valid, issues, invalidCount) = Assemble();
         ValidRows = valid.Count;
         InvalidRows = invalidCount;
+        ColumnsLeftOut = LeftOut();
         Issues = issues;
+    }
+
+    /// <summary>How many columns no property takes, whatever the reason: a count of the ones that name a property the
+    /// user may not write would say which names are properties.</summary>
+    private int LeftOut()
+    {
+        var header = CsvParser.Parse(Content()).FirstOrDefault() ?? [];
+        var targets = TheirProperties().Select(p => CamelCase(p.Name)).ToHashSet();
+        return header.Count - Mappings.Where(m => targets.Contains(m.TargetField ?? ""))
+            .Select(m => header.IndexOf(m.CsvColumn ?? "")).Where(i => i >= 0).Distinct().Count();
     }
 
     /// <summary>Builds typed rows from the parsed CSV per the mappings: coerces each cell into the
@@ -171,6 +189,7 @@ public abstract class ImportWizard<Row> : Wizard, IOptionsSupplier where Row : n
         var records = CsvParser.Parse(Content());
         if (records.Count < 2 || Mappings.Count == 0) return (valid, issues, invalidCount);
         var header = records[0];
+        var theirs = TheirProperties();
         for (var r = 1; r < records.Count; r++)
         {
             var line = r + 1; // 1-based, counting the header line
@@ -184,8 +203,7 @@ public abstract class ImportWizard<Row> : Wizard, IOptionsSupplier where Row : n
                 if (index < 0 || index >= record.Count) continue;
                 var raw = record[index];
                 if (string.IsNullOrWhiteSpace(raw)) continue; // requiredness → the validation pass
-                var property = AssignableProperties()
-                    .FirstOrDefault(p => CamelCase(p.Name) == mapping.TargetField);
+                var property = theirs.FirstOrDefault(p => CamelCase(p.Name) == mapping.TargetField);
                 if (property is null)
                 {
                     rowIssues.Add(new RowIssue
@@ -232,6 +250,9 @@ public abstract class ImportWizard<Row> : Wizard, IOptionsSupplier where Row : n
         return results.Select(result =>
         {
             var member = result.MemberNames.FirstOrDefault() ?? "";
+            if (result.MemberNames.Any(m => typeof(Row).GetProperty(m) is { } p && !Archetypes.MayRead(p)))
+                // said without its name, nor what it has
+                return new RowIssue { Line = line, Column = "", Value = "", Problem = "This row needs a value that you can't give" };
             var fieldId = CamelCase(member);
             var value = typeof(Row).GetProperty(member)?.GetValue(row);
             return new RowIssue
@@ -250,6 +271,9 @@ public abstract class ImportWizard<Row> : Wizard, IOptionsSupplier where Row : n
         typeof(Row).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => p is { CanRead: true, CanWrite: true } && IsCoercible(p.PropertyType))
             .ToList();
+
+    /// <summary>Those of them that are the user's to write.</summary>
+    private static List<PropertyInfo> TheirProperties() => AssignableProperties().Where(Archetypes.MayWrite).ToList();
 
     private static bool IsCoercible(Type type)
     {

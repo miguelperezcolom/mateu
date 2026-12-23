@@ -1558,6 +1558,7 @@ Mateu.Uidl.ImportWizard<Row> ctor()
 Mateu.Uidl.ImportWizard<Row> method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> Options(System.String)
 Mateu.Uidl.ImportWizard<Row> property System.Collections.Generic.List<Mateu.Uidl.ColumnMapping> Mappings { get;set; }
 Mateu.Uidl.ImportWizard<Row> property System.Collections.Generic.List<Mateu.Uidl.RowIssue> Issues { get;set; }
+Mateu.Uidl.ImportWizard<Row> property System.Int32 ColumnsLeftOut { get;set; }
 Mateu.Uidl.ImportWizard<Row> property System.Int32 Imported { get;set; }
 Mateu.Uidl.ImportWizard<Row> property System.Int32 InvalidRows { get;set; }
 Mateu.Uidl.ImportWizard<Row> property System.Int32 Skipped { get;set; }

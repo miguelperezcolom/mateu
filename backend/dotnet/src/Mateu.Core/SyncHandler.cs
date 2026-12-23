@@ -21,7 +21,11 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     private static readonly AsyncLocal<string?> RequestLocale = new();
 
     // the archetypes live below the core and compose their component properties themselves
-    static SyncHandler() => Archetypes.MayRead = ReadableValues.MayRead;
+    static SyncHandler()
+    {
+        Archetypes.MayRead = ReadableValues.MayRead;
+        Archetypes.MayWrite = Theirs;
+    }
 
     /// <summary>The translation catalogue (type: Translations files over ITranslationsSupplier).</summary>
     private readonly TranslationRegistry _translations = translations ??= new TranslationRegistry(registry, specsDir);

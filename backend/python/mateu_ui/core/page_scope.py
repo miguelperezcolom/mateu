@@ -124,6 +124,12 @@ class Request:
 _request: ContextVar[Request | None] = ContextVar("mateu_page_binding", default=None)
 
 
+def asking() -> Any:
+    """The mapper of the request in flight, which knows its user; None outside one."""
+    current = _request.get()
+    return current.mapper if current is not None else None
+
+
 @contextmanager
 def request(mapper, rq, address_at, query: dict[str, Any], locked_elsewhere: Any = None):
     """The request whose state is bound from here on. ``address_at(route, type)``: what an address says."""

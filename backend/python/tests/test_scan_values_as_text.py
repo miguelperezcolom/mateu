@@ -28,7 +28,7 @@ ALLOWED = {
         "mapper/more_components.py:_jsonable",
     },
     "says what is wrong in what the caller has just sent": {
-        "importwizard.py:_validate_required", "offline.py:_field_errors", "validation.py:row_violations",
+        "offline.py:_field_errors", "validation.py:row_violations",
         "validation.py:_nested_of", "validation.py:violations", "validation.py:_violations",
     },
 }

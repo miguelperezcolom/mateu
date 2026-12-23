@@ -257,6 +257,10 @@ internal static class Archetypes
     internal static Func<PropertyInfo, bool> MayRead { get; set; } =
         p => !p.IsDefined(typeof(EyesOnlyAttribute), true);
 
+    /// <summary>Whether the property is the caller's to see and to change, answered the same way.</summary>
+    internal static Func<PropertyInfo, bool> MayWrite { get; set; } =
+        p => !p.IsDefined(typeof(IdentityGatedAttribute), true);
+
     internal static void FlushMetrics(List<MetricCard> pendingMetrics, List<IComponent> items)
     {
         if (pendingMetrics.Count == 0) return;

@@ -195,6 +195,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   what the user may not write; in .NET, if the dataset has a CRUD screen, with what that CRUD has stored there.
 - **.NET and Python: the cursor of an offline dataset served from a CRUD** depends only on what its user may read. Each device
   downloads those datasets once more after you upgrade, and again when its user's roles change what they may read.
+- **A CSV import only fills in the fields its user may write**, and says how many columns it left out.
 - **TypeScript: the rows of a record's lists lost their restricted fields** when a user without the role saved the record,
   even without touching them: they went back to the class's defaults. It happens since 3.0.29 at least.
 - **.NET: an object inside a record lost its `[EyesOnly]` properties when its class is a C# `record`**: a user without
