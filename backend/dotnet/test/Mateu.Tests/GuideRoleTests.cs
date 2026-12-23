@@ -1,6 +1,5 @@
 // The role example of the sign-in guide (doc/src/content/docs/deploy/sign-in.mdx) for C#: a caller
 // without the role neither opens the page nor runs its button, by its address or by its type.
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Mateu.Core;
 using Mateu.Dtos;
@@ -55,5 +54,6 @@ public class GuideRoleTests
 
     private static string Squeezed(string text) => Regex.Replace(text, @"\s+", "");
 
-    private static string ThisFile([CallerFilePath] string path = "") => path;
+    // not [CallerFilePath]: CI builds deterministically, so source paths come out as "/_/..."
+    private static string ThisFile() => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../GuideRoleTests.cs"));
 }

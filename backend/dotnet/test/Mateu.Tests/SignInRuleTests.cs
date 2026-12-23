@@ -1,7 +1,6 @@
 // The recipe of the sign-in guide (doc/src/content/docs/deploy/sign-in.mdx) for ASP.NET Core, on a
 // real server: the same cases as Java's SignInRuleContract and Python's test_sign_in_rule.py.
 using System.Net.Sockets;
-using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -133,5 +132,6 @@ public class SignInRuleTests
 
     private static string Squeezed(string text) => Regex.Replace(text, @"\s+", "");
 
-    private static string ThisFile([CallerFilePath] string path = "") => path;
+    // not [CallerFilePath]: CI builds deterministically, so source paths come out as "/_/..."
+    private static string ThisFile() => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../SignInRuleTests.cs"));
 }
