@@ -10,8 +10,6 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [3.1.3] - 2026-12-22
 
-A security release: every application on this line should upgrade. One of the fixes released with 3.3.1 is only in 3.3.1: see the release notes.
-
 Built from 3.1.2 plus these fixes and dependency updates only. On 3.2.x or 3.3.0, upgrade to 3.3.1 or later.
 
 ### Fixed
