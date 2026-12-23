@@ -47,6 +47,11 @@ YAML plugins): the binding checks resolve view models through Java PSI.</p>
              actionId does not exist on the ModelView the page declares. -->
         <annotator language="yaml"
                    implementationClass="io.mateu.ijp.contract.MateuYamlBindingAnnotator"/>
+        <!-- A nested `type:` (a component in content:, an actionable, a step) of specs/ui YAML, from the schema with
+             each ancestor's branch picked by its own type: — the JSON-schema engine took 24 s there. Runs first and
+             stops the schema completion only at that position. -->
+        <completion.contributor language="yaml" order="first"
+                                implementationClass="io.mateu.ijp.schema.SpecsTypeCompletionContributor"/>
         <toolWindow id="Mateu" anchor="right" canCloseContents="false"
                     factoryClass="io.mateu.ijp.plugin.MateuToolWindowFactory"
                     icon="/icons/mateu.svg"/>
