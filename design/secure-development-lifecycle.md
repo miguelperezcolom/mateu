@@ -87,7 +87,7 @@ item is present and works, "~" partial, and "✗" absent.
 | Semgrep | ✗ | ✗ | ✗ |
 | CycloneDX SBOM attached to releases | ✓ Maven, npm, pip, .NET (`buid-and-publish.yml`) | ✓ Maven aggregate + per image (syft) | ~ generator + Maven plugin wired in `release.yml`, not yet on a published release (v0.6.8 carries only the plugin zip) |
 | `SHA256SUMS` on releases | ✓ | ~ a `.sha256` per runner jar (hash only, no file name) | ✗ |
-| GPG signatures (Maven Central) | ✓ (the public key is not yet retrievable by user ID from the keyservers, so `gpg --verify` needs the key id) | ✓ | ~ wired in the POM; Modux is not published on Central yet |
+| GPG signatures (Maven Central) | ✓ (the key is fetched by fingerprint from keyserver.ubuntu.com; keys.openpgp.org serves it without a user id) | ✓ | ~ wired in the POM; Modux is not published on Central yet |
 | Sigstore / cosign | ~ keyless via GitHub attestations; no container signing | ✓ images signed with cosign (keyless) | ~ via attestations only |
 | SLSA build provenance (`actions/attest-build-provenance`) | ✓ every distributed file | ✓ jars and images | ~ wired for jars and the plugin zip; not yet on a published release |
 | Platform code signing | ✓ Windows installer via SignPath ([Code signing policy](https://mateu.io/reference/code-signing-policy/)) | n/a | ✗ (`signPlugin` certificate not held) |
@@ -223,7 +223,7 @@ owner can make). Priority: **P0** now (days), **P1** next (weeks), **P2** next q
 | Item | P | Owner | Acceptance |
 |---|---|---|---|
 | `SHA256SUMS` on EC and Modux releases (as Mateu; EC's per-jar `.sha256` files hold only the hash) | P1 | us | Release assets include it; verification page shows `sha256sum -c` |
-| Mateu GPG release key published with a verified user ID on keys.openpgp.org (and keyserver.ubuntu.com) | P0 | owner | `gpg --locate-keys`/`--recv-keys` by e-mail works; the verify page's `gpg --verify` step passes |
+| Mateu GPG release key: verify its e-mail on keys.openpgp.org so that server also serves the user id (keyserver.ubuntu.com already does, and the docs name it with the fingerprint) | P2 | owner | `gpg --keyserver hkps://keys.openpgp.org --recv-keys <fpr>` imports the key |
 | Modux: cut a release with the current `release.yml` so signatures, SBOM and provenance exist on a published version; publish to Central | P1 | us + owner (Central secrets) | `gh attestation verify` passes on the release's assets |
 | SBOM for every distributed artefact (IDE plugins, editor bundle, images) | P1 | us | Release attaches one SBOM per artefact family |
 | IntelliJ plugin author signature (Modux, EC) | P2 | owner (certificate) | `verifyPluginSignature` passes in release |

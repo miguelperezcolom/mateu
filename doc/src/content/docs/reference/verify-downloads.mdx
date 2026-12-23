@@ -75,18 +75,25 @@ A checksum proves the file is the one on the release; the attestation proves who
 ## Maven Central (jars)
 
 Every file in `io.mateu` on Maven Central has an OpenPGP signature beside it (`.asc`), made with the
-project's release key — Central refuses unsigned uploads.
+project's release key — Central refuses unsigned uploads. The release key's fingerprint is
+`5574 EB5A E234 110F D4C5  CD27 69C0 F358 947F 0912`. Fetch it by that fingerprint from
+`keyserver.ubuntu.com`, which serves it with its user id. keys.openpgp.org serves it without one, which `gpg`
+refuses to import.
 
 ```bash
 V=3.0.0
 curl -fsSLO https://repo1.maven.org/maven2/io/mateu/mateu-core/$V/mateu-core-$V.jar
 curl -fsSLO https://repo1.maven.org/maven2/io/mateu/mateu-core/$V/mateu-core-$V.jar.asc
-gpg --auto-key-locate keyserver --keyserver hkps://keyserver.ubuntu.com --verify mateu-core-$V.jar.asc mateu-core-$V.jar
+gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys 5574EB5AE234110FD4C5CD2769C0F358947F0912
+gpg --verify mateu-core-$V.jar.asc mateu-core-$V.jar
 ```
 
-`Good signature` means the jar is intact and was signed by the key `gpg` names. Check that key
-against the one you already trust for Mateu (pin its fingerprint in your build), since anybody can
-upload a key to a keyserver. To check every Mateu dependency of a Maven build at once, use the
+`Good signature` means the jar is intact and was signed by that key. Fetching by the full
+fingerprint, rather than by name or e-mail, is what makes the check meaningful: anybody can upload a key
+with any name to a keyserver. If `--recv-keys` fails with a network error (some networks cannot reach the
+keyserver's IPv6 addresses), the same key is available over HTTPS:
+`curl -fsS "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x5574EB5AE234110FD4C5CD2769C0F358947F0912" | gpg --import`.
+To check every Mateu dependency of a Maven build at once, use the
 [pgpverify plugin](https://www.simplify4u.org/pgpverify-maven-plugin/):
 
 ```bash
