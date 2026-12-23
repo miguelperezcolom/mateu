@@ -148,6 +148,15 @@ number, for example). Set it when you load the record, and in the later action l
 use the object that the page sends in that same request. The user can change that field, also if it is read-only, so your
 application must check that this user may act on the record it loads.
 
+### Java: a wizard step that replaces an object whose class has no id
+
+New in 3.3.2. In a wizard, if a step starts with a filled object whose class has no id, and the step's own code replaces it
+with another, the new object receives the values of the first one that the user can't see or change. Objects with an id, and
+steps that start blank, aren't affected. It will be fixed in 3.4.
+
+**Workaround** (it follows from how it works, we haven't tested it): set those values explicitly on the server, in a later
+step or in the final action.
+
 ### Java with JPA: a change to a related record isn't saved without a cascade
 
 If a relation has no cascade, the related record's own fields can be edited in the form, but the change isn't saved,
