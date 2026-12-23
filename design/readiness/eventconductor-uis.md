@@ -127,7 +127,7 @@ In priority order. None blocks *using* 2.23.10 as it is (federated, or in-proces
    and the browser sends the same token to EC directly.
 10. Cosmetic, both versions: `Invalid scale configuration for scale: z` in the browser console on
     EC's analytics/dashboard charts (seen on alpha.371 and on master alike, so not a regression).
-    EC's console also hardcodes the `/images/riu.svg` logo, which an embedding app will serve as-is.
+    EC's console also hardcodes a customer logo path under `/images/`, which an embedding app will serve as-is.
 
 ## Re-checking binary compatibility before an upgrade
 

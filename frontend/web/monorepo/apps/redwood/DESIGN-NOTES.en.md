@@ -1466,7 +1466,7 @@ asks for ONLY the pending ones.
 - **Branding**: `shell.logo` in the bridge's projection (single source + regen), variable
   `mateuShellLogo` (mateuBaseUrl + AppDto.logo) painted in the global header's start slot; the
   integrated Oracle logo is hidden (`.oj-sp-logo-global-header-logo-container { display:none }`).
-  Backend: `@Logo("/images/riu.svg")` on the FrontOfficeSuite of both front-offices.
+  Backend: `@Logo("/images/hotel-brand.svg")` on the FrontOfficeSuite of both front-offices.
 - **Welcome trend chart**: a `TrendChart` or `Chart` (chartData.labels + datasets[0]) in a Welcome
   tile is projected as `welcome.trend` (precomputed items id/value/group/series), tile
   excluded from the KPIs; markup with `oj-chart` type=bar (import `ojs/ojchart`) over the ADP
@@ -1840,10 +1840,10 @@ different things, and the lower one opens no conversation but the search.
   `div role=img` — so the shell's `oj-sp-ux-icon-size-*` still size it at each width —
   and is idempotent. The initial goes in white over the FAB's background (like the glyph); an image in
   a white circle, because a logo is usually coloured on transparent and on the FAB's red
-  it got lost (RIU's is red).
+  it got lost (the hotel brand's is red).
 - Verified with the bundle served over front.ec1 and rw.ec1 at 1440 and 390: the "O" below and the
-  chat's speech bubble above (rw), and with the App rewritten to `askLabel="Ask RIU"` the "R"/the logo and
-  the palette titled "Ask RIU".
+  chat's speech bubble above (rw), and with the App rewritten to `askLabel="Ask Mirador"` the "R"/the logo and
+  the palette titled "Ask Mirador".
 
 ## The agent chat opens from the header, not from a FAB (2026-09-27)
 

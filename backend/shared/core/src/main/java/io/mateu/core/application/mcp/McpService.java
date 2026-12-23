@@ -18,7 +18,7 @@ import java.util.Map;
  * {@link HttpRequest} (the JWT), so an action a caller may not run never reaches the projection.
  *
  * <p>Plain class (constructed by the adapter controller and by tests), so it adds nothing to the
- * bean graph. See {@code design/riu-agent-operability-plan.md} (P3).
+ * bean graph. See {@code design/agent-operability-plan.md} (P3).
  */
 public class McpService {
 

@@ -1052,7 +1052,7 @@ test('una vista @FoldoutDetail proyecta overview en propiedades y paneles solo c
   assert.ok(foldout)
   const rows = foldout.overview.blocks.flatMap((b) => flatAtoms(b.items)).filter((i) => i.isPropertyRow)
   // a lookup is read by its label (data['hotel-label']), not by the code
-  assert.deepEqual(rows.map((r) => [r.label, r.value]), [['Locator', 'QN29HB'], ['Hotel', 'MRU01 — Riu Demo Mauricio'], ['Total', '306.00 EUR']])
+  assert.deepEqual(rows.map((r) => [r.label, r.value]), [['Locator', 'QN29HB'], ['Hotel', 'MRU01 — Mirador Demo Mauricio'], ['Total', '306.00 EUR']])
   assert.deepEqual(foldout.panels.map((p) => [p.title, p.open]), [['Titular', true], ['Seguimiento', false]])
   const fields = foldout.panels[0].blocks.flatMap((b) => flatAtoms(b.items)).flatMap((i) => i.fields || [])
   assert.deepEqual(fields.map((f) => [f.fieldId, f.value, f.readonly]), [['holder', 'Giulia Keller', true]])
@@ -1065,7 +1065,7 @@ test('el overview @FoldoutDetail de una reserva real pinta hotel y canal por su 
   const foldout = foldoutOf(contexts[HOST_ID])
   const rows = foldout.overview.blocks.flatMap((b) => flatAtoms(b.items)).filter((i) => i.isPropertyRow)
   const byLabel = Object.fromEntries(rows.map((r) => [r.label, r.value]))
-  assert.equal(byLabel['Hotel code'], 'MRU01 — Riu Demo Mauricio')
+  assert.equal(byLabel['Hotel code'], 'MRU01 — Mirador Demo Mauricio')
   assert.equal(byLabel['Channel code'], 'CALLCENTER — Central de reservas (call center)')
   assert.equal(byLabel['Opera reservation'], '39486242')
   assert.ok(foldout.panels.map((p) => p.title).includes('History'))
@@ -2942,7 +2942,7 @@ test('smart filters: los chips del componente vuelven a texto + valores del comp
 })
 
 test('smart filters: ida y vuelta sin perder nada', () => {
-  const values = { vista: 'IN_HOUSE', status: ['Confirmed'], nights_to: 3, hotel: 'Riu' }
+  const values = { vista: 'IN_HOUSE', status: ['Confirmed'], nights_to: 3, hotel: 'Mirador' }
   const back = filterStateOfSmartFilters(BOOKING_FILTERS, smartFilterValueOf(BOOKING_FILTERS, values, 'x'))
   assert.deepEqual(back, { searchText: 'x', values })
 })
@@ -3986,23 +3986,23 @@ test('ask FAB: sin @App(askLabel/askIcon) es neutro — Search con la lupa —, 
   assert.equal(askFabOf(null).label, 'Search')
 })
 
-test('ask FAB: @App(askLabel="Ask RIU", askIcon="R") → la inicial, con el rótulo del App', () => {
-  const shell = brandedApp('Ask RIU', 'R')
-  assert.equal(shell.askLabel, 'Ask RIU')
-  assert.deepEqual(askFabOf(shell, 'http://b'), { label: 'Ask RIU', kind: 'initial', text: 'R' })
+test('ask FAB: @App(askLabel="Ask MIRADOR", askIcon="R") → la inicial, con el rótulo del App', () => {
+  const shell = brandedApp('Ask MIRADOR', 'R')
+  assert.equal(shell.askLabel, 'Ask MIRADOR')
+  assert.deepEqual(askFabOf(shell, 'http://b'), { label: 'Ask MIRADOR', kind: 'initial', text: 'R' })
   assert.deepEqual(askFabOf({ askIcon: 'ri' }), { label: 'Search', kind: 'initial', text: 'RI' })
 })
 
 test('ask FAB: askIcon imagen (relativa al backend como el logo, o absoluta) e iconos', () => {
-  assert.deepEqual(askFabOf(brandedApp('Ask RIU', '/images/riu.svg'), 'http://b'),
-    { label: 'Ask RIU', kind: 'image', src: 'http://b/images/riu.svg' })
-  assert.equal(askFabOf({ askIcon: 'https://cdn.x/riu.png' }, 'http://b').src, 'https://cdn.x/riu.png')
+  assert.deepEqual(askFabOf(brandedApp('Ask MIRADOR', '/images/hotel-brand.svg'), 'http://b'),
+    { label: 'Ask MIRADOR', kind: 'image', src: 'http://b/images/hotel-brand.svg' })
+  assert.equal(askFabOf({ askIcon: 'https://cdn.x/brand.png' }, 'http://b').src, 'https://cdn.x/brand.png')
   assert.equal(askFabOf({ askIcon: 'data:image/svg+xml;base64,AAA' }, 'http://b').src, 'data:image/svg+xml;base64,AAA')
   assert.deepEqual(askFabOf({ askIcon: 'oj-ux-ico-oracle-o' }), { label: 'Search', kind: 'glyph', glyph: 'oj-ux-ico-oracle-o' })
   assert.equal(askFabOf({ askIcon: 'vaadin:cog' }).glyph, 'oj-ux-ico-settings')
   // anything that is none of those does not leave the FAB empty: it goes back to the magnifier
   assert.equal(askFabOf({ askIcon: 'vaadin:no-existe' }).glyph, ASK_FAB_GLYPH)
-  assert.equal(askFabOf({ askIcon: 'RIU Hotels' }).glyph, ASK_FAB_GLYPH)
+  assert.equal(askFabOf({ askIcon: 'Mirador Hotels' }).glyph, ASK_FAB_GLYPH)
 })
 
 // a minimal DOM: the shell's <a> with its div role=img
@@ -4064,9 +4064,9 @@ test('the fields of a quick filter ask JET for a label edge its inputs accept', 
 test('the header button of the palette carries the same brand, and only where the header opens it', () => {
   assert.deepEqual(askButtonOf(askFabOf(null)), { shown: true, label: 'Search', isGlyph: true, glyph: 'oj-ux-ico-search',
     isInitial: false, text: '', isImage: false, src: '' })
-  const initial = askButtonOf(askFabOf({ askLabel: 'Ask RIU', askIcon: 'R' }), 'header')
-  assert.deepEqual([initial.label, initial.isInitial, initial.text], ['Ask RIU', true, 'R'])
-  assert.equal(askButtonOf(askFabOf({ askIcon: '/images/riu.svg' }, 'http://b')).src, 'http://b/images/riu.svg')
+  const initial = askButtonOf(askFabOf({ askLabel: 'Ask MIRADOR', askIcon: 'R' }), 'header')
+  assert.deepEqual([initial.label, initial.isInitial, initial.text], ['Ask MIRADOR', true, 'R'])
+  assert.equal(askButtonOf(askFabOf({ askIcon: '/images/hotel-brand.svg' }, 'http://b')).src, 'http://b/images/hotel-brand.svg')
   assert.equal(askButtonOf(askFabOf(null), 'fab').shown, false)
   assert.equal(askButtonOf(askFabOf(null), 'none').shown, false)
 })
@@ -4091,18 +4091,18 @@ test('ask FAB: brandAskFab cambia el bocadillo por la lupa y le da nombre y tecl
 
 test('ask FAB: brandAskFab con la marca del App (inicial, imagen) — idempotente y reaplicable', () => {
   const { fab, icon } = shellFab()
-  brandAskFab(fab, askFabOf({ askLabel: 'Ask RIU', askIcon: 'R' }))
-  assert.equal(fab.attrs['aria-label'], 'Ask RIU')
+  brandAskFab(fab, askFabOf({ askLabel: 'Ask MIRADOR', askIcon: 'R' }))
+  assert.equal(fab.attrs['aria-label'], 'Ask MIRADOR')
   assert.ok(!icon.classList.contains(SHELL_CHAT_GLYPH) && !icon.classList.contains(ASK_FAB_GLYPH))
   assert.ok(icon.classList.contains('mateu-ask-fab-branded'))
   assert.equal(icon.children.length, 1)
   assert.equal(icon.children[0].textContent, 'R')
   assert.equal(icon.children[0].attrs['aria-hidden'], 'true')
   // again, with an image: brands and keyboard handlers do not pile up
-  brandAskFab(fab, askFabOf({ askLabel: 'Ask RIU', askIcon: '/images/riu.svg' }, 'http://b'))
+  brandAskFab(fab, askFabOf({ askLabel: 'Ask MIRADOR', askIcon: '/images/hotel-brand.svg' }, 'http://b'))
   assert.equal(icon.children.length, 1)
   assert.equal(icon.children[0].tagName, 'img')
-  assert.equal(icon.children[0].attrs.src, 'http://b/images/riu.svg')
+  assert.equal(icon.children[0].attrs.src, 'http://b/images/hotel-brand.svg')
   assert.equal(fab.listeners.keydown.length, 1)
   // and back to the glyph: no brand
   brandAskFab(fab, askFabOf(null))
@@ -4681,7 +4681,7 @@ test('lookups de página: los editables sin opciones se buscan; los cargados y l
   assert.deepEqual(formLookupsOf(loaded.contexts[HOST_ID]), [])
   assert.ok(loaded.contexts[HOST_ID].data.crsHotelCode[LOOKUP_LOADED])
   // the lone option of the value (the label the server sends when editing) does not count as loaded
-  const labelled = { ...reg.contexts[HOST_ID], data: { crsHotelCode: { pageSize: 1, content: [{ value: 'MRU01', label: 'MRU01 · Riu' }] } } }
+  const labelled = { ...reg.contexts[HOST_ID], data: { crsHotelCode: { pageSize: 1, content: [{ value: 'MRU01', label: 'MRU01 · Mirador' }] } } }
   assert.equal(formLookupsOf(labelled).length, 1)
 })
 
@@ -4695,7 +4695,7 @@ atest('lookups de página: loadLookups busca cada uno contra quien lo declara y 
   const calls = []
   globalThis.fetch = async (url, init) => {
     calls.push({ url, body: JSON.parse(init.body) })
-    return { ok: true, json: async () => ({ commands: [], messages: [], fragments: [{ targetComponentId: 'v', component: null, state: null, data: { crsHotelCode: { pageSize: 200, content: [{ value: 'MRU01', label: 'MRU01 · Riu Demo Mauricio' }, { value: 'MRU02', label: 'MRU02' }] } } }] }) }
+    return { ok: true, json: async () => ({ commands: [], messages: [], fragments: [{ targetComponentId: 'v', component: null, state: null, data: { crsHotelCode: { pageSize: 200, content: [{ value: 'MRU01', label: 'MRU01 · Mirador Demo Mauricio' }, { value: 'MRU02', label: 'MRU02' }] } } }] }) }
   }
   try {
     const out = await loadLookups('', reg, HOST_ID, { appState: {} })
@@ -4721,11 +4721,11 @@ test('filtro @Lookup: con las opciones de su búsqueda es un desplegable y su ch
   const ctx = { tree, state: {}, data: {} }
   assert.equal(filtersOf(ctx)[0].kind, 'text')
   assert.deepEqual(formLookupsOf(ctx), [{ fieldId: 'integration', actionId: 'search-integration' }])
-  const withOptions = { ...ctx, data: { integration: { content: [{ value: 'MRU01', label: 'MRU01 · Riu Demo Mauricio' }] } } }
+  const withOptions = { ...ctx, data: { integration: { content: [{ value: 'MRU01', label: 'MRU01 · Mirador Demo Mauricio' }] } } }
   const [descriptor] = filtersOf(withOptions)
   assert.ok(descriptor.isOptions)
-  assert.deepEqual(descriptor.options, [{ value: 'MRU01', label: 'MRU01 · Riu Demo Mauricio' }])
-  assert.equal(smartFilterValueOf([descriptor], { integration: 'MRU01' }, '').filter((c) => c.filter === 'integration')[0].label, 'MRU01 · Riu Demo Mauricio')
+  assert.deepEqual(descriptor.options, [{ value: 'MRU01', label: 'MRU01 · Mirador Demo Mauricio' }])
+  assert.equal(smartFilterValueOf([descriptor], { integration: 'MRU01' }, '').filter((c) => c.filter === 'integration')[0].label, 'MRU01 · Mirador Demo Mauricio')
 })
 
 // ── P1: master of a record with tabs that are pages ─────────────────────────────────────
@@ -5385,10 +5385,10 @@ test('i18n: la chrome de las páginas no lleva español escrito a mano', () => {
 // ── chat: parity with the web chat (mateu-chat.ts) ─────────────────────────────────────────────
 test('chat: la config del panel sale del App — sseUrl/uploadUrl/mcpUrl con la base del backend, y el título es su marca', () => {
   const reg = reduceContexts(empty(), { fragments: [{ targetComponentId: '', component: { type: 'ClientSide', metadata: {
-    type: 'App', title: 'X', menu: [], sseUrl: '/agent/stream', uploadUrl: '/agent/upload', mcpUrl: '/mcp', askLabel: 'Ask RIU' } } }] })
+    type: 'App', title: 'X', menu: [], sseUrl: '/agent/stream', uploadUrl: '/agent/upload', mcpUrl: '/mcp', askLabel: 'Ask MIRADOR' } } }] })
   assert.equal(reg.shell.uploadUrl, '/agent/upload')
   assert.equal(reg.shell.mcpUrl, '/mcp')
-  assert.deepEqual(chatConfigOf(reg.shell, 'http://b'), { sseUrl: 'http://b/agent/stream', uploadUrl: 'http://b/agent/upload', mcpUrl: 'http://b/mcp', title: 'Ask RIU' })
+  assert.deepEqual(chatConfigOf(reg.shell, 'http://b'), { sseUrl: 'http://b/agent/stream', uploadUrl: 'http://b/agent/upload', mcpUrl: 'http://b/mcp', title: 'Ask MIRADOR' })
   assert.deepEqual(chatConfigOf({ sseUrl: 'https://agent.example/stream' }, 'http://b'), { sseUrl: 'https://agent.example/stream', uploadUrl: '', mcpUrl: '', title: 'Assistant' })
   assert.equal(chatConfigOf(null).title, 'Assistant')
 })
@@ -6077,11 +6077,11 @@ test('@Searchable: la vista de detalle (<campo>-label, sólo lectura) se pinta c
 // ── URL filters (declared, free text and selection by ids) and chat links ──────────────
 
 test('url filters: cada tipo de filtro declarado se pone desde la query, y sale como chip aplicado', () => {
-  const q = queryFiltersOf('status=Pending,Confirmed&hotel=Riu&arrival_from=2026-11-01&arrival_to=2026-11-30&vip=true&nights_from=2&vista=IN_HOUSE')
+  const q = queryFiltersOf('status=Pending,Confirmed&hotel=Mirador&arrival_from=2026-11-01&arrival_to=2026-11-30&vip=true&nights_from=2&vista=IN_HOUSE')
   const chips = smartFilterValueOf(BOOKING_FILTERS, q, '')
   const by = (id) => chips.filter((c) => c.filter === id)[0]
   assert.deepEqual(by('status').value, ['Pending', 'Confirmed'], 'un Set<Enum>: la lista separada por comas')
-  assert.equal(by('hotel').value, 'Riu')
+  assert.equal(by('hotel').value, 'Mirador')
   assert.deepEqual(by('arrival').value, { gte: '2026-11-01', lte: '2026-11-30' })
   assert.equal(by('vip').value, 'true')
   assert.deepEqual(by('nights').value, { gte: '2', lte: null })

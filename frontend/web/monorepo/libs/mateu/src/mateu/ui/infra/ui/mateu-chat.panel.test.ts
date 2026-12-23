@@ -35,8 +35,8 @@ describe("the chat panel's header", () => {
     })
 
     it("carries the app's brand when it gives one", async () => {
-        const el = await chat(c => { c.label = 'Pregunta a RIU' })
-        expect($(el, '.chat-title')!.textContent!.trim()).toBe('Pregunta a RIU')
+        const el = await chat(c => { c.label = 'Pregunta a Mirador' })
+        expect($(el, '.chat-title')!.textContent!.trim()).toBe('Pregunta a Mirador')
     })
 
     it('widens and restores from ⤢, and closes through the shell', async () => {

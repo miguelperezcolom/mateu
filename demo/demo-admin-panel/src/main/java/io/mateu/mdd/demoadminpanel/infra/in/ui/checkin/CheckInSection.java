@@ -79,7 +79,7 @@ public class CheckInSection {
     @Action(shortcut = "ctrl+alt+f")
     @Label("Código WiFi")
     Object codigoWifi(HttpRequest httpRequest) {
-        return Message.success("Código WiFi: RIU-GUEST");
+        return Message.success("Código WiFi: MIRADOR-GUEST");
     }
 
 

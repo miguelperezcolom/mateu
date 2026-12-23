@@ -25,11 +25,11 @@ public class HotelDirectory extends CollectionDetail<HotelDirectory.Hotel> {
 
   private static final List<Hotel> HOTELS =
       List.of(
-          new Hotel("h1", "Riu Palace Palmeras", "Palma", 350, 0.93),
-          new Hotel("h2", "Riu Plaza España", "Madrid", 585, 0.88),
-          new Hotel("h3", "Riu Cancún", "Cancún", 569, 0.97),
-          new Hotel("h4", "Riu Plaza Berlin", "Berlín", 357, 0.81),
-          new Hotel("h5", "Riu Palace Maldivas", "Maldivas", 176, 0.99));
+          new Hotel("h1", "Mirador Palace Palmeras", "Palma", 350, 0.93),
+          new Hotel("h2", "Mirador Plaza España", "Madrid", 585, 0.88),
+          new Hotel("h3", "Mirador Cancún", "Cancún", 569, 0.97),
+          new Hotel("h4", "Mirador Plaza Berlin", "Berlín", 357, 0.81),
+          new Hotel("h5", "Mirador Palace Maldivas", "Maldivas", 176, 0.99));
 
   @Override
   protected List<Hotel> rows(String searchText, HttpRequest httpRequest) {

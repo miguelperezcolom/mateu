@@ -4,7 +4,7 @@ Written 2026-12-22 on master at ef5bbc19 (Mateu 3.3.0). No app.
 
 | Claim | Source |
 |---|---|
-| Four requirements (browser untrusted, closed by default, wire parity, inert renderers) | `doc/src/content/docs/reference/secure-development-lifecycle.md` §1 |
+| Four requirements (browser untrusted, closed by default, wire parity, inert renderers) | `doc/src/content/docs/reference/secure-development-lifecycle.mdx` §1 |
 | Strict actions by default, CORS off until origins listed, detailed errors need `mateu.errors.detailed` | same §1 and §2 rows; `CLAUDE.md` "Security defaults" |
 | STRIDE rows (printed) | same page §2 |
 | A PR that changes a threat updates the page | same page, intro |

@@ -31,14 +31,14 @@ public class PlacesApi {
                       "Spain",
                       null,
                       List.of(
-                          new Place("palma", "Riu Palace Palmeras", "Palma · 350 rooms", List.of()),
-                          new Place("madrid", "Riu Plaza España", "Madrid · 585 rooms", List.of()))),
+                          new Place("palma", "Mirador Palace Palmeras", "Palma · 350 rooms", List.of()),
+                          new Place("madrid", "Mirador Plaza España", "Madrid · 585 rooms", List.of()))),
                   new Place(
                       "germany",
                       "Germany",
                       null,
                       List.of(
-                          new Place("berlin", "Riu Plaza Berlin", "Berlin · 357 rooms", List.of()))))),
+                          new Place("berlin", "Mirador Plaza Berlin", "Berlin · 357 rooms", List.of()))))),
           new Place(
               "americas",
               "Americas",
@@ -48,7 +48,7 @@ public class PlacesApi {
                       "mexico",
                       "Mexico",
                       null,
-                      List.of(new Place("cancun", "Riu Cancún", "Cancún · 569 rooms", List.of()))))));
+                      List.of(new Place("cancun", "Mirador Cancún", "Cancún · 569 rooms", List.of()))))));
 
   @GetMapping("/e2e-api/places/tree")
   public Map<String, Object> tree(@RequestParam(defaultValue = "") String search) {

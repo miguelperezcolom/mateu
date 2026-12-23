@@ -75,7 +75,7 @@ public class RecordTasks extends AutoCrud<RecordTasks.RecordTask> {
                 Map.of(
                     "r1",
                     new RecordTask(
-                        "r1", "Quarterly report", "Ana", "Open", 1, "Finance", "Riu", "EMEA"),
+                        "r1", "Quarterly report", "Ana", "Open", 1, "Finance", "Mirador", "EMEA"),
                     "r2",
                     new RecordTask(
                         "r2", "Supplier audit", "Luis", "Done", 2, "Purchasing", "Acme", "LATAM")));

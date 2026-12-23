@@ -340,17 +340,17 @@
           "totalElements" : 3,
           "content" : [ {
             "id" : "h1",
-            "title" : "Riu Palace",
+            "title" : "Mirador Palace",
             "caption" : "Palma",
             "badges" : "350 rooms"
           }, {
             "id" : "h2",
-            "title" : "Riu Plaza",
+            "title" : "Mirador Plaza",
             "caption" : "Madrid",
             "badges" : "500 rooms"
           }, {
             "id" : "h3",
-            "title" : "Riu Playa",
+            "title" : "Mirador Playa",
             "caption" : "Cancún",
             "badges" : "420 rooms"
           } ]

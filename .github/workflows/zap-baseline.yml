@@ -4,7 +4,7 @@ name: ZAP baseline
 # latest Mateu release from Maven Central — what a user gets — and runs the OWASP ZAP baseline against
 # it: it spiders the page and the renderer's calls and checks every response passively (security
 # headers, cookie flags, CORS, error disclosure). Nothing is attacked. Part of the secure development
-# lifecycle (doc/src/content/docs/reference/secure-development-lifecycle.md, "Verification").
+# lifecycle (doc/src/content/docs/reference/secure-development-lifecycle.mdx, "Verification").
 # Accepted findings, each with its reason, are in .zap/rules.tsv; a FAIL there fails this workflow.
 # Weekly, on demand, and on pull requests that change the scan itself.
 

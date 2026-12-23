@@ -39,9 +39,9 @@ class CollectionDetailSyncTest {
 
   static final List<Hotel> HOTELS =
       List.of(
-          new Hotel("h1", "Riu Palace", "Palma", 350),
-          new Hotel("h2", "Riu Plaza", "Madrid", 500),
-          new Hotel("h3", "Riu Playa", "Cancún", 420));
+          new Hotel("h1", "Mirador Palace", "Palma", 350),
+          new Hotel("h2", "Mirador Plaza", "Madrid", 500),
+          new Hotel("h3", "Mirador Playa", "Cancún", 420));
 
   @UI("/hotel-directory")
   @Title("Hotels")
@@ -174,7 +174,7 @@ class CollectionDetailSyncTest {
     assertThat(collection(increment).subtitle()).isEqualTo("3 items");
     assertThat(rowsOf(increment))
         .extracting(row -> row.get("title"))
-        .containsExactly("Riu Palace", "Riu Plaza", "Riu Playa");
+        .containsExactly("Mirador Palace", "Mirador Plaza", "Mirador Playa");
   }
 
   @Test
@@ -186,7 +186,7 @@ class CollectionDetailSyncTest {
     assertThat(listing.subtitle()).isEqualTo("3 items");
     assertThat(rowsOf(increment))
         .extracting(row -> row.get("title"))
-        .containsExactly("Riu Palace", "Riu Plaza", "Riu Playa");
+        .containsExactly("Mirador Palace", "Mirador Plaza", "Mirador Playa");
     assertThat(rowsOf(increment).get(0))
         .containsEntry("id", "h1")
         .containsEntry("caption", "Palma")
@@ -198,7 +198,7 @@ class CollectionDetailSyncTest {
   @Test
   void openingARowOfTheListingSelectsItAndRendersItsDetail() {
     // the listing's own "view", carrying the row (what every renderer sends on a row click)
-    var increment = run("view", Map.of(), Map.of("id", "h2", "title", "Riu Plaza"));
+    var increment = run("view", Map.of(), Map.of("id", "h2", "title", "Mirador Plaza"));
     var root = increment.fragments().get(0).component();
     assertThat(
             new com.fasterxml.jackson.databind.ObjectMapper()
@@ -323,7 +323,9 @@ class CollectionDetailSyncTest {
   @Test
   void typingInTheSearchBoxFiltersTheListThroughTheAutoSaveTrigger() {
     var increment = run("filterCollection", Map.of("search", "cancún"), Map.of());
-    assertThat(rowsOf(increment)).extracting(row -> row.get("title")).containsExactly("Riu Playa");
+    assertThat(rowsOf(increment))
+        .extracting(row -> row.get("title"))
+        .containsExactly("Mirador Playa");
     // one result is "1 item", not "1 items"
     assertThat(collection(increment).subtitle()).isEqualTo("1 item");
   }
@@ -338,7 +340,7 @@ class CollectionDetailSyncTest {
 
   @Test
   void openingARowWritesTheSelectionIntoTheUrl() {
-    var increment = run("view", Map.of(), Map.of("id", "h2", "title", "Riu Plaza"));
+    var increment = run("view", Map.of(), Map.of("id", "h2", "title", "Mirador Plaza"));
     assertThat(pushedUrls(increment)).containsExactly("/hotel-directory?item=h2");
     // the old selection action too
     assertThat(pushedUrls(run("selectCollectionItem", Map.of(), Map.of("_item", "h3"))))

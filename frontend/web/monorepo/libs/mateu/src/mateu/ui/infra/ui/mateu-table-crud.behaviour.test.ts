@@ -532,7 +532,7 @@ describe('row actions in the shared layouts', () => {
 
     it('list: a navigation list with a blank-labelled caption shows the value alone, marks the open row', async () => {
         const cols = [col('title', { actionId: 'view', label: '', priority: 1 }), col('caption', { label: '', priority: 2 })]
-        const list = [{ id: 'h1', title: 'Riu Palace', caption: 'Palma' }, { id: 'h2', title: 'Riu Plaza', caption: 'Madrid' }]
+        const list = [{ id: 'h1', title: 'Mirador Palace', caption: 'Palma' }, { id: 'h2', title: 'Mirador Plaza', caption: 'Madrid' }]
         const { root } = await mount(crud({ gridLayout: 'list', columns: cols }), list, { state: { _selectedId: 'h2' } })
         const items = Array.from(root.querySelectorAll('.m-item')) as HTMLElement[]
         expect(items[0].textContent).toContain('Palma')

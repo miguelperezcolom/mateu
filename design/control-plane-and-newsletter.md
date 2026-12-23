@@ -1,8 +1,8 @@
 # Control plane for distributed UIs + an editable newsletter
 
 Status: **approved for implementation** (Miguel, 2026-10-10) — console registry first, newsletter
-when it has a date. Riu's adoption is ADR-0045 "Registro de consolas" in `frontend-public-reference`.
-Both use cases come from Riu: (1) domain teams contributing their UIs to several consoles,
+when it has a date. The first adopter records it as its own ADR ("Registro de consolas").
+Both use cases come from an adopting organisation: (1) domain teams contributing their UIs to several consoles,
 (2) one person who wants to edit a newsletter WYSIWYG. They share a platform (versioned store,
 publication per environment, permissions, an online studio) but are different problems: (1) manages
 **UI composition**, (2) edits **content**.
@@ -83,8 +83,8 @@ as an overlay when the control plane serves a shell — the same overlay idea as
   schema, shell composition, menu discovery and health, the override layer + reconcile + pause +
   drift + promote-to-git, and the registry APP itself as an optional module (`mateu-console-registry`,
   built in Mateu, nothing organisation-specific). Name: **console registry** — not "control plane",
-  which in Riu already names the public-website admin.
-- **The adopting organisation** (Riu: ADR-0045): the git repo of consoles, the git provider for PRs,
+  which at the first adopter already names the public-website admin.
+- **The adopting organisation** (at the first adopter: its own ADR): the git repo of consoles, the git provider for PRs,
   authentication, environments, who maintains which console, deployment, the guide for domain teams.
 
 ### 1.5 Implementation plan
@@ -150,8 +150,8 @@ to it; caching when the control plane is down (consoles must keep serving the la
 
 ## 2. Newsletter edited WYSIWYG — the same page builder, another catalogue
 
-Revised 2026-10-10 (Miguel): the WYSIWYG editor already exists or is being built in Riu's
-`frontend-public-reference` — `building-blocks/layout-builder`, a framework-independent Lit web
+Revised 2026-10-10 (Miguel): the WYSIWYG editor already exists or is being built in the adopter's
+front-end reference repo — `building-blocks/layout-builder`, a framework-independent Lit web
 component `<layout-builder>` for dynamic pages built from **prebuilt components**:
 
 - input `components: Catalog` (`{ id, nombre, imagen?, colspan? }`) and `layout: Layout` — a tree of
@@ -184,8 +184,8 @@ email catalogue**. What differs is only the output:
    summary.
 2. **Preview**: an action that renders the stored layout (web: the data-plane URL in an iframe;
    email: the MJML output) inside a drawer, desktop/mobile widths.
-3. Nothing else: catalogue, renderers and the newsletter domain live in the Riu project, not in
-   Mateu (nothing Riu-specific in the framework).
+3. Nothing else: catalogue, renderers and the newsletter domain live in the adopter's project, not in
+   Mateu (nothing organisation-specific in the framework).
 
 Can ship before the control plane: it needs (1) + (2) in Mateu and the email catalogue + MJML
-renderer on the Riu side.
+renderer on the adopter's side.

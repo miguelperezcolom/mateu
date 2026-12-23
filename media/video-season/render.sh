@@ -11,7 +11,7 @@
 #   5 audio/srt  narration mix; .srt sidecar (not burned in)
 #   6 assemble   master + thumbnail + YouTube texts + the ≤ 10 MB upload copy
 #   7 check      a frame every 3 s → build/<key>/en/check/ (LOOK at them before anything is uploaded)
-# Env: RENDERER (lumo), PORT (8640: the Explorer), OUT (build/out), SKIP_RECORD=1 (reuse frames),
+# Env: RENDERER (lumo), PORT (8640: the Explorer), NO_EXPLORER=1 (films no Explorer), OUT (build/out), SKIP_RECORD=1 (reuse frames),
 #      ONLY=scene,… (record some scenes), TOOLS (Kokoro venv dir), KEEP=1 (keep the intermediate frames/wavs).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; cd "$here"
@@ -32,7 +32,8 @@ echo "== 2 timeline"
 node scripts/timeline.mjs "chapters/$ch/script.json" "$b/audio/timing.json" "$b/timeline.json"
 echo "== 3 record"
 if [ -z "${SKIP_RECORD:-}" ]; then
-  curl -sf -o /dev/null "http://localhost:${PORT:-8640}/" || { echo "the Explorer is not answering on :${PORT:-8640} (demo/demo-explorer)"; exit 1; }
+  # NO_EXPLORER=1: a video that films something else (the deploy series: a compose stack, a native app)
+  [ -n "${NO_EXPLORER:-}" ] || curl -sf -o /dev/null "http://localhost:${PORT:-8640}/" || { echo "the Explorer is not answering on :${PORT:-8640} (demo/demo-explorer)"; exit 1; }
   node scripts/record-live.mjs "$ch" "$lang"
 fi
 echo "== 4 render"

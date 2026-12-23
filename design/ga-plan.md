@@ -277,7 +277,7 @@ release se construye del **commit del tag**.
 
 - No terminar los items estratégicos del backlog (renderer marketplace, wire como spec versionada
   aparte) — solo **arrancar** el mecanismo. *(ACTUALIZACIÓN 2026-09-19: el "wire como spec versionada"
-  se adelantó parcialmente vía R2 —ver addendum— porque la defensa de arquitectura de referencia de Riu
+  se adelantó parcialmente vía R2 —ver addendum— porque la defensa de arquitectura de referencia ante un cliente
   lo pedía; sigue pendiente el "renderer marketplace".)*
 - No resucitar los renderers retirados. No prometer Figma como GA.
 - No añadir anotaciones nuevas para tapar gaps (cada anotación es deuda contra la tesis de inferencia).
@@ -286,11 +286,11 @@ release se construye del **commit del tag**.
 
 ## Addendum (2026-09-19): cierre de gaps de arquitectura de referencia (R1/R2/R3)
 
-El ADR `design/riu-reference-architecture-defense.md` (defensa de Mateu como arquitectura de referencia
-de frontales corporativos de Riu) destapó, con verificación adversaria, **tres gaps que bloquean la GA**.
+El ADR de defensa de Mateu como arquitectura de referencia
+de frontales corporativos de un cliente (documento privado) destapó, con verificación adversaria, **tres gaps que bloquean la GA**.
 Su cierre (lo que depende de nosotros) está **mergeado en master vía PR #531** (`b75c73e74`), con **CI
 verde** (`backend-tests` Java+Python+.NET, `e2e` en los 5 frameworks). Plan detallado en
-`design/riu-gap-closure-plan.md`. Los tres gaps se identificaron y priorizaron con un barrido competitivo
+un documento privado. Los tres gaps se identificaron y priorizaron con un barrido competitivo
 + 5 refutadores adversarios (matriz de 15 ejes en el ADR §6).
 
 ### R2 · Portabilidad verificable — ✅ COMPLETO
@@ -308,14 +308,14 @@ Vuelve verificable (no retórica) la promesa "la definición es un activo portab
 `doc/.../mateu-about/governance-and-continuity.md`: riesgo honesto (bus factor), qué cambia la IA
 (adopción=baja / stewardship=media) y el **paquete de 6 mitigaciones** (fork-readiness, ≥2 stewards que
 juzguen el core, guía de invariantes, charter de soporte, auditoría externa…). **Pendiente = decisiones
-organizativas de Riu** (quiénes son los stewards, modelo de soporte, quién financia la auditoría).
+organizativas del cliente** (quiénes son los stewards, modelo de soporte, quién financia la auditoría).
 
-### R1 · Diseño / marca de Riu — ✅ (primer incremento, verificado)
-Capa de **design tokens de Riu** (`frontend/reference-renderer/riu-theme.css`, Amaranto #D2232A + Oro
-#CA9C4E, mapeada a variables Lumo → tematiza el renderer Vaadin de producción); demo **default⇄Riu**
+### R1 · Diseño / marca del cliente — ✅ (primer incremento, verificado)
+Capa de **design tokens del cliente** (una hoja de tema en `frontend/reference-renderer/`, Amaranto #D2232A + Oro
+#CA9C4E, mapeada a variables Lumo → tematiza el renderer Vaadin de producción); demo **default⇄cliente**
 verificada en navegador (capturas en `doc/public/images/docs/branding/`); guía
 `doc/.../design-systems/branding-and-design-tokens.md` con playbook de escape hatches + guardrail de
-alcance. **Pendiente = assets de Riu** (webfont + logo) para la demo medida sobre vaadin-lit.
+alcance. **Pendiente = assets del cliente** (webfont + logo) para la demo medida sobre vaadin-lit.
 
 ### Higiene de CI
 - **Cloudflare Pages retirado** (integración externa redundante que fallaba en 0 s en cada PR; mateu.io

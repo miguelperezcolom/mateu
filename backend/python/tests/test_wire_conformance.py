@@ -201,7 +201,7 @@ from mateu_ui.uidl.components import ChipItem  # noqa: E402
 class HotelCollection(CollectionDetail):
     """The CollectionDetail archetype over a FLAT dataset (Java's HotelCollection)."""
 
-    HOTELS = [("h1", "Riu Palace", "Palma", 350), ("h2", "Riu Plaza", "Madrid", 500), ("h3", "Riu Playa", "Cancún", 420)]
+    HOTELS = [("h1", "Mirador Palace", "Palma", 350), ("h2", "Mirador Plaza", "Madrid", 500), ("h3", "Mirador Playa", "Cancún", 420)]
 
     def rows(self, search):
         return self.HOTELS

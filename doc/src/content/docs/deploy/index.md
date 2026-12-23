@@ -1,6 +1,6 @@
 ---
 title: "Serve & deploy"
-description: "Serve a Mateu UI from a backend in Java, .NET or Python, or ship it as a static bundle with no backend — plus guides for Netlify, Kubernetes and the app stores."
+description: "Serve a Mateu UI from a backend in Java, .NET or Python, or ship it as a static bundle with no backend — plus guides for Netlify, a single VM, Kubernetes and the app stores."
 ---
 
 How a Mateu UI reaches its users is independent of how it was authored. There are two shapes, and
@@ -56,9 +56,11 @@ REST APIs directly, as named in the [data source catalogue](/concepts/data-sourc
 ## Guides
 
 - [Netlify](/deploy/netlify/) — a static bundle (or any static site) deployed by hand or from CI.
+- [One VM with docker compose and Caddy](/deploy/single-vm-docker-compose/) — a containerised
+  backend on a single hardened VM, Caddy in front with automatic HTTPS: the way the project's public
+  demos run.
 - [Kubernetes on Hetzner with Cloudfleet](/deploy/kubernetes-hetzner-cloudfleet/) — a containerised
-  backend behind ingress-nginx with Let's Encrypt certificates, the way the project's public demos
-  run.
+  backend behind ingress-nginx with Let's Encrypt certificates, and when a cluster is worth it.
 - [App Store and Google Play](/deploy/mobile-app-stores/) — making your UI available in the Mateu
   mobile app, or publishing your own branded app.
 - [Standalone desktop app](/mateu-about/standalone-desktop/).
