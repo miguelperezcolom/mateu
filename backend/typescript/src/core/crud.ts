@@ -301,6 +301,8 @@ export class CrudMapper {
       // @iconFor: the icon each value is drawn as; @toneWhen: cell tones by rule (3.0.23)
       icons: iconsWire(f.marker("iconFor")),
       toneWhen: toneRulesWire(f.marker<ToneRule[]>("toneWhen")),
+      // a @lookup column draws its label (the row's <field>-label); the id stays the value (3.5)
+      labelPath: f.has("lookup") ? f.name + "-label" : undefined,
     };
     if (f.has("status")) md["dataType"] = "status";
     const priority = f.marker<{ value: number; identifier: boolean }>("priority");
@@ -789,6 +791,26 @@ export class CrudHandler {
     return viewFields(rowType).filter((p) => this.mapper.permitted(p));
   }
 
+  /**
+   * A listing row with its @lookup fields' LABELS beside their ids (`<field>-label`): the column
+   * reads it (GridColumn.labelPath), so "t-3" is drawn "Platform", and the id stays the row's value.
+   * The label is the listing's (`label(field, id)`, a LookupLabelSupplier), as on a form; with none,
+   * nothing is added. (Java's DataMapper.withLookupLabels.)
+   */
+  withLookupLabels(row: Json, item: unknown, props: FieldInfo[], host: unknown): Json {
+    const labels = host as { label?: (field: string, id: unknown) => string | null | undefined } | null;
+    if (!labels || typeof labels.label !== "function") return row;
+    for (const p of props) {
+      const value = (item as Json | null)?.[p.name];
+      if (!p.has("lookup") || value === null || value === undefined || value === "") continue;
+      const label = Array.isArray(value)
+        ? value.map((one) => labels.label!(p.name, one)).filter((l) => l !== null && l !== undefined).join(", ")
+        : labels.label(p.name, value);
+      if (label !== null && label !== undefined) row[p.name + "-label"] = label;
+    }
+    return row;
+  }
+
   rowDict(item: unknown, props: FieldInfo[]): Json {
     const row: Json = {};
     for (const p of props) {
@@ -832,7 +854,7 @@ export class CrudHandler {
     };
   }
 
-  pageRows(items: unknown[], props: FieldInfo[], state: Json, rq: RunActionRq, sort?: Pageable["sort"], summary?: Json): Increment {
+  pageRows(items: unknown[], props: FieldInfo[], state: Json, rq: RunActionRq, sort?: Pageable["sort"], summary?: Json, host?: unknown): Increment {
     const byName = new Set(props.map((p) => p.name));
     const sorted = [...items];
     for (const spec of [...(sort ?? this.pageable(state).sort)].reverse()) {
@@ -845,7 +867,7 @@ export class CrudHandler {
     let size = Number(state["size"] ?? 10) || 10;
     if (size <= 0) size = total || 1;
     const window = sorted.slice(page * size, page * size + size);
-    const rows = window.map((item, i) => ({ ...this.rowDict(item, props), _rowNumber: page * size + i }));
+    const rows = window.map((item, i) => ({ ...this.withLookupLabels(this.rowDict(item, props), item, props, host), _rowNumber: page * size + i }));
     return increment({
       fragments: [{ targetComponentId: this.handler.target(rq), data: { crud: stripUndefined({ page: { content: rows, pageSize: size, pageNumber: page, totalElements: total }, summary }) }, action: "Replace" }],
     });
@@ -860,7 +882,7 @@ export class CrudHandler {
     if (group && !(sort.length && sort[0]!.field === group)) sort = [{ field: group, direction: "ascending" }, ...sort.filter((s) => s.field !== group)];
     const items = ((await crud.fetch(text)) ?? []).filter((i) => matchesText(i as Json, props, text) && matchesFilters(i as Json, props, state));
     // @summary: the band over the WHOLE filtered set, so it follows the filters (3.0.23)
-    return this.pageRows(items, props, state, rq, sort, summaryBandOf(element, items, this.mayRead));
+    return this.pageRows(items, props, state, rq, sort, summaryBandOf(element, items, this.mayRead), crud);
   }
 
   async listingSearch(view: ListingBase<unknown>, rq: RunActionRq): Promise<Increment> {
@@ -874,7 +896,7 @@ export class CrudHandler {
     const found = await view.search(request);
     const props = this.rowProps(lt.row);
     if (found instanceof ListingData && found.totalElements !== undefined) {
-      const rows = found.rows.map((item, i) => ({ ...this.rowDict(item, props), _rowNumber: request.pageable.page * request.pageable.size + i }));
+      const rows = found.rows.map((item, i) => ({ ...this.withLookupLabels(this.rowDict(item, props), item, props, view), _rowNumber: request.pageable.page * request.pageable.size + i }));
       const crudData: Json = stripUndefined({
         page: { content: rows, pageSize: found.pageSize ?? request.pageable.size, pageNumber: request.pageable.page, totalElements: found.totalElements },
         // @summary: the listing's own band, else one from the rows it returned (3.0.23)
@@ -886,7 +908,7 @@ export class CrudHandler {
     }
     const items = found instanceof ListingData ? found.rows : (found ?? []);
     const own = found instanceof ListingData && bandIsTheCallers(lt.row, this.mayRead) ? (found.summary as Json | undefined) : undefined;
-    const answer = this.pageRows(items, props, state, rq, undefined, own ?? summaryBandOf(lt.row, items, this.mayRead));
+    const answer = this.pageRows(items, props, state, rq, undefined, own ?? summaryBandOf(lt.row, items, this.mayRead), view);
     const groups = synthesizedGroups(items, lt.row, this.mayRead);
     if (groups) (((answer["fragments"] as Json[])[0]!["data"] as Json)["crud"] as Json)["groups"] = groups;
     return answer;

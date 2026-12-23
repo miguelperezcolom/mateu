@@ -1699,6 +1699,8 @@ const isTotalledNumberColumn = (c) => !!c && !!c.aggregate && ['integer', 'numbe
 
 export function labelColumn(c, rows) {
   return !!(c && ((c.valueLabels && Object.keys(c.valueLabels).length) || isBoolColumn(c) || isMoneyColumn(c) || isTemporalColumn(c) || isTotalledNumberColumn(c)
+      // a @Lookup column draws the row's label (labelPath), the id stays the value (3.5)
+      || !!c.labelPath
       // a column of free-form maps (a row record's Map<String, String>) reads as their entries
       || (Array.isArray(rows) && rows.some((r) => r && isFreeMap(r[c.id]))))) && !c.editable
     && c.dataType !== 'status' && c.dataType !== 'actionGroup' && c.stereotype !== 'primary'
@@ -1728,7 +1730,8 @@ export function labelCellRows(rows, columns) {
   return rows.map((row) => {
     const out = { ...row }
     for (const c of cols) {
-      const shown = valueLabelOf(c, row[c.id])
+      const label = c.labelPath ? row[c.labelPath] : null
+      const shown = label != null && label !== '' ? label : valueLabelOf(c, row[c.id])
       out[c.id + LABEL_CELL_SUFFIX] = shown == null ? '' : String(shown)
     }
     return out

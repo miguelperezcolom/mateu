@@ -50,6 +50,7 @@ from ..reflection import methods_with, view_fields
 from .. import multilingual
 from .. import summary_bands
 from mateu_ui.uidl.markers import Multilingual
+from mateu_ui.uidl.placement import Lookup
 from ..validation import editable, row_violations, violations
 from ..mapper.crud_modes import hidden_in_current_form
 from ..awaiting import awaited
@@ -149,7 +150,7 @@ class SearchHandlerMixin(MixinBase):
                 ]
             if found.total_elements is not None:
                 rows = _numbered(
-                    [self._row_dict(item, props) for item in found.rows],
+                    [self._row_dict(item, props, view) for item in found.rows],
                     request.pageable.page, request.pageable.size,
                 )
                 crud_data: dict = {"page": {
@@ -170,7 +171,7 @@ class SearchHandlerMixin(MixinBase):
             items = list(found.rows)
         else:
             items = list(found or [])
-        increment = self._page_rows(items, props, rq)
+        increment = self._page_rows(items, props, rq, view)
         groups = supplied_groups if supplied_groups is not None else self._synthesized_groups(items, props)
         if groups is not None:
             data: Any = increment.fragments[0].data
@@ -237,7 +238,7 @@ class SearchHandlerMixin(MixinBase):
         except ValueError:
             return None
 
-    def _page_rows(self, items: list, props, rq: RunActionRq) -> UIIncrement:
+    def _page_rows(self, items: list, props, rq: RunActionRq, host=None) -> UIIncrement:
         """Sorts (Pageable.sort), paginates and serializes rows into the standard listing data
         fragment — shared by crud and declarative-listing searches."""
         state = rq.component_state or {}
@@ -256,15 +257,39 @@ class SearchHandlerMixin(MixinBase):
         if size <= 0:
             size = total or 1
         window = items[page * size : page * size + size]
-        rows = _numbered([self._row_dict(item, props) for item in window], page, size)
+        rows = _numbered([self._row_dict(item, props, host) for item in window], page, size)
         data = {"crud": {"page": {"content": rows, "pageSize": size, "pageNumber": page, "totalElements": total}}}
         return UIIncrement.of(
             fragments=[UIFragment(target_component_id=self.target(rq), data=data, action="Replace")]
         )
 
-    def _row_dict(self, item, props) -> dict:
+    @staticmethod
+    def _with_lookup_labels(row: dict, item, props, host) -> dict:
+        """A listing row with its Lookup() fields' LABELS beside their ids (``<field>-label``): the
+        column reads it (GridColumn.labelPath), so "t-3" is drawn "Platform", and the id stays the
+        row's value. The label is the listing's (``label(field, id)``, a LookupLabelSupplier), as on
+        a form; with none, nothing is added. (Java's DataMapper.withLookupLabels.)"""
+        label_of = getattr(host, "label", None)
+        if not callable(label_of):
+            return row
+        for p in props:
+            value = getattr(item, p.name, None)
+            if not p.has(Lookup) or value is None or value == "":
+                continue
+            field = camel_case(p.name)
+            if isinstance(value, (list, tuple, set)):
+                labels = [label_of(field, one) for one in value]
+                label = ", ".join(str(x) for x in labels if x is not None)
+            else:
+                label = label_of(field, value)
+            if label is not None:
+                row[field + "-label"] = label
+        return row
+
+    def _row_dict(self, item, props, host=None) -> dict:
         """A row as a camelCase dict; a self-referential children list (tree layouts) recurses so
-        every level of the hierarchy rides in the same payload."""
+        every level of the hierarchy rides in the same payload. ``host`` (the listing): the
+        labels of the row's Lookup() fields, beside their ids."""
         row: dict[str, Any] = {}
         for p in props:
             child_type = ReflectionMapper.grid_row_type(p)
@@ -280,7 +305,7 @@ class SearchHandlerMixin(MixinBase):
             else:
                 # a nested object / list of them as the caller may read it (GA review 2, Y5)
                 row[camel_case(p.name)] = self.cell_value(self.mapper.readable(_mapped_value(p, value)))
-        return row
+        return self._with_lookup_labels(row, item, props, host) if host is not None else row
 
     def guarded_query(self, rq: RunActionRq, row_type) -> RunActionRq:
         """The listing query of ``rq`` held to what the caller may ask (Java's ListingQueryGuard):
@@ -392,7 +417,7 @@ class SearchHandlerMixin(MixinBase):
             found = awaited(crud.find(self.search_text(rq), state, pageable))
         if found is not None:
             rows = _numbered(
-                [self._row_dict(item, props) for item in found.content], pageable.page, pageable.size
+                [self._row_dict(item, props, crud) for item in found.content], pageable.page, pageable.size
             )
             crud_data: dict[str, Any] = {"page": {
                 "content": rows, "pageSize": pageable.size, "pageNumber": pageable.page,
@@ -432,7 +457,7 @@ class SearchHandlerMixin(MixinBase):
         if size <= 0:
             size = total or 1
         window = items[page * size : page * size + size]
-        rows = _numbered([self._row_dict(item, props) for item in window], page, size)
+        rows = _numbered([self._row_dict(item, props, crud) for item in window], page, size)
         crud_data = {
             "page": {
                 "content": rows,

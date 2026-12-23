@@ -1,7 +1,7 @@
 // Corpus fixtures of the wave-1 back-office cases (§2 cell rendering, §3 summary band):
 // cell-icons-tones, group-span and summary-band — same semantics and class names as Java's
 // BackofficeConformanceFixtures and the .NET/Python fixtures.
-import { aggregate, enumOf, readOnly, status, decimal, groupBy, iconFor, Listing, ListingData, money, summary, text, title, toneWhen, ui } from "../../src/index.js";
+import { aggregate, enumOf, readOnly, status, decimal, groupBy, iconFor, Listing, ListingData, money, summary, text, title, toneWhen, ui, lookup } from "../../src/index.js";
 
 // ── cell-icons-tones ────────────────────────────────────────────────────────
 
@@ -93,8 +93,34 @@ class ShipmentStatusForm {
   @status(SHIPMENT_TONES, "WARNING") @enumOf(ShipmentState) next = ShipmentState.OPEN;
 }
 
+// ── lookup-column (3.5): a @lookup column draws its label, the id stays the value ──
+
+class Member {
+  name = "";
+  @lookup() teamId = "";
+  static of(name: string, teamId: string): Member {
+    return Object.assign(new Member(), { name, teamId });
+  }
+}
+
+/** The listing is the lookup's label supplier, as a form's view is: "t-2" is drawn "Billing". */
+@ui("/conformance/lookup-column")
+@title("Members")
+class MembersListing extends Listing(Member) {
+  search(): ListingData<Member> {
+    const rows = [Member.of("Ana", "t-2"), Member.of("Bo", "t-9")];
+    return new ListingData(rows, rows.length, rows.length);
+  }
+
+  label(_field: string, id: unknown): string | null {
+    return id === "t-2" ? "Billing" : null;
+  }
+}
+
 export const backofficeCases: Record<string, Function> = {
   "status-field": ShipmentStatusForm,
+  "lookup-column": MembersListing,
+  "lookup-column-search": MembersListing,
   "cell-icons-tones": Shipments_Listing,
   "group-span": OrderItemsListing,
   "summary-band": PaymentsListing,

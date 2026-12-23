@@ -456,6 +456,8 @@ public class WireConformanceTests
         { "group-span", typeof(Wire.Backoffice.OrderItemsListing) },
         { "summary-band", typeof(Wire.Backoffice.PaymentsListing) },
         { "status-field", typeof(Wire.Backoffice.ShipmentStatusForm) },
+        { "lookup-column", typeof(Wire.Backoffice.MembersListing) },
+        { "lookup-column-search", typeof(Wire.Backoffice.MembersListing) },
         { "crud-generated-new", typeof(Wire.CasesCrud) },
         { "crud-generated-edit", typeof(Wire.CasesCrud) },
         { "wizard-labels", typeof(Wire.LabelledWizard) },

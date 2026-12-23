@@ -103,6 +103,8 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
             line = cm.path("line").takeIf { it.isNumber }?.asInt() ?: 1,
             // the column's wire metadata: cell tone rules (toneWhen), icons by value (ListingTones)
             meta = cm,
+            // a @Lookup column draws the row's label (labelPath), the id stays the value (3.5)
+            labelPath = cm.text("labelPath"),
         )
     }
     // The action id used to open a row's detail: the first link column (e.g. the id column's "view").
@@ -1139,6 +1141,8 @@ private data class ColSpec(
     val valueLabels: Map<String, String> = emptyMap(),
     val line: Int = 1,
     val meta: JsonNode = com.fasterxml.jackson.databind.node.MissingNode.getInstance(),
+    /** A @Lookup column: the row key with the label to draw ("teamId-label"); blank = the value. */
+    val labelPath: String = "",
 ) {
     /** What the whole-row-open rule reads of this column (RowOpen.isDisplayColumn). */
     fun rowOpenColumn() = RowOpen.Column(dataType = dataType, stereotype = stereotype, actionId = actionId, editable = editable)
@@ -1443,6 +1447,9 @@ private class CrudTableModel(
                 MoneyValues.text(node)
             // an editable cell edits the RAW value; a read-only one shows its label
             spec.editable -> node.displayString()
+            // a @Lookup column draws the row's label (labelPath), the id stays the value (3.5)
+            spec.labelPath.isNotBlank() && row.path(spec.labelPath).let { it.isTextual && it.asText().isNotEmpty() } ->
+                row.path(spec.labelPath).asText()
             // a date reads in the user's locale, not as ISO (D-15)
             else -> DateValues.cellText(StatusTones.cellText(node, spec.valueLabels), spec.dataType)
         }

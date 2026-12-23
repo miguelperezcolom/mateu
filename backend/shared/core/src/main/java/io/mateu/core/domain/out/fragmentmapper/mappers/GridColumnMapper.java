@@ -73,6 +73,7 @@ public class GridColumnMapper {
                     ? null
                     : mapIcons(gridColumn.icons()))
             .toneWhen(mapToneRules(gridColumn.toneWhen()))
+            .labelPath(gridColumn.labelPath())
             .build(),
         gridColumn.id(),
         List.of(),

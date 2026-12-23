@@ -1,0 +1,23 @@
+{
+  "fragments" : [ {
+    "action" : "Replace",
+    "data" : {
+      "crud" : {
+        "page" : {
+          "content" : [ {
+            "name" : "Ana",
+            "teamId" : "t-2",
+            "teamId-label" : "Billing"
+          }, {
+            "_rowNumber" : 1,
+            "name" : "Bo",
+            "teamId" : "t-9"
+          } ],
+          "pageSize" : 2,
+          "totalElements" : 2
+        }
+      }
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

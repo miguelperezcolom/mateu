@@ -272,6 +272,11 @@ public record GridColumnMetaDto(string Id, string Label)
     /// GridColumnDto.toneWhen, 3.0.23). Omitted when none.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<ToneRuleDto>? ToneWhen { get; init; }
+
+    /// <summary>A [Lookup] column: the row key with the text to draw (its label, "&lt;field&gt;-label");
+    /// the id stays the value (mirrors GridColumnDto.labelPath, 3.5). Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? LabelPath { get; init; }
 }
 
 /// <summary>The icon a listing cell value is drawn as: the icon, its tone and its accessible

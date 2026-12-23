@@ -167,6 +167,13 @@ final class ListingColumnBuilder {
         .stereotype(getStereotypeForColumn(field))
         .captionPath(getCaptionPathForColumn(field))
         .leadingPath(getLeadingPathForColumn(field))
+        // a @Lookup column holds the id and draws its label: the row carries it as <field>-label
+        // (DataMapper.withLookupLabels), the same key a form's lookup reads
+        .labelPath(
+            io.mateu.core.infra.reflection.MetaAnnotations.isPresent(
+                    field, io.mateu.uidl.annotations.Lookup.class)
+                ? field.getName() + "-label"
+                : null)
         .style(getColumnStyle(field))
         .resizable(true)
         .priority(priority)

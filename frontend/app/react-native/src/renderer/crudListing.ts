@@ -195,6 +195,8 @@ export interface ColDef {
   sortable: boolean;
   sortingProperty: string;
   tooltipPath: string;
+  /** A @Lookup column: the row key with the label to draw ("<field>-label"); the id stays the value. */
+  labelPath?: string;
   valueLabels: Record<string, string> | null;
   display: boolean;
   cellAction: string;
@@ -255,6 +257,7 @@ export function columnDefsOf(
         // @Tooltip("otherField") / a fixed width: the field the cell shows on hover — on touch,
         // on LONG-PRESS (a short press keeps opening the row).
         tooltipPath: (cm['tooltipPath'] as string) ?? '',
+        labelPath: (cm['labelPath'] as string) || undefined,
         // an enum column's labels (IN_HOUSE → "In house"); the row keeps the raw value
         valueLabels: (cm['valueLabels'] as Record<string, string> | null | undefined) ?? null,
         // whole-row press: a display column (own action, link, editor…) keeps its own press

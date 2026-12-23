@@ -109,6 +109,9 @@ public interface Listing<Row> extends ActionHandler, ActionSupplier {
     }
     var request = SearchRequestBuilder.build(this, httpRequest);
     var found = search(request, httpRequest);
+    // the rows' @Lookup labels come from this listing when it is their label supplier (the
+    // renderer draws them in the column): the mapper finds the listing here (DataMapper)
+    httpRequest.setAttribute("_mateuSearchedListing", this);
     var data = found != null ? found : new ListingData<Row>(new Page<>("", 0, 0, 0, List.of()));
     // ?ids=… works on every listing: a search that did not narrow to them itself is narrowed here
     data = IdSetFilter.narrow(data, request.ids());

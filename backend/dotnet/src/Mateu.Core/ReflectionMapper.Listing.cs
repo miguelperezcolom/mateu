@@ -173,6 +173,8 @@ internal sealed partial class ReflectionMapper
                 // [IconFor] / [ToneWhen]: icons by value, cell tones by rule (Java's ListingColumnBuilder)
                 Icons = IconsOf(p),
                 ToneWhen = ToneRulesOf(p),
+                // a [Lookup] column draws its label (the row's <field>-label), the id stays the value
+                LabelPath = p.Find<LookupAttribute>() != null ? Naming.CamelCase(p.Name) + "-label" : null,
             }))
             .Select(c => AsListingColumn(WithFieldType(c, row), row))
             .ToList();
@@ -372,6 +374,8 @@ internal sealed partial class ReflectionMapper
                     // [IconFor] / [ToneWhen]: icons by value, cell tones by rule (Java's ListingColumnBuilder)
                     Icons = IconsOf(p),
                     ToneWhen = ToneRulesOf(p),
+                // a [Lookup] column draws its label (the row's <field>-label), the id stays the value
+                LabelPath = p.Find<LookupAttribute>() != null ? Naming.CamelCase(p.Name) + "-label" : null,
                     // The first column is the row-open affordance (mirrors the Java crud wire).
                     ActionId = rowsClickable && index == 0 ? "view" : null,
                 });
@@ -500,6 +504,8 @@ internal sealed partial class ReflectionMapper
                 // [IconFor] / [ToneWhen]: icons by value, cell tones by rule (Java's ListingColumnBuilder)
                 Icons = IconsOf(p),
                 ToneWhen = ToneRulesOf(p),
+                // a [Lookup] column draws its label (the row's <field>-label), the id stays the value
+                LabelPath = p.Find<LookupAttribute>() != null ? Naming.CamelCase(p.Name) + "-label" : null,
                 // Rows open through their first column: the read-only detail when navigable, the
                 // edit drawer when editable-without-navigable (both dispatch "view").
                 ActionId = rowsClickable && index == 0 ? "view" : null,

@@ -22,6 +22,7 @@ import { cellIcon, cellTone, valueKey } from "@infra/ui/toneRules.ts";
 import { renderValueIcon, withCellTone } from "@infra/ui/renderers/columnRenderers/tonedCell.ts";
 import { renderPrimaryCell } from "@infra/ui/renderers/columnRenderers/primaryColumnRenderer.ts";
 import { renderBooleanCell } from "@infra/ui/renderers/columnRenderers/booleanColumnRenderer.ts";
+import { lookupCellValue } from "@infra/ui/lookupLabel.ts";
 import { renderMoneyCell } from "@infra/ui/renderers/columnRenderers/moneyColumnRenderer.ts";
 import { renderLinkCell } from "@infra/ui/renderers/columnRenderers/linkColumnRenderer.ts";
 import { renderIconCell } from "@infra/ui/renderers/columnRenderers/iconColumnRenderer.ts";
@@ -564,7 +565,8 @@ const cellContent = (item: any,
     // an enum column reads as its labels ("In house"); the row keeps the raw value
     // a date / date-time / time column reads in the UI's locale, like the date fields ("5/11/2026")
     // a free-form map (a row record's Map<String, String>) reads as its entries, not "[object Object]"
-    const raw = item[vaadinColumn.path!]
+    // a @Lookup column draws the row's label (labelPath), the id stays the value
+    const raw = lookupCellValue(item, column, item[vaadinColumn.path!])
     const cellValue = plainCellText(raw, column)
     // A listing that declares a rowRoute makes its IDENTIFIER column the way in, as a real anchor.
     // The row itself is clickable too, but a click target you cannot see is not an affordance: this

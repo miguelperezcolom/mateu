@@ -7,6 +7,7 @@ import { cellIcon, firstRuleTone } from '@rn/core/toneRules'
 import { WireIcon } from '../catalogue/display/shared'
 import { dragMimeOf } from '@infra/ui/dragAndDrop.ts'
 import { formatNumberCell } from '@infra/ui/columnAlign.ts'
+import { lookupCellValue } from '@infra/ui/lookupLabel.ts'
 import { useController } from '@mr/render/ViewHost'
 import { actionScopeOf, rowActionNodes } from '@rn/core/actionMenus'
 import { RowActionsMenu, useActionRunner } from '../actions/ActionMenus'
@@ -130,8 +131,10 @@ export function useCellRenderer(ctx: CellContext) {
       return src ? <Avatar src={src} size={24} alt="" square /> : null
     }
     // a number in the page's locale, grouped, at most two decimals — the web renderer's own rule
-    const number = formatNumberCell(value, col.dataType, document.documentElement.lang || undefined)
-    const text = number !== value ? String(number) : cellText(value, col.valueLabels, col)
+    // a @Lookup column draws the row's label (labelPath), the id stays the value
+    const drawn = lookupCellValue(row, col, value)
+    const number = formatNumberCell(drawn, col.dataType, document.documentElement.lang || undefined)
+    const text = number !== drawn ? String(number) : cellText(drawn, col.valueLabels, col)
     const shown = col === ctx.linkColumn ? header(row, col, text) : plain(row, col, text)
     const tip = col.tooltipPath ? String(row[col.tooltipPath] ?? '') : ''
     // one line, a long value cut with an ellipsis and whole in the tooltip (the web renderer's rule;

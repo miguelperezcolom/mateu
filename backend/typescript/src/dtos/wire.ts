@@ -1016,6 +1016,7 @@ export interface GridColumnDto {
   id?: string;
   identifier?: boolean;
   label?: string;
+  labelPath?: string;
   leadingPath?: string;
   line?: number;
   priority?: number;

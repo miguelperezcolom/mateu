@@ -156,6 +156,9 @@ class GridColumnMeta(Wire):
     #: The cell's tone rules (ToneWhen() markers, in order); None when none (mirrors
     #: GridColumnDto.toneWhen, since 3.0.23).
     tone_when: list[ToneRule] | None = None
+    #: A Lookup() column: the row key with the text to draw (its label, ``<field>-label``); the id
+    #: stays the value. None for any other column (mirrors GridColumnDto.labelPath, since 3.5).
+    label_path: str | None = None
 
 
 class GridColumn(Wire):

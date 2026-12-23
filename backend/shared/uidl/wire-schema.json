@@ -3158,6 +3158,9 @@
         "label" : {
           "type" : "string"
         },
+        "labelPath" : {
+          "type" : "string"
+        },
         "leadingPath" : {
           "type" : "string"
         },

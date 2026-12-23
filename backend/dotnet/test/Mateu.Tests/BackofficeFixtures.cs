@@ -81,3 +81,25 @@ public class ShipmentStatusForm
     [Status(StatusType.Warning), StatusMapping("SHIPPED", StatusType.Success), StatusMapping("LOST", StatusType.Danger)]
     public ShipmentState Next { get; set; } = ShipmentState.OPEN;
 }
+
+// ── lookup-column (3.5): a [Lookup] column draws its label, the id stays the value ─────────────
+
+public class Member
+{
+    public string Name { get; set; } = "";
+    [Lookup] public string TeamId { get; set; } = "";
+}
+
+/// <summary>The listing is the lookup's label supplier, as a form's view is: "t-2" is drawn "Billing".</summary>
+[UI("conformance/lookup-column"), Title("Members")]
+public class MembersListing : IListing<Member>, ILookupLabelSupplier
+{
+    public ListingData<Member> Search(SearchRequest request) => ListingData.From(new List<Member>
+    {
+        new() { Name = "Ana", TeamId = "t-2" },
+        new() { Name = "Bo", TeamId = "t-9" },
+    });
+
+    public string? Label(string fieldName, object id) => Equals(id, "t-2") ? "Billing" : null;
+}
+

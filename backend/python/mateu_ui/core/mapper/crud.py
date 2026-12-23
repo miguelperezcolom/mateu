@@ -1144,6 +1144,9 @@ def column_options(meta: GridColumnMeta, f) -> GridColumnMeta:
     style = f.marker(Style)
     if style is not None and style.value:
         update["style"] = style.value
+    # a Lookup() column draws its label (the row's <field>-label); the id stays the value (3.5)
+    if f.has(Lookup):
+        update["label_path"] = camel_case(f.name) + "-label"
     update.update(cell_rules(f))
     return meta.model_copy(update=update) if update else meta
 

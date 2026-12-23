@@ -87,6 +87,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   word, so `QUEUED` had none and `CANCELLED` was red even when mapped to neutral. Editable `@Status`
   fields do not change. Java, .NET, Python and TypeScript backends; Vaadin, Aura, Redwood, Primer,
   SLDS, UI5, React Native and IntelliJ (conformance case `status-field`).
+- **A `@Lookup` column in a listing shows the label, not the id.** "t-2" now reads "Billing". Each row
+  carries the field's label beside its id, resolved by the field's label supplier as on a form
+  (`@Lookup(label = …)`, or the listing when it is a `LookupLabelSupplier`), and the column draws it
+  (`GridColumn.labelPath`, experimental). The id stays the row's value for sorting, selection, actions
+  and editing. Java, .NET, Python and TypeScript backends; Vaadin, Aura, Redwood, Primer, SLDS, UI5,
+  React Native and IntelliJ (conformance cases `lookup-column`, `lookup-column-search`).
 
 ### Changed
 

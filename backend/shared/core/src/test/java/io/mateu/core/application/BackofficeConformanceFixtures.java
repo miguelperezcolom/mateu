@@ -7,6 +7,7 @@ import io.mateu.uidl.annotations.IconFor;
 import io.mateu.uidl.annotations.ReadOnly;
 import io.mateu.uidl.annotations.Status;
 import io.mateu.uidl.annotations.StatusMapping;
+import io.mateu.uidl.annotations.Lookup;
 import io.mateu.uidl.annotations.Stereotype;
 import io.mateu.uidl.annotations.Summary;
 import io.mateu.uidl.annotations.Title;
@@ -19,6 +20,7 @@ import io.mateu.uidl.data.SearchRequest;
 import io.mateu.uidl.data.StatusType;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.Listing;
+import io.mateu.uidl.interfaces.LookupLabelSupplier;
 import java.util.List;
 
 /**
@@ -126,5 +128,24 @@ final class BackofficeConformanceFixtures {
         },
         defaultStatus = StatusType.WARNING)
     public ShipmentState next = ShipmentState.OPEN;
+  }
+
+  // ── lookup-column (3.5): a @Lookup column draws its label, the id stays the value ─────────────
+
+  public record Member(String name, @Lookup String teamId) {}
+
+  /** The listing is the lookup's label supplier, as a form's view is: "t-2" is drawn "Billing". */
+  @UI("/conformance/lookup-column")
+  @Title("Members")
+  public static class MembersListing implements Listing<Member>, LookupLabelSupplier {
+    @Override
+    public ListingData<Member> search(SearchRequest request, HttpRequest httpRequest) {
+      return ListingData.from(List.of(new Member("Ana", "t-2"), new Member("Bo", "t-9")));
+    }
+
+    @Override
+    public String label(String fieldName, Object id, HttpRequest httpRequest) {
+      return "t-2".equals(id) ? "Billing" : null;
+    }
   }
 }

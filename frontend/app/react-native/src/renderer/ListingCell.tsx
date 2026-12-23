@@ -14,6 +14,7 @@ import { materialIconOf } from '../ui/wireIcons';
 import { dense, theme, themed } from '../theme';
 import { cellLook, type ColDef } from './crudListing';
 import { cellText } from './cellText';
+import { lookupCellValue } from '../shared/mateuLib';
 import { backofficeTexts, summaryValueLabel, type SummaryLine } from '../core/listingSummary';
 import { uiLocale } from '../core/money';
 
@@ -44,7 +45,8 @@ export function CellValue({ col, row, textStyle, numberOfLines = 2 }: {
       </View>
     );
   }
-  const text = cellText(value, col.valueLabels, col);
+  // a @Lookup column draws the row's label (labelPath), the id stays the value
+  const text = cellText(lookupCellValue(row, col, value), col.valueLabels, col);
   if (look.kind === 'chip') return <StatusChip label={text} tone={look.tone} />;
   return (
     <Text style={[textStyle, look.tone ? { color: toneInk(look.tone), fontWeight: '600' } : null]} numberOfLines={numberOfLines}>
