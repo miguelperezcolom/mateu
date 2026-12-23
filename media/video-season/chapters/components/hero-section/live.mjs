@@ -42,7 +42,7 @@ export async function run(c) {
     await s.moveTo(page.getByRole('button', { name: 'Book the offer', exact: true }).first(), 0.9);
     await s.untilCue(1, 0.9);
     await s.click(page.getByRole('button', { name: 'Book the offer', exact: true }).first());
-    await page.getByText('Offer 3x2 added to the booking').first().waitFor({ timeout: 5000 });
+    await page.getByText('Offer 3x2 added to the booking').filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.moveTo({ x: 1180, y: 700 }, 0.8);
     await s.hold(2.8);
     await s.park(0.6);

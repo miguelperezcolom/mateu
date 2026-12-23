@@ -19,7 +19,7 @@ export async function run(c) {
     await s.hold(0.6);
     await s.untilCue(1, -0.3);
     await s.click(page.getByRole('button', { name: 'Arrive', exact: true }).first());
-    await page.getByText('113', { exact: true }).first().waitFor({ timeout: 5000 });
+    await page.getByText('113', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(2.0);
     await s.park(0.6);
   }, VIEW);

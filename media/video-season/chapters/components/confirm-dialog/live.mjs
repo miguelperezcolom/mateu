@@ -12,7 +12,7 @@ export async function run(c) {
     await s.moveTo({ x: 1300, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.click(t(page, 'Delete the record…'));
-    await page.getByText(/Delete this record/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/Delete this record/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(0.8);
     await s.untilCue(1, -0.4);
     await s.moveTo(page.getByText('Delete', { exact: true }).last(), 0.8);
@@ -31,10 +31,10 @@ export async function run(c) {
     await s.moveTo({ x: 1300, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.click(t(page, 'Delete the record…'));
-    await page.getByText(/Delete this record/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/Delete this record/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.untilCue(0, 1.6);
     await s.click(page.getByText('Archive instead', { exact: true }).last());
-    await page.getByText('Archived instead', { exact: true }).first().waitFor({ timeout: 5000 });
+    await page.getByText('Archived instead', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(2.4);
     await s.park(0.6);
   }, VIEW);

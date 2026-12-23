@@ -12,7 +12,7 @@ export async function run(c) {
     await s.moveTo({ x: 1300, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.click(t(page, 'Details (end, maximizable)'));
-    await page.getByText(/Lillie P. Bliss/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/Lillie P. Bliss/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(0.8);
     await s.untilCue(1, -0.4);
     await s.click(page.getByRole('button', { name: 'Maximize' }).first());

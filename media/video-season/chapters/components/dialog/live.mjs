@@ -15,11 +15,11 @@ export async function run(c) {
     await s.moveTo({ x: 1300, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.click(t(page, 'Open a dialog'));
-    await page.getByText(/Vincent van Gogh, June 1889/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/Vincent van Gogh, June 1889/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(1.0);
     await s.untilCue(1, -0.2);
     await s.click(page.getByRole('button', { name: 'Request a loan', exact: true }).last());
-    await page.getByText(/Loan request sent/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/Loan request sent/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(2.6);
     await s.park(0.6);
   }, VIEW);
@@ -31,7 +31,7 @@ export async function run(c) {
     await s.moveTo({ x: 1300, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.click(t(page, 'Open a modeless, draggable dialog'));
-    await page.getByText(/Drag me by the header/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/Drag me by the header/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(0.4);
     await s.untilCue(1, -0.4);
     await s.moveTo(page.getByText('Notes', { exact: true }).last(), 0.8);

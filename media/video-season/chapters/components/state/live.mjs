@@ -17,11 +17,11 @@ export async function run(c) {
     await s.moveTo(page.getByText(/^state\.visitors = /).first(), 0.9);
     await s.untilCue(1, -0.4);
     await s.click(t(page, 'Return State'));
-    await page.getByText('state.visitors = 1', { exact: true }).first().waitFor({ timeout: 5000 });
+    await page.getByText('state.visitors = 1', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(0.8);
     await s.untilCue(2, -0.3);
     await s.click(t(page, 'Return Data'));
-    await page.getByText(/data.lastUpdate = \d/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/data.lastUpdate = \d/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(1.8);
     await s.park(0.6);
   }, VIEW);
@@ -34,11 +34,11 @@ export async function run(c) {
     await s.untilCue(0, 0.4);
     await s.camera(await near(page.getByText(/^state\.visitors = /).first(), t(page, 'Return State'), 760), { dur: 1.0, pad: 80, zmax: 1.55 });
     await s.click(t(page, 'Return AppState'));
-    await page.getByText('appState.language = es', { exact: true }).first().waitFor({ timeout: 5000 });
+    await page.getByText('appState.language = es', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(1.0);
     await s.untilCue(1, -0.3);
     await s.click(t(page, 'Return AppData'));
-    await page.getByText('appData.museum = Rijksmuseum, Amsterdam', { exact: true }).first().waitFor({ timeout: 5000 });
+    await page.getByText('appData.museum = Rijksmuseum, Amsterdam', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(1.8);
     await s.park(0.6);
   }, VIEW);

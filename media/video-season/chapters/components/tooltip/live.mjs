@@ -16,7 +16,7 @@ export async function run(c) {
     await s.moveTo(page.getByText(/^City tax/).first(), 0.8);
     await s.hold(1.5);
     // the film's clock runs frame by frame: the tooltip's delay passes while it holds
-    await page.getByText('Charged per person and night, collected at check-in', { exact: true }).first().waitFor({ state: 'visible', timeout: 5000 });
+    await page.getByText('Charged per person and night, collected at check-in', { exact: true }).filter({ visible: true }).first().waitFor({ state: 'visible', timeout: 5000 });
     await s.hold(1.8);
     await s.park(0.6);
   }, VIEW);
@@ -30,7 +30,7 @@ export async function run(c) {
     await s.camera([page.getByText(/^City tax/).nth(1), page.getByRole('button', { name: 'Opening hours' }).nth(1)], { dur: 1.0, pad: 190, zmax: 1.9 });
     await s.moveTo(page.getByText(/^City tax/).nth(1), 0.8);
     await s.hold(1.5);
-    await page.getByText('Per person and night', { exact: true }).first().waitFor({ state: 'visible', timeout: 5000 });
+    await page.getByText('Per person and night', { exact: true }).filter({ visible: true }).first().waitFor({ state: 'visible', timeout: 5000 });
     await s.hold(1.8);
     await s.park(0.6);
   }, VIEW);

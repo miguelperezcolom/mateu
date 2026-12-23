@@ -28,7 +28,7 @@ export async function run(c) {
     await s.moveTo(page.getByRole('button', { name: 'New walk-in booking', exact: true }).first(), 0.9);
     await s.untilCue(1, 0.5);
     await s.click(page.getByRole('button', { name: 'New walk-in booking', exact: true }).first());
-    await page.getByText(/^Starting a walk-in booking/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/^Starting a walk-in booking/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(3.4);
     await s.park(0.6);
   }, VIEW);

@@ -17,7 +17,7 @@ export async function run(c) {
     await s.moveTo(page.getByRole('button', { name: 'Opening hours' }).nth(0), 0.9);
     await s.untilCue(1, -0.3);
     await s.click(page.getByRole('button', { name: 'Opening hours' }).nth(0));
-    await page.getByText('Reception — 24 h', { exact: true }).first().waitFor({ timeout: 5000 });
+    await page.getByText('Reception — 24 h', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(0.6);
     await s.moveTo(t(page, 'Restaurant — 13:00 to 23:00'), 0.7);
     await s.hold(1.6);
@@ -34,7 +34,7 @@ export async function run(c) {
     await s.moveTo(t(page, 'Hover me'), 1.1);
     // the hover delay runs on the page's paused clock: film on until it opens
     await s.hold(0.9);
-    await page.getByText('A popover opened on hover.', { exact: true }).first().waitFor({ timeout: 5000 });
+    await page.getByText('A popover opened on hover.', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(1.1);
     await s.park(0.6);
   }, VIEW);
@@ -49,7 +49,7 @@ export async function run(c) {
     await s.moveTo(page.getByRole('button', { name: 'Opening hours' }).nth(1), 0.9);
     await s.hold(0.2);
     await s.click(page.getByRole('button', { name: 'Opening hours' }).nth(1));
-    await page.getByText('Reception 24 h · Restaurant 13:00–23:00', { exact: true }).first().waitFor({ timeout: 5000 });
+    await page.getByText('Reception 24 h · Restaurant 13:00–23:00', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(2.2);
     await s.park(0.6);
   }, VIEW);

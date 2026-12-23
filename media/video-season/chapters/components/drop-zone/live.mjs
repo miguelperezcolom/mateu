@@ -18,7 +18,7 @@ export async function run(c) {
     await s.hold(0.2);
     await s.untilCue(1, -0.4);
     await s.drag(await at(page.locator(mt('DropZone', 'mateu-drop-zone')).nth(0), 100, 60), { dur: 1.4 });
-    await page.getByText(/packed in crate A/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/packed in crate A/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(2.4);
     await s.park(0.6);
   }, VIEW);
@@ -38,7 +38,7 @@ export async function run(c) {
     await s.untilCue(1, -0.4);
     await s.moveTo(t(page, 'The Starry Night'), 0.7);
     await s.drag(await at(page.locator(mt('DropZone', 'mateu-drop-zone')).nth(1), 100, 60), { dur: 1.4 });
-    await page.getByText(/packed in crate B/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/packed in crate B/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(2.4);
     await s.park(0.6);
   }, VIEW);

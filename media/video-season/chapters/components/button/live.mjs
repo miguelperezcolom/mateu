@@ -32,11 +32,11 @@ export async function run(c) {
     await s.moveTo({ x: 1300, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.click(t(page, 'Say hello'));
-    await page.getByText(/Hello! It is/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/Hello! It is/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(1.6);
     await s.untilCue(1, 0.1);
     await s.click(t(page, 'Fail'));
-    await page.getByText(/Errors stay until/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/Errors stay until/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(2.6);
     await s.park(0.6);
   }, VIEW);
