@@ -152,6 +152,9 @@ routes:
     layout: gallery/tpl-message-sign-in.yaml
   - route: tpl-message
     layout: gallery/tpl-message.yaml
+  - route: tpl-multi-unit-search
+    layout: gallery/tpl-multi-unit-search.yaml
+    state: {"area": "ANY", "arrival": "2027-03-12", "nights": 3, "guests": 2}
   - route: tpl-multimedia
     layout: gallery/tpl-multimedia.yaml
   - route: tpl-not-found

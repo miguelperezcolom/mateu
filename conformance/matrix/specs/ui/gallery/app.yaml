@@ -100,6 +100,7 @@ menu:
       - {type: RouteLink, label: "Master-detail", route: tpl-master-detail}
       - {type: RouteLink, label: "Message page", route: tpl-message}
       - {type: RouteLink, label: "Message page (sign-in)", route: tpl-message-sign-in}
+      - {type: RouteLink, label: "Multi-unit search", route: tpl-multi-unit-search}
       - {type: RouteLink, label: "Multimedia content", route: tpl-multimedia}
       - {type: RouteLink, label: "Not found", route: tpl-not-found}
       - {type: RouteLink, label: "Planning board", route: tpl-planning-board}
