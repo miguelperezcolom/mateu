@@ -268,6 +268,21 @@ public sealed record OfflineManifest(string Mount, IReadOnlyList<OfflineManifest
     }
 }
 
+/// <summary>A source that says what it has stored: what a change made offline is laid over.</summary>
+internal interface IStoredRecords
+{
+    object? Stored(string key);
+
+    /// <summary>The conflict of a change made from <paramref name="baseVersion"/>; null when there is none.</summary>
+    PushOutcome? Conflict(string key, object? baseVersion);
+}
+
+/// <summary>What the caller of the pull in flight is sent of a record.</summary>
+internal static class SentRecords
+{
+    internal static readonly AsyncLocal<Func<object, object?>?> Of = new();
+}
+
 /// <summary>An <see cref="ISyncSource{T}"/> over a <see cref="Crud{T}"/> — zero code for the simple
 /// case. <b>Pull</b> answers every record (<c>Fetch(null)</c>) as one page the device REPLACES its
 /// copy with, keyed by a hash of the content: a device whose cursor is that hash is answered
@@ -275,7 +290,7 @@ public sealed record OfflineManifest(string Mount, IReadOnlyList<OfflineManifest
 /// (what the device could not write keeps the stored value) and deletes — with the
 /// <c>[Version]</c> check: a change made from an older version answers a conflict. (Java's
 /// CrudStoreSyncSource.) EXPERIMENTAL.</summary>
-public class CrudSyncSource<T>(Crud<T> crud) : ISyncSource<T> where T : class, new()
+public class CrudSyncSource<T>(Crud<T> crud) : ISyncSource<T>, IStoredRecords where T : class, new()
 {
     /// <summary>The text a change to a record that is no longer there is rejected with.</summary>
     public const string Gone = "This record no longer exists.";
@@ -287,6 +302,12 @@ public class CrudSyncSource<T>(Crud<T> crud) : ISyncSource<T> where T : class, n
 
     /// <summary>The crud it reads and writes.</summary>
     public Crud<T> Crud { get; } = crud;
+
+    object? IStoredRecords.Stored(string key) => Crud.Get(key);
+
+    PushOutcome? IStoredRecords.Conflict(string key, object? baseVersion) =>
+        Crud.Get(key) is { } stored && VersionProperty() is { } version && IsStale(stored, version, baseVersion)
+            ? PushOutcome.Conflicting(stored, version.GetValue(stored)) : null;
 
     public virtual SyncPage<T> Pull(string? cursor, int limit)
     {
@@ -302,7 +323,7 @@ public class CrudSyncSource<T>(Crud<T> crud) : ISyncSource<T> where T : class, n
         switch (change.Op)
         {
             case ChangeOp.Create:
-                if (stored is not null) return PushOutcome.Reject(Exists);
+                if (stored is not null || OfAnother(change)) return PushOutcome.Reject(Exists);
                 Crud.Save(change.Record!);
                 return PushOutcome.Accept(version?.GetValue(change.Record), change.Record);
             case ChangeOp.Delete:
@@ -321,13 +342,19 @@ public class CrudSyncSource<T>(Crud<T> crud) : ISyncSource<T> where T : class, n
                 foreach (var (name, value) in change.ChangedFields)
                 {
                     var property = PropertyNamed(name);
-                    if (property is { CanWrite: true } && property != version) property.SetValue(entity, value);
+                    // which record it is, the key says
+                    if (property is { CanWrite: true } && property != version && property != EntityIds.PropertyOf(typeof(T))) property.SetValue(entity, value);
                 }
                 if (version is not null) version.SetValue(entity, NextVersion(version.GetValue(stored), version.PropertyType));
                 Crud.Save(entity);
                 return PushOutcome.Accept(version?.GetValue(entity), entity);
         }
     }
+
+    /// <summary>Whether a new record comes with the id of one that is stored (its dataset may have another key).</summary>
+    private bool OfAnother(RecordChange<T> change) =>
+        change.Record is { } record && EntityIds.PropertyOf(typeof(T))?.GetValue(record)?.ToString() is { Length: > 0 } id
+        && id != change.Key && Crud.Get(id) is not null;
 
     private static PropertyInfo? VersionProperty() =>
         typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
@@ -362,11 +389,15 @@ public class CrudSyncSource<T>(Crud<T> crud) : ISyncSource<T> where T : class, n
         return Convert.ChangeType(next, target, System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    /// <summary>A hash of every record's values: the cursor of a full page.</summary>
+    /// <summary>A hash of what the caller is sent of every record, and of nothing else: the cursor of a full page.</summary>
     protected virtual string ContentHash(IReadOnlyList<T> records)
     {
         var text = new StringBuilder();
-        foreach (var record in records) text.Append(JsonSerializer.Serialize(record, Web)).Append('\n');
+        foreach (var record in records)
+        {
+            var sent = SentRecords.Of.Value is { } of ? of(record) : record;
+            text.Append(JsonSerializer.Serialize(sent, Web)).Append('\n');
+        }
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
     }
 }

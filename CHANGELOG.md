@@ -189,6 +189,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Options whose value is an object say only what the user may read of it**, in Python and TypeScript: in a select, a
   lookup's search, a grid's editor or a context selector. They carried the restricted fields too. In Python, a lookup
   whose options are objects of a plain class no longer answers 500.
+- **.NET and Python: a change made offline is saved as an online one is**, laid over the stored record. A field changed inside an
+  object (`address-city`) was lost although the answer said "accepted". In .NET, a changed list or object also lost the values
+  the user can't see. The key of a record is never one of its changes. A sync source of your own gets objects and rows without
+  what the user may not write; in .NET, if the dataset has a CRUD screen, with what that CRUD has stored there.
+- **.NET and Python: the cursor of an offline dataset served from a CRUD** depends only on what its user may read. Each device
+  downloads those datasets once more after you upgrade, and again when its user's roles change what they may read.
 - **TypeScript: the rows of a record's lists lost their restricted fields** when a user without the role saved the record,
   even without touching them: they went back to the class's defaults. It happens since 3.0.29 at least.
 - **.NET: an object inside a record lost its `[EyesOnly]` properties when its class is a C# `record`**: a user without
