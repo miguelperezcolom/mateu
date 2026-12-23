@@ -10,6 +10,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [3.1.3] - 2026-12-23
 
+**This is a security release. Upgrade.** It fixes two High advisories:
+[GHSA-533r-jjpv-pcv2](https://github.com/miguelperezcolom/mateu/security/advisories/GHSA-533r-jjpv-pcv2)
+(lists embedded in a page could show, and let users change, the rows of every parent) and
+[GHSA-778v-xr3j-68fv](https://github.com/miguelperezcolom/mateu/security/advisories/GHSA-778v-xr3j-68fv)
+(server-side REST calls and `enabledWhen` could use values the user is not allowed to set). It does not fix
+[GHSA-gh4x-cmjg-4gfg](https://github.com/miguelperezcolom/mateu/security/advisories/GHSA-gh4x-cmjg-4gfg)
+(the parent of an embedded list or view was taken from the request): for that one, move to 3.3.1.
+
 Built from 3.1.2 plus these fixes and dependency updates only. On 3.2.x or 3.3.0, upgrade to 3.3.1 or later.
 
 ### Fixed
