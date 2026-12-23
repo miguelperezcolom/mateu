@@ -1,0 +1,67 @@
+# matrix-group: Page templates
+# Admin area (ux-patterns/admin-area.md): one object's administration as a long page of sections
+# with a sticky index (auto: more than four sections) — general, members, security, integrations — ending in a danger zone:
+# the irreversible actions apart, in the error colour, each behind a question naming the consequence.
+# matrix-state: {"members": [{"name": "Amara Okafor", "email": "amara@example.com", "role": "Owner"}, {"name": "Jonas Lindgren", "email": "jonas@example.com", "role": "Maintainer"}, {"name": "Lucía Ferrer", "email": "lucia@example.com", "role": "Developer"}, {"name": "Wei Zhang", "email": "wei@example.com", "role": "Viewer"}], "integrations": [{"name": "Chat notifications", "state": "Connected", "lastEvent": "2 minutes ago"}, {"name": "Issue tracker", "state": "Connected", "lastEvent": "1 hour ago"}, {"name": "Error reporting", "state": "Failing", "lastEvent": "Token expired yesterday"}]}
+type: Form
+id: adminArea
+overline: Administration
+title: Admin area
+subtitle: Storefront workspace
+toolbar:
+  - {type: Button, label: Save, buttonStyle: primary, actionId: clicked}
+content:
+  - type: FormSection
+    title: General
+    content:
+      - type: FormLayout
+        content:
+          - {type: FormField, id: name, label: Name, required: true, initialValue: Storefront}
+          - {type: FormField, id: description, label: Description, initialValue: "The web shop, its checkout and the order API"}
+          - type: FormField
+            id: visibility
+            label: Visibility
+            stereotype: select
+            initialValue: INTERNAL
+            options:
+              - {value: PRIVATE, label: Private}
+              - {value: INTERNAL, label: Internal}
+              - {value: PUBLIC, label: Public}
+  - type: FormSection
+    title: Members
+    content:
+      - type: FormLayout
+        content:
+          - {type: FormField, id: members, label: "", stereotype: grid, dataType: array, readOnly: true, colspan: 2, columns: [{type: GridColumn, id: name, label: Name}, {type: GridColumn, id: email, label: Email}, {type: GridColumn, id: role, label: Role}]}
+  - type: FormSection
+    title: Security
+    content:
+      - type: FormLayout
+        content:
+          - {type: FormField, id: twoStep, label: Require two-step sign-in, dataType: bool, initialValue: true}
+          - {type: FormField, id: idleMinutes, label: Sign out after (minutes idle), dataType: integer, min: 5, max: 720, initialValue: 60}
+          - {type: FormField, id: allowedRanges, label: Allowed IP ranges, initialValue: "10.0.0.0/8, 192.168.10.0/24"}
+  - type: FormSection
+    title: Integrations
+    content:
+      - type: FormLayout
+        content:
+          - {type: FormField, id: integrations, label: "", stereotype: grid, dataType: array, readOnly: true, colspan: 2, columns: [{type: GridColumn, id: name, label: Name}, {type: GridColumn, id: state, label: State}, {type: GridColumn, id: lastEvent, label: Last event}]}
+  - type: FormSection
+    title: Danger zone
+    content:
+      - type: Card
+        variants: [outlined]
+        content:
+          type: VerticalLayout
+          spacing: true
+          content:
+            - {type: Text, text: "These actions cannot be undone from here. Each one asks first."}
+            - type: HorizontalLayout
+              spacing: true
+              content:
+                - {type: Button, label: Transfer ownership, color: error, confirm: "Hand Storefront to another owner? You stay a maintainer.", actionId: clicked}
+                - {type: Button, label: Archive workspace, color: error, confirm: "Archive Storefront? It becomes read-only for everyone.", actionId: clicked}
+                - {type: Button, label: Delete workspace, color: error, confirm: "Delete Storefront and its 4 members' access? This cannot be undone.", actionId: clicked}
+actions:
+  - {id: clicked, steps: [{type: Emit, event: tpl-admin-area-clicked}]}

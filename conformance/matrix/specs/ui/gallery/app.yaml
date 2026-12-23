@@ -76,6 +76,7 @@ menu:
   - type: Menu
     label: "Page templates"
     submenu:
+      - {type: RouteLink, label: "Admin area", route: tpl-admin-area}
       - {type: RouteLink, label: "Advanced create and edit", route: tpl-advanced-create-edit}
       - {type: RouteLink, label: "Advanced create and edit (detail)", route: tpl-advanced-create-edit-detail}
       - {type: RouteLink, label: "Availability calendar", route: tpl-availability-calendar}
@@ -91,6 +92,7 @@ menu:
       - {type: RouteLink, label: "General overview", route: tpl-general-overview}
       - {type: RouteLink, label: "Guided process", route: tpl-guided-process}
       - {type: RouteLink, label: "Hero search", route: tpl-hero-search}
+      - {type: RouteLink, label: "Inherited settings", route: tpl-inherited-settings}
       - {type: RouteLink, label: "Item overview", route: tpl-item-overview}
       - {type: RouteLink, label: "Item overview (photo)", route: tpl-item-overview-photo}
       - {type: RouteLink, label: "Listing", route: tpl-listing}
