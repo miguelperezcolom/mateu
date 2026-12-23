@@ -29,6 +29,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 (server-side REST calls and `enabledWhen` could use values the user is not allowed to set).
 3.1.3 and 3.0.29 fix the first and the third.
 
+**Did you copy the sign-in recipe from our documentation before 2026-12-23? Replace it: upgrading does not
+change it.** See [GHSA-444m-gp26-4xrp](https://github.com/miguelperezcolom/mateu/security/advisories/GHSA-444m-gp26-4xrp)
+and the [sign-in guide](https://mateu.io/deploy/sign-in/).
+
 **Before you upgrade:**
 
 - **Several instances:** set the same `mateu.uploads.secret` / `MATEU_UPLOADS_SECRET` on every one, even
