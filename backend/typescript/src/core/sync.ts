@@ -4,8 +4,9 @@
 import { nestedStateOf } from "./nestedState.js";
 import { bind, bindingOf, built, fromServer, later, sealed, vouched, type Writer } from "./pageScope.js";
 import { mountOf } from "./routedTabs.js";
-import { simpleOwnFields } from "./scopeSeals.js";
-import { fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
+import { issue, SEAL_MARKER, simpleOwnFields } from "./scopeSeals.js";
+import { EMBEDDED_MARKER, fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
+import { isEditableView } from "../uidl/editableViews.js";
 import { inferredTree } from "./pageInference.js";
 import { builtInActionIds } from "./mapper/view.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
@@ -170,15 +171,22 @@ export class SyncHandler {
     this.mapper.embed = (view, hostRoute) => {
       const cls = view.constructor as Function;
       built(view);
-      if (isOrchestrator(cls) && classMarker<string>(cls, "ui") !== undefined && [...simpleOwnFields(cls)].some((n) => ((view as Json)[n] ?? "") !== "")) {
-        // a crud, a listing or an editable view a page built: an island of its own, that keeps what the
-        // page made it about (as a field that holds it does; Java's EmbeddedView)
+      const seeds = isOrchestrator(cls) ? Object.fromEntries([...simpleOwnFields(cls)].map((n) => [n, (view as Json)[n]]).filter(([, v]) => (v ?? "") !== "")) : {};
+      if (Object.keys(seeds).length && isEditableView(cls) && classMarker<string>(cls, "ui") !== undefined) {
+        // an editable view a page built: an island of its own, that keeps what the page made it about (as a
+        // field that holds it does; Java's EmbeddedView)
         const holder = { embedded: view };
         if (vouched(view)) fromServer(holder);
         const field = { name: "embedded", type: { kind: "class", cls }, has: () => false, marker: () => undefined } as unknown as FieldInfo;
         return ((this.mapper.mapOrchestratorField(field, holder, 1) as unknown as Json)["metadata"] as Json)["content"] as Json;
       }
       const island = mapView(this.mapper, cls, view, hostRoute);
+      if (Object.keys(seeds).length) {
+        // a list a page built (in a dialog, a composed page) keeps what the page made it about: it travels,
+        // sealed, in the list's own state — as a list in a tab has it
+        const seal = issue(this.mapper.uploads, cls, `${cls.name}.embedded`, seeds, false, view);
+        island["initialData"] = { ...((island["initialData"] as Json | undefined) ?? {}), ...seeds, [EMBEDDED_MARKER]: true, ...(seal ? { [SEAL_MARKER]: seal } : {}) };
+      }
       const page = ((island["children"] as Json[]) ?? [])[0];
       if (page && (page["metadata"] as Json | undefined)?.["type"] === "Page") (page["metadata"] as Json)["noBreadcrumbs"] = true;
       const data = this.lookupLabels(cls, view);
