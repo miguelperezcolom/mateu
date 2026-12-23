@@ -1476,7 +1476,7 @@ Every starter ships `AGENTS.md` + a `CLAUDE.md` that imports it (`@AGENTS.md`); 
 byte-identical `specs/ui` (pinned by a test). A starter change flows to all three front doors — keep
 `cases.json` green. **Template gallery (2026-11-11)**: new-project.json `samples` IS the gallery
 (`crud` default, `dashboard`, `intake`, `operations`, `empty` for code on every Java runtime;
-`listing`, `swapi` for yaml/static; .NET/Python/TypeScript only `crud`; TypeScript pins `@mateu/server` to `${npmVersion}` and drops the starter lockfile); each non-default template is a flavour
+`listing`, `swapi` for yaml/static; .NET/Python/TypeScript only `crud`; TypeScript points `@mateu/server` at `file:../mateu/backend/typescript` (a clone of Mateu next to the project; a `preinstall` check stops `npm install` without it — the package is NOT on npm and its scope is not ours: never pin a registry version) and drops the starter lockfile); each non-default template is a flavour
 overlay `overlays/java/<id>` (`overlays[id]` on the flavour) plus, on the sample, `dropsSampleFiles`
 (the Product CRUD goes) / `removeFiles` (starter files it replaces with nothing) — applied by the
 Kotlin + TS engines AND `archetype-post-generate.groovy` (`-Dtemplate=`, `-Dsample=` still read; the

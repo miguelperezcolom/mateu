@@ -18,6 +18,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Documentation
 
+- **The TypeScript server isn't on npm yet; don't install a package with that name from npm.** The TypeScript
+  manual, the READMEs and the starter said `npm install @mateu/server`; that package was never published. Build
+  it from the repository instead ([steps](https://mateu.io/typescript-user-manual/#install)). It will be published
+  as `@mateu-io/server`. A project from the New Project wizard now takes it from a clone of Mateu next to it
+  (`file:../mateu/backend/typescript`) and `npm install` says what to do when that clone is missing; wizards
+  installed before the next plugin release still write a registry version: change it to that `file:` path.
 - **Only the latest minor is supported, and 3.0 and 3.1 no longer are.** Fixes, security fixes included, go into the
   next patch release of the latest minor; 3.0.29 and 3.1.3 are the last releases of their lines. This shortens what we
   had published (critical and high fixes for the previous minor for 6 months, and for 3.0 and 3.1 until June 2027).

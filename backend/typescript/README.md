@@ -8,6 +8,11 @@ Node backend with **zero client changes**. Siblings: the Java reference, [.NET](
 > Status: **preview** (v1). The wire is held to the shared conformance corpus
 > (`conformance/cases`): all 142 cases match the Java goldens (`test/conformance.test.ts`).
 
+> **Not on npm yet.** The TypeScript server isn't on npm yet; don't install a package with this name
+> from npm. Build it from the repository (`cd backend/typescript && npm ci && npm run build` in a clone
+> at the release you want) and depend on the folder: `"@mateu/server": "file:<path>/backend/typescript"`.
+> It will be published as `@mateu-io/server`. Steps: [TypeScript manual](https://mateu.io/typescript-user-manual/#install).
+
 ## Quickstart
 
 ```ts

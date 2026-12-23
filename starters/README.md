@@ -53,8 +53,9 @@ swaps the NuGet references for `backend/dotnet` (`-p:MateuFromSources=false` opt
 Python put the sources first: `PYTHONPATH=../../backend/python uvicorn main:app --port 8080`.
 
 The TypeScript starter resolves `@mateu/server` to `backend/typescript` (a `file:` dependency; build
-that package first). The New Project generator pins the npm release of the chosen version instead
-(`3.0-beta.N` → `3.0.0-beta.N`, `scripts/npm-version.sh`) and leaves the starter's lockfile behind.
+that package first: `cd backend/typescript && npm ci && npm run build`). The TypeScript server isn't on
+npm yet; don't install a package with this name from npm. Build it from the repository
+([steps](https://mateu.io/typescript-user-manual/#install)); it will be published as `@mateu-io/server`.
 
 ## What CI checks
 
