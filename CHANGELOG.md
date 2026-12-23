@@ -62,6 +62,22 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
     in it. Mateu recognises them by the entry's `field`: the field's name, its label, or a path such as
     `address.street` or `lines[2].price`. If your `history()` writes any other text there (`"P-1 price"`), those entries are still shown to
     everyone who can open the history: write the field's name, or filter them yourself.
+  - **The four backends, lists whose rows have a field some users may not see or change:** give the row class an `id`
+    those users can see. Without it, a save where the rows can't be told apart is refused with "The rows of … can't be
+    told apart. Reload the page and change them one at a time.", for example when a user removes a row and changes
+    another in the same save. Without it, too, a row can end up with the hidden value of another one when two people
+    edit the same list at once. See [lists whose rows hide something](https://mateu.io/java-user-manual/advanced/security/#lists-whose-rows-hide-something).
+  - **The four backends, subclasses:** what a class's YAML files hide or lock now counts for its subclasses too. A
+    subclass's own file can only add to it.
+  - **The four backends, lists with rows of a subclass:** if a list has a row of a subclass of the class it declares and
+    the rows have no visible `id`, a save where they can't be told apart is refused for every user, with the same
+    message. Before, that save lost the subclass's own fields. Give the row class an `id`. A list whose rows are all of
+    the class it declares, with nothing hidden or locked for the user, is never refused.
+  - **.NET and TypeScript, a subclass of a page with a route:** if it declares no route of its own, it no longer opens at
+    its parent's. The class that declares the route does, whatever the order they are registered in. If you
+    counted on the subclass replacing its parent there, give the route to the subclass only.
+  - **The four backends, YAML pages in a `.yml` file:** they are not read, and neither are the rules in them. This is not
+    new; now the log names each one at startup: look for `is not read`, and rename it to `.yaml`.
   - **Titles from a generated `toString()`:** a record or a Lombok `@Data` class without a `toString()` of your own
     no longer titles its page. Write one, or name a title field. Whatever you write is shown to everyone who can
     open the record.
@@ -95,6 +111,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Java: a class's YAML layout says who sees and changes its fields also where the class is a record, a row, a
   wizard's step or a field of another view.** A field it hides or locks for the caller keeps its stored value when
   the record is saved.
+- **A field locked for the user takes nothing from the query string, in the four backends.** On a page that was just
+  made, a parameter of the route still fills it when it has nothing (null, an empty text or a zero). A stored record
+  keeps what it has.
 - **Access keys count in more places of a YAML file, the same ones in the four backends**: on a route, a route file, a
   `type: UI` file, an action, a partial, a business component's entry in `components.yaml` and a reference to either,
   and beside a page's `layout:`. `eyesOnly:` on a route means the same as `access:`; if both are there, both must hold.
@@ -117,6 +136,30 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- **Saving a record no longer changes what the user may not see or change in the objects inside it**, in the four
+  backends: a nested object, a map, the rows of a list or a list in a list, whether the role is in the code or in a
+  YAML file. Those values are not sent to that user, and the ones a request brings are not taken. A new row gets
+  the defaults of its class (#1667).
+- **TypeScript: the rows of a record's lists lost their restricted fields** when a user without the role saved the record,
+  even without touching them: they went back to the class's defaults. It happens since 3.0.29 at least.
+- **.NET: an object inside a record lost its `[EyesOnly]` properties when its class is a C# `record`**: a user without
+  the role stored them as null just by saving. 3.0.29, 3.1.3 and 3.3.1 have it.
+- **.NET: a form with a list of lists of objects answered 500.**
+- **Java: a list of lists was lost each time its record was saved**, for every user.
+- **Saving a record no longer turns the objects of a subclass inside it into the class that is declared**, for every
+  user, in the four backends ([#1668](https://github.com/miguelperezcolom/mateu/issues/1668)). The server keeps the class of what it has stored; a request
+  can't choose it.
+  - **Java:** a row of a subclass was saved as the class its list declares, and lost the subclass's own fields.
+  - **.NET:** the record itself lost them when the store returns a subclass of the crud's class.
+  - **Python:** the rows of a list lost them, with or without an `id`, and objects in a map or in a list of lists were
+    stored as plain dictionaries.
+  - **TypeScript:** the rows of a list lost them, with or without an `id`, and so did the objects of a field with no
+    declared type.
+- **.NET and TypeScript: a subclass that declares no route no longer takes its parent's.** With one in the application,
+  even unused, the parent's route could open the subclass, and what the file of that route hides or locks was not
+  applied to the parent in other pages.
+- **The text search of a crud does not find a row by a value hidden from the user**, also when a YAML file hides it or
+  the row is of a subclass.
 - **.NET and Python: the `access:` of an action in `actions.yaml` counts also when the action has nothing to run**
   (`steps: []`), as in Java and TypeScript.
 - **.NET: a page or a drawer that a long task streams is drawn for the caller who started it**: the fields

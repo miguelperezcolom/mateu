@@ -37,6 +37,8 @@ TypeScript has no runtime types, so Mateu reads two things at runtime:
   nested form. When the value cannot say it, a decorator does: `@decimal() price = 0`,
   `@date() birthDate = new Date()`, `@enumOf(Colour) colour = Colour.green`,
   `@listOf(Row) rows: Row[] = []`, `@text() note: string | null = null`.
+  A list of lists of objects needs a sample row (`grid: Row[][] = [[new Row()]]`): declared as `[]`, a
+  new record stores its rows as texts.
 
 Fields appear in declaration order (ES2022 class fields). Methods are actions.
 

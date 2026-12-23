@@ -312,8 +312,38 @@ One rule decides what a caller may read and write of a field, on every path:
   keep **their stored values** — a user who cannot see a field never erases it by saving. An inline
   row edit writes only the cells of the grid (not a `@HiddenInList` field). A crud save at a route
   naming a record that does not exist is refused.
+  The same holds for an object inside the record, at any depth: a nested object, a map, the rows of
+  a list, a list in a list.
+- **A subclass keeps what its parents keep.** What a class or its YAML files hide or lock is hidden
+  or locked in its subclasses too. A subclass's own file can only add to it.
+- **The rows of a list need to be told apart.** See
+  [lists whose rows hide something](#lists-whose-rows-hide-something).
+- **A locked field and the address.** On a page that was just made, a parameter of the **route**
+  fills a locked field when the field has nothing (null, an empty text or a zero), because it says
+  what the page's lists are about. The query string (`?field=`) never does, a value your code sets
+  stays, and a stored record keeps what it has. The address says where the user is, not what they
+  may do: check the parent in your own code before storing it.
 - A listing page asks for at most `mateu.listing.max-page-size` rows (500 by default); a negative
   page number is the first page.
+
+### Lists whose rows hide something
+
+When a row has a field the user may not see or change, the server needs to know which stored row
+each saved one is, to keep that value. **Give the row class an `id` the user can see:** with it, rows
+can be moved, removed, added and changed in one save.
+
+Without a visible `id`, the server goes by the rows that did not change and by the place each one was
+drawn at. When that is not enough, nothing is saved and the user reads *"The rows of Lines can't be
+told apart. Reload the page and change them one at a time."* It can happen when they remove a row and
+change another in the same save.
+
+The same goes for a list that has rows of a **subclass** of the class it declares, for every user: the
+request can't say which class a row is, so the server keeps the one it has stored. A list whose rows are
+all of the class it declares, with nothing hidden or locked for the user, is never refused.
+
+Two cases need the `id`, because the server cannot notice them without it: two people editing the same
+list at once, and rows that are moved, drawn again by the page and then all changed. There, a row can
+end up with the hidden value of another one.
 
 ---
 

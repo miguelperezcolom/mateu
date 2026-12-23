@@ -112,6 +112,10 @@ declaration is `[DetailForm]`, `DetailForm()` (in `Annotated`) and `@detailForm(
 YAML and the fluent `FormField` the `inlineEditing` flag is set explicitly and the rule is not
 applied.
 
+**If a row has a field some users may not see or change, give the row class a visible `id`.** Without
+it, some saves are refused because the rows can't be told apart: see
+[lists whose rows hide something](/java-user-manual/advanced/security/#lists-whose-rows-hide-something).
+
 ## Inline editing (`@InlineEditing`)
 
 Annotate the list field with `@InlineEditing` to edit the rows **directly in the grid cells** whatever

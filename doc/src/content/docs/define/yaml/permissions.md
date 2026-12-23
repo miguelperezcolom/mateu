@@ -89,8 +89,12 @@ viewModel: com.example.OrdersPage
 layout: ...
 ```
 
-The log names each file that needs the line. The keys are about that class: if a page shows a subclass of it, put the
-role on the field or button that shows it.
+The log names each file that needs the line. What a file hides or locks of a class is hidden or locked in its
+subclasses too; a subclass's own file can only add to it. The `access:` of the whole class is not inherited: if a page
+shows a subclass, put the role on the field or button that shows it.
+
+If the class is the row of a list, give it a visible `id`: see
+[lists whose rows hide something](/java-user-manual/advanced/security/#lists-whose-rows-hide-something).
 
 If a page or an action has a class or a method behind it, declare the role there: it then holds whatever address is
 used to open it. If another page shows that class inside it, in a field, a dialog or a drawer, put the role on that
