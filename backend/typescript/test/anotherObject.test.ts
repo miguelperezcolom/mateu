@@ -3,10 +3,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { Crud, createSyncHandler, eyesOnly, generatedValue, lookup, MateuRegistry, readOnly, type, ui, UserFacingException } from "../src/index.js";
+import { withRequest } from "../src/core/request.js";
+import { Crud, createSyncHandler, eyesOnly, generatedValue, listOf, lookup, MateuRegistry, readOnly, type, ui, UserFacingException } from "../src/index.js";
 
 type J = Record<string, any>;
-const TABLE = JSON.parse(readFileSync(join(__dirname, "../../../conformance/client/another-object.json"), "utf8")) as { cases: [string, string, J | string | null, J, string][] };
+const TABLE = JSON.parse(readFileSync(join(__dirname, "../../../conformance/client/another-object.json"), "utf8")) as { cases: [string, string, J | string | null, J, string, string][] };
 
 class AoValue {
   id: string | null = null;
@@ -34,7 +35,7 @@ class AoRecordKept {
   @readOnly() code = "new";
   @eyesOnly({ roles: ["boss"] }) credit = "none";
 }
-class AoOrder {
+class AoRow {
   id = "";
   @type(AoValue) value: AoValue | null = null;
   @type(AoValueKept) valueKept: AoValueKept | null = null;
@@ -43,21 +44,29 @@ class AoOrder {
   @type(AoRecord) record: AoRecord | null = null;
   @type(AoRecordKept) recordKept: AoRecordKept | null = null;
 }
+class AoOrder extends AoRow {
+  @listOf(AoRow) rows: AoRow[] = [];
+}
 const CLASSES = { value: AoValue, valueKept: AoValueKept, chosen: AoValue, chosenKept: AoValueKept, record: AoRecord, recordKept: AoRecordKept };
 const SAVED: J[] = [];
+
+const IDS: Record<string, string> = { edit: "1", "edit none": "2", "edit no id": "3" };
+function filled<T extends AoRow>(order: T, id: string): T {
+  order.id = id;
+  if (id === "2") return order;
+  for (const [field, cls] of Object.entries(CLASSES)) {
+    const one = Object.assign(new cls(), { id: id === "1" ? "1" : null, name: "Ana", city: "Palma", code: "c1" }) as J;
+    if ("credit" in one) one["credit"] = "hush";
+    (order as J)[field] = one;
+  }
+  return order;
+}
 
 @ui("/ao-orders")
 class AoOrders extends Crud(AoOrder) {
   override fetch() { return [this.get("1")]; }
   override get(id: string) {
-    const order = Object.assign(new AoOrder(), { id });
-    if (id === "2") return order;
-    for (const [field, cls] of Object.entries(CLASSES)) {
-      const one = Object.assign(new cls(), { id: id === "1" ? "1" : null, name: "Ana", city: "Palma", code: "c1" }) as J;
-      if ("credit" in one) one["credit"] = "hush";
-      (order as J)[field] = one;
-    }
-    return order;
+    return Object.assign(filled(new AoOrder(), id), { rows: Object.values(IDS).map((one) => filled(new AoRow(), one)) });
   }
   override save(one: AoOrder) { one.id ||= "9"; SAVED.push(one); }
   override delete() {}
@@ -70,23 +79,46 @@ const said = (one: J | null): string => {
   return [id, one["name"] ?? "", one["city"] ?? "", one["code"], ...("credit" in one ? [one["credit"]] : [])].join("/");
 };
 
-test("a save stores what the table says of the object of a field", async () => {
-  const handler = createSyncHandler(new MateuRegistry([AoOrders]));
-  const wrong: string[] = [];
-  for (const [field, mode, sent, beside, expected] of TABLE.cases) {
-    const componentState: J = Object.fromEntries(Object.entries(beside).map(([k, v]) => [`${field}-${k}`, v]));
-    if (sent !== "(absent)") componentState[field] = structuredClone(sent);
-    SAVED.length = 0;
-    let stored: string;
-    try {
-      await handler.handle({ route: ROUTES[mode], consumedRoute: "/ao-orders", actionId: "save", serverSideType: "AoOrders", parameters: {}, componentState } as never);
-      stored = SAVED[0] ? said(SAVED[0][field]) : "not saved";
-    } catch (e) {
-      if (!(e instanceof UserFacingException)) throw e;
-      stored = SAVED.length ? "refused and saved" : "refused";
-    }
-    if (stored !== expected) wrong.push(`${field} ${mode} ${JSON.stringify(sent)} beside ${JSON.stringify(beside)}: ${stored}, not ${expected}`);
+const handler = createSyncHandler(new MateuRegistry([AoOrders]));
+async function saved(role: string, field: string, mode: string, sent: J | string | null, beside: J, inRow = false): Promise<string> {
+  let componentState: J = Object.fromEntries(Object.entries(beside).map(([k, v]) => [`${field}-${k}`, v]));
+  if (sent !== "(absent)") componentState[field] = structuredClone(sent);
+  if (inRow) componentState = { rows: [{ ...(mode === "create" ? {} : { id: IDS[mode] }), ...componentState }] };
+  SAVED.length = 0;
+  try {
+    await withRequest({ identity: { name: "ann", roles: [role] } }, () =>
+      handler.handle({ route: inRow ? "/ao-orders/1/edit" : ROUTES[mode], consumedRoute: "/ao-orders", actionId: "save", serverSideType: "AoOrders", parameters: {}, componentState } as never));
+    return SAVED[0] ? said((inRow ? SAVED[0]["rows"][0] : SAVED[0])[field]) : "not saved";
+  } catch (e) {
+    if (!(e instanceof UserFacingException)) throw e;
+    return SAVED.length ? "refused and saved" : "refused";
   }
+}
+
+test("a save stores what the table says of the object of a field", async () => {
+  const wrong: string[] = [];
+  for (const [field, mode, sent, beside, staff, boss] of TABLE.cases)
+    for (const [role, expected] of [["staff", staff], ["boss", boss]] as const) {
+      const stored = await saved(role, field, mode, sent, beside);
+      if (stored !== expected) wrong.push(`${role} ${field} ${mode} ${JSON.stringify(sent)} beside ${JSON.stringify(beside)}: ${stored}, not ${expected}`);
+    }
   expect(TABLE.cases.length).toBeGreaterThan(1000);
   expect(wrong).toEqual([]);
-});
+}, 60_000);
+
+// a row stores less than a form does (known issues), so only what it must not do is asked
+test("an object of a row never gets what another one keeps", async () => {
+  const wrong: string[] = [];
+  const changed: Record<string, number> = { staff: 0, boss: 0 };
+  for (const [field, mode, sent, beside] of TABLE.cases)
+    for (const role of ["staff", "boss"]) {
+      const stored = await saved(role, field, mode, sent, beside, true);
+      const [id, , , code, credit] = stored.includes("/") ? stored.split("/") : [];
+      if (/Bo|Eve/.test(stored)) changed[role]!++;
+      const forged = (mode === "edit" && id === "1" && code === "x") || (role === "staff" && credit === "x");
+      if (stored.includes("saved") || forged || (role === "staff" && credit === "hush" && !["", "1"].includes(id!)))
+        wrong.push(`${role} ${field} ${mode} ${JSON.stringify(sent)} beside ${JSON.stringify(beside)}: ${stored}`);
+    }
+  expect(wrong).toEqual([]);
+  expect(Math.min(...Object.values(changed))).toBeGreaterThan(500);
+}, 60_000);
