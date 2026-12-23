@@ -29,12 +29,20 @@ final class PageMetadataExtractor {
   }
 
   static String getTitle(Object instance) {
+    return getTitle(instance, null);
+  }
+
+  /** The title for a caller: a record's own name is a field, and they may not read every one. */
+  static String getTitle(Object instance, HttpRequest httpRequest) {
     if (instance instanceof TitleSupplier titleSupplier) {
       return TranslatorContext.translate(titleSupplier.title());
     }
     if (MetaAnnotations.isPresent(instance.getClass(), Title.class)) {
       return TranslatorContext.translate(
           MetaAnnotations.find(instance.getClass(), Title.class).value());
+    }
+    if (instance instanceof Named && !mayReadName(instance, httpRequest)) {
+      return getPageTitle(instance);
     }
     if (instance instanceof Named named) {
       // a Named entity's name() is a record FIELD: data, so neither a template nor markup — it
@@ -60,7 +68,7 @@ final class PageMetadataExtractor {
       // A record's GENERATED toString is a field dump too ("Note[id=null, text=]"), and records
       // are what a capability listing's rows, details and forms usually are — the detail and the
       // New drawer were titled with it. Only a toString the record declares itself names it.
-      if (instance.getClass().isRecord() && isGeneratedRecordToString(instance)) {
+      if (isGeneratedToString(instance)) {
         return getPageTitle(instance);
       }
       // toString() is DATA (a record's values), not a template: it must not be evaluated — and
@@ -75,7 +83,7 @@ final class PageMetadataExtractor {
    * name()} or its own {@code toString()} — rather than a string the developer declared ({@code
    * TitleSupplier}, {@code @Title}) or the class name.
    */
-  static boolean titledByData(Object instance) {
+  static boolean titledByData(Object instance, HttpRequest httpRequest) {
     if (instance == null
         || instance instanceof TitleSupplier
         || MetaAnnotations.isPresent(instance.getClass(), Title.class)
@@ -83,7 +91,7 @@ final class PageMetadataExtractor {
       return false;
     }
     if (instance instanceof Named named) {
-      return named.name() != null && !named.name().isBlank();
+      return mayReadName(instance, httpRequest) && named.name() != null && !named.name().isBlank();
     }
     try {
       if (instance.getClass().getMethod("toString").getDeclaringClass().equals(Object.class)) {
@@ -92,7 +100,51 @@ final class PageMetadataExtractor {
     } catch (NoSuchMethodException ignored) {
       return false;
     }
-    return !(instance.getClass().isRecord() && isGeneratedRecordToString(instance));
+    return !isGeneratedToString(instance);
+  }
+
+  private static boolean mayReadName(Object named, HttpRequest httpRequest) {
+    return io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(named.getClass())
+        .stream()
+        .filter(field -> "name".equals(field.getName()))
+        .allMatch(field -> io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest));
+  }
+
+  /**
+   * Whether an object's toString is a field dump nobody wrote: a record's, or Lombok's {@code
+   * Name(a=1, b=2)} ({@code @Data}, {@code @Value}, {@code @ToString}) — which names nothing, and
+   * says every field, the ones the caller may not read too.
+   */
+  private static boolean isGeneratedToString(Object instance) {
+    var type = instance.getClass();
+    if (type.isRecord()) {
+      return isGeneratedRecordToString(instance);
+    }
+    var text = instance.toString();
+    if (text == null) {
+      return false;
+    }
+    for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+      // Lombok names a nested class with its outer ones: Outer.Inner(...)
+      var start = text.indexOf(c.getSimpleName() + "(");
+      if (start < 0
+          || !text.endsWith(")")
+          || !(start == 0 || text.charAt(start - 1) == '.')
+          || !text.substring(0, start).chars().allMatch(ch -> ch == '.' || isNamePart(ch))) {
+        continue;
+      }
+      var inside = text.substring(start + c.getSimpleName().length() + 1);
+      if (inside.startsWith("super=")
+          || java.util.Arrays.stream(c.getDeclaredFields())
+              .anyMatch(field -> inside.startsWith(field.getName() + "="))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean isNamePart(int ch) {
+    return Character.isJavaIdentifierPart(ch);
   }
 
   /** Whether a record's toString is the one the compiler generates: {@code Name[a=1, b=2]}. */
@@ -322,6 +374,7 @@ final class PageMetadataExtractor {
     }
     return getAllMethods(instance.getClass()).stream()
         .filter(method -> MetaAnnotations.isPresent(method, Banner.class))
+        .filter(method -> io.mateu.core.domain.Authorizer.isVisible(method, httpRequest))
         .map(
             method -> {
               var ann = MetaAnnotations.find(method, Banner.class);

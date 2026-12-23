@@ -107,7 +107,21 @@ def _names_itself(cls: type, instance: object) -> bool:
         return False
     if dataclasses.is_dataclass(cls) and _is_generated_dataclass_repr(cls, repr(instance)):
         return False
+    if _is_field_dump(cls, repr(instance)):
+        return False
     return True
+
+
+def _is_field_dump(cls: type, text: str) -> bool:
+    """Whether ``text`` is the ``Name(first=1, …)`` a library writes into the class (``attrs``): it
+    names nothing, and says every field, the ones the caller may not read too."""
+    from .reflection import view_fields
+
+    name, _, inside = text.partition("(")
+    return (
+        name.rpartition(".")[2] == cls.__name__ and text.endswith(")")
+        and any(inside.startswith(f.name + "=") for f in view_fields(cls))
+    )
 
 
 def _is_generated_dataclass_repr(cls: type, text: str) -> bool:

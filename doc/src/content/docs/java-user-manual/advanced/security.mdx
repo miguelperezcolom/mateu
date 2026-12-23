@@ -385,6 +385,15 @@ the page may set any of them. A field the list's own code changes while it answe
 switches a mode) keeps the change: the server seals it again. The four backends seal and check the
 same way.
 
+The caller may not be allowed to read a value the page gives its list, or an editable view it embeds (an `@EyesOnly` field, of the page or
+of the list). The list still works with it: in the page the value travels **encrypted** inside the seal
+(AES-GCM, with a key derived from the same secret), it opens with that seal only, and the list's own answers
+leave it out. In Python this needs the `seals` extra (`pip install 'mateu-ui[seals]'`); without it, such a
+list answers 403 for that caller and the log says what to install.
+
+A `toString()` you write (`ToString()`, `__str__`) is shown as the record's title to everyone who can open the
+record: leave restricted fields out of it. A generated one (a Java record's, Lombok's) is not used as a title.
+
 On a page of its own, a list takes those fields only from its route (`customers/:customerId/orders`,
 the parameters the route table fixes), not from its state nor from the query string.
 

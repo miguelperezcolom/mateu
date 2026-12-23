@@ -216,6 +216,24 @@ final class Subresources {
     return context;
   }
 
+  /** The context names whose value the host takes from a field the caller may not read. */
+  static java.util.Set<String> unreadable(Field field, Object host, HttpRequest httpRequest) {
+    if (host == null || host instanceof Class) {
+      return java.util.Set.of();
+    }
+    var hidden =
+        new java.util.HashSet<>(
+            io.mateu.core.domain.FieldAccess.unreadable(host.getClass(), httpRequest));
+    var names = new java.util.HashSet<>(hidden);
+    for (var binding : of(field).context()) {
+      var parts = binding.split("=", 2);
+      if (parts.length > 1 && hidden.contains(parts[1].trim())) {
+        names.add(parts[0].trim());
+      }
+    }
+    return names;
+  }
+
   private static Object simpleValue(Field field, Object host) {
     var type = field.getType();
     var simple =

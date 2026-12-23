@@ -12,6 +12,7 @@ import io.mateu.uidl.data.HorizontalAlignment;
 import io.mateu.uidl.data.ResponsiveGrid;
 import io.mateu.uidl.data.VerticalLayout;
 import io.mateu.uidl.fluent.Component;
+import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -49,11 +50,30 @@ public final class WelcomeComposer {
       String heroImage,
       io.mateu.uidl.data.HeroTone heroTone,
       String heroOverline) {
+    return compose(
+        host, id, heroTitle, heroSubtitle, heroImage, heroTone, heroOverline, (HttpRequest) null);
+  }
+
+  /**
+   * With only the tiles the caller may read; with no request, none that has an {@code @EyesOnly}.
+   */
+  public static Component compose(
+      Object host,
+      String id,
+      String heroTitle,
+      String heroSubtitle,
+      String heroImage,
+      io.mateu.uidl.data.HeroTone heroTone,
+      String heroOverline,
+      HttpRequest httpRequest) {
     List<Component> ctas = new ArrayList<>();
     List<Component> tiles = new ArrayList<>();
     for (Field field : getAllFields(host.getClass())) {
       if (Modifier.isStatic(field.getModifiers())) {
         continue;
+      }
+      if (!io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest)) {
+        continue; // drawn as a tile, it is still a field the caller may not read
       }
       field.setAccessible(true);
       Object value;

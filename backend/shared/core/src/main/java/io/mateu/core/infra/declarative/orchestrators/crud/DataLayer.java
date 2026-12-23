@@ -2,6 +2,7 @@ package io.mateu.core.infra.declarative.orchestrators.crud;
 
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 
+import io.mateu.core.domain.FieldAccess;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Internal;
 import io.mateu.uidl.annotations.Lookup;
@@ -27,22 +28,36 @@ public class DataLayer {
 
   public static HashMap<String, Object> createData(Object item, HttpRequest httpRequest) {
     var data = new HashMap<String, Object>();
+    // what the caller may not read has neither a value nor a label here, as in the state
+    var hidden = io.mateu.core.domain.ComponentState.hiddenOf(item, httpRequest);
+    var fields =
+        getAllFields(item.getClass()).stream()
+            .filter(field -> FieldAccess.mayRead(field, httpRequest))
+            // nor does what the page's layout hides, whole or one level down (an object it holds)
+            .filter(
+                field ->
+                    hidden.stream()
+                        .noneMatch(
+                            name ->
+                                name.equals(field.getName())
+                                    || name.startsWith(field.getName() + "-")))
+            .toList();
     if (item instanceof LookupLabelSupplier labelSupplier) {
-      getAllFields(item.getClass()).stream()
+      fields.stream()
           // a @Searchable field is labelled below, by its own label supplier
           .filter(field -> !MetaAnnotations.isPresent(field, Searchable.class))
           .forEach(
               field ->
                   LookupFieldDataWriter.writeField(field, item, labelSupplier, data, httpRequest));
     }
-    getAllFields(item.getClass()).stream()
+    fields.stream()
         .filter(field -> MetaAnnotations.isPresent(field, Lookup.class))
         .forEach(
             field ->
                 LookupFieldDataWriter.writeField(
                     field, item, getLookupLabelSupplier(item, field), data, httpRequest));
     // @Searchable: the label of the id (f-label) or, multi-valued, of each id (f-labels)
-    getAllFields(item.getClass()).stream()
+    fields.stream()
         .filter(field -> MetaAnnotations.isPresent(field, Searchable.class))
         .filter(field -> !MetaAnnotations.isPresent(field, Lookup.class))
         .forEach(field -> SearchableValues.writeData(field, item, data, httpRequest));

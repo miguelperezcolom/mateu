@@ -418,7 +418,16 @@ class ReflectionMapper(
         """Whether a field is permitted for the current caller/audience — the SECURITY gate only
         (EyesOnly + Audience). A field that fails this must never reach the wire, not even in
         initialData/state; the header-hoist exclusions (KPI/Timestamp/Aside) are separate."""
+        from ..yaml_access import hidden_of
+
+        if f.owner is not None and camel_case(f.name) in (hidden_of.get() or {}).get(f.owner, ()):
+            return False  # its value came from something the caller may not read
         return self.authorized(f.marker(EyesOnly)) and for_current_audience(f.marker(Audience))
+
+    def unreadable(self, cls) -> set[str]:
+        """The wire names of a class's own fields the caller may not read: what a page gives the list
+        it embeds travels in its seal, which only the server opens, and these not in its state."""
+        return {camel_case(f.name) for f in view_fields(cls) if not self._permitted(f)}
 
     def readable(self, value: Any, _depth: int = 0) -> Any:
         """``value`` as the caller may READ it, at any depth: an application data object (a nested

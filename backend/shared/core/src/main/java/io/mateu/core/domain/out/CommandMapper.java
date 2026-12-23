@@ -52,7 +52,9 @@ public class CommandMapper {
         if (httpRequest.getAttribute("windowTitle") == null) {
           result.add(
               new UICommandDto(
-                  targetComponentId, UICommandTypeDto.SetWindowTitle, getTitle(instance)));
+                  targetComponentId,
+                  UICommandTypeDto.SetWindowTitle,
+                  getTitle(instance, httpRequest)));
         } else {
           result.add(
               new UICommandDto(
@@ -71,7 +73,7 @@ public class CommandMapper {
             new UICommandDto(
                 targetComponentId,
                 UICommandTypeDto.SetWindowTitle,
-                getTitle(titleSource(instance))));
+                getTitle(titleSource(instance), httpRequest)));
       }
     }
 

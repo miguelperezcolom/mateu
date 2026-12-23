@@ -116,6 +116,18 @@ public final class ScopeSeals {
       Map<String, Object> initialData,
       Object host,
       HttpRequest httpRequest) {
+    return issue(island, origin, subresource, initialData, Set.of(), host, httpRequest);
+  }
+
+  /** {@code hidden}: context the page took from something the caller may not read. */
+  static String issue(
+      Class<?> island,
+      String origin,
+      boolean subresource,
+      Map<String, Object> initialData,
+      Set<String> hidden,
+      Object host,
+      HttpRequest httpRequest) {
     var scope = new java.util.TreeMap<String, Object>();
     initialData.forEach(
         (k, v) -> {
@@ -145,7 +157,15 @@ public final class ScopeSeals {
     if (why != null) {
       scope.put(UNBORN, why);
     }
-    return UploadTickets.issueSeal(island.getName(), origin, scope, httpRequest);
+    return UploadTickets.issueSeal(
+        island.getName(), origin, scope, unreadable(island, hidden, httpRequest), httpRequest);
+  }
+
+  private static Set<String> unreadable(
+      Class<?> island, Set<String> hidden, HttpRequest httpRequest) {
+    var names = new HashSet<>(hidden);
+    names.addAll(io.mateu.core.domain.FieldAccess.unreadable(island, httpRequest));
+    return names;
   }
 
   /** What a seal says of a list with no parent, and why ({@code PageScope.noParent}). */
@@ -291,6 +311,10 @@ public final class ScopeSeals {
       return drawn; // the page gives it nothing: it is about nobody in particular
     }
     state.putAll(given);
+    // what the caller may not read is in the seal, which only the server opens
+    state
+        .keySet()
+        .removeAll(io.mateu.core.domain.FieldAccess.unreadable(view.getClass(), httpRequest));
     state.put(EmbeddedOrchestratorFieldBuilder.EMBEDDED_MARKER, true);
     var seal =
         issue(
@@ -698,6 +722,12 @@ public final class ScopeSeals {
                     values.put(n, v);
                   }
                 });
+        if (seal.scope().get(UploadTickets.HIDDEN) instanceof java.util.Collection<?> hidden) {
+          // the page took it from something the caller may not read: the list works with it, and
+          // its state does not say it
+          io.mateu.core.domain.ComponentState.hide(
+              type, hidden.stream().map(String::valueOf).toList(), httpRequest);
+        }
         return new Fixed(values, token, seal.origin(), seal.scope());
       }
       if (names.isEmpty() && (own.isEmpty() || !embedded)) {
@@ -978,7 +1008,12 @@ public final class ScopeSeals {
       enforced.keys().forEach(scope::remove);
       scope.putAll(now);
       seal =
-          UploadTickets.issueSeal(enforced.type().getName(), enforced.origin(), scope, httpRequest);
+          UploadTickets.issueSeal(
+              enforced.type().getName(),
+              enforced.origin(),
+              scope,
+              unreadable(enforced.type(), Set.of(), httpRequest),
+              httpRequest);
     } else {
       var rq = httpRequest.runActionRq();
       if (seal == null || rq == null || seal.equals(queryValue(rq.route(), SEAL_MARKER))) {

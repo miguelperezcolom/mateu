@@ -71,6 +71,8 @@ internal sealed partial class SyncHandler
                 foreach (var m in type.GetMethods().Where(m => m.Name == id || Naming.CamelCase(m.Name) == id))
                     ActionEnablement.Ensure(null, m, id, rq);
             // a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
+            if (source is { Ref.Length: > 0 } && Unreadable.OfKind("Sources") is { } unread)
+                UnreadableFiles.Refuse(unread); // the file that cannot be read may say more of it
             if (source is { Ref.Length: > 0 } named && _restSources.Catalog.Get(named.Ref)?.StepUp is { } stepUp)
                 StepUpGate.Require(stepUp);
             // SAMPLE mode (opt-in only): a source carrying sample data answers with it instead of

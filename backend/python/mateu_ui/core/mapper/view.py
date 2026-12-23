@@ -416,6 +416,8 @@ class ViewMapperMixin(MixinBase):
                 for name in getattr(c, "__annotations__", {})
                 if not name.startswith("_")
             }
+            # the caller may not read every one: those are not in the state either
+            declared -= {f.name for f in view_fields(type(instance)) if not self._permitted(f)}
             for name in declared:
                 value = getattr(instance, name, None)
                 if value is None or isinstance(value, (str, int, float, bool)):

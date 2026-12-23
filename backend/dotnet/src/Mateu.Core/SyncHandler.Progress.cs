@@ -15,6 +15,10 @@ internal sealed partial class SyncHandler
     public sealed class StreamSlot
     {
         internal IAsyncEnumerable<object>? Run { get; set; }
+
+        /// <summary>The request the action answered in: who calls, their language, what signs. The stream
+        /// goes on outside the handler, and what it draws is still for that caller.</summary>
+        internal ExecutionContext? Context { get; set; }
         internal RunActionRqDto? Request { get; set; }
         /// <summary>The pages of the request, for what the stream draws once it is over.</summary>
         internal PageScope.Request? Pages { get; set; }
@@ -46,14 +50,18 @@ internal sealed partial class SyncHandler
         slot.Run = run;
         slot.Request = rq;
         slot.Pages = PageScope.Current;
+        slot.Context = ExecutionContext.Capture();
         return UIIncrementDto.Of();
     }
+
+    /// <summary>The answer a stream leads to, not drawn yet: it is of the request, like what it streams.</summary>
+    private sealed record Last(Func<UIIncrementDto> Answer);
 
     /// <summary><paramref name="run"/>, then — once it is over and nothing it yielded was an error
     /// <see cref="Message"/> — the answer of <paramref name="then"/>, built only then (it sees what
     /// the work set). A failing run ends the stream before (ProgressTasks.Track stops on it).</summary>
     private static async IAsyncEnumerable<object> Then(
-        IAsyncEnumerable<object> run, Func<UIIncrementDto> then, PageScope.Request? pages,
+        IAsyncEnumerable<object> run, Func<UIIncrementDto> then,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var failed = false;
@@ -64,7 +72,18 @@ internal sealed partial class SyncHandler
                 failed = true;
             yield return item;
         }
-        if (!failed && !cancellationToken.IsCancellationRequested) yield return PageScope.During(pages, then);
+        if (!failed && !cancellationToken.IsCancellationRequested) yield return new Last(then);
+    }
+
+    /// <summary>The one way to draw a view outside its request: with all that is known of it, its caller, its
+    /// pages and what they may not read.</summary>
+    private UIIncrementDto MapStreamed(StreamSlot slot, object item)
+    {
+        UIIncrementDto Map() => PageScope.During(slot.Pages, () => item is Last last ? last.Answer() : MapResult(item, slot.Request));
+        if (slot.Context is null) return Map();
+        UIIncrementDto? mapped = null;
+        ExecutionContext.Run(slot.Context, _ => mapped = Map(), null);
+        return mapped!;
     }
 
     /// <summary>The caller of this request, hashed (what owns a task).</summary>
@@ -82,7 +101,7 @@ internal sealed partial class SyncHandler
     {
         if (slot.Run is null) return Empty();
         if (!hot)
-            return ProgressTasks.Track(slot.Run, item => PageScope.During(slot.Pages, () => MapResult(item, slot.Request)), error, Owner(),
+            return ProgressTasks.Track(slot.Run, item => MapStreamed(slot, item), error, Owner(),
                 text => _i18n.Translate(text), cancellationToken, retain: grace);
         // read now, on the request: the work may outlive it
         var owner = Owner();
@@ -94,7 +113,7 @@ internal sealed partial class SyncHandler
             try { return error(e); }
             catch (Exception) { return MateuErrors.Increment(MateuErrors.Unwrap(e), Guid.NewGuid().ToString("N"), false); }
         }
-        return run.Primary(token => ProgressTasks.Track(slot.Run, item => PageScope.During(slot.Pages, () => MapResult(item, slot.Request)), Safe, owner,
+        return run.Primary(token => ProgressTasks.Track(slot.Run, item => MapStreamed(slot, item), Safe, owner,
             text => _i18n.Translate(text), token, run, grace, increment => StoreInbox(increment, principal)),
             cancellationToken);
     }

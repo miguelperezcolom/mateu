@@ -3,6 +3,7 @@ package io.mateu.core.domain.out.componentmapper;
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 
 import io.mateu.core.domain.Authorizer;
+import io.mateu.core.domain.ComponentState;
 import io.mateu.core.domain.FieldAccess;
 import io.mateu.core.infra.declarative.orchestrators.wizard.Wizard;
 import io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep;
@@ -286,7 +287,7 @@ public final class EditableNow {
 
   /** The keys of what the caller may not even see of {@code type}: no text for them carries it. */
   public static Set<String> unseen(Class<?> type, Shape shape, HttpRequest httpRequest) {
-    var out = new LinkedHashSet<String>();
+    var out = new LinkedHashSet<>(ComponentState.hiddenOf(type, httpRequest));
     unseen(type, "", Set.of(), shape, httpRequest, out);
     return out;
   }

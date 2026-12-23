@@ -33,7 +33,7 @@ import type { Mapper } from "./mapper/mapper.js";
 import { nestedStateOf } from "./nestedState.js";
 import { viewFields } from "./reflection.js";
 import { normalizeRoute, typeName } from "./registry.js";
-import { currentRequest, withOverride, type RunActionRq } from "./request.js";
+import { currentRequest, withOverride, withRequest, type RunActionRq } from "./request.js";
 import { CollectionDetail, Dashboard, Welcome } from "../uidl/archetypes.js";
 import { CalendarPage, DataManagement, Foldout, GanttPage, GeneralOverview, ItemOverview, TodoList } from "../uidl/archetypePages.js";
 import { isEditableView } from "../uidl/editableViews.js";
@@ -141,10 +141,12 @@ function lay(state: Json, key: string, value: unknown): void {
 }
 
 /** `draw`, called once this request is over (an item its task streams): what it draws is still of this
- *  request's pages, and is sealed only as they allow. */
+ *  request, all that is known of it included — its caller, its pages, what they may not read. The one way to
+ *  draw a view outside its request. */
 export function later<A extends unknown[], R>(draw: (...args: A) => R): (...args: A) => R {
-  const { binding } = currentRequest();
-  return (...args) => withOverride({ binding }, () => draw(...args));
+  // but for what only the request's own answer can end: a task it answers runs to its end
+  const request = { ...currentRequest(), pendingStreams: undefined, microFrontends: undefined };
+  return (...args) => withRequest(request, () => draw(...args));
 }
 
 /** `made`, which the application's store loaded: the lists it embeds may be sealed for what it says. Never

@@ -62,6 +62,13 @@ public final class SpecsIndex {
     this.files = files;
   }
 
+  /** The class loader a request's specs are read from: in development mode, their sources. */
+  static ClassLoader classLoader() {
+    var context = Thread.currentThread().getContextClassLoader();
+    return io.mateu.core.infra.dev.DevSpecs.classLoader(
+        context != null ? context : SpecsIndex.class.getClassLoader());
+  }
+
   /** The index of {@code classLoader}'s {@code specs/ui/**}, built on first use. */
   public static SpecsIndex of(ClassLoader classLoader) {
     var cl = classLoader != null ? classLoader : SpecsIndex.class.getClassLoader();
@@ -172,7 +179,7 @@ public final class SpecsIndex {
     PARSES.incrementAndGet();
     try (InputStream is = cl.getResourceAsStream(path)) {
       if (is == null) {
-        return new Entry(null, null);
+        return new Entry(null, new IOException("the process may not read it"));
       }
       return new Entry(YAML.readTree(is), null);
     } catch (IOException e) {

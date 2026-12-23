@@ -1388,7 +1388,8 @@ class ComponentMapperMixin(MixinBase):
 
             seal = scope_seals.issue(self, cls, f"{cls.__name__}.embedded", seeds, subresource=False, host=view)
             mapped = mapped.model_copy(update={"initial_data": {
-                **(mapped.initial_data or {}), **seeds, EMBEDDED_MARKER: True,
+                **(mapped.initial_data or {}),
+                **{k: v for k, v in seeds.items() if k not in self.unreadable(cls)}, EMBEDDED_MARKER: True,
                 **({scope_seals.SEAL_MARKER: seal} if seal else {}),
             }})
         # an island is a block of the host page, not a page: the automatic breadcrumb trail would

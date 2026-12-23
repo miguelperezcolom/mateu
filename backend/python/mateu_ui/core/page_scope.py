@@ -30,6 +30,7 @@ No kind of page can forget it, for it is not theirs to remember:
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import inspect
 import json
@@ -229,17 +230,19 @@ def _lay(state: dict[str, Any], key: str, value: Any) -> None:
 
 def later(draw):
     """``draw``, called once this request is over (an item its task streams): what it draws is still of this
-    request's pages, and is sealed only as they allow."""
-    current = _request.get()
+    request, all that is known of it included — its caller, its pages, what they may not read. The one way
+    to draw a view outside its request."""
+    from . import progress
 
-    def drawn(*args):
-        token = _request.set(current)
-        try:
-            return draw(*args)
-        finally:
-            _request.reset(token)
+    request = contextvars.copy_context()
 
-    return drawn
+    def alone(*args):
+        # a task it answers has no stream of its own to go to: it runs to its end
+        progress.pending_streams.set(None)
+        return draw(*args)
+
+    # a copy each time: what one item sets is not the next one's, and two threads may draw at once
+    return lambda *args: request.copy().run(alone, *args)
 
 
 def address() -> dict[str, Any]:

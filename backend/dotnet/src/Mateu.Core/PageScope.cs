@@ -917,7 +917,8 @@ internal sealed class PageScope
         var code = EditableNow.ByCode(type);
         if (code && current?.Pages.Any(p => p.Unsigned && p.Page.GetType() == type) == true) return page;
         // what the caller may not see is not in the state, and is not to be read in its signature either
-        var unseen = EditableNow.Unseen(type).ToList();
+        // (nor what the layout it is drawn with hides from them)
+        List<string> unseen = [.. EditableNow.Unseen(type), .. SyncHandler.HiddenForRequest.Value ?? []];
         foreach (var (key, locked) in current?.Locks(type) ?? EditableNow.Locks(type))
         {
             if (unseen.Any(u => key == u || key.StartsWith(u + "-", StringComparison.Ordinal))) continue;

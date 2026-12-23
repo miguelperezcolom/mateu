@@ -59,7 +59,8 @@ internal static class ScopeSeals
 
     /// <summary><paramref name="subresource"/>: the page gives the list its context; else the page
     /// holds it, and may have seeded any of its properties.</summary>
-    public static string? Issue(Type island, string origin, IReadOnlyDictionary<string, object?> scope, bool subresource, object host)
+    public static string? Issue(Type island, string origin, IReadOnlyDictionary<string, object?> scope, bool subresource, object host,
+        IEnumerable<string>? hidden = null)
     {
         var drawn = Drawn.GetOrAdd(island, _ => new ConcurrentDictionary<string, bool>());
         foreach (var name in subresource ? SimpleOwnNames(island).Where(scope.ContainsKey) : Seedable(island))
@@ -71,7 +72,7 @@ internal static class ScopeSeals
         if (!typeof(IEditableView).IsAssignableFrom(island)
             && PageScope.NoParent(host, island, scope) is { } why)
             scope = new Dictionary<string, object?>(scope) { [UnbornMark] = why };
-        return Sealer.IssueSeal(island.FullName!, origin, scope, Sealer.Caller());
+        return Sealer.IssueSeal(island.FullName!, origin, scope, Sealer.Caller(), unreadable: [.. ReadableValues.Unreadable(island), .. hidden ?? []]);
     }
 
     /// <summary>What a page that HOLDS <paramref name="type"/> makes context of it: any property it can
@@ -264,6 +265,8 @@ internal static class ScopeSeals
             // it has no parent: whoever answers must have answered before asking the store
             if (!string.IsNullOrEmpty(rq.ActionId) && PageScope.Canonical(seal.Scope.GetValueOrDefault(UnbornMark)).Length > 0)
                 throw new MateuForbiddenException($"Forbidden: {type.FullName}: it has no parent");
+            // the page took these from something the caller may not read: nothing that is drawn says them
+            if (seal.Scope.GetValueOrDefault(FileUploads.HiddenMark) is string[] hidden) ReadableValues.Hide(type, hidden);
             // whatever is known of the pages that embed it: what the seal says is fixed, is
             return names.Union(simple.Where(seal.Scope.ContainsKey)).ToDictionary(n => n, n => seal.Scope.GetValueOrDefault(n));
         }
@@ -291,4 +294,12 @@ internal static class ScopeSeals
     public static Dictionary<string, object?> Sealed(Dictionary<string, object?>? fixedScope) =>
         (fixedScope ?? []).Where(e => e.Value is not null and not JsonElement { ValueKind: JsonValueKind.Null })
             .ToDictionary(e => e.Key, e => e.Value);
+
+    /// <summary><paramref name="scope"/> as the list's own pages may carry it: without what their reader may not
+    /// see, which stays in the seal (a property of the list, or one its page took from one of its own).</summary>
+    public static Dictionary<string, object?> Readable(Type type, Dictionary<string, object?> scope)
+    {
+        var hidden = ReadableValues.Unreadable(type).ToHashSet();
+        return scope.Where(e => !hidden.Contains(e.Key)).ToDictionary(e => e.Key, e => e.Value);
+    }
 }

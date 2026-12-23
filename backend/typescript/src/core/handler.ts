@@ -1,4 +1,6 @@
 // Builds the sync handler with every request kind wired in.
+import { withLayoutAccess } from "./layoutAccess.js";
+import { refuseUnreadable } from "./unreadable.js";
 import { checked } from "./pageScope.js";
 import * as scopeSeals from "./scopeSeals.js";
 import { handleGeneralOverview, isGeneralOverview } from "./generalOverview.js";
@@ -118,21 +120,25 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   if (options.presenceStore) handler.presenceStore = options.presenceStore;
   handler.mapper.uploads = new Uploads(options.fileStorages ?? [], { secret: options.uploadsSecret });
   const apps = new AppMapper(handler.mapper, registry);
+  /** The classes a request names: by its server-side type, by its route, or by a sub-route of theirs. */
+  const namedBy = (rq: import("./request.js").RunActionRq): Function[] =>
+    [
+      rq.serverSideType ? registry.resolve(rq.serverSideType, null) : undefined,
+      rq.route ? registry.resolve(null, rq.route) : undefined,
+      rq.route ? registry.resolveByPrefix(rq.route)?.[0] : undefined,
+    ].filter((c): c is Function => c !== undefined && c !== null);
   handler.ext.add({
     before(rq) {
+      // an app for others is refused whichever way the request names it, whatever it asks of it (Java,
+      // .NET and Python; every other class is checked where it is drawn)
+      for (const named of namedBy(rq)) if (isApp(named)) handler.ensureClassAccess(named);
       // live UI push: the UI side of the agent channel — app-level, whatever the type and route
       if (rq.actionId && AGENT_PUSH_ACTIONS.has(rq.actionId)) return agentPushAction(handler, rq);
       // the authoring plane's reserved actions: a YAML page rendered from text, and its validator
       if (rq.actionId === PREVIEW_ACTION || rq.actionId === VALIDATE_ACTION) {
         // a class-level eyesOnly view / a refused YAML route is for the authorized only, whichever
         // way the request names it — its server-side type, its route or a sub-route of it
-        for (const named of [
-          rq.serverSideType ? registry.resolve(rq.serverSideType, null) : undefined,
-          rq.route ? registry.resolve(null, rq.route) : undefined,
-          rq.route ? registry.resolveByPrefix(rq.route)?.[0] : undefined,
-        ]) {
-          if (named) handler.ensureClassAccess(named);
-        }
+        for (const named of namedBy(rq)) handler.ensureClassAccess(named);
         const match = rq.route ? routes.match(rq.route) : undefined;
         if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
         return rq.actionId === PREVIEW_ACTION ? previewResponse(handler, rq) : validateResponse(handler, rq);
@@ -218,6 +224,10 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const routes = new RouteRegistry(specsDirectory, supplied);
   const specs = new YamlSpecs(specsDirectory, routes);
   handler.routes = routes;
+  handler.layoutAccess = (rq, types) => {
+    const each = [...types].map((type) => ({ type, rows: [crudElementType(type), listingTypes(type)?.row].filter((c) => c !== undefined) }));
+    return withLayoutAccess(rq, each, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
+  };
   handler.mountShell = (baseUrl) => {
     for (const route of new Set([trimSlashes(baseUrl ?? ""), ""])) {
       try {

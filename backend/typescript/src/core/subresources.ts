@@ -2,6 +2,7 @@
 // parent as context, lazy by default and counted on the tab when eager — and the embedded
 // orchestrator island they render as (Java's Subresources + EmbeddedOrchestratorFieldBuilder,
 // Python's subresources).
+import { unreadable } from "./fieldAccess.js";
 import type { Json } from "../dtos/build.js";
 import { CrudBase, ListingBase, listingTypes, ListingData } from "../uidl/crud.js";
 import type { SubresourceOptions } from "../uidl/decorators.js";
@@ -110,6 +111,13 @@ export function context(f: FieldInfo, host: object | null | undefined): Json {
     }
   }
   return out;
+}
+
+/** The context names whose value the host takes from a field the caller may not read. */
+export function unreadableContext(f: FieldInfo, host: object): string[] {
+  const hidden = unreadable(host.constructor);
+  const bound = (markerOf(f)?.context ?? []).map((b) => b.split("=")).filter(([, source]) => source && hidden.includes(source.trim()));
+  return [...hidden, ...bound.map(([target]) => target!.trim())];
 }
 
 /** The rows an eager sub-listing has for this parent, or undefined when it cannot tell (an

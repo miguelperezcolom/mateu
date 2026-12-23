@@ -122,6 +122,8 @@ class YamlTypedPartialRootAccessSyncTest {
           try (var mateu = TestMateu.withUis()) {
             var rq = RunActionRqDto.builder().route("/vault").actionId("").build();
             return JSON.valueToTree(mateu.run(rq, headers)).toString();
+          } catch (io.mateu.uidl.UserFacingException e) {
+            return "{\"refused\":\"" + e.getMessage() + "\"}";
           }
         });
   }
@@ -151,7 +153,8 @@ class YamlTypedPartialRootAccessSyncTest {
    * The reported shape used to be dissolved into its children, so the unguarded Text reached every
    * caller. Kept whole, it is a Card whose {@code title}/{@code content} are not valid Card slots
    * (both take ONE component), and Java's loader refuses the definition — the page fails closed
-   * ("Page not found"). Either way, "confidential" must never reach a caller without the role.
+   * ("This page is not available."). Either way, "confidential" must never reach a caller without
+   * the role.
    */
   @Test
   void theReportedGuardedCardNeverReachesACallerWithoutTheRole() {

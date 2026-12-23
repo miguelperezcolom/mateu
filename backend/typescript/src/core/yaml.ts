@@ -2,12 +2,13 @@
 // partials and the business-component catalogue — the ports' route_registry / yaml_spec_loader /
 // yaml_preview. A YAML node already speaks the wire's member names, so it maps to the wire almost
 // one to one; the few renames (a FormField's `id` → `fieldId`) and defaults live here.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, extname, join, relative, resolve, sep } from "node:path";
-import { parse } from "yaml";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { basename, extname, join, posix, relative, resolve, sep } from "node:path";
+import { kindOfUnreadable, readSpec } from "./unreadable.js";
 import { client, meta, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import type { Mapper } from "./mapper/mapper.js";
+import { MateuForbiddenException } from "../uidl/messages.js";
 import { ListingComponent } from "../uidl/components.js";
 import { expandFormHeader } from "./pageHeader.js";
 import { chainParams } from "./routedTabs.js";
@@ -45,6 +46,17 @@ export function hasUnsafeSegments(route: string | null | undefined): boolean {
   return decoded.split("/").some((segment) => segment === "." || segment === "..");
 }
 
+type Authorized = (g: AccessGate | undefined) => boolean;
+
+/** A definition file as the file system finds it, `.` and `..` resolved. */
+const canonicalFile = (file: string): string => posix.normalize("/" + file.replace(/\\/g, "/")).slice(1).toLowerCase();
+
+/** The view class a definition names, also when the rest of it cannot be read. */
+function viewModelIn(file: string): unknown {
+  const { data, text } = readSpec(file, null);
+  return data !== undefined ? (data as Json | null)?.["viewModel"] : /^viewModel:\s*["']?([\w.$-]+)/m.exec(text ?? "")?.[1];
+}
+
 /** The `type:` of the files under specs/ui that are catalogues, never a page a route renders. */
 const CATALOGUE_KINDS = new Set(["UI", "Routes", "Sources", "Types", "Components", "Partial", "Actions", "Translations", "Environment", "Project"]);
 
@@ -56,13 +68,7 @@ function isPageLayout(node: unknown): node is Json {
   return typeof type === "string" && type.trim() !== "" && !CATALOGUE_KINDS.has(type);
 }
 
-function readYaml(file: string): unknown {
-  try {
-    return parse(readFileSync(file, "utf8"));
-  } catch {
-    return undefined;
-  }
-}
+const readYaml = (file: string): unknown => readSpec(file, null).data;
 
 function yamlFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -92,6 +98,9 @@ export class RouteRegistry {
   /** `supplied`: the routes authored in CODE (RouteEntrySupplier), which routes.yaml overrides. */
   /** The `type: UI` mounts the specs directory declares: base path and `home:`. */
   readonly mounts: { basePath: string; home?: string; file: string }[] = [];
+
+  /** The mount roots that are a copy of their home entry, and that entry's own route. */
+  private readonly homes = new Map<string, string>();
 
   constructor(
     readonly directory: string | null,
@@ -132,6 +141,7 @@ export class RouteRegistry {
       const { parent: _p, ...rest } = entry;
       void _p;
       this.entries.push({ ...rest, route: m.basePath });
+      this.homes.set(m.basePath, absolute);
     }
   }
 
@@ -150,8 +160,16 @@ export class RouteRegistry {
   }
 
   private load(directory: string): void {
+    const nameless: [string, string][] = [];
     for (const file of yamlFiles(directory)) {
-      const data = readYaml(file) as Json | undefined;
+      const { data: read, problem, text } = readSpec(file, directory);
+      if (problem) {
+        const kind = kindOfUnreadable(file, text);
+        if (kind === "Routes" || kind === "UI") this.problem ??= problem;
+        else if (kind === undefined) nameless.push([relative(directory, file).replace(/\\/g, "/"), problem]);
+        continue;
+      }
+      const data = read as Json | undefined;
       if (!data || typeof data !== "object") continue;
       if (data["type"] === "UI") {
         const home = typeof data["home"] === "string" ? norm(data["home"]) : "";
@@ -162,7 +180,7 @@ export class RouteRegistry {
       if (!isRoutes || !Array.isArray(data["routes"])) continue;
       const base = norm(data["basePath"] as string);
       const add = (raw: Json, parent?: string) => {
-        const route = [base, parent ?? "", norm(raw["route"] as string)].filter(Boolean).join("/");
+        const route = [parent ?? base, norm(raw["route"] as string)].filter(Boolean).join("/");
         const entry = stripUndefined({
           route,
           layout: (raw["layout"] ?? raw["definition"]) as string | undefined,
@@ -186,7 +204,13 @@ export class RouteRegistry {
       };
       for (const raw of data["routes"] as Json[]) add(raw);
     }
+    // one nothing is known of may be a table of routes, unless it is a page or a partial somebody names
+    const pages = new Set(this.entries.map((e) => e.layout?.trim()));
+    this.problem ??= nameless.find(([name]) => !name.startsWith("partials/") && !pages.has(name))?.[1];
   }
+
+  /** Why the routes cannot be known: a file that declares them cannot be read, so nobody can say which it closed. */
+  problem?: string;
 
   match(route: string | null | undefined): RouteMatch | undefined {
     const parts = norm(route) === "" ? [] : norm(route).split("/");
@@ -234,6 +258,94 @@ export class RouteRegistry {
     const joined = consumed + "/" + relative;
     if (!this.match(joined) || !this.mounts.some((m) => m.basePath === consumed)) return undefined;
     return "/" + consumed + "/" + trimSlashes(route ?? "");
+  }
+
+  /**
+   * The entry whose `access:` refuses the caller `path`, or undefined when it is reachable. The
+   * deepest entry answering the path or a prefix of it (a crud's `/new` is still that crud's route)
+   * decides, together with all its ancestors; the root entry guards the root path only. Java's
+   * `RouteRegistry.refusingEntry`.
+   */
+  refusingEntry(path: string | null | undefined, authorized: Authorized): RouteEntry | undefined {
+    if (!this.restricts()) return undefined;
+    const normalized = norm((path ?? "").split("?", 1)[0]);
+    const segments = normalized ? normalized.split("/") : [];
+    for (let n = segments.length; n >= (segments.length ? 1 : 0); n--) {
+      const prefix = segments.slice(0, n).join("/");
+      if (!this.match(prefix)) continue;
+      // a mount root that is a copy of its home entry is as reachable as that entry
+      const home = this.homes.get(prefix);
+      return [...this.chain(prefix), ...(home === undefined ? [] : this.chain(home))].find((e) => !authorized(e.access));
+    }
+    return undefined;
+  }
+
+  /**
+   * The entry whose `access:` refuses `path` when the path is served BY CONVENTION (`<path>.yaml`)
+   * and that file is an authored entry's definition: a route's access holds for its definition,
+   * whatever spelling reaches it (compared without regard to case, as some file systems do).
+   * Java's `YamlUidlLoader.refusingByDefinition`.
+   */
+  refusingByDefinition(path: string | null | undefined, authorized: Authorized): RouteEntry | undefined {
+    if (!this.restricts()) return undefined;
+    const normalized = norm((path ?? "").split("?", 1)[0]);
+    if (!normalized || this.match(normalized)?.entry.layout?.trim()) return undefined;
+    const served = canonicalFile(normalized + ".yaml");
+    for (const entry of this.entries) {
+      const file = entry.layout?.trim() || (entry.route && !entry.route.includes(":") ? entry.route + ".yaml" : undefined);
+      if (!file || canonicalFile(file) !== served) continue;
+      if (!authorized(entry.access)) return entry;
+      const parent = entry.parent ? this.refusingEntry(entry.parent, authorized) : undefined;
+      if (parent) return parent;
+    }
+    return undefined;
+  }
+
+  /**
+   * The routes binding the view class `binds` tells when a request reaches it at `route`, which does
+   * not bind it nor hangs from one that does; undefined when no route binds it, or `route` is (under)
+   * one of its own. Java's `YamlUidlLoader.foreignBindingsOf`.
+   */
+  foreignBindingsOf(binds: (viewModel: string) => boolean, route: string | null | undefined): string[] | undefined {
+    const bindings = this.viewModels();
+    const bound = [...bindings].filter(([, viewModel]) => binds(viewModel)).map(([at]) => at);
+    if (!bound.length) return undefined;
+    const path = norm((route ?? "").split("?", 1)[0]);
+    const segments = path ? path.split("/") : [];
+    if (bound.includes(path)) return undefined;
+    for (let n = segments.length; n >= 0; n--) {
+      const match = this.match(segments.slice(0, n).join("/"));
+      if (!match) continue;
+      if (bound.includes(match.entry.route)) return undefined;
+      break; // the deepest entry answering a prefix is another type's
+    }
+    return bound;
+  }
+
+  /** The view class each route binds: its entry's, or the one its definition file names. */
+  private viewModels(): Map<string, string> {
+    if (this.boundViewModels) return this.boundViewModels;
+    const out = new Map<string, string>();
+    const put = (route: string, viewModel: unknown) => {
+      if (typeof viewModel === "string" && viewModel.trim() && !out.has(route)) out.set(route, viewModel.trim());
+    };
+    for (const e of this.entries) {
+      put(e.route, e.viewModel);
+      if (e.layout?.trim() && this.directory) put(e.route, viewModelIn(join(this.directory, e.layout.trim())));
+    }
+    for (const file of this.directory ? yamlFiles(this.directory) : []) {
+      const data = readYaml(file) as Json | undefined;
+      if (data && typeof data === "object" && !CATALOGUE_KINDS.has(String(data["type"]))) {
+        put(norm(relative(this.directory!, file).split(sep).join("/").replace(/\.ya?ml$/, "")), data["viewModel"]);
+      } else if (data === undefined) put(norm(relative(this.directory!, file).split(sep).join("/").replace(/\.ya?ml$/, "")), viewModelIn(file));
+    }
+    return (this.boundViewModels = out);
+  }
+
+  private boundViewModels?: Map<string, string>;
+
+  private restricts(): boolean {
+    return this.entries.some((e) => e.access !== undefined && e.access !== null);
   }
 
   /** The entry answering `path` preceded by its `parent` ancestors, outermost first. */
@@ -370,6 +482,11 @@ export class YamlSpecs {
   /** The field type catalogue (types.yaml / `type: Types`), by id. */
   readonly fieldTypes = new Map<string, Json>();
   private readonly warnedTypes = new Set<string>();
+  /** The `access:` of the action catalogue (actions.yaml / `type: Actions`), by id. */
+  private readonly actionAccess = new Map<string, AccessGate | undefined>();
+
+  /** Why a catalogue cannot be known (actions, components), by its kind. */
+  private readonly problems = new Map<string, string>();
 
   constructor(
     readonly directory: string | null,
@@ -377,7 +494,9 @@ export class YamlSpecs {
   ) {
     if (!directory) return;
     for (const file of yamlFiles(directory)) {
-      const data = readYaml(file) as Json | undefined;
+      const { data: read, problem, text } = readSpec(file, directory);
+      if (problem) this.problems.set(kindOfUnreadable(file, text) ?? "", problem);
+      const data = read as Json | undefined;
       if (!data || typeof data !== "object") continue;
       const rel = relative(directory, file).replace(/\\/g, "/");
       if (rel.startsWith("partials/") || data["type"] === "Partial") {
@@ -387,6 +506,10 @@ export class YamlSpecs {
       if (isTypes) {
         const nodes = Array.isArray(data) ? (data as unknown as Json[]) : ((data["types"] as Json[]) ?? []);
         for (const n of nodes) if (n && typeof n === "object" && String(n["id"] ?? "").trim()) this.fieldTypes.set(String(n["id"]).trim(), n);
+      }
+      if (basename(file).replace(/\.ya?ml$/, "") === "actions" || data["type"] === "Actions") {
+        const nodes = Array.isArray(data) ? (data as unknown as Json[]) : Array.isArray(data["actions"]) ? (data["actions"] as Json[]) : [];
+        for (const n of nodes) if (n && typeof n === "object" && String(n["id"] ?? "").trim()) this.actionAccess.set(String(n["id"]).trim(), n["access"] as AccessGate | undefined);
       }
       if (basename(file).replace(/\.ya?ml$/, "") === "components" || data["type"] === "Components") {
         for (const c of (data["components"] as Json[]) ?? []) if (c["name"]) this.components.set(String(c["name"]), c);
@@ -410,23 +533,76 @@ export class YamlSpecs {
    * applied for the caller.
    */
   prepareLayout(node: unknown, authorized: (g: AccessGate | undefined) => boolean): Json {
-    return this.guard(this.withFieldTypes(this.expand(node, [])), authorized, [], []) as Json;
+    return this.guard(this.withFieldTypes(this.expand(node, [])), { authorized, mount: "", hidden: [], locked: [] }) as Json;
+  }
+
+  /** The file of the definition a route renders. */
+  private fileOf(route: string | null | undefined): string | undefined {
+    if (!this.directory) return undefined;
+    // never a file other than the route's own (see hasUnsafeSegments)
+    if (hasUnsafeSegments(route)) return undefined;
+    const layout = this.routes.match(route)?.entry.layout;
+    let file: string | undefined;
+    if (layout) file = join(this.directory, layout);
+    else {
+      // by convention, never a file outside the specs directory
+      const conventional = resolve(this.directory, (norm(route) || "index") + ".yaml");
+      if (conventional.startsWith(resolve(this.directory) + sep)) file = conventional;
+    }
+    return file && existsSync(file) ? file : undefined;
+  }
+
+  /**
+   * Why what a route draws, or who may see it, cannot be known: its layout is named and missing, or cannot be
+   * read, or uses something that cannot be: a partial, a business component, an action of the catalogue, a
+   * source (`sources`: why those cannot).
+   */
+  problemOf(route: string | null | undefined, sources?: string): string | undefined {
+    if (!this.directory || hasUnsafeSegments(route)) return undefined;
+    const entry = this.routes.match(route)?.entry;
+    const file = this.fileOf(route);
+    if (!file) return entry?.layout?.trim() ? `${entry.layout}: it does not exist, and the route '${entry.route}' names it` : undefined;
+    const { data, problem } = readSpec(file, this.directory);
+    if (problem) return problem;
+    const declared = new Set([data, (data as Json | null)?.["layout"]].flatMap((n) => ((n as Json | null | undefined)?.["actions"] as Json[] | undefined) ?? []).map((a) => String(a?.["id"])));
+    const walk = (node: unknown, chain: string[]): string | undefined => {
+      if (!node || typeof node !== "object" || chain.length > 20) return undefined;
+      const n = node as Json;
+      const ref = typeof n["ref"] === "string" ? (n["ref"] as string) : undefined;
+      if (n["type"] === "Partial" && ref !== undefined && !chain.includes(ref)) {
+        const at = this.partialFile(ref);
+        const partial = at ? readSpec(at, this.directory) : {};
+        const why = partial.problem ?? walk(partial.data, [...chain, ref]);
+        if (why) return why;
+      } else if (n["type"] === "ComponentRef" && ref !== undefined && !chain.includes("component:" + ref)) {
+        const why = this.problems.get("Components") ?? walk(this.components.get(ref)?.["component"], [...chain, "component:" + ref]);
+        if (why) return why;
+      } else if (ref !== undefined && n["type"] === undefined && sources) return sources;
+      for (const [k, v] of Object.entries(n)) {
+        if (typeof v === "string") {
+          if (/actionId$/i.test(k) && !declared.has(v) && this.problems.has("Actions")) return this.problems.get("Actions");
+          if (/(source|markRead)$/i.test(k) && sources) return sources;
+        } else {
+          const why = walk(v, chain);
+          if (why) return why;
+        }
+      }
+      return undefined;
+    };
+    return walk(data, []) ?? walk({ data: entry?.data, appData: entry?.appData }, []);
+  }
+
+  private partialFile(ref: string): string | undefined {
+    const root = resolve(this.directory!);
+    const path = ref.replace(/^(classpath:)?\/+/, "").replace(/^specs\/ui\//, "");
+    return [`partials/${path}.yaml`, `partials/${path}.yml`, path, `${path}.yaml`].map((p) => resolve(root, p)).find((f) => f.startsWith(root + sep) && /\.ya?ml$/.test(f) && existsSync(f));
   }
 
   /** The definition a route renders, as the caller sees it. */
   specFor(route: string | null | undefined, authorized: (g: AccessGate | undefined) => boolean): YamlSpec | undefined {
-    if (!this.directory) return undefined;
-    // never a file other than the route's own (see hasUnsafeSegments)
-    if (hasUnsafeSegments(route)) return undefined;
+    const file = this.fileOf(route);
+    if (!file) return undefined;
     const match = this.routes.match(route);
-    let file: string | undefined;
-    if (match?.entry.layout) file = join(this.directory, match.entry.layout);
-    else {
-      // by convention, never a file outside the specs directory
-      const conventional = resolve(this.directory, (norm(route) || "index") + ".yaml");
-      if (conventional.startsWith(resolve(this.directory) + sep) && existsSync(conventional)) file = conventional;
-    }
-    if (!file || !existsSync(file)) return undefined;
     const data = readYaml(file) as Json | undefined;
     if (!data || typeof data !== "object") return undefined;
     const layoutNode = (data["layout"] ?? data) as Json;
@@ -435,17 +611,23 @@ export class YamlSpecs {
     if (!isPageLayout(layoutNode)) return undefined;
     const hidden: string[] = [];
     const locked: string[] = [];
-    const layout = this.guard(this.withFieldTypes(this.expand(layoutNode, [])), authorized, hidden, locked) as Json;
+    // nothing of the page is for the caller: refused, like a class of theirs to nobody
+    if (!YamlSpecs.shows(layoutNode, authorized)) throw new MateuForbiddenException(`route refused: the layout of '${norm(route)}' declares eyesOnly or access the caller does not satisfy`);
+    const whole = this.withFieldTypes(this.expand(layoutNode, []));
+    const layout = this.guard(whole, { authorized, mount: this.routes.mountOf(route).basePath, hidden, locked }) as Json;
     const declared = (data["actions"] as Json[]) ?? (layoutNode["actions"] as Json[]) ?? [];
     const actions: Json[] = [];
-    const refused: string[] = [];
+    // an action the page declares is the page's, never the catalogue's
+    const own = declared.map((a) => String(a["id"]));
+    const refused = this.refusedByCatalogue([whole, declared], authorized).filter((id) => !own.includes(id));
     for (const a of declared) {
-      if (!authorized(a["access"] as AccessGate | undefined)) {
+      if (!YamlSpecs.shows(a, authorized) ) {
         refused.push(String(a["id"]));
         continue;
       }
       actions.push(actionDto(a));
     }
+    disableButtonsFor(layout, refused);
     return {
       layout,
       viewModel: (data["viewModel"] as string) ?? match?.entry.viewModel,
@@ -470,7 +652,8 @@ export class YamlSpecs {
           const partial = this.partials.get(ref) ?? this.partialByPath(ref);
           if (!partial || chain.includes(ref) || chain.length > 20) continue;
           const content = isPartialDocument(partial) ? (partial["content"] as unknown[]) : partial["layout"] ? [partial["layout"]] : [partial];
-          out.push(...(this.expand(content, [...chain, ref]) as unknown[]));
+          const nodes = this.expand(content, [...chain, ref]) as unknown[];
+          out.push(...held(item as Json, isPartialDocument(partial) || partial["layout"] ? held(partial, nodes) : nodes));
         } else out.push(this.expand(item, chain));
       }
       return out;
@@ -480,7 +663,8 @@ export class YamlSpecs {
       if (n["type"] === "ComponentRef") {
         const entry = this.components.get(String(n["ref"] ?? ""));
         if (!entry || chain.includes("component:" + n["ref"])) return { type: "Text", text: `Unknown business component: ${n["ref"]}` };
-        return this.expand(entry["component"], [...chain, "component:" + n["ref"]]);
+        const piece = this.expand(entry["component"], [...chain, "component:" + n["ref"]]);
+        return held(n, [piece])[0];
       }
       const out: Json = {};
       for (const [k, v] of Object.entries(n)) out[k] = this.expand(v, chain);
@@ -527,43 +711,120 @@ export class YamlSpecs {
     return out;
   }
 
-  /** Access keys applied for the caller: eyesOnly drops, readOnlyUnless / disabledUnless lock. */
-  private guard(node: unknown, authorized: (g: AccessGate | undefined) => boolean, hidden: string[], locked: string[]): unknown {
+  /** Whether the caller may see a node of a layout: its `eyesOnly:` and its `access:`. */
+  private static shows(node: unknown, authorized: (g: AccessGate | undefined) => boolean): boolean {
+    if (!node || typeof node !== "object" || Array.isArray(node)) return true;
+    const { eyesOnly, access } = node as { eyesOnly?: AccessGate; access?: AccessGate };
+    return authorized(eyesOnly) && authorized(access);
+  }
+
+  /**
+   * Access keys applied for the caller: eyesOnly / access drop, readOnlyUnless / disabledUnless lock, and
+   * readOnlyUnless locks every field under it. A link to a route the caller may not open goes too, and a menu
+   * group left with nothing in it.
+   */
+  private guard(node: unknown, caller: Caller, readOnly = false): unknown {
+    const { authorized, hidden, locked } = caller;
     if (Array.isArray(node)) {
-      return node
-        .filter((item) => {
-          if (item && typeof item === "object" && !authorized((item as Json)["eyesOnly"] as AccessGate)) {
-            hidden.push(...idsIn(item)); // it, and what it holds
-            return false;
-          }
-          return true;
-        })
-        .map((item) => this.guard(item, authorized, hidden, locked));
+      return node.flatMap((item) => {
+        if (this.hides(item, caller)) {
+          hidden.push(...idsIn(item)); // it, and what it holds
+          return [];
+        }
+        const kept = this.guard(item, caller, readOnly);
+        if (isHeld(item)) return kept as unknown[];
+        const group = item as Json | null;
+        const had = group && typeof group === "object" && group["type"] === "Menu" ? group["submenu"] ?? group["submenus"] : undefined;
+        const has = had ? (kept as Json)["submenu"] ?? (kept as Json)["submenus"] : undefined;
+        return Array.isArray(had) && had.length && Array.isArray(has) && !has.length ? [] : [kept];
+      });
     }
     if (node && typeof node === "object") {
-      const out: Json = {};
-      for (const [k, v] of Object.entries(node as Json)) {
-        if (k === "eyesOnly") continue;
-        if (k === "readOnlyUnless") {
-          if (!authorized(v as AccessGate)) {
-            out["readOnly"] = true;
-            locked.push(...idsIn(node));
-          }
-          continue;
-        }
-        if (k === "disabledUnless") {
-          if (!authorized(v as AccessGate)) {
-            out["disabled"] = true;
-            locked.push(...idsIn(node));
-          }
-          continue;
-        }
-        out[k] = this.guard(v, authorized, hidden, locked);
+      const n = node as Json;
+      const shut = readOnly || !authorized(n["readOnlyUnless"] as AccessGate | undefined);
+      const disabled = !authorized(n["disabledUnless"] as AccessGate | undefined);
+      if (shut || disabled) locked.push(...idsIn(node));
+      if (isHeld(node)) {
+        const kept = this.guard(node[HELD], caller, shut) as unknown[];
+        return disabled ? kept.map((k) => (k && typeof k === "object" ? { ...k, disabled: true } : k)) : kept;
       }
+      const out: Json = {};
+      for (const [k, v] of Object.entries(n)) {
+        if (ACCESS_KEYS.includes(k)) continue;
+        if (this.hides(v, caller)) {
+          hidden.push(...idsIn(v));
+          continue;
+        }
+        const kept = this.guard(v, caller, shut);
+        // what a place for ONE component names, kept with its keys
+        out[k] = isHeld(v) && (kept as unknown[]).length === 1 ? (kept as unknown[])[0] : kept;
+      }
+      if (shut && (!readOnly || n["type"] === "FormField" || "readOnly" in n)) out["readOnly"] = true;
+      if (disabled) out["disabled"] = true;
       return out;
     }
     return node;
   }
+
+  private hides(node: unknown, { authorized, mount }: Caller): boolean {
+    if (!YamlSpecs.shows(node, authorized)) return true;
+    const link = node as Json | null;
+    if (!link || typeof link !== "object" || link["type"] !== "RouteLink" || typeof link["route"] !== "string" || link["access"]) return false;
+    return [link["route"], mount + "/" + link["route"]].some((route) => this.routes.refusingEntry(route, authorized));
+  }
+
+  /** The actions of the catalogue (actions.yaml / `type: Actions`) a tree names and the caller may not run. */
+  private refusedByCatalogue(tree: unknown, authorized: Authorized): string[] {
+    if (!this.actionAccess.size) return [];
+    const named = new Set<string>();
+    const walk = (node: unknown): void => {
+      if (!node || typeof node !== "object") return;
+      for (const [k, v] of Object.entries(node)) {
+        if (typeof v === "string" && /actionId$/i.test(k)) named.add(v);
+        else walk(v);
+      }
+    };
+    walk(tree);
+    return [...named].filter((id) => this.actionAccess.has(id) && !authorized(this.actionAccess.get(id)));
+  }
+
+  /** The route of the definition that answers `route`: its own, or the nearest one above it. */
+  deepest(route: string | null | undefined): string | undefined {
+    if (route === null || route === undefined || hasUnsafeSegments(route)) return undefined;
+    const segments = norm(route.split("?", 1)[0]).split("/").filter(Boolean);
+    for (let n = segments.length; n >= (segments.length ? 1 : 0); n--) {
+      const at = segments.slice(0, n).join("/");
+      if (this.fileOf(at) || this.routes.match(at)?.entry.layout?.trim()) return at;
+    }
+    return undefined;
+  }
+}
+
+/** Who a layout is drawn for, and what it turns out to hide from them or keep them from changing. */
+interface Caller {
+  authorized: Authorized;
+  mount: string;
+  hidden: string[];
+  locked: string[];
+}
+
+const ACCESS_KEYS = ["eyesOnly", "access", "readOnlyUnless", "disabledUnless"];
+
+/** What a reference (a partial's, a business component's) stands for, held with the access keys of whatever named
+ *  it until they are applied. */
+const HELD = "__held";
+const isHeld = (node: unknown): node is Json => Boolean(node && typeof node === "object" && HELD in node);
+function held(holder: Json, nodes: unknown[]): unknown[] {
+  const keys = Object.fromEntries(ACCESS_KEYS.filter((k) => k in holder).map((k) => [k, holder[k]]));
+  return Object.keys(keys).length ? [{ ...keys, [HELD]: nodes }] : nodes;
+}
+
+/** Every button that names an action the caller may not run, disabled. */
+function disableButtonsFor(node: unknown, refused: string[]): void {
+  if (!node || typeof node !== "object" || !refused.length) return;
+  const n = node as Json;
+  if (n["type"] === "Button" && refused.includes(String(n["actionId"]))) n["disabled"] = true;
+  for (const v of Object.values(n)) disableButtonsFor(v, refused);
 }
 
 /** The ids of a node of a layout, and of what it holds. */

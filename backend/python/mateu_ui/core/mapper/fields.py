@@ -727,13 +727,13 @@ class FieldMapperMixin(MixinBase):
             content = self.form_cards(cls, value, shut) if value is not None else []
             toolbar = [
                 b.model_copy(update={"action_id": action_prefix + b.action_id})
-                for b in (self.map_toolbar_button(n, fn) for n, fn in methods_with(cls, "__mateu_toolbar__"))
+                for b in (self.map_toolbar_button(n, fn) for n, fn in self.offered_with(cls, "__mateu_toolbar__"))
             ]
             buttons = [
                 b.model_copy(update={"action_id": action_prefix + b.action_id})
                 for b in (
                     self.map_button(n, fn)
-                    for n, fn in methods_with(cls, "__mateu_button__")
+                    for n, fn in self.offered_with(cls, "__mateu_button__")
                     if not hasattr(fn, "__mateu_toolbar__") and not getattr(fn, "__mateu_for_grid__", None)
                 )
             ]
@@ -882,7 +882,13 @@ class FieldMapperMixin(MixinBase):
         seal = scope_seals.issue(
             self, cls, scope_seals.origin_of(type(instance), f.name), scope_seals.scope_of_initial(initial),
             subresource=marker is not None, host=instance,
+            hidden=subresources.unreadable_context(f, self.unreadable(type(instance))) if marker is not None else None,
         )
+        for name in self.unreadable(cls):
+            initial.pop(name, None)
+        if marker is not None:
+            for name in subresources.unreadable_context(f, self.unreadable(type(instance))):
+                initial.pop(name, None)
         marked += f"&{scope_seals.SEAL_MARKER}={seal}" if seal else ""
         if isinstance(app.metadata, AppMetadata):  # it is: built just above
             app.metadata.home_route = marked
@@ -1064,6 +1070,8 @@ class FieldMapperMixin(MixinBase):
                 initial[scope_seals.SEAL_MARKER] = seal
             if isinstance(app.metadata, AppMetadata):  # it is: built just above
                 app.metadata.home_route = marked
+        for hidden in self.unreadable(cls):
+            initial.pop(hidden, None)
         try:
             actions = list(self.map_view(cls, value, route).actions or [])
         except Exception as e:  # noqa: BLE001 - an island that cannot map its actions still mounts

@@ -272,13 +272,17 @@ public interface CrudStore<T extends Identifiable> {
    * find}.
    */
   private static boolean isEyesOnly(java.lang.reflect.Field field) {
-    if (field.isAnnotationPresent(io.mateu.uidl.annotations.EyesOnly.class)) {
+    return carriesEyesOnly(field, new java.util.HashSet<>());
+  }
+
+  private static boolean carriesEyesOnly(
+      java.lang.reflect.AnnotatedElement element, java.util.Set<Class<?>> seen) {
+    if (element.isAnnotationPresent(io.mateu.uidl.annotations.EyesOnly.class)) {
       return true;
     }
-    for (var annotation : field.getAnnotations()) {
-      if (annotation
-          .annotationType()
-          .isAnnotationPresent(io.mateu.uidl.annotations.EyesOnly.class)) {
+    for (var annotation : element.getAnnotations()) {
+      var type = annotation.annotationType();
+      if (seen.add(type) && carriesEyesOnly(type, seen)) {
         return true;
       }
     }

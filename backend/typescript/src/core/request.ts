@@ -51,6 +51,11 @@ export interface RequestContext {
   agentChannel?: import("./agentPush.js").AgentChannel;
   /** Set by the sync handler per answer: something in it is resolved by the host (micro frontends). */
   microFrontends?: { pending: boolean };
+  /** Per class, the names hidden from the caller for this request although the class says nothing: the page that
+   *  holds it took their value from something they may not read (core/scopeSeals.ts). */
+  hiddenOf?: Map<Function, Set<string>>;
+  /** Per class, the names a YAML layout keeps the caller from changing (core/layoutAccess.ts). */
+  lockedOf?: Map<Function, Set<string>>;
   /** The request's correlation id (X-Mateu-Correlation-Id of the answer). */
   correlationId?: string | null;
   /** This server's origin as the adapter sees it (a remote registered as a path on it). */

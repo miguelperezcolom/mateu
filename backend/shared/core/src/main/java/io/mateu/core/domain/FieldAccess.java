@@ -41,7 +41,8 @@ public final class FieldAccess {
   /** Whether the caller may READ the field's value ({@code @EyesOnly}). */
   public static boolean mayRead(Field field, HttpRequest httpRequest) {
     var eyesOnly = MetaAnnotations.find(field, EyesOnly.class);
-    return eyesOnly == null || Authorizer.isAuthorized(eyesOnly, httpRequest);
+    return eyesOnly == null
+        || (httpRequest != null && Authorizer.isAuthorized(eyesOnly, httpRequest));
   }
 
   /**
@@ -334,12 +335,15 @@ public final class FieldAccess {
   /** The names of {@code type}'s own fields the caller may not READ. */
   public static List<String> unreadable(Class<?> type, HttpRequest httpRequest) {
     var shape = SHAPES.get(type);
+    // and what hides for this request alone: its page's layout, or where its page took them from
+    var out = new ArrayList<>(ComponentState.hiddenOf(type, httpRequest));
     if (!shape.guardedAnywhere()) {
-      return List.of();
+      return out;
     }
-    var out = new ArrayList<String>();
     for (var slot : shape.slots().values()) {
-      if (slot.guarded() && !mayRead(slot.field(), httpRequest)) {
+      if (slot.guarded()
+          && !mayRead(slot.field(), httpRequest)
+          && !out.contains(slot.field().getName())) {
         out.add(slot.field().getName());
       }
     }

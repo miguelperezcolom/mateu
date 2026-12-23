@@ -1,4 +1,5 @@
 // A plain view → its ServerSideComponent (Java's ReflectionPageMapper / Python's map_view).
+import { mayReadField, readableState } from "../fieldAccess.js";
 import { inferredTree } from "../pageInference.js";
 import { dedupeTitle } from "../routedTabs.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
@@ -285,7 +286,7 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   }
   let initialData: Json = {};
   if (tree !== undefined) {
-    for (const [k, v] of Object.entries(instance)) {
+    for (const [k, v] of Object.entries(readableState(cls, instance as Json))) {
       if (k.startsWith("_")) continue;
       if (v === null || ["string", "number", "boolean"].includes(typeof v)) initialData[k] = v;
     }
@@ -382,7 +383,7 @@ function declaredBreadcrumbs(cls: Function, instance: object): Json[] | undefine
 
 function blocksOf(cls: Function, instance: object, marker: string): unknown[] {
   return viewFields(cls)
-    .filter((f) => f.has(marker))
+    .filter((f) => f.has(marker) && mayReadField(f))
     .map((f) => (instance as Record<string, unknown>)[f.name])
     .filter((v) => v !== null && v !== undefined);
 }

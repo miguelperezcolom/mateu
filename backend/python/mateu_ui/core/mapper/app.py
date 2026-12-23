@@ -367,7 +367,7 @@ class AppMapperMixin(MixinBase):
         if issubclass(cls, WidgetSupplier):
             components.extend(cls().widgets() or [])
         else:
-            fields = [f for f in view_fields(cls) if f.has(Widget)]
+            fields = [f for f in view_fields(cls) if f.has(Widget) and self._permitted(f)]
             if fields:
                 instance = cls()
                 components.extend(
@@ -617,7 +617,7 @@ class AppMapperMixin(MixinBase):
         return annotation may be an Enum (its members are the options), or the method is called
         (zero args, on a fresh instance) and must return Option-likes or (value, label) pairs."""
         selectors: list[AppContextSelector] = []
-        for name, fn in methods_with(cls, "__mateu_app_context__"):
+        for name, fn in self.offered_with(cls, "__mateu_app_context__"):
             marker = getattr(fn, "__mateu_app_context__")
             label = self.T(marker) if marker else humanize(name)
             options: list[Option] = []

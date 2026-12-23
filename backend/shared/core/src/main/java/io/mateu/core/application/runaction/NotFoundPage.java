@@ -74,11 +74,15 @@ public final class NotFoundPage {
     return page(title, texts, path);
   }
 
+  static boolean inDevelopment() {
+    return io.mateu.core.infra.dev.DevMode.enabled();
+  }
+
   /** The page for a route that resolves to nothing at all. */
   static NotFound forUnknownRoute(RunActionCommand command, YamlSpecProblems problems) {
     var texts = textsFor(command.httpRequest());
     var page = page(texts.pageNotFound(), texts, pathOf(command.route()));
-    return io.mateu.core.infra.dev.DevMode.enabled() && problems != null
+    return inDevelopment() && problems != null
         ? withSpecProblems(page, problems.forRoute(pathOf(command.route()).substring(1)))
         : page;
   }

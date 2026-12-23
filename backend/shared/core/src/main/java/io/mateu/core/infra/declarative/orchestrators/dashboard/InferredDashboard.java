@@ -41,7 +41,7 @@ public class InferredDashboard implements ComponentTreeSupplier, io.mateu.core.i
 
   @Override
   public Component component(HttpRequest httpRequest) {
-    return DashboardComposer.compose(model, id(), 0);
+    return DashboardComposer.compose(model, id(), 0, httpRequest);
   }
 
   @Override

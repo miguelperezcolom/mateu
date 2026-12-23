@@ -4,6 +4,7 @@ import static io.mateu.core.domain.out.componentmapper.ReflectionComponentMapper
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 import static io.mateu.core.infra.reflection.read.ValueProvider.getValue;
 
+import io.mateu.core.domain.FieldAccess;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Avatar;
 import io.mateu.uidl.annotations.Breadcrumbs;
@@ -46,6 +47,7 @@ final class PageSectionExtractor {
     }
     return getAllFields(instance.getClass()).stream()
         .filter(field -> MetaAnnotations.isPresent(field, Header.class))
+        .filter(field -> FieldAccess.mayRead(field, httpRequest))
         .map(
             field ->
                 mapToComponent(
@@ -64,6 +66,7 @@ final class PageSectionExtractor {
     }
     return getAllFields(instance.getClass()).stream()
         .filter(field -> MetaAnnotations.isPresent(field, Footer.class))
+        .filter(field -> FieldAccess.mayRead(field, httpRequest))
         .map(
             field ->
                 mapToComponent(
@@ -82,6 +85,7 @@ final class PageSectionExtractor {
     }
     return getAllFields(instance.getClass()).stream()
         .filter(field -> MetaAnnotations.isPresent(field, Avatar.class))
+        .filter(field -> FieldAccess.mayRead(field, httpRequest))
         .findAny()
         .map(
             field ->

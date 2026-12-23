@@ -209,7 +209,8 @@ internal sealed class ActionRegistry : ISpecsCache
                 Access = YamlAccess.AccessOf(map.TryGetValue("access", out var acc) ? acc : null),
             });
         }
-        return ClientRunnableOnly(parsed, origin);
+        // one with nothing to run still says who may run its id
+        return [.. ClientRunnableOnly(parsed, origin), .. parsed.Where(a => !a.ClientRunnable() && a.Access?.Restricts() == true)];
     }
 
     /// <summary>Drops (with a warning naming it) every entry that would need a server to run.</summary>
@@ -278,7 +279,7 @@ internal sealed class ActionRegistry : ISpecsCache
     };
 
     /// <summary>The whole catalogue on the wire (AppMetadataDto.ActionCatalogue).</summary>
-    public static List<ActionDto> MapCatalogue(ActionCatalog catalog) => catalog.Actions.Select(ToDto).ToList();
+    public static List<ActionDto> MapCatalogue(ActionCatalog catalog) => catalog.Actions.Where(a => a.ClientRunnable()).Select(ToDto).ToList();
 
     /// <summary>A step as the one wire command it is (Java's Step.toCommand).</summary>
     public static UICommandDto Lower(FlowStep step) => step switch
@@ -307,7 +308,7 @@ internal sealed class ActionRegistry : ISpecsCache
         while (pending.Count > 0)
         {
             var id = pending.Dequeue();
-            if (known.Contains(id) || catalog.Get(id) is not { } entry) continue;
+            if (known.Contains(id) || catalog.Get(id) is not { } entry || !entry.ClientRunnable()) continue;
             known.Add(id);
             found.Add(entry);
             foreach (var step in entry.Steps.OfType<RunAction>()) pending.Enqueue(step.ActionId);

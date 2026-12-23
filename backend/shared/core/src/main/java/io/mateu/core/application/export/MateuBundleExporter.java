@@ -470,18 +470,18 @@ public final class MateuBundleExporter {
     try {
       var loader = cl != null ? cl : MateuBundleExporter.class.getClassLoader();
       var type = Class.forName(className, false, loader);
-      if (type.isAnnotationPresent(EyesOnly.class)) {
+      if (io.mateu.core.infra.reflection.MetaAnnotations.isPresent(type, EyesOnly.class)) {
         return "identity-dependent: the class declares @EyesOnly — kept backend-served";
       }
-      for (var field : type.getDeclaredFields()) {
-        if (field.isAnnotationPresent(EyesOnly.class)) {
+      for (var field : io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(type)) {
+        if (io.mateu.core.infra.reflection.MetaAnnotations.isPresent(field, EyesOnly.class)) {
           return "identity-dependent: field '"
               + field.getName()
               + "' declares @EyesOnly — kept backend-served";
         }
       }
       for (var method : type.getDeclaredMethods()) {
-        if (method.isAnnotationPresent(EyesOnly.class)) {
+        if (io.mateu.core.infra.reflection.MetaAnnotations.isPresent(method, EyesOnly.class)) {
           return "identity-dependent: method '"
               + method.getName()
               + "' declares @EyesOnly — kept backend-served";

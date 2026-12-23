@@ -103,7 +103,7 @@ class DecorationMapperMixin(MixinBase):
                 for b in (instance.banners() or [])
             ]
         out = []
-        for name, fn in methods_with(cls, "__mateu_banner__"):
+        for name, fn in self.offered_with(cls, "__mateu_banner__"):
             a = getattr(fn, "__mateu_banner__")
             ret = getattr(instance, name)()
             desc = ret if isinstance(ret, str) else None
@@ -149,10 +149,15 @@ class DecorationMapperMixin(MixinBase):
             out.append(Badge(text=text, color=hb.color))
         return out
 
+    def offered_with(self, cls, attr: str) -> list[tuple[str, Any]]:
+        """The methods of a kind the caller may see: what one says is a value like any other, and an
+        action they may not run is not advertised either (Java's Authorizer.isVisible)."""
+        return [(n, fn) for n, fn in methods_with(cls, attr) if self.authorized(getattr(fn, "__mateu_eyes_only__", None))]
+
     def kpis(self, cls, instance) -> list[Kpi]:
         out = []
         # Method KPIs (@kpi on a method): the method's return value is the KPI text.
-        for name, fn in methods_with(cls, "__mateu_kpi__"):
+        for name, fn in self.offered_with(cls, "__mateu_kpi__"):
             title = getattr(fn, "__mateu_kpi__")
             value = getattr(instance, name)()
             out.append(key_figure(title, value, False, tone_of(instance, name)))
@@ -253,7 +258,7 @@ class DecorationMapperMixin(MixinBase):
             return []
         out = []
         for f in view_fields(cls):
-            if f.has(marker):
+            if f.has(marker) and self._permitted(f):
                 value = getattr(instance, f.name, None)
                 if value is not None:
                     out.append(value)
@@ -304,11 +309,7 @@ class DecorationMapperMixin(MixinBase):
 
     def fabs(self, cls) -> list[Fab]:
         out = []
-        for name, fn in methods_with(cls, "__mateu_fab__"):
-            # an @eyes_only action the caller may not run is refused on invocation and not
-            # advertised either (Java's Authorizer.isVisible)
-            if not self.authorized(getattr(fn, "__mateu_eyes_only__", None)):
-                continue
+        for name, fn in self.offered_with(cls, "__mateu_fab__"):
             a = getattr(fn, "__mateu_fab__")
             # Java's label is the method's name humanised (or its @Label) when none is given
             out.append(Fab(

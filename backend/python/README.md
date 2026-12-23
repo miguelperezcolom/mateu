@@ -201,7 +201,8 @@ The shared wire-conformance corpus is a hard gate here: see `tests/test_wire_con
 
 ```bash
 pip install "mateu-ui[server]"          # the package + uvicorn
-pip install "mateu-ui[all]"             # the FastAPI server extras
+pip install "mateu-ui[all]"             # the FastAPI server extras, and the one below
+pip install "mateu-ui[seals]"           # lists that work with a value their reader may not see
 ```
 
 The distribution is **`mateu-ui`** (the PyPI name `mateu` belongs to an unrelated project);

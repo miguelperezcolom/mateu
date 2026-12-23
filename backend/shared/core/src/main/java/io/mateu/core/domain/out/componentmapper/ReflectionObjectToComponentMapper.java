@@ -71,6 +71,9 @@ public class ReflectionObjectToComponentMapper {
       var uiSpec = MetaAnnotations.find(instance.getClass(), UISpec.class);
       if (uiSpec != null) {
         component = yamlUidlLoader.loadFromSpec(uiSpec.value());
+        if (component == null) {
+          yamlUidlLoader.refuseUnreadable(uiSpec.value());
+        }
       } else {
         component = yamlUidlLoader.layoutForRoute(route, instance.getClass(), httpRequest);
       }

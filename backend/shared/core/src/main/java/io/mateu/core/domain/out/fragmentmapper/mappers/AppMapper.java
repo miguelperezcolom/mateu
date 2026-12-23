@@ -92,7 +92,7 @@ public final class AppMapper {
             .followLabel(getFollowLabel(app))
             .followingLabel(getFollowingLabel(app))
             .conversationsUrl(trimmedOrNull(aiOf(app).conversations()))
-            .fabs(getAppFabs(app))
+            .fabs(getAppFabs(app, httpRequest))
             .themeToggle(getThemeToggle(app))
             .contextSelectors(getContextSelectors(app, httpRequest))
             .contextActions(getContextActions(app, httpRequest, appRouteForMenu))
@@ -162,11 +162,12 @@ public final class AppMapper {
     return AppVariantDto.valueOf(variant.name());
   }
 
-  private static List<FabDto> getAppFabs(AppShell app) {
+  private static List<FabDto> getAppFabs(AppShell app, HttpRequest httpRequest) {
     if (app.serverSideType() == null) return List.of();
     var appClass = forName(app.serverSideType());
     return Arrays.stream(appClass.getMethods())
         .filter(method -> MetaAnnotations.isPresent(method, Fab.class))
+        .filter(method -> io.mateu.core.domain.Authorizer.isVisible(method, httpRequest))
         .sorted(Comparator.comparingInt(method -> MetaAnnotations.find(method, Fab.class).order()))
         .map(AppMapper::toFabDto)
         .toList();
@@ -359,7 +360,8 @@ public final class AppMapper {
     if (app.serverSideType() == null) return selectors;
     var appClass = forName(app.serverSideType());
     for (var field : appClass.getDeclaredFields()) {
-      if (!MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.AppContext.class)) {
+      if (!MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.AppContext.class)
+          || !io.mateu.core.domain.Authorizer.isVisible(field, httpRequest)) {
         continue;
       }
       var annotation = MetaAnnotations.find(field, io.mateu.uidl.annotations.AppContext.class);

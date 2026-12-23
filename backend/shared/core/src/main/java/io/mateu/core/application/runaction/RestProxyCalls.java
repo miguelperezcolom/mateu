@@ -97,6 +97,10 @@ final class RestProxyCalls {
     }
     // a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
     if (source.ref() != null && !source.ref().isBlank()) {
+      var unread = UnreadableFiles.ofKind("Sources");
+      if (unread != null) {
+        throw UnreadableFiles.refusal(unread); // the file may say more of it
+      }
       restSourceRegistry
           .get(source.ref())
           .ifPresent(

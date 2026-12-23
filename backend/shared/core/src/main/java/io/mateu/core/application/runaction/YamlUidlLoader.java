@@ -269,6 +269,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     var resource = resolve(specPath);
     if (resource == null) {
       log.warn("No YAML spec found at classpath:{}", specPath);
+      specProblems.record(specPath, specPath + ": it does not exist, and a class names it");
       return null;
     }
     String text = null;
@@ -381,6 +382,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       throw new io.mateu.core.application.security.MateuForbiddenException(
           "route not allowed for caller: " + route);
     }
+    refuse(UnreadableFiles.routes(routeRegistry));
     var refusing = routeRegistry.refusingEntry(route, httpRequest);
     var mount = io.mateu.core.application.MountPaths.mountOf(command);
     if (refusing == null
@@ -440,8 +442,9 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     } else {
       // a sub-path of a bound route (a crud's /payroll/7, /payroll/7/edit) is still that route's
       // screen: its locks hold there too
-      specs.add(loadSpec(path) != null ? path : deepestSpecPrefixOf(path));
+      specs.add(hasDefinition(path) ? path : deepestSpecPrefixOf(path));
     }
+    specs.forEach(specRoute -> refuse(problemOf(specRoute)));
     // the business components (components.yaml) and partials lock fields too: they are resolved
     // while the tree is mapped, after the view model is hydrated. STRICT, like a code view: every
     // piece of the app is checked, not only the ones this layout names
@@ -658,11 +661,53 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
    * The longest proper prefix of {@code path} an authored entry answers with a definition (the
    * route a sub-path belongs to), else {@code path} itself.
    */
+  private static void refuse(String problem) {
+    if (problem != null) {
+      throw UnreadableFiles.refusal(problem);
+    }
+  }
+
+  /** Whether a definition says what {@code route} draws, readable or not. */
+  private boolean hasDefinition(String route) {
+    return loadSpec(route) != null || problemOf(route) != null;
+  }
+
+  /**
+   * Why what {@code route} draws, or who may see it, cannot be known: its layout is named and
+   * missing, or cannot be read, or uses something that cannot be. Null when it can.
+   */
+  private String problemOf(String route) {
+    var key = normalize(route);
+    if (hasUnsafeSegments(key)) {
+      return null;
+    }
+    var entry = routeRegistry.authored().match(key).map(match -> match.entry()).orElse(null);
+    var declared =
+        entry != null && entry.definition() != null && !entry.definition().isBlank()
+            ? entry.definition()
+            : null;
+    var file = declared != null ? definitionPath(declared) : "specs/ui/" + key + ".yaml";
+    var problem = UnreadableFiles.of(file);
+    if (problem == null && loadSpec(key) == null) {
+      problem = specProblems.of(file);
+    }
+    return problem != null ? problem : UnreadableFiles.usedBy(file, entry);
+  }
+
+  /** Refuses the page of a class whose {@code @UISpec} file is missing or cannot be read. */
+  public void refuseUnreadable(String specPath) {
+    var problem = UnreadableFiles.of(specPath);
+    if (problem == null) {
+      problem = specProblems.of(specPath);
+    }
+    refuse(problem);
+  }
+
   private String deepestSpecPrefixOf(String path) {
     var segments = path.isEmpty() ? new String[0] : path.split("/");
     for (int n = segments.length - 1; n >= 1; n--) {
       var prefix = String.join("/", java.util.Arrays.copyOf(segments, n));
-      if (routeRegistry.authored().match(prefix).isPresent() && loadSpec(prefix) != null) {
+      if (routeRegistry.authored().match(prefix).isPresent() && hasDefinition(prefix)) {
         return prefix;
       }
     }
@@ -683,6 +728,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
 
   private java.util.Map<String, java.util.List<String>> computeBindings() {
     var candidates = new java.util.LinkedHashSet<String>();
+    var unread = new java.util.LinkedHashMap<String, String>();
     try {
       for (var entry : routeRegistry.authored().routes()) {
         if (entry.route() != null) {
@@ -707,13 +753,22 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
                 file.substring(SpecsIndex.ROOT.length() + 1, file.length() - ".yaml".length()));
           }
         } catch (java.io.IOException | RuntimeException e) {
-          // an unreadable file binds nothing; parseSpec reports it where it is used
+          // an unreadable file still binds the view it names: its page is refused
+          var viewModel = UnreadableFiles.viewModelIn(file);
+          if (viewModel != null) {
+            unread.put(
+                file.substring(SpecsIndex.ROOT.length() + 1, file.length() - ".yaml".length()),
+                viewModel);
+          }
         }
       }
     } catch (RuntimeException e) {
       log.debug("no specs index: {}", e.toString());
     }
     var out = new java.util.HashMap<String, java.util.List<String>>();
+    unread.forEach(
+        (route, viewModel) ->
+            out.computeIfAbsent(viewModel, k -> new java.util.ArrayList<>()).add(route));
     for (var candidate : candidates) {
       var spec = loadSpec(candidate);
       var viewModel = spec != null ? spec.modelView() : null;
@@ -778,7 +833,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
    * The action ids {@code tree} names that its own {@code actions:} do not declare — OWNER FIRST:
    * an id the page declares is the page's, never the catalogue's.
    */
-  private static java.util.Set<String> catalogueIdsNamedBy(JsonNode tree) {
+  static java.util.Set<String> catalogueIdsNamedBy(JsonNode tree) {
     var ids = new java.util.LinkedHashSet<String>();
     ActionRegistry.collectIds(tree, ids);
     var own = tree == null ? null : tree.get("actions");
@@ -967,6 +1022,11 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       if (declaredDefinition != null) {
         // routes.yaml names a layout file that is not there: say so, or the route answers "Page
         // not found" with nothing anywhere to tell a typo in the file name from a missing route
+        var unread = UnreadableFiles.of(yamlPath);
+        if (unread != null) {
+          log.warn("Could not read the definition {}", unread);
+          return NONE;
+        }
         var problem =
             "routes.yaml: route \""
                 + normalizedRoute
@@ -1108,7 +1168,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
    * definitions and the {@code routes.yaml} that routes to them sit together — unless it starts
    * with a slash, which addresses the classpath root.
    */
-  private static String definitionPath(String definition) {
+  static String definitionPath(String definition) {
     return definition.startsWith("/") ? definition.substring(1) : "specs/ui/" + definition;
   }
 

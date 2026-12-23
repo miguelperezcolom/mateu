@@ -124,7 +124,8 @@ from ..agent_push import (
 from .. import action_guard, host_save_islands, islands, progress
 from ..action_guard import _for_log
 from ..route_registry import has_unsafe_segments
-from ..yaml_access import yaml_hidden, yaml_locked
+from ..unreadable import refuse as refuse_unreadable
+from ..yaml_access import hidden_of, yaml_hidden, yaml_locked
 from ._base import MixinBase
 from .dispatch import DispatchMixin
 from .audit import AuditHandlerMixin
@@ -674,6 +675,7 @@ class SyncHandler(
         # The YAML access keys (the data twin of @eyes_only & co.): a refused route / declared
         # action answers 403, and fields locked for the caller lose their client-sent values.
         hidden_token = yaml_hidden.set(frozenset())
+        taken_token = hidden_of.set({})
         locked_token = yaml_locked.set(frozenset())
         try:
             asked, rq = rq, self._guard_yaml_access(rq)
@@ -692,6 +694,7 @@ class SyncHandler(
                 islands.reset_flags(flags_token)
         finally:
             yaml_hidden.reset(hidden_token)
+            hidden_of.reset(taken_token)
             yaml_locked.reset(locked_token)
 
     def _locked_elsewhere(self, cls: type, asked: RunActionRq, narrowed: RunActionRq) -> set[str]:
@@ -732,6 +735,8 @@ class SyncHandler(
         them apply (GA review S1). A sub-path of a bound route (``/payroll/7``) keeps THAT entry's
         rules."""
         route = rq.route if rq.route is not None else ""
+        if (problem := self.yaml_specs.unreadable.routes()) is not None:
+            refuse_unreadable(problem)
         if rq.route is not None:
             # a dot segment or a backslash names another file than the route says: refused before
             # any lookup, or /hello/../admin served admin.yaml without admin's access: (J1)
@@ -760,7 +765,7 @@ class SyncHandler(
             foreign = (foreign or []) + [b for b in bound if b not in (foreign or [])]
         own = None
         if rq.route is not None:
-            own = route if self.yaml_specs.load_spec(route) is not None else self._deepest_spec_prefix(route)
+            own = route if self._has_definition(route) else self._deepest_spec_prefix(route)
         if foreign is not None:
             # the route's own definition still applies: its entry may bind the type that runs
             spec_routes = list(foreign) + ([own] if own is not None and own not in foreign else [])
@@ -768,6 +773,9 @@ class SyncHandler(
             return rq
         else:
             spec_routes = [own] if own is not None else []
+        for spec_route in spec_routes:
+            if (problem := self.yaml_specs.problem_of(spec_route)) is not None:
+                refuse_unreadable(problem)
         # the business components (components.yaml) lock fields too: they are resolved while the
         # tree is mapped, after the view model is bound. STRICT, like a code view: every restricted
         # component of the app is checked, not only the ones this layout names
@@ -905,13 +913,20 @@ class SyncHandler(
             add(spec.model_view)
         return names
 
+    def _has_definition(self, route: str) -> bool:
+        """Whether a definition says what ``route`` draws, readable or not."""
+        return (
+            self.yaml_specs.load_spec(route) is not None
+            or self.yaml_specs.problem_of(route) is not None
+        )
+
     def _deepest_spec_prefix(self, route: str) -> str:
         """The longest proper prefix of ``route`` an authored entry answers with a definition (the
         route a sub-path belongs to), else ``route`` itself."""
         segments = [x for x in str(route or "").split("?", 1)[0].split("/") if x]
         for n in range(len(segments) - 1, 0, -1):
             prefix = "/".join(segments[:n])
-            if self.routes.match(prefix) is not None and self.yaml_specs.load_spec(prefix) is not None:
+            if self.routes.match(prefix) is not None and self._has_definition(prefix):
                 return prefix
         return route
 

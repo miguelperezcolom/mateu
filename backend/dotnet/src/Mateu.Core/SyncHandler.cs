@@ -20,6 +20,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// DefaultTranslator.locale). AsyncLocal because the handler is a singleton.</summary>
     private static readonly AsyncLocal<string?> RequestLocale = new();
 
+    // the archetypes live below the core and compose their component properties themselves
+    static SyncHandler() => Archetypes.MayRead = ReadableValues.MayRead;
+
     /// <summary>The translation catalogue (type: Translations files over ITranslationsSupplier).</summary>
     private readonly TranslationRegistry _translations = translations ??= new TranslationRegistry(registry, specsDir);
 
@@ -451,10 +454,13 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     private RunActionRqDto GuardYamlAccess(RunActionRqDto rq)
     {
         HiddenForRequest.Value = null;
+        ReadableValues.Begin();
         // a dot segment or a backslash names another file than the route says: refused before any
         // lookup, or /hello/../admin served admin.yaml without admin's access: (GA round 2, J1)
         if (RouteRegistry.HasUnsafeSegments(rq.Route))
             ActionGuard.Deny($"route '{rq.Route}' carries a dot segment or a backslash");
+        if (Unreadable.Routes() is { } unknown) UnreadableFiles.Refuse(unknown);
+        RefuseUnreadable(DefinedAt(rq.Route));
         rq = GuardBoundType(rq);
         if (_routes.RefusingEntry(rq.Route, ActionGuard.Authorized) is { } refusing)
             ActionGuard.Deny($"route '{refusing.Route}' denied by access:");
@@ -485,7 +491,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             foreach (var (key, component) in byPieces) merged.TryAdd(key, component);
             byPieces = merged;
         }
-        HideInAnswer(personal.HiddenFields);
+        HideInAnswer(rq.ServerSideType ?? _routes.Match(rq.Route)?.Entry.ViewModel ?? personal.ModelView, personal.HiddenFields);
         return WithoutLockedByPieces(WithoutLocked(rq, personal.LockedFields.ToHashSet()), byPieces);
     }
 
@@ -543,29 +549,60 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             .FirstOrDefault();
     }
 
+    private UnreadableFiles? _unreadable;
+
+    /// <summary>The files that cannot be read: what depends on one is refused.</summary>
+    private UnreadableFiles Unreadable =>
+        _unreadable ??= new UnreadableFiles(SpecsDir(specsDir), _routes, _yaml.Partials);
+
+    private static string SpecsDir(string? dir) =>
+        dir ?? Environment.GetEnvironmentVariable("MATEU_SPECS_DIR") ?? Path.Combine("specs", "ui");
+
+    private void RefuseUnreadable(string? route)
+    {
+        if (route is not null && (Unreadable.OfRoute(route) ?? _yaml.NotBuilt(route)) is { } problem) UnreadableFiles.Refuse(problem);
+    }
+
+    /// <summary>The route whose definition <paramref name="route"/> is drawn with: itself, or the deepest
+    /// authored one it is under.</summary>
+    private string? DefinedAt(string? route)
+    {
+        if (route is null || RouteRegistry.HasUnsafeSegments(route)) return null;
+        var path = MateuRegistry.Normalize(route);
+        for (var at = path; ; at = at[..at.LastIndexOf('/')])
+        {
+            if ((at == path || _routes.Match(at) is not null)
+                && (_yaml.LoadSpec(at) is not null || Unreadable.OfRoute(at) is not null || _yaml.NotBuilt(at) is not null)) return at;
+            if (!at.Contains('/')) return null;
+        }
+    }
+
     /// <summary><paramref name="rq"/> under the keys of <paramref name="route"/>'s layout: an action it
     /// refuses the caller is refused (403), the fields it locks for the caller are dropped.</summary>
     private RunActionRqDto WithRouteKeys(RunActionRqDto rq, string route)
     {
+        RefuseUnreadable(route);
         if (_yaml.LoadSpec(route) is not { DependsOnRequest: true }) return rq;
         if (_yaml.LoadSpec(route, ActionGuard.Authorized, _i18n.Locale) is not { } personal) return rq;
         if (rq.ActionId is { Length: > 0 } actionId && personal.RefusedActions.Contains(actionId))
             ActionGuard.Deny($"action '{actionId}' denied by access: of route '{route}'");
-        HideInAnswer(personal.HiddenFields);
+        HideInAnswer(rq.ServerSideType, personal.HiddenFields);
         return WithoutLocked(rq, personal.LockedFields.ToHashSet());
     }
 
     /// <summary>The fields a YAML layout bound to the request REMOVES for the caller (eyesOnly:,
     /// access:): the view model's outgoing state must not carry them either — the layout hides the
     /// field, the class still has the property (GA review S1, Java's FieldAccess).</summary>
-    private static readonly AsyncLocal<HashSet<string>?> HiddenForRequest = new();
+    internal static readonly AsyncLocal<HashSet<string>?> HiddenForRequest = new();
 
     /// <summary>The fields a YAML layout bound to the request, or a business component it draws, hides or locks
     /// for the caller: what the page says of them is not the request's to say (<see cref="PageScope"/>).</summary>
     private static readonly AsyncLocal<HashSet<string>?> LockedForRequest = new();
 
-    private static void HideInAnswer(IEnumerable<string> fields)
+    private void HideInAnswer(string? viewModel, IReadOnlyCollection<string> fields)
     {
+        // of the view the layout is of, wherever the answer draws it: the page, a drawer, what a task streams
+        if (fields.Count > 0 && !string.IsNullOrEmpty(viewModel) && registry.TypeByName(viewModel) is { } type) ReadableValues.Hide(type, fields);
         foreach (var field in fields)
         {
             (HiddenForRequest.Value ??= []).Add(field);
@@ -582,6 +619,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             Fragments = increment.Fragments.Select(f => f with
             {
                 State = Without(f.State, hidden),
+                // neither its value nor its label
+                Data = Without(f.Data, [.. hidden, .. hidden.Select(h => h + "-label"), .. hidden.Select(h => h + "-labels")]),
                 Component = f.Component is ServerSideComponentDto server
                     ? server with { InitialData = Without(server.InitialData, hidden)! }
                     : f.Component,
@@ -1650,6 +1689,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         Dictionary<string, object?>? data = null;
         foreach (var p in ReflectionMapper.EditableProperties(type))
         {
+            // what the caller may not read has neither a value nor a label here, as in the state
+            if (!ReadableValues.MayRead(p)) continue;
             if (p.GetValue(instance)?.ToString() is not { Length: > 0 } id) continue;
             var fieldId = Naming.CamelCase(p.Name);
             string? label = null;

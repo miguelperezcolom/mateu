@@ -3,8 +3,10 @@ methods carrying Mateu method-decorators. The Python analogue of C# reflection o
 
 from __future__ import annotations
 
-import logging
+import builtins
 import inspect
+import logging
+import sys
 import types
 import weakref
 from dataclasses import dataclass, field
@@ -25,6 +27,8 @@ class FieldInfo:
     name: str
     type: Any
     markers: list = field(default_factory=list)
+    #: The class whose fields were asked for.
+    owner: Any = field(default=None, compare=False)
 
     def marker(self, cls):
         for m in self.markers:
@@ -72,10 +76,56 @@ def _resolve_local_hints(klass) -> tuple[dict[str, Any], bool]:
     except Exception as e:  # noqa: BLE001 - an unresolvable forward ref: read them unevaluated
         _log.debug("%s: annotations not evaluable, reading them raw (%s)", klass, e)
         try:
-            return inspect.get_annotations(klass), False
+            return {n: _markers_kept(klass, n, h) for n, h in _raw_hints(klass).items()}, False
         except Exception as e:  # noqa: BLE001 - logged, not fatal
             _log.warning("%s: annotations unreadable, no fields reflected (%s)", klass, e)
             return {}, False
+
+
+def _raw_hints(klass) -> dict[str, Any]:
+    if sys.version_info >= (3, 14):
+        import annotationlib
+
+        return annotationlib.get_annotations(klass, format=annotationlib.Format.FORWARDREF)
+    return inspect.get_annotations(klass)
+
+
+class _Unresolved:
+    """Stands for a name an annotation uses and its module does not define (a type imported only for
+    the type checker): whatever is done with it — ``X[int]``, ``X | None``, ``X(...)`` — goes through."""
+
+    def __init__(self, *args, **kwargs):
+        pass
+
+    def __class_getitem__(cls, item):
+        return cls
+
+
+class _Names(dict):
+    def __missing__(self, name):
+        if hasattr(builtins, name):
+            return getattr(builtins, name)
+        return _Unresolved
+
+
+def _markers_kept(klass, name: str, hint):
+    """One annotation of a class where some annotation does not resolve. The others resolve as
+    always, and the one that does not keeps its markers: who may read a field does not depend on
+    whether a type — its own or another field's — can be imported."""
+    text = hint if isinstance(hint, str) else getattr(hint, "__forward_arg__", None)
+    if not isinstance(text, str):
+        return hint
+    module = vars(sys.modules.get(klass.__module__, builtins))
+    try:
+        return eval(text, dict(module), dict(vars(klass)))  # noqa: S307 - the class's own annotation
+    except Exception:  # noqa: BLE001 - a name it uses is not there
+        pass
+    try:
+        lenient = eval(text, {}, _Names({**module, **vars(klass)}))  # noqa: S307
+    except Exception as e:  # noqa: BLE001 - logged, not fatal
+        _log.warning("%s.%s: annotation not readable, its markers are lost (%s)", klass, name, e)
+        return hint
+    return lenient if get_origin(lenient) is Annotated else hint
 
 
 def _split(hint):
@@ -108,7 +158,7 @@ def view_fields(cls) -> list[FieldInfo]:
             base, markers = _split(hint)
             if name not in seen:
                 order.append(name)
-            seen[name] = FieldInfo(name, _underlying(base), markers)
+            seen[name] = FieldInfo(name, _underlying(base), markers, cls)
     return [seen[n] for n in order]
 
 

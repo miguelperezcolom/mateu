@@ -384,7 +384,8 @@ internal sealed partial class ReflectionMapper
         instance is IBannerSupplier supplier
             ? (supplier.Banners() ?? []).Select(SyncHandler.BannerOf).ToList()
             : type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder()
-            .Where(m => m.Find<BannerAttribute>() != null)
+            // what a method says is a value like any other: only for who may see it
+            .Where(m => m.Find<BannerAttribute>() != null && ActionGuard.Authorized(m.Find<EyesOnlyAttribute>()))
             .Select(m =>
             {
                 var a = m.Find<BannerAttribute>()!;
@@ -436,7 +437,7 @@ internal sealed partial class ReflectionMapper
             .SelectMany(p => p.FindAll<KpiAttribute>()
                 .Select(k => KeyFigure(k.Title, p.GetValue(instance), p.Find<MoneyAttribute>() is not null, ToneOf(instance, p.Name))));
         var fromMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder()
-            .Where(m => m.GetParameters().Length == 0)
+            .Where(m => m.GetParameters().Length == 0 && ActionGuard.Authorized(m.Find<EyesOnlyAttribute>()))
             .SelectMany(m =>
             {
                 var kpis = m.FindAll<KpiAttribute>();

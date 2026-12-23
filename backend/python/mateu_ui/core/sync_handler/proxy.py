@@ -357,6 +357,11 @@ class ProxyHandlerMixin(MixinBase):
         source_id = rq.parameters.get("_sourceId")
         # a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
         ref = getattr(source, "ref", None)
+        if ref and self.yaml_specs is not None and (problem := self.yaml_specs.unreadable.of_kind("Sources")):
+            # the file that cannot be read may say more of it
+            from ..unreadable import refuse
+
+            refuse(problem)
         if ref and self.rest_sources is not None:
             entry = self.rest_sources.get(ref)
             if entry is not None and getattr(entry, "step_up", None) is not None:

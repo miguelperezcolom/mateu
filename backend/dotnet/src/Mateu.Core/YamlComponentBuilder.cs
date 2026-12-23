@@ -24,6 +24,9 @@ internal static class YamlComponentBuilder
     // it): an initialValue, a chart option or an option value travels as what was written
     private static readonly IDeserializer Yaml = new DeserializerBuilder().WithAttemptingUnquotedStringTypeDeserialization().Build();
 
+    /// <summary>Raw YAML → nodes, throwing what is wrong with it.</summary>
+    internal static object? Read(string yaml) => Yaml.Read<object>(yaml);
+
     /// <summary>Raw YAML → nodes, for callers that splice before building (the partial registry).</summary>
     public static object? Deserialize(string yaml)
     {

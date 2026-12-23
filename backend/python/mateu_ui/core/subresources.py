@@ -95,6 +95,17 @@ def _field_names(cls) -> dict[str, str]:
     return names
 
 
+def unreadable_context(f, hidden: set[str]) -> set[str]:
+    """The context names whose value the host takes from a field the caller may not read (``hidden``,
+    as wire names)."""
+    names = set(hidden)
+    for binding in marker_of(f).context or ():
+        target, _, source = binding.partition("=")
+        if camel_case(source.strip()) in hidden:
+            names.add(target.strip())
+    return names
+
+
 def context(f, host, host_type=None) -> dict[str, Any]:
     """The parent, as the sub-listing's context (wire names): the request route's path parameters,
     the host's simple field values whose names the listing also has, and the explicit ``context``

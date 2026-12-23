@@ -537,7 +537,15 @@ public abstract class Crud<View, Editor, CreationForm, Filters, Row, IdType> ext
 
   @Override
   public Object state(HttpRequest httpRequest) {
-    var map = io.mateu.core.infra.declarative.FormViewModel.toMap(stateSource());
+    // like any other view's: without what the caller may not read of it
+    @SuppressWarnings("unchecked")
+    var map =
+        new java.util.LinkedHashMap<>(
+            (java.util.Map<String, Object>)
+                io.mateu.core.domain.ComponentState.readable(
+                    stateSource(),
+                    io.mateu.core.infra.declarative.FormViewModel.toMap(stateSource()),
+                    httpRequest));
     if (stateSource() != this) {
       // the state is another object's (the capability bridge's listing): this crud's own routing
       // still has to travel, or the nested view never learns which record was asked for

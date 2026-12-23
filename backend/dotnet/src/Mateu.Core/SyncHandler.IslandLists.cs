@@ -168,7 +168,8 @@ internal sealed partial class SyncHandler
 
         var carried = new Dictionary<string, object?> { [ReflectionMapper.EmbeddedMarker] = true };
         if (hidesTitle) carried[ReflectionMapper.HideTitleMarker] = true;
-        if (scope.Count > 0) carried[PageScopeKey] = scope;
+        var shown = ScopeSeals.Readable(type, scope);
+        if (shown.Count > 0) carried[PageScopeKey] = shown;
         if (seal is not null) carried[ScopeSeals.SealMarker] = seal;
         // back on the list: the client keeps one state for the tab, and the record's values left in
         // it would be read as the list's filters
@@ -181,7 +182,7 @@ internal sealed partial class SyncHandler
                 carried[key] = null;
         }
         carried[InnerRouteKey] = where;
-        return KeptInside(type, answer, carried, scope);
+        return KeptInside(type, answer, carried, shown);
     }
 
     /// <summary>The answer of a list with no parent (its seal says so, whatever else the request carries: a

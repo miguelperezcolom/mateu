@@ -39,6 +39,7 @@ from ..naming import (
 )
 from ..reflection import view_fields
 from ..titles import record_title as _record_title
+from ..yaml_access import yaml_hidden
 from mateu_ui.uidl import components as fluent
 
 from ._base import MixinBase
@@ -175,6 +176,9 @@ class ResponseHelpersMixin(MixinBase):
         combo looks before showing the raw id (mirrors Java's LookupLabelSupplier)."""
         data: dict[str, Any] | None = None
         for f in view_fields(cls):
+            # what the caller may not read has neither a value nor a label here, as in the state
+            if not self.mapper._permitted(f) or camel_case(f.name) in yaml_hidden.get():
+                continue
             value = getattr(instance, f.name, None)
             if value is None or str(value) == "":
                 continue

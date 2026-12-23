@@ -430,7 +430,7 @@ class YamlCataloguesReadingTest {
     assertThat(problem)
         .startsWith("specs/ui/amount.yaml, line 4 (required)")
         .contains("\"perhaps\"")
-        .contains("answers \"Page not found\"");
+        .contains("Its route is not served until this is fixed");
   }
 
   private static HttpRequest request(String... roles) {

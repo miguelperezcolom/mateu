@@ -32,11 +32,12 @@ from enum import Enum
 from typing import Any, get_args
 from urllib.parse import parse_qs
 
-from . import islands, routed_tabs, subresources
+from . import islands, routed_tabs, subresources, yaml_access
 from .action_guard import MateuForbiddenException
 from .naming import camel_case
 from .reflection import view_fields
 from .registry import normalize, type_name
+from .uploads import HIDDEN
 
 #: The route marker (and state key) the seal travels under.
 SEAL_MARKER = "_seal"
@@ -109,7 +110,8 @@ UNBORN = "_unborn"
 
 
 def issue(
-    mapper, island_type: type, origin: str, scope: dict[str, Any], subresource: bool = True, host: Any = None
+    mapper, island_type: type, origin: str, scope: dict[str, Any], subresource: bool = True, host: Any = None,
+    hidden: set[str] | None = None,
 ) -> str | None:
     """``subresource``: the page gives the list its context; else the page holds it, and may have
     seeded any of its fields. None, and the list answers 403, when ``host`` did not come through
@@ -128,7 +130,9 @@ def issue(
     if host is not None and is_list and own and (why := page_scope.no_parent(host, island_type, scope)):
         scope = {**scope, UNBORN: why}
     identity = mapper.identity_provider() if getattr(mapper, "identity_provider", None) else None
-    return _uploads(mapper).issue_seal(type_name(island_type), origin, scope, identity)
+    return _uploads(mapper).issue_seal(
+        type_name(island_type), origin, scope, identity, unreadable=mapper.unreadable(island_type) | (hidden or set()),
+    )
 
 
 def scope_of_initial(initial: dict[str, Any]) -> dict[str, Any]:
@@ -317,6 +321,8 @@ def fixed_scope(mapper, cls: type, rq, embedded: bool = False) -> dict[str, Any]
         if seal.scope.get(UNBORN) and rq.action_id not in (None, ""):
             # its parent is not stored yet: whoever answers must have answered before asking the store
             raise MateuForbiddenException(f"Forbidden: {type_name(cls)}: its parent is not stored yet")
+        # the page took these from something the caller may not read: nothing that is drawn says them
+        yaml_access.hide(cls, seal.scope.get(HIDDEN))
         # whatever is known of the pages that embed it: what the seal says is fixed, is
         return {n: seal.scope.get(n) for n in names | (own & seal.scope.keys())}
     if not names and not embedded:
@@ -349,6 +355,13 @@ def apply(instance, fixed: dict[str, Any], keep: dict[str, Any] | None = None) -
         if name is None or (value is None and keep and name in keep):
             continue
         setattr(instance, name, value)
+
+
+def readable(mapper, cls: type, scope: dict[str, Any]) -> dict[str, Any]:
+    """``scope`` as the list's own pages may carry it: without what their reader may not see, which
+    stays in the seal (a field of the list, or one its page took from a field of its own)."""
+    hidden = mapper.unreadable(cls)
+    return {k: v for k, v in scope.items() if k not in hidden}
 
 
 def sealed(fixed: dict[str, Any] | None) -> dict[str, Any]:

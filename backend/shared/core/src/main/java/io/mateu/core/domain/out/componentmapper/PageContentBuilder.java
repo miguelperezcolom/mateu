@@ -89,6 +89,7 @@ final class PageContentBuilder {
     }
     return getAllFields(instance.getClass()).stream()
         .filter(field -> !Modifier.isFinal(field.getModifiers()))
+        .filter(field -> io.mateu.core.domain.FieldAccess.isShown(field, httpRequest))
         .filter(
             field ->
                 !MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Button.class)
@@ -153,6 +154,7 @@ final class PageContentBuilder {
     var asideFields =
         getAllFields(instance.getClass()).stream()
             .filter(field -> MetaAnnotations.isPresent(field, Aside.class))
+            .filter(field -> io.mateu.core.domain.FieldAccess.isShown(field, httpRequest))
             .toList();
     if (asideFields.isEmpty()) {
       return form;

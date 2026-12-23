@@ -111,6 +111,15 @@ internal sealed partial class ReflectionMapper
         return context;
     }
 
+    /// <summary>The context names whose value the host takes from a property this caller may not read.</summary>
+    private static List<string> UnreadableContext(PropertyInfo p, object host)
+    {
+        List<string> hidden = [.. ReadableValues.Unreadable(host.GetType()), .. SyncHandler.HiddenForRequest.Value ?? []];
+        var bound = (p.Find<SubresourceAttribute>()?.Context ?? []).Select(b => b.Split('=', 2))
+            .Where(b => b.Length > 1 && hidden.Contains(Naming.CamelCase(b[1].Trim()))).Select(b => b[0].Trim());
+        return [.. hidden, .. bound];
+    }
+
     /// <summary>The rows an eager sub-listing has for this parent, or null when it cannot tell.</summary>
     private static long? SubresourceRows(PropertyInfo p, object? host)
     {
@@ -208,7 +217,9 @@ internal sealed partial class ReflectionMapper
         // what the page fixes (its context and the values it seeded), sealed: the island's requests
         // are checked against it
         var seal = ScopeSeals.Issue(type, ScopeSeals.OriginOf(instance.GetType(), p.Name), ScopeSeals.ScopeOfInitial(initialData),
-            subresource: marker is not null, host: instance);
+            subresource: marker is not null, host: instance, hidden: marker is null ? null : UnreadableContext(p, instance));
+        foreach (var name in ReadableValues.Unreadable(type)) initialData.Remove(name);
+        if (marker is not null) foreach (var name in UnreadableContext(p, instance)) initialData.Remove(name);
         if (seal is not null)
         {
             marked += "&" + ScopeSeals.SealMarker + "=" + seal;

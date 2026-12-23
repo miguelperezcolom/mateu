@@ -64,6 +64,11 @@ public final class YamlSpecProblems {
     problems.remove(specPath);
   }
 
+  /** What was wrong with {@code specPath}, or null. */
+  String of(String specPath) {
+    return problems.get(specPath);
+  }
+
   /** Every recorded problem, oldest first. */
   public List<String> all() {
     synchronized (problems) {
@@ -93,11 +98,7 @@ public final class YamlSpecProblems {
     if (!path.isEmpty()) {
       where.append(" (").append(dotted(path)).append(")");
     }
-    return where
-        + ": "
-        + whatIsWrong(error)
-        + ". The definition is ignored until this is fixed, so its route answers \"Page not"
-        + " found\".";
+    return where + ": " + whatIsWrong(error) + ". Its route is not served until this is fixed.";
   }
 
   /**

@@ -31,7 +31,7 @@ def test_a_syntax_error_is_logged_with_its_line(tmp_path, caplog):
         assert load(specs(tmp_path, "form.yaml", body), "form") is None
     message = caplog.text
     assert "form.yaml, line " in message
-    assert "Page not found" in message
+    assert "Its route is not served until this is fixed" in message
 
 
 def test_a_layout_file_that_does_not_exist_is_named(tmp_path, caplog):

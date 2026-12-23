@@ -153,18 +153,28 @@ internal sealed class FileUploads
 
     // A seal is signed for its own purpose: a ticket never passes for a seal, nor a seal for a ticket.
     private const string SealVersion = "s1";
+    // a seal with a seventh part: the values its caller may not read, encrypted
+    private const string SealVersionHiding = "s2";
+    // in an opened seal's scope: the names that came encrypted, so the next seal hides them too
+    internal const string HiddenMark = "_hidden";
     private const string SealPurpose = "seal|";
 
     /// <summary>The seal of what a page fixes for a list it embeds: signed with the tickets' secret,
     /// bound to the list's type, where the page embeds it, the caller and <see cref="TicketLifetime"/>.</summary>
     public string IssueSeal(string islandType, string origin, IReadOnlyDictionary<string, object?> scope,
-        string callerHash, DateTimeOffset? now = null)
+        string callerHash, DateTimeOffset? now = null, IEnumerable<string>? unreadable = null)
     {
+        // a seal travels through the browser: what the caller may not read of it goes encrypted
+        var names = new HashSet<string>(unreadable ?? []);
+        if (scope.TryGetValue(HiddenMark, out var before) && before is IEnumerable<string> already) names.UnionWith(already);
+        var hiding = scope.Where(e => names.Contains(e.Key)).ToDictionary(e => e.Key, e => e.Value);
+        scope = scope.Where(e => !names.Contains(e.Key) && e.Key != HiddenMark).ToDictionary(e => e.Key, e => e.Value);
         var expires = (now ?? DateTimeOffset.UtcNow).Add(TicketLifetime).ToUnixTimeSeconds();
         var values = System.Text.Json.JsonSerializer.Serialize(
             new SortedDictionary<string, object?>(scope.ToDictionary(e => e.Key, e => e.Value), StringComparer.Ordinal));
-        var payload = string.Join("|", SealVersion, StoredFile.Encode(islandType), StoredFile.Encode(origin),
+        var payload = string.Join("|", hiding.Count == 0 ? SealVersion : SealVersionHiding, StoredFile.Encode(islandType), StoredFile.Encode(origin),
             StoredFile.Encode(values), callerHash, expires.ToString(CultureInfo.InvariantCulture));
+        if (hiding.Count > 0) payload += "|" + Conceal(System.Text.Json.JsonSerializer.Serialize(hiding), payload);
         var encoded = Base64Url(Encoding.UTF8.GetBytes(payload));
         return encoded + "." + Base64Url(Sign(SealPurpose + encoded));
     }
@@ -184,7 +194,8 @@ internal sealed class FileUploads
         string[] parts;
         try { parts = Encoding.UTF8.GetString(raw).Split('|'); }
         catch (ArgumentException) { return null; }
-        if (parts.Length != 6 || parts[0] != SealVersion) return null;
+        var hides = parts[0] == SealVersionHiding;
+        if (parts.Length != (hides ? 7 : 6) || !(hides || parts[0] == SealVersion)) return null;
         if (!long.TryParse(parts[5], NumberStyles.None, CultureInfo.InvariantCulture, out var expires)) return null;
         if (expires <= (now ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds()) return null;
         if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(parts[4]), Encoding.UTF8.GetBytes(callerHash)))
@@ -195,10 +206,47 @@ internal sealed class FileUploads
             using var doc = System.Text.Json.JsonDocument.Parse(StoredFile.Decode(parts[3]));
             if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
             scope = doc.RootElement.EnumerateObject().ToDictionary(e => e.Name, e => (object?)e.Value.Clone());
+            if (hides)
+            {
+                using var hidden = System.Text.Json.JsonDocument.Parse(Reveal(parts[6], string.Join("|", parts[..6])));
+                foreach (var e in hidden.RootElement.EnumerateObject()) scope[e.Name] = e.Value.Clone();
+                scope[HiddenMark] = hidden.RootElement.EnumerateObject().Select(e => e.Name).ToArray();
+            }
         }
-        catch (System.Text.Json.JsonException) { return null; }
+        catch (Exception e) when (e is System.Text.Json.JsonException or CryptographicException) { return null; }
         return new Seal(StoredFile.Decode(parts[1]), StoredFile.Decode(parts[2]), scope, parts[4], expires);
     }
+
+    /// <summary>AES-GCM with a nonce of its own, under a key derived from the secret for nothing else.
+    /// <paramref name="about"/> is the rest of the seal (list, place, readable values, caller, expiry): the
+    /// values open with it and with no other.</summary>
+    private string Conceal(string values, string about)
+    {
+        // filled up with blanks, which JSON ignores, to the next block: what is encrypted keeps its length,
+        // and a yes or a no would be told by it
+        var bytes = Encoding.UTF8.GetBytes(values);
+        var plain = new byte[(bytes.Length / 256 + 1) * 256];
+        Array.Fill(plain, (byte)' ');
+        bytes.CopyTo(plain, 0);
+        var nonce = RandomNumberGenerator.GetBytes(12);
+        var hidden = new byte[plain.Length];
+        var tag = new byte[16];
+        using var aes = new AesGcm(Derived("seal-key|"), 16);
+        aes.Encrypt(nonce, plain, hidden, tag, Encoding.UTF8.GetBytes(about));
+        return Base64Url([.. nonce, .. hidden, .. tag]);
+    }
+
+    private string Reveal(string concealed, string about)
+    {
+        if (FromBase64Url(concealed) is not { Length: >= 28 } bytes) throw new CryptographicException("not a seal's values");
+        var plain = new byte[bytes.Length - 28];
+        using var aes = new AesGcm(Derived("seal-key|"), 16);
+        aes.Decrypt(bytes.AsSpan(0, 12), bytes.AsSpan(12, plain.Length), bytes.AsSpan(bytes.Length - 16), plain,
+            Encoding.UTF8.GetBytes(about));
+        return Encoding.UTF8.GetString(plain);
+    }
+
+    private byte[] Derived(string use) => HMACSHA256.HashData(_secret, Encoding.UTF8.GetBytes(use));
 
     private byte[] Sign(string encodedPayload) => HMACSHA256.HashData(_secret, Encoding.ASCII.GetBytes(encodedPayload));
 

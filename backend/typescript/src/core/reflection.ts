@@ -20,6 +20,8 @@ export class FieldInfo {
     readonly name: string,
     readonly type: FieldType,
     readonly markers: Markers,
+    /** The class whose fields were asked for. */
+    readonly owner?: Function,
   ) {}
 
   has(marker: string): boolean {
@@ -141,7 +143,7 @@ export function viewFields(cls: Function): FieldInfo[] {
     const markers = meta.fields.get(name)?.markers ?? {};
     if (markers["ignored"]) continue;
     const type = typeFromDeclaration(markers["type"]) ?? inferType(sample[name]);
-    out.push(new FieldInfo(name, type, markers));
+    out.push(new FieldInfo(name, type, markers, cls));
   }
   fieldCache.set(cls, out);
   return out;

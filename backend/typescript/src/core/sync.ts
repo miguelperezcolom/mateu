@@ -1,6 +1,8 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
+import { readableState } from "./fieldAccess.js";
+import { refuseUnreadable } from "./unreadable.js";
 import { nestedStateOf } from "./nestedState.js";
 import { bind, bindingOf, built, fromServer, later, noParent, sealed, vouched, type Writer } from "./pageScope.js";
 import { entryOf, scopeValuesFor } from "./routedTabs.js";
@@ -187,7 +189,7 @@ export class SyncHandler {
         // a list a page built (in a dialog, a composed page) keeps what the page made it about: it travels,
         // sealed, in the list's own state — as a list in a tab has it
         const seal = issue(this.mapper.uploads, cls, `${cls.name}.embedded`, seeds, false, view);
-        island["initialData"] = { ...((island["initialData"] as Json | undefined) ?? {}), ...seeds, [EMBEDDED_MARKER]: true, ...(seal ? { [SEAL_MARKER]: seal } : {}) };
+        island["initialData"] = { ...((island["initialData"] as Json | undefined) ?? {}), ...readableState(cls, seeds), [EMBEDDED_MARKER]: true, ...(seal ? { [SEAL_MARKER]: seal } : {}) };
       }
       const page = ((island["children"] as Json[]) ?? [])[0];
       if (page && (page["metadata"] as Json | undefined)?.["type"] === "Page") (page["metadata"] as Json)["noBreadcrumbs"] = true;
@@ -212,8 +214,7 @@ export class SyncHandler {
     // /hello/../admin, /./admin: a spelling the authored table never matches (so none of the
     // route's access: applies) that the file system resolves all the same — refused, as in Java
     if (hasUnsafeSegments(rq.route)) {
-      this.logger.warn(`Refused request: route '${String(rq.route).slice(0, 200)}' carries a dot segment or a backslash`);
-      throw new MateuForbiddenException("route not allowed for caller");
+      throw new MateuForbiddenException(`route not allowed for caller: '${String(rq.route).slice(0, 200)}' carries a dot segment or a backslash`);
     }
     // the islands taking part in the host's save: a lazy level's posted state joins the host's
     // under its path before the host is built (Java's HostSaveIslands.mergeLevels)
@@ -222,12 +223,16 @@ export class SyncHandler {
     // /gallery) resolves the mount's own route (gallery/badge) — RouteRegistry.mountRelativeRoute
     const absolute = this.routes?.mountRelativeRoute(rq.route, rq.consumedRoute);
     if (absolute !== undefined) rq = { ...rq, route: absolute };
+    this.ensureRouteAccess(rq);
     const route = rq.route;
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
     const microFrontends = { pending: false };
     // busy labels are translated like the button labels, through this request's translator
     const translate = (text: string) => this.mapper.T(text);
-    let answer = await withOverride({ routing, microFrontends, translate, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
+    const hiddenOf = new Map<Function, Set<string>>();
+    const lockedOf = new Map<Function, Set<string>>();
+    rq = withOverride({ hiddenOf, lockedOf }, () => this.layoutAccess(rq, this.typesThatMayRun(rq)));
+    let answer = await withOverride({ routing, microFrontends, translate, hiddenOf, lockedOf, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
@@ -325,6 +330,44 @@ export class SyncHandler {
 
   newInstance(type: Function): object {
     return new (type as new () => object)();
+  }
+
+  /**
+   * A route's `access:` (its own and its ancestors') refuses the request, and a view class bound by
+   * routes is reachable only when one of THEM is, whatever route the request names it at (Java's
+   * `YamlUidlLoader.guard`, Python's `_guard_yaml_access`).
+   */
+  private ensureRouteAccess(rq: RunActionRq): void {
+    const routes = this.routes;
+    if (!routes) return;
+    if (routes.problem) refuseUnreadable(routes.problem, this.logger);
+    const authorized = (g: AccessGate | undefined) => this.mapper.authorized(g);
+    const refusing = rq.route === null || rq.route === undefined ? undefined : routes.refusingEntry(rq.route, authorized) ?? routes.refusingByDefinition(rq.route, authorized);
+    if (refusing) this.refuseRoute(`route '${refusing.route}' declares access: the caller does not satisfy`);
+    for (const type of this.typesThatMayRun(rq)) {
+      const bound = routes.foreignBindingsOf((viewModel) => this.registry.byTypeName(viewModel) === type, rq.route);
+      if (bound && !bound.some((at) => !routes.refusingEntry(at, authorized))) {
+        this.refuseRoute(`${typeName(type)} is bound by routes the caller may not reach (${bound.join(", ")})`);
+      }
+    }
+  }
+
+  /** What the YAML layouts of the classes a request may run say of its caller (set by `createSyncHandler`). */
+  layoutAccess: (rq: RunActionRq, types: Set<Function>) => RunActionRq = (rq) => rq;
+
+  private refuseRoute(why: string): never {
+    throw new MateuForbiddenException(`route refused: ${why}`);
+  }
+
+  /** The view classes a request may run: the one it names, and the one its route answers with. */
+  private typesThatMayRun(rq: RunActionRq): Set<Function> {
+    const out = new Set<Function>();
+    const named = this.registry.byTypeName(rq.serverSideType ?? "");
+    if (named) out.add(named);
+    const answers = entryOf(this.routes, rq.route, rq.serverSideType, !!named && isOrchestrator(named))?.entry.viewModel;
+    const routed = answers ? this.registry.byTypeName(answers) : named ? undefined : this.registry.resolve(undefined, rq.route) ?? this.registry.resolveByPrefix(rq.route)?.[0];
+    if (routed) out.add(routed);
+    return out;
   }
 
   ensureClassAccess(type: Function): void {
@@ -470,6 +513,8 @@ export class SyncHandler {
     let data: Json | undefined;
     const host = instance as { label?: (field: string, id: unknown) => string | null | undefined };
     for (const f of viewFields(cls)) {
+      // what the caller may not read has neither a value nor a label here, as in the state
+      if (!this.mapper.permitted(f)) continue;
       const value = (instance as Json)[f.name];
       if (value === null || value === undefined || value === "" || !f.has("lookup")) continue;
       const many = Array.isArray(value);
@@ -851,8 +896,7 @@ export class SyncHandler {
   /** Whether the caller may open the record: its route is not refused and `view` names a type they may see. */
   private mayReachRecord(route: string | null, view: string | null): boolean {
     const path = (route ?? "").split("?", 1)[0]!.split("#", 1)[0]!;
-    const match = this.routes?.match(path);
-    if (match && !this.mapper.authorized(match.entry.access)) return false;
+    if (this.routes?.refusingEntry(path, (g) => this.mapper.authorized(g))) return false;
     const owner = this.registry.resolve(undefined, path) ?? this.registry.resolveByPrefix(path)?.[0];
     let named: Function | undefined;
     if (view && view.trim()) {

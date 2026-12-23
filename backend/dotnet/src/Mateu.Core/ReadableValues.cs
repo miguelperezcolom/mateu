@@ -20,14 +20,63 @@ internal static class ReadableValues
     /// <summary><paramref name="value"/> without what the caller may not read.</summary>
     internal static object? Of(object? value) => Of(value, 0, new HashSet<object>(ReferenceEqualityComparer.Instance));
 
+    /// <summary>The wire names of <paramref name="type"/>'s own properties this caller may not read: what a page
+    /// gives the list it embeds travels in its seal, which only the server opens, and these not in its state.</summary>
+    internal static List<string> Unreadable(Type type) =>
+        type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => !MayRead(p)).Select(p => Naming.CamelCase(p.Name)).ToList();
+
     /// <summary>Whether this caller may read the property ([EyesOnly]).</summary>
-    internal static bool MayRead(PropertyInfo p) => ActionGuard.Authorized(p.Find<EyesOnlyAttribute>());
+    internal static bool MayRead(PropertyInfo p) =>
+        ActionGuard.Authorized(p.Find<EyesOnlyAttribute>())
+        && !(p.ReflectedType is { } type && HiddenOf.Value?.TryGetValue(type, out var names) == true && names.Contains(Naming.CamelCase(p.Name)));
+
+    /// <summary>Per class, the names hidden from the caller for this request although the class says nothing:
+    /// the page that holds it took their value from something they may not read (<see cref="ScopeSeals"/>), or the
+    /// YAML layout it is drawn with hides them.</summary>
+    private static readonly AsyncLocal<Dictionary<Type, HashSet<string>>?> HiddenOf = new();
+
+    /// <summary>A request begins: nothing is hidden yet but by the classes.</summary>
+    internal static void Begin() => HiddenOf.Value = [];
+
+    /// <summary>Hides <paramref name="names"/> of <paramref name="type"/> for the rest of the request.</summary>
+    internal static void Hide(Type type, IEnumerable<string> names)
+    {
+        var hidden = HiddenOf.Value ??= [];
+        if (!hidden.TryGetValue(type, out var already)) hidden[type] = already = [];
+        already.UnionWith(names);
+    }
+
+    /// <summary>Takes out of <paramref name="state"/>, the one of a <paramref name="type"/>, what is hidden in it for
+    /// this request by a name of its own (a layout's <c>address-street</c>).</summary>
+    internal static void WithoutHidden(Type type, Dictionary<string, object?> state)
+    {
+        if (HiddenOf.Value?.TryGetValue(type, out var names) != true) return;
+        foreach (var name in names!)
+        {
+            state.Remove(name);
+            // and inside the object it is of, when that travels whole
+            var at = name.IndexOf('-');
+            if (at > 0 && state.GetValueOrDefault(name[..at]) is { } inner && Of(inner) is Dictionary<string, object?> fields)
+            {
+                Without(fields, name[(at + 1)..]);
+                state[name[..at]] = fields;
+            }
+        }
+
+        static void Without(Dictionary<string, object?> fields, string path)
+        {
+            fields.Remove(path);
+            var at = path.IndexOf('-');
+            if (at > 0 && fields.GetValueOrDefault(path[..at]) is Dictionary<string, object?> inner) Without(inner, path[(at + 1)..]);
+        }
+    }
 
     private static object? Of(object? value, int depth, HashSet<object> path)
     {
         if (value is null || depth > MaxDepth) return value;
         var type = value.GetType();
-        if (IsScalar(type) || !MayHide(type)) return value;
+        if (IsScalar(type) || (!MayHide(type) && HiddenOf.Value is not { Count: > 0 })) return value;
         if (!path.Add(value)) return null; // a cycle: the object is already on the way down
         try
         {

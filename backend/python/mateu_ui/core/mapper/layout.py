@@ -102,7 +102,7 @@ class LayoutMapperMixin(MixinBase):
         slot of a ContentLayout wrapping the form (main slot) — the Python analogue of Java's
         PageContentBuilder.wrap_aside_if_present. Regions travel as slotted children main-N/aside-N;
         a form with no ``Aside()`` field is returned untouched (the common case, zero overhead)."""
-        aside_fields = [f for f in view_fields(cls) if f.has(Aside)]
+        aside_fields = [f for f in view_fields(cls) if f.has(Aside) and self._permitted(f)]
         if not aside_fields:
             return content
         aside_children = []
@@ -870,9 +870,9 @@ class LayoutMapperMixin(MixinBase):
             prefix = (
                 nested_forms.NESTED_ACTION_PREFIX + nested_forms.field_prefix() + camel_case(f.name) + "-"
             )
-            for name, fn in methods_with(cls, "__mateu_toolbar__"):
+            for name, fn in self.offered_with(cls, "__mateu_toolbar__"):
                 toolbar.append(self._section_button(prefix, name, fn, "__mateu_toolbar__"))
-            for name, fn in methods_with(cls, "__mateu_button__"):
+            for name, fn in self.offered_with(cls, "__mateu_button__"):
                 if not hasattr(fn, "__mateu_toolbar__") and not getattr(fn, "__mateu_for_grid__", None):
                     footer.append(self._section_button(prefix, name, fn, "__mateu_button__"))
         return toolbar, footer

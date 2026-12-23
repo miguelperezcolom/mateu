@@ -95,7 +95,7 @@ class ActionRegistry:
         for path in files:
             for action in _read(path, access_by_id):
                 by_id[action.id] = action
-        self._access_by_id = {k: v for k, v in access_by_id.items() if k in by_id}
+        self._access_by_id = access_by_id  # an entry with nothing to run still says who may run its id
         return list(by_id.values())
 
     # ── access (``access:`` on an entry) ──────────────────────────────────────

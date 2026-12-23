@@ -47,6 +47,6 @@ public abstract class Dashboard implements ComponentTreeSupplier {
 
   @Override
   public Component component(HttpRequest httpRequest) {
-    return DashboardComposer.compose(this, id(), columns(), reorderable());
+    return DashboardComposer.compose(this, id(), columns(), reorderable(), httpRequest);
   }
 }

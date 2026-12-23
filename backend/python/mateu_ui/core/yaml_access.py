@@ -40,13 +40,37 @@ yaml_hidden: ContextVar[frozenset] = ContextVar("mateu_yaml_hidden", default=fro
 yaml_locked: ContextVar[frozenset] = ContextVar("mateu_yaml_locked", default=frozenset())
 
 
+#: Per class, the wire names hidden from the caller for THIS request although the class says nothing: the
+#: page that holds it took their value from something they may not read (``scope_seals``).
+hidden_of: ContextVar[dict | None] = ContextVar("mateu_hidden_of", default=None)
+
+
+def hide(cls: type, names: Any) -> None:
+    """Hides ``names`` of ``cls`` from the caller for the rest of the request."""
+    taken = hidden_of.get()
+    if taken is not None and names:
+        taken.setdefault(cls, set()).update(names)
+
+
 def without_yaml_hidden(state: dict) -> dict:
     """``state`` without the fields the request's layout hides from the caller (a nested
     ``<field>-x`` key of a hidden field too)."""
     hidden = yaml_hidden.get()
     if not hidden or not state:
         return state
-    return {k: v for k, v in state.items() if k not in hidden and k.split("-", 1)[0] not in hidden}
+    return _without(state, hidden)
+
+
+def _without(state: dict, hidden: Any) -> dict:
+    out = {}
+    for key, value in state.items():
+        if key in hidden or key.split("-", 1)[0] in hidden:
+            continue
+        # and inside the object it is of, when that travels whole
+        inside = {name[len(key) + 1:] for name in hidden if name.startswith(key + "-")}
+        out[key] = _without(value, inside) if inside and isinstance(value, dict) else value
+    return out
+
 
 ACCESS = "access"
 EYES_ONLY = "eyesOnly"

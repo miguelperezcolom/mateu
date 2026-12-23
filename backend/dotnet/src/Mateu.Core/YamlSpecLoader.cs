@@ -183,8 +183,16 @@ internal sealed class YamlSpecLoader : ISpecsCache
     public void InvalidateSpecs()
     {
         _byRoute.Clear();
+        _notBuilt.Clear();
         _inlineBindings = null;
     }
+
+    /// <summary>The definitions that are YAML but no page, and why, by the route they answer.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _notBuilt = new();
+
+    /// <summary>Why the definition of <paramref name="route"/> could not be built, or null.</summary>
+    internal string? NotBuilt(string? route) =>
+        LoadSpec(route) is null ? _notBuilt.GetValueOrDefault(Normalize(route)) : null;
 
     private volatile IReadOnlyDictionary<string, IReadOnlyList<string>>? _inlineBindings;
 
@@ -202,21 +210,21 @@ internal sealed class YamlSpecLoader : ISpecsCache
                 foreach (var file in Directory.EnumerateFiles(_dir, "*.yaml", SearchOption.AllDirectories)
                              .OrderBy(f => f, StringComparer.Ordinal))
                 {
+                    string? name;
                     try
                     {
-                        if (YamlComponentBuilder.Deserialize(File.ReadAllText(file)) is IDictionary<object, object> root
-                            && root.TryGetValue("viewModel", out var vm) && vm is string name
-                            && !string.IsNullOrWhiteSpace(name))
-                        {
-                            var relative = Path.GetRelativePath(_dir, file).Replace('\\', '/');
-                            var route = relative[..^".yaml".Length];
-                            (found.TryGetValue(name.Trim(), out var list) ? list : found[name.Trim()] = []).Add(route);
-                        }
+                        name = YamlComponentBuilder.Read(File.ReadAllText(file)) is IDictionary<object, object> root
+                               && root.TryGetValue("viewModel", out var vm) ? vm as string : null;
                     }
                     catch (Exception)
                     {
-                        // an unreadable file declares nothing; its own load reports it
+                        // an unreadable file still binds the view it names: its page is refused
+                        name = UnreadableFiles.ViewModelIn(file);
                     }
+                    if (string.IsNullOrWhiteSpace(name)) continue;
+                    var relative = Path.GetRelativePath(_dir, file).Replace('\\', '/');
+                    var route = relative[..^".yaml".Length];
+                    (found.TryGetValue(name.Trim(), out var list) ? list : found[name.Trim()] = []).Add(route);
                 }
         }
         catch (IOException)
@@ -300,7 +308,7 @@ internal sealed class YamlSpecLoader : ISpecsCache
         {
             // partials inlined as SOURCE first, so their access keys and i18n texts are applied per
             // caller like inline ones (mirrors Java YamlPartials)
-            var root = _partials.Compose(YamlComponentBuilder.Deserialize(File.ReadAllText(path)));
+            var root = _partials.Compose(YamlComponentBuilder.Read(File.ReadAllText(path)));
             // a `type: AppShell` bound to the route: the data-driven twin of an [App] class (YamlAppShell)
             if (YamlAppShell.IsShell(root))
                 return new Spec(null, null)
@@ -309,6 +317,8 @@ internal sealed class YamlSpecLoader : ISpecsCache
                     Source = YamlAccess.DeclaresAccess(root) || TranslationRegistry.MentionsI18n(root) ? root : null,
                 };
             var (modelView, layout, delta) = YamlComponentBuilder.ParsePageNode(root, _partials, _fieldTypes);
+            if (layout is null && root is IDictionary<object, object> said && said.TryGetValue("layout", out var asked) && asked is not null)
+                _notBuilt[normalizedRoute] = $"{declared ?? normalizedRoute + ".yaml"}: its layout is none that can be drawn";
             if (layout is null && delta.IsEmpty) return None;
             // A spec that depends on who asks or in which language keeps its source tree, so it can
             // be re-derived per request; everything else is shared as-is.
@@ -334,6 +344,7 @@ internal sealed class YamlSpecLoader : ISpecsCache
             // An unparseable definition used to answer a silent "Not found." — indistinguishable
             // from a route nobody declared. Say which file and why.
             MateuLogging.For("Mateu.Yaml").LogWarning(e, "YAML definition {Path} could not be loaded: {Error}", path, e.Message);
+            _notBuilt[normalizedRoute] = UnreadableFiles.Describe(declared ?? normalizedRoute + ".yaml", e);
             return None;
         }
     }

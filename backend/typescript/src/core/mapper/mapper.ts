@@ -1,6 +1,7 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import { callerHolds, isLocked, mayReadField, readableState } from "../fieldAccess.js";
 import { shuts } from "../editableNow.js";
 import { contentSlotComponent, withServerResolution } from "../microfrontends.js";
 import type { ContentSlotOptions } from "../../uidl/decorators.js";
@@ -19,6 +20,7 @@ import {
   place as placeSubresources,
   SCOPE_MARKER,
   seedState,
+  unreadableContext,
   title as subresourceTitle,
 } from "../subresources.js";
 import { routedTabKey, shows } from "../routedTabs.js";
@@ -176,18 +178,12 @@ export class Mapper {
 
   /** Whether the caller passes `gate` (Java's Authorizer): AND across dimensions, OR within each. */
   authorized(gate: AccessGate | undefined | null): boolean {
-    if (!gate) return true;
-    const declared = [gate.roles, gate.groups, gate.scopes, gate.permissions];
-    if (!declared.some((d) => d && d.length)) return true;
-    const identity = currentRequest().identity;
-    if (!identity) return false;
-    const held = [identity.roles, identity.groups, identity.scopes, identity.permissions];
-    return declared.every((wanted, i) => !wanted?.length || wanted.some((w) => (held[i] ?? []).includes(w)));
+    return callerHolds(gate);
   }
 
   /** The security gate alone: a field failing it never reaches the wire, not even in state. */
   permitted(f: FieldInfo): boolean {
-    return this.authorized(f.marker<AccessGate>("eyesOnly"));
+    return mayReadField(f);
   }
 
   /** Whether a field renders as a form field (header-hoisted and page pieces do not). */
@@ -326,6 +322,7 @@ export class Mapper {
       (mode === "edit" && isTechnicalId(f)) ||
       // locked for this request (Java's ReadOnlySupplier)
       Boolean(supplier<(n: string) => boolean>(instance, "isReadOnly")?.(f.name)) ||
+      isLocked(f) ||
       !this.authorized(f.marker<AccessGate>("readOnlyUnless")) ||
       !this.authorized(classMarker<AccessGate>(instance.constructor, "readOnlyUnless"))
     );
@@ -527,13 +524,13 @@ export class Mapper {
     if (value && typeof value === "object") Object.assign(initial, seedState(value));
     // what the page fixes (its context and the values it seeded), sealed: the island's requests are
     // checked against it
-    const seal = scopeSeals.issue(this.uploads, cls, scopeSeals.originOf(instance.constructor, f.name), scopeSeals.scopeOfInitial(initial), !!marker, instance);
+    const seal = scopeSeals.issue(this.uploads, cls, scopeSeals.originOf(instance.constructor, f.name), scopeSeals.scopeOfInitial(initial), !!marker, instance, marker ? unreadableContext(f, instance) : []);
     if (seal) {
       marked += `&${scopeSeals.SEAL_MARKER}=${seal}`;
       initial[scopeSeals.SEAL_MARKER] = seal;
     }
     ((app as unknown as Json)["metadata"] as Json)["homeRoute"] = marked;
-    const wrapper: ComponentDto = { type: "ServerSide", id: componentId, serverSideType: islandType, route: marked, children: [app], initialData: initial, actions: [], style: "width: 100%;" } as unknown as ComponentDto;
+    const wrapper: ComponentDto = { type: "ServerSide", id: componentId, serverSideType: islandType, route: marked, children: [app], initialData: readableState(cls, initial, marker ? unreadableContext(f, instance) : []), actions: [], style: "width: 100%;" } as unknown as ComponentDto;
     let content: ComponentDto = wrapper;
     if (marker) {
       const heading = subresourceTitle(f);
@@ -624,8 +621,8 @@ export class Mapper {
     const actionPrefix = NESTED_ACTION_PREFIX + prefix;
     const [content, toolbar, buttons, badges] = this.nested(prefix, level, cls, () => [
       value ? this.formCards(cls, value, shut) : [],
-      methodsWith(cls, "toolbar").map((m) => ({ ...this.mapToolbarButton(m), actionId: actionPrefix + camelCase(m.name) })),
-      methodsWith(cls, "button")
+      this.offeredWith(cls, "toolbar").map((m) => ({ ...this.mapToolbarButton(m), actionId: actionPrefix + camelCase(m.name) })),
+      this.offeredWith(cls, "button")
         .filter((m) => m.markers["toolbar"] === undefined && !forGridOf(m))
         .map((m) => ({ ...this.mapButton(m), actionId: actionPrefix + camelCase(m.name) })),
       value ? this.badges(cls, value) : [],
@@ -645,8 +642,8 @@ export class Mapper {
       const value = this.nestedValue(instance, f);
       const cls = value ? (value.constructor as Function) : type;
       const prefix = NESTED_ACTION_PREFIX + this.prefix + f.name + "-";
-      for (const m of methodsWith(cls, "toolbar")) toolbar.push(this.sectionButton(prefix, m, "toolbar"));
-      for (const m of methodsWith(cls, "button")) if (m.markers["toolbar"] === undefined && !forGridOf(m)) footer.push(this.sectionButton(prefix, m, "button"));
+      for (const m of this.offeredWith(cls, "toolbar")) toolbar.push(this.sectionButton(prefix, m, "toolbar"));
+      for (const m of this.offeredWith(cls, "button")) if (m.markers["toolbar"] === undefined && !forGridOf(m)) footer.push(this.sectionButton(prefix, m, "button"));
     }
     return [toolbar, footer];
   }
@@ -1314,7 +1311,7 @@ export class Mapper {
         timeoutSeconds: b.timeoutSeconds || undefined,
       }));
     }
-    return methodsWith(cls, "banner").map((m) => {
+    return this.offeredWith(cls, "banner").map((m) => {
       const a = m.markers["banner"] as Json;
       const ret = m.fn.call(instance);
       return {
@@ -1328,9 +1325,14 @@ export class Mapper {
     });
   }
 
+  /** The methods of a kind the caller may see: what one says is a value like any other. */
+  offeredWith(cls: Function, marker: string): MethodInfo[] {
+    return methodsWith(cls, marker).filter((m) => this.authorized(m.markers["eyesOnly"] as AccessGate));
+  }
+
   kpis(cls: Function, instance: object): Json[] {
     const out: Json[] = [];
-    for (const m of methodsWith(cls, "kpi")) {
+    for (const m of this.offeredWith(cls, "kpi")) {
       const value = m.fn.call(instance);
       out.push({ type: "KPIDto", title: (m.markers["kpi"] as Json)["title"], ...keyFigure(value), tone: toneOf(instance, m.name) });
     }
@@ -1370,8 +1372,7 @@ export class Mapper {
 
   fabs(cls: Function): Json[] {
     const out: Json[] = [];
-    for (const m of methodsWith(cls, "fab")) {
-      if (!this.authorized(m.markers["eyesOnly"] as AccessGate)) continue;
+    for (const m of this.offeredWith(cls, "fab")) {
       const a = m.markers["fab"] as Json;
       out.push({
         icon: a["icon"],

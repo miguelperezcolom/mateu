@@ -3,6 +3,7 @@
 //   class Ops extends Dashboard { revenue = new MetricCard({...}); @panel("Notes") notes = new Text({...}) }
 import { Component, DashboardPanel, EmptyState, HeroSection, ListingComponent, ResponsiveGrid, Scoreboard, VerticalLayout, type ListingColumn } from "./components.js";
 import { colspan, label } from "./decorators.js";
+import { mayReadField } from "../core/fieldAccess.js";
 import { humanize } from "../core/naming.js";
 import { viewFields } from "../core/reflection.js";
 import { classMarker } from "./meta.js";
@@ -20,7 +21,8 @@ export function componentFields(instance: object): [string, Record<string, unkno
   const out: [string, Record<string, unknown>, Component][] = [];
   for (const f of viewFields(instance.constructor)) {
     const value = (instance as Record<string, unknown>)[f.name];
-    if (value instanceof Component) out.push([f.name, f.markers, value]);
+    // drawn as a tile, it is still a field: the caller may not read every one
+    if (value instanceof Component && mayReadField(f)) out.push([f.name, f.markers, value]);
   }
   return out;
 }

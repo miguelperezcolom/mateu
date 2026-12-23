@@ -249,8 +249,13 @@ internal static class Archetypes
     /// declaration order (the C# analogue of Java's getDeclaredFields()).</summary>
     internal static IEnumerable<PropertyInfo> ComponentProperties(Type type) =>
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(p => p.CanRead && p.GetIndexParameters().Length == 0)
+            .Where(p => p.CanRead && p.GetIndexParameters().Length == 0 && MayRead(p))
             .OrderBy(p => p.MetadataToken);
+
+    /// <summary>Whether the current caller may read a property: drawn as a tile, it is still a field.
+    /// The core, which knows the caller, answers; without it a gated property is not drawn.</summary>
+    internal static Func<PropertyInfo, bool> MayRead { get; set; } =
+        p => !p.IsDefined(typeof(EyesOnlyAttribute), true);
 
     internal static void FlushMetrics(List<MetricCard> pendingMetrics, List<IComponent> items)
     {

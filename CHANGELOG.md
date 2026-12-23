@@ -8,6 +8,75 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+**Before you upgrade:**
+
+- **Python, lists and views inside pages:** if a page gives a list or a view it embeds the value of a field
+  the caller may not read, install the new extra: `pip install 'mateu-ui[seals]'` (it brings `cryptography`).
+  Without it, that list or view answers 403 for that caller, with a log line that says what to install; the
+  page and everything else work as before. Java, .NET and TypeScript need nothing.
+- **Rolling upgrades:** such a list or view, drawn by an updated instance, is refused (403) by one still on the old
+  version until all are updated. Open pages need no reload.
+- **Your own rules now apply in more places, so some users can lose pages, buttons or calls that worked until now.**
+  Try the application with a user of each role before you upgrade production:
+  - **TypeScript backend, roles:** roles now count in these places too: `access:` on a route that
+    names a class, on its nested routes and in its layout, and `@eyesOnly` on an app class. Who does
+    not have it gets a 403. Look in the log for `Forbidden [ref`; the line names the route, the class or the action.
+    Give the user the role, or correct the rule.
+  - **TypeScript backend, `stepUp:`:** a source that declares it (`sources.yaml`, or in code) is not called any more, because
+    this backend cannot ask the user to confirm who they are yet. The call gets a 403, with a `Forbidden [ref` line
+    that names the source. Serve its pages from another backend, or take `stepUp:` out if the call needs no confirmation.
+  - **The four backends, roles on methods and buttons:** `@EyesOnly` on a method that says a value (a banner, a key
+    figure, the options of a context selector), on an app's floating button, or on a button of a form inside a
+    section now counts: users without the role no longer get it. The page opens as before and nothing is logged,
+    so search your code for `@EyesOnly` on those methods and buttons.
+  - **The four backends, YAML files that cannot be read:** look in the log of your current version for warnings about
+    files in `specs/ui`, and fix them before you upgrade. A page whose YAML cannot be read, or whose layout file does not
+    exist, is now refused with "This page is not available." The log says `Refused request: a definition cannot be read`,
+    with the file and the line. If the file is one that declares routes, every page is refused until you fix it.
+    TypeScript did not log these files, so check there that each one is valid YAML.
+  - **Titles from a generated `toString()`:** a record or a Lombok `@Data` class without a `toString()` of your own
+    no longer titles its page. Write one, or name a title field. Whatever you write is shown to everyone who can
+    open the record.
+
+### Changed
+
+- **The value of a field `@EyesOnly` hides from the caller is left out of more of what the server answers**, in
+  the four backends, also when the field is hidden by its page's YAML layout or by an annotation that carries
+  `@EyesOnly` through others. A text you write yourself is shown as you wrote it (see the titles below).
+- **A page may still give a list or a view it embeds a value its caller may not read.** It works with
+  it, and the value is kept sealed inside the page (with a key from the uploads secret). Python needs the `seals` extra for this
+  (see above).
+- **A page's title no longer comes from a generated `toString()`** (a record's, or a Lombok `@Data` class's).
+  Write your own `toString()`, or name a title field. The one you write is shown to everyone who can open the
+  record, in the four backends (`ToString()`, `__str__`): leave out of it what not all of them may read.
+- **What a method says follows its role, in the four backends**: a banner, a key figure or the options of a context
+  selector whose method has `@EyesOnly` are left out for users without the role, and so are an app's floating buttons
+  and the buttons of a form inside a section that have it.
+- **A page whose YAML cannot be read is refused, in the four backends**, instead of being drawn without what the file
+  says. It holds for its layout (also when the file is missing), a partial, `actions.yaml` or a source file that the page
+  uses; the other pages work. A file that declares routes (`routes.yaml`, `type: Routes`, `type: UI`) is for
+  every page. The application starts, the log names the file and the line, and so does the page in development mode.
+- **TypeScript: `access:` on a route is for everything that route opens**, as in the other backends: the class it
+  names (its page, its actions, a crud's records) and the routes nested under it. The rest get a 403.
+- **TypeScript: the YAML layout of a route that names a class says who sees, changes or runs what**, as in the other
+  backends. The page is still drawn from the class.
+- **TypeScript: a YAML layout's `eyesOnly:` and `access:` are read as in the other backends.** A role or a list of
+  roles works as a short form. `access:` counts on a component, on one that is not in a list (a card's `content`),
+  on a partial or a business component and a reference to it, and on the layout itself, where the page is refused
+  (403). `readOnlyUnless:` reaches every field inside. Links, menu groups and buttons follow what the user may open
+  or run. `access:` in `actions.yaml` counts for the actions a layout names.
+- **TypeScript: a source with `stepUp:` is refused (403)** until this backend can ask the user to confirm who they
+  are; Java, .NET and Python ask for it.
+- **TypeScript: `@eyesOnly` on an app class is for the whole app**, as in the other backends: the shell and its
+  menu are answered to those it names, and a request that names the app is refused (403) for the rest.
+
+### Fixed
+
+- **.NET and Python: the `access:` of an action in `actions.yaml` counts also when the action has nothing to run**
+  (`steps: []`), as in Java and TypeScript.
+- **.NET: a page or a drawer that a long task streams is drawn for the caller who started it**: the fields
+  they may read are there, as when an action answers it at once.
+
 ### Build
 
 - **Nothing is published to npm until 3.4.** The release no longer runs the npm publish jobs for the Vaadin

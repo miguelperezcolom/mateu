@@ -155,7 +155,7 @@ public final class StaticSafetyCheck {
       return out;
     }
     var simple = type.getSimpleName();
-    if (type.isAnnotationPresent(EyesOnly.class)) {
+    if (io.mateu.core.infra.reflection.MetaAnnotations.isPresent(type, EyesOnly.class)) {
       out.add(new Violation(route, simple + " declares @EyesOnly: it depends on who asks"));
     }
     if (io.mateu.uidl.interfaces.Listing.class.isAssignableFrom(type)

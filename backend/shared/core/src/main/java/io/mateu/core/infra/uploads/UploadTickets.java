@@ -11,6 +11,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.TreeSet;
+import javax.crypto.Cipher;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import lombok.extern.slf4j.Slf4j;
@@ -198,6 +199,14 @@ public final class UploadTickets {
   // A seal is signed for its own purpose: a ticket never passes for a seal, nor a seal for a
   // ticket.
   private static final String SEAL_VERSION = "s1";
+
+  /** A seal with a seventh part: the values its caller may not read, encrypted. */
+  private static final String SEAL_VERSION_HIDING = "s2";
+
+  /** In an opened seal's scope: the names that came encrypted, so the next seal hides them too. */
+  public static final String HIDDEN = "_hidden";
+
+  private static final java.security.SecureRandom NONCES = new java.security.SecureRandom();
   private static final String SEAL_PURPOSE = "seal|";
   private static final com.fasterxml.jackson.databind.ObjectMapper SEAL_JSON =
       new com.fasterxml.jackson.databind.ObjectMapper()
@@ -210,23 +219,103 @@ public final class UploadTickets {
    */
   public static String issueSeal(
       String islandType, String origin, java.util.Map<String, Object> scope, HttpRequest rq) {
+    return issueSeal(islandType, origin, scope, java.util.Set.of(), rq);
+  }
+
+  /**
+   * As {@link #issueSeal(String, String, java.util.Map, HttpRequest)}, for a scope of which the
+   * caller may not read {@code hidden}: a seal travels through the browser, so these go encrypted.
+   */
+  public static String issueSeal(
+      String islandType,
+      String origin,
+      java.util.Map<String, Object> scope,
+      java.util.Set<String> hidden,
+      HttpRequest rq) {
     String values;
+    String hiddenValues = null;
     try {
-      values = SEAL_JSON.writeValueAsString(new java.util.TreeMap<>(scope));
+      var open = new java.util.TreeMap<>(scope);
+      var hiding = new java.util.TreeMap<String, Object>();
+      var names = new java.util.HashSet<>(hidden);
+      if (open.remove(HIDDEN) instanceof java.util.Collection<?> before) {
+        before.forEach(name -> names.add(String.valueOf(name)));
+      }
+      for (var name : names) {
+        if (open.containsKey(name)) {
+          hiding.put(name, open.remove(name));
+        }
+      }
+      values = SEAL_JSON.writeValueAsString(open);
+      if (!hiding.isEmpty()) {
+        hiddenValues = SEAL_JSON.writeValueAsString(hiding);
+      }
     } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
       throw new IllegalStateException(e);
     }
     var payload =
         String.join(
             "|",
-            SEAL_VERSION,
+            hiddenValues == null ? SEAL_VERSION : SEAL_VERSION_HIDING,
             encode(islandType),
             encode(origin),
             encode(values),
             callerHash(rq),
             String.valueOf(clock.instant().getEpochSecond() + TTL_SECONDS));
+    if (hiddenValues != null) {
+      payload += "|" + conceal(hiddenValues, payload);
+    }
     var body = base64(payload.getBytes(StandardCharsets.UTF_8));
     return body + "." + base64(hmac(SEAL_PURPOSE + body));
+  }
+
+  /**
+   * AES-GCM with a nonce of its own, under a key derived from the secret for nothing else. {@code
+   * about} is the rest of the seal (list, place, readable values, caller, expiry): the values open
+   * with it and with no other.
+   */
+  private static String conceal(String values, String about) {
+    var nonce = new byte[12];
+    NONCES.nextBytes(nonce);
+    var hidden = cipher(Cipher.ENCRYPT_MODE, nonce, about, padded(values));
+    var out = java.util.Arrays.copyOf(nonce, nonce.length + hidden.length);
+    System.arraycopy(hidden, 0, out, nonce.length, hidden.length);
+    return base64(out);
+  }
+
+  private static String reveal(String concealed, String about) {
+    var bytes = Base64.getUrlDecoder().decode(concealed);
+    if (bytes.length < 12) {
+      throw new IllegalArgumentException("not a seal's values");
+    }
+    var nonce = java.util.Arrays.copyOf(bytes, 12);
+    var hidden = java.util.Arrays.copyOfRange(bytes, 12, bytes.length);
+    return new String(cipher(Cipher.DECRYPT_MODE, nonce, about, hidden), StandardCharsets.UTF_8);
+  }
+
+  /**
+   * Filled up with blanks, which JSON ignores, to the next block: what is encrypted keeps its
+   * length, and a yes or a no would be told by it.
+   */
+  private static byte[] padded(String values) {
+    var bytes = values.getBytes(StandardCharsets.UTF_8);
+    var out = java.util.Arrays.copyOf(bytes, (bytes.length / 256 + 1) * 256);
+    java.util.Arrays.fill(out, bytes.length, out.length, (byte) ' ');
+    return out;
+  }
+
+  private static byte[] cipher(int mode, byte[] nonce, String about, byte[] bytes) {
+    try {
+      var cipher = Cipher.getInstance("AES/GCM/NoPadding");
+      cipher.init(
+          mode,
+          new SecretKeySpec(hmac("seal-key|"), "AES"),
+          new javax.crypto.spec.GCMParameterSpec(128, nonce));
+      cipher.updateAAD(about.getBytes(StandardCharsets.UTF_8));
+      return cipher.doFinal(bytes);
+    } catch (java.security.GeneralSecurityException e) {
+      throw new IllegalArgumentException("not a seal's values", e);
+    }
   }
 
   /**
@@ -251,7 +340,8 @@ public final class UploadTickets {
     try {
       var parts =
           new String(Base64.getUrlDecoder().decode(body), StandardCharsets.UTF_8).split("\\|", -1);
-      if (parts.length != 6 || !SEAL_VERSION.equals(parts[0])) {
+      var hides = SEAL_VERSION_HIDING.equals(parts[0]);
+      if (parts.length != (hides ? 7 : 6) || !(hides || SEAL_VERSION.equals(parts[0]))) {
         return null;
       }
       var expires = Long.parseLong(parts[5]);
@@ -264,6 +354,14 @@ public final class UploadTickets {
         return null;
       }
       var scope = SEAL_JSON.readValue(decode(parts[3]), java.util.Map.class);
+      if (hides) {
+        var hidden =
+            SEAL_JSON.readValue(
+                reveal(parts[6], String.join("|", List.of(parts).subList(0, 6))),
+                java.util.Map.class);
+        scope.putAll(hidden);
+        scope.put(HIDDEN, List.copyOf(hidden.keySet()));
+      }
       return new Seal(decode(parts[1]), decode(parts[2]), scope, parts[4], expires);
     } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
       return null;
