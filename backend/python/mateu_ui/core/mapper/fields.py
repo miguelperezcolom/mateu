@@ -1030,7 +1030,8 @@ class FieldMapperMixin(MixinBase):
 
         screen = subresources.ON_SCREEN.get()
         if screen is not None and screen[0] is not value and subresources.no_parent(
-            cls, screen[0], initial, mode=current_mode() or ("view" if screen[1] else None), skip=f.name
+            cls, screen[0], initial, mode=current_mode() or ("view" if screen[1] else None), skip=f.name, built=True,
+            rebuilt=screen[1] and current_mode() is None,
         ):
             # the page gives the list it holds an empty parent: no rows, its store is not asked
             initial[subresources.NO_PARENT_MARKER] = True

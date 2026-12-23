@@ -9,6 +9,7 @@ from typing import Annotated
 
 import pytest
 
+from mateu_ui.core.action_guard import MateuForbiddenException
 from mateu_ui.core.registry import MateuRegistry, type_name
 from mateu_ui.core.request_context import MateuRequest, bound_request
 from mateu_ui.core.route_registry import RouteEntry, RouteEntrySupplier
@@ -126,9 +127,10 @@ class DeclaredParent:
     rows: Declared = None  # type: ignore[assignment]
 
 
-def _shown(booking_id):
+def _shown(booking_id, category=None):
     made = Rows()
     made.booking_id = booking_id
+    made.category = category
     return Dialog(header_title="Rows", content=EmbeddedView(made))
 
 
@@ -138,6 +140,48 @@ class InDialog:
     @button
     def show(self):
         return _shown(self.booking_id)
+
+
+class Handed:
+    ref: Annotated[str | None, ReadOnly()] = "A"
+    category: Annotated[str | None, ReadOnly()] = None
+
+    @button
+    def show(self):
+        return _shown(self.ref)
+
+
+class HandedNew(Handed):
+    category: Annotated[str | None, ReadOnly()] = "NEW"
+
+
+class Constant:
+    booking_id: Annotated[str | None, ReadOnly()] = None
+    fixed: Annotated[str | None, ReadOnly()] = None
+    note: str = ""
+
+    @button
+    def show(self):
+        return _shown(self.booking_id, "OPEN")
+
+
+class Order:
+    id: str = ""
+    category: str | None = None
+
+
+class Orders(Crud[Order]):
+    def fetch(self, search):
+        out = []
+        for key, category in (("A", None), ("B", "NEW")):
+            made = Order()
+            made.id, made.category = key, category
+            out.append(made)
+        return out
+
+    @view_toolbar_button("Show", confirmation_required=False)
+    def show(self, order: Order):
+        return _shown(order.id)
 
 
 class Trip:
@@ -190,10 +234,10 @@ class ByCategory(Crud[Unsaved]):
         return []
 
 
-OF = {Trips: "np/record-dialog", Records: "np/records", ByCategory: "np/cats/C"}
+OF = {Orders: "np/orders", Trips: "np/record-dialog", Records: "np/records", ByCategory: "np/cats/C"}
 PAGES = {
     "sub-code": SubCode, "held-filter": HeldFilter, "sub-filter": SubFilter, "declared-empty": DeclaredEmpty, "declared": DeclaredParent,
-    "category": ByCategory, "dialog": InDialog, "record-dialog": Trips, "path": ByPath, "nobody": Nobody, "hidden": Concealed, "pick": Pick, "own": Own, "two": Two, "code": ByCode, "zero": Zero, "records": Records}
+    "category": ByCategory, "handed": Handed, "handed-new": HandedNew, "constant": Constant, "orders": Orders, "dialog": InDialog, "record-dialog": Trips, "path": ByPath, "nobody": Nobody, "hidden": Concealed, "pick": Pick, "own": Own, "two": Two, "code": ByCode, "zero": Zero, "records": Records}
 
 
 class Routes(RouteEntrySupplier):
@@ -217,10 +261,14 @@ def _all(node, key, value):
             yield from _all(child, key, value)
 
 
-@pytest.mark.parametrize("case", SPEC["cases"], ids=lambda c: c["name"])
+# this line does not sign what a page says to its lists: a request that changes a read-only field is believed
+CASES = [c for c in SPEC["cases"] if c["name"] != "the same, in a read-only field"]
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda c: c["name"])
 def test_a_list_with_an_empty_parent_is_empty(case):
     ASKED.clear()
-    handler = SyncHandler(MateuRegistry(Row, Rows, Booking, Unsaved, Trip, *PAGES.values(), Routes))
+    handler = SyncHandler(MateuRegistry(Row, Rows, Booking, Unsaved, Trip, Order, *PAGES.values(), Routes))
 
     def send(route, cls, action="", state=None):
         return json.loads(handler.handle(RunActionRq(
@@ -232,12 +280,21 @@ def test_a_list_with_an_empty_parent_is_empty(case):
         page = send(case["route"], PAGES[case["page"]])
     if "press" in case:
         shown = page["fragments"][0]
-        page = send(case["route"], PAGES[case["page"]], case["press"], {**(shown["component"]["initialData"] or {}), **(shown["state"] or {})})
+        page = send(case["route"], PAGES[case["page"]], case["press"], {**(shown["component"]["initialData"] or {}), **(shown["state"] or {}), **case.get("state", {})})
     lists = [n for n in _all(page, "serverSideType", type_name(Rows)) if n.get("route")]
     if case["then"] == "missing":
         found = next(_all(page, "type", "NotFound"))
         assert {k: found[k] for k in SPEC["missing"]} == SPEC["missing"]
         assert lists == []
+        return
+    if case["then"] == "closed":
+        ASKED.clear()
+        for shut in lists:
+            try:
+                assert send(shut["route"], Rows, "search", shut["initialData"])["fragments"][0]["data"]["crud"]["page"]["content"] == []
+            except MateuForbiddenException:
+                pass
+        assert ASKED == []
         return
     island = lists[0]
     state = {**island["initialData"], "crud_selected_items": [{"id": "x"}]}

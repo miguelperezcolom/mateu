@@ -173,7 +173,7 @@ export class SyncHandler {
       // store is not asked
       if ((crudElementType(cls) || listingTypes(cls)) && screen && screen.instance !== view) {
         const seeds = (island["initialData"] as Json | undefined) ?? {};
-        if (noParent(cls, screen.instance, { ...seedState(view), ...seeds }, [], screen.record ? "view" : null))
+        if (noParent(cls, screen.instance, { ...seedState(view), ...seeds }, [], screen.record ? "view" : null, undefined, true))
           island["initialData"] = { ...seeds, [NO_PARENT_MARKER]: true };
       }
       const page = ((island["children"] as Json[]) ?? [])[0];

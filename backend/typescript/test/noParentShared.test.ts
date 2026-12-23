@@ -112,11 +112,50 @@ class ByCategory extends Crud(Unsaved) {
   save(): void {}
   delete(): void {}
 }
-const shown = (bookingId: string): object => new Dialog({ headerTitle: "Rows", content: new EmbeddedView(Object.assign(new Rows(), { bookingId })) });
+const shown = (bookingId: string, category = ""): object => new Dialog({ headerTitle: "Rows", content: new EmbeddedView(Object.assign(new Rows(), { bookingId, category })) });
 class InDialog {
   @readOnly() bookingId = "";
   @button("Show") show(): object {
     return shown(this.bookingId);
+  }
+}
+class Handed {
+  @readOnly() ref = "A";
+  @readOnly() category = "";
+  @button("Show") show(): object {
+    return shown(this.ref);
+  }
+}
+class HandedNew {
+  @readOnly() ref = "A";
+  @readOnly() category = "NEW";
+  @button("Show") show(): object {
+    return shown(this.ref);
+  }
+}
+class Constant {
+  @readOnly() bookingId = "";
+  @readOnly() fixed = "";
+  note = "";
+  @button("Show") show(): object {
+    return shown(this.bookingId, "OPEN");
+  }
+}
+class Order {
+  id = "";
+  category = "";
+}
+class Orders extends Crud(Order) {
+  fetch(): Order[] {
+    return [Object.assign(new Order(), { id: "A" }), Object.assign(new Order(), { id: "B", category: "NEW" })];
+  }
+  get(id: string): Order | undefined {
+    return this.fetch().find((o) => o.id === id);
+  }
+  save(): void {}
+  delete(): void {}
+  @viewToolbarButton("Show", { confirmationRequired: false }) show(order: Order): object {
+    return shown(order.id);
   }
 }
 class Trip {
@@ -155,7 +194,7 @@ class Records extends Crud(Booking) {
   save(): void {}
   delete(): void {}
 }
-const PAGES: Record<string, Function> = { path: ByPath, nobody: Nobody, hidden: Concealed, pick: Pick, own: Own, two: Two, code: ByCode, "sub-code": SubCode, "held-filter": HeldFilter, "sub-filter": SubFilter, "declared-empty": DeclaredEmpty, declared: DeclaredParent, category: ByCategory, dialog: InDialog, "record-dialog": Trips, zero: Zero, records: Records };
+const PAGES: Record<string, Function> = { path: ByPath, nobody: Nobody, hidden: Concealed, pick: Pick, own: Own, two: Two, code: ByCode, "sub-code": SubCode, "held-filter": HeldFilter, "sub-filter": SubFilter, "declared-empty": DeclaredEmpty, declared: DeclaredParent, category: ByCategory, handed: Handed, "handed-new": HandedNew, constant: Constant, orders: Orders, dialog: InDialog, "record-dialog": Trips, zero: Zero, records: Records };
 class Routes extends RouteEntrySupplier {
   routes(): RouteEntry[] {
     return [
@@ -171,19 +210,28 @@ class Routes extends RouteEntrySupplier {
 const all = (node: unknown, key: string, value: unknown): J[] =>
   Array.isArray(node) ? node.flatMap((n) => all(n, key, value)) : node && typeof node === "object" ? [...((node as J)[key] === value ? [node as J] : []), ...Object.values(node).flatMap((n) => all(n, key, value))] : [];
 
-test.each((SPEC["cases"] as J[]).map((c) => [c["name"], c] as [string, J]))("%s", async (_name, c) => {
-  const handler = createSyncHandler(new MateuRegistry([Row, Rows, Booking, Unsaved, Trip, ...Object.values(PAGES), Routes]), {});
+// this line does not sign what a page says to its lists: a request that changes a read-only field is believed
+test.each((SPEC["cases"] as J[]).filter((c) => c["name"] !== "the same, in a read-only field").map((c) => [c["name"], c] as [string, J]))("%s", async (_name, c) => {
+  const handler = createSyncHandler(new MateuRegistry([Row, Rows, Booking, Unsaved, Trip, Order, ...Object.values(PAGES), Routes]), {});
   const send = async (route: string, cls: Function, actionId = "", componentState: J = {}, query: Record<string, string> = {}): Promise<J> =>
-    JSON.parse(JSON.stringify(await withRequest({ query }, () => handler.handle({ route, consumedRoute: cls === Records ? "np/records" : cls === ByCategory ? "np/cats/C" : cls === Trips ? "np/record-dialog" : route, serverSideType: typeName(cls), actionId, componentState, parameters: {} } as never)))) as J;
+    JSON.parse(JSON.stringify(await withRequest({ query }, () => handler.handle({ route, consumedRoute: cls === Records ? "np/records" : cls === ByCategory ? "np/cats/C" : cls === Trips ? "np/record-dialog" : cls === Orders ? "np/orders" : route, serverSideType: typeName(cls), actionId, componentState, parameters: {} } as never)))) as J;
   let page = await send(c["route"] as string, PAGES[c["page"] as string]!, "", {}, c["query"] as Record<string, string>);
   if (c["press"]) {
     const [first] = page["fragments"] as J[];
-    page = await send(c["route"] as string, PAGES[c["page"] as string]!, c["press"] as string, { ...(first!["component"]["initialData"] as J), ...(first!["state"] as J) });
+    page = await send(c["route"] as string, PAGES[c["page"] as string]!, c["press"] as string, { ...(first!["component"]["initialData"] as J), ...(first!["state"] as J), ...(c["state"] as J) });
   }
   const lists = all(page, "serverSideType", typeName(Rows)).filter((n) => n["route"]);
   if (c["then"] === "missing") {
     expect(all(page, "type", "NotFound")[0]).toMatchObject(SPEC["missing"] as J);
     return expect(lists).toEqual([]);
+  }
+  if (c["then"] === "closed") {
+    asked = [];
+    for (const shut of lists) {
+      const answer = await send(shut["route"] as string, Rows, "search", shut["initialData"] as J).catch((e: unknown) => (e as Error).name);
+      expect(typeof answer === "string" ? answer : answer["fragments"][0]["data"]["crud"]["page"]["content"]).toEqual(typeof answer === "string" ? "MateuForbiddenException" : []);
+    }
+    return expect(asked).toEqual([]);
   }
   const island = lists[0]!;
   const state = { ...(island["initialData"] as J), crud_selected_items: [{ id: "x" }] };

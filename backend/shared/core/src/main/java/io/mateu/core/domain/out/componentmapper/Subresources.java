@@ -262,6 +262,41 @@ final class Subresources {
     }
     var wholePage =
         MetaAnnotations.isPresent(host.getClass(), io.mateu.uidl.annotations.ReadOnly.class);
+    if (field == null || !isSubresource(field)) {
+      // a list the page's code builds has no context to say which field its parent goes in: it has
+      // one when it was handed what is on screen and the user cannot have typed (the route; a
+      // stored record; of a page, or of a record rebuilt from the request, what they cannot edit)
+      var isRebuilt = httpRequest.getAttribute(EmbeddedOrchestratorFieldBuilder.ON_SCREEN) == host;
+      var onScreen = new java.util.HashSet<String>();
+      if (httpRequest.runActionRq() != null) {
+        io.mateu.core.application.runaction.RouteChains.chainOf(
+                httpRequest.runActionRq().route(), httpRequest)
+            .forEach(link -> link.pathParams().values().forEach(v -> onScreen.add(textOf(v))));
+      }
+      hostFields.forEach(
+          (name, f) -> {
+            if ((stored && !isRebuilt)
+                || wholePage
+                || isLocked(f)
+                || (isRebuilt && name.equals("id"))) {
+              onScreen.add(textOf(simpleValue(f, host)));
+            }
+          });
+      onScreen.removeAll(NO_VALUE);
+      if (own.keySet().stream().anyMatch(name -> onScreen.contains(textOf(given.get(name))))) {
+        return null;
+      }
+      // ...and what the page says under the same name, and the list does not, was not handed over
+      parents
+          .entrySet()
+          .removeIf(
+              e ->
+                  empty.test(e.getKey())
+                      && !NO_VALUE.contains(textOf(simpleValue(e.getValue(), host))));
+      if (parents.isEmpty()) {
+        return null;
+      }
+    }
     var counts =
         parents.entrySet().stream()
             .anyMatch(
@@ -272,6 +307,13 @@ final class Subresources {
                         || path.contains(e.getKey())
                         || (e.getValue() != null && isLocked(e.getValue())));
     return counts && parents.keySet().stream().allMatch(empty) ? (isNew ? NOT_STORED : true) : null;
+  }
+
+  /** What names nobody, as text. */
+  private static final java.util.Set<String> NO_VALUE = java.util.Set.of("", "0", "false");
+
+  private static String textOf(Object value) {
+    return value == null ? "" : value instanceof Enum<?> e ? e.name() : String.valueOf(value);
   }
 
   private static boolean isLocked(Field field) {
