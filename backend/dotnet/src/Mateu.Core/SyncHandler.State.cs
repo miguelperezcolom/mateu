@@ -203,6 +203,8 @@ internal sealed partial class SyncHandler
         {
             if (Creating.Value is not null && p.GetValue(instance) is { } one && KeepsFromThem(p.PropertyType, one))
                 throw Half(p);
+            if (InPart(p, p.GetValue(instance), [.. nested?.Keys ?? [], .. flattened.Keys]))
+                throw new UserFacingException($"{ReflectionMapper.NameFor(p)} can't be changed with only part of its fields: send the whole object.");
             var chosen = Chosen.Value;
             Chosen.Value = true;
             try
@@ -233,6 +235,20 @@ internal sealed partial class SyncHandler
         return PageScope.Canonical(held);
     }
 
+    /// <summary>Whether something says that the object of a property is a record of its own, that others may have too.</summary>
+    private static bool IsARecord(PropertyInfo p, PropertyInfo id) =>
+        p.Find<LookupAttribute>() is not null || id.Find<IdAttribute>() is not null || id.Find<GeneratedValueAttribute>() is not null;
+
+    /// <summary>Whether what came in the place of an object that is no record of its own leaves out something that one has and
+    /// the caller can see and edit: to save it would empty it, and nobody asked for that. A record may say only its id.</summary>
+    private static bool InPart(PropertyInfo p, object? held, IReadOnlyCollection<string> sent)
+    {
+        if (held is null || Creating.Value is not false || EntityIds.PropertyOf(held.GetType()) is not { } id || IsARecord(p, id)
+            || PageScope.Canonical(id.GetValue(held)) is "" or "0") return false;
+        return ReflectionMapper.EditableProperties(held.GetType()).Any(x => x.Name != id.Name && Own(x) && PageScope.Canonical(x.GetValue(held)) != ""
+            && Naming.CamelCase(x.Name) is var name && !sent.Any(key => key == name || key.StartsWith(name + "-", StringComparison.Ordinal)));
+    }
+
     private static UserFacingException Half(PropertyInfo p) =>
         new($"{ReflectionMapper.NameFor(p)} can't be changed here, because it has data that you can't see.");
 
@@ -250,7 +266,7 @@ internal sealed partial class SyncHandler
         if (Creating.Value is not null && !Blank(typed) && typed != had && !Blank(had))
         {
             // nothing says it is a record of its own: its id is one more field of the record that has it (a passport's number)
-            if (p.Find<LookupAttribute>() is null && id.Find<IdAttribute>() is null && id.Find<GeneratedValueAttribute>() is null)
+            if (!IsARecord(p, id))
                 return held is not null && KeepsFromThem(p.PropertyType, held) ? throw Half(p) : false;
             throw new UserFacingException($"{ReflectionMapper.NameFor(p)} can't be changed by its id alone: what the form shows of it is of another one.");
         }

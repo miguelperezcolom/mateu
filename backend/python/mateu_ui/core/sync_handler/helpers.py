@@ -472,6 +472,8 @@ class ResponseHelpersMixin(MixinBase):
 
         if held is not None and held_values.creating.get() is not None and held_values.keeps_from_them(self.mapper, f.type, held):
             self._refuse_half(f)
+        if held_values.in_part(self.mapper, f, held, incoming):
+            raise UserFacingException(f"{validation._label(f)} can't be changed with only part of its fields: send the whole object.")
         chosen = held_values.chosen.set(True)
         try:
             self._bind_and_hydrate(another, incoming)

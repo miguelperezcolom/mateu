@@ -476,6 +476,28 @@ def _inside(shown: Any, key: str) -> Any:
     return shown
 
 
+def _is_a_record(f, cls: Any, name: str) -> bool:
+    """Whether something says that the object of a field is a record of its own, that others may have too."""
+    from mateu_ui.uidl import GeneratedValue, Lookup
+
+    return f.has(Lookup) or any(one.name == name and one.has(GeneratedValue) for one in view_fields(cls))
+
+
+def in_part(mapper, f, held: Any, incoming: dict) -> bool:
+    """Whether what came in the place of an object that is no record of its own leaves out something that one has and the
+    caller can see and edit: to save it would empty it, and nobody asked for that. A record may say only its id."""
+    cls = type(held)
+    if held is None or creating.get() is not False or (name := _id_of(cls)) is None or text_of(getattr(held, name, None)) in ("", "0"):
+        return False
+    if _is_a_record(f, cls, name):
+        return False
+    return any(
+        one.name != name and _own(mapper, one, cls) and text_of(getattr(held, one.name, None)) != ""
+        and not any(key == camel_case(one.name) or key.startswith(camel_case(one.name) + "-") for key in incoming)
+        for one in view_fields(cls)
+    )
+
+
 def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) -> tuple[dict | None, str]:
     """What a request says of the ONE object a field holds, and which one that is: "same", the one there is; "another",
     chosen by its id, which is another object and comes whole, with nothing of the one before; "none", taken away. The
@@ -500,9 +522,7 @@ def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) 
     typed = text_of(beside.get(camel_case(name)))
     had = text_of(nested.get(camel_case(name))) if isinstance(nested, dict) else now
     if creating.get() is not None and typed not in ("", "0", now, had) and had not in ("", "0"):
-        from mateu_ui.uidl import GeneratedValue, Lookup
-
-        if f.has(Lookup) or any(one.name == name and one.has(GeneratedValue) for one in view_fields(type(held) if held is not None else f.type)):
+        if _is_a_record(f, type(held) if held is not None else f.type, name):
             return incoming, "only its id"
         # nothing says it is a record of its own: its id is one more field of the record that has it (a passport's number)
         return incoming, "half" if keeps_from_them(mapper, f.type, held) else "same"

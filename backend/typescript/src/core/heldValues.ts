@@ -397,6 +397,24 @@ export function refuseHalf(mapper: Mapper, f: FieldInfo, held: object | null | u
     throw new UserFacingException(`${name} can't be changed here, because it has data that you can't see.`);
 }
 
+/** Whether something says that the object of a field is a record of its own, that others may have too. */
+const isARecord = (f: FieldInfo, id: FieldInfo): boolean => f.has("lookup") || id.has("generatedValue");
+
+const idOf = (cls: Function): FieldInfo | undefined => viewFields(cls).find((one) => one.name === "id" || one.name === "Id");
+
+/** Refuses what came in the place of an object that is no record of its own when it leaves out something that one has and
+ *  the caller can see and edit: to save it would empty it, and nobody asked for that. A record may say only its id. */
+export function refusePart(mapper: Mapper, f: FieldInfo, held: object | null | undefined, incoming: Json, name: string): void {
+  if (!held || currentRequest().saves !== "edit") return;
+  const cls = held.constructor;
+  const id = idOf(cls);
+  const has = (one: FieldInfo): boolean => canonical((held as Json)[one.name]) !== "";
+  if (!id || isARecord(f, id) || !has(id) || canonical((held as Json)[id.name]) === "0") return;
+  const sent = (one: FieldInfo): boolean => Object.keys(incoming).some((key) => key === one.name || key.startsWith(`${one.name}-`));
+  if (viewFields(cls).some((one) => one !== id && own(mapper)(one, cls) && has(one) && !sent(one)))
+    throw new UserFacingException(`${name} can't be changed with only part of its fields: send the whole object.`);
+}
+
 /**
  * What a request says of the ONE object a field holds, and which one that is: "same", the one there is; "another", chosen
  * by its id, which is another object and comes whole, with nothing of the one before; "none", taken away. The fields of its
@@ -422,7 +440,7 @@ export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undef
   if (nested && typeof nested === "object" && saves())
     incoming = { ...nested, ...Object.fromEntries(beside.filter(([k, v]) => canonical(v) !== canonical(inside(k)))) };
   const blank = (id: string): boolean => id === "" || id === "0";
-  const id = viewFields(held ? held.constructor : cls).find((one) => one.name === "id" || one.name === "Id");
+  const id = idOf(held ? held.constructor : cls);
   if (!incoming || !id) return [incoming, "same"];
   const now = canonical((held as Json | null | undefined)?.[id.name]);
   let wanted = canonical(incoming[id.name]);
@@ -430,7 +448,7 @@ export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undef
   const typed = canonical(Object.fromEntries(beside)[id.name]);
   const had = nested && typeof nested === "object" ? other : now;
   if (saves() && !blank(typed) && typed !== now && typed !== had && !blank(had)) {
-    if (f.has("lookup") || id.has("generatedValue")) return [incoming, "only its id"];
+    if (isARecord(f, id)) return [incoming, "only its id"];
     // nothing says it is a record of its own: its id is one more field of the record that has it (a passport's number)
     return [incoming, keepsFromThem(mapper, f.type, held) ? "half" : "same"];
   }

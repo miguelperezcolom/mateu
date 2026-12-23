@@ -109,13 +109,15 @@ editing opens an empty dialog. Lists in a crud work. It will be fixed in 3.4.
 
 **Workaround:** edit those rows in a crud, or use the Vaadin renderer for that page.
 
-### The form of an existing row: an object inside the row is shown empty
+### Java and .NET: a change to an object inside an existing row is lost
 
-In the form of an existing row, the fields of an object inside the row are shown empty, and what is typed in them is
-not saved, although Mateu says it is. The stored values stay as they were. Adding a new row works. We have seen it with
-the Java backend; the other backends are not checked. It will be fixed in 3.4.
+In the form of an existing row, in a crud and on an ordinary page, the fields of an object inside the row are shown
+empty, and what is typed in them is lost without an error. The row's own fields are saved, and the stored object stays as
+it was. In Java, on an ordinary page, 3.3.1 showed an error when the row was saved. Adding a new row works. In Python the
+fields are shown empty too, but the change is stored. It will be fixed in 3.4.
 
-**Workaround:** edit that object in a page or a crud of its own.
+**Workaround:** put the fields directly in the class of the row, or edit the object on an ordinary page of its own that a
+button opens. We have seen both work in a crud with Java.
 
 ### React Native: what is typed while an answer is on its way can be lost
 

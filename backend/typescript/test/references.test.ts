@@ -85,7 +85,7 @@ const save = async (state: J, route = EDIT): Promise<J> => {
   return SAVED[0]!;
 };
 const text = (one: J): string => [one["id"], one["name"], one["city"], one["code"]].join("/");
-const BO = { id: "2", name: "Bo", city: "Inca", code: "c2" };
+const BO = { id: "2", name: "Bo", city: "Inca", code: "c2", place: { town: "Inca" } };
 const FIELDS = ["plain", "hidden", "readOnly", "chosen"];
 
 test.each(FIELDS)("another is saved with nothing of the one before: %s", async (field) => {
@@ -139,10 +139,23 @@ test.each(FIELDS)("a new record may say only the id of the one it has: %s", asyn
     expect(text((await save(bare, NEW))[field])).toBe("2///new");
 });
 
-test.each(FIELDS)("what the form still says of the one before is not of another: %s", async (field) => {
+test.each(["plain", "hidden", "readOnly"])("a value is not emptied by what was not sent: %s", async (field) => {
+  for (const part of [{ id: "2" }, { id: "2", name: "Bo" }])
+    for (const beside of [await form(), {}]) {
+      SAVED.length = 0;
+      await expect(ask("save", { ...beside, [field]: part }, EDIT)).rejects.toThrow(/only part of its fields/);
+      expect(SAVED).toEqual([]);
+    }
+});
+
+test("a record may be said by its id alone", async () => {
+  expect((await save({ ...(await form()), record: { id: "2" } }))["record"]).toEqual({ id: "2", name: "" });
+});
+
+test.each(["chosen"])("what the form still says of the one before is not of another: %s", async (field) => {
   const state = { ...(await form()), [field]: { id: "2" } };
   expect(state[`${field}-name`]).toBe("Ana");
-  const one = (await save(field === "plain" || field === "chosen" ? { ...state, [`${field}-place-town`]: "Deia" } : state))[field];
+  const one = (await save({ ...state, [`${field}-place-town`]: "Deia" }))[field];
   expect([text(one), one.place?.town || ""]).toEqual(["2///new", ""]);
 });
 

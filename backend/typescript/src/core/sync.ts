@@ -2,7 +2,7 @@
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
 import { inherit, mayWriteField, openedByItsClass, readableState } from "./fieldAccess.js";
-import { bindEach, copyOf, fixedIn, keeps, laid, laidRows, made, ofOtherClass, readable, refuseHalf, ROW_CLASS, saidOf, saysNothing, whetherChosen } from "./heldValues.js";
+import { bindEach, copyOf, fixedIn, keeps, laid, laidRows, made, ofOtherClass, readable, refuseHalf, refusePart, ROW_CLASS, saidOf, saysNothing, whetherChosen } from "./heldValues.js";
 import { refuseUnreadable } from "./unreadable.js";
 import { nestedStateOf } from "./nestedState.js";
 import { bind, bindingOf, built, declaresNothing, fromServer, later, noParent, sealed, vouched, type Writer } from "./pageScope.js";
@@ -455,6 +455,7 @@ export class SyncHandler {
         if (which === "none") target[f.name] = null;
         else if (another && incoming) {
           refuseHalf(this.mapper, f, current, nameOf(f));
+          refusePart(this.mapper, f, current, incoming, nameOf(f));
           whetherChosen(true, () => into(another, incoming, new Set()));
           target[f.name] = another;
         } else if (incoming) {

@@ -82,9 +82,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
     field an option supplier (`@Lookup`), from which the server reads it, and that offers it. It doesn't by itself draw a
     list on screen; for that, put the id in the form (`@Lookup String customerId`). When creating, a referenced object's id
     isn't drawn if the database generates it. To point to an existing one, put its id in the form with a list, in the same way.
-  - **The four backends, the id of an object changed alone:** if the object is a record of its own (a `@Lookup`, a relation, a class
-    with a marked or generated id), changing only the id in its fields (`customer-id`) is refused. Before, Mateu said it was saved
-    and ignored it, or saved the other fields under the new id. In any other object the id is one more field, and is saved.
+  - **The four backends, clients that send the object of a field themselves:** some saves that 3.3.1 accepted are now refused.
+    - If the object is a record of its own (a `@Lookup`, a relation, a class with a marked or generated id), changing the id in
+      its fields (`customer-id`) is refused, even if you send the other fields one by one too. Before, the fields nobody edits
+      stayed those of the old one. Send the object whole (`customer`), with its new id.
+    - If it is not (a passport), its id is one more field and is saved, unless the object has something the user can't see
+      or change. Then only a user who can see and change all of it can change its id.
+    - .NET, Python and TypeScript: such an object, sent with another id but without fields that have a value and the user
+      can edit, is refused. 3.3.1 ignored it and said it was saved. Send the whole object. A record may still say only its id.
   - **.NET and TypeScript, a subclass of a page with a route:** if it declares no route of its own, it no longer opens at
     its parent's. The class that declares the route does, whatever the order they are registered in. If you
     counted on the subclass replacing its parent there, give the route to the subclass only.
@@ -207,8 +212,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   what the user may not write; in .NET, if the dataset has a CRUD screen, with what that CRUD has stored there.
 - **Java: a field of an inner object is saved when it is edited**, in the form of the record and offline. Offline data is downloaded
   once more by each device after you upgrade, here too.
-- **Java: a row added to a list in a crud keeps the objects inside it.** They were stored as null, although Mateu said "saved"
-  (3.3.1, on Vaadin and Redwood).
+- **Java: a row added to a list keeps the objects inside it**, in a crud and on an ordinary page. In a crud they were stored as null,
+  although Mateu said "saved" (3.3.1, on Vaadin and Redwood).
 - **Java: a list is not sorted, grouped or summed by a field that doesn't say what it holds** (one declared `Object`, an interface or
   an abstract class). The request is ignored and the log says so once. Declare the concrete type, or use a field of the row.
 - **.NET and Python: the cursor of an offline dataset served from a CRUD** depends only on what its user may read. Each device

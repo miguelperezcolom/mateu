@@ -68,7 +68,7 @@ public class RfOrders : Crud<RfOrder>
     public override RfOrder? Get(string id) => id != "1" ? null : new()
     {
         Id = "1", Plain = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1", Place = new() { Town = "Deia" } }, Hidden = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1" },
-        ReadOnly = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1" }, Chosen = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1" },
+        ReadOnly = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1" }, Chosen = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1", Place = new() { Town = "Deia" } },
         Kept = new() { Id = 1, Name = "Ana", Credit = "hush" }, Owned = new() { Id = 1, Name = "Ana", Credit = "hush" }, Locked = new() { Id = 1, Name = "Ana" }, Record = new() { Id = 1, Name = "Ana" },
     };
     public override void Save(RfOrder entity)
@@ -106,7 +106,7 @@ public class ReferencesTests
         return RfOrders.Saved.Value[0];
     }
 
-    private static JsonObject Bo(long id = 2) => new() { ["id"] = id, ["name"] = "Bo", ["city"] = "Inca", ["code"] = "c2" };
+    private static JsonObject Bo(long id = 2) => new() { ["id"] = id, ["name"] = "Bo", ["city"] = "Inca", ["code"] = "c2", ["place"] = new JsonObject { ["town"] = "Inca" } };
 
     private static object? The(RfOrder order, string field) =>
         typeof(RfOrder).GetProperty(char.ToUpperInvariant(field[0]) + field[1..])!.GetValue(order);
@@ -210,16 +210,38 @@ public class ReferencesTests
         }
     }
 
-    [Theory, InlineData("plain"), InlineData("hidden"), InlineData("readOnly"), InlineData("chosen")]
+    [Theory, InlineData("plain"), InlineData("hidden"), InlineData("readOnly")]
+    public void A_value_is_not_emptied_by_what_was_not_sent(string field)
+    {
+        foreach (var part in new[] { """{"id":2}""", """{"id":2,"name":"Bo"}""" })
+            foreach (var state in new[] { Form(), [] })
+            {
+                state[field] = JsonNode.Parse(part);
+                RfOrders.Saved.Value = [];
+                Assert.Contains("only part of its fields", Assert.Throws<UserFacingException>(() => Ask("save", state, Edit)).Message);
+                Assert.Empty(RfOrders.Saved.Value);
+            }
+    }
+
+    [Fact]
+    public void A_record_may_be_said_by_its_id_alone()
+    {
+        var state = Form();
+        state["record"] = new JsonObject { ["id"] = 2 };
+        var record = Save(state).Record!;
+        Assert.Equal((2, null), (record.Id, record.Name));
+    }
+
+    [Theory, InlineData("chosen")]
     public void What_the_form_still_says_of_the_one_before_is_not_of_another(string field)
     {
         var state = Form();
         Assert.Equal("Ana", (string?)state[field + "-name"]);
         state[field] = new JsonObject { ["id"] = 2 };
-        if (field == "plain") state[field + "-place-town"] = "Deia";
+        state[field + "-place-town"] = "Deia";
         var order = Save(state);
         Assert.Equal("2///new", Text(order, field));
-        Assert.True(string.IsNullOrEmpty(order.Plain!.Place?.Town) || field != "plain");
+        Assert.True(string.IsNullOrEmpty(order.Chosen!.Place?.Town));
     }
 
     [Fact]

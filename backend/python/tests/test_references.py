@@ -107,7 +107,7 @@ def make_order():
     order.id = "1"
     for field, cls in {"plain": RfPlain, "hidden": RfHidden, "read_only": RfReadOnly, "chosen": RfPlain}.items():
         setattr(order, field, make(cls, city="Palma", code="c1", place=make_place()))
-    order.locked, order.record = make(RfPlain), make(RfRecord)
+    order.locked, order.record = make(RfPlain), make(RfRecord, place=make_place())
     order.kept, order.owned = make(RfKept, credit="hush"), make(RfKept, credit="hush")
     return order
 
@@ -138,7 +138,7 @@ def the(order, field):
 
 @pytest.mark.parametrize("field", FIELDS)
 def test_another_is_saved_with_nothing_of_the_one_before(field):
-    assert str(the(save({**form(), field: BO}), field)) == "2/Bo/Inca/c2"
+    assert str(the(save({**form(), field: {**BO, "place": {"town": "Inca"}}}), field)) == "2/Bo/Inca/c2"
 
 
 @pytest.mark.parametrize("field", [*FIELDS, "kept", "owned", "locked"])
@@ -188,7 +188,7 @@ def test_another_id_written_in_its_input_is_not_saved(field, whole, more):
 
 @pytest.mark.parametrize("field", FIELDS)
 def test_one_sent_whole_is_saved_whatever_its_inputs_say(field):
-    assert str(the(save({**form(), field: BO, f"{field}-id": "2"}), field)) == "2/Bo/Inca/c2"
+    assert str(the(save({**form(), field: {**BO, "place": {"town": "Inca"}}, f"{field}-id": "2"}), field)) == "2/Bo/Inca/c2"
 
 
 @pytest.mark.parametrize("field", FIELDS)
@@ -198,7 +198,22 @@ def test_a_new_record_may_say_only_the_id_of_the_one_it_has(field):
         assert str(the(save(bare, route), field)) == "2///new"
 
 
-@pytest.mark.parametrize("field", FIELDS)
+@pytest.mark.parametrize("field", ["plain", "hidden", "readOnly"])
+def test_a_value_is_not_emptied_by_what_was_not_sent(field):
+    for part in ({"id": "2"}, {"id": "2", "name": "Bo"}):
+        for beside in (form(), {}):
+            SAVED.clear()
+            with pytest.raises(UserFacingException, match="only part of its fields"):
+                ask("save", {**beside, field: part})
+            assert SAVED == []
+
+
+@pytest.mark.parametrize("field", ["chosen", "record"])
+def test_a_record_may_be_said_by_its_id_alone(field):
+    assert str(the(save({**form(), field: {"id": "2"}}), field)) == "2///new"
+
+
+@pytest.mark.parametrize("field", ["chosen", "record"])
 def test_what_the_form_still_says_of_the_one_before_is_not_of_another(field):
     state = {**form(), field: {"id": "2"}}
     assert state[f"{field}-name"] == "Ana"
