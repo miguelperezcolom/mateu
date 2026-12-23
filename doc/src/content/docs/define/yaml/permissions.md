@@ -186,8 +186,8 @@ still check who is calling.
 ## Name page files `.yaml`
 
 A page is read from `specs/ui/<route>.yaml`. A page file that ends in `.yml` is **not read**, and
-neither are the rules in it: rename it to `.yaml`. The Java backend names each one in the log, in a
-line that says `is not read`. Partials, files another file names and files with a `type:` can end in either.
+neither are the rules in it: rename it to `.yaml`. At startup the log names each one, in a line that
+says `is not read`. Partials, files another file names and files with a `type:` can end in either.
 
 ## Static bundles and Play
 

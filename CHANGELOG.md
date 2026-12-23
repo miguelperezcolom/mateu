@@ -149,7 +149,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Saving a record no longer turns the objects of a subclass inside it into the class that is declared**, for every
   user, in the four backends ([#1668](https://github.com/miguelperezcolom/mateu/issues/1668)). The server keeps the class of what it has stored; a request
   can't choose it.
-  - **Java:** a row of a subclass was saved as the class its list declares, and lost the subclass's own fields.
+  - **Java:** the record itself and the rows of a list were saved as the class the crud or the list declares, and lost
+    the subclass's own fields. The proxies of Hibernate and Spring count as the class they stand for.
   - **.NET:** the record itself lost them when the store returns a subclass of the crud's class.
   - **Python:** the rows of a list lost them, with or without an `id`, and objects in a map or in a list of lists were
     stored as plain dictionaries.
