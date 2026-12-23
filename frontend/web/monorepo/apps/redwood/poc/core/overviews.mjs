@@ -1,5 +1,5 @@
 import { actionsOf, collectFields, collectTexts } from './tree.mjs'
-import { interpolate, islandContentOf, hostContentOf, editorNodeIds, panelExpanded, setPanelExpanded } from './content.mjs'
+import { interpolate, islandContentOf, hostContentOf, editorNodeIds, panelExpanded, setPanelExpanded, accordionKeyOf } from './content.mjs'
 import { findByType, findFirst, nestedListingNodesOf, nestedListingAtomOf, nestedListingKeyOf } from './listing.mjs'
 import { walkWithinSurface, findPageLevelType } from './tree.mjs'
 import { pageHeaderNodeOf, factProjectionOf, contextualInfoOf, factActionsJsonOf, badgeStatusOf } from './pageHeader.mjs'
@@ -573,9 +573,9 @@ export function activeTabsRevealing(tree, fieldIds, activeTabs, keyScope = '') {
       }
     }
     if (t === 'AccordionLayout') {
+      const active = kids(node).findIndex((panel) => !!((panel && panel.metadata) || {}).active)
       kids(node).forEach((panel, i) => {
-        const pm = (panel && panel.metadata) || {}
-        const step = { panel: scoped('acc:' + (node.id || 'accordion') + ':' + i), open: !!pm.active }
+        const step = { panel: scoped(accordionKeyOf(node)) + ':' + i, open: i === active }
         for (const child of kids(panel || {})) walk(child, false, scope, path.concat([step]))
       })
       return

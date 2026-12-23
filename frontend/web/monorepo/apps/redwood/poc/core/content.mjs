@@ -573,12 +573,45 @@ export function setColumnPrefsReader(fn) { columnPrefsReader = typeof fn === 'fu
 /** Collapsible panels opened/closed by the user (key → bool); anything untouched follows
  *  the wire (AccordionPanel.active, Details.opened). Client state, like the active tab. */
 export const panelState = {}
-export function setPanelExpanded(key, expanded) { panelState[key] = !!expanded }
+export function setPanelExpanded(key, expanded) {
+  const panel = accordionPanelOf(key)
+  if (!panel) { panelState[key] = !!expanded; return }
+  // an ACCORDION keeps one panel open, or none: opening one closes the other, whoever opened it
+  const now = accordions[panel.accordion] || {}
+  if (expanded) accordions[panel.accordion] = { ...now, open: panel.index }
+  else if (now.open === undefined || now.open === panel.index) accordions[panel.accordion] = { ...now, open: null }
+}
+
+// accordion key → { wire: the panel the answer marks active, open: the one the user left open
+// (null: none; undefined: untouched, it follows the wire) }
+const accordions = {}
+const accordionPanelOf = (key) => {
+  const m = /^((?:.*\|)?acc:.*):(\d+)$/s.exec(String(key))
+  return m ? { accordion: m[1], index: Number(m[2]) } : null
+}
+/** An accordion's own key: its id, else its panels' labels — two without an id on one page are two. */
+export function accordionKeyOf(node) {
+  const labels = ((node && node.children) || []).map((p) => ((p && p.metadata) || {}).label || '')
+  return 'acc:' + (node && node.id && node.id !== 'fieldId' ? node.id : 'accordion/' + labels.join('/'))
+}
+/** The panel the answer opens (the first one marked active; -1: none). When an answer moves it (an
+ *  accordion wizard's next step), what the user had open before gives way to it. */
+export function wireAccordion(key, node) {
+  const wire = ((node && node.children) || []).findIndex((p) => !!((p && p.metadata) || {}).active)
+  const now = accordions[key]
+  if (!now || now.wire !== wire) accordions[key] = now && now.wire === undefined ? { ...now, wire } : { wire }
+  return wire
+}
 // the island banners dismissed this session (their ✕ or their timeout): not painted again
 const dismissedBanners = new Set()
 export function dismissBanner(key) { if (key) dismissedBanners.add(String(key)) }
 export function isBannerDismissed(key) { return dismissedBanners.has(String(key)) }
-export function panelExpanded(key, fallback) { return key in panelState ? panelState[key] : !!fallback }
+export function panelExpanded(key, fallback) {
+  const panel = accordionPanelOf(key)
+  const touched = panel && accordions[panel.accordion] ? accordions[panel.accordion].open : undefined
+  if (touched !== undefined) return touched === panel.index
+  return key in panelState ? panelState[key] : !!fallback
+}
 // Other CLIENT-side view state of the content (the slide a carousel shows, the page a Grid shows,
 // the open rows of a tree Grid): a value per key; changing it re-projects (uiValueChanged chain).
 export const uiState = {}
@@ -2046,11 +2079,14 @@ export function islandContentOf(ctx, opts = {}) {
     // FLATTENED — the header is an isCollapsible atom (a JET oj-collapsible) and the panel's
     // content goes after it, as normal atoms, only if it is open. Open/closed is CLIENT
     // state (panelExpanded, by key): collapsing re-projects without asking the server.
+    // An accordion keeps ONE open (setPanelExpanded).
     if (t === 'AccordionLayout') {
+      const accordion = scoped(accordionKeyOf(node))
+      const active = wireAccordion(accordion, node)
       kidsOf(node).forEach((panel, i) => {
         const pm = panel.metadata || {}
-        const key = scoped('acc:' + (node.id || 'accordion') + ':' + i)
-        const expanded = panelExpanded(key, !!pm.active)
+        const key = accordion + ':' + i
+        const expanded = panelExpanded(key, i === active)
         atom({ isCollapsible: true, collapsibleKey: key, title: interp(pm.label || ''), expanded, disabled: !!pm.disabled,
           // its variant (filled / bordered…): app.css .mateu-collapsible-<variant>
           variantClass: m.variant ? 'mateu-collapsible-' + String(m.variant).toLowerCase().replace(/[^a-z-]/g, '') : '' }, container)

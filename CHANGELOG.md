@@ -34,6 +34,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Primer, UI5 and SLDS: a planning board block dropped straight down on another resource is moved.** Only
   the horizontal distance counted, so keeping the same days was taken for a click. Blocks can also be moved
   and resized without dragging, as on Vaadin: arrow keys, or the buttons under the board.
+- **An accordion keeps one panel open, or none, on every web renderer.** On Primer, UI5, SLDS and Redwood
+  opening a panel left the other one open; the documentation and Vaadin close it. On the first three a
+  `disabled` panel no longer opens, the open panel follows an answer that changes the active one, and a
+  rejected save opens the panel with the first invalid field. On Redwood, two accordions without an id on
+  one page no longer open and close together.
 
 ## [3.3.1] - 2026-12-23
 

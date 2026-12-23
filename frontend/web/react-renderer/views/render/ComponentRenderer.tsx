@@ -29,6 +29,7 @@ import './notice.css'
 import { tx } from '@mr/i18n/texts'
 import { AccordionGroup, AccordionPanel } from './AccordionPanel'
 import { stampHost, type FiberLike } from './stampHost'
+import { AccordionState } from '@mr/render/AccordionState'
 
 type Dict = Record<string, unknown>
 
@@ -429,7 +430,7 @@ const CORE: Record<string, Draw> = {
   FormSubSection: ({ component, state, data }) => <Box component={component} state={state} data={data} level={3} />,
   TabLayout: tabLayout,
   Tab: ({ kids }) => <>{kids()}</>,
-  AccordionLayout: ({ component, state, data }) => <AccordionGroup>{childrenOf(component).map((panel, i) => <AccordionPanel key={i} panel={panel} state={state} data={data} />)}</AccordionGroup>,
+  AccordionLayout: ({ component, state, data }) => <AccordionState panels={childrenOf(component)}><AccordionGroup>{childrenOf(component).map((panel, i) => <AccordionPanel key={i} index={i} panel={panel} state={state} data={data} />)}</AccordionGroup></AccordionState>,
   AccordionPanel: ({ component, state, data }) => <AccordionPanel panel={component} state={state} data={data} />,
   Button: ({ component, m, state, data }) => <ContentButton metadata={m} state={state} data={data} id={String(component['id'] ?? '')} />,
   Text: text,
@@ -582,15 +583,18 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
     return () => ro.disconnect()
   }, [adaptable])
   if (adaptable && modeForWidth(width) === 'accordion') {
+    const panels = tabs.map((tab, i) => ({ ...(tab as Dict), metadata: { ...meta(tab), active: selected === `t${i}` } }))
     return (
       <div ref={box}>
-        <Stack gap="condensed">
-          {tabs.map((tab, i) => (
-            <TabKeyScope.Provider key={i} value={routeKeys[i] ? [...ancestors, routeKeys[i] as string] : ancestors}>
-              <AccordionPanel panel={{ ...(tab as Dict), metadata: { ...meta(tab), active: selected === `t${i}` } }} state={state} data={data} />
-            </TabKeyScope.Provider>
-          ))}
-        </Stack>
+        <AccordionState panels={panels} onOpen={(i) => choose(`t${i}`)}>
+          <AccordionGroup>
+            {panels.map((panel, i) => (
+              <TabKeyScope.Provider key={i} value={routeKeys[i] ? [...ancestors, routeKeys[i] as string] : ancestors}>
+                <AccordionPanel index={i} panel={panel} state={state} data={data} />
+              </TabKeyScope.Provider>
+            ))}
+          </AccordionGroup>
+        </AccordionState>
       </div>
     )
   }
