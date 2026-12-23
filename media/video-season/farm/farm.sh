@@ -26,6 +26,7 @@
 #                                         jars/explorer-<name>-<renderer>.jar (dry runs: farm.sh job <name> …)
 #   farm.sh dry <version> <renderer> <chapter>   a dry run: TTS, checks and the recording only (RECORD_ONLY)
 #   farm.sh dryqueue <file> [parallel]    dry runs of a queue file (lines as for queue); results in logs/dry.log
+#                                         (each run waits while /opt/video-farm/hold exists or the load > MAX_LOAD)
 #   farm.sh job <version> <renderer> <chapter>   render one video (e.g. 3.3.0 redwood components/badge)
 #   farm.sh queue <file> [parallel=2]     lines "<version> <renderer> <chapter>", 2 at a time; skips done ones
 set -euo pipefail
@@ -75,6 +76,8 @@ case "${1:-}" in
     done ;;
   dry)
     v="$2"; r="$3"; ch="$4"; key="${ch//\//-}-$r"
+    # CI first: wait while $F/hold exists (releases being pushed) or the load is above MAX_LOAD (if set)
+    while [ -f $F/hold ] || { [ -n "${MAX_LOAD:-}" ] && [ "$(cut -d' ' -f1 /proc/loadavg | cut -d. -f1)" -gt "$MAX_LOAD" ]; }; do sleep 30; done
     run --name "vf-dry-$v-$key" -e RECORD_ONLY=1 $IMG nice -n 10 /farm/mateu/media/video-season/farm/job.sh "$v" "$r" "$ch" > $F/logs/dry-$v-$key.log 2>&1 \
       && echo "OK $v $r $ch" || { echo "FAIL $v $r $ch (logs/dry-$v-$key.log)"; exit 1; } ;;
   dryqueue)
