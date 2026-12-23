@@ -1342,7 +1342,7 @@ class ComponentMapperMixin(MixinBase):
         turned into an INDEPENDENT ServerSideComponent carrying its OWN serverSideType + actions,
         so its actions dispatch back to itself (Java parity: the EmbeddedView branch of
         ComponentToFragmentDtoMapper)."""
-        from mateu_ui.uidl import Wizard
+        from mateu_ui.uidl import EditableView, Wizard
 
         if isinstance(view, fluent.Component):
             return self.map_component(view)
@@ -1369,11 +1369,24 @@ class ComponentMapperMixin(MixinBase):
         from ..islands import seed_state
         from ..scope_seals import scoped
 
-        if scoped(cls) and own is not None and seed_state(view):
-            # a crud, a listing or an editable view a page built: an island of its own, that keeps what
-            # the page made it about (as a field that holds it does; Java's EmbeddedView)
+        seeds = seed_state(view) if scoped(cls) else {}
+        if seeds and own is not None and issubclass(cls, EditableView):
+            # an editable view a page built: an island of its own, that keeps what the page made it about
             return self.island_of(view, view, "embedded")
         mapped = self.map_view(cls, view, route)
+        from mateu_ui.dtos import ServerSideComponent
+
+        if seeds and isinstance(mapped, ServerSideComponent):
+            # a list a page built (in a dialog, a composed page) keeps what the page made it about: it
+            # travels, sealed, in the list's own state — as a list in a tab has it
+            from .. import scope_seals
+            from ..islands import EMBEDDED_MARKER
+
+            seal = scope_seals.issue(self, cls, f"{cls.__name__}.embedded", seeds, subresource=False, host=view)
+            mapped = mapped.model_copy(update={"initial_data": {
+                **(mapped.initial_data or {}), **seeds, EMBEDDED_MARKER: True,
+                **({scope_seals.SEAL_MARKER: seal} if seal else {}),
+            }})
         # an island is a block of the host page, not a page: the automatic breadcrumb trail would
         # trace the HOST's menu and address above it (a trail the view DECLARES is still drawn) —
         # Java's EmbeddedView branch; a composed (tree-supplier) view gets no page of its own there
