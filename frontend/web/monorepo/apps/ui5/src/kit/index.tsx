@@ -864,7 +864,9 @@ Dialog.Subtitle = function DialogSubtitle({ children, id }: AnyProps & { id?: st
 }
 Dialog.Body = function DialogBody({ children }: AnyProps) { return <>{children}</> }
 Dialog.Footer = function DialogFooter({ children }: AnyProps) {
-  return <Bar slot="footer" design="Footer" endContent={<>{children}</>} />
+  // an element of its own: Bar hands the slot to what it is given, and a view drops it (the buttons
+  // fell into the bar's middle)
+  return <Bar slot="footer" design="Footer" endContent={<div style={{ display: 'flex' }}>{children}</div>} />
 }
 Dialog.CloseButton = function DialogCloseButton({ onClose }: { onClose: () => void }) {
   return <Ui5Button design="Transparent" icon="decline" tooltip={tx('close')} accessibleName={tx('close')} onClick={() => onClose()} />

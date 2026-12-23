@@ -413,11 +413,12 @@ const CORE: Record<string, Draw> = {
     </div>
   ),
   HorizontalLayout: (p) => {
-    // a row of buttons only (a dialog's footer): one bar, the ones that do not fit under "More"
+    // a row of buttons only (a dialog's footer): one bar, the ones that do not fit under "More"; without
+    // `spacing` they still keep the small gap Vaadin's buttons carry as their margin, never glued together
     const kids = childrenOf(p.component)
     const buttons = kids.length >= 2 && kids.every((k) => meta(k)['type'] === 'Button') ? kids.map(meta) : null
     return (
-      <Stack direction="horizontal" wrap={buttons ? 'nowrap' : 'wrap'} gap={gapOf(p.m)} align="center"
+      <Stack direction="horizontal" wrap={buttons ? 'nowrap' : 'wrap'} gap={buttons && gapOf(p.m) === 'none' ? 'condensed' : gapOf(p.m)} align="center"
         style={{ alignItems: rowAlignOf(p.component, p.m['verticalAlignment']), justifyContent: rowJustification(p.m['justification'] as string | undefined) ?? undefined, ...styleOf(p.component) }}>
         {buttons ? <ButtonRow buttons={buttons} state={p.state} data={p.data} wrap={stampButtonsOf(kids)} /> : stackKids(p, 'row')}
       </Stack>

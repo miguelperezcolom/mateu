@@ -10,6 +10,7 @@ import {
 } from '@rn/core/actionMenus'
 import { useController } from '@mr/render/ViewHost'
 import { useButtonPress } from '@mr/render/useButtonPress'
+import { pageLayout, rowRoom } from '@mr/render/rowRoom'
 import { buttonVariantOf } from '../looks'
 import { tx } from '@mr/i18n/texts'
 
@@ -191,7 +192,8 @@ export function ActionTreeButton({ button, ctx, scope, onRun, claimed }: { butto
 }
 
 /**
- * How wide the bar may grow, times `share`: its container's width (`parent` — a row of its own),
+ * How wide the bar may grow, times `share`: its container's room (`parent` — a row of its own,
+ * measured in what holds it when it shrinks to its content: rowRoom.ts),
  * or its container's container (`grandparent` — a bar that shrinks to its content, like a header's
  * actions area).
  */
@@ -202,10 +204,11 @@ function useAvailableWidth(share: number, measure: 'parent' | 'grandparent'): [R
     const parent = ref.current?.parentElement
     const host = measure === 'parent' ? parent : parent?.parentElement ?? parent
     if (!host || typeof ResizeObserver === 'undefined') return undefined
-    const read = () => setWidth(Math.floor(host.clientWidth * share))
+    const room = () => (measure === 'parent' ? rowRoom<HTMLElement>(host, pageLayout) : { width: host.clientWidth, watch: [host] })
+    const read = () => setWidth(Math.floor(room().width * share))
     read()
     const ro = new ResizeObserver(read)
-    ro.observe(host)
+    new Set([host, ...room().watch]).forEach((el) => ro.observe(el))
     return () => ro.disconnect()
   }, [share, measure])
   return [ref, width]

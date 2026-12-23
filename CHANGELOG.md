@@ -22,6 +22,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   and micro-frontend islands are not stamped yet, nor the embedded `<mateu-ui>` component. Held by a conformance test per renderer family and by the conformance matrix (each
   gallery page's component must be found by its type on every renderer).
 
+### Fixed
+
+- **Primer and UI5: the buttons of a dialog's footer are drawn when there is room.** They all went under
+  "More": the row shrinks to its content, and it measured itself instead of the footer that holds it.
+  UI5's footer buttons are at the end of the bar, as in Fiori, and no longer in its middle; a row of
+  buttons without `spacing` keeps a small gap on Primer, SLDS and UI5.
+
 ## [3.3.1] - 2026-12-23
 
 **Before you upgrade:**
