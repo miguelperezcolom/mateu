@@ -376,11 +376,8 @@ def test_what_a_class_inherits_is_still_kept(tmp_path, monkeypatch, guard):
         saved = SAVED[-1]
         assert type(saved.held) is last
         assert _plain(saved.held) == stored(said["held"], role)
-        if role == "staff":
-            assert [type(row) for row in saved.lines] == [top, sub, last]
-            assert [_plain(row) for row in saved.lines] == [stored(row, role) for row in said["lines"]]
-        else:  # hers are made anew from what she sends, as always: of the class the list declares
-            assert [(row.open, row.own, row.fixed) for row in saved.lines] == [("changed", "forged", "forged")] * 3
+        assert [type(row) for row in saved.lines] == [top, sub, last]
+        assert [_plain(row) for row in saved.lines] == [stored(row, role) for row in said["lines"]]
         SAVED.clear()
         answer = ask(role, "/savedsubs/5/edit", "save", {**said["record"], **forged})
         assert SAVED, answer
@@ -413,7 +410,7 @@ def test_which_row_is_which(tmp_path, monkeypatch, guard, case):
             return []
 
         def get(self, id):
-            return _made(SavedDocument, {"id": "1", "lines": [_made(line, r) for r in ROWS["twins" if case.get("twins") else "stored"]]})
+            return _made(SavedDocument, {"id": "1", "lines": [_made(line, r) for r in ROWS[{True: "twins"}.get(case.get("twins"), case.get("twins") or "stored")]]})
 
         def save(self, record):
             SAVED.append(record)

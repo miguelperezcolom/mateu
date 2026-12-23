@@ -18,6 +18,9 @@ public class SavedPart
 [UI("saved-own-page")]
 public class SavedOwnPart : SavedPart;
 
+/// <summary>Nobody uses it: that it is there changes nothing for its parent.</summary>
+public class SavedOwnSubPart : SavedOwnPart;
+
 public class SavedCodedPart
 {
     public string Id { get; set; } = "";
@@ -461,10 +464,7 @@ public sealed class UntouchedSaveTests
                 Assert.Equal(Over(said["held"]!, role, stored: true).ToJsonString(), Wire(held).ToJsonString(), Same);
                 for (var i = 0; i < 3; i++)
                 {
-                    // hers are made anew from what she sends, as always: of the class the list declares
-                    var (expected, row) = (Over(said["lines"]![i]!, role, stored: true).AsObject(), Wire(lines[i]).AsObject());
-                    if (role == "boss") { expected.Remove("extra"); row.Remove("extra"); }
-                    Assert.Equal(expected.ToJsonString(), row.ToJsonString(), Same);
+                    Assert.Equal(Over(said["lines"]![i]!, role, stored: true).ToJsonString(), Wire(lines[i]).ToJsonString(), Same);
                 }
                 SavedTable.Saved.Value = [];
                 answer = ask(role, $"/subs-{part}/5/edit", subs.FullName!, "save", Over(said["record"]!, role).AsObject(), null).ToJsonString();
@@ -490,7 +490,7 @@ public sealed class UntouchedSaveTests
         var rows = SavedTable.All["rows"]!;
         var one = rows["cases"]!.AsArray().First(c => $"{c!["case"]}" == named)!;
         var (type, page) = part switch { "page" => (typeof(SavedMoreCrud), typeof(SavedMoreLine)), "coded" => (typeof(SavedCodedMoreCrud), typeof(SavedCodedMoreLine)), _ => (typeof(SavedMoreRecordsCrud), typeof(SavedMoreLineRecord)) };
-        SavedTable.Rows.Value = one["twins"] is null ? "stored" : "twins";
+        SavedTable.Rows.Value = one["twins"] is not { } twins ? "stored" : $"{twins}" == "true" ? "twins" : $"{twins}";
         Served(FilesOf(guard).ToDictionary(f => f.Key, f => f.Value.Replace("{page}", page.FullName)), ask =>
         {
             foreach (var role in new[] { "staff", "boss" })

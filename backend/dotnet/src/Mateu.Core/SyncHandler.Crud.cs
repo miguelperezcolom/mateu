@@ -777,8 +777,11 @@ internal sealed partial class SyncHandler
     /// never mutates the live stored instance.</summary>
     private static object CopyOf(object source, Type element)
     {
-        var copy = New(element);
-        foreach (var p in element.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        // of the class the store gave, which may be a subclass of the crud's: what is only of it is stored too
+        var type = element.IsInstanceOfType(source) ? ClassOf(source) : element;
+        if (type != element && type.GetConstructor(Type.EmptyTypes) is null) return Copy(source);
+        var copy = New(type);
+        foreach (var p in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             if (p.CanRead && p.CanWrite) p.SetValue(copy, p.GetValue(source));
         return copy;
     }

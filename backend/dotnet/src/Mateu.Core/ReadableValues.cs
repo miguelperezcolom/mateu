@@ -18,10 +18,10 @@ internal static class ReadableValues
     /// <summary><paramref name="value"/> without what the caller may not read.</summary>
     internal static object? Of(object? value) => SyncHandler.Hides(value) ? Of(value, 0, new HashSet<object>(ReferenceEqualityComparer.Instance)) : value;
 
-    /// <summary>The same for the state of a form: in a list that keeps something from the caller, each row says the
-    /// place it has, so that it is known again when it comes back.</summary>
-    internal static object? OfForm(object? value) =>
-        SyncHandler.Keeps(value) ? Of(value, 0, new HashSet<object>(ReferenceEqualityComparer.Instance), numbered: true) : value;
+    /// <summary>The same for the state of a form: in a list that keeps something from the caller, or has something of a
+    /// subclass, each row says the place it has, so that it is known again when it comes back.</summary>
+    internal static object? OfForm(object? value, Type declared) =>
+        SyncHandler.Keeps(value) || SyncHandler.OfOtherClass(declared, value) ? Of(value, 0, new HashSet<object>(ReferenceEqualityComparer.Instance), numbered: true) : value;
 
     /// <summary>The wire names of <paramref name="type"/>'s own properties this caller may not read: what a page
     /// gives the list it embeds travels in its seal, which only the server opens, and these not in its state.</summary>

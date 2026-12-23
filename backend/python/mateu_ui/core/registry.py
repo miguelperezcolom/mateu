@@ -101,6 +101,8 @@ class MateuRegistry:
         #: The ContentSlot fields of the registered classes, by key (a malformed or repeated key
         #: fails the registration — the port's twin of Java's compile error).
         self.content_slots: dict = {}
+        #: The route each class declares, also when another that declares the same one answers it.
+        self._route_of: dict[str, str] = {}
         for src in _flatten_sources(sources):
             if isinstance(src, ModuleType):
                 for _, cls in inspect.getmembers(src, inspect.isclass):
@@ -131,6 +133,7 @@ class MateuRegistry:
         route = app_route if app_route else cls.__dict__.get("__mateu_ui__")
         if route is not None:
             self._by_route[normalize(route)] = cls
+            self._route_of[type_name(cls)] = normalize(route)
             self._by_name[type_name(cls)] = cls
         self._register_route_supplier(cls)
         self._register_feature_flags(cls)
@@ -332,7 +335,7 @@ class MateuRegistry:
 
     def routes_of(self, name: str) -> list[str]:
         """The routes the class of that name declares, also as an app's mount serves them."""
-        own = [route for route, cls in self._by_route.items() if type_name(cls) == name]
+        own = [self._route_of[name]] if name in self._route_of else []
         return own + [f"{mount}/{route}" for mount in self._mounts for route in own if route]
 
     def resolve(self, server_side_type: str | None, route: str | None) -> type | None:

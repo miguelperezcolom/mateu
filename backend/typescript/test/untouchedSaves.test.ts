@@ -2,7 +2,7 @@
 // what they were sent loses nothing of it.
 import { expect, test } from "vitest";
 import { Crud, eyesOnly, listOf, readOnlyUnless, type, ui } from "../src/index.js";
-import { made, PLACES, plain, serve, stateOf, type Ask, type J } from "./support/savedServer.js";
+import { applyCase, at, made, PLACES, plain, serve, stateOf, type Ask, type J } from "./support/savedServer.js";
 
 const { untouched: UNTOUCHED, rows: ROWS, anyRoute } = PLACES;
 interface Guard { guard: string; class: string; only?: string; hosted?: boolean; files: Record<string, string> }
@@ -37,40 +37,8 @@ const routed = (route: string, base: any, name: string): any => {
 };
 const contextOf = (cls: any, name: string): any => ({ kind: "class", name, metadata: (cls[Symbol.metadata] = Object.create(Object.getPrototypeOf(cls)[Symbol.metadata] ?? null)), addInitializer() {} });
 
-const at = (root: any, path: (string | number)[]): any => path.reduce((held, step) => held[step], root);
 const shown = (value: any, role: string): any =>
   Array.isArray(value) ? value.map((v) => shown(v, role)) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).filter(([k]) => role === "boss" || k !== "own").map(([k, v]) => [k, shown(v, role)])) : value;
-
-/** The change of the case, in what is posted and in what is to be stored. What a nested field edits travels under
- *  its own key too. */
-function change(said: J, state: J, expected: J): void {
-  if (said["set"]) {
-    const [path, value] = said["set"] as [(string | number)[], unknown];
-    for (const root of [state, expected]) at(root, path.slice(0, -1))[path.at(-1)!] = value;
-    const set = (level: any, rest: (string | number)[]): void => {
-      if (!level || typeof level !== "object") return;
-      for (let i = 1; i <= rest.length; i++) {
-        const key = rest.slice(0, i).join("-");
-        if (!(key in level)) continue;
-        if (i === rest.length) level[key] = value;
-        else set(level[key], rest.slice(i));
-      }
-    };
-    set(state, path);
-  }
-  if (said["order"]) {
-    const [path, order] = said["order"] as [string[], number[]];
-    for (const root of [state, expected]) {
-      const rows = at(root, path);
-      rows.splice(0, rows.length, ...order.map((i) => rows[i]));
-    }
-  }
-  if (said["add"]) {
-    const [path, row] = said["add"] as [(string | number)[], J];
-    at(state, path).push({ ...row });
-    at(expected, path).push({ ...row, ...UNTOUCHED.fresh });
-  }
-}
 
 test.each(cases(GUARDS, UNTOUCHED.cases as J[], (c) => c["case"]))("not shown, not lost: %s | %s", async (_g, _c, guard, said) => {
   const part = partOf(guard);
@@ -109,7 +77,7 @@ test.each(cases(GUARDS, UNTOUCHED.cases as J[], (c) => c["case"]))("not shown, n
       expect(part).toBe(SavedOwnPart); // a routed view in a field is an island: the record's form says nothing of it
       continue;
     }
-    change(said, state, expected);
+    applyCase(said, state, expected, UNTOUCHED.fresh);
     if (role === "boss" && said["add"]) at(expected, said["add"][0]).splice(-1, 1, said["add"][1]); // theirs is stored as they send it
     saved = [];
     const done = await ask(role, "/saved/1/edit", "save", state);
@@ -149,7 +117,7 @@ test.each(cases(HELD, UNTOUCHED.noId.runs as J[], (r) => r["case"]))("rows witho
 });
 
 test.each(cases(HELD, ROWS.cases as J[], (c) => c["case"]))("which row is which: %s | %s", async (_g, _c, guard, said) => {
-  const ask = document(guard.class === "coded" ? SavedCodedMoreLine : SavedMoreLine, ROWS[said["twins"] ? "twins" : "stored"], guard);
+  const ask = document(guard.class === "coded" ? SavedCodedMoreLine : SavedMoreLine, ROWS[said["twins"] === true ? "twins" : (said["twins"] ?? "stored")], guard);
   for (const role of ["staff", "boss"]) {
     saved = [];
     const answer = JSON.stringify(await ask(role, "/saved-lines/1/edit", "save", { id: "1", lines: said["posted"] }));
@@ -195,10 +163,8 @@ test.each(HELD.map((g) => [g.guard, g] as const))("what a class inherits is stil
     expect(saved.length, JSON.stringify(answer).slice(0, 600)).toBe(1);
     expect(saved[0].held.constructor).toBe(last);
     expect(plain(saved[0].held)).toEqual(stored(said.held, role));
-    if (role === "staff") {
-      expect(saved[0].lines.map((r: object) => r.constructor)).toEqual([top, sub, last]);
-      expect(plain(saved[0].lines)).toEqual(said.lines.map((r: J) => stored(r, role)));
-    } else expect(saved[0].lines.map((r: Part) => [r.open, r.own, r.fixed])).toEqual(said.lines.map(() => ["changed", "forged", "forged"]));
+    expect(saved[0].lines.map((r: object) => r.constructor)).toEqual([top, sub, last]);
+    expect(plain(saved[0].lines)).toEqual(said.lines.map((r: J) => stored(r, role)));
     saved = [];
     answer = await ask(role, "/savedsubs/5/edit", "save", { ...said.record, ...forged });
     expect(saved.length, JSON.stringify(answer).slice(0, 600)).toBe(1);

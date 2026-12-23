@@ -964,7 +964,7 @@ internal sealed partial class ReflectionMapper
             }
             data[Naming.CamelCase(p.Name)] = GridRowType(p) is { } rowType
                 ? GridRows(p, rowType, instance)
-                : InitialValueOf(ReadableValues.OfForm(p.GetValue(instance)));
+                : InitialValueOf(ReadableValues.OfForm(p.GetValue(instance), p.PropertyType));
         }
         return data;
     }

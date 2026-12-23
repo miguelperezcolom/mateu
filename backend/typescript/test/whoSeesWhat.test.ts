@@ -22,6 +22,10 @@ class PlacesPage {
 
 @ui("/own-page")
 class PlacesOwnPage extends PlacesPage {}
+/** Nobody uses it: that it is there does not take the route of its parent, nor what the file of it says. */
+class PlacesOwnSubPage extends PlacesOwnPage {}
+class PlacesOwnSiblingPage extends PlacesOwnPage {}
+@ui("/own-sub-page") class PlacesOwnRoutedPage extends PlacesOwnPage {}
 
 @ui("/other-page")
 class PlacesOtherPage {
@@ -133,10 +137,6 @@ test("a lock that closes what it is on is said at startup", () => {
   }
 });
 
-const ANY = TABLE.anyRoute;
-test.each(ANY.guards.filter((g) => !g.only).map((g) => [g.guard, g] as const))("closed whatever the request names: %s", async (_name, guard) => {
-  const dir = mkdtempSync(join(tmpdir(), "places-"));
-  try {
 test("a page file that ends in .yml is said at startup", () => {
   const dir = mkdtempSync(join(tmpdir(), "places-"));
   try {
@@ -153,10 +153,14 @@ test("a page file that ends in .yml is said at startup", () => {
   }
 });
 
+const ANY = TABLE.anyRoute;
+test.each(ANY.guards.filter((g) => !g.only).map((g) => [g.guard, g] as const))("closed whatever the request names: %s", async (_name, guard) => {
+  const dir = mkdtempSync(join(tmpdir(), "places-"));
+  try {
     opened = guard.class === "page" ? PlacesPage : PlacesOwnPage;
     const names: Record<string, string> = { "{class}": opened.name, "{host}": "PlacesHostPage", "{other}": "PlacesOtherPage", "{holds-field}": "PlacesHoldsField", "{holds-list}": "PlacesHoldsList", "{holds-nested}": "PlacesHoldsNested", "{holds-lists}": "PlacesHoldsLists" };
     for (const [name, text] of Object.entries(guard.files)) writeFileSync(join(dir, name), text.replaceAll("{page}", "PlacesPage").replaceAll("{class}", opened.name));
-    const http = new MateuHttp([PlacesPage, PlacesOwnPage, PlacesOtherPage, PlacesHostPage, PlacesHoldsField, PlacesHoldsList, PlacesHoldsNested, PlacesHoldsLists] as never, { uploadsSecret: "s3cret", specsDirectory: dir, logger: { error: () => {}, warn: () => {} } } as never);
+    const http = new MateuHttp([PlacesPage, PlacesOwnPage, PlacesOwnSubPage, PlacesOwnSiblingPage, PlacesOwnRoutedPage, PlacesOtherPage, PlacesHostPage, PlacesHoldsField, PlacesHoldsList, PlacesHoldsNested, PlacesHoldsLists] as never, { uploadsSecret: "s3cret", specsDirectory: dir, logger: { error: () => {}, warn: () => {} } } as never);
     const ask = async (role: string, route: string, consumedRoute: string, type: string, actionId: string, componentState: Record<string, unknown> = {}) => {
       const body = { route, consumedRoute, serverSideType: names[type] ?? "", actionId, componentState, appState: {}, parameters: {}, initiatorComponentId: "x" };
       const r = await http.handle({ method: "POST", path: `/mateu/v3/sync${route}`, headers: { "content-type": "application/json" }, body: Buffer.from(JSON.stringify(body)), principal: { name: role, roles: [role] } } as never);

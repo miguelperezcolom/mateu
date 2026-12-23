@@ -36,6 +36,19 @@ class PlacesOwnPage(PlacesPage):
     pass
 
 
+class PlacesOwnSubPage(PlacesOwnPage):
+    """Nobody uses it: that it is there does not take the route of its parent, nor what the file of it says."""
+
+
+class PlacesOwnSiblingPage(PlacesOwnPage):
+    pass
+
+
+@ui("own-sub-page")
+class PlacesOwnRoutedPage(PlacesOwnPage):
+    pass
+
+
 @ui("other-page")
 class PlacesOtherPage:
     name: str = "other"
@@ -189,19 +202,6 @@ def test_a_lock_that_closes_what_it_is_on_is_said_at_startup(tmp_path, monkeypat
     ]
 
 
-ANY = TABLE["anyRoute"]
-
-
-@pytest.mark.parametrize("guard", [g for g in ANY["guards"] if "only" not in g], ids=lambda g: g["guard"])
-def test_it_stays_closed_whatever_the_request_names(tmp_path, monkeypatch, guard):
-    Opened.cls = PlacesPage if guard["class"] == "page" else PlacesOwnPage
-    names = {
-        "{host}": f"{__name__}.PlacesHostPage",
-        "{holds-field}": f"{__name__}.PlacesHoldsField",
-        "{holds-list}": f"{__name__}.PlacesHoldsList",
-        "{holds-nested}": f"{__name__}.PlacesHoldsNested",
-        "{holds-lists}": f"{__name__}.PlacesHoldsLists",
-        "{page}": f"{__name__}.PlacesPage",
 def test_a_page_file_that_ends_in_yml_is_said_at_startup(tmp_path, monkeypatch, caplog):
     page = "layout: {type: Text, text: hi, eyesOnly: {roles: [boss]}}\n"
     (tmp_path / "partials").mkdir()
@@ -218,6 +218,19 @@ def test_a_page_file_that_ends_in_yml_is_said_at_startup(tmp_path, monkeypatch, 
     ]
 
 
+ANY = TABLE["anyRoute"]
+
+
+@pytest.mark.parametrize("guard", [g for g in ANY["guards"] if "only" not in g], ids=lambda g: g["guard"])
+def test_it_stays_closed_whatever_the_request_names(tmp_path, monkeypatch, guard):
+    Opened.cls = PlacesPage if guard["class"] == "page" else PlacesOwnPage
+    names = {
+        "{host}": f"{__name__}.PlacesHostPage",
+        "{holds-field}": f"{__name__}.PlacesHoldsField",
+        "{holds-list}": f"{__name__}.PlacesHoldsList",
+        "{holds-nested}": f"{__name__}.PlacesHoldsNested",
+        "{holds-lists}": f"{__name__}.PlacesHoldsLists",
+        "{page}": f"{__name__}.PlacesPage",
         "{class}": f"{__name__}.{Opened.cls.__name__}",
         "{other}": f"{__name__}.PlacesOtherPage",
     }

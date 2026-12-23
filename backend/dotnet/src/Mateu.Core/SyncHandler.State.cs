@@ -120,7 +120,7 @@ internal sealed partial class SyncHandler
                 continue;
             }
             if (!state.TryGetValue(key, out var raw) || raw is null) continue;
-            if (Keeps(p, instance) && raw is JsonElement { ValueKind: JsonValueKind.Array or JsonValueKind.Object } whole)
+            if ((Keeps(p, instance) || p.CanRead && OfOtherClass(p.PropertyType, p.GetValue(instance))) && raw is JsonElement { ValueKind: JsonValueKind.Array or JsonValueKind.Object } whole)
             {
                 if (Laid(whole, p.PropertyType, p.GetValue(instance), p, inner) is { } laid) p.SetValue(instance, laid);
                 continue;
@@ -161,8 +161,11 @@ internal sealed partial class SyncHandler
     private static readonly MethodInfo MemberwiseCloneMethod =
         typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
-    /// <summary>A shallow copy the binding writes into, never the object itself (it may be shared).</summary>
-    private static object Copy(object value) => MemberwiseCloneMethod.Invoke(value, null)!;
+    /// <summary>A shallow copy the binding writes into, never the object itself (it may be shared). Of one a
+    /// persistence library made to load it later, a plain one of its class.</summary>
+    private static object Copy(object value) =>
+        ClassOf(value) is var type && type != value.GetType() && type.GetConstructor(Type.EmptyTypes) is not null
+            ? CopyOf(value, type) : MemberwiseCloneMethod.Invoke(value, null)!;
 
     private static void BindNested(object instance, PropertyInfo p, string key, IDictionary<string, object?> state,
         IReadOnlySet<string> shut)

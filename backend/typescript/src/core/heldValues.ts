@@ -63,12 +63,27 @@ export function keeps(mapper: Mapper, type: FieldType | undefined, held: unknown
   return declares(typeIn(type), theirs(mapper), new Set()) || has(held, theirs(mapper), new Set(), new Set());
 }
 
+/** Whether something the server has there, at any depth, is of another class than the one its type names (a subclass,
+ *  or any where it names none): a request cannot say which, nor what is only of it. `named`: only where it names one. */
+export function ofOtherClass(type: FieldType | undefined, held: unknown, named = false, seen = new Set<object>()): boolean {
+  if (typeof held !== "object" || held === null || seen.has(held)) return false;
+  seen.add(held);
+  const of = type?.kind === "list" ? type.of : undefined;
+  if (Array.isArray(held)) return held.some((one) => ofOtherClass(of, one, named, seen));
+  if (isPlainMap(held)) return Object.values(held).some((one) => ofOtherClass(undefined, one, named, seen));
+  const cls = classOf(held);
+  if (!cls) return false;
+  const declared = type?.kind === "class" ? type.cls : undefined;
+  if (declared ? cls !== declared : !named) return true;
+  return viewFields(cls).some((f) => ofOtherClass(f.type, (held as Json)[f.name], named, seen));
+}
+
 /** A value on its way out, in which the objects say only what the caller may read. In a list that keeps something
- *  from them each row says the place it has, so that it is known again when it comes back. What keeps nothing goes
+ *  from them, or has rows of a subclass, each row says the place it has, so that it is known again when it comes back. What keeps nothing goes
  *  as `plain` says it. */
 export function readable(mapper: Mapper, type: FieldType | undefined, value: unknown, plain: (value: unknown) => unknown, depth = 0): unknown {
   if (typeof value !== "object" || value === null || value instanceof Date) return plain(value);
-  if (!has(value, theirs(mapper), new Set(), new Set())) return plain(value);
+  if (!has(value, theirs(mapper), new Set(), new Set()) && !ofOtherClass(type, value, true)) return plain(value);
   if (depth > 32) return null; // a cycle, or a structure no screen draws
   const of = type?.kind === "list" ? type.of : undefined;
   if (Array.isArray(value)) return numbered(value.map((v) => readable(mapper, of, v, (w) => toWire(of, w), depth + 1)));
@@ -87,7 +102,7 @@ function numbered(rows: unknown[]): unknown[] {
 /** The rows of a list of a form, each as the caller may read it. */
 export function gridRows(mapper: Mapper, f: FieldInfo, value: unknown): Json[] {
   const rows = ((value as unknown[]) ?? []).map((item) => mapper.rowMap(mapper.gridRowType(f)!, item));
-  return keeps(mapper, f.type, value) ? (numbered(rows) as Json[]) : rows;
+  return keeps(mapper, f.type, value) || ofOtherClass(f.type, value) ? (numbered(rows) as Json[]) : rows;
 }
 
 /** An object of the class as the server makes it; null when it asks for values. */
@@ -109,18 +124,21 @@ export function saysNothing(mapper: Mapper, state: Json, cls: Function): boolean
   return said.every(([key, value]) => !value || canonical(value) === canonical(drawn(key)));
 }
 
-/** What an object keeps from the caller, at any depth, as one text. */
-function keptBy(mapper: Mapper, value: unknown, depth = 0): string {
+/** What an object keeps from the caller, at any depth, as one text: also the class it is of and what is only of it,
+ *  where another is declared. */
+function keptBy(mapper: Mapper, value: unknown, type?: FieldType, depth = 0): string {
   if (typeof value !== "object" || value === null || depth > 32) return "";
   const join = (parts: (readonly [string, string])[]): string => (parts.some(([, kept]) => kept) ? JSON.stringify(parts.filter(([, kept]) => kept)) : "");
-  if (Array.isArray(value)) return join(value.map((v, i) => [String(i), keptBy(mapper, v, depth + 1)] as const));
-  if (isPlainMap(value)) return join(Object.entries(value).map(([k, v]) => [k, keptBy(mapper, v, depth + 1)] as const));
+  if (Array.isArray(value)) return join(value.map((v, i) => [String(i), keptBy(mapper, v, type?.kind === "list" ? type.of : undefined, depth + 1)] as const));
+  if (isPlainMap(value)) return join(Object.entries(value).map(([k, v]) => [k, keptBy(mapper, v, undefined, depth + 1)] as const));
   const cls = classOf(value);
   if (!cls) return "";
-  return join(viewFields(cls).map((f) => {
+  const declared = type?.kind === "class" && type.cls !== cls ? new Set(viewFields(type.cls).map((f) => f.name)) : undefined;
+  const fields = viewFields(cls).map((f) => {
     const now = (value as Json)[f.name];
-    return [f.name, theirs(mapper)(f, cls) ? keptBy(mapper, now, depth + 1) : `=${textOf(now)}`] as const;
-  }));
+    return [f.name, theirs(mapper)(f, cls) && (declared?.has(f.name) ?? true) ? keptBy(mapper, now, f.type, depth + 1) : `=${textOf(now)}`] as const;
+  });
+  return join(declared ? [["", cls.name], ...fields] : fields);
 }
 
 /** A value as one text, an object of the application too. */
@@ -131,23 +149,52 @@ function textOf(value: unknown): string {
   return isPlainMap(value) ? JSON.stringify(Object.entries(value).map(([k, v]) => [k, textOf(v)])) : canonical(value);
 }
 
-/** Which stored row each posted one is, in a list with something the caller may not read or change; undefined for a
- *  new one. In this order, the same in the four backends: by an id the caller has; the ones they left as they were;
+/** Which stored row each posted one is, in a list with something the caller may not read or change, or with rows of
+ *  another class than it declares; undefined for a new one. In this order, the same in the four backends: by an id the caller has; the ones they left as they were;
  *  the number they were drawn with, when none is missing and it contradicts nothing; the only one left at its place,
  *  or any when they all keep the same. Whatever is still unclear is refused: a wrong guess gives one row what
  *  another one hides. */
 export function rowsOver(mapper: Mapper, posted: Json[], stored: object[], rowType: Function, name: string): (object | undefined)[] {
   const over: (object | undefined)[] = posted.map(() => undefined);
-  if (!stored.length) return over;
+  try {
+    if (stored.length) tellRows(mapper, posted, stored, rowType, over);
+  } catch (unclear) {
+    if (!(unclear instanceof Unclear)) throw unclear;
+    // rows of one class that keep nothing from the caller are never refused: one that nothing tells is a new one
+    if (keeps(mapper, listOf(rowType), stored) || ofSeveralClasses(listOf(rowType), stored)) throw new UserFacingException(rowsUnclear(name));
+  }
+  return over;
+}
+
+class Unclear extends Error {}
+
+const listOf = (cls: Function): FieldType => ({ kind: "list", of: { kind: "class", cls: cls as never } });
+
+/** Whether a list, or one of the lists in it, has a row of another class than it declares, or of several. */
+function ofSeveralClasses(type: FieldType | undefined, held: unknown): boolean {
+  const classes = new Set<Function>();
+  let of = type;
+  for (let at = type; at?.kind === "list"; at = at.of) of = at.of;
+  if (of?.kind === "class") classes.add(of.cls);
+  const walk = (one: unknown): void => {
+    if (Array.isArray(one)) one.forEach(walk);
+    else if (classOf(one)) classes.add(classOf(one)!);
+  };
+  walk(held);
+  return classes.size > 1;
+}
+
+function tellRows(mapper: Mapper, posted: Json[], stored: object[], rowType: Function, over: (object | undefined)[]): void {
   const free = new Set(stored.map((_, i) => i));
   const take = (row: number, one: number): void => {
     over[row] = stored[one];
     free.delete(one);
   };
   const unclear = (): never => {
-    throw new UserFacingException(rowsUnclear(name));
+    throw new Unclear();
   };
   const mine = theirs(mapper);
+  const declared = { kind: "class", cls: rowType } as FieldType;
   const classes = [...new Set([rowType, ...stored.map((row) => row.constructor)])];
   if (classes.every((cls) => viewFields(cls).some((f) => f.name === "id" && mine(f, cls)))) {
     for (const [row, raw] of posted.entries()) {
@@ -155,7 +202,7 @@ export function rowsOver(mapper: Mapper, posted: Json[], stored: object[], rowTy
       const one = wanted ? [...free].find((i) => canonical((stored[i] as Json)["id"]) === wanted) : undefined;
       if (one !== undefined) take(row, one);
     }
-    return over;
+    return;
   }
 
   const numbers: (number | undefined)[] = posted.map(() => undefined);
@@ -180,6 +227,7 @@ export function rowsOver(mapper: Mapper, posted: Json[], stored: object[], rowTy
     const own = new Set(viewFields(cls).filter((f) => mine(f, cls)).map((f) => f.name));
     return new Map([...texts].filter(([k]) => own.has(k)));
   });
+  const twins = new Map<string, number[]>();
   for (const [row, raw] of posted.entries()) {
     if (added[row]) continue;
     const known = new Map(Object.entries(raw).filter(([k]) => !k.startsWith("_")).map(([k, v]) => [k, canonical(v)]));
@@ -191,12 +239,21 @@ export function rowsOver(mapper: Mapper, posted: Json[], stored: object[], rowTy
       );
     // they look the same, and nothing says that they are not where they were
     if (same.length > 1 && !said.length && posted.length === stored.length && same.includes(row) && free.has(row)) same = [row];
+    if (same.length > 1) twins.set(same.join(), [...(twins.get(same.join()) ?? []), row]);
     if (same.length !== 1 || !free.has(same[0]!)) continue;
     take(row, same[0]!);
     counts &&= numbers[row] === same[0];
   }
+  // the ones that look the same are all there still, and nothing says that they are others
+  for (const [ones, rows] of twins) {
+    const each = ones.split(",").map(Number);
+    const at = rows.map((row) => numbers[row]);
+    if (rows.length !== each.length || !each.every((i) => free.has(i))) continue;
+    if (at.every((n) => n === undefined)) rows.forEach((row, i) => take(row, each[i]!));
+    else if (each.every((i) => at.includes(i))) rows.forEach((row, i) => take(row, at[i]!));
+  }
   const left = posted.map((_, row) => row).filter((row) => !over[row] && !added[row]);
-  if (!left.length || !free.size) return over;
+  if (!left.length || !free.size) return;
   if (counts) {
     for (const row of left) {
       const number = numbers[row];
@@ -204,18 +261,17 @@ export function rowsOver(mapper: Mapper, posted: Json[], stored: object[], rowTy
       if (!free.has(number)) unclear();
       take(row, number);
     }
-    return over;
+    return;
   }
   if (left.length === 1 && free.size === 1 && free.has(left[0]!) && added.filter((a) => !a).length === stored.length) {
     take(left[0]!, left[0]!);
-    return over;
+    return;
   }
-  const kept = new Set([...free].map((i) => keptBy(mapper, stored[i])));
+  const kept = new Set([...free].map((i) => keptBy(mapper, stored[i], declared)));
   // one that is not at its place may be new, and what another one hides is not for it: only its defaults are
-  if (kept.size > 1 || ([...free].some((i) => !left.includes(i)) && !kept.has(keptBy(mapper, made(rowType))))) unclear();
+  if (kept.size > 1 || ([...free].some((i) => !left.includes(i)) && !kept.has(keptBy(mapper, made(rowType), declared)))) unclear();
   for (const row of left.filter((r) => free.has(r))) take(row, row);
   for (const row of left) if (!over[row] && free.size) take(row, Math.min(...free));
-  return over;
 }
 
 function alike(known: Map<string, string>, rows: Map<string, string>[]): number[] {
@@ -239,7 +295,7 @@ const NOTHING: Set<string> = new Set();
 /** The rows of a list, each laid over the stored one it is. */
 export function laidRows(mapper: Mapper, posted: Json[], held: unknown, type: FieldType, rowType: Function, name: string, into: Into): object[] {
   const stored = Array.isArray(held) ? held.map((row) => (isPlainMap(row) ? Object.assign(made(rowType) ?? {}, row) : (row as object))).filter((row) => typeof row === "object" && row !== null) : [];
-  const kept = keeps(mapper, type, stored);
+  const kept = keeps(mapper, type, stored) || ofOtherClass(type, stored);
   const over = kept ? rowsOver(mapper, posted, stored, rowType, name) : [];
   const fresh = kept ? shutIn(mapper, stored, rowType) : NOTHING;
   return posted.map((raw, i) => {
@@ -261,7 +317,7 @@ export function laid(mapper: Mapper, raw: unknown, type: FieldType | undefined, 
     const rowType = of?.kind === "class" ? of.cls : classOf(stored[0]);
     if (rowType && raw.length && raw.every(isPlainMap) && !stored.some((s) => Array.isArray(s) || isPlainMap(s))) return laidRows(mapper, raw, stored, { kind: "list", of: { kind: "class", cls: rowType as never } }, rowType, name, into);
     // a list in a list has nothing to be told by but its place
-    if (stored.length && raw.length !== stored.length && raw.some((r) => typeof r === "object" && r !== null) && keeps(mapper, type, held)) throw new UserFacingException(rowsUnclear(name));
+    if (stored.length && raw.length !== stored.length && raw.some((r) => typeof r === "object" && r !== null) && (keeps(mapper, type, held) || ofSeveralClasses(type, held))) throw new UserFacingException(rowsUnclear(name));
     return raw.map((r, i) => laid(mapper, r, of, stored[i], name, into));
   }
   if (!isPlainMap(raw)) return type ? fromWire(type, raw, held) : raw;

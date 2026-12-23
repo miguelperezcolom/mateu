@@ -27,6 +27,32 @@ internal sealed partial class SyncHandler
     internal static bool Keeps(object? value) =>
         PageScope.Current is not { ServerSays: true } && HoldsNow(value, new HashSet<object>(ReferenceEqualityComparer.Instance), []);
 
+    /// <summary>The class an object is of: not the one a persistence library made of it to load it later.</summary>
+    internal static Type ClassOf(object value)
+    {
+        var type = value.GetType();
+        while (type.Assembly.IsDynamic && type.BaseType is { } above && above != typeof(object)) type = above;
+        return type;
+    }
+
+    /// <summary>Whether something the server has there, at any depth, is of another class than the one it is declared
+    /// as (a subclass): a request cannot say which, nor what is only of it.</summary>
+    internal static bool OfOtherClass(Type declared, object? value) =>
+        PageScope.Current is not { ServerSays: true } && OfOtherClass(declared, value, new HashSet<object>(ReferenceEqualityComparer.Instance));
+
+    private static bool OfOtherClass(Type declared, object? value, HashSet<object> seen)
+    {
+        if (value is null || IsPlain(value.GetType()) || !seen.Add(value)) return false;
+        if (value is IDictionary or IEnumerable)
+        {
+            var element = ReadableValues.ElementTypes(declared).LastOrDefault() ?? typeof(object);
+            return (value is IDictionary map ? map.Values : (IEnumerable)value).Cast<object?>().Any(v => OfOtherClass(element, v, seen));
+        }
+        var type = ClassOf(value);
+        return type != (Nullable.GetUnderlyingType(declared) ?? declared)
+               || ReflectionMapper.EditableProperties(type).Any(p => p.CanRead && !IsPlain(p.PropertyType) && OfOtherClass(p.PropertyType, p.GetValue(value), seen));
+    }
+
     private static bool IsPlain(Type type)
     {
         type = Nullable.GetUnderlyingType(type) ?? type;
@@ -84,7 +110,7 @@ internal sealed partial class SyncHandler
         if (typeof(IEnumerable).IsAssignableFrom(element) || posted.Any(r => r.ValueKind == JsonValueKind.Array))
         {
             // a list in a list has nothing to be told by but its place
-            if (stored.Count > 0 && posted.Count != stored.Count) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
+            if (stored.Count > 0 && posted.Count != stored.Count && (Keeps(held) || Holds(declared, []) || OfSeveralClasses(declared, held))) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
             for (var i = 0; i < posted.Count; i++)
                 if (Laid(posted[i], element, stored.ElementAtOrDefault(i), of, shut) is { } inner) bound.Add(inner);
         }
@@ -92,14 +118,17 @@ internal sealed partial class SyncHandler
         {
             var rows = posted.Select(r => AsStateMap(r)).OfType<Dictionary<string, object?>>().ToList();
             var known = stored.OfType<object>().ToList();
-            var own = known.Select(r => r.GetType()).Append(element).Distinct().ToList();
-            var over = Rows(rows, known, element, own, of);
+            // a list that says of no class what its rows are says it with the ones there, when they are all of one
+            var single = known.Select(ClassOf).Distinct().ToList() is [var only] && (element == typeof(object) || element.IsAbstract) ? only : null;
+            var rowType = single ?? element;
+            var own = known.Select(ClassOf).Append(rowType).Distinct().ToList();
+            var over = Rows(rows, known, rowType, own, of);
             // a new row is of the declared class, and keeps from the caller what the ones there keep too
             var also = shut.Concat(own.SelectMany(t => ReflectionMapper.EditableProperties(t)).Where(p => !Theirs(p))
                 .Select(p => Naming.CamelCase(p.Name))).ToHashSet();
             for (var i = 0; i < rows.Count; i++)
             {
-                var row = over[i] is { } mine ? Copy(mine) : Made(element);
+                var row = over[i] is { } mine ? Copy(mine) : Made(rowType);
                 if (row is null) continue;
                 BindInner(row, rows[i], over[i] is null ? also : shut);
                 bound.Add(row);
@@ -169,22 +198,54 @@ internal sealed partial class SyncHandler
         return RuntimeHelpers.GetUninitializedObject(type);
     }
 
-    /// <summary>Which stored row each posted one is, in a list with something the caller may not read or change; null
-    /// for a new one. In this order, the same in the four backends: by an id the caller has; the ones they left as
-    /// they were; the number they were drawn with, when none is missing and it contradicts nothing; the only one left
-    /// at its place, or any when they all keep the same. Whatever is still unclear is refused: a wrong guess gives one
-    /// row what another one hides.</summary>
+    /// <summary>Which stored row each posted one is, in a list with something the caller may not read or change,
+    /// or with rows of another class than it declares; null for a new one. In this order, the same in the four
+    /// backends: by an id the caller has; the ones they left as they were; the number they were drawn with, when none
+    /// is missing and it contradicts nothing; the only one left at its place, or any when they all keep the same.
+    /// Whatever is still unclear is refused: a wrong guess gives one row what another one hides. Rows of one class that
+    /// keep nothing from the caller are never refused: one that nothing tells is a new one.</summary>
     private static object?[] Rows(List<Dictionary<string, object?>> posted, List<object> stored, Type element, List<Type> types, PropertyInfo of)
     {
         var over = new object?[posted.Count];
-        if (stored.Count == 0) return over;
+        try
+        {
+            if (stored.Count > 0) TellRows(posted, stored, element, types, over);
+        }
+        catch (UnclearException)
+        {
+            // rows of one class that keep nothing from the caller are never refused: one that nothing tells is a new one
+            if (types.Any(t => Holds(t, [])) || types.Count > 1) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
+        }
+        return over;
+    }
+
+    private sealed class UnclearException : Exception;
+
+    /// <summary>Whether a list, or one of the lists in it, has a row of another class than it declares, or of several.</summary>
+    private static bool OfSeveralClasses(Type declared, object? held)
+    {
+        while (typeof(IEnumerable).IsAssignableFrom(declared) && !IsPlain(declared) && ReadableValues.ElementTypes(declared).FirstOrDefault() is { } inner) declared = inner;
+        var classes = new HashSet<Type>();
+        if (declared != typeof(object)) classes.Add(declared);
+        void Walk(object? one)
+        {
+            if (one is null || IsPlain(one.GetType())) return;
+            if (one is IEnumerable items) foreach (var each in items) Walk(each);
+            else classes.Add(ClassOf(one));
+        }
+        Walk(held);
+        return classes.Count > 1;
+    }
+
+    private static void TellRows(List<Dictionary<string, object?>> posted, List<object> stored, Type element, List<Type> types, object?[] over)
+    {
         var free = new HashSet<int>(Enumerable.Range(0, stored.Count));
         void Take(int row, int one)
         {
             over[row] = stored[one];
             free.Remove(one);
         }
-        Exception Unclear() => new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
+        Exception Unclear() => new UnclearException();
 
         if (EntityIds.PropertyOf(element) is { } id && types.All(t => EntityIds.PropertyOf(t) is { } own && Theirs(own)))
         {
@@ -195,14 +256,14 @@ internal sealed partial class SyncHandler
                 var one = free.Order().Where(i => PageScope.Canonical(id.GetValue(stored[i])) == wanted).Cast<int?>().FirstOrDefault();
                 if (one is { } found) Take(row, found);
             }
-            return over;
+            return;
         }
 
-        if (types.All(t => !Holds(t, [])))
+        if (types.All(t => !Holds(t, [])) && !stored.Any(r => OfOtherClass(element, r)))
         {
             // nothing here to mix up: by its place
             for (var row = 0; row < Math.Min(posted.Count, stored.Count); row++) over[row] = stored[row];
-            return over;
+            return;
         }
 
         var numbers = new int?[posted.Count];
@@ -223,6 +284,7 @@ internal sealed partial class SyncHandler
         // a locked value the request makes up is not the caller's to say: it does not make the row another one
         var asked = seen.Select((texts, i) => texts.Where(e => ReflectionMapper.EditableProperties(stored[i].GetType())
             .Any(p => Naming.CamelCase(p.Name) == e.Key && Theirs(p))).ToDictionary(e => e.Key, e => e.Value)).ToList();
+        var twins = new Dictionary<string, (List<int> Ones, List<int> Rows)>();
         for (var row = 0; row < posted.Count; row++)
         {
             if (added[row]) continue;
@@ -233,29 +295,41 @@ internal sealed partial class SyncHandler
                     && PageScope.Canonical(said) != e.Value && seen.Any(other => other.GetValueOrDefault(e.Key) == PageScope.Canonical(said)))).ToList();
             // they look the same, and nothing says that they are not where they were
             if (same.Count > 1 && said.Count == 0 && !added.Any(a => a) && posted.Count == stored.Count && same.Contains(row) && free.Contains(row)) same = [row];
+            if (same.Count > 1)
+            {
+                var ones = string.Join(",", same);
+                if (!twins.ContainsKey(ones)) twins[ones] = (same, []);
+                twins[ones].Rows.Add(row);
+            }
             if (same.Count != 1 || !free.Contains(same[0])) continue;
             Take(row, same[0]);
             if (numbers[row] != same[0]) counts = false;
         }
+        // the ones that look the same are all there still, and nothing says that they are others
+        foreach (var (ones, rows) in twins.Values)
+        {
+            if (rows.Count != ones.Count || !ones.All(free.Contains)) continue;
+            if (rows.All(row => numbers[row] is null)) for (var i = 0; i < rows.Count; i++) Take(rows[i], ones[i]);
+            else if (ones.All(one => rows.Any(row => numbers[row] == one))) foreach (var row in rows) Take(row, numbers[row]!.Value);
+        }
         var left = Enumerable.Range(0, posted.Count).Where(row => over[row] is null && !added[row]).ToList();
-        if (left.Count == 0 || free.Count == 0) return over;
+        if (left.Count == 0 || free.Count == 0) return;
         if (counts)
         {
             foreach (var row in left.Where(row => numbers[row] is not null)) Take(row, free.Contains(numbers[row]!.Value) ? numbers[row]!.Value : throw Unclear());
-            return over;
+            return;
         }
         if (left.Count == 1 && free.Count == 1 && free.Contains(left[0]) && added.Count(a => !a) == stored.Count)
         {
             Take(left[0], left[0]);
-            return over;
+            return;
         }
-        var kept = free.Select(i => Kept(stored[i])).Distinct().ToList();
+        var kept = free.Select(i => Kept(stored[i], element)).Distinct().ToList();
         // one that is not at its place may be new, and what another one hides is not for it: only its defaults are
-        if (kept.Count > 1 || (!free.All(left.Contains) && kept[0] != Kept(Made(element)))) throw Unclear();
+        if (kept.Count > 1 || (!free.All(left.Contains) && kept[0] != Kept(Made(element), element))) throw Unclear();
         foreach (var row in left.Where(free.Contains).ToList()) Take(row, row);
         foreach (var row in left.Where(row => over[row] is null))
             if (free.Count > 0) Take(row, free.Min());
-        return over;
     }
 
     /// <summary>Whether the caller left the row as they saw it.</summary>
@@ -265,16 +339,19 @@ internal sealed partial class SyncHandler
         return known.Count > 0 && known.All(e => PageScope.Canonical(e.Value) == seen[e.Key]);
     }
 
-    /// <summary>What the object keeps from the caller, at any depth, as one text.</summary>
-    private static string Kept(object? value, int depth = 0)
+    /// <summary>What the object keeps from the caller, at any depth, as one text: also the class it is of and what is only
+    /// of it, where another is declared.</summary>
+    private static string Kept(object? value, Type declared, int depth = 0)
     {
         if (value is null || depth > 8 || IsPlain(value.GetType())) return "";
+        var element = ReadableValues.ElementTypes(declared).LastOrDefault() ?? typeof(object);
         if (value is IDictionary map)
-            return "{" + string.Join(",", map.Keys.Cast<object>().Select(k => (Key: $"{k}", Kept: Kept(map[k], depth + 1))).Where(e => e.Kept.Length > 2)
+            return "{" + string.Join(",", map.Keys.Cast<object>().Select(k => (Key: $"{k}", Kept: Kept(map[k], element, depth + 1))).Where(e => e.Kept.Length > 2)
                 .OrderBy(e => e.Key, StringComparer.Ordinal)) + "}";
-        if (value is IEnumerable items) return "[" + string.Join(",", items.Cast<object?>().Select(i => Kept(i, depth + 1))) + "]";
-        return JsonSerializer.Serialize(ReflectionMapper.EditableProperties(value.GetType()).Where(p => p.CanRead)
-            .Select(p => (p.Name, Kept: Theirs(p) ? Kept(p.GetValue(value), depth + 1) : "=" + PageScope.Canonical(p.GetValue(value))))
+        if (value is IEnumerable items) return "[" + string.Join(",", items.Cast<object?>().Select(i => Kept(i, element, depth + 1))) + "]";
+        var other = ClassOf(value) is var type && type != (Nullable.GetUnderlyingType(declared) ?? declared) ? type.FullName : null;
+        return other + JsonSerializer.Serialize(ReflectionMapper.EditableProperties(value.GetType()).Where(p => p.CanRead)
+            .Select(p => (p.Name, Kept: Theirs(p) && (other is null || declared.GetProperty(p.Name) is not null) ? Kept(p.GetValue(value), p.PropertyType, depth + 1) : "=" + PageScope.Canonical(p.GetValue(value))))
             .Where(e => e.Kept.Length > 0).Select(e => new[] { e.Name, e.Kept }));
     }
 }

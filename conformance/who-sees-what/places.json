@@ -726,7 +726,8 @@
     }
   },
   "anyRoute": {
-    "about": "Whatever route, consumed route and class a request names, what a file closes for the class stays closed: asked by staff at every combination, for the page and for the action. `open` is a route that opens the class too and closes nothing: at it, and only at it, both are allowed. At `/host-page` another page opens it by `hostActions`, in a dialog and in a drawer, as an embedded view: its action `tell`, which nothing closes, runs there with the host's route, and `act` does not; what the file hides is not in it, and `fixed`, which it locks, is not the request's to say. `hosted: false`: the whole page is closed, `tell` too. `only`: the backends whose menus open a class by itself. At each of `holders` a page has the class inside: in a field, in a list, in an object it has, in the lists of a list; its action `kept` answers `is-kept` when every `own` and `fixed` is the server's, a new row's default too, and `is-changed` otherwise: staff gets the first with each of `posts` in the place of <it>, who has the role gets the second with `changes`. `heldIn`: the host's action that shows, in a dialog, the page that has it in a field.",
+    "about": "Whatever route, consumed route and class a request names, what a file closes for the class stays closed: asked by staff at every combination, for the page and for the action. `open` is a route that opens the class too and closes nothing: at it, and only at it, both are allowed. At `/host-page` another page opens it by `hostActions`, in a dialog and in a drawer, as an embedded view: its action `tell`, which nothing closes, runs there with the host's route, and `act` does not; what the file hides is not in it, and `fixed`, which it locks, is not the request's to say. `hosted: false`: the whole page is closed, `tell` too. `only`: the backends whose menus open a class by itself. At each of `holders` a page has the class inside: in a field, in a list, in an object it has, in the lists of a list; its action `kept` answers `is-kept` when every `own` and `fixed` is the server's, a new row's default too, and `is-changed` otherwise: staff gets the first with each of `posts` in the place of <it>, who has the role gets the second with `changes`. `heldIn`: the host's action that shows, in a dialog, the page that has it in a field. `besides`: classes the application of every guard has too, below the one of `/own-page`; nobody uses them, and they change none of the answers: none takes the route of its parent, or what the file of that route says.",
+    "besides": ["one with no route of its own", "another one beside it", "one with a route of its own"],
     "routes": [
       "/p",
       "/open",
@@ -1163,7 +1164,7 @@
     "heldIn": "holder"
   },
   "rows": {
-    "about": "A list of a record that is saved by who has no role, whose rows have no id and hide `own` and lock `fixed` for them. `stored`: the rows there are; `twins`: the ones of the cases with `twins`, which look the same to them. A row of `saved` is open/own/fixed. Saved by who has the role, every row is as it was sent. `refused`: nothing is saved, and the answer says `message`.",
+    "about": "A list of a record that is saved by who has no role, whose rows have no id and hide `own` and lock `fixed` for them. `stored`: the rows there are; `twins`: the ones of the cases with `twins`, which look the same to them. `twinsAndOther`: the ones of the cases whose `twins` says so. A row of `saved` is open/own/fixed. Saved by who has the role, every row is as it was sent. `refused`: nothing is saved, and the answer says `message`.",
     "message": "can't be told apart. Reload the page and change them one at a time.",
     "stored": [
       {
@@ -1191,6 +1192,26 @@
         "more": "more-t",
         "own": "own-2",
         "fixed": "fixed-2"
+      }
+    ],
+    "twinsAndOther": [
+      {
+        "open": "t",
+        "more": "more-t",
+        "own": "own-1",
+        "fixed": "fixed-1"
+      },
+      {
+        "open": "t",
+        "more": "more-t",
+        "own": "own-2",
+        "fixed": "fixed-2"
+      },
+      {
+        "open": "c",
+        "more": "more-c",
+        "own": "own-3",
+        "fixed": "fixed-3"
       }
     ],
     "defaults": {
@@ -1705,6 +1726,450 @@
           }
         ],
         "refused": true
+      },
+      {
+        "case": "twins, another removed",
+        "twins": "twinsAndOther",
+        "posted": [
+          {
+            "open": "t",
+            "more": "more-t",
+            "_rowNumber": 0
+          },
+          {
+            "open": "t",
+            "more": "more-t",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "t/own-1/fixed-1",
+          "t/own-2/fixed-2"
+        ]
+      },
+      {
+        "case": "twins, one and another removed",
+        "twins": "twinsAndOther",
+        "posted": [
+          {
+            "open": "t",
+            "more": "more-t",
+            "_rowNumber": 0
+          }
+        ],
+        "refused": true
+      }
+    ]
+  },
+  "subclasses": {
+    "about": "Nobody has a role here, and nothing is hidden or locked: whoever saves a record does not change the class of the objects in it, nor lose what is only of that class. A crud is of `Base` (`id`, `name` and the fields below); its store answers `record`, where each object that says `is: sub` is of a subclass, which has `extra` besides. The editor is opened, a case changes the state it answered (as in `untouched`; a client that says a map or a list of lists says it without `extra`), and saves it: what is stored is `record` with that change, each object of the class it had. `refused`: nothing is stored, and the answer says the rows can't be told apart. That is only for a list that has a row of a subclass and no id: `same` and `sameGrid` have rows of the class they declare and are never refused. `any` declares no class of its rows; a client says it as `byKey`, with `extra`. A row that is added is of the class the list declares. Every object posted says too `is`, `extra`, `@class` and `$type` with `forged` when the case has `named`: the class is never what the request says. `create`: a record made in the creation form, with `created` in its state, is stored as it says.",
+    "record": {
+      "is": "sub",
+      "id": "1",
+      "name": "REC",
+      "extra": "x-rec",
+      "one": {
+        "is": "sub",
+        "id": "7",
+        "open": "o7",
+        "extra": "x7"
+      },
+      "pets": [
+        {
+          "id": "1",
+          "open": "a"
+        },
+        {
+          "is": "sub",
+          "id": "2",
+          "open": "b",
+          "extra": "x2"
+        },
+        {
+          "is": "sub",
+          "id": "3",
+          "open": "c",
+          "extra": "x3"
+        }
+      ],
+      "noId": [
+        {
+          "open": "a"
+        },
+        {
+          "is": "sub",
+          "open": "b",
+          "extra": "y2"
+        },
+        {
+          "is": "sub",
+          "open": "c",
+          "extra": "y3"
+        }
+      ],
+      "byKey": {
+        "k": {
+          "is": "sub",
+          "id": "5",
+          "open": "o5",
+          "extra": "x5"
+        }
+      },
+      "grid": [
+        [
+          {
+            "open": "g1"
+          }
+        ],
+        [
+          {
+            "is": "sub",
+            "open": "g2",
+            "extra": "z2"
+          },
+          {
+            "is": "sub",
+            "open": "g3",
+            "extra": "z3"
+          }
+        ]
+      ],
+      "same": [
+        {
+          "open": "a"
+        },
+        {
+          "open": "b"
+        },
+        {
+          "open": "c"
+        }
+      ],
+      "sameGrid": [
+        [
+          {
+            "open": "h1"
+          }
+        ],
+        [
+          {
+            "open": "h2"
+          },
+          {
+            "open": "h3"
+          }
+        ]
+      ],
+      "any": [
+        {
+          "is": "sub",
+          "open": "w1",
+          "extra": "v1"
+        },
+        {
+          "is": "sub",
+          "open": "w2",
+          "extra": "v2"
+        }
+      ]
+    },
+    "created": {
+      "name": "NEW",
+      "pets": [
+        {
+          "id": "1",
+          "open": "a"
+        }
+      ],
+      "noId": [
+        {
+          "open": "b"
+        }
+      ],
+      "grid": [
+        [
+          {
+            "open": "g1"
+          }
+        ],
+        [
+          {
+            "open": "g2"
+          },
+          {
+            "open": "g3"
+          }
+        ]
+      ]
+    },
+    "cases": [
+      {
+        "case": "untouched"
+      },
+      {
+        "case": "the class said by the request",
+        "named": true
+      },
+      {
+        "case": "the record",
+        "set": [
+          [
+            "name"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "the object",
+        "set": [
+          [
+            "one",
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "a row",
+        "set": [
+          [
+            "pets",
+            1,
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "a row without an id",
+        "set": [
+          [
+            "noId",
+            1,
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "a row removed",
+        "order": [
+          [
+            "pets"
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "case": "a row without an id removed",
+        "order": [
+          [
+            "noId"
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "case": "rows moved",
+        "order": [
+          [
+            "pets"
+          ],
+          [
+            2,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "case": "rows without an id moved",
+        "order": [
+          [
+            "noId"
+          ],
+          [
+            2,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "case": "a row added",
+        "add": [
+          [
+            "pets"
+          ],
+          {
+            "id": "9",
+            "open": "new"
+          }
+        ]
+      },
+      {
+        "case": "a row without an id added",
+        "add": [
+          [
+            "noId"
+          ],
+          {
+            "open": "new"
+          }
+        ]
+      },
+      {
+        "case": "a row without an id removed and another changed",
+        "order": [
+          [
+            "noId"
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "set": [
+          [
+            "noId",
+            0,
+            "open"
+          ],
+          "changed"
+        ],
+        "refused": true
+      },
+      {
+        "case": "the map",
+        "set": [
+          [
+            "byKey",
+            "k",
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "the list of lists",
+        "set": [
+          [
+            "grid",
+            1,
+            0,
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "rows of one class, one removed and another changed",
+        "order": [
+          [
+            "same"
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "set": [
+          [
+            "same",
+            0,
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "rows of one class, moved and changed",
+        "order": [
+          [
+            "same"
+          ],
+          [
+            2,
+            0,
+            1
+          ]
+        ],
+        "set": [
+          [
+            "same",
+            1,
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "rows of one class, one removed and all changed",
+        "order": [
+          [
+            "same"
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "set": [
+          [
+            "same",
+            0,
+            "open"
+          ],
+          "changed"
+        ],
+        "add": [
+          [
+            "same"
+          ],
+          {
+            "open": "new"
+          }
+        ]
+      },
+      {
+        "case": "lists of rows of one class, one removed",
+        "order": [
+          [
+            "sameGrid"
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      {
+        "case": "lists of rows of a subclass, one removed",
+        "order": [
+          [
+            "grid"
+          ],
+          [
+            1
+          ]
+        ],
+        "refused": true
+      },
+      {
+        "case": "rows of a list that declares no class",
+        "set": [
+          [
+            "any",
+            1,
+            "open"
+          ],
+          "changed"
+        ]
       }
     ]
   }

@@ -180,7 +180,7 @@ internal sealed partial class ReflectionMapper
             // state is typed, not stringified).
             initial[Naming.CamelCase(p.Name)] = GridRowType(p) is { } rowType
                 ? GridRows(p, rowType, instance)
-                : CellValueOf(ReadableValues.OfForm(p.GetValue(instance)));
+                : CellValueOf(ReadableValues.OfForm(p.GetValue(instance), p.PropertyType));
         }
 
         return new ServerSideComponentDto(

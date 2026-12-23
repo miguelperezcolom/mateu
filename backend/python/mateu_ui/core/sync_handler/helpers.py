@@ -378,7 +378,7 @@ class ResponseHelpersMixin(MixinBase):
             row_type = ReflectionMapper.grid_row_type(f)
             if row_type is not None and isinstance(state[key], list):
                 # Grid rows arrive as camelCase dicts — rebuild them as typed row objects. When a row
-                # has a value the caller may not change (or read), each is laid over the one the server
+                # has a value the caller may not change (or read), or is of a subclass, each is laid over the one the server
                 # has, so those values survive the save instead of falling back to the row type's
                 # defaults (GA review 2, Y4: saving a note wiped every line's price).
                 import copy as _copy
@@ -386,7 +386,10 @@ class ResponseHelpersMixin(MixinBase):
                 held = getattr(instance, f.name, None)
                 incoming_rows = [raw for raw in state[key] if isinstance(raw, dict)]
                 stored = [self._as_row(row, row_type) for row in held] if isinstance(held, (list, tuple)) else []
-                kept = held_values.keeps(self.mapper, row_type, stored)
+                kept = (
+                    held_values.keeps(self.mapper, row_type, stored)
+                    or any(held_values.of_other_class(row_type, row) for row in stored)
+                )
                 over = (
                     held_values.rows_over(self.mapper, incoming_rows, stored, row_type, validation._label(f))
                     if kept else [None] * len(incoming_rows)
@@ -416,8 +419,8 @@ class ResponseHelpersMixin(MixinBase):
             if value is not None:
                 if isinstance(raw, (dict, list)):
                     now = getattr(instance, f.name, None)
-                    if held_values.keeps(self.mapper, f.type, now):
-                        value = held_values.laid(self.mapper, raw, f.type, now, validation._label(f))
+                    if held_values.has_objects(now) or held_values.keeps(self.mapper, f.type, now):
+                        value = held_values.laid(self.mapper, raw, f.type, now, validation._label(f), self._bind_and_hydrate)
                         if isinstance(value, list) and get_origin(f.type) in (tuple, set, frozenset):
                             value = get_origin(f.type)(value)
                 setattr(instance, f.name, value)

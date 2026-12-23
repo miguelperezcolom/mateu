@@ -89,6 +89,35 @@ def keeps(mapper, hint: Any, held: Any = None) -> bool:
     return _declares(mapper, hint, set()) or _has(mapper, held, set(), set())
 
 
+def of_other_class(hint: Any, held: Any, seen: set | None = None) -> bool:
+    """Whether something the server has there, at any depth, is of another class than the one its type names (a
+    subclass, or any where it names none): a request cannot say which, nor what is only of it."""
+    seen = set() if seen is None else seen
+    if held is None or isinstance(held, _PLAIN) or id(held) in seen:
+        return False
+    seen.add(id(held))
+    args = [a for a in get_args(hint) if a is not Ellipsis and a is not type(None)]
+    if get_origin(hint) is not None and type(None) in get_args(hint):
+        return of_other_class(args[0] if len(args) == 1 else None, held, seen - {id(held)})
+    if isinstance(held, Mapping):
+        return any(of_other_class(args[1] if len(args) > 1 else None, one, seen) for one in held.values())
+    if isinstance(held, (list, tuple, set, frozenset)):
+        return any(of_other_class(args[0] if args else None, one, seen) for one in held)
+    cls = type(held)
+    if not fields_of(cls):
+        return False
+    return cls is not hint or any(of_other_class(f.type, getattr(held, f.name, None), seen) for f in fields_of(cls))
+
+
+def has_objects(held: Any) -> bool:
+    """Whether a list or a map of the server has objects of the application in it, at any depth."""
+    if isinstance(held, Mapping):
+        return any(has_objects(one) or bool(fields_of(type(one))) for one in held.values() if one is not None)
+    if isinstance(held, (list, tuple)):
+        return any(has_objects(one) or bool(fields_of(type(one))) for one in held if one is not None)
+    return False
+
+
 def text_of(value: Any) -> str:
     """A value as one text whichever side wrote it: typed by the page, or read from the wire."""
     if value is None:
@@ -118,19 +147,28 @@ def text_of(value: Any) -> str:
     return repr(sorted((f.name, text_of(getattr(value, f.name, None))) for f in fields_of(type(value)))) or repr(value)
 
 
-def _kept(mapper, value: Any, depth: int = 0) -> Any:
-    """What an object keeps from the caller, at any depth."""
+def _kept(mapper, value: Any, hint: Any = None, depth: int = 0) -> Any:
+    """What an object keeps from the caller, at any depth: also the class it is of and what is only of it, where
+    another is declared."""
     if value is None or isinstance(value, _PLAIN) or depth > _DEPTH:
         return None
+    args = [a for a in get_args(hint) if a is not Ellipsis and a is not type(None)]
     if isinstance(value, Mapping):
-        return {str(k): kept for k, v in value.items() if (kept := _kept(mapper, v, depth + 1))} or None
+        inner = args[1] if len(args) > 1 else None
+        return {str(k): kept for k, v in value.items() if (kept := _kept(mapper, v, inner, depth + 1))} or None
     if isinstance(value, (list, tuple, set, frozenset)):
-        found = [_kept(mapper, v, depth + 1) for v in value]
+        found = [_kept(mapper, v, args[0] if args else None, depth + 1) for v in value]
         return found if any(found) else None
     out = {}
+    declared = next(iter(_types_in(hint)), None)
+    known = None
+    if declared is not None and declared is not type(value):
+        known = {f.name for f in fields_of(declared)}
+        out[""] = type(value).__qualname__
     for f in fields_of(type(value)):
         now = getattr(value, f.name, None)
-        kept = _kept(mapper, now, depth + 1) if theirs(mapper, f, type(value)) else "=" + text_of(now)
+        said = theirs(mapper, f, type(value)) and (known is None or f.name in known)
+        kept = _kept(mapper, now, f.type, depth + 1) if said else "=" + text_of(now)
         if kept:
             out[f.name] = kept
     return out or None
@@ -148,16 +186,44 @@ def _number(raw: Any) -> Decimal | None:
 
 
 def rows_over(mapper, posted: list[dict], stored: list, row_type: Any, name: str) -> list:
-    """Which stored row each posted one is, in a list with something the caller may not read or change; None
-    for a new one. In this order, the same in the four backends: by an id the caller has; the ones they left as
-    they were; the number they were drawn with, when none is missing and it contradicts nothing; the only one
-    left at its place, or any when they all keep the same. Whatever is still unclear is refused: a wrong guess
-    gives one row what another one hides."""
+    """Which stored row each posted one is, in a list with something the caller may not read or change, or
+    with rows of another class than it declares; None for a new one. In this order, the same in the four
+    backends: by an id the caller has; the ones they left as they were; the number they were drawn with, when
+    none is missing and it contradicts nothing; the only one left at its place, or any when they all keep the
+    same. Whatever is still unclear is refused: a wrong guess gives one row what another one hides. Rows of one
+    class that keep nothing from the caller are never refused: one that nothing tells is a new one."""
     from mateu_ui.uidl import UserFacingException
 
     over: list[Any] = [None] * len(posted)
-    if not stored:
-        return over
+    try:
+        if stored:
+            _tell_rows(mapper, posted, stored, row_type, over)
+    except _Unclear:
+        if keeps(mapper, row_type, stored) or _of_several_classes(list[row_type], stored):
+            raise UserFacingException(rows_unclear(name)) from None
+    return over
+
+
+class _Unclear(Exception):
+    """Nothing tells which row is which."""
+
+
+def _of_several_classes(hint: Any, held: Any) -> bool:
+    """Whether a list, or one of the lists in it, has a row of another class than it declares, or of several."""
+    classes = set(_types_in(hint))
+
+    def walk(one: Any) -> None:
+        if isinstance(one, (list, tuple, set, frozenset)):
+            for inner in one:
+                walk(inner)
+        elif one is not None and fields_of(type(one)):
+            classes.add(type(one))
+
+    walk(held)
+    return len(classes) > 1
+
+
+def _tell_rows(mapper, posted: list[dict], stored: list, row_type: Any, over: list) -> None:
     free = set(range(len(stored)))
 
     def take(row: int, one: int) -> None:
@@ -175,7 +241,7 @@ def rows_over(mapper, posted: list[dict], stored: list, row_type: Any, name: str
             found = next((i for i in sorted(free) if text_of(getattr(stored[i], field, None)) == wanted), None) if wanted else None
             if found is not None:
                 take(row, found)
-        return over
+        return
 
     numbers: list[int | None] = [None] * len(posted)
     added = [False] * len(posted)
@@ -186,13 +252,13 @@ def rows_over(mapper, posted: list[dict], stored: list, row_type: Any, name: str
         if number is None:
             added[row] = True
         elif number < 0 or number != number.to_integral_value():
-            raise UserFacingException(rows_unclear(name))
+            raise _Unclear
         else:
             numbers[row] = int(number)
     said = [n for n in numbers if n is not None]
     within = [n for n in said if n < len(stored)]
     if len(set(within)) != len(within):
-        raise UserFacingException(rows_unclear(name))
+        raise _Unclear
     counts = len(within) == len(said) == len(stored)
 
     seen, asked = [], []
@@ -203,6 +269,7 @@ def rows_over(mapper, posted: list[dict], stored: list, row_type: Any, name: str
         # a locked value the request makes up is not the caller's to say: it does not make the row another one
         own = {camel_case(f.name) for f in fields_of(type(one)) if theirs(mapper, f, type(one))}
         asked.append({k: v for k, v in texts.items() if k in own})
+    twins: dict[tuple, list[int]] = {}
     for row, raw in enumerate(posted):
         if added[row]:
             continue
@@ -215,34 +282,41 @@ def rows_over(mapper, posted: list[dict], stored: list, row_type: Any, name: str
         ]
         if len(same) > 1 and not said and len(posted) == len(stored) and row in same and row in free:
             same = [row]  # they look the same, and nothing says that they are not where they were
+        if len(same) > 1:
+            twins.setdefault(tuple(same), []).append(row)
         if len(same) != 1 or same[0] not in free:
             continue
         take(row, same[0])
         counts = counts and numbers[row] == same[0]
+    for each, rows in twins.items():
+        # the ones that look the same are all there still, and nothing says that they are others
+        at = [numbers[row] for row in rows]
+        if len(rows) == len(each) and free.issuperset(each) and (set(at) == {None} or set(at) == set(each)):
+            for row, one, said_at in zip(rows, each, at):
+                take(row, one if said_at is None else said_at)
     left = [row for row in range(len(posted)) if over[row] is None and not added[row]]
     if not left or not free:
-        return over
+        return
     if counts:
         for row in left:
             number_ = numbers[row]
             if number_ is not None:
                 if number_ not in free:
-                    raise UserFacingException(rows_unclear(name))
+                    raise _Unclear
                 take(row, number_)
-        return over
+        return
     if len(left) == 1 and free == {left[0]} and added.count(False) == len(stored):
         take(left[0], left[0])
-        return over
-    kept = [_kept(mapper, stored[i]) for i in sorted(free)]
+        return
+    kept = [_kept(mapper, stored[i], row_type) for i in sorted(free)]
     # one that is not at its place may be new, and what another one hides is not for it: only its defaults are
-    if any(k != kept[0] for k in kept) or (not free <= set(left) and kept[0] != _kept(mapper, made(row_type))):
-        raise UserFacingException(rows_unclear(name))
+    if any(k != kept[0] for k in kept) or (not free <= set(left) and kept[0] != _kept(mapper, made(row_type), row_type)):
+        raise _Unclear
     for row in [r for r in left if r in free]:
         take(row, row)
     for row in left:
         if over[row] is None and free:
             take(row, min(free))
-    return over
 
 
 def _alike(known: dict[str, str], rows: list[dict[str, str]]) -> list[int]:
@@ -284,20 +358,23 @@ def shut_in(mapper, stored: list, row_type: Any) -> frozenset:
     )
 
 
-def laid(mapper, raw: Any, hint: Any, held: Any, name: str, shut: frozenset = frozenset()) -> Any:
-    """``raw`` of a type no form of its own binds (a map, a list in a list, a tuple), in the shape it came, with
-    what the caller may not change as the server has it: in ``held``, or by default in what is new."""
+def laid(mapper, raw: Any, hint: Any, held: Any, name: str, into: Any, shut: frozenset = frozenset(), like: bool = False) -> Any:
+    """``raw`` of a type no form of its own binds (a map, a list in a list, a tuple), with what the caller may not
+    change as the server has it: in ``held``, or by default in what is new. An object of the server stays one, of
+    the class it is, and what is new beside it (``like``) is one too; anything else keeps the shape it came in.
+    ``into(object, raw, shut)`` binds one."""
     from mateu_ui.uidl import UserFacingException
 
     args = [a for a in get_args(hint) if a is not Ellipsis]
     origin = get_origin(hint)
     if origin is not None and type(None) in args:  # an optional one is what it is when it is there
         rest = [a for a in args if a is not type(None)]
-        return laid(mapper, raw, rest[0], held, name, shut) if len(rest) == 1 else raw
+        return laid(mapper, raw, rest[0], held, name, into, shut, like) if len(rest) == 1 else raw
     if isinstance(raw, dict) and (origin in (dict, Mapping) or hint is dict or isinstance(held, Mapping)):
         inner = args[1] if len(args) > 1 else None
         before = {str(k): v for k, v in held.items()} if isinstance(held, Mapping) else {}
-        return {k: laid(mapper, v, inner, before.get(str(k)), name, shut) for k, v in raw.items()}
+        beside = has_objects(before)
+        return {k: laid(mapper, v, inner, before.get(str(k)), name, into, shut, beside) for k, v in raw.items()}
     if isinstance(raw, (list, tuple)):
         inner = args[0] if args else None
         stored = list(held) if isinstance(held, (list, tuple, set, frozenset)) else []
@@ -305,15 +382,23 @@ def laid(mapper, raw: Any, hint: Any, held: Any, name: str, shut: frozenset = fr
             cls = next(iter(_types_in(inner)), None) or (type(stored[0]) if stored else None)
             over = rows_over(mapper, list(raw), stored, cls, name)
             new = shut | shut_in(mapper, stored, cls)
-            return [laid(mapper, r, inner, o, name, shut if o is not None else new) for r, o in zip(raw, over)]
-        if stored and len(raw) != len(stored) and any(isinstance(r, (list, tuple, dict)) for r in raw):
+            beside = has_objects(stored)
+            return [laid(mapper, r, inner, o, name, into, shut if o is not None else new, beside) for r, o in zip(raw, over)]
+        if (
+            stored and len(raw) != len(stored) and any(isinstance(r, (list, tuple, dict)) for r in raw)
+            and (keeps(mapper, hint, held) or _of_several_classes(hint, held))
+        ):
             # a list in a list has nothing to be told by but its place
             raise UserFacingException(rows_unclear(name))
-        return [laid(mapper, r, inner, stored[i] if i < len(stored) else None, name, shut) for i, r in enumerate(raw)]
+        return [laid(mapper, r, inner, stored[i] if i < len(stored) else None, name, into, shut, has_objects(stored)) for i, r in enumerate(raw)]
     if not isinstance(raw, dict):
         return raw
     cls = type(held) if held is not None else next(iter(_types_in(hint)), None)
     mine = held if held is not None else made(cls)
+    if mine is not None and (held is not None or like) and fields_of(type(mine)):
+        mine = copy.copy(mine)
+        into(mine, raw, shut)
+        return mine
     out = dict(raw)
     for f in fields_of(cls):
         key = camel_case(f.name)
@@ -322,5 +407,5 @@ def laid(mapper, raw: Any, hint: Any, held: Any, name: str, shut: frozenset = fr
             out.pop(f.name, None)
             out[key] = copy.deepcopy(now)
         elif isinstance(out.get(key), (dict, list)):
-            out[key] = laid(mapper, out[key], f.type, now, name)
+            out[key] = laid(mapper, out[key], f.type, now, name, into)
     return out

@@ -20,6 +20,15 @@ public class PlacesPage
 [UI("own-page")]
 public class PlacesOwnPage : PlacesPage;
 
+/// <summary>Nobody uses it: that it is there does not take the route of its parent, nor what the file of it says.</summary>
+public class PlacesOwnSubPage : PlacesOwnPage;
+public class PlacesOwnSiblingPage : PlacesOwnPage;
+[UI("own-sub-page")] public class PlacesOwnRoutedPage : PlacesOwnPage;
+
+[UI("above")] public abstract class PlacesAbove : PlacesPage;
+public class PlacesFirstBelow : PlacesAbove;
+public class PlacesSecondBelow : PlacesAbove;
+
 [UI("other-page")]
 public class PlacesOtherPage
 {
@@ -236,5 +245,20 @@ public sealed class WhoSeesWhatTests
             if (open is not null) Assert.Contains("HUSH-acted", Ask("staff", open, "", "{class}", "act"));
         }
         finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void A_subclass_does_not_take_the_route_of_its_parent()
+    {
+        var registry = new MateuRegistry(typeof(PlacesOwnPage).Assembly);
+        Assert.Equal(typeof(PlacesOwnPage), registry.Resolve(null, "own-page"));
+        // and what the file of that route says is said of both
+        Assert.Contains("own-page", registry.RoutesOf(typeof(PlacesOwnPage).FullName!));
+        Assert.Contains("own-page", registry.RoutesOf(typeof(PlacesOwnSubPage).FullName!));
+        Assert.Equal(typeof(PlacesOwnRoutedPage), registry.Resolve(null, "own-sub-page"));
+        // one nobody can make leaves its route to a class below it
+        Assert.False(registry.Resolve(null, "above")!.IsAbstract);
+        foreach (var type in new[] { typeof(PlacesAbove), typeof(PlacesFirstBelow), typeof(PlacesSecondBelow) })
+            Assert.Contains("above", registry.RoutesOf(type.FullName!));
     }
 }

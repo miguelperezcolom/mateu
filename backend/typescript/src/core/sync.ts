@@ -2,7 +2,7 @@
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
 import { inherit, mayWriteField, openedByItsClass, readableState } from "./fieldAccess.js";
-import { copyOf, keeps, laid, laidRows, made, saysNothing } from "./heldValues.js";
+import { copyOf, keeps, laid, laidRows, made, ofOtherClass, saysNothing } from "./heldValues.js";
 import { refuseUnreadable } from "./unreadable.js";
 import { nestedStateOf } from "./nestedState.js";
 import { bind, bindingOf, built, declaresNothing, fromServer, later, noParent, sealed, vouched, type Writer } from "./pageScope.js";
@@ -476,7 +476,7 @@ export class SyncHandler {
         continue;
       }
       const listsOfObjects = f.type.kind === "list" && f.type.of.kind === "list";
-      if (typeof raw === "object" && (listsOfObjects || keeps(this.mapper, f.type, target[f.name]))) {
+      if (typeof raw === "object" && (listsOfObjects || keeps(this.mapper, f.type, target[f.name]) || ofOtherClass(f.type, target[f.name]))) {
         target[f.name] = laid(this.mapper, raw, f.type, target[f.name], nameOf(f), into);
         continue;
       }

@@ -41,3 +41,36 @@ export function stateOf(answer: unknown): J {
 
 export const made = <T extends object>(cls: new () => T, values: J): T => Object.assign(new cls(), structuredClone(values));
 export const plain = (value: unknown): any => JSON.parse(JSON.stringify(value));
+
+export const at = (root: any, path: (string | number)[]): any => path.reduce((held, step) => held[step], root);
+
+/** The change of the case, in what is posted and in what is to be stored. What a nested field edits travels under
+ *  its own key too. */
+export function applyCase(said: J, state: J, expected: J, fresh: J): void {
+  if (said["order"]) {
+    const [path, order] = said["order"] as [string[], number[]];
+    for (const root of [state, expected]) {
+      const rows = at(root, path);
+      rows.splice(0, rows.length, ...order.map((i) => rows[i]));
+    }
+  }
+  if (said["add"]) {
+    const [path, row] = said["add"] as [(string | number)[], J];
+    at(state, path).push({ ...row });
+    at(expected, path).push({ ...row, ...fresh });
+  }
+  if (said["set"]) {
+    const [path, value] = said["set"] as [(string | number)[], unknown];
+    for (const root of [state, expected]) at(root, path.slice(0, -1))[path.at(-1)!] = value;
+    const set = (level: any, rest: (string | number)[]): void => {
+      if (!level || typeof level !== "object") return;
+      for (let i = 1; i <= rest.length; i++) {
+        const key = rest.slice(0, i).join("-");
+        if (!(key in level)) continue;
+        if (i === rest.length) level[key] = value;
+        else set(level[key], rest.slice(i));
+      }
+    };
+    set(state, path);
+  }
+}

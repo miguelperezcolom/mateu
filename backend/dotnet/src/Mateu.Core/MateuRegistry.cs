@@ -7,6 +7,8 @@ namespace Mateu.Core;
 internal sealed class MateuRegistry
 {
     private readonly Dictionary<string, Type> _byRoute = new();
+    // The route each class declares or inherits: the one that answers it (_byRoute) is one of them.
+    private readonly Dictionary<string, string> _routeOf = new();
     // The mounts of the registered apps: a route that arrives WITH its mount (a notification /
     // global-search hit, a deep link: "/shell/probe") resolves like the mount-relative one, as on
     // Java, where the mount is stripped.
@@ -53,7 +55,7 @@ internal sealed class MateuRegistry
             var app = type.GetCustomAttribute<AppAttribute>();
             if (app is not null)
             {
-                AppType = type;
+                if (AppType is null || Rank<AppAttribute>(type) >= Rank<AppAttribute>(AppType)) AppType = type;
                 _byName[type.FullName!] = type;
             }
             if (typeof(IFeatureFlags).IsAssignableFrom(type)
@@ -98,7 +100,10 @@ internal sealed class MateuRegistry
             if (route is null) continue;
             if (app is not null && Normalize(route) is { Length: > 0 } mount && !_mounts.Contains(mount))
                 _mounts.Add(mount);
-            _byRoute[Normalize(route)] = type;
+            var at = Normalize(route);
+            _routeOf[type.FullName!] = at;
+            // [UI] is inherited: a subclass does not take the route of the class that declares it
+            if (!_byRoute.TryGetValue(at, out var there) || Rank<UIAttribute>(type) >= Rank<UIAttribute>(there)) _byRoute[at] = type;
             _byName[type.FullName!] = type;
         }
         SuppliedRoutes = supplied;
@@ -106,6 +111,11 @@ internal sealed class MateuRegistry
         // fails HERE, when the views are registered (the port's analogue of Java's compile error)
         ContentSlots = MicroFrontends.ContentSlotDescriptors.Of(asms);
     }
+
+    /// <summary>Who answers the route of a <typeparamref name="T"/>: the class that declares it, before the ones that
+    /// inherit it; one nobody can make, last.</summary>
+    private static int Rank<T>(Type type) where T : Attribute =>
+        type.IsAbstract || type.ContainsGenericParameters ? 0 : type.IsDefined(typeof(T), false) || type.IsDefined(typeof(AppAttribute), false) ? 2 : 1;
 
     /// <summary>The application's content slots ([ContentSlot] properties), keys checked.</summary>
     internal IReadOnlyList<MicroFrontends.ContentSlotDescriptors.Slot> ContentSlots { get; }
@@ -143,10 +153,10 @@ internal sealed class MateuRegistry
         return norm == "" ? AppType : null;
     }
 
-    /// <summary>The routes the class declares, also as an app's mount serves them.</summary>
+    /// <summary>The routes the class declares or inherits, also as an app's mount serves them.</summary>
     internal IReadOnlyList<string> RoutesOf(string fullName)
     {
-        var own = _byRoute.Where(e => e.Value.FullName == fullName).Select(e => e.Key).ToList();
+        string[] own = _routeOf.TryGetValue(fullName, out var route) ? [route] : [];
         return [.. own, .. _mounts.SelectMany(mount => own.Where(r => r != "").Select(r => mount + "/" + r))];
     }
 

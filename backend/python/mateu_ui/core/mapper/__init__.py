@@ -437,14 +437,14 @@ class ReflectionMapper(
 
     def grid_rows(self, f, row_type, instance) -> list[dict]:
         """The rows of a list of a form, each as the caller may read it: an EyesOnly cell, or one inside a cell's
-        object, is not sent (GA review 2, Y5). In a list that keeps something from the caller each says the place
-        it has, so that it is known again when it comes back."""
+        object, is not sent (GA review 2, Y5). In a list that keeps something from the caller, or has rows of a
+        subclass, each says the place it has, so that it is known again when it comes back."""
         from .. import held_values
         from ..naming import camel_case
         from ..reflection import view_fields
 
         items = getattr(instance, f.name, None) or []
-        numbered = held_values.keeps(self, f.type, items)
+        numbered = held_values.keeps(self, f.type, items) or held_values.of_other_class(f.type, items)
         return [
             {
                 camel_case(c.name): self.readable(getattr(item, c.name, None), hint=c.type)
@@ -471,7 +471,7 @@ class ReflectionMapper(
             return None  # a cycle, or a structure no screen draws
         if isinstance(value, (list, tuple, set, frozenset)):
             rows = [self.readable(v, _depth + 1, hint) for v in value]
-            if hint is not None and held_values.keeps(self, hint, value):
+            if hint is not None and (held_values.keeps(self, hint, value) or held_values.of_other_class(hint, value)):
                 for at, row in enumerate(rows):
                     if isinstance(row, dict):
                         row["_rowNumber"] = at
