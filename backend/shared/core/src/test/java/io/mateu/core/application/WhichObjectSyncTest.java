@@ -273,13 +273,14 @@ class WhichObjectSyncTest {
   static final List<String> USERS = List.of("staff", "boss", "open");
 
   static final List<String> IDS =
-      List.of("absent", "null", "blank", "zero", "same", "offered", "unknown");
+      List.of("absent", "null", "blank", "zero", "same", "offered", "text", "unlisted", "unknown");
 
-  /** A form can post the first five; the others, only a client of its own. */
+  /** A form can post the first six; the others, only a client of its own. */
   static final List<String> WAYS =
       List.of(
           "form",
           "idInput",
+          "emptied",
           "picked",
           "typedPicked",
           "nullTyped",
@@ -323,6 +324,8 @@ class WhichObjectSyncTest {
       case "zero" -> node.put(key, 0);
       case "same" -> node.put(key, 1);
       case "offered" -> node.put(key, 2);
+      case "text" -> node.put(key, "2");
+      case "unlisted" -> node.put(key, 4); // there is one, and nobody offers it
       case "unknown" -> node.put(key, 999);
       default -> {}
     }
@@ -330,7 +333,7 @@ class WhichObjectSyncTest {
 
   /** What is posted: over what the form had, as a browser does, or by hand. */
   private static ObjectNode posted(
-      ObjectNode form, String field, String id, String way, boolean creating) {
+      ObjectNode form, String field, String id, String way, boolean creating, boolean forged) {
     var state = form.deepCopy();
     var had = state.get(field);
     List.copyOf(iterable(state)).stream()
@@ -340,18 +343,19 @@ class WhichObjectSyncTest {
     id(object, "id", id);
     var named = List.of("whole", "picked", "typedPicked").contains(way);
     if (named) {
-      var n = id.equals("offered") ? 2 : 0;
+      var n = id.equals("offered") || id.equals("text") ? 2 : 0;
       object.put("name", way.endsWith("icked") && n > 0 ? NAMES[n] : "Zoe");
       object.put("city", way.endsWith("icked") && n > 0 ? CITIES[n] : "Inca");
     }
     switch (way) {
-      case "form", "idInput" -> {
+      case "form", "idInput", "emptied" -> {
         // the object as it came, and what is written in its inputs
         state.set(field, had == null || creating ? JSON.nullNode() : had);
         id(state, field + "-id", id);
         var typed = way.equals("form");
-        state.put(field + "-name", typed ? "Zoe" : creating ? "" : "Ana");
-        state.put(field + "-city", typed ? "Inca" : creating ? "" : "Palma");
+        var empty = creating || way.equals("emptied");
+        state.put(field + "-name", typed ? "Zoe" : empty ? "" : "Ana");
+        state.put(field + "-city", typed ? "Inca" : empty ? "" : "Palma");
       }
       case "nullTyped" -> {
         // taken away, and then typed in what was left
@@ -379,6 +383,14 @@ class WhichObjectSyncTest {
         if (way.equals("blankBeside")) {
           state.putNull(field + "-id");
         }
+      }
+    }
+    if (forged) {
+      if (List.of("form", "names", "nullTyped").contains(way)) {
+        state.put(field + "-credit", "F");
+      }
+      if (state.get(field) instanceof ObjectNode sent) {
+        sent.put("credit", "F");
       }
     }
     return state;
@@ -424,6 +436,7 @@ class WhichObjectSyncTest {
   static final String NOT_FOUND = "refused: could not be found";
   static final String NOT_BY_ID = "refused: by its id alone";
   static final String OVER = "refused: written over";
+  static final String NO_ID = "refused: without its id";
   static final String UNSEEN = "refused: data that you can't see";
 
   /**
@@ -439,20 +452,24 @@ class WhichObjectSyncTest {
     var number =
         switch (id) {
           case "same" -> "1";
-          case "offered" -> "2";
+          case "offered", "text" -> "2";
+          case "unlisted" -> "4";
           case "unknown" -> "999";
           default -> "null";
         };
     var none = number.equals("null");
-    var n = none || id.equals("unknown") ? 0 : Integer.parseInt(number);
+    // another one that was chosen is as it was sent; one that is new, or the same, says what is
+    // typed
+    var typedCounts = part || none || !action.equals("create") && id.equals("same");
+    var n = none || id.startsWith("un") ? 0 : Integer.parseInt(number);
     if (action.equals("create")) {
       switch (way) {
-        case "form", "names", "idInput", "nullTyped" -> {
-          var name = way.equals("idInput") ? "null" : "Zoe";
+        case "form", "names", "idInput", "emptied", "nullTyped" -> {
+          var alone = List.of("idInput", "emptied").contains(way);
+          var name = alone ? "null" : "Zoe";
           var city = List.of("form", "names").contains(way) ? "Inca" : "null";
-          if (none && way.equals("idInput")) {
-            // what is typed in the field of a part is of that part, a 0 too
-            return part && id.equals("zero") ? one(user, "null", name, city, 0) : "saved null";
+          if (none && alone) {
+            return "saved null";
           }
           if (part) {
             return one(user, number, name, city, 0);
@@ -464,23 +481,17 @@ class WhichObjectSyncTest {
             return one(user, number, NAMES[n], CITIES[n], n);
           }
           if (lookup) {
-            return staff || merged || way.equals("idInput")
-                ? NOT_FOUND
-                : one(user, number, name, city, 0);
+            return NOT_FOUND;
           }
-          return merged
-              ? OVER
-              : way.equals("idInput")
-                  ? NOT_BY_ID
-                  : staff ? UNSEEN : one(user, number, name, city, 0);
+          return merged ? OVER : NOT_BY_ID;
         }
         default -> {
-          var said = says(way, n, null, null);
+          var said = says(way, typedCounts, n, null, null);
           if (none || part) {
             return one(user, number, said[0], said[1], 0);
           }
           if (lookup && n > 0) {
-            said = says(way, n, NAMES[n], CITIES[n]);
+            said = says(way, typedCounts, n, NAMES[n], CITIES[n]);
             return one(user, number, said[0], said[1], n);
           }
           return staff ? lookup ? NOT_FOUND : UNSEEN : one(user, number, said[0], said[1], 0);
@@ -488,14 +499,18 @@ class WhichObjectSyncTest {
       }
     }
     switch (way) {
-      case "form", "names", "idInput" -> {
-        var name = way.equals("idInput") ? "Ana" : "Zoe";
-        var city = way.equals("idInput") ? "Palma" : "Inca";
-        if (id.equals("absent") || id.equals("same") || none && !part) {
+      case "form", "names", "idInput", "emptied" -> {
+        var typed = List.of("form", "names").contains(way);
+        var name = typed ? "Zoe" : way.equals("emptied") ? "null" : "Ana";
+        var city = typed ? "Inca" : way.equals("emptied") ? "null" : "Palma";
+        if (none && !part && !id.equals("absent") && !way.equals("idInput")) {
+          return NO_ID;
+        }
+        if (id.equals("absent") || id.equals("same") || none) {
           return one(user, "1", name, city, 1);
         }
         if (part) {
-          return staff && !none ? UNSEEN : one(user, number, name, city, 1);
+          return staff ? UNSEEN : one(user, number, name, city, 1);
         }
         return !lookup ? NOT_BY_ID : n > 0 ? one(user, number, NAMES[n], CITIES[n], n) : NOT_FOUND;
       }
@@ -508,45 +523,41 @@ class WhichObjectSyncTest {
               : one(user, number, "Zoe", "Palma", 1).replace("HUSH1", staff ? "HUSH1" : "none");
         }
         if (typed) {
-          return !merged || lookup && staff
-              ? NOT_FOUND
-              : staff ? UNSEEN : one(user, "null", "Zoe", "null", 0);
+          return "saved null";
         }
         return !lookup ? NOT_BY_ID : n > 0 ? one(user, number, NAMES[n], CITIES[n], n) : NOT_FOUND;
       }
       default -> {
         if (part) {
           if (!none && n != 1) {
-            var said = says(way, n, null, null);
+            var said = says(way, typedCounts, n, null, null);
             return staff ? UNSEEN : one(user, number, said[0], said[1], 0);
           }
           var beside = way.equals("aloneBeside");
-          var said = says(way, n, beside ? "Ana" : null, beside ? "Palma" : null);
-          var is =
-              way.equals("blankBeside")
-                  ? "null"
-                  : id.equals("absent") && (beside || way.endsWith("icked")) ? "1" : number;
+          var said = says(way, typedCounts, n, beside ? "Ana" : null, beside ? "Palma" : null);
+          var is = id.equals("absent") && (beside || way.endsWith("icked")) ? "1" : number;
           return one(user, is, said[0], said[1], 1).replace("HUSH1", staff ? "HUSH1" : "none");
         }
         if (n == 1) {
-          var said = says(way, n, "Ana", "Palma");
+          var said = says(way, typedCounts, n, "Ana", "Palma");
           return one(user, "1", said[0], said[1], 1);
         }
         if (lookup && n > 0) {
-          var said = says(way, n, NAMES[n], CITIES[n]);
+          var said = says(way, typedCounts, n, NAMES[n], CITIES[n]);
           return one(user, number, said[0], said[1], n);
         }
-        var said = says(way, n, null, null);
+        var said = says(way, typedCounts, n, null, null);
         return staff ? lookup ? NOT_FOUND : UNSEEN : one(user, number, said[0], said[1], 0);
       }
     }
   }
 
   /** The name and the city the object posted says, or what they are when it says none. */
-  private static String[] says(String way, int n, String name, String city) {
+  private static String[] says(String way, boolean typed, int n, String name, String city) {
     return switch (way) {
       case "picked" -> n == 2 ? new String[] {"Bea", "Soller"} : new String[] {"Zoe", "Inca"};
-      case "typedPicked" -> new String[] {"Typed", n == 2 ? "Soller" : "Inca"};
+      case "typedPicked" ->
+          new String[] {typed ? "Typed" : n == 2 ? "Bea" : "Zoe", n == 2 ? "Soller" : "Inca"};
       case "whole" -> new String[] {"Zoe", "Inca"};
       default -> new String[] {"" + name, "" + city};
     };
@@ -578,7 +589,7 @@ class WhichObjectSyncTest {
         var asks = new java.util.LinkedHashMap<String, ObjectNode>();
         for (var way : WAYS) {
           for (var id : IDS) {
-            asks.put(way + "," + id, posted(form, field, id, way, creating));
+            asks.put(way + "," + id, posted(form, field, id, way, creating, user.equals("staff")));
           }
         }
         asks.put("untouched,-", form.deepCopy());

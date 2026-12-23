@@ -260,8 +260,7 @@ public final class HeldObjects {
         .filter(field -> field.getName().equals(id))
         .anyMatch(
             field ->
-                !ClientWritableFields.unconditionallyHidden(field)
-                    && !ClientWritableFields.neverTravels(field)
+                !ClientWritableFields.neverTravels(field) // one that is only not drawn does
                     && FieldAccess.mayRead(type, field, httpRequest));
   }
 
@@ -390,9 +389,6 @@ public final class HeldObjects {
       }
       all.putAll(posted);
       return object(declared, all, offered, true, depth);
-    }
-    if (!kept && posted instanceof FlattenedNames.WrittenId one && one.asNew != null) {
-      return object(declared, one.asNew, Stored.NONE, false, depth);
     }
     var isNew = !instead && !listed && idIn(declared, posted) == null;
     if (written || (kept && !isNew && (instead || chosen != null))) {

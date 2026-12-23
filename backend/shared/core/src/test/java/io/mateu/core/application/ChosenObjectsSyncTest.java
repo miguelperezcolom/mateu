@@ -135,8 +135,22 @@ class ChosenObjectsSyncTest {
     }
   }
 
+  /** Its id is not drawn, and the client has it. */
+  public static class Undrawn {
+    @Hidden public String id;
+    public String name;
+
+    @Override
+    public String toString() {
+      return id + "/" + name;
+    }
+  }
+
   public static class Order implements Identifiable {
     public String id = "9";
+
+    @jakarta.persistence.ManyToOne(cascade = jakarta.persistence.CascadeType.MERGE)
+    public Undrawn undrawn;
 
     @Lookup(search = Tags.class)
     public Tag tag;
@@ -159,6 +173,9 @@ class ChosenObjectsSyncTest {
       var order = new Order();
       order.id = "1";
       order.customer = Customer.of(1);
+      order.undrawn = new Undrawn();
+      order.undrawn.id = "1";
+      order.undrawn.name = "Ana";
       order.linked = Customer.of(1);
       order.others = new ArrayList<>(List.of(Customer.of(3), Customer.of(4)));
       return order;
@@ -366,6 +383,19 @@ class ChosenObjectsSyncTest {
     var answer = save(role, "/chosen/1/edit", "save", state);
     assertTrue(saved != null, "" + answer);
     assertEquals(is, "" + (field.equals("linked") ? saved.linked : saved.customer));
+  }
+
+  @Test
+  void anIdThatIsNotDrawnSaysWhichOneItIsToo() {
+    var state = form("staff", "/chosen/1/edit");
+    assertEquals("1", state.at("/undrawn/id").asText(), "" + state);
+    state.put("undrawn-name", "Eve");
+    save("staff", "/chosen/1/edit", "save", state);
+    assertEquals("1/Eve", "" + saved.undrawn);
+    state.remove("undrawn-name");
+    state.set("undrawn", JSON.createObjectNode().put("name", "Bea"));
+    save("staff", "/chosen/1/edit", "save", state);
+    assertEquals("null/Bea", "" + saved.undrawn);
   }
 
   /** One that says nothing, beside the id of another written in its input. */

@@ -239,7 +239,9 @@ class OnlyItsIdSyncTest {
     assertTrue(answer.toString().contains("it has data that you can't see"), "" + answer);
   }
 
-  /** The form's inputs still say what the one before was: only what was edited is the new one's. */
+  /**
+   * What is in the form's inputs, typed or not, is of the one before, and no part of the new one.
+   */
   @ParameterizedTest(name = "{0} {1} whole={2}")
   @CsvSource({
     "staff,relation,false", "staff,relation,true", "staff,cascaded,false", "staff,cascaded,true",
@@ -255,9 +257,7 @@ class OnlyItsIdSyncTest {
       state.put(field + "-id", 1).put(field + "-name", edited ? "Zed" : "Ana");
       state.put(field + "-credit", "HUSH");
       ask(role, "/only-id/1/edit", "save", JSON.convertValue(state, Map.class));
-      assertEquals(
-          "2/" + (edited ? "Zed" : whole ? "Bo" : "null"),
-          saved == null ? "" : "" + saved.the(field));
+      assertEquals("2/" + (whole ? "Bo" : "null"), saved == null ? "" : "" + saved.the(field));
       if (field.equals("owned")) {
         assertTrue(!"HUSH".equals(saved.owned.credit), saved.owned.credit);
       }

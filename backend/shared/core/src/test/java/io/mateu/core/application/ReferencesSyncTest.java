@@ -402,7 +402,7 @@ class ReferencesSyncTest {
     assertNull(saved);
     state.put("customer-name", "Bo");
     save("/references/new", "create", state);
-    assertEquals("Bo", saved.customer.name);
+    assertNull(saved);
   }
 
   @Test

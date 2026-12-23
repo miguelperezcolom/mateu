@@ -32,13 +32,8 @@ final class FlattenedNames {
    * is in the list. One that a client sends with nothing but its id is a reference, and no such.
    */
   static final class WrittenId extends LinkedHashMap<String, Object> {
-
-    /** All that was written of a new one, when it may be one that is not in the list; or null. */
-    final transient Map<String, Object> asNew;
-
-    private WrittenId(String name, Object id, Map<String, Object> asNew) {
+    private WrittenId(String name, Object id) {
       put(name, id);
-      this.asNew = asNew;
     }
   }
 
@@ -109,18 +104,27 @@ final class FlattenedNames {
       var record = id != null && HeldObjects.isARecord(field, inner);
       var sentId = value instanceof Map<?, ?> said && !isNone(said.get(id)) ? said.get(id) : null;
       var hadId = before == null || isNone(before.get(id)) ? null : before.get(id);
-      if (id != null
-          && names.contains(prefix + id)
-          && isNone(state.get(prefix + id))
-          && (record || (sentId != null && !isSame(sentId, hadId)))) {
+      if (id != null && names.contains(prefix + id) && isNone(state.get(prefix + id))) {
         // an input with no id says nothing of which one it is
         names.remove(prefix + id);
+        if (record
+            && hadId != null
+            && (state.containsKey(name) ? isSame(sentId, hadId) : true)
+            && names.stream()
+                .anyMatch(
+                    key ->
+                        !isSame(state.get(key), in(before, key.substring(prefix.length()))))) {
+          // whoever empties the form of one that others may have does not mean to empty that one
+          throw new NotSaved(
+              FieldMetadataExtractor.getLabel(field, held, httpRequest)
+                  + " can't be changed without its id. Nothing was saved.");
+        }
         old.add(prefix + id);
       }
       if (record && sentId != null && !isSame(sentId, hadId)) {
-        // nor does a blank one take anything away from the one that is sent
+        // another one, chosen: it is as it was sent, whatever was typed in the inputs before
         for (var key : java.util.List.copyOf(names)) {
-          if (isBlank(state.get(key))) {
+          if (!key.equals(prefix + id)) {
             names.remove(key);
             old.add(key);
           }
@@ -164,9 +168,16 @@ final class FlattenedNames {
         }
         continue;
       }
+      if (record && gone && names.stream().noneMatch((prefix + id)::equals)) {
+        // taken away: what was typed of it went with it
+        out = out == null ? new LinkedHashMap<>(state) : out;
+        out.keySet().removeAll(names);
+        out.keySet().removeAll(old);
+        continue;
+      }
       if (value == null
           && record
-          && (before == null || gone)
+          && before == null
           && isNone(object.get(id))
           && HeldObjects.isRelation(field)
           && !HeldObjects.creates(field)
@@ -230,11 +241,8 @@ final class FlattenedNames {
     }
     var listed =
         depth == 0 && MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class);
-    if (isNone(had) && listed) {
-      var more =
-          object.entrySet().stream()
-              .anyMatch(one -> !one.getKey().equals(id) && !isNone(one.getValue()));
-      return new WrittenId(id, said, more && !HeldObjects.writesOver(field) ? object : null);
+    if (listed) {
+      return new WrittenId(id, said);
     }
     if (isNone(had)) {
       if (HeldObjects.writesOver(field)) {
@@ -244,14 +252,10 @@ final class FlattenedNames {
                 + " can't be given by its id here: what there is with that id would be written"
                 + " over.");
       }
-      // a new one, unless it only says which of those there are
-      if (!HeldObjects.isRelation(field)
-          || object.entrySet().stream()
-              .anyMatch(one -> !one.getKey().equals(id) && !isNone(one.getValue()))) {
+      // a new one, unless the store makes none: then it says which of those there are
+      if (!HeldObjects.isRelation(field) || HeldObjects.creates(field)) {
         return null;
       }
-    } else if (listed) {
-      return new WrittenId(id, said, null);
     } else if (!HeldObjects.isARecord(field, type)) {
       if (!FieldAccess.protectsFrom(type, httpRequest)) {
         return null; // one more field of the record that has it
