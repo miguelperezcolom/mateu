@@ -6,6 +6,7 @@ orchestrator island they render as (Java's ``Subresources`` + ``EmbeddedOrchestr
 from __future__ import annotations
 
 import re
+from contextvars import ContextVar
 from enum import Enum
 from typing import Any
 
@@ -135,39 +136,58 @@ def context(f, host, host_type=None) -> dict[str, Any]:
 NO_PARENT_MARKER = "_noParent"
 
 
-def is_empty(value: Any) -> bool:
-    """No parent: nothing, or blank text. ``0`` and ``False`` are values."""
-    return value is None or (isinstance(value, str) and value.strip() == "")
+def is_empty(value: Any, loaded: bool = True) -> bool:
+    """No parent: nothing, or blank text; and, when nothing loaded it (not the route, not the store), a
+    number left at 0 (``booking_id: int = 0`` nobody set). ``False`` is a value."""
+    if value is None or (isinstance(value, str) and value.strip() == ""):
+        return True
+    return not loaded and not isinstance(value, bool) and isinstance(value, (int, float)) and value == 0
+
+
+#: What is on screen while a request is answered: the page it is about, or the record whose button
+#: was pressed (``(instance, is_record)``). A list an ``EmbeddedView`` shows takes its parents from it.
+ON_SCREEN: ContextVar[tuple[Any, bool] | None] = ContextVar("mateu_on_screen", default=None)
 
 
 def has_no_parent(f, host, given: dict[str, Any]) -> bool:
     """Whether the page gives the embedded list ``f`` its parent and that parent is empty, where it
-    cannot be the user's choice still to make. The parents a page gives: its fields named as one of
-    the list's own, and the sub-resource's ``context`` pairs. They count on a record the framework
-    draws (a crud's form, new or not, a new row); on another page only those the user cannot edit
-    (read-only, plain text, hidden for good, the whole page read-only, or named by the route). No
-    parent: none of the parents has a value and one of them counts; on a record not stored yet, also
-    one empty explicit ``context`` source. ``given``: what the list starts with (its context, and what the page's
-    own code set on it, which wins)."""
+    cannot be the user's choice still to make (:func:`no_parent`), with the sub-resource's
+    ``context`` pairs as its declared parents."""
     from .mapper.crud_modes import current_mode
+
+    marker = marker_of(f)
+    pairs = []
+    for binding in (marker.context if marker is not None else ()) or ():
+        target, _, source = binding.partition("=")
+        pairs.append((target.strip(), (source or target).strip()))
+    return no_parent(f.type, host, given, pairs, current_mode(), skip=f.name)
+
+
+def no_parent(list_type, host, given: dict[str, Any], pairs=(), mode: str | None = None, skip: str | None = None) -> bool:
+    """Whether ``host`` gives a list of ``list_type`` its parent and that parent is empty, where it
+    cannot be the user's choice still to make. The parents: the declared ``pairs`` (target, source)
+    if any, else ``host``'s fields named as one of the list's own. They all count on a record the
+    framework draws (``mode``: a crud's form, new or not; a record whose button runs); on another page
+    only those the user cannot edit (read-only, plain text, hidden for good, the whole page read-only,
+    or named by the route). No parent: none of them has a value and one counts; on a record not
+    stored yet, also one empty declared source. ``given``: what the list starts with. A value the
+    page's code set only in another field of the list is a filter, not a parent."""
     from .reflection import class_flag, view_fields
     from mateu_ui.uidl.markers import Hidden, PlainText, ReadOnly
     from . import routed_tabs
 
     if host is None:
         return False
-    listing_fields = _field_names(f.type)
+    listing_fields = _field_names(list_type)
     host_fields = _field_names(type(host))
-    by_name = {wire: py for wire, py in host_fields.items() if py != f.name and wire in listing_fields}
-    explicit: dict[str, str] = {}
-    for binding in marker_of(f).context or ():
-        target, _, source = binding.partition("=")
-        source = (source or target).strip()
-        explicit[target.strip()] = host_fields.get(source) or source
-    parents = {**by_name, **explicit}
+    explicit = {target: host_fields.get(source) or source for target, source in pairs}
+    by_name = {wire: py for wire, py in host_fields.items() if py != skip and wire in listing_fields}
+    # a declared context names the parents; then a field of the same name is a filter, not a parent
+    parents = dict(explicit) if explicit else dict(by_name)
     if not parents:
         return False  # not a child list: an independent crud embedded in a page
-    if current_mode() is not None:
+    path_names = {camel_case(name) for name in routed_tabs.chain_params()}
+    if mode is not None:
         counts = set(parents)
     else:
         locked = {
@@ -175,11 +195,15 @@ def has_no_parent(f, host, given: dict[str, Any]) -> bool:
             if g.has(ReadOnly) or g.has(PlainText) or (g.has(Hidden) and not getattr(g.marker(Hidden), "value", ""))
         }
         whole = bool(class_flag(type(host), "__mateu_read_only__", False))
-        path = {camel_case(name) for name in routed_tabs.chain_params()}
-        counts = {w for w, py in parents.items() if whole or py in locked or w in path}
-    if current_mode() == "new" and any(is_empty(given.get(w)) for w in explicit):
-        return True  # a record not stored yet: one empty explicit source is enough
-    return bool(counts) and all(is_empty(given.get(w)) for w in parents)
+        counts = {w for w, py in parents.items() if whole or py in locked or w in path_names}
+    loaded = mode in ("view", "edit")  # a stored record gave its values
+
+    def empty(w: str) -> bool:
+        return is_empty(given.get(w), loaded or w in path_names)
+
+    if mode == "new" and any(empty(w) for w in explicit):
+        return True  # a record not stored yet: one empty declared source is enough
+    return bool(counts) and all(empty(w) for w in parents)
 
 
 def rows(f, host) -> int | None:

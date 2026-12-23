@@ -38,12 +38,13 @@ def without_parent(rq: RunActionRq):
     but a note to any other action (its own drawing, ``""``, goes on as usual); else None."""
     from mateu_ui.dtos import Message as MessageDto, UIIncrement as Increment
 
-    if not NO_PARENT.get() or rq.action_id in (None, ""):
+    marked = NO_PARENT.get() or bool((rq.component_state or {}).get(subresources.NO_PARENT_MARKER))
+    if not marked or rq.action_id in (None, ""):
         return None
     if rq.action_id == "search":
         return "no rows"
     new = (rq.component_state or {}).get(subresources.NO_PARENT_MARKER) == "new"
-    text = "Save the record first." if new else "There is no record to work on here."
+    text = "Save the record first" if new else "There is no record to work on here."
     return Increment.of(messages=[MessageDto(variant="info", position="middle", title="", text=text, duration=5000)])
 
 #: The commands that would tell the whole window what only happened in one of its tabs.

@@ -111,7 +111,8 @@ class CrudHandlerMixin(MixinBase):
 
         for wire, name in subresources.own_fields(crud_type).items():
             value = (rq.component_state or {}).get(wire)
-            if value is not None and getattr(crud, name, None) is None:
+            if not subresources.is_empty(value) and subresources.is_empty(getattr(crud, name, None), loaded=False):
+                # an empty default ("", 0) is no value of its own: what the page gives fills it
                 setattr(crud, name, value)
         orphan = island_lists.without_parent(rq)
         if orphan == "no rows":
@@ -326,6 +327,9 @@ class CrudHandlerMixin(MixinBase):
         if record_id is not None and hasattr(record, "id"):
             setattr(record, "id", record_id)
         method = fn.__get__(crud, crud_type)
+        from .. import subresources
+
+        subresources.ON_SCREEN.set((record, True))  # what its answer shows is about this record
         args = []
         for p in list(inspect.signature(method).parameters.values()):
             if p.kind not in (p.POSITIONAL_OR_KEYWORD, p.POSITIONAL_ONLY):

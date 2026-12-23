@@ -155,7 +155,8 @@ class ListingHandlerMixin(MixinBase):
         # the same way, as Java hydrates the orchestrator from the component state)
         for wire, name in subresources.own_fields(cls).items():
             value = (rq.component_state or {}).get(wire)
-            if value is not None and getattr(view, name, None) is None:
+            if not subresources.is_empty(value) and subresources.is_empty(getattr(view, name, None), loaded=False):
+                # an empty default ("", 0) is no value of its own: what the page gives fills it
                 setattr(view, name, value)
         orphan = island_lists.without_parent(rq)
         if orphan == "no rows":

@@ -1306,6 +1306,14 @@ class ComponentMapperMixin(MixinBase):
             crud_element_type(cls) is not None or listing_types(cls) is not None
         ):
             seeds = seed_state(view)
+            from .. import subresources
+
+            screen = subresources.ON_SCREEN.get()
+            if screen is not None and screen[0] is not view and subresources.no_parent(
+                cls, screen[0], seeds, mode="view" if screen[1] else None
+            ):
+                # what is on screen gives the list an empty parent: it shows no rows, its store is not asked
+                seeds = {**seeds, subresources.NO_PARENT_MARKER: True}
             if seeds:
                 mapped = mapped.model_copy(update={"initial_data": {**seeds, **(mapped.initial_data or {})}})
         # an island is a block of the host page, not a page: the automatic breadcrumb trail would
