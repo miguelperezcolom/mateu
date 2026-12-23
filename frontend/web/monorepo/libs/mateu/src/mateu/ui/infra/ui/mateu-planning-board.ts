@@ -7,6 +7,7 @@ import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { nudged, pendingChanged, type PendingChange } from '@infra/ui/planningNudge.ts'
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts'
 import { inkOn } from '@infra/ui/inkOn.ts'
+import { uiLocale } from '@infra/ui/uiLocale.ts'
 
 interface DragState {
     blockId: string
@@ -623,7 +624,7 @@ export class MateuPlanningBoard extends LitElement {
         if (!p || !win) return ''
         const block = this.blocks.find((b) => b.id === p.blockId)
         const resource = this.resources.find((r) => r.id === p.resourceId)
-        const day = (i: number) => MateuPlanningBoard.addDays(win.from, i).toLocaleDateString()
+        const day = (i: number) => MateuPlanningBoard.addDays(win.from, i).toLocaleDateString(uiLocale())
         return chromeTextf('planningPending', {
             block: block?.label ?? p.blockId, resource: resource?.label ?? p.resourceId, start: day(p.startIdx), end: day(p.endIdx),
         })
@@ -693,7 +694,7 @@ export class MateuPlanningBoard extends LitElement {
                 <div class="corner"><span class="res-name">${chromeText('resource')}</span>${this.attributeColumns.map(c => html`<span class="attr">${c}</span>`)}</div>
                 ${days.map((day, i) => html`
                     <div class="day-head ${this.isWeekend(day) ? 'weekend' : ''} ${i === todayIdx ? 'today' : ''}">
-                        <span class="dow">${day.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+                        <span class="dow">${day.toLocaleDateString(uiLocale(), { weekday: 'short' })}</span>
                         <span class="num">${day.getDate()}</span>
                     </div>
                 `)}

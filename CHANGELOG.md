@@ -60,6 +60,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   app, longer than the app's route. A crud's own sub-routes, embedded levels and the menu entries
   themselves resolve as before. Java and .NET had the bug; Python and TypeScript already resolved the
   route. Every backend has a test.
+- **One date locale on a screen: the user's.** A timeline's or a notification's time could read
+  "22 dic, 21:50" (formatted on the server in the JVM's locale) beside a listing's "12/21/2026 11:01 PM"
+  (formatted in the UI's locale), and a few client widgets (chat, planning board, Gantt, inbox, offline
+  outbox) used the browser's default instead of the UI locale. Every client date now goes through the
+  UI locale, and an ISO date, date-time or time handed over as text (a `TimelineItem.timestamp`, a
+  notification's `when`) is written in it like a date column (`conformance/client/iso-text.json`).
+  Vaadin, Aura, Redwood, Primer, SLDS, UI5, React Native and IntelliJ.
 
 ### Changed
 

@@ -1,4 +1,4 @@
-import { chromeText } from '../i18n.mjs'
+import { chromeText, isoText } from '../i18n.mjs'
 import { declineTextOf } from '../confirmation.mjs'
 import { elementModuleUrl } from '../elements.mjs'
 import { sanitizeHtml, markdownToHtml, styleObjectOf } from '../richtext.mjs'
@@ -133,7 +133,8 @@ export function timelineAtomOf(m, interp = (x) => x) {
     items: keyed((m.items || []).map((it) => ({
       title: interp(str(it.title)),
       description: interp(str(it.description)),
-      timestamp: interp(str(it.timestamp)),
+      // an ISO temporal the server handed over is written in the UI's locale (one locale everywhere)
+      timestamp: String(isoText(interp(str(it.timestamp)))),
       iconClass: iconOf(it.icon),
       glyph: glyphOf(it.icon),
       dotClass: 'mateu-timeline-dot' + (toneOf(it.color) ? ' mateu-tone-' + toneOf(it.color) : ''),

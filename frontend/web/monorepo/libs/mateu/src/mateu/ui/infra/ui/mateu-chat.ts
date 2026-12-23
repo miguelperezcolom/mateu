@@ -25,6 +25,7 @@ import {
     ago, ChatState, chatStateOf, ConversationSummary, conversationIdOf, deleteConversation, listConversations,
     loadConversationId, openConversation, saveConversationId, shownMessages, stateRows,
 } from './chatConversations'
+import { uiLocale } from '@infra/ui/uiLocale.ts'
 
 /**
  * An icon-only button of the panel's header: the active renderer's own (the Vaadin adapter: a
@@ -406,7 +407,7 @@ export class MateuChat extends LitElement {
     private addMessage(text: string, role: string): number {
         const msg: ChatMessageItem = {
             text,
-            time: new Date().toLocaleTimeString(),
+            time: new Date().toLocaleTimeString(uiLocale()),
             userName: role.includes('agent') ? chatText('title') : chromeText('chatYou'),
             userColorIndex: role.includes('agent') ? 2 : 1,
         };
@@ -715,7 +716,7 @@ export class MateuChat extends LitElement {
             }
             this.items = shownMessages(opened.messages).map(m => ({
                 text: m.text,
-                time: m.created ? new Date(m.created).toLocaleTimeString() : undefined,
+                time: m.created ? new Date(m.created).toLocaleTimeString(uiLocale()) : undefined,
                 userName: m.agent ? chatText('title') : chromeText('chatYou'),
                 userColorIndex: m.agent ? 2 : 1,
             }));

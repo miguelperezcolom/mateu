@@ -1,5 +1,5 @@
 import { osNotify, osNotifyControl, inboxOsNotificationOf } from './osNotify.mjs'
-import { chromeText } from './i18n.mjs'
+import { chromeText, isoText } from './i18n.mjs'
 import { announce } from './a11y.mjs'
 import { callMateu } from './transport.mjs'
 // NOTIFICATION INBOX as a pattern (design/progress-and-notifications.md), in Redwood.
@@ -40,7 +40,8 @@ export function inboxEntryOf(n, session = false) {
     id: String(n.id),
     title: n.title || '',
     text: n.text || '',
-    when: n.when || '',
+    // an ISO time is written in the UI's locale (one locale everywhere); other text as it came
+    when: String(isoText(n.when || '')),
     route: n.route || '',
     unread,
     resolved,

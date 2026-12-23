@@ -2518,6 +2518,22 @@ export function temporalText(value, dataType, locale) {
   return date + ' ' + timeWritten(Number(t[1]), Number(t[2]), loc, Number(t[3] || 0), t[4] || '') + zoneSuffix(rest.slice(1 + t[0].length))
 }
 
+const ISO_TEXT_DATE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/
+const ISO_TEXT_DATE = /^\d{4}-\d{2}-\d{2}$/
+const ISO_TEXT_TIME = /^\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/
+
+/** A text a component shows as it came (a timeline item's timestamp…) in the UI's locale when it is
+ *  an ISO date, date-time or time — libs/mateu formatIsoText (conformance/client/iso-text.json): a
+ *  server that hands over the temporal gets the listing's writing; any other text as it is. */
+export function isoText(value, locale) {
+  if (typeof value !== 'string') return value
+  const text = value.trim()
+  if (ISO_TEXT_DATE_TIME.test(text)) return temporalText(text, 'dateTime', locale)
+  if (ISO_TEXT_DATE.test(text)) return temporalText(text, 'date', locale)
+  if (ISO_TEXT_TIME.test(text)) return temporalText(text, 'time', locale)
+  return value
+}
+
 function intl(locale, options) {
   try { return new Intl.NumberFormat(locale, options) } catch (e) {
     try { return new Intl.NumberFormat(String(locale || '').replace(/_/g, '-'), options) } catch (e2) {

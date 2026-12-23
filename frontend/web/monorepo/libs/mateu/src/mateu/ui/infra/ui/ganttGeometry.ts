@@ -1,4 +1,5 @@
 import GanttTask from "@mateu/shared/apiClients/dtos/componentmetadata/GanttTask";
+import { uiLocale } from '@infra/ui/uiLocale.ts'
 
 export const DAY = 24 * 60 * 60 * 1000;
 
@@ -96,7 +97,7 @@ export const tickLabelFits = (tick: GanttTick, min: number, max: number): boolea
 
 function tickLabel(d: Date, scale: GanttScale): string {
     switch (scale) {
-        case 'month': return d.toLocaleDateString(undefined, { month: 'short', year: '2-digit' })
+        case 'month': return d.toLocaleDateString(uiLocale(), { month: 'short', year: '2-digit' })
         case 'quarter': return `Q${Math.floor(d.getMonth() / 3) + 1} '${String(d.getFullYear()).slice(-2)}`
         case 'year': return String(d.getFullYear())
         case 'decade': return `${d.getFullYear()}s`

@@ -1,6 +1,8 @@
 import { Link, Text, Timeline as PrimerTimeline } from '@kit'
 import { CatalogueProps } from '../types'
 import { list, safeColor, str, useRun, useText, WireIcon } from './shared'
+import { formatIsoText } from '@infra/ui/dateFormat.ts'
+import { uiLocale } from '@infra/ui/uiLocale.ts'
 
 // Split out of activity.tsx: a design system with its own markup for it overrides only this file.
 
@@ -23,7 +25,7 @@ export function Timeline({ metadata, state, data }: CatalogueProps) {
                 {it['actionId']
                   ? <Link as="button" type="button" className="mateu-link-button" onClick={() => run(it['actionId'], { _itemId: it['id'] })}><Text weight="semibold">{title}</Text></Link>
                   : <Text weight="semibold" style={{ color: 'var(--fgColor-default)' }}>{title}</Text>}
-                {it['timestamp'] ? <Text size="small" className="mateu-muted"> · {text(it['timestamp'])}</Text> : null}
+                {it['timestamp'] ? <Text size="small" className="mateu-muted"> · {String(formatIsoText(text(it['timestamp']), uiLocale()))}</Text> : null}
               </div>
               {it['description'] ? <Text as="div" size="small">{text(it['description'])}</Text> : null}
             </PrimerTimeline.Body>

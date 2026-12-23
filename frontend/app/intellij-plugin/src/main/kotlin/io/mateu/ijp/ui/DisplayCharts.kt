@@ -36,7 +36,8 @@ fun renderTimeline(r: ComponentRenderer, metadata: JsonNode): JComponent {
         row.add(TimelineMarker(wireIconText(item.text("icon")), color, first = index == 0, last = index == items.lastIndex), BorderLayout.WEST)
         val body = verticalPanel(2)
         val title = item.text("title")
-        val timestamp = item.text("timestamp")
+        // an ISO temporal the server handed over is written in the UI's locale (one locale everywhere)
+        val timestamp = DateValues.isoText(item.text("timestamp"))
         val head = if (timestamp.isNotBlank()) "$title  ($timestamp)" else title
         body.addStacked(JBLabel(plain(head)).apply { font = font.deriveFont(Font.BOLD) }, 2)
         val desc = item.text("description")

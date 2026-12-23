@@ -90,4 +90,17 @@ object DateValues {
         isDateType(dataType) || ISO_VALUE.matches(raw.trim()) -> text(raw, locale)
         else -> raw
     }
+
+    private val SPACED_DATE_TIME = Regex("""^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}.*)$""")
+
+    /**
+     * A text a component shows as it came (a timeline item's timestamp, a notification's time) in the
+     * UI's locale when it is an ISO date or date-time — a space between date and time counts as the
+     * `T` (the inbox's "2026-12-22 21:50") —, any other text as it is: one locale everywhere (3.5).
+     */
+    fun isoText(raw: String, locale: Locale = MoneyValues.uiLocale()): String {
+        val trimmed = raw.trim()
+        val normalized = SPACED_DATE_TIME.matchEntire(trimmed)?.let { "${it.groupValues[1]}T${it.groupValues[2]}" } ?: trimmed
+        return if (normalized.isNotEmpty() && ISO_VALUE.matches(normalized)) text(normalized, locale) else raw
+    }
 }

@@ -29,6 +29,7 @@ import { factAction } from './factAction';
 import { calloutColors, comparisonDelta, displayIcon, meterModel, noticeLook, paletteColor, PALETTE, processDotColor, statTrend, stepLook, taskProgressBackground } from './displayTones';
 import { foldoutOpenStates } from '../core/foldoutFit';
 import { checklistProgress, commentAvatar, fileIcon, funnelStages, heatCells, initiallyFlagged, isImageAvatar, ledgerTotal, initialPaymentMethod, initialQueueSelection, noticeShows, offerFooterOf, ratingStars, resourceCardWidth, skeletonCount, sparkHeights, taskProgressModel } from './displayFigures';
+import { isoText } from '../core/temporalText.ts';
 
 type Dict = Record<string, unknown>;
 const meta = (c: unknown): Dict => ((c as Dict)?.['metadata'] as Dict) ?? {};
@@ -294,7 +295,7 @@ export function TimelineRenderer({ component }: { component: unknown }) {
             <View style={styles.timelineBody}>
               <View style={styles.timelineHead}>
                 <Text style={styles.timelineTitle}>{it.title ?? ''}</Text>
-                {!!it.timestamp && <Text style={styles.timelineTime}>{it.timestamp}</Text>}
+                {!!it.timestamp && <Text style={styles.timelineTime}>{String(isoText(it.timestamp))}</Text>}
               </View>
               {!!it.description && <Text style={styles.timelineDesc}>{it.description}</Text>}
             </View>

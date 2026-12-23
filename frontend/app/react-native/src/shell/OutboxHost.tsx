@@ -110,7 +110,7 @@ export function OutboxHost({ visible = true }: { visible?: boolean }) {
                 <View key={item.key} style={styles.item}>
                   <Text style={styles.itemLabel}>{item.label || item.request.actionId}</Text>
                   <Text style={styles.itemMeta}>
-                    {item.state === 'refused' ? `Not accepted: ${item.error ?? ''}` : `Waiting since ${new Date(item.createdAt).toLocaleString()}`}
+                    {item.state === 'refused' ? `Not accepted: ${item.error ?? ''}` : `Waiting since ${new Date(item.createdAt).toLocaleString(uiLocale())}`}
                   </Text>
                   <View style={styles.actions}>
                     {item.state === 'refused' && (

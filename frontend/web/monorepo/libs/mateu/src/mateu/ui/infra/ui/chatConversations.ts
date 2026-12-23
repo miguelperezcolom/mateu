@@ -1,5 +1,6 @@
 import { credentialHeadersFor } from '@infra/http/credentialScope.ts'
 import { handleSessionExpired } from '@infra/http/sessionGuard.ts'
+import { uiLocale } from '@infra/ui/uiLocale.ts'
 
 /**
  * Saved conversations (@AI(conversations = "/ai/api/conversations"), YAML ai.conversations): the
@@ -128,7 +129,7 @@ export function ago(iso: string | undefined, now: number = Date.now(), justNow =
     if (hours < 24) return `${hours} h`
     const days = Math.round(hours / 24)
     if (days < 7) return `${days} d`
-    return new Date(at).toLocaleDateString()
+    return new Date(at).toLocaleDateString(uiLocale())
 }
 
 /** A fetch with the credentials of the URL's scope, recovering from an expired session once. */
