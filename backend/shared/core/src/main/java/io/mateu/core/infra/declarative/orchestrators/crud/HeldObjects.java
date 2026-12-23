@@ -116,13 +116,18 @@ final class HeldObjects {
       }
       return out;
     }
-    if (!isGuarded(type, stored) && stored.stream().allMatch(one -> classOf(type, one) == type)) {
+    // one of a class that extends the declared one: the form does not say which, nor what is its
+    // own
+    var mixed = stored.stream().anyMatch(one -> classOf(type, one) != type);
+    if (!mixed && !isGuarded(type, stored)) {
       out.addAll(posted);
       return out;
     }
     var rows = new Rows(type, posted, stored);
     var of =
-        protectsFrom(type, stored) || rows.idOf() != null ? rows.told() : inOrder(posted, stored);
+        mixed || protectsFrom(type, stored) || rows.idOf() != null
+            ? rows.told()
+            : inOrder(posted, stored);
     for (int i = 0; i < posted.size(); i++) {
       out.add(
           posted.get(i) instanceof Map<?, ?> row
@@ -187,23 +192,15 @@ final class HeldObjects {
    * container or a persistence library made of it.
    */
   private static Class<?> classOf(Class<?> declared, Stored stored) {
-    if (declared == null || stored == null || !declared.isInstance(stored.object())) {
-      return declared;
-    }
-    Class<?> type = stored.object().getClass();
-    while (type != declared && isMade(type)) {
-      type = type.getSuperclass();
-    }
-    return declared.isAssignableFrom(type) ? type : declared;
+    return stored == null ? declared : classOf(declared, stored.object());
   }
 
-  private static boolean isMade(Class<?> type) {
-    return type.isSynthetic()
-        || type.isAnonymousClass()
-        || type.getName().contains("$$")
-        || type.getName().contains("$HibernateProxy$")
-        || type.getName().contains("_ClientProxy")
-        || type.getName().contains("_Subclass");
+  static Class<?> classOf(Class<?> declared, Object stored) {
+    if (declared == null || !declared.isInstance(stored)) {
+      return declared;
+    }
+    var type = io.mateu.core.domain.MadeClasses.real(stored.getClass());
+    return declared.isAssignableFrom(type) ? type : declared;
   }
 
   /**
@@ -320,10 +317,15 @@ final class HeldObjects {
     if (!FieldAccess.isApplicationType(raw)) {
       return null;
     }
+    var declared = raw;
     raw = classOf(raw, stored);
+    if (raw != declared) {
+      out.put("", List.of(raw.getName()));
+    }
     for (var field : fieldsOf(raw)) {
       var name = field.getName();
-      if (!mayWrite(raw, List.of(stored), field)) {
+      if (!field.getDeclaringClass().isAssignableFrom(declared)
+          || !mayWrite(raw, List.of(stored), field)) {
         // said even when it is null: that is a value too
         out.put(name, List.of(Optional.ofNullable(said.get(name))));
         continue;

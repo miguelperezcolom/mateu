@@ -977,11 +977,12 @@ public final class PageScope {
    */
   public static Set<String> notFromTheAddress(
       Class<?> type, Set<String> path, HttpRequest httpRequest) {
-    if (type == null
-        || !io.mateu.core.application.runaction.YamlUidlLoader.isJudged(type, httpRequest)) {
+    if (type == null || httpRequest == null) {
       return Set.of();
     }
-    var names = new HashSet<>(lockedElsewhere(httpRequest));
+    // by the files of the classes it extends too
+    var names =
+        new HashSet<>(io.mateu.core.domain.FieldAccess.lockedByTheFilesOf(type, httpRequest));
     if (names.stream().noneMatch(path::contains)) {
       return names;
     }
@@ -1615,7 +1616,10 @@ public final class PageScope {
     this.type = type;
     this.record = record;
     this.silent = silent;
-    this.address = address;
+    // what a file locks and the class of the page gives a value to is not the address's to say
+    var shut = record ? Set.<String>of() : notFromTheAddress(type, address.keySet(), httpRequest);
+    this.address = new LinkedHashMap<>(address);
+    this.address.keySet().removeAll(shut);
     this.fixed = fixed;
     this.httpRequest = httpRequest;
     this.locks = locksOf(type, null, false, httpRequest);
@@ -1655,7 +1659,7 @@ public final class PageScope {
               .filter(
                   l ->
                       !l.getValue()
-                          && !address.containsKey(l.getKey())
+                          && !this.address.containsKey(l.getKey())
                           && !fixed.contains(l.getKey())
                           && stateAt(held, l.getKey()) != NOTHING_SAID
                           && stateAt(held, l.getKey()) != null)
@@ -1670,14 +1674,12 @@ public final class PageScope {
     }
     var said = record ? List.<Said>of() : saidNow();
     var loads = (rq == null || NotAnAction.is(rq.actionId())) && embeds(type);
-    var shut = record ? Set.<String>of() : notFromTheAddress(type, address.keySet(), httpRequest);
     for (var field : said) {
       var name = field.key();
-      if (address.containsKey(name)
+      if (this.address.containsKey(name)
           && (loads || field.locked() || byAddress || !this.state.containsKey(name))
-          && !shut.contains(name)
           && !(here && sealed.containsKey(name))) {
-        put(List.of(), name, address.get(name));
+        put(List.of(), name, this.address.get(name));
       }
     }
     // the query string says what the page itself does not, of a field the user cannot edit
@@ -1685,7 +1687,7 @@ public final class PageScope {
       var name = field.key();
       if (field.locked()
           && !name.contains("-")
-          && !address.containsKey(name)
+          && !this.address.containsKey(name)
           && !fixed.contains(name)
           && !shut.contains(name)
           && queried(httpRequest, name) != null
@@ -1703,7 +1705,7 @@ public final class PageScope {
         if (root && fixed.contains(name)) {
           continue;
         }
-        var addressed = root && address.containsKey(name);
+        var addressed = root && this.address.containsKey(name);
         var locked = locks.getOrDefault(key, true);
         if (unsigned && !addressed && says(level.state().get(name))) {
           throw new io.mateu.uidl.UserFacingException(RELOAD);
@@ -1711,7 +1713,7 @@ public final class PageScope {
         if (sealed.containsKey(key) && (locked || addressed) && (here || !addressed)) {
           put(level.path(), name, sealed.get(key));
         } else if (addressed) {
-          put(level.path(), name, address.get(name));
+          put(level.path(), name, this.address.get(name));
         } else if (locked) {
           var asked = root && !shut.contains(name) ? asked(name) : null;
           if (asked == null
@@ -1724,7 +1726,8 @@ public final class PageScope {
       }
     }
     for (var field : said) {
-      if ((field.locked() || address.containsKey(field.key())) && !fixed.contains(field.key())) {
+      if ((field.locked() || this.address.containsKey(field.key()))
+          && !fixed.contains(field.key())) {
         guarded.add(field.key());
       }
     }

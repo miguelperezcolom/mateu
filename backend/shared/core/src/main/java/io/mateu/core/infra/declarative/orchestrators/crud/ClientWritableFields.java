@@ -93,12 +93,14 @@ public final class ClientWritableFields {
    */
   @SuppressWarnings("unchecked")
   public static <T> T entityFor(
-      Class<T> entityClass,
+      Class<T> declared,
       Map<String, Object> posted,
       Object baselineInstance,
       String idField,
       boolean creation,
       HttpRequest httpRequest) {
+    // the stored one may be of a class that extends the declared one: it keeps being of it
+    var entityClass = (Class<T>) HeldObjects.classOf(declared, baselineInstance);
     var baseline =
         baselineInstance == null
             ? null
@@ -382,7 +384,7 @@ public final class ClientWritableFields {
       }
       try {
         field.setAccessible(true);
-        field.set(entity, field.get(baselineInstance));
+        field.set(entity, FieldAccess.valueIn(field, baselineInstance));
       } catch (ReflectiveOperationException | RuntimeException e) {
         // not reachable (a module boundary): left as built
       }

@@ -1,6 +1,7 @@
 package io.mateu.core.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -570,7 +571,11 @@ class UntouchedSavesSyncTest {
     Located.class,
     LocatedCoded.class,
     LocatedOrders.class,
-    RoomsOf.class
+    RoomsOf.class,
+    NullNum.class,
+    EmptyNum.class,
+    ZeroNum.class,
+    FiveNum.class
   };
 
   /** One view answers at the guard's own route: the one the test is about. */
@@ -1067,6 +1072,116 @@ class UntouchedSavesSyncTest {
               }
             }
           }
+        });
+  }
+
+  public static class NumOfText {
+    public String num;
+  }
+
+  public static class NumOfNumber {
+    public int num;
+  }
+
+  public static class NumRows implements io.mateu.uidl.interfaces.Listing<Shown> {
+    public String num;
+
+    @Override
+    public io.mateu.uidl.data.ListingData<Shown> search(
+        io.mateu.uidl.data.SearchRequest request,
+        io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+      shown = num;
+      return io.mateu.uidl.data.ListingData.from(List.of(new Shown("1")));
+    }
+  }
+
+  @UI("/num-null")
+  public static class NullNum extends NumOfText {
+    @io.mateu.uidl.annotations.Subresource(context = "num=num")
+    public NumRows rows;
+
+    @Button
+    public Message store() {
+      return new Message("num=" + num + ".");
+    }
+  }
+
+  @UI("/num-empty")
+  public static class EmptyNum extends NullNum {
+    public EmptyNum() {
+      num = "";
+    }
+  }
+
+  @UI("/num-zero")
+  public static class ZeroNum extends NumOfNumber {
+    @io.mateu.uidl.annotations.Subresource(context = "num=num")
+    public NumRows rows;
+
+    @Button
+    public Message store() {
+      return new Message("num=" + num + ".");
+    }
+  }
+
+  @UI("/num-five")
+  public static class FiveNum extends ZeroNum {
+    public FiveNum() {
+      num = 5;
+    }
+  }
+
+  private static String listed(TestMateu mateu, String route, Class<?> type) {
+    var none = JSON.createObjectNode();
+    var page = ask(mateu, "staff", route, type.getName(), "", none, Map.of());
+    var list =
+        page.findParents("serverSideType").stream()
+            .filter(c -> c.path("serverSideType").asText().equals(NumRows.class.getName()))
+            .filter(c -> c.path("initialData").isObject())
+            .findFirst()
+            .orElseThrow(() -> new AssertionError(page.toString()));
+    shown = "not asked";
+    ask(
+        mateu,
+        "staff",
+        list.path("route").asText(),
+        NumRows.class.getName(),
+        "search",
+        list.get("initialData"),
+        Map.of("page", 0, "size", 10));
+    return shown;
+  }
+
+  /** {@code address.lists}: what the path says of what the class of the page leaves empty. */
+  @ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(
+      classes = {NullNum.class, EmptyNum.class, ZeroNum.class, FiveNum.class})
+  void theAddressSaysWhatTheListOfANewPageIsAbout(Class<?> type) {
+    var said = TABLE.get("address").get("lists");
+    var kept = type == FiveNum.class;
+    var base = NumOfNumber.class.isAssignableFrom(type) ? NumOfNumber.class : NumOfText.class;
+    var files = (ObjectNode) said.get("files").deepCopy();
+    said.get("files")
+        .fields()
+        .forEachRemaining(
+            f -> files.put(f.getKey(), f.getValue().asText().replace("{base}", base.getName())));
+    over(
+        files,
+        type.getName(),
+        mateu -> {
+          for (var route : said.get("asks")) {
+            var wanted = kept ? said.get("kept").asText() : "7";
+            assertEquals(wanted, listed(mateu, route.asText(), type), route.asText());
+            var sent = JSON.createObjectNode().put("num", "9");
+            var answer =
+                ask(mateu, "staff", route.asText(), type.getName(), "store", sent, Map.of());
+            assertTrue(answer.toString().contains("num=" + wanted + "."), answer.toString());
+          }
+          var open = said.get("open").asText();
+          assertNotEquals("9", listed(mateu, open, type), open);
+          var sent = JSON.createObjectNode().put("num", "9");
+          var answer = ask(mateu, "staff", open, type.getName(), "store", sent, Map.of());
+          assertTrue(!answer.toString().contains("num=9"), answer.toString());
         });
   }
 

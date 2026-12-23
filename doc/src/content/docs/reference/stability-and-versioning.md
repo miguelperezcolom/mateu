@@ -227,10 +227,10 @@ same concepts.
 | `mateu-uidl` | `io.mateu.uidl.layout` | 2 | 0 | 0 | 0 | 2 |
 | `mateu-uidl` | `io.mateu.uidl.offline` | 15 | 0 | 15 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.push` | 3 | 0 | 3 | 0 | 0 |
-| `mateu-uidl` | `io.mateu.uidl.reflection` | 3 | 0 | 0 | 0 | 3 |
+| `mateu-uidl` | `io.mateu.uidl.reflection` | 4 | 0 | 0 | 0 | 4 |
 | `mateu-uidl` | `io.mateu.uidl.remote` | 10 | 0 | 10 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.security` | 11 | 6 | 5 | 0 | 0 |
-| **Total** | | **1102** | **861** | **177** | **0** | **64** |
+| **Total** | | **1103** | **861** | **177** | **0** | **65** |
 
 **Experimental types** (the whole type and its members):
 

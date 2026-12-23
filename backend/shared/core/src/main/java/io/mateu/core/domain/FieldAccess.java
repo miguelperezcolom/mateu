@@ -118,6 +118,11 @@ public final class FieldAccess {
         || keptOf(classOf(holder, field), httpRequest, true, 1).contains(field.getName());
   }
 
+  /** The fields of a {@code type} that its files, or the ones of what it extends, lock or hide. */
+  public static Collection<String> lockedByTheFilesOf(Class<?> type, HttpRequest httpRequest) {
+    return keptOf(type, httpRequest, true, 1);
+  }
+
   /**
    * Whether the field is DRAWN for the caller: they may read it and it belongs to the current
    * audience's projection ({@code @Audience}, a UX aid, not security).
@@ -962,8 +967,7 @@ public final class FieldAccess {
       return null;
     }
     try {
-      field.setAccessible(true);
-      return field.get(source);
+      return MadeClasses.valueOf(field, source);
     } catch (ReflectiveOperationException | RuntimeException e) {
       return null;
     }
