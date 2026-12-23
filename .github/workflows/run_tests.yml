@@ -35,6 +35,8 @@ env:
     -Daether.connector.http.retryHandler.serviceUnavailable=429,503
     -Dmaven.wagon.http.retryHandler.count=8
 
+# On the self-hosted runners (vars.SELF_HOSTED) the longer jobs get half as much again: a new runner
+# starts with an empty Maven repository of its own, and several runners share a host.
 # Each job below sets timeout-minutes: without a cap a job inherits GitHub's 6-hour default, and
 # the Playwright download once hung a PR and a release run for ~50 minutes each. The caps
 # are ~2.5x the slowest green run of each job.
@@ -47,7 +49,7 @@ jobs:
   # not a pull request — the release's workflow_call runs every job. bundle-freshness and
   # tooling-tests (node only, a few minutes) are never gated. A failure here fails ci-ok.
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       java: ${{ steps.scopes.outputs.java }}
@@ -81,7 +83,7 @@ jobs:
   # happened between 2026-08-11 and 2026-08-12, leaving the required check red for weeks and making
   # "merge past the red check" routine. This guard makes the drift fail fast and say what to run.
   bundle-freshness:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,6 +91,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # the check compares commit ancestry, so it needs the history
 
+
+      - uses: ./.github/actions/self-hosted-setup
       - name: Bundles are not older than their source
         run: scripts/check-bundle-freshness.sh
 
@@ -122,14 +126,15 @@ jobs:
   frontend-lib:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 20 || 15 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -247,7 +252,7 @@ jobs:
   # tests (node only, no install), the MCP server, prompt-to-app, the React Native renderer's pure
   # helpers and the VS Code extension. Together they take seconds.
   tooling-tests:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 10
 
     steps:
@@ -255,6 +260,8 @@ jobs:
         with:
           persist-credentials: false
 
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -400,12 +407,14 @@ jobs:
   intellij-plugin:
     needs: changes
     if: needs.changes.outputs.intellij == 'true'
+    # GitHub-hosted for now (not ${{ vars.SELF_HOSTED }}): on the shared self-hosted VMs one completion test
+    # (MateuSchemaProviderTest) failed where hosted runners pass it; fixing it and moving the job back is a follow-up.
     runs-on: ubuntu-latest
     timeout-minutes: 45
-
     steps:
       # the verifier's five IDEs need ~25 GB unpacked, more than a runner has free by default
       - name: Free disk space
+        if: runner.environment == 'github-hosted' # a self-hosted runner has the disk, and no sudo
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL \
             /usr/share/swift /usr/local/share/boost /usr/local/.ghcup /opt/microsoft /opt/google /usr/local/share/chromium
@@ -415,6 +424,8 @@ jobs:
         with:
           persist-credentials: false
 
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
@@ -447,6 +458,18 @@ jobs:
       - name: IntelliJ plugin verifier (2025.2 → 2026.3)
         run: scripts/intellij-gradle.sh verifyPlugin --console=plain
 
+      # The report a failed test needs: Gradle prints only "AssertionError at <file>:<line>".
+      - name: Upload the IntelliJ plugin test report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: intellij-plugin-test-report
+          path: |
+            frontend/app/intellij-plugin/build/reports/tests/test
+            frontend/app/intellij-plugin/build/test-results/test
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Save the IntelliJ layout index (only a complete one)
         if: success() && steps.layout-index.outputs.cache-hit != 'true' && hashFiles('frontend/app/intellij-plugin/.intellijPlatform/ides/layoutIndex/*.json') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -463,8 +486,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
     name: e2e (${{ matrix.leg }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 45 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -475,6 +498,8 @@ jobs:
         with:
           persist-credentials: false
 
+
+      - uses: ./.github/actions/self-hosted-setup
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -482,6 +507,7 @@ jobs:
           distribution: zulu
 
       - name: Restore the shared Maven repository
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
 
       # Before the SUT start: the YAML federation's static host (core leg) is a node script.
@@ -509,6 +535,7 @@ jobs:
       # only change when @playwright/test does, so key the cache on the lockfile that pins it.
       # Restore only: warm-caches.yml writes this entry on master (a PR-scoped copy helps nobody else).
       - name: Restore the Playwright browsers
+        if: runner.environment != 'self-hosted'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -519,7 +546,7 @@ jobs:
       # outside the cached directory and are needed on every run. On a cache hit this is the apt
       # part only — the ~150 MB download is what the cache saves.
       - name: Install Playwright browsers
-        run: cd e2e && npx --no -- playwright install --with-deps chromium
+        run: cd e2e && npx --no -- playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
 
       # Bounded (max 3 min per port) so a SUT app that fails to boot fails the job fast with logs,
       # instead of hanging the runner forever on an unbounded `until curl` loop.
@@ -577,7 +604,7 @@ jobs:
   e2e:
     if: always()
     needs: [changes, e2e-legs]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Every e2e leg passed (or the PR does not touch what they test)
@@ -600,8 +627,8 @@ jobs:
   python:
     needs: changes
     if: needs.changes.outputs.python == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 20 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -610,6 +637,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
@@ -624,11 +653,11 @@ jobs:
       - name: Line and branch coverage floors (pyproject's [tool.mateu.coverage])
         run: |
           cd backend/python
-          python -m coverage json -q -o /tmp/python-coverage.json
+          python -m coverage json -q -o "$RUNNER_TEMP/python-coverage.json"
           python - <<'EOF'
-          import json, sys, tomllib
+          import json, os, sys, tomllib
           floors = tomllib.load(open("pyproject.toml", "rb"))["tool"]["mateu"]["coverage"]
-          totals = json.load(open("/tmp/python-coverage.json"))["totals"]
+          totals = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "python-coverage.json")))["totals"]
           measured = {"lines": totals["percent_statements_covered"], "branches": totals["percent_branches_covered"]}
           failed = False
           for kind, floor in floors.items():
@@ -640,13 +669,13 @@ jobs:
         run: cd backend/python && mypy
       - name: The wheel builds, installs and imports
         run: |
-          python -m build backend/python --outdir /tmp/dist
-          python -m venv /tmp/wheelcheck
-          /tmp/wheelcheck/bin/pip install /tmp/dist/*.whl
+          python -m build backend/python --outdir "$RUNNER_TEMP/dist"
+          python -m venv "$RUNNER_TEMP/wheelcheck"
+          "$RUNNER_TEMP/wheelcheck/bin/pip" install "$RUNNER_TEMP"/dist/*.whl
           # the one namespace imports with no warning at all
           # (but FastAPI's own telemetry imports opentelemetry._logs, deprecated in opentelemetry 1.46:
           # a third party's warning, tolerated by its exact text — anything else still fails)
-          /tmp/wheelcheck/bin/python -W error -W "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning" -c "import mateu_ui.uidl, mateu_ui.dtos, mateu_ui.core, mateu_ui.fastapi"
+          "$RUNNER_TEMP/wheelcheck/bin/python" -W error -W "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning" -c "import mateu_ui.uidl, mateu_ui.dtos, mateu_ui.core, mateu_ui.fastapi"
 
   # The TypeScript/Node port (npm `@mateu/server`, preview): the wire types must match the schema
   # they are generated from, then types, lint, the suite — its wire-conformance runner included (a
@@ -655,8 +684,8 @@ jobs:
   typescript:
     needs: changes
     if: needs.changes.outputs.typescript == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 20 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -665,6 +694,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
@@ -688,12 +719,14 @@ jobs:
   python-lowest-deps:
     needs: changes
     if: needs.changes.outputs.python == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 20 || 15 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
@@ -703,10 +736,13 @@ jobs:
           enable-cache: false
       - name: Install the package at its lowest direct dependencies
         run: |
-          uv venv /tmp/lowest --python 3.11
-          VIRTUAL_ENV=/tmp/lowest uv pip install --resolution lowest-direct "./backend/python[dev]"
+          uv venv "$RUNNER_TEMP/lowest" --python 3.11
+          # Build our own wheel first, then install it binary-only: no dependency runs setup code.
+          uv build --wheel backend/python --out-dir "$RUNNER_TEMP/lowest-wheel"
+          wheel=$(ls "$RUNNER_TEMP"/lowest-wheel/mateu_ui-*.whl)
+          VIRTUAL_ENV="$RUNNER_TEMP/lowest" uv pip install --resolution lowest-direct --only-binary :all: "mateu-ui[dev] @ file://$wheel"
       - name: Tests
-        run: cd backend/python && /tmp/lowest/bin/python -m pytest -q -p no:cacheprovider tests/
+        run: cd backend/python && "$RUNNER_TEMP/lowest/bin/python" -m pytest -q -p no:cacheprovider tests/
 
   # The VB/Redwood renderer in a real browser. Nothing else loads it: the e2e job above serves only
   # vaadin-lit, and the Redwood Node suites (tooling-tests) check its core, not the app VB paints.
@@ -718,14 +754,18 @@ jobs:
   renderer-vb:
     needs: changes
     if: needs.changes.outputs.vb == 'true'
+    # GitHub-hosted for now (not ${{ vars.SELF_HOSTED }}): on the shared self-hosted VMs the same Redwood catalogue
+    # pages (simple-listing, capability-books, inline-books, arch/dashboard…) ran past the 30 s test timeout in
+    # every attempt, on two runners, where hosted runners pass them. Speeding them up and moving back is a follow-up.
     runs-on: ubuntu-latest
     timeout-minutes: 45
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+
+      - uses: ./.github/actions/self-hosted-setup
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -733,6 +773,7 @@ jobs:
           distribution: zulu
 
       - name: Restore the shared Maven repository
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -788,6 +829,7 @@ jobs:
 
       # Restore only: warm-caches.yml writes this entry on master (a PR-scoped copy helps nobody else).
       - name: Restore the Playwright browsers
+        if: runner.environment != 'self-hosted'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -795,7 +837,7 @@ jobs:
           restore-keys: ${{ runner.os }}-playwright-
 
       - name: Install Playwright browsers
-        run: cd e2e && npx --no -- playwright install --with-deps chromium
+        run: cd e2e && npx --no -- playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
 
       - name: Smoke pass of demo-vb's key screens (root App and standalone mounts)
         run: cd e2e && VB_URL=http://localhost:9005 node vb-smoke.mjs --shots vb-shots
@@ -843,14 +885,15 @@ jobs:
   renderer-vaadin-aura:
     needs: changes
     if: needs.changes.outputs.aura == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 60 || 40 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+
+      - uses: ./.github/actions/self-hosted-setup
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -858,6 +901,7 @@ jobs:
           distribution: zulu
 
       - name: Restore the shared Maven repository
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -895,6 +939,7 @@ jobs:
 
       # Restore only: warm-caches.yml writes this entry on master (a PR-scoped copy helps nobody else).
       - name: Restore the Playwright browsers
+        if: runner.environment != 'self-hosted'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -902,7 +947,7 @@ jobs:
           restore-keys: ${{ runner.os }}-playwright-
 
       - name: Install Playwright browsers
-        run: cd e2e && npx --no -- playwright install --with-deps chromium
+        run: cd e2e && npx --no -- playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
 
       - name: Renderer-agnostic specs + accessibility spec (axe wcag22aa + behaviour)
         run: cd e2e && RENDERER_AURA=1 RENDERER_AURA_URL=http://localhost:8089 npx --no -- playwright test --project renderer-vaadin-aura --reporter=line
@@ -937,14 +982,15 @@ jobs:
   renderer-primer:
     needs: changes
     if: needs.changes.outputs.primer == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 60 || 40 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+
+      - uses: ./.github/actions/self-hosted-setup
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -952,6 +998,7 @@ jobs:
           distribution: zulu
 
       - name: Restore the shared Maven repository
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -989,6 +1036,7 @@ jobs:
 
       # Restore only: warm-caches.yml writes this entry on master (a PR-scoped copy helps nobody else).
       - name: Restore the Playwright browsers
+        if: runner.environment != 'self-hosted'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -996,7 +1044,7 @@ jobs:
           restore-keys: ${{ runner.os }}-playwright-
 
       - name: Install Playwright browsers
-        run: cd e2e && npx --no -- playwright install --with-deps chromium
+        run: cd e2e && npx --no -- playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
 
       - name: Conformance fixtures (core, standard, full)
         run: cd e2e && BASE=http://localhost:8091 SHOTS=primer-shots node primer-conformance-probe.mjs
@@ -1031,14 +1079,15 @@ jobs:
   renderer-ui5:
     needs: changes
     if: needs.changes.outputs.ui5 == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 60 || 40 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+
+      - uses: ./.github/actions/self-hosted-setup
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -1046,6 +1095,7 @@ jobs:
           distribution: zulu
 
       - name: Restore the shared Maven repository
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -1083,6 +1133,7 @@ jobs:
 
       # Restore only: warm-caches.yml writes this entry on master (a PR-scoped copy helps nobody else).
       - name: Restore the Playwright browsers
+        if: runner.environment != 'self-hosted'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -1090,7 +1141,7 @@ jobs:
           restore-keys: ${{ runner.os }}-playwright-
 
       - name: Install Playwright browsers
-        run: cd e2e && npx --no -- playwright install --with-deps chromium
+        run: cd e2e && npx --no -- playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
 
       - name: Conformance fixtures (core, standard, full)
         run: cd e2e && BASE=http://localhost:8097 SHOTS=ui5-shots node ui5-conformance-probe.mjs
@@ -1131,13 +1182,26 @@ jobs:
   backend-tests:
     needs: changes
     if: needs.changes.outputs.java == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-
+    # Self-hosted only while the repository variable SELF_HOSTED is 'true' (design/ci-required-checks.md,
+    # "Self-hosted runners"); with SELF_HOSTED_TMP 'true' too it asks for the 14 GB hetzner-tmp runners, else the
+    # 6 GB hetzner ones. mateu-core's surefire fork takes -XX:MaxRAMPercentage=60 of that memory.
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(vars.SELF_HOSTED_TMP == 'true' && '["self-hosted","hetzner-tmp"]' || '["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 50 || 35 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # self-hosted only: Maven, a per-runner Maven repository and .NET directory (no-op on GitHub-hosted)
+      - uses: ./.github/actions/self-hosted-setup
+
+      # The hosted image ships Node; the self-hosted VM does not, and without it the bundle plugin's
+      # Figma tests skip themselves ("needs node >= 20") and its coverage floor fails.
+      - name: Set up Node (self-hosted only)
+        if: runner.environment == 'self-hosted'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
 
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -1146,6 +1210,8 @@ jobs:
           distribution: zulu
 
       - name: Restore the shared Maven repository
+        # the self-hosted runners keep their own repository (self-hosted-setup)
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
 
       # ONE reactor build that installs AND tests (it used to be `install -DskipTests` of everything
@@ -1215,15 +1281,15 @@ jobs:
       # Dtos 99.9 / AspNetCore 98.3; branches Uidl 90.7 / Core 84.8 / Dtos 100 / AspNetCore 84.9),
       # rounded down. Raise them as suites grow; never lower one to make a PR pass.
       - name: .NET tests (net10.0) with coverage
-        run: cd backend/dotnet && dotnet test --collect:"XPlat Code Coverage" --results-directory /tmp/dotnet-coverage
+        run: cd backend/dotnet && dotnet test --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/dotnet-coverage"
 
       - name: .NET coverage floor
         run: |
           python3 - <<'EOF'
-          import glob, sys, xml.etree.ElementTree as ET
+          import glob, os, sys, xml.etree.ElementTree as ET
           floors = {"Mateu.Uidl": 0.98, "Mateu.Core": 0.96, "Mateu.Dtos": 0.99, "Mateu.AspNetCore": 0.98}
           branch_floors = {"Mateu.Uidl": 0.90, "Mateu.Core": 0.83, "Mateu.Dtos": 0.95, "Mateu.AspNetCore": 0.84}
-          reports = glob.glob("/tmp/dotnet-coverage/*/coverage.cobertura.xml")
+          reports = glob.glob(os.path.join(os.environ["RUNNER_TEMP"], "dotnet-coverage", "*", "coverage.cobertura.xml"))
           if not reports:
               sys.exit("no coverage report produced")
           failed = False
@@ -1242,7 +1308,7 @@ jobs:
           EOF
 
       - name: .NET packages build
-        run: cd backend/dotnet && for p in src/*/*.csproj; do dotnet pack "$p" -c Release -o /tmp/nupkgs; done
+        run: cd backend/dotnet && for p in src/*/*.csproj; do dotnet pack "$p" -c Release -o "$RUNNER_TEMP/nupkgs"; done
 
   # The Micronaut adapter is built against Micronaut 4 and serves Micronaut 5 apps with the same
   # jar (what Micronaut Launch generates since 5.0). This job compiles and runs the adapter's suite
@@ -1251,13 +1317,17 @@ jobs:
   micronaut-5:
     needs: changes
     if: needs.changes.outputs.micronaut5 == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-
+    # A Hetzner runner (self-hosted) for this repository's own pull requests and every non-PR run; a
+    # fork's pull request never reaches it. Long Maven work, no fixed ports, no privileged secrets.
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 40 || 25 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # self-hosted only: Maven, a per-runner Maven repository and .NET directory (no-op on GitHub-hosted)
+      - uses: ./.github/actions/self-hosted-setup
 
       - name: Set up JDK 25
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -1266,6 +1336,8 @@ jobs:
           distribution: zulu
 
       - name: Restore the shared Maven repository
+        # the self-hosted runners keep their own repository (self-hosted-setup)
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
 
       - name: Install the backend the adapter depends on
@@ -1301,7 +1373,7 @@ jobs:
       - renderer-vaadin-aura
       - backend-tests
       - micronaut-5
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Every job passed or was legitimately skipped
@@ -1322,14 +1394,15 @@ jobs:
   renderer-slds:
     needs: changes
     if: needs.changes.outputs.slds == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 60 || 40 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+
+      - uses: ./.github/actions/self-hosted-setup
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -1337,6 +1410,7 @@ jobs:
           distribution: zulu
 
       - name: Restore the shared Maven repository
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -1374,6 +1448,7 @@ jobs:
 
       # Restore only: warm-caches.yml writes this entry on master (a PR-scoped copy helps nobody else).
       - name: Restore the Playwright browsers
+        if: runner.environment != 'self-hosted'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -1381,7 +1456,7 @@ jobs:
           restore-keys: ${{ runner.os }}-playwright-
 
       - name: Install Playwright browsers
-        run: cd e2e && npx --no -- playwright install --with-deps chromium
+        run: cd e2e && npx --no -- playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
 
       - name: Conformance fixtures (core, standard, full)
         run: cd e2e && BASE=http://localhost:8091 SHOTS=slds-shots node slds-conformance-probe.mjs

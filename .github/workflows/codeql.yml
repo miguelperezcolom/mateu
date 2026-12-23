@@ -39,7 +39,7 @@ jobs:
     #   - https://gh.io/supported-runners-and-hardware-resources
     #   - https://gh.io/using-larger-runners (GitHub.com only)
     # Consider using larger runners or machines with greater resources for possible analysis time improvements.
-    runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
+    runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || (vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]')) || 'ubuntu-latest' }}
     permissions:
       # required for all workflows
       security-events: write
@@ -80,10 +80,14 @@ jobs:
       with:
         persist-credentials: false
 
+    - uses: ./.github/actions/self-hosted-setup
+
     # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL
       uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
       with:
+        # self-hosted: CodeQL sizes itself from the host's memory, not the runner's MemoryMax
+        ram: ${{ runner.environment == 'self-hosted' && '4096' || '' }}
         languages: ${{ matrix.language }}
         build-mode: ${{ matrix.build-mode }}
         config-file: ./.github/codeql/codeql-config.yml
@@ -114,4 +118,6 @@ jobs:
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
       with:
+        # self-hosted: CodeQL sizes itself from the host's memory, not the runner's MemoryMax
+        ram: ${{ runner.environment == 'self-hosted' && '4096' || '' }}
         category: "/language:${{matrix.language}}"

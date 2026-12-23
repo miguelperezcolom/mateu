@@ -42,13 +42,15 @@ concurrency:
 
 jobs:
   explorer:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+
+      - uses: ./.github/actions/self-hosted-setup
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -57,6 +59,7 @@ jobs:
 
       # restore-only: the shared ~/.m2/repository written on master by warm-caches.yml
       - name: Restore the shared Maven repository
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -78,7 +81,7 @@ jobs:
           (cd python-remote && python -m venv .venv && .venv/bin/pip install -q -r requirements.txt)
 
       - name: Install Playwright (chromium)
-        run: cd e2e && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+        run: cd e2e && npm ci --ignore-scripts --no-audit --no-fund && npx playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
 
       - name: Boot the Explorer and the remotes
         working-directory: demo/demo-explorer/remotes
