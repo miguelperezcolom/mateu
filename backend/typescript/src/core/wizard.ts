@@ -258,7 +258,8 @@ function previousAnswers(
     if (!steps.applies(i)) continue;
     const answers: [string, string][] = [];
     for (const [f, s] of stepFields) {
-      if (s !== i) continue;
+      // one the caller may not read was not among what they answered
+      if (s !== i || !mapper.permitted(f)) continue;
       const text = answerText(f, (wizard as unknown as Json)[f.name]);
       if (text === undefined || !text.trim()) continue;
       answers.push([mapper.T(f.marker<string>("label") ?? humanize(f.name)), text]);

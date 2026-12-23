@@ -341,6 +341,9 @@ The same goes for a list that has rows of a **subclass** of the class it declare
 request can't say which class a row is, so the server keeps the one it has stored. A list whose rows are
 all of the class it declares, with nothing hidden or locked for the user, is never refused.
 
+If a row holds, in one of its own fields, an object of a subclass, give the rows an `id` too: without it, a row
+changed in the same save as others can lose what only the subclass has.
+
 Two cases need the `id`, because the server cannot notice them without it: two people editing the same
 list at once, and rows that are moved, drawn again by the page and then all changed. There, a row can
 end up with the hidden value of another one.

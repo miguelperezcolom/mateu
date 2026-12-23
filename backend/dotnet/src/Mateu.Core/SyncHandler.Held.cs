@@ -83,6 +83,12 @@ internal sealed partial class SyncHandler
         return ReflectionMapper.EditableProperties(type).Any(p => p.CanRead && !IsPlain(p.PropertyType) && HoldsNow(p.GetValue(value), seen, clear, own));
     }
 
+    /// <summary>The text a page writes a value as (<paramref name="plain"/>, or its ToString()). Null when something
+    /// inside it, at any depth, is not for the caller to read, unless its class says its own name: what the compiler
+    /// writes of a record is all its properties.</summary>
+    internal static string? Said(object? value, Func<object, string?>? plain = null) =>
+        value is null || (Hides(value) && !ReflectionMapper.NamesItself(value)) ? null : plain is null ? value.ToString() : plain(value);
+
     /// <summary>Whether there is something in <paramref name="value"/>, at any depth, this caller may not read.</summary>
     internal static bool Hides(object? value) =>
         HoldsNow(value, new HashSet<object>(ReferenceEqualityComparer.Instance), [], ReadableValues.MayRead);

@@ -88,7 +88,7 @@ def _line(label: str | None, fields: list, values: dict) -> dict:
     return line
 
 
-def from_rows(row_type, rows: list) -> dict | None:
+def from_rows(row_type, rows: list, text: Any = None) -> dict | None:
     """The band (wire dict) computed over ``rows`` — the whole filtered set of a crud, the returned
     rows of a custom listing — or None when the row class declares no ``@summary``."""
     spec = declared(row_type)
@@ -102,7 +102,7 @@ def from_rows(row_type, rows: list) -> dict | None:
         return {"lines": [_line(None, fields, _aggregate_over(rows, fields))]}
     groups: dict[str, list] = {}
     for row in rows:
-        groups.setdefault(group_value(_read(row, by)), []).append(row)
+        groups.setdefault((text or group_value)(_read(row, by)), []).append(row)
     return {
         "lines": [
             _line(key, fields, _aggregate_over(groups[key], fields))

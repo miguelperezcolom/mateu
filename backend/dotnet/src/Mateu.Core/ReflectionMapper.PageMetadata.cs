@@ -420,7 +420,7 @@ internal sealed partial class ReflectionMapper
     {
         var value = p.GetValue(instance);
         if ((Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType) != typeof(bool))
-            return value?.ToString();
+            return SyncHandler.Said(value);
         if (value is not true) return null;
         var label = p.Find<HeaderBadgeAttribute>()!.Label;
         return string.IsNullOrWhiteSpace(label)
@@ -463,7 +463,7 @@ internal sealed partial class ReflectionMapper
             DateTimeOffset at => (at.ToString("yyyy-MM-ddTHH:mm:sszzz", invariant), "dateTime"),
             TimeOnly time => (time.ToString("HH:mm:ss", invariant), "time"),
             IFormattable number when money => (number.ToString(null, invariant), "money"),
-            _ => (value.ToString() ?? "", null),
+            _ => (SyncHandler.Said(value) ?? "", null),
         };
         return new KpiDto(title, text) { Tone = tone, DataType = type };
     }
@@ -547,8 +547,8 @@ internal sealed partial class ReflectionMapper
             if (p.Find<Mateu.Uidl.TimestampAttribute>() is not { } attr) continue;
             if (!ReadableValues.MayRead(p)) return null;
             var value = p.GetValue(instance);
-            if (value is null) return null;
-            return string.IsNullOrWhiteSpace(attr.Label) ? value.ToString() : $"{attr.Label} {value}";
+            if (SyncHandler.Said(value) is not { } text) return null;
+            return string.IsNullOrWhiteSpace(attr.Label) ? text : $"{attr.Label} {text}";
         }
         return null;
     }

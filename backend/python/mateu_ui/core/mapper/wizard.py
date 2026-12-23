@@ -23,7 +23,7 @@ from mateu_ui.dtos import (
 )
 from mateu_ui.uidl import Draftable, Label, Step
 
-from .. import form_columns_inference, labels_aside_inference, nested_forms
+from .. import form_columns_inference, held_values, labels_aside_inference, nested_forms
 from ..naming import (
     camel_case,
     humanize,
@@ -220,9 +220,10 @@ class WizardMapperMixin(MixinBase):
                 continue
             answers = []
             for f, s in step_fields:
-                if s != i:
+                # one the caller may not read was not among what they answered
+                if s != i or not self._permitted(f):
                     continue
-                text = answer_text(getattr(instance, f.name, None))
+                text = held_values.said(self, getattr(instance, f.name, None), answer_text)
                 if text is None or not text.strip():
                     continue
                 label = self.T(f.marker(Label).value if f.has(Label) else humanize(f.name))

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+from functools import partial
 from typing import Any
 
 from mateu_ui.dtos import (
@@ -33,6 +34,7 @@ from mateu_ui.uidl import (
     ToneSupplier,
 )
 
+from .. import held_values
 from ..naming import camel_case, humanize, humanize_class
 from ..reflection import (
     methods_with,
@@ -47,7 +49,7 @@ def tone_of(page, name: str) -> str | None:
     return tone if tone and tone != "none" else None
 
 
-def key_figure(title: str, value, money: bool, tone: str | None) -> Kpi:
+def key_figure(title: str, value, money: bool, tone: str | None, text: Any = str) -> Kpi:
     """A key figure on the wire: a date, a time and an amount of money travel as plain text (ISO)
     with their type, so the client writes them in the UI's locale; anything else as its text
     (Java's KeyFigures)."""
@@ -60,7 +62,7 @@ def key_figure(title: str, value, money: bool, tone: str | None) -> Kpi:
         return Kpi(title=title, text=value.isoformat(), tone=tone, data_type="date")
     if isinstance(value, datetime.time):
         return Kpi(title=title, text=value.isoformat(), tone=tone, data_type="time")
-    return Kpi(title=title, text=str(value), tone=tone, data_type="money" if money else None)
+    return Kpi(title=title, text=text(value) or "", tone=tone, data_type="money" if money else None)
 
 
 class DecorationMapperMixin(MixinBase):
@@ -143,7 +145,7 @@ class DecorationMapperMixin(MixinBase):
                     else None
                 )
             else:
-                text = None if value is None else str(value)
+                text = held_values.said(self, value)
             if not text or not text.strip():
                 continue
             out.append(Badge(text=text, color=hb.color))
@@ -168,7 +170,7 @@ class DecorationMapperMixin(MixinBase):
             if marker is None or not self._permitted(f):
                 continue
             value = getattr(instance, f.name, None)
-            out.append(key_figure(marker.title, value, f.has(Money), tone_of(instance, f.name)))
+            out.append(key_figure(marker.title, value, f.has(Money), tone_of(instance, f.name), partial(held_values.said, self)))
         return out
 
     def declared_breadcrumbs(self, cls, instance) -> "list[BreadcrumbRecord] | None":
@@ -247,9 +249,10 @@ class DecorationMapperMixin(MixinBase):
             if not self._permitted(f):
                 return None
             value = getattr(instance, f.name, None)
-            if value is None:
+            text = held_values.said(self, value)
+            if text is None:
                 return None
-            return str(value) if not marker.label else f"{marker.label} {value}"
+            return text if not marker.label else f"{marker.label} {text}"
         return None
 
     # ── The page's own blocks: avatar, header, footer (Java's PageSectionExtractor) ───────────

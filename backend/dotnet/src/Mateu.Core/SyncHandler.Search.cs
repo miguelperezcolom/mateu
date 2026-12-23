@@ -558,7 +558,7 @@ internal sealed partial class SyncHandler
     }
 
     // Java keys groups by String.valueOf(value) — a null group value becomes "null".
-    private static string ValueOf(object? value) => value?.ToString() ?? "null";
+    private static string ValueOf(object? value) => Said(value) ?? "null";
 
     /// <summary>One aggregate per [Aggregate] column over <paramref name="rows"/>: count counts
     /// non-null values; sum/avg/min/max run over the numeric values as doubles (a column with no

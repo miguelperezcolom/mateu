@@ -93,6 +93,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **The value of a field `@EyesOnly` hides from the caller is left out of more of what the server answers**, in
   the four backends, also when the field is hidden by its page's YAML layout or by an annotation that carries
   `@EyesOnly` through others. A text you write yourself is shown as you wrote it (see the titles below).
+- **"Previous answers" of a wizard (`accumulative` layout) leaves out a field the user may not see**, in Python, .NET and
+  TypeScript.
+- **An object shown as text says nothing of what is hidden inside it.** In Python and .NET, a header badge, a key figure, the page's
+  timestamp, the key of a group and a wizard's previous answers stay empty when the object has something the user
+  may not see and its class has no `__str__` / `ToString()` of its own.
+- **The rows a page puts in a `Grid` by hand leave out what the user may not see**, in Python, .NET and TypeScript.
 - **A page may still give a list or a view it embeds a value its caller may not read.** It works with
   it, and the value is kept sealed inside the page (with a key from the uploads secret). Python needs the `seals` extra for this
   (see above).

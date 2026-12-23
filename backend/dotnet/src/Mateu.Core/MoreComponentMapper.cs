@@ -59,8 +59,8 @@ internal static class MoreComponentMapper
             "fieldId", [], vl),
         Grid g => Client(new GridMetadataDto(
                 g.Content.Select(c => (ComponentDto)Map(c)).ToList(),
-                g.Page is { } page ? new DataPageDto(page.Content, page.TotalElements)
-                : g.Rows is null ? null : new DataPageDto(g.Rows, g.TotalElements ?? g.Rows.Count),
+                g.Page is { } page ? new DataPageDto(page.Content.Select(Readable).ToList(), page.TotalElements)
+                : g.Rows is null ? null : new DataPageDto(g.Rows.Select(Readable).ToList(), g.TotalElements ?? g.Rows.Count),
                 g.Tree, g.Size, g.WrapCellContent, g.Compact, g.NoBorder, g.NoRowBorder, g.ColumnBorders,
                 g.RowStripes, g.VaadinGridCellBackground, g.VaadinGridCellPadding),
             g.Id, [], g),
@@ -69,6 +69,9 @@ internal static class MoreComponentMapper
             gc.Columns.Select(c => (ComponentDto)Map(c)).ToList()), gc.Id, [], gc),
         _ => null,
     };
+
+    /// <summary>A row a page puts in a grid by hand, without what the caller may not read of it.</summary>
+    private static object Readable(object row) => ReadableValues.Of(row) ?? row;
 
     private static ClientSideComponentDto Map(IComponent c) => ComponentMapper.Map(c);
 

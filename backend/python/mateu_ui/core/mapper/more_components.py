@@ -118,7 +118,7 @@ class MoreComponentsMapperMixin(MixinBase):
             page = None
             if c.page is not None:
                 page = DataPageRecord(
-                    content=[_jsonable(r) for r in (c.page.content or [])],
+                    content=[_jsonable(self.readable(r)) for r in (c.page.content or [])],
                     total_elements=c.page.total_elements,
                 )
             return _client(

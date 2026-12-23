@@ -53,32 +53,46 @@ def _types_in(hint: Any) -> list:
     return [cls for arg in get_args(hint) for cls in _types_in(arg)]
 
 
-def _declares(mapper, hint: Any, seen: set) -> bool:
+def _declares(mapper, hint: Any, seen: set, ask: Any = None) -> bool:
     for cls in _types_in(hint):
         if cls in seen:
             continue
         seen.add(cls)
         for f in fields_of(cls):
-            if not theirs(mapper, f, cls) or _declares(mapper, f.type, seen):
+            if not (ask or theirs)(mapper, f, cls) or _declares(mapper, f.type, seen, ask):
                 return True
     return False
 
 
-def _has(mapper, value: Any, seen: set, clear: set) -> bool:
+def _has(mapper, value: Any, seen: set, clear: set, ask: Any = None) -> bool:
     if value is None or isinstance(value, _PLAIN) or id(value) in seen:
         return False
     seen.add(id(value))
     if isinstance(value, Mapping):
-        return any(_has(mapper, v, seen, clear) for v in value.values())
+        return any(_has(mapper, v, seen, clear, ask) for v in value.values())
     if isinstance(value, (list, tuple, set, frozenset)):
-        return any(_has(mapper, v, seen, clear) for v in value)
+        return any(_has(mapper, v, seen, clear, ask) for v in value)
     cls = type(value)
     fields = fields_of(cls)
     if cls not in clear:
-        if _declares(mapper, cls, set()):
+        if _declares(mapper, cls, set(), ask):
             return True
         clear.add(cls)
-    return any(_has(mapper, getattr(value, f.name, None), seen, clear) for f in fields)
+    return any(_has(mapper, getattr(value, f.name, None), seen, clear, ask) for f in fields)
+
+
+def said(mapper, value: Any, plain: Any = str) -> str | None:
+    """The text a page writes a value as (``plain``). None when something inside it, at any depth, is not for the
+    caller to read, unless its class says its own name: what a library writes of an object is all its fields."""
+    from .titles import names_itself
+
+    if value is None:
+        return None
+    if _has(mapper, value, set(), set(), lambda m, f, owner: m._permitted(f)):
+        cls = type(value)
+        if not fields_of(cls) or not names_itself(cls, value):
+            return None
+    return plain(value)
 
 
 def keeps(mapper, hint: Any, held: Any = None) -> bool:

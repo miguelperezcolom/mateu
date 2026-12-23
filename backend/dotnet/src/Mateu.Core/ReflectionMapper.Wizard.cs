@@ -257,9 +257,10 @@ internal sealed partial class ReflectionMapper
         for (var i = 1; i < current; i++)
         {
             if (!WizardBranching.Applies(wizard, i, total)) continue;
-            var answers = stepProps.Where(x => x.step == i)
+            // one the caller may not read was not among what they answered
+            var answers = stepProps.Where(x => x.step == i && ReadableValues.MayRead(x.p) && ForCurrentAudience(x.p))
                 .Select(x => (label: T(x.p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(x.p.Name)),
-                    value: AnswerText(x.p.GetValue(instance))))
+                    value: SyncHandler.Said(x.p.GetValue(instance), AnswerText)))
                 .Where(a => !string.IsNullOrWhiteSpace(a.value))
                 .ToList();
             if (answers.Count == 0) continue;

@@ -1556,6 +1556,9 @@ export class Mapper {
     if (Array.isArray(v)) return v.map((x) => this.mapProp(x));
     if (v instanceof Date) return toWire(undefined, v);
     if (v && typeof v === "object" && Object.getPrototypeOf(v) !== Object.prototype && !Array.isArray(v)) {
+      // an object of the application in a component, a row of a grid for one: without what the caller may not read
+      const theirs = readable(this, undefined, v, (same) => same);
+      if (theirs !== v) return theirs;
       const out: Json = {};
       for (const [k, x] of Object.entries(v)) out[k] = this.mapProp(x);
       return out;

@@ -34,7 +34,7 @@ def record_title(cls: type, instance: object | None) -> str:
         return str(declared)
     if instance is None or _is_component(instance):
         return _tab_title(actual, instance)
-    if not _names_itself(actual, instance):
+    if not names_itself(actual, instance):
         return _tab_title(actual, instance)
     text = str(instance)
     if not text:
@@ -63,7 +63,7 @@ def titled_by_data(cls: type, instance: object | None) -> bool:
     actual = type(instance) if instance is not None else cls
     if isinstance(instance, TitleSupplier) or getattr(actual, "__mateu_title__", None) is not None:
         return False
-    if instance is None or _is_component(instance) or not _names_itself(actual, instance):
+    if instance is None or _is_component(instance) or not names_itself(actual, instance):
         return False
     return bool(str(instance))
 
@@ -94,7 +94,7 @@ def _is_library(declaring: type | None) -> bool:
     return declaring is None or declaring is object or (declaring.__module__ or "").split(".")[0] in _LIBRARY_MODULES
 
 
-def _names_itself(cls: type, instance: object) -> bool:
+def names_itself(cls: type, instance: object) -> bool:
     """Whether ``str(instance)`` is a name the developer wrote rather than a type/field dump."""
     by_str = _declaring_class(cls, "__str__")
     if not _is_library(by_str):

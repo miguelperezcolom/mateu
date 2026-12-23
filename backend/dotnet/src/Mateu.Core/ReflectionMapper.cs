@@ -604,6 +604,14 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         return !string.IsNullOrEmpty(text) && !IsGeneratedRecordToString(actual, text);
     }
 
+    /// <summary>Whether the text of an object is a name its class writes, and not the dump of its properties.</summary>
+    internal static bool NamesItself(object instance)
+    {
+        var toString = instance.GetType().GetMethod("ToString", Type.EmptyTypes);
+        return instance is not System.Collections.IEnumerable && toString?.DeclaringType != typeof(object) && toString?.DeclaringType != typeof(ValueType)
+               && instance.ToString() is { Length: > 0 } text && !IsGeneratedRecordToString(instance.GetType(), text);
+    }
+
     /// <summary>Whether <paramref name="text"/> is the ToString the compiler synthesizes for a C#
     /// record: <c>Name { First = 1, … }</c> (<c>Name { }</c> with no members).</summary>
     private static bool IsGeneratedRecordToString(Type type, string text)
