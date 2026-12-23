@@ -58,7 +58,7 @@ jobs:
   # ── pull requests ─────────────────────────────────────────────────────────────────────────
   fast:
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -67,6 +67,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: ./.github/actions/conformance-matrix-setup
       - name: Visual baseline (the last nightly's screenshots)
         env:
@@ -99,7 +101,7 @@ jobs:
   # ── nightly: every renderer on Spring MVC ─────────────────────────────────────────────────
   renderers:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -110,6 +112,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: ./.github/actions/conformance-matrix-setup
         with:
           renderer: ${{ matrix.renderer }}
@@ -133,7 +137,7 @@ jobs:
   # ── nightly: Vaadin on every backend ──────────────────────────────────────────────────────
   backends:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -145,6 +149,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: ./.github/actions/conformance-matrix-setup
         with:
           dotnet: ${{ matrix.group.name == 'ports' }}
@@ -168,7 +174,7 @@ jobs:
   report:
     if: always() && github.event_name != 'pull_request'
     needs: [renderers, backends]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 15
     permissions:
       contents: read
@@ -177,6 +183,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24

@@ -48,13 +48,15 @@ env:
 
 jobs:
   native-starters:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
         with:
           java-version: '25'
@@ -62,6 +64,7 @@ jobs:
 
       # restore-only: the shared ~/.m2/repository written on master by warm-caches.yml
       - name: Restore the shared Maven repository
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
 
       - name: Install the backend reactor (0.0.1-MATEU)

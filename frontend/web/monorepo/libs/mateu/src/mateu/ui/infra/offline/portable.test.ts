@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest'
  */
 const dir = __dirname
 const modules = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+// One Node process per module, one after another: ~2 s on an idle machine, 12 s on a loaded CI runner.
+const SPAWN_ALL_MS = 60_000
 
 describe('offline engine is portable', () => {
     it('imports relatively, aliases only as types', () => {
@@ -32,5 +34,5 @@ describe('offline engine is portable', () => {
             const run = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--input-type=module', '-e', `await import(${JSON.stringify(join(dir, f))})`], { encoding: 'utf8' })
             expect(run.status, `${f}: ${run.stderr}`).toBe(0)
         }
-    })
+    }, SPAWN_ALL_MS)
 })
