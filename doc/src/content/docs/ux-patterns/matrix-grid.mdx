@@ -150,6 +150,13 @@ The ports say the same:
 - Python: `MatrixSelectionAction("moveToSeason", "High season", parameters={...}, group="Season", confirmation=ConfirmationTexts(message=...))`, read with `MatrixSelection.parameter`.
 - TypeScript: `{ actionId, label, parameters, group, confirmation }`, read with `MatrixSelection.parameter`.
 
+:::caution[What the server receives]
+`editable`, `past`, a layer, `parameters` and a `confirmation` say how the grid is drawn and what the browser
+sends. A request can name any row, column or layer, send another value for a parameter, and skip the
+question. The action checks them: that the rows are this user's, that the layer can be edited, that the
+parameter is one it knows.
+:::
+
 In Java, don't start the method's name with `set` or `get` (`setSeason(HttpRequest)`): Mateu reads such a method as an accessor, not as an action.
 
 On a phone (React Native) there is no menu: each action of a group is a button that names its group.
