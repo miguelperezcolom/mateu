@@ -61,6 +61,9 @@ export interface RequestContext {
   pendingStreams?: AsyncGenerator<Record<string, unknown>>[];
   /** The mount the request came in under (`""` = the root). */
   baseUrl?: string;
+  /** What is on screen while the request is answered: the page it is about, or the record whose
+   * button was pressed. A list an EmbeddedView shows takes its parents from it. */
+  onScreen?: { instance: object; record: boolean } | null;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();

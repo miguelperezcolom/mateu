@@ -21,8 +21,8 @@ import type { Translator } from "./mapper/mapper.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { SyncHandler } from "./sync.js";
 import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
-import { mountOf, pendingAppAncestor } from "./routedTabs.js";
-import { islandCrud } from "./subresources.js";
+import { entryOf, mountOf, pendingAppAncestor } from "./routedTabs.js";
+import { islandCrud, isOrchestrator } from "./subresources.js";
 import { levelIsland } from "./recordEditing.js";
 import { definitionPageType, definitionWindowTitle, mapYamlNode, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
 import { currentRequest, withOverride } from "./request.js";
@@ -297,8 +297,9 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const definitionPage = (rq: import("./request.js").RunActionRq) => {
     // the type the client names is resolved where it is MOUNTED in the route — the shortest prefix
     // the authored table binds to it (Java's ActionInstanceCreator.mountOf)
-    const mount = mountOf(routes, rq.route, rq.serverSideType);
-    const match = routes.match(mount ?? rq.route);
+    // the whole route first: a page mounted at both `path` and `path/:id` keeps its parameter
+    const named = registry.byTypeName(rq.serverSideType ?? "");
+    const match = entryOf(routes, rq.route, rq.serverSideType, !!named && isOrchestrator(named));
     if (match?.entry.viewModel && registry.byTypeName(match.entry.viewModel)) {
       rq.componentState = RouteRegistry.params(match, rq.componentState ?? {}, currentRequest().query ?? {});
       return handler.handleView(registry.byTypeName(match.entry.viewModel)!, rq);

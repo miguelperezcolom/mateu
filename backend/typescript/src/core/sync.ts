@@ -18,6 +18,8 @@ import { camelCase } from "./naming.js";
 import { methodMarkers, viewFields, type FieldInfo } from "./reflection.js";
 import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
+import { crudElementType, listingTypes } from "../uidl/crud.js";
+import { NO_PARENT_MARKER, noParent, seedState } from "./subresources.js";
 import { mergeLevels } from "./recordEditing.js";
 import { saveHostSaveIslands } from "./editableView.js";
 import { CONTENT_SLOTS_ACTION, CONTENT_SLOTS_KEY, contentSlotDescriptor, MicroFrontendServerResolver, stampFragmentCache, withoutWindowCommands } from "./microfrontends.js";
@@ -164,7 +166,15 @@ export class SyncHandler {
     this.ext = new SyncExtensions(this);
     this.mapper.embed = (view, hostRoute) => {
       const cls = view.constructor as Function;
+      const screen = currentRequest().onScreen;
       const island = mapView(this.mapper, cls, view, hostRoute);
+      // a crud or listing the code built: what is on screen gives it an empty parent → no rows, its
+      // store is not asked
+      if ((crudElementType(cls) || listingTypes(cls)) && screen && screen.instance !== view) {
+        const seeds = (island["initialData"] as Json | undefined) ?? {};
+        if (noParent(cls, screen.instance, { ...seedState(view), ...seeds }, [], screen.record ? "view" : null))
+          island["initialData"] = { ...seeds, [NO_PARENT_MARKER]: true };
+      }
       const page = ((island["children"] as Json[]) ?? [])[0];
       if (page && (page["metadata"] as Json | undefined)?.["type"] === "Page") (page["metadata"] as Json)["noBreadcrumbs"] = true;
       const data = this.lookupLabels(cls, view);
@@ -542,6 +552,8 @@ export class SyncHandler {
       // refusal stops the host's action here
       await saveHostSaveIslands(this, type, rq);
     }
+    // what its answer shows is about this page
+    currentRequest().onScreen = { instance, record: false };
     const result = await fn.call(instance, this.actionRequest(rq, "", grid));
     return this.afterAction(type, instance, rq, result, options);
   }

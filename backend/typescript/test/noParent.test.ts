@@ -89,7 +89,7 @@ describe.each(["Guests", "GuestList"])("the %s of a record not saved yet", (type
     ASKED.length = 0;
     for (const action of ["create", "save", "delete", "new"]) {
       const answer = (await ask(i, action, { name: "x", crud_selected_items: [{ id: "B-1" }] })) as { messages: { text: string }[] };
-      expect(answer.messages.map((m) => m.text)).toEqual(["Save the record first."]);
+      expect(answer.messages.map((m) => m.text)).toEqual(["Save the record first"]);
     }
     expect(ASKED).toEqual([]);
   });
