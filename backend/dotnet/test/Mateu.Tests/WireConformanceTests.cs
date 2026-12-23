@@ -48,6 +48,8 @@ public class WireConformanceTests
                 foreach (var name in obj.Select(p => p.Key).OrderBy(n => n, StringComparer.Ordinal))
                 {
                     if (Volatile_.Contains(name) && !(name == "id" && inActions)) continue;
+                    // a token of this server's own: its tests say when a page carries one
+                    if (name == "_pageSeal") continue;
                     var value = Normalise(obj[name]?.DeepClone(), name == "actions");
                     if (IsDefault(value) && !(MeaningfulZero.Contains(name) && IsZero(value))) continue;
                     result[name] = value;
