@@ -30,6 +30,8 @@ import { LongTaskRun } from "../uidl/progress.js";
 import { LiveHeaderValues, type KeepAliveHandler } from "../uidl/live.js";
 import { describe as describeError } from "./errors.js";
 import type { FeatureFlags } from "../uidl/routes.js";
+import type { FieldOverrideStore, FieldRuleScopes } from "../uidl/fieldRules.js";
+import { notClientWritable } from "./fieldRules.js";
 import { withBackLinkBreadcrumbs, withRouteParams } from "./routedTabs.js";
 import { editedInPlace, isBlankRow, newRow } from "./rowEditing.js";
 import { describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
@@ -138,6 +140,10 @@ export class SyncHandler {
   restSources?: import("./restSources.js").RestSourceRegistry;
   /** The deployment's feature flags (FeatureFlags classes in the registry). */
   featureFlags: FeatureFlags[] = [];
+  /** The field override stores (FieldOverrideStore classes in the registry, or instances pushed here). */
+  fieldOverrideStores: FieldOverrideStore[] = [];
+  /** The scope chain suppliers (FieldRuleScopes classes in the registry, or instances pushed here). */
+  fieldRuleScopes: FieldRuleScopes[] = [];
   /**
    * The `type: AppShell` definition bound to the root of the mount at `baseUrl` (else the root
    * `""`), or undefined — what presents a YAML-only mount (Java's YamlMounts).
@@ -203,7 +209,9 @@ export class SyncHandler {
     const microFrontends = { pending: false };
     // busy labels are translated like the button labels, through this request's translator
     const translate = (text: string) => this.mapper.T(text);
-    let answer = await withOverride({ routing, microFrontends, translate }, async () => {
+    // the field rules by scope: resolved lazily, once per view, for THIS request
+    const fieldRules = { stores: this.fieldOverrideStores, scopes: this.fieldRuleScopes, appState: rq.appState ?? {}, cache: new Map() };
+    let answer = await withOverride({ routing, microFrontends, translate, fieldRules }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
@@ -320,11 +328,15 @@ export class SyncHandler {
     );
   }
 
-  bindState(instance: object, state: Record<string, unknown>): void {
+  /** Binds the posted state onto the instance; `top` = a form's own fields (the field rules by scope apply). */
+  bindState(instance: object, state: Record<string, unknown>, top = true): void {
     const cls = instance.constructor as Function;
     const target = instance as Record<string, unknown>;
     for (const f of viewFields(cls)) {
       if (!this.mayWrite(f, cls)) continue;
+      // a field a rule by scope hides or makes read-only keeps its own value (Java's
+      // FieldRuleOverrides.withoutLocked) — only the form's own fields, never a nested form's
+      if (top && notClientWritable(cls, f.name)) continue;
       if (f.type.kind === "component") continue;
       if (f.type.kind === "class") {
         const incoming = nestedStateOf(state, f.name);
@@ -332,7 +344,7 @@ export class SyncHandler {
           const current = target[f.name] as object | null | undefined;
           const copy = current ? Object.assign(Object.create(Object.getPrototypeOf(current)), current) : safeNew(f.type.cls);
           if (copy) {
-            this.bindState(copy, incoming);
+            this.bindState(copy, incoming, false);
             target[f.name] = copy;
           }
         }
@@ -349,7 +361,7 @@ export class SyncHandler {
             .filter((r) => r && typeof r === "object" && !(inPlace && isBlankRow(r)))
             .map((r) => {
               const row = safeNew(rowType) ?? {};
-              this.bindState(row, r as Record<string, unknown>);
+              this.bindState(row, r as Record<string, unknown>, false);
               return row;
             });
         }

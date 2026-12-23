@@ -61,7 +61,8 @@ public final class ClientWritableFields {
         continue;
       }
       var name = field.getName();
-      if (!isServerOwned(field, baselineInstance, idField, creation, httpRequest)) {
+      var override = io.mateu.core.domain.FieldRuleOverrides.of(entityClass, name, httpRequest);
+      if (!isServerOwned(field, baselineInstance, idField, creation, httpRequest, override)) {
         // writable itself, but what it nests may not be (an @Inline Pay's @ReadOnlyUnless salary)
         if (restricted.get(name) != null) {
           restricted.put(
@@ -327,7 +328,12 @@ public final class ClientWritableFields {
   }
 
   private static boolean isServerOwned(
-      Field field, Object baselineInstance, String idField, boolean creation, HttpRequest rq) {
+      Field field,
+      Object baselineInstance,
+      String idField,
+      boolean creation,
+      HttpRequest rq,
+      io.mateu.core.domain.FieldRuleOverrides.Resolved override) {
     if (MetaAnnotations.isPresent(field, Version.class) || OptimisticLock.isStoreManaged(field)) {
       return false; // the client's copy is what the conflict check compares
     }
@@ -351,12 +357,15 @@ public final class ClientWritableFields {
     // @DisabledUnless) — keeps the stored value: it never reached their form, so its absence in
     // the posted state is not an edit
     return !FieldAccess.mayWrite(field, rq)
+        // hidden or read-only for this request by a field rule by scope (FieldOverrideStore)
+        || override.notClientWritable()
         || PageFormBuilder.isReadOnly(field, baselineInstance, creation, rq)
         || PageFormBuilder.isHiddenInEditor(field, creation)
         // never an input of the form: an unconditional @Hidden (tenant, owner, created-by), or a
         // field that never travels at all (@JsonIgnore, transient) — a value posted for it is a
         // forgery, not an edit (GA round 2, N5)
-        || unconditionallyHidden(field)
+        // (unless a field rule shows it: it is an input then)
+        || (unconditionallyHidden(field) && !override.shown())
         || neverTravels(field);
   }
 

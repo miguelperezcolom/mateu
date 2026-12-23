@@ -629,6 +629,22 @@ test('rules: data attributes per field (several fields at once), the flags the t
   assert.equal(valueChangeActionOf(null, 'x'), null)
 })
 
+test('rules: a field rule by scope pinned LAST wins over the view\'s own dynamic rule (design/field-rules-by-scope.md)', () => {
+  // the view: taxId required only for a company; the store, for this site: required, shown
+  const rules = [
+    { filter: 'true', action: 'SetDataValue', fieldName: 'taxId', fieldAttribute: 'required', expression: 'state.company === true' },
+    { filter: 'true', action: 'SetDataValue', fieldName: 'notes', fieldAttribute: 'hidden', expression: 'state.company === true' },
+    { filter: 'true', action: 'SetDataValue', fieldName: 'taxId', fieldAttribute: 'required', expression: 'true' },
+    { filter: 'true', action: 'SetDataValue', fieldName: 'notes', fieldAttribute: 'hidden', expression: 'false' },
+  ]
+  for (const company of [true, false]) {
+    const r = computeRules(rules, { state: { company } })
+    assert.equal(r.data['taxId.required'], true, 'typed true, whatever the dynamic rule says')
+    assert.equal(r.data['notes.hidden'], false)
+    assert.deepEqual(fieldFlagsOf(r.data), { taxId: { required: true }, notes: { hidden: false } })
+  }
+})
+
 // ── listing personalisation (columns, saved views, tile order) in the browser's storage ─────────
 
 const memoryStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m } }

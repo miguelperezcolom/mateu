@@ -102,7 +102,11 @@ public class ValidationMapper {
         }
         continue;
       }
-      getValidationsWithFieldPrefix(prefix, field).stream()
+      getValidationsWithFieldPrefix(
+              prefix,
+              field,
+              io.mateu.core.domain.FieldRuleOverrides.of(field, instance, httpRequest))
+          .stream()
           .filter(Objects::nonNull)
           .forEach(into::add);
     }
@@ -175,10 +179,23 @@ public class ValidationMapper {
 
   public static List<io.mateu.uidl.data.Validation> getValidationsWithFieldPrefix(
       String prefix, Field field) {
+    return getValidationsWithFieldPrefix(
+        prefix, field, io.mateu.core.domain.FieldRuleOverrides.Resolved.NONE);
+  }
+
+  /**
+   * The same, with the field's rules by scope applied: its {@code required} override (see {@link
+   * ConstraintValidationMapper#getValidationsWithFieldPrefix(String, Field, Boolean)}), and a field
+   * an override SHOWS is no longer relaxed by its {@code @Hidden("expression")} (the override pins
+   * it visible on the client too — see {@link RuleMapper}).
+   */
+  static List<io.mateu.uidl.data.Validation> getValidationsWithFieldPrefix(
+      String prefix, Field field, io.mateu.core.domain.FieldRuleOverrides.Resolved override) {
     List<io.mateu.uidl.data.Validation> validations =
-        ConstraintValidationMapper.getValidationsWithFieldPrefix(prefix, field);
+        ConstraintValidationMapper.getValidationsWithFieldPrefix(
+            prefix, field, override.required());
     Hidden hidden = MetaAnnotations.find(field, Hidden.class);
-    if (hidden != null && !hidden.value().isBlank()) {
+    if (hidden != null && !hidden.value().isBlank() && !override.shown()) {
       validations =
           validations.stream()
               .map(

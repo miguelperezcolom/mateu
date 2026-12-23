@@ -61,6 +61,10 @@ class MateuRegistry:
         #: FeatureFlags instances found among the sources: they answer the ``show`` of a routed
         #: tab and of an in-page Tab (Java's FeatureFlags beans).
         self.feature_flags: list = []
+        #: FieldOverrideStore / FieldRuleScopes instances found among the sources: field rules by
+        #: scope (Java's FieldOverrideStore / FieldRuleScopes beans).
+        self.field_override_stores: list = []
+        self.field_rule_scopes: list = []
         #: Every class found among the sources (they may carry @rest_source / @business_component
         #: declarations, which belong to the app whatever class they sit on).
         self.classes: list[type] = []
@@ -134,6 +138,7 @@ class MateuRegistry:
             self._by_name[type_name(cls)] = cls
         self._register_route_supplier(cls)
         self._register_feature_flags(cls)
+        self._register_field_rules(cls)
 
     def _register_microfrontend_parts(self, cls: type) -> None:
         from mateu_ui.uidl import remote
@@ -205,6 +210,23 @@ class MateuRegistry:
             self.feature_flags.append(cls())
         except Exception as e:  # noqa: BLE001 - logged, not fatal
             _log.warning("FeatureFlags %s could not be registered (%s)", cls.__name__, e)
+
+    def _register_field_rules(self, cls: type) -> None:
+        """A FieldOverrideStore / FieldRuleScopes subclass: field rules by scope; a broken one is
+        skipped."""
+        from mateu_ui.uidl.field_rules import FieldOverrideStore, FieldRuleScopes, InMemoryFieldOverrideStore
+
+        if not isinstance(cls, type):
+            return
+        for base, into in ((FieldOverrideStore, self.field_override_stores), (FieldRuleScopes, self.field_rule_scopes)):
+            if not issubclass(cls, base) or cls in (base, InMemoryFieldOverrideStore):
+                continue
+            if any(type(s) is cls for s in into):
+                continue
+            try:
+                into.append(cls())
+            except Exception as e:  # noqa: BLE001 - logged, not fatal
+                _log.warning("%s %s could not be registered (%s)", base.__name__, cls.__name__, e)
 
     def _register_route_supplier(self, cls: type) -> None:
         """A RouteEntrySupplier subclass contributes its routes to the code-authored half. A broken

@@ -78,13 +78,18 @@ internal sealed partial class ReflectionMapper
         var mode = creating ? "new" : "edit";
         var readOnlyRecord = element.Find<ReadOnlyAttribute>() is not null;
         var serverOwned = EditableProperties(element)
-            .Where(p => HiddenInForm(p, mode)
-                        || ((readOnlyRecord || p.Find<ReadOnlyAttribute>() is not null) && p.Find<VersionAttribute>() is null)
+            .Where(p => FieldRuleOverrides.Of(element, p.Name) is var rules
+                        && (HiddenInForm(p, mode)
+                        // hidden or read-only for this request by a field rule by scope; one making
+                        // the field editable lifts its [ReadOnly] (never the record's)
+                        || rules.NotClientWritable
+                        || ((readOnlyRecord || (!rules.Unlocked && p.Find<ReadOnlyAttribute>() is not null))
+                            && p.Find<VersionAttribute>() is null)
                         // an edit keeps the stored generated value and create-only field; a create
                         // keeps the client's generated value — the server generated it for the very
                         // form being saved (Java's ClientWritableFields)
                         || (!creating && (p.Find<GeneratedValueAttribute>() is not null
-                                          || p.Find<EditableOnlyWhenCreatingAttribute>() is not null)))
+                                          || p.Find<EditableOnlyWhenCreatingAttribute>() is not null))))
             .Select(p => Naming.CamelCase(p.Name)).ToHashSet();
         // a nested record also arrives flattened, as <field>-<key>
         return serverOwned.Count == 0

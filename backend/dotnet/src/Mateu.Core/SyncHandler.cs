@@ -426,7 +426,25 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         ReflectionMapper.SetCurrentRegistry(registry);
         ReflectionMapper.SetCurrentAudience(
             rq.AppState.TryGetValue("audience", out var audience) ? StateString(audience) : null);
+
+        // field rules by scope (IFieldOverrideStore): the scanned stores and the host's services,
+        // asked with the request's app state ([AppContext] values) and the caller's name
+        var stores = FieldOverrideStores.Count == 0
+            ? registry.FieldOverrideStores
+            : registry.FieldOverrideStores.Concat(FieldOverrideStores).Distinct().ToList();
+        if (stores.Count == 0) FieldRuleOverrides.End();
+        else
+            FieldRuleOverrides.Begin(stores, registry.FieldRuleScopes.Concat(FieldRuleScopes).ToList(),
+                rq.AppState.ToDictionary(e => e.Key, e => (object?)StateString(e.Value)),
+                caller?.Name ?? Principal?.Invoke());
     }
+
+    /// <summary>The field override stores the host registers as services (Mateu.AspNetCore), next to
+    /// the ones the registry finds in the scanned assemblies. EXPERIMENTAL — field rules by scope.</summary>
+    public IReadOnlyList<IFieldOverrideStore> FieldOverrideStores { get; init; } = [];
+
+    /// <summary>The scope chain suppliers the host registers as services, after the scanned ones.</summary>
+    public IReadOnlyList<IFieldRuleScopes> FieldRuleScopes { get; init; } = [];
 
     /// <summary>The server-side half of the YAML access keys (mirrors Java's YamlUidlLoader.guard):
     /// a route whose <c>access:</c> (or an ancestor's) the caller does not satisfy is refused (403);

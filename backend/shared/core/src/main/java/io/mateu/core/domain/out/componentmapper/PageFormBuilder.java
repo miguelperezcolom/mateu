@@ -163,14 +163,19 @@ public class PageFormBuilder {
 
   public static boolean isReadOnly(
       Field field, Object instance, boolean forCreationForm, HttpRequest httpRequest) {
+    // a field rule by scope (FieldOverrideStore) wins over @ReadOnly / a ReadOnlySupplier, both
+    // ways, but never over the view, the technical locks or a permission
+    var override = io.mateu.core.domain.FieldRuleOverrides.of(field, instance, httpRequest);
     return (instance != null && MetaAnnotations.isPresent(instance.getClass(), ReadOnly.class))
-        || MetaAnnotations.isPresent(field, ReadOnly.class)
+        || override.locked()
+        || (!override.unlocked() && MetaAnnotations.isPresent(field, ReadOnly.class))
         || MetaAnnotations.isPresent(field, GeneratedValue.class)
         || (!forCreationForm && MetaAnnotations.isPresent(field, EditableOnlyWhenCreating.class))
         // a crud's edit form shows the record's technical id, but never as an input
         || TechnicalId.isLockedOnTheEditForm(field, instance, forCreationForm, httpRequest)
         || readOnlyByPermission(field, instance, httpRequest)
-        || (instance instanceof ReadOnlySupplier ros
+        || (!override.unlocked()
+            && instance instanceof ReadOnlySupplier ros
             && ros.isReadOnly(field.getName(), httpRequest));
   }
 
@@ -234,8 +239,10 @@ public class PageFormBuilder {
       return false;
     }
     var viewClass = instance != null ? instance.getClass() : field.getDeclaringClass();
+    var override = io.mateu.core.domain.FieldRuleOverrides.of(field, instance, httpRequest);
     if (MetaAnnotations.isPresent(viewClass, ReadOnly.class)
-        || MetaAnnotations.isPresent(field, ReadOnly.class)
+        || override.locked()
+        || (!override.unlocked() && MetaAnnotations.isPresent(field, ReadOnly.class))
         || MetaAnnotations.isPresent(field, GeneratedValue.class)
         || (!forCreationForm && MetaAnnotations.isPresent(field, EditableOnlyWhenCreating.class))
         || TechnicalId.isLockedOnTheEditForm(field, instance, forCreationForm, httpRequest)
@@ -257,8 +264,9 @@ public class PageFormBuilder {
     if (disabledUnless != null && !Authorizer.isAuthorized(disabledUnless, httpRequest)) {
       return false;
     }
-    return !(instance instanceof ReadOnlySupplier ros
-        && ros.isReadOnly(field.getName(), httpRequest));
+    return override.unlocked()
+        || !(instance instanceof ReadOnlySupplier ros
+            && ros.isReadOnly(field.getName(), httpRequest));
   }
 
   private static boolean isPlainTextStereotype(Field field) {

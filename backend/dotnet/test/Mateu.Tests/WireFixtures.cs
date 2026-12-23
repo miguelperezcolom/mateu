@@ -1943,6 +1943,41 @@ public class PageTitlePage
     public string? Name { get; set; } = "Ada";
 }
 
+/// <summary>Field rules by scope (field-rules-by-scope): the form declares its fields once and the
+/// store's GLOBAL scope (the default chain of a request with no IFieldRuleScopes) overrides them —
+/// TaxId becomes required (flag + client validation), Email optional (no validation), LoyaltyNumber
+/// hidden, Code editable despite [ReadOnly], Discount read-only, and the [Hidden] InternalNote
+/// shown. <see cref="ConformanceFieldRules"/> answers only for this view.</summary>
+[UI("conformance/field-rules-by-scope"), Title("Field rules by scope")]
+public class FieldRulesByScopeForm
+{
+    public string? Name { get; set; }
+    public string? TaxId { get; set; }
+    [Required] public string? Email { get; set; }
+    public string? LoyaltyNumber { get; set; }
+    [ReadOnly] public string? Code { get; set; } = "C-1";
+    public string? Discount { get; set; } = "0";
+    [Hidden] public string? InternalNote { get; set; }
+}
+
+/// <summary>The store behind <see cref="FieldRulesByScopeForm"/>: every rule in the global scope
+/// (Java's ConformanceFieldRules).</summary>
+public class ConformanceFieldRules : IFieldOverrideStore
+{
+    public IReadOnlyList<FieldOverride> Overrides(string viewId, IReadOnlyList<string> scopeChain) =>
+        viewId != nameof(FieldRulesByScopeForm) || !scopeChain.Contains(FieldRuleScopes.Global)
+            ? []
+            :
+            [
+                new(FieldRuleScopes.Global, "taxId", Required: true),
+                new(FieldRuleScopes.Global, "email", Required: false),
+                new(FieldRuleScopes.Global, "loyaltyNumber", Visible: false),
+                new(FieldRuleScopes.Global, "code", ReadOnly: false),
+                new(FieldRuleScopes.Global, "discount", ReadOnly: true),
+                new(FieldRuleScopes.Global, "internalNote", Visible: true),
+            ];
+}
+
 [UI("conformance/field-suppliers"), Title("Field suppliers")]
 public class FieldSuppliersForm : ILabelSupplier, IDescriptionSupplier, IStyleSupplier, IStereotypeSupplier,
     IColspanSupplier, IDisabledSupplier, IRequiredSupplier, IReadOnlySupplier, IVisibilitySupplier

@@ -63,6 +63,8 @@ export interface RequestContext {
   baseUrl?: string;
   /** The request's translator of user-facing texts (the mapper's `T`, set by the sync handler). */
   translate?: (text: string) => string;
+  /** The field rules by scope of this request: stores, chain inputs and the per-view cache (core/fieldRules.ts). */
+  fieldRules?: import("./fieldRules.js").FieldRulesContext;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();

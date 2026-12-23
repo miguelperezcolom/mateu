@@ -116,14 +116,18 @@ internal sealed partial class ReflectionMapper
             if (PatternOf(p) is { } pattern)
                 field.Add(new ValidationDto(
                     $"{absent} || /{pattern.Regexp}/.test({reference})", fieldId, pattern.Message));
-            if (p.GetCustomAttributes(inherit: true)
+            // a field rule by scope wins over [Required], both ways: an override-required field gets
+            // the same check, an override-optional one none
+            var rules = FieldRuleOverrides.Of(type, p.Name);
+            if (rules.Required ?? p.GetCustomAttributes(inherit: true)
                     .Any(a => a is System.ComponentModel.DataAnnotations.RequiredAttribute))
                 field.Add(new ValidationDto(
                     p.Find<MultilingualAttribute>() != null
                         ? MainLanguageCondition(reference, MultilingualSupport.Current.LanguagesOf(p)[0])
                         : RequiredCondition(reference),
                     fieldId, "Cannot be empty"));
-            if (p.Find<HiddenAttribute>()?.Value is { } hidden && !string.IsNullOrWhiteSpace(hidden))
+            // ...and a field it SHOWS is no longer relaxed by its [Hidden("expression")]
+            if (!rules.Shown && p.Find<HiddenAttribute>()?.Value is { } hidden && !string.IsNullOrWhiteSpace(hidden))
                 field = field.Select(v => v with { Condition = $"({hidden}) || ({v.Condition})" }).ToList();
             validations.AddRange(field.Select(v => v with { Message = T(v.Message) }));
         }
@@ -137,8 +141,14 @@ internal sealed partial class ReflectionMapper
     /// (conformance cases <c>validation-locked</c>, <c>validation-unless</c>,
     /// <c>validation-read-only-view</c>). The server never WRITES the locked ones either
     /// (<see cref="ActionGuard.MayWrite"/>).</summary>
+    /// <para>A field rule by scope (IFieldOverrideStore) that hides the field or makes it read-only
+    /// takes it out (a hidden field has no input to fix a constraint in); one that makes it editable
+    /// lifts its [ReadOnly] — nothing else.</para>
     internal static bool IsEditable(Type type, PropertyInfo p) =>
-        p.Find<ReadOnlyAttribute>() is null
+        FieldRuleOverrides.Of(type, p.Name) is var rules
+        && !rules.Hidden
+        && !rules.Locked
+        && (rules.Unlocked || p.Find<ReadOnlyAttribute>() is null)
         && p.Find<GeneratedValueAttribute>() is null
         && !LockedOutsideCreation(p)
         && p.Find<PlainTextAttribute>() is null
@@ -274,7 +284,9 @@ internal sealed partial class ReflectionMapper
             if (include is not null && !include(p)) continue;
             // a field the user cannot edit carries no constraint (the client got none for it)
             if (!IsEditable(type, p)) continue;
-            if (p.Find<HiddenAttribute>()?.Value is { } hidden && !string.IsNullOrWhiteSpace(hidden)) continue;
+            // a field rule by scope: what the client was told, checked the same
+            var rules = FieldRuleOverrides.Of(type, p.Name);
+            if (!rules.Shown && p.Find<HiddenAttribute>()?.Value is { } hidden && !string.IsNullOrWhiteSpace(hidden)) continue;
             if (IsInlineNestedForm(p))
             {
                 if (depth < 8)
@@ -291,8 +303,8 @@ internal sealed partial class ReflectionMapper
             if (p.Find<MultilingualAttribute>() != null)
                 absent = value is not System.Collections.IDictionary texts
                          || string.IsNullOrWhiteSpace(texts[MultilingualSupport.Current.LanguagesOf(p)[0]]?.ToString());
-            if (includeRequired && absent && p.GetCustomAttributes(inherit: true)
-                    .Any(a => a is RequiredAttribute))
+            if (includeRequired && absent && (rules.Required ?? p.GetCustomAttributes(inherit: true)
+                    .Any(a => a is RequiredAttribute)))
                 broken.Add((p, "Cannot be empty"));
             // what the client calls absent: null or a cleared input (an empty list still has a length)
             if (value is null || value is string { Length: 0 }) continue;
@@ -363,7 +375,10 @@ internal sealed partial class ReflectionMapper
             if (p.Find<DisabledAttribute>() != null
                 || !Authorized(p.Find<DisabledUnlessAttribute>()))
                 rules.Add(new RuleDto("true", "SetDataValue", fieldId, "disabled", null, "true", "Continue", null));
-            if (p.Find<HiddenAttribute>() is { } hidden)
+            // an unconditional [Hidden] gives way to a field rule by scope that decides the field's
+            // visibility (shown: it is an input now; hidden: it is not rendered at all)
+            if (p.Find<HiddenAttribute>() is { } hidden
+                && !(string.IsNullOrWhiteSpace(hidden.Value) && FieldRuleOverrides.Of(type, p.Name).Visible is not null))
                 rules.Add(new RuleDto("true", "SetDataValue", fieldId, "hidden", null,
                     string.IsNullOrWhiteSpace(hidden.Value) ? "true" : hidden.Value, "Continue", null));
         }
@@ -375,7 +390,36 @@ internal sealed partial class ReflectionMapper
         if (instance is IRuleSupplier supplier)
             rules.AddRange(supplier.Rules().Select(r => new RuleDto(
                 r.Filter, r.Action, r.FieldName, r.FieldAttribute, r.Value, r.Expression, r.Result, r.ActionId)));
+        PinFieldRuleOverrides(type, rules);
         return rules;
+    }
+
+    /// <summary>A field rule by scope (IFieldOverrideStore) wins over the view's own client rules:
+    /// when one of them also drives the <c>required</c> or <c>hidden</c> of an overridden field, a
+    /// rule pinning the override is appended LAST, so the dynamic rule cannot flip it back in the
+    /// browser. With no competing rule nothing is added (Java's RuleMapper.pinFieldRuleOverrides).</summary>
+    internal static void PinFieldRuleOverrides(Type type, List<RuleDto> rules)
+    {
+        if (rules.Count == 0) return;
+        var overrides = FieldRuleOverrides.ForView(type);
+        if (overrides.Count == 0) return;
+        var pins = new List<RuleDto>();
+        foreach (var (fieldId, rule) in overrides)
+        {
+            if (rule.Required is { } required && Drives(rules, fieldId, "required"))
+                pins.Add(Pin(fieldId, "required", required));
+            if (rule.Visible is { } visible && Drives(rules, fieldId, "hidden"))
+                pins.Add(Pin(fieldId, "hidden", !visible));
+        }
+        rules.AddRange(pins);
+
+        static bool Drives(List<RuleDto> rules, string fieldId, string attribute) =>
+            rules.Any(r => string.Equals(r.FieldAttribute, attribute, StringComparison.Ordinal)
+                           && r.FieldName is { } names
+                           && names.Split(',').Any(n => n.Trim() == fieldId));
+
+        static RuleDto Pin(string fieldId, string attribute, bool value) =>
+            new("true", "SetDataValue", fieldId, attribute, null, value ? "true" : "false", "Continue", null);
     }
 
     private static List<BannerDto> Banners(Type type, object instance) =>

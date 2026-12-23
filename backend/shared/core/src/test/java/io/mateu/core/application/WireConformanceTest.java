@@ -1866,6 +1866,43 @@ class WireConformanceTest {
     }
   }
 
+  /**
+   * Field rules by scope: the form declares its fields once and the store's GLOBAL scope (the
+   * default chain of a request with no scopes bean) overrides them — {@code taxId} becomes required
+   * (flag + client validation), {@code email} optional (no validation), {@code loyaltyNumber}
+   * hidden, {@code code} editable despite {@code @ReadOnly}, {@code discount} read-only, and the
+   * {@code @Hidden} {@code internalNote} shown. The store answers only for this view.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/field-rules-by-scope")
+  @Title("Field rules by scope")
+  public static class FieldRulesByScopeForm {
+    public String name;
+    public String taxId;
+    @jakarta.validation.constraints.NotEmpty public String email;
+    public String loyaltyNumber;
+    @io.mateu.uidl.annotations.ReadOnly public String code = "C-1";
+    public String discount = "0";
+    @io.mateu.uidl.annotations.Hidden public String internalNote;
+  }
+
+  /** The store behind {@link FieldRulesByScopeForm}: every rule in the global scope. */
+  public static class ConformanceFieldRules implements io.mateu.uidl.interfaces.FieldOverrideStore {
+    @Override
+    public List<io.mateu.uidl.data.FieldOverride> overrides(String viewId, List<String> chain) {
+      if (!"FieldRulesByScopeForm".equals(viewId) || !chain.contains("global")) {
+        return List.of();
+      }
+      return List.of(
+          new io.mateu.uidl.data.FieldOverride("global", "taxId", true, null, null),
+          new io.mateu.uidl.data.FieldOverride("global", "email", false, null, null),
+          new io.mateu.uidl.data.FieldOverride("global", "loyaltyNumber", null, false, null),
+          new io.mateu.uidl.data.FieldOverride("global", "code", null, null, false),
+          new io.mateu.uidl.data.FieldOverride("global", "discount", null, null, true),
+          new io.mateu.uidl.data.FieldOverride("global", "internalNote", null, true, null));
+    }
+  }
+
   /** The deployment's flags: {@code audit} and {@code simulator} are off, the rest unknown (on). */
   public static class ConformanceFlags implements io.mateu.uidl.interfaces.FeatureFlags {
     @Override
@@ -3586,6 +3623,7 @@ class WireConformanceTest {
           "page-suppliers",
           "page-title",
           "field-suppliers",
+          "field-rules-by-scope",
           "access-annotations",
           "crud",
           "listing-filters",
@@ -3752,6 +3790,7 @@ class WireConformanceTest {
                 new ConformanceRoutes(),
                 new RoutedTabsRoutes(),
                 new ConformanceFlags(),
+                new ConformanceFieldRules(),
                 new ParityConformanceFixtures.TicketNumbers()),
             SimpleForm.class,
             PageHeader.class,
@@ -3794,6 +3833,7 @@ class WireConformanceTest {
             PageSuppliersPage.class,
             PageTitlePage.class,
             FieldSuppliersForm.class,
+            FieldRulesByScopeForm.class,
             AccessAnnotations.class,
             ProductsCrud.class,
             InPlaceProductsCrud.class,

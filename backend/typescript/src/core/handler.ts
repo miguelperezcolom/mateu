@@ -21,6 +21,7 @@ import type { Translator } from "./mapper/mapper.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { SyncHandler } from "./sync.js";
 import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
+import { FieldOverrideStore, FieldRuleScopes } from "../uidl/fieldRules.js";
 import { mountOf, pendingAppAncestor } from "./routedTabs.js";
 import { islandCrud } from "./subresources.js";
 import { levelIsland } from "./recordEditing.js";
@@ -212,6 +213,8 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const cruds = new CrudHandler(handler);
   const specsDirectory = options.specsDirectory ?? process.env["MATEU_SPECS_DIR"] ?? null;
   const supplied = registry.classes().filter((c) => c.prototype instanceof RouteEntrySupplier).flatMap((c) => new (c as new () => RouteEntrySupplier)().routes() ?? []);
+  handler.fieldOverrideStores = registry.classes().filter((c) => c.prototype instanceof FieldOverrideStore).map((c) => new (c as new () => FieldOverrideStore)());
+  handler.fieldRuleScopes = registry.classes().filter((c) => c.prototype instanceof FieldRuleScopes).map((c) => new (c as new () => FieldRuleScopes)());
   handler.featureFlags = registry.classes().filter((c) => c.prototype instanceof FeatureFlags).map((c) => new (c as new () => FeatureFlags)());
   const routes = new RouteRegistry(specsDirectory, supplied);
   const specs = new YamlSpecs(specsDirectory, routes);

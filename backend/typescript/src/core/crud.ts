@@ -19,7 +19,8 @@ import { enumMembers, methodsWith, viewFields, type FieldInfo, type FieldType } 
 import { normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { increment, type Increment, type SyncHandler } from "./sync.js";
-import { clientValidations, editable, rowViolations, violations } from "./validation.js";
+import { clientValidations, editable, isRequired, rowViolations, violations } from "./validation.js";
+import { hiddenByOverride, notClientWritable, overrideOf } from "./fieldRules.js";
 import { isoDate, rowCell } from "./values.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
@@ -1139,9 +1140,9 @@ export class CrudHandler {
       }
     }
     const [missing, broken] = withOverride({ crudMode: mode }, () => {
-      const fields = viewFields(element).filter((f) => !hiddenInMode(f, mode) && editable(this.mapper, element, f));
+      const fields = viewFields(element).filter((f) => !hiddenInMode(f, mode) && !hiddenByOverride(element, f.name) && editable(this.mapper, element, f));
       const miss = fields
-        .filter((f) => f.has("required"))
+        .filter((f) => isRequired(f, element))
         .filter((f) => {
           const v = (entity as Json)[f.name];
           return v === null || v === undefined || (typeof v === "string" && v.trim() === "");
@@ -1295,7 +1296,9 @@ export function withoutHiddenInputs(element: Function, state: Json, mode: string
         (f) =>
           f.has(creating ? "hiddenInCreate" : "hiddenInEditor") ||
           (creating && isTechnicalId(f)) ||
-          ((readOnlyRecord || f.has("readOnly")) && !f.has("version")) ||
+          // a field rule by scope hides it or locks it — or lifts its @readOnly (never the record's lock)
+          (notClientWritable(element, f.name) && !f.has("version")) ||
+          ((readOnlyRecord || (f.has("readOnly") && overrideOf(element, f.name)?.readOnly !== false)) && !f.has("version")) ||
           (!creating && (f.has("generatedValue") || f.has("editableOnlyWhenCreating"))),
       )
       .map((f) => f.name),

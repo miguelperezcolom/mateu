@@ -143,6 +143,10 @@ public static partial class MateuExtensions
                 PushSender = pushSender,
                 PushTokenStore = sp.GetService<IPushTokenStore>(),
                 PresenceStore = sp.GetService<IPresenceStore>() ?? Presence.DefaultStore,
+                // field rules by scope: the app's IFieldOverrideStore / IFieldRuleScopes services,
+                // next to the ones found in the scanned assemblies
+                FieldOverrideStores = sp.GetServices<IFieldOverrideStore>().ToList(),
+                FieldRuleScopes = sp.GetServices<IFieldRuleScopes>().ToList(),
                 // saved listing views: the app's ISavedViewStore, else Mateu's in-memory one
                 SavedViewStore = sp.GetService<ISavedViewStore>() ?? SavedViewsDefault(),
                 SavedViewsServerStorage = !string.Equals(options.SavedViewsStorage, "browser", StringComparison.OrdinalIgnoreCase),

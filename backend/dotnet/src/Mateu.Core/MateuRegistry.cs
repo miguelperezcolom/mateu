@@ -23,6 +23,18 @@ internal sealed class MateuRegistry
     /// <c>Show</c> of a routed tab and of an in-page [Tab] (Java's FeatureFlags beans).</summary>
     public IReadOnlyList<IFeatureFlags> FeatureFlags => _featureFlags;
 
+    private readonly List<IFieldOverrideStore> _fieldOverrideStores = [];
+    private readonly List<IFieldRuleScopes> _fieldRuleScopes = [];
+
+    /// <summary>The <see cref="IFieldOverrideStore"/> implementers of the scanned assemblies (field
+    /// rules by scope; Java's FieldOverrideStore beans). Mateu's own empty
+    /// <see cref="InMemoryFieldOverrideStore"/> is not one: an app registers an instance, or a
+    /// subclass seeding its rules.</summary>
+    public IReadOnlyList<IFieldOverrideStore> FieldOverrideStores => _fieldOverrideStores;
+
+    /// <summary>The <see cref="IFieldRuleScopes"/> implementers of the scanned assemblies.</summary>
+    public IReadOnlyList<IFieldRuleScopes> FieldRuleScopes => _fieldRuleScopes;
+
     /// <summary>The routes contributed IN CODE by <see cref="IRouteEntrySupplier"/> implementers found
     /// in the scanned assemblies, already flattened to absolute entries. Fed to the RouteRegistry as
     /// the code-authored half (routes.yaml wins over them).</summary>
@@ -61,6 +73,26 @@ internal sealed class MateuRegistry
                 && type.GetConstructor(Type.EmptyTypes) is not null)
             {
                 try { _featureFlags.Add((IFeatureFlags)Activator.CreateInstance(type)!); }
+                catch
+                {
+                    // a broken supplier has no say
+                }
+            }
+            if (typeof(IFieldOverrideStore).IsAssignableFrom(type) && type != typeof(InMemoryFieldOverrideStore)
+                && type is { IsAbstract: false, IsInterface: false, ContainsGenericParameters: false }
+                && type.GetConstructor(Type.EmptyTypes) is not null)
+            {
+                try { _fieldOverrideStores.Add((IFieldOverrideStore)Activator.CreateInstance(type)!); }
+                catch
+                {
+                    // a broken store has no say
+                }
+            }
+            if (typeof(IFieldRuleScopes).IsAssignableFrom(type)
+                && type is { IsAbstract: false, IsInterface: false, ContainsGenericParameters: false }
+                && type.GetConstructor(Type.EmptyTypes) is not null)
+            {
+                try { _fieldRuleScopes.Add((IFieldRuleScopes)Activator.CreateInstance(type)!); }
                 catch
                 {
                     // a broken supplier has no say

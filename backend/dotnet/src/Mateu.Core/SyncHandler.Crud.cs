@@ -905,7 +905,8 @@ internal sealed partial class SyncHandler
             .Where(p => creating is null || !ReflectionMapper.HiddenInForm(p, creating.Value ? "new" : "edit"))
             // nor one the user cannot edit: a locked field carries no constraint
             .Where(p => ReflectionMapper.IsEditable(element, p))
-            .Where(p => p.Find<RequiredAttribute>() != null
+            // required as declared, unless a field rule by scope says otherwise (both ways)
+            .Where(p => (FieldRuleOverrides.Of(element, p.Name).Required ?? p.Find<RequiredAttribute>() != null)
                         && string.IsNullOrWhiteSpace(p.GetValue(entity)?.ToString()))
             .Select(p => p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name))
             .ToList();

@@ -747,9 +747,19 @@ class SearchHandlerMixin(MixinBase):
     def required_missing(entity, element, mapper=None) -> list[str]:
         """The labels of the required fields left empty — only the ones the user can edit
         (``validation.editable``: a locked one carries no constraint)."""
+        from .. import field_rules
+
         out = []
         for f in view_fields(element):
-            if f.has(Required) and not hidden_in_current_form(f) and editable(mapper, element, f):
+            override = field_rules.of(element, f)
+            # a field rule by scope: its required answer wins, a field it hides is not the user's
+            required = f.has(Required) if override.required is None else override.required
+            if (
+                required
+                and not override.hidden
+                and not hidden_in_current_form(f)
+                and editable(mapper, element, f)
+            ):
                 v = getattr(entity, f.name, None)
                 if v is None or (isinstance(v, str) and v.strip() == ""):
                     out.append(f.marker(Label).value if f.has(Label) else humanize(f.name))

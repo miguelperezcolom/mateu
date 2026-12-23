@@ -959,6 +959,14 @@ Mateu.Uidl.FieldLink property System.String Href { get;init; }
 Mateu.Uidl.FieldLink property System.String Icon { get;init; }
 Mateu.Uidl.FieldLink property System.String Target { get;init; }
 Mateu.Uidl.FieldLink property System.String Title { get;init; }
+Mateu.Uidl.FieldOverride ctor(System.String, System.String, System.Boolean? = null, System.Boolean? = null, System.Boolean? = null)
+Mateu.Uidl.FieldOverride property System.Boolean? ReadOnly { get;init; }
+Mateu.Uidl.FieldOverride property System.Boolean? Required { get;init; }
+Mateu.Uidl.FieldOverride property System.Boolean? Visible { get;init; }
+Mateu.Uidl.FieldOverride property System.String FieldId { get;init; }
+Mateu.Uidl.FieldOverride property System.String Scope { get;init; }
+Mateu.Uidl.FieldRuleScopes const field System.String Global
+Mateu.Uidl.FieldRuleScopes static method System.Collections.Generic.IReadOnlyList<System.String> FromAppContext(System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.String, System.String[])
 Mateu.Uidl.FieldTypeAttribute ctor(System.String)
 Mateu.Uidl.FieldTypeAttribute property System.String Id { get; }
 Mateu.Uidl.FieldTypeCatalog ctor(System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FieldTypeEntry>)
@@ -1408,6 +1416,8 @@ Mateu.Uidl.IEditableView abstract method System.Object LoadView()
 Mateu.Uidl.IEditableView abstract method System.Void SaveEditor(System.Object)
 Mateu.Uidl.IEditableView property System.Boolean ReadOnly { get; }
 Mateu.Uidl.IFeatureFlags abstract method System.Boolean? IsEnabled(System.String)
+Mateu.Uidl.IFieldOverrideStore abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FieldOverride> Overrides(System.String, System.Collections.Generic.IReadOnlyList<System.String>)
+Mateu.Uidl.IFieldRuleScopes abstract method System.Collections.Generic.IReadOnlyList<System.String> ScopeChain(System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.String)
 Mateu.Uidl.IFieldTypeCatalogSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FieldTypeEntry> FieldTypes()
 Mateu.Uidl.IFileStorage abstract method System.Threading.Tasks.Task<Mateu.Uidl.StoredFile> StoreAsync(Mateu.Uidl.IncomingFile, Mateu.Uidl.IncomingRequest)
 Mateu.Uidl.IFileStorage property System.Boolean DirectUploads { get; }
@@ -1569,6 +1579,13 @@ Mateu.Uidl.ImportWizard<Row> property System.String WizardTitle { get; }
 Mateu.Uidl.ImportWizard<Row> virtual method Mateu.Uidl.Message Complete()
 Mateu.Uidl.ImportWizard<Row> virtual method System.String StepTitle(System.Int32)
 Mateu.Uidl.ImportWizard<Row> virtual method System.Void OnNext(System.Int32, System.Int32)
+Mateu.Uidl.InMemoryFieldOverrideStore ctor()
+Mateu.Uidl.InMemoryFieldOverrideStore method Mateu.Uidl.InMemoryFieldOverrideStore Clear(System.String, System.String, System.String)
+Mateu.Uidl.InMemoryFieldOverrideStore method Mateu.Uidl.InMemoryFieldOverrideStore ClearAll()
+Mateu.Uidl.InMemoryFieldOverrideStore method Mateu.Uidl.InMemoryFieldOverrideStore ReadOnly(System.String, System.String, System.String, System.Boolean?)
+Mateu.Uidl.InMemoryFieldOverrideStore method Mateu.Uidl.InMemoryFieldOverrideStore Required(System.String, System.String, System.String, System.Boolean?)
+Mateu.Uidl.InMemoryFieldOverrideStore method Mateu.Uidl.InMemoryFieldOverrideStore Visible(System.String, System.String, System.String, System.Boolean?)
+Mateu.Uidl.InMemoryFieldOverrideStore method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FieldOverride> Overrides(System.String, System.Collections.Generic.IReadOnlyList<System.String>)
 Mateu.Uidl.IncomingFile ctor(System.String, System.String, System.Int64, System.IO.Stream)
 Mateu.Uidl.IncomingFile property System.IO.Stream Content { get;init; }
 Mateu.Uidl.IncomingFile property System.Int64 Size { get;init; }

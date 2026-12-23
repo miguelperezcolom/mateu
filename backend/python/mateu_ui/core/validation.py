@@ -41,9 +41,10 @@ def _num(value: float) -> str:
     return str(int(value)) if float(value).is_integer() else str(value)
 
 
-def field_constraints(f, prefix: str = "") -> list[tuple[str, str]]:
+def field_constraints(f, prefix: str = "", required: bool | None = None) -> list[tuple[str, str]]:
     """``(condition, message)`` pairs for a field, in Java's order (Length, Min, Max, Pattern, then the
-    not-empty constraint). ``prefix``: the field lives in an inline nested object (``guest-``)."""
+    not-empty constraint). ``prefix``: the field lives in an inline nested object (``guest-``).
+    ``required``: a field rule by scope's answer (None = the declaration's ``Required()``)."""
     fid = prefix + camel_case(f.name)
     ref = f"state['{fid}']"
     out: list[tuple[str, str]] = []
@@ -71,7 +72,7 @@ def field_constraints(f, prefix: str = "") -> list[tuple[str, str]]:
     pattern = f.marker(Pattern)
     if pattern is not None:
         out.append((f"{absent} || /{pattern.regexp}/.test({ref})", pattern.message or "Invalid format"))
-    if f.has(Required):
+    if f.has(Required) if required is None else required:
         if f.has(Multilingual):
             # a multilingual field: a text in its MAIN language (Java's requiredOf)
             from . import multilingual
@@ -102,7 +103,11 @@ def editable(mapper, cls, f) -> bool:
 
     from .reflection import class_flag
 
-    if f.has(ReadOnly) or f.has(PlainText):
+    from . import field_rules
+
+    # a field rule by scope locks the field, or lifts its ReadOnly() (never the rest below)
+    override = field_rules.of(cls, f) if cls is not None else field_rules.NONE
+    if override.locked or (f.has(ReadOnly) and not override.unlocked) or f.has(PlainText):
         return False
     from .mapper.crud_modes import current_mode, is_technical_id
 
@@ -128,11 +133,24 @@ def validated_fields(mapper, cls, read_only: bool = False, fields: Iterable | No
     caller — a page that is not a form at all, like a crud record's view page — sends none."""
     if read_only:
         return []
+    from . import field_rules
+
     return [
         f
         for f in (fields if fields is not None else view_fields(cls))
-        if mapper.visible(f) and editable(mapper, cls, f)
+        if mapper.visible(f)
+        # hidden by a field rule by scope, or by an unconditional Hidden() no rule shows: not
+        # rendered, so not validated
+        and _rendered(cls, f, field_rules.of(cls, f))
+        and editable(mapper, cls, f)
     ]
+
+
+def _rendered(cls, f, override) -> bool:
+    if override.hidden:
+        return False
+    hidden = f.marker(Hidden)
+    return override.shown or hidden is None or bool((hidden.value or "").strip())
 
 
 def client_validations(
@@ -221,8 +239,13 @@ def _add_client_validations(mapper, cls, instance, read_only, fields, prefix, ou
                     prefix + camel_case(f.name) + "-", out, depth + 1,
                 )
             continue
-        hidden = f.marker(Hidden)
-        for condition, message in field_constraints(f, prefix):
+        # a field rule by scope: its required answer, and a field it SHOWS is no longer relaxed
+        # by its Hidden(expr) (Java's ValidationMapper)
+        from . import field_rules
+
+        override = field_rules.of(cls, f)
+        hidden = None if override.shown else f.marker(Hidden)
+        for condition, message in field_constraints(f, prefix, override.required):
             if hidden is not None and hidden.value:
                 condition = f"({hidden.value}) || ({condition})"
             out.append(
@@ -238,19 +261,21 @@ def _is_blank(value: Any) -> bool:
     )
 
 
-def field_violations(f, value: Any) -> list[str]:
-    """The messages of the constraints ``value`` breaks (server-side leg)."""
+def field_violations(f, value: Any, required: bool | None = None) -> list[str]:
+    """The messages of the constraints ``value`` breaks (server-side leg). ``required``: a field
+    rule by scope's answer (None = the declaration's ``Required()``)."""
     problems: list[str] = []
+    is_required = f.has(Required) if required is None else required
     if f.has(Multilingual):
         # required = a text in the MAIN language, like the client's condition
         from . import multilingual
 
         main = multilingual.current().languages_of(f)[0]
         text = value.get(main) if isinstance(value, dict) else None
-        if f.has(Required) and (text is None or not str(text).strip()):
+        if is_required and (text is None or not str(text).strip()):
             problems.append("Cannot be empty")
         return problems
-    if f.has(Required) and _is_blank(value):
+    if is_required and _is_blank(value):
         problems.append("Cannot be empty")
         return problems
     if _is_blank(value):
@@ -282,11 +307,15 @@ def field_violations(f, value: Any) -> list[str]:
 
 
 def violations(entity: Any, cls: type, fields: Iterable | None = None) -> list[tuple[str, str]]:
-    """``(label, message)`` for every constraint ``entity`` breaks."""
+    """``(label, message)`` for every constraint ``entity`` breaks (a field rule by scope's
+    required answer applied)."""
+    from . import field_rules
+
     out: list[tuple[str, str]] = []
     for f in fields if fields is not None else view_fields(cls):
         label = f.marker(Label).value if f.has(Label) else humanize(f.name)
-        for message in field_violations(f, getattr(entity, f.name, None)):
+        required = field_rules.of(cls, f).required
+        for message in field_violations(f, getattr(entity, f.name, None), required):
             out.append((label, message))
     return out
 
@@ -306,10 +335,15 @@ def form_violations(mapper, cls, instance) -> list[str]:
 def _violations(mapper, cls, instance, depth: int) -> list[str]:
     if isinstance(instance, ValidationSupplier):
         return []
+    from . import field_rules
+
     out = []
     for f in validated_fields(mapper, cls):
+        # a field rule by scope: what the client was told, checked the same (Java's
+        # ServerConstraintCheck)
+        override = field_rules.of(cls, f)
         hidden = f.marker(Hidden)
-        if hidden is not None and hidden.value:
+        if hidden is not None and hidden.value and not override.shown:
             continue
         if _inline_nested(f):
             # an inline nested object's fields are the page's: checked with the page (Java's
@@ -319,7 +353,7 @@ def _violations(mapper, cls, instance, depth: int) -> list[str]:
                 out.extend(_violations(mapper, type(nested), nested, depth + 1))
             continue
         label = f.marker(Label).value if f.has(Label) else humanize(f.name)
-        for message in field_violations(f, getattr(instance, f.name, None)):
+        for message in field_violations(f, getattr(instance, f.name, None), override.required):
             out.append(f"{label}: {mapper.T(message)}")
         out.extend(row_violations(mapper, f, getattr(instance, f.name, None)))
     return out

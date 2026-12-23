@@ -54,6 +54,23 @@ describe('rules', () => {
         expect(el.data['notes.hidden']).toBe(true)
     })
 
+    it('a field rule by scope pinned last wins over the view\'s own dynamic rule (typed booleans)', () => {
+        // the server appends the pin when an override competes with a view rule (field-rules-by-scope)
+        const el = element({ rules: [
+            rule({ action: RuleAction.SetDataValue, fieldName: 'taxId', fieldAttribute: RuleFieldAttribute.required,
+                expression: 'state.company === true' }),
+            rule({ action: RuleAction.SetDataValue, fieldName: 'notes', fieldAttribute: RuleFieldAttribute.hidden,
+                expression: 'state.company === true' }),
+            rule({ action: RuleAction.SetDataValue, fieldName: 'taxId', fieldAttribute: RuleFieldAttribute.required,
+                expression: 'true' }),
+            rule({ action: RuleAction.SetDataValue, fieldName: 'notes', fieldAttribute: RuleFieldAttribute.hidden,
+                expression: 'false' }),
+        ] }, { company: false })
+        el.applyRules()
+        expect(el.data['taxId.required']).toBe(true)
+        expect(el.data['notes.hidden']).toBe(false)
+    })
+
     it('a Stop result ends the rule chain', () => {
         const el = element({ rules: [
             rule({ fieldName: 'a', value: 1, result: RuleResult.Stop }),
