@@ -212,17 +212,14 @@ public final class EditableNow {
         out.put(key, locked);
       } else if (!inside.contains(f.getType())) {
         var held = page == null ? null : valueOf(f, page);
-        walk(
-            f.getType().isInstance(held) ? held.getClass() : f.getType(),
-            held,
-            asks,
-            creating,
-            key + "-",
-            locked,
-            inside,
-            shape,
+        Class<?> part = f.getType().isInstance(held) ? held.getClass() : f.getType();
+        TechnicalId.askingForThatOf(
+            creating ? part : null,
             httpRequest,
-            out);
+            () -> {
+              walk(part, held, asks, creating, key + "-", locked, inside, shape, httpRequest, out);
+              return null;
+            });
       }
     }
   }

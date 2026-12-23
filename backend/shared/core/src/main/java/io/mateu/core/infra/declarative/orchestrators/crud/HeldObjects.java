@@ -120,7 +120,7 @@ public final class HeldObjects {
   private boolean surely;
 
   private boolean isAnother(Class<?> declared, Map<?, ?> posted, Stored stored) {
-    var id = declared == null ? null : ClientWritableFields.declaredIdOf(declared);
+    var id = declared == null ? null : idOf(declared);
     return id != null
         && posted.get(id) != null
         && stored.said() instanceof Map<?, ?> said
@@ -151,7 +151,9 @@ public final class HeldObjects {
       }
       var chosen = choice;
       choice = null;
-      if (!fixes || is(declared, map, object, chosen)) {
+      if (!fixes
+          || map instanceof FlattenedNames.EditedValue
+          || is(declared, map, object, chosen)) {
         return object(declared, map, object, false, depth);
       }
       return another(chosen, declared, map, object.object() != null, depth);
@@ -211,9 +213,60 @@ public final class HeldObjects {
                         || name.endsWith(".ManyToMany")));
   }
 
+  /** Whether the store writes, with the record, the object that is there already. */
+  static boolean writesOver(Field field) {
+    return java.util.Arrays.stream(field.getAnnotations())
+        .filter(one -> one.annotationType().getName().contains(".persistence."))
+        .anyMatch(
+            relation -> {
+              try {
+                var all =
+                    (Object[]) relation.annotationType().getMethod("cascade").invoke(relation);
+                return java.util.Arrays.stream(all)
+                    .map(String::valueOf)
+                    .anyMatch(one -> one.equals("ALL") || one.equals("MERGE"));
+              } catch (ReflectiveOperationException | ClassCastException none) {
+                return false; // it has nothing to say of it
+              }
+            });
+  }
+
+  /** The field that says which object it is: Mateu's, or the one its persistence mapping names. */
+  static String idOf(Class<?> type) {
+    var declared = ClientWritableFields.declaredIdOf(type);
+    return declared != null
+        ? declared
+        : fieldsOf(type).stream()
+            .filter(field -> marks(field, "Id", "EmbeddedId"))
+            .map(Field::getName)
+            .findFirst()
+            .orElse(null);
+  }
+
+  /**
+   * Whether something says that the object of {@code field} is a record of its own, that others may
+   * have too. With nothing that does, it is a value of the record that has it, and its {@code id}
+   * is one more field.
+   */
+  static boolean isARecord(Field field, Class<?> type) {
+    return isRelation(field)
+        || MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class)
+        || marks(field, "DBRef", "DocumentReference")
+        || marks(type, "Entity", "Document", "MappedSuperclass")
+        || fieldsOf(type).stream()
+            .anyMatch(one -> marks(one, "Id", "EmbeddedId", "PrimaryKey", "GeneratedValue"));
+  }
+
+  /** By name: Mateu depends on no persistence library. */
+  private static boolean marks(java.lang.reflect.AnnotatedElement element, String... names) {
+    return java.util.Arrays.stream(element.getAnnotations())
+        .map(one -> one.annotationType().getSimpleName())
+        .anyMatch(List.of(names)::contains);
+  }
+
   /** What {@code posted} says its id is, or null: a new one of the database's has none, or 0. */
   private static Object idIn(Class<?> declared, Map<?, ?> posted) {
-    var id = ClientWritableFields.declaredIdOf(declared);
+    var id = idOf(declared);
     var said = id == null ? null : posted.get(id);
     return said == null || said.toString().isBlank() || said.toString().equals("0") ? null : said;
   }
@@ -230,7 +283,7 @@ public final class HeldObjects {
     if (stored.object() == null) {
       return !chosen && idIn(declared, posted) == null; // a new one
     }
-    var id = ClientWritableFields.declaredIdOf(declared);
+    var id = idOf(declared);
     if (id == null) {
       return !chosen || saysTheSame(declared, posted, stored);
     }
@@ -269,13 +322,7 @@ public final class HeldObjects {
   private Object another(
       Choice chosen, Class<?> declared, Map<?, ?> posted, boolean instead, int depth) {
     var kept = FieldAccess.protectsFrom(declared, httpRequest);
-    // only its id (see FlattenedNames): the rest is not the user's to say
-    var bare =
-        chosen != null
-            && chosen.offered()
-            && posted.size() == 1
-            && idIn(declared, posted) != null
-            && fieldsOf(declared).size() > 1;
+    var bare = posted instanceof FlattenedNames.WrittenId;
     if (!kept && !bare && !fixesSome(declared)) {
       return object(declared, posted, Stored.NONE, false, depth);
     }
@@ -291,7 +338,7 @@ public final class HeldObjects {
     if (bare || (kept && (instead || chosen != null))) {
       throw new NotSaved(
           chosen != null && chosen.offered()
-              ? label + " could not be read again. Choose it again from the list."
+              ? label + " could not be found. Nothing was saved."
               : label + " can't be changed here, because it has data that you can't see.");
     }
     var before = fixes;

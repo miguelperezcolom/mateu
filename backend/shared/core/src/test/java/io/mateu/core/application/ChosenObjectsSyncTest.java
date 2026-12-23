@@ -223,7 +223,7 @@ class ChosenObjectsSyncTest {
     var answer = save("staff", "/chosen/1/edit", "save", state);
     assertNull(saved);
     assertEquals("error", answer.at("/messages/0/variant").asText(), answer.toString());
-    assertTrue(answer.toString().contains("Choose it again"), answer.toString());
+    assertTrue(answer.toString().contains("Nothing was saved"), answer.toString());
   }
 
   @Test

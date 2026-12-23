@@ -90,8 +90,29 @@ public final class TechnicalId {
     if (!field.getName().equals(of(type))) {
       return false;
     }
-    var newRow = rq != null && rq.getAttribute(NEW_ROW_CLASS) == type;
+    var newRow =
+        rq != null
+            && rq.getAttribute(NEW_ROW_CLASS) instanceof Class<?> part
+            && (part == type || (instance == null && type.isAssignableFrom(part)));
     return !newRow || isGeneratedByTheDatabase(field);
+  }
+
+  /**
+   * The {@code form} of an object that is part of the record being created: as for a row, no store
+   * assigns its id, so it is asked for. Null {@code part}: the form is not one to create it.
+   */
+  static <T> T askingForThatOf(
+      Object part, HttpRequest httpRequest, java.util.function.Supplier<T> form) {
+    if (part == null || httpRequest == null) {
+      return form.get();
+    }
+    var before = httpRequest.getAttribute(NEW_ROW_CLASS);
+    httpRequest.setAttribute(NEW_ROW_CLASS, part instanceof Class<?> type ? type : part.getClass());
+    try {
+      return form.get();
+    } finally {
+      httpRequest.setAttribute(NEW_ROW_CLASS, before);
+    }
   }
 
   /** JPA's {@code @GeneratedValue}, by name: Mateu does not depend on JPA. */

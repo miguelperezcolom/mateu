@@ -91,6 +91,12 @@ public final class ClientWritableFields {
     return restricted;
   }
 
+  /** What was typed for a new {@code type}, each value in the object whose input it was. */
+  public static Map<String, Object> withItsInputs(
+      Class<?> type, Map<String, Object> typed, HttpRequest httpRequest) {
+    return typed == null ? null : FlattenedNames.within(type, typed, null, null, httpRequest);
+  }
+
   /**
    * The entity a save stores: {@code posted} with the fields the form did not let the user write
    * taken from {@code baselineInstance} (see {@link #restrict}), laid over the baseline so the

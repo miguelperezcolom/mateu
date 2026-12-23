@@ -31,7 +31,13 @@ public class CreateActionHandler {
 
     Map<String, Object> filteredState =
         (Map<String, Object>) httpRequest.runActionRq().parameters().get("initiatorState");
-    var item = MateuInstanceFactory.newInstance(rowClass, filteredState, null);
+    // what is typed inside an object of the row goes by the name of its input (address-city)
+    var item =
+        MateuInstanceFactory.newInstance(
+            rowClass,
+            io.mateu.core.infra.declarative.orchestrators.crud.ClientWritableFields.withItsInputs(
+                rowClass, filteredState, httpRequest),
+            null);
 
     var list = (List<Map<String, Object>>) httpRequest.runActionRq().componentState().get(fieldId);
     if (list == null) {

@@ -76,6 +76,29 @@ class ReferencesSyncTest {
     }
   }
 
+  public static class Passport {
+    public String id = "P1";
+    public String kind = "k";
+    @Hidden public String mark = "class";
+  }
+
+  public static class Trip {
+    public String where = "w";
+    public Passport passport = new Passport();
+  }
+
+  public static class SecretPassport {
+    public String id = "P1";
+
+    @EyesOnly(roles = "boss")
+    public String note = "n";
+  }
+
+  public static class WithAnId {
+    public String id;
+    public String name;
+  }
+
   public static class Restricted {
     @GeneratedValue public Long id;
     public String name;
@@ -95,6 +118,10 @@ class ReferencesSyncTest {
     @OneToOne public Generated deposit;
     public Generated plain;
     public HiddenId hidden;
+    public WithAnId coded = new WithAnId();
+    public Passport passport = new Passport();
+    public Trip trip = new Trip();
+    public SecretPassport secretPassport = new SecretPassport();
     public ReadOnlyId readOnly;
     @ManyToOne public Restricted restricted;
     @ManyToMany public List<Generated> tags = new ArrayList<>();
@@ -124,6 +151,8 @@ class ReferencesSyncTest {
       order.readOnly.name = "Ana";
       order.readOnly.city = "Palma";
       order.readOnly.code = "c1";
+      order.passport.mark = "kept";
+      order.trip.passport.mark = "kept";
       order.restricted = new Restricted();
       order.restricted.id = 1L;
       order.restricted.name = "Ana";
@@ -313,7 +342,7 @@ class ReferencesSyncTest {
 
   /** What the inputs show is of the one before: it is never saved as another's. */
   @ParameterizedTest
-  @ValueSource(strings = {"customer", "deposit", "plain", "hidden", "readOnly"})
+  @ValueSource(strings = {"customer", "deposit", "plain"})
   void anotherIdWrittenInItsInputIsNotSaved(String field) {
     for (var more : List.of(Map.<String, String>of(), Map.of("-name", "Bo"))) {
       for (var whole : List.of(true, false)) {
@@ -329,6 +358,40 @@ class ReferencesSyncTest {
         assertTrue(answer.toString().contains("can't be changed by its id alone"), "" + answer);
       }
     }
+  }
+
+  /** Nothing says it is a record of its own: its id is one more field, and this one is no input. */
+  @ParameterizedTest
+  @ValueSource(strings = {"hidden", "readOnly"})
+  void theIdOfAValueThatNobodyEditsStays(String field) {
+    var state = form("/references/1/edit");
+    state.put(field + "-id", 2).put(field + "-name", "Bo");
+    save("/references/1/edit", "save", state);
+    assertEquals("1/Bo/Palma/c1", "" + saved.the(field));
+  }
+
+  /** A value of the record, as the number of a passport: to change it is an edit. */
+  @Test
+  void theIdOfAValueIsOneMoreField() {
+    for (var name : List.of("passport", "trip-passport")) {
+      for (var kind : List.of("k", "new")) {
+        var state = form("/references/1/edit");
+        state.put(name + "-id", "P2").put(name + "-kind", kind);
+        var answer = save("/references/1/edit", "save", state);
+        var is = name.equals("passport") ? saved.passport : saved.trip.passport;
+        assertEquals("P2/" + kind + "/kept", is.id + "/" + is.kind + "/" + is.mark, "" + answer);
+        saved = null;
+      }
+    }
+  }
+
+  @Test
+  void theIdOfAValueWithSomethingItsUserMayNotSeeIsNotSaved() {
+    var state = form("/references/1/edit");
+    state.put("secretPassport-id", "P2");
+    var answer = save("/references/1/edit", "save", state);
+    assertNull(saved);
+    assertTrue(answer.toString().contains("it has data that you can't see"), "" + answer);
   }
 
   @Test
@@ -349,5 +412,19 @@ class ReferencesSyncTest {
     state.put("customer-id", 2);
     save("/references/1/edit", "save", state);
     assertEquals("2/Bo/Inca/c2", "" + saved.customer);
+  }
+
+  /** The id of a part of the record is its user's to write, unless the database says it. */
+  @Test
+  void aNewRecordAsksForTheIdOfItsPartsThatNoDatabaseGenerates() {
+    var inputs = ask("/references/new", "", null).findValuesAsText("fieldId");
+    assertTrue(inputs.contains("coded-id") && inputs.contains("coded-name"), "" + inputs);
+    assertTrue(!inputs.contains("id") && !inputs.contains("customer-id"), "" + inputs);
+    assertTrue(
+        ask("/references/1/edit", "", null).findValuesAsText("fieldId").contains("coded-id"));
+    var state = form("/references/new");
+    state.put("coded-id", "ES").put("coded-name", "Spain");
+    save("/references/new", "create", state);
+    assertEquals("ES", saved.coded.id);
   }
 }

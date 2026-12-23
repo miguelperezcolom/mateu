@@ -27,6 +27,23 @@ final class FlattenedNames {
 
   private static final int MAX_DEPTH = 8;
 
+  /**
+   * The id written in the input of an object that is chosen from a list: all there is to know of it
+   * is in the list. One that a client sends with nothing but its id is a reference, and no such.
+   */
+  static final class WrittenId extends LinkedHashMap<String, Object> {
+    private WrittenId(String name, Object id) {
+      put(name, id);
+    }
+  }
+
+  /** An object that is no record of its own, whose id was edited as any other field of it. */
+  static final class EditedValue extends LinkedHashMap<String, Object> {
+    private EditedValue(Map<String, Object> said) {
+      super(said);
+    }
+  }
+
   private FlattenedNames() {}
 
   /**
@@ -71,6 +88,7 @@ final class FlattenedNames {
           names.add(key);
         }
       }
+      var old = new ArrayList<String>();
       var object = new LinkedHashMap<String, Object>();
       if (value instanceof Map<?, ?> said) {
         said.forEach((key, one) -> object.put(String.valueOf(key), one));
@@ -81,6 +99,17 @@ final class FlattenedNames {
       if (before != null && !names.isEmpty() && !state.containsKey(name)) {
         // not sent itself: what no name says of it is as it was
         before.forEach((key, one) -> object.put(String.valueOf(key), one));
+      }
+      if (before != null && isAnother(inner, value, before)) {
+        // what the inputs say as it was is of the one before, and no part of this one
+        names.removeIf(
+            key -> {
+              var stale = isSame(state.get(key), in(before, key.substring(prefix.length())));
+              if (stale) {
+                old.add(key);
+              }
+              return stale;
+            });
       }
       for (var key : names) {
         over(object, key.substring(prefix.length()), state.get(key), before);
@@ -101,16 +130,27 @@ final class FlattenedNames {
         }
         continue;
       }
-      if (!names.isEmpty()) {
-        checkId(field, inner, object, value, before, held, httpRequest, depth);
-      }
-      var whole = within(inner, object, valueOf(field, held), before, httpRequest, depth + 1);
-      if (names.isEmpty() && whole == object) {
+      var written =
+          names.isEmpty()
+              ? null
+              : writtenId(field, inner, object, value, before, held, httpRequest, depth);
+      var whole =
+          written != null
+              ? written
+              : within(inner, object, valueOf(field, held), before, httpRequest, depth + 1);
+      if (names.isEmpty() && old.isEmpty() && whole == object) {
         continue;
       }
       out = out == null ? new LinkedHashMap<>(state) : out;
       out.keySet().removeAll(names);
-      out.put(name, whole);
+      out.keySet().removeAll(old);
+      var edited =
+          written == null
+              && !names.isEmpty()
+              && before != null
+              && !HeldObjects.isARecord(field, inner)
+              && !isAnother(inner, value, before);
+      out.put(name, edited ? new EditedValue(whole) : whole);
     }
     return out == null ? state : out;
   }
@@ -118,9 +158,9 @@ final class FlattenedNames {
   /**
    * Another id, written in the object's own input: what the other inputs say is of the object there
    * was, and is never saved as the other's. That one is read from the list it is chosen from, when
-   * there is one; else it is not saved.
+   * there is one; else it is not saved. Null when the id is the one there was, or of a new one.
    */
-  private static void checkId(
+  private static WrittenId writtenId(
       Field field,
       Class<?> type,
       Map<String, Object> object,
@@ -129,30 +169,53 @@ final class FlattenedNames {
       Object held,
       HttpRequest httpRequest,
       int depth) {
-    var id = ClientWritableFields.declaredIdOf(type);
+    var declared = ClientWritableFields.declaredIdOf(type);
+    var id = declared != null || !HeldObjects.writesOver(field) ? declared : HeldObjects.idOf(type);
     var said = id == null ? null : object.get(id);
     if (isNone(said)) {
-      return;
+      return null;
     }
     var had = sent instanceof Map<?, ?> map ? map.get(id) : before == null ? null : before.get(id);
     if (isSame(said, had)) {
-      return; // the whole object says which it is
+      return null; // the whole object says which it is
     }
     if (isNone(had)) {
+      if (HeldObjects.writesOver(field)) {
+        // nothing says it is not one of those there are, and it would be written over
+        throw new NotSaved(
+            FieldMetadataExtractor.getLabel(field, held, httpRequest)
+                + " can't be given by its id here: what there is with that id would be written"
+                + " over.");
+      }
       // a new one, unless it only says which of those there are
       if (!HeldObjects.isRelation(field)
           || object.entrySet().stream()
               .anyMatch(one -> !one.getKey().equals(id) && !isNone(one.getValue()))) {
-        return;
+        return null;
       }
     } else if (depth == 0
         && MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class)) {
-      object.keySet().removeIf(key -> !key.equals(id));
-      return;
+      return new WrittenId(id, said);
+    } else if (!HeldObjects.isARecord(field, type)) {
+      if (!FieldAccess.protectsFrom(type, httpRequest)) {
+        return null; // one more field of the record that has it
+      }
+      throw new NotSaved(
+          FieldMetadataExtractor.getLabel(field, held, httpRequest)
+              + " can't be changed here, because it has data that you can't see.");
     }
     throw new NotSaved(
         FieldMetadataExtractor.getLabel(field, held, httpRequest)
             + " can't be changed by its id alone: what the form shows of it is of another one.");
+  }
+
+  /** Whether the object {@code sent} says it is not the one there was {@code before}. */
+  private static boolean isAnother(Class<?> type, Object sent, Map<?, ?> before) {
+    var id = HeldObjects.idOf(type);
+    return id != null
+        && sent instanceof Map<?, ?> map
+        && !isNone(map.get(id))
+        && !isSame(map.get(id), before.get(id));
   }
 
   /** Whether a value says nothing: it is blank, or what a number or a check has from the start. */
