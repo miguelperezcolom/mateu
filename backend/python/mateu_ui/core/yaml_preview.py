@@ -824,6 +824,7 @@ def _listing(node: dict, partials: PartialRegistry, chain: list[str]) -> fluent.
         filters=tuple(f for f in filters if isinstance(f, fluent.FormField)),
         rows_source=_rest_source_of(node, "rowsSource"),
         grid_layout=_str(node.get("gridLayout")),
+        grid_layouts=tuple(str(layout) for layout in (node.get("gridLayouts") or ()) if layout is not None),
         compact=bool(node.get("compact", False)),
         empty_state_message=_str(node.get("emptyStateMessage")),
         row_route=_str(node.get("rowRoute")),

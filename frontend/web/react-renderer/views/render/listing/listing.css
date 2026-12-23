@@ -124,3 +124,6 @@ ui5-table-row:has([data-mateu-group-start]) { border-top: 2px solid var(--border
 
 /* @DragRows: the whole row is the drag source (rowDrag.ts) */
 [data-mateu-drag-row] { cursor: grab; }
+
+/* View as (gridLayouts): a compact segmented toggle — the buttons side by side, the pressed one marked */
+.mateu-grid-layout-switcher { display: inline-flex; align-items: center; gap: var(--base-size-2, 2px); padding: var(--base-size-2, 2px); border: var(--borderWidth-thin, 1px) solid var(--borderColor-default); border-radius: var(--borderRadius-medium, 6px); }

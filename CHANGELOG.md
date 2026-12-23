@@ -45,6 +45,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   applicable on React Native (no horizontal-scroll table on a phone). .NET `[Frozen]` /
   `[Frozen(FrozenEdge.End)]`, Python `Frozen()` / `Frozen(FrozenEdge.END)`, TypeScript `@frozen()` /
   `@frozen("end")`; conformance case `listing-frozen-columns`; e2e SUT page `/frozen-orders`.
+- **Listings let the user switch between table, list, cards and master/detail, and remember the
+  choice.** A listing or crud declares the layouts the user may choose from with `gridLayouts()`
+  (fluent `Listing.gridLayouts`, YAML `gridLayouts: [table, list, cards]`; .NET `GridLayouts()`,
+  Python `grid_layouts()`, TypeScript `gridLayouts()`); `gridLayout()` — or the first one listed —
+  is the default. The renderers draw a compact, accessible view switcher in the listing's toolbar;
+  switching re-draws the rows already fetched, with no request, and the choice is remembered per
+  listing (route + listing id) and kept in a saved view (`_gridLayout`). Vaadin, Aura, Redwood (where
+  `list` now draws list items), Primer, SLDS, UI5 and the phone app. Wire: `CrudlDto.gridLayouts`; conformance case `grid-layouts`.
 
 ### Fixed
 

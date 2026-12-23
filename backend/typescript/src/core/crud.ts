@@ -11,6 +11,7 @@ import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
 import { Bar, capabilities, crudElementType, CrudBase, ListingBase, ListingData, listingTypes, type Pageable, type SearchRequest } from "../uidl/crud.js";
 import { isTechnicalId, NESTED_ACTION_PREFIX, type Mapper } from "./mapper/mapper.js";
+import { defaultGridLayout, offeredGridLayouts } from "./gridLayouts.js";
 import { pageTypeOf } from "./mapper/pageType.js";
 import { recordTitle, titledByData } from "./mapper/titles.js";
 import { fieldActionsOf, nestedFormActions, withActionOptions } from "./mapper/view.js";
@@ -472,6 +473,9 @@ export class CrudMapper {
         compact: compact || undefined,
         rowsSelectionEnabled: true,
         bulkBar: instance.bulkBar() === true || undefined,
+        // CrudBase.gridLayouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
+        gridLayout: defaultGridLayout(undefined, instance.gridLayouts?.()),
+        gridLayouts: offeredGridLayouts(undefined, instance.gridLayouts?.()),
         // @pageSize / PageSizeSupplier: the listing's DEFAULT page size (undefined = 10)
         pageSize: declaredPageSize(instance) || undefined,
       }),
@@ -554,7 +558,8 @@ export class CrudMapper {
         rowsSelectionEnabled: caps.deletable || undefined,
         bulkBar: instance.bulkBar() === true || undefined,
         filters: listingFilters,
-        gridLayout: lt.options.gridLayout ?? instance.gridLayout(),
+        gridLayout: defaultGridLayout(lt.options.gridLayout ?? instance.gridLayout(), lt.options.gridLayouts ?? instance.gridLayouts()),
+        gridLayouts: offeredGridLayouts(lt.options.gridLayout ?? instance.gridLayout(), lt.options.gridLayouts ?? instance.gridLayouts()),
         groupBy: groupByOf(rowType, this.mayRead),
         rowStatusField: rowStatusFieldOf(rowType),
         ...rowClassListingMembers(rowType, this.mayRead),

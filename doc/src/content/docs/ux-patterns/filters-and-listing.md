@@ -309,6 +309,14 @@ Two listings on one page (two embedded listings on a record page, a listing in a
 another) keep apart in the query string: the first keeps the plain keys and every other one
 prefixes them with its id (`?page=2&invoices.status=PAID`), so paging one never pages the other.
 
+### Switchable result views
+
+A listing that declares `gridLayouts()` (table / list / cards / master-detail — see
+[Listing layout](/java-user-manual/build/listing-layout/#let-the-user-switch-layouts-gridlayouts))
+shows a view switcher in its toolbar. The user's choice is not in the URL: it is a preference,
+remembered per listing in the browser (route + listing id, key `mateu-grid-layouts`), and a saved
+view keeps it under the reserved `_gridLayout` value next to its sort, columns and page size.
+
 ### The id-set filter (`?ids=…`)
 
 `ids` works on **every** listing without declaring anything: `/bookings?ids=4MBZS7,JXD3G6` shows

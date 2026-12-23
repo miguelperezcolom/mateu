@@ -103,6 +103,10 @@ public class PageListingBuilder {
             .filtersLayout(filtersLayout)
             .detailPath(getDetailPath(getRowClass(instance)))
             .gridLayout(getGridLayout(instance))
+            .gridLayouts(
+                instance instanceof io.mateu.uidl.interfaces.Listing<?> listing
+                    ? listing.gridLayouts()
+                    : List.of())
             .rowsSource(getRestListingSource(instance))
             .rowRoute(getRestListingRowRoute(instance))
             .style(getStyle(instance, httpRequest));

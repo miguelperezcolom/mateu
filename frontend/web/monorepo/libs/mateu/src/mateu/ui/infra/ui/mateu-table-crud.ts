@@ -16,6 +16,7 @@ import './mateu-column-chooser'
 import type { ColumnChooserEntry } from './mateu-column-chooser'
 import './mateu-content-header'
 import { ColumnLike, applyColumnPrefs, isProtectedColumn, readColumnPrefs, writeColumnPrefs } from '../columnPrefsStore.ts'
+import { GRID_LAYOUT_GLYPHS, SwitchableGridLayout, chosenGridLayout, gridLayoutScope, offeredGridLayouts, readGridLayout, writeGridLayout } from '../gridLayoutStore.ts'
 import { defaultView, layoutOf, loadSavedViews, reconcileView, savedViewsLoaded } from '../savedViewsStore.ts'
 import { interpolate, templateResolver } from './interpolation'
 import { fetchExternalPage, fetchExternalRows, pageOf, proxiedCallOf } from '@infra/http/externalOptions.ts'
@@ -62,7 +63,7 @@ import { IDS_PARAM, SEARCH_ALIAS, SEARCH_PARAM } from '@infra/ui/idSetFilter.ts'
 import { LISTING_ENTRY, listingUrlPrefix, ownParams, ownQueryText, registerListing, unregisterListing, withOwnParams } from '@infra/ui/listingUrlScope.ts';
 import { sortDirectionOf } from '@infra/ui/sortDirection.ts';
 import { isListingOwnLoad } from '@infra/http/localRequests.ts';
-import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
+import { ChromeTextKey, chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { showsPreSearch } from '@infra/ui/listingPreSearch.ts'
 import { defaultPageSize, effectivePageSize, pageSizeOptions, pageSizeUrlParam } from '@infra/ui/listingControls.ts'
 import { conditionKeysOf, hasConditions, type ConditionFilter } from '@infra/ui/listingConditions.ts'
@@ -254,6 +255,81 @@ export class MateuTableCrud extends LitElement {
             .filter((entry): entry is ColumnChooserEntry => !!entry)
     }
 
+    // ── user-switchable result views (gridLayouts, gridLayoutStore) ──────────────
+    // A listing that offers several layouts lets the user switch its rows between them: the SAME
+    // rows, re-drawn here, no request. The choice is remembered per listing (route + id) and
+    // travels with a saved view (the filter bar asks for it and hands it back by event).
+
+    /** The user's choice in this page's life: undefined = untouched (the stored one applies), '' = the default. */
+    @state()
+    private userGridLayout: string | undefined
+
+    private get gridLayoutStorageScope(): string {
+        return gridLayoutScope(this.component?.id)
+    }
+
+    private get offeredLayouts(): SwitchableGridLayout[] {
+        return offeredGridLayouts((this.component?.metadata as Crud | undefined)?.gridLayouts)
+    }
+
+    /** The layout the user chose, when the listing offers a choice (else undefined). */
+    private get chosenLayout(): string | undefined {
+        const offered = this.offeredLayouts
+        if (!offered.length) return undefined
+        const metadata = this.component?.metadata as Crud | undefined
+        const remembered = this.userGridLayout !== undefined ? this.userGridLayout : readGridLayout(this.gridLayoutStorageScope)
+        const chosen = chosenGridLayout(offered, metadata?.gridLayout, remembered)
+        return chosen && (offered as string[]).includes(chosen) ? chosen : offered[0]
+    }
+
+    /** Switches the rows to another offered layout and remembers it (the default forgets the choice). */
+    selectGridLayout(layout: string | undefined) {
+        const offered = this.offeredLayouts
+        if (!offered.length) return
+        const next = layout && (offered as string[]).includes(layout) ? layout : ''
+        const wireDefault = (this.component?.metadata as Crud | undefined)?.gridLayout
+        writeGridLayout(this.gridLayoutStorageScope, next || undefined, wireDefault)
+        this.userGridLayout = next
+    }
+
+    // the filter bar saving a view asks which result view to keep in it
+    gridLayoutSnapshotListener = (e: Event) => {
+        const chosen = this.chosenLayout
+        if (!chosen) return
+        e.stopPropagation()
+        const detail = (e as CustomEvent).detail as { active?: string, default?: string }
+        detail.active = chosen
+        detail.default = (this.component?.metadata as Crud | undefined)?.gridLayout
+    }
+
+    // a saved view applied in the filter bar: its result view, or the listing's default
+    gridLayoutApplyListener = (e: Event) => {
+        if (!this.offeredLayouts.length) return
+        e.stopPropagation()
+        this.selectGridLayout(((e as CustomEvent).detail as { gridLayout?: string } | undefined)?.gridLayout)
+    }
+
+    private renderGridLayoutSwitcher(): TemplateResult | typeof nothing {
+        const offered = this.offeredLayouts
+        if (!offered.length) return nothing
+        const active = this.chosenLayout
+        const edge = 'var(--lumo-contrast-20pct, rgba(0,0,0,.2))'
+        return html`
+            <div role="group" class="mateu-grid-layout-switcher" aria-label="${chromeText('gridLayoutSwitcher')}"
+                 style="display: inline-flex; flex-shrink: 0; align-self: center; border: 1px solid ${edge}; border-radius: var(--lumo-border-radius-m, 6px); overflow: hidden;">
+                ${offered.map((layout, i) => {
+                    const label = chromeText(`gridLayout_${layout}` as ChromeTextKey)
+                    const pressed = layout === active
+                    return html`<button type="button" data-grid-layout="${layout}"
+                        aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${label}" title="${label}"
+                        style="font: inherit; line-height: 1; min-width: 2rem; min-height: 2rem; padding: .3rem .5rem; cursor: pointer; border: 0; ${i > 0 ? `border-inline-start: 1px solid ${edge};` : ''} background: ${pressed ? 'var(--lumo-primary-color-10pct, rgba(22,118,243,.12))' : 'var(--lumo-base-color, #fff)'}; color: ${pressed ? 'var(--lumo-primary-text-color, #1676f3)' : 'var(--lumo-body-text-color, #1a1a1a)'};"
+                        @click="${() => { if (!pressed) this.selectGridLayout(layout) }}"
+                    ><span aria-hidden="true">${GRID_LAYOUT_GLYPHS[layout]}</span></button>`
+                })}
+            </div>
+        `
+    }
+
     private renderColumnChooser(): TemplateResult | typeof nothing {
         const entries = this.columnChooserEntries
         if (entries.filter(entry => !entry.protected).length === 0) return nothing
@@ -302,6 +378,9 @@ export class MateuTableCrud extends LitElement {
      */
     private get effectiveGridLayout(): ResolvedGridLayout {
         const metadata = this.component?.metadata as Crud | undefined
+        // a listing that offers the user a choice (gridLayouts) draws the one chosen
+        const chosen = this.chosenLayout
+        if (chosen) return chosen as ResolvedGridLayout
         const raw = metadata?.gridLayout ?? 'auto'
         if (raw === 'auto') {
             // listingType is the model's other way of declaring cards (fluent Listing.listingType)
@@ -583,6 +662,8 @@ export class MateuTableCrud extends LitElement {
         this.addEventListener(SELECTION_CHANGED_EVENT, this.selectionChangedListener)
         // a saved view applied in the filter bar wrote this route's column prefs
         this.addEventListener('column-prefs-changed', this.columnPrefsChangedListener)
+        this.addEventListener('grid-layout-snapshot', this.gridLayoutSnapshotListener)
+        this.addEventListener('grid-layout-apply', this.gridLayoutApplyListener)
         window.addEventListener(URL_CHANGED_EVENT, this.urlChangedListener)
         window.addEventListener('popstate', this._onPopState)
         // a row of this listing opened (by its route, or by the `view` action): remembered for Back
@@ -604,6 +685,8 @@ export class MateuTableCrud extends LitElement {
     disconnectedCallback() {
         super.disconnectedCallback()
         this.removeEventListener('column-prefs-changed', this.columnPrefsChangedListener)
+        this.removeEventListener('grid-layout-snapshot', this.gridLayoutSnapshotListener)
+        this.removeEventListener('grid-layout-apply', this.gridLayoutApplyListener)
         clearTimeout(this.loadingTimer)
         window.removeEventListener('resize', this.windowResizeListener)
         this.resizeObserver?.disconnect()
@@ -2253,6 +2336,7 @@ export class MateuTableCrud extends LitElement {
                     </div>
                     <div style="${FILTER_ROW_STYLE} padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;">
                         <div style="flex: 1; min-width: 0;">${componentRenderer.get()?.renderFilterBar(this, this.component, this.baseUrl, this.state, this.data, this.appState, this.appData, true)}</div>
+                        ${this.renderGridLayoutSwitcher()}
                         ${this.renderColumnChooser()}
                     </div>
                     ${summaryAtBottom ? nothing : summaryHtml}
@@ -2315,6 +2399,7 @@ export class MateuTableCrud extends LitElement {
             <div data-crud-box style="${this.boxStyle()}">
                 <div style="${FILTER_ROW_STYLE} padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;">
                     <div style="flex: 1; min-width: 0;">${componentRenderer.get()?.renderFilterBar(this, this.component, this.baseUrl, this.state, this.data, this.appState, this.appData)}</div>
+                    ${this.renderGridLayoutSwitcher()}
                     ${this.renderColumnChooser()}
                 </div>
                 ${summaryAtBottom ? nothing : summaryHtml}

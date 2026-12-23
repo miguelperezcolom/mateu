@@ -202,6 +202,19 @@ public interface Listing<Row> extends ActionHandler, ActionSupplier {
   }
 
   /**
+   * The layouts the USER may switch the results between — {@code table}, {@code list}, {@code
+   * cards}, {@code masterDetail}. The renderer draws a compact view switcher in the listing's
+   * toolbar, re-draws the rows already fetched in the chosen layout, and remembers the choice per
+   * listing (it also travels with a saved view). The default is {@link #gridLayout()} when it is
+   * declared, else the first one listed. Empty (the default), a single layout, or a {@code tree}
+   * listing = no switcher.
+   */
+  @io.mateu.uidl.annotations.Experimental("user-switchable grid layouts (3.4)")
+  default List<GridLayout> gridLayouts() {
+    return List.of();
+  }
+
+  /**
    * Offer "Export PDF": the whole filtered result set as a PDF. The button shows only while a
    * {@link ListingExporter} for {@link io.mateu.uidl.data.ExportFormat#pdf} is registered — Mateu
    * ships no PDF engine.

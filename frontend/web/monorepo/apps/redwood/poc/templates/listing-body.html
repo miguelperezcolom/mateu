@@ -1917,6 +1917,24 @@
          collection, which navigates a dataset rather than working on a table) -->
     <oj-bind-if test="[[ !$application.variables.mateuListing.noTools ]]">
     <div class="oj-flex oj-sm-justify-content-flex-end oj-sm-align-items-center oj-sm-margin-2x-bottom mateu-listing-tools">
+      <!-- USER-SWITCHABLE RESULT VIEWS (CrudlDto.gridLayouts): a segmented toggle, one icon per layout
+           the listing offers, the layout's name its accessible name; switching re-projects the rows
+           already here (listingGridLayout chain, remembered per route + listing in prefs.mjs) -->
+      <oj-bind-if test="[[ $application.variables.mateuListing.gridLayoutSwitcher ]]">
+        <oj-buttonset-one id="mateuGridLayoutSwitch" class="oj-button-sm mateu-grid-layout-switcher" chroming="outlined" display="icons"
+          value="[[ $application.variables.mateuListing.gridLayoutSwitcher.value ]]"
+          :aria-label="[[ $application.variables.mateuListing.gridLayoutSwitcher.label ]]"
+          on-value-changed="[[ $listeners.gridLayoutChanged ]]">
+          <oj-bind-for-each data="[[ $application.variables.mateuListing.gridLayoutSwitcher.options ]]">
+            <template>
+              <oj-option :value="[[ $current.data.value ]]" :data-grid-layout="[[ $current.data.value ]]">
+                <span slot="startIcon" :class="[[ $current.data.icon ]]"></span>
+                <oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>
+              </oj-option>
+            </template>
+          </oj-bind-for-each>
+        </oj-buttonset-one>
+      </oj-bind-if>
       <oj-menu-button chroming="borderless" class="oj-button-sm" id="mateuViewsButton">
         <span slot="startIcon" class="oj-ux-ico-bookmark"></span>
         <!-- the active saved view's name (the user sees which view is on and where to get back to it).
@@ -1967,7 +1985,7 @@
          The card's click is the row's (mateuRowClicked by data-row-key: view / @RowRoute /
          @Details, like a table row); a row action button or the selection checkbox keeps its own
          click (rowActionIsRows). The table is not even stamped in this layout. -->
-    <oj-bind-if test="[[ $application.variables.mateuListing.showCards || ($application.variables.mateuListing.phoneItems && $application.variables.mateuNarrow) ]]">
+    <oj-bind-if test="[[ $application.variables.mateuListing.showCards || $application.variables.mateuListing.listLayout || ($application.variables.mateuListing.phoneItems && $application.variables.mateuNarrow) ]]">
       <oj-bind-if test="[[ !$application.variables.mateuListing.cards.length ]]">
         <oj-sp-empty-state
           primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
@@ -2068,7 +2086,7 @@
     <oj-bind-if test="[[ !!$application.variables.mateuListing.bulkBar ]]">
       <!-- @bulk-bar $application.variables.mateuListing.bulkBar hostBlockAction hostMenuAction -->
     </oj-bind-if>
-    <oj-bind-if test="[[ !$application.variables.mateuListing.cardLayout && !($application.variables.mateuListing.phoneItems && $application.variables.mateuNarrow) ]]">
+    <oj-bind-if test="[[ !$application.variables.mateuListing.cardLayout && !($application.variables.mateuListing.phoneItems && $application.variables.mateuNarrow) && !$application.variables.mateuListing.listLayout ]]">
     <oj-table id="mateuTable" :class="[[ $application.variables.mateuListing.tableClass || 'oj-sm-12' ]]"
       display="[[ $application.variables.mateuListing.display ]]"
       :data-base-display="[[ $application.variables.mateuListing.baseDisplay || 'list' ]]"

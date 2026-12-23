@@ -97,7 +97,7 @@ export const listingPrefsStorage = (): KeyValueStore | null => listingPrefsKv;
 export const listingScopeOf = (route: string | null | undefined, listingId: string | null | undefined): string =>
   `${(route ?? '').replace(/^\/+|\/+$/g, '')}#${listingId ?? ''}`;
 
-/** Forgets the saved views and column choices kept for a UI (it was removed from the hub). */
+/** Forgets the saved views, column choices and result views kept for a UI (it was removed from the hub). */
 export const clearListingPrefsOf = async (kv: KeyValueStore, namespace: string): Promise<void> => {
-  await Promise.all(['mateu-saved-views', 'mateu-column-prefs'].map((prefix) => kv.remove(`${prefix}:${namespace}`).catch(() => undefined)));
+  await Promise.all(['mateu-saved-views', 'mateu-column-prefs', 'mateu-grid-layouts'].map((prefix) => kv.remove(`${prefix}:${namespace}`).catch(() => undefined)));
 };

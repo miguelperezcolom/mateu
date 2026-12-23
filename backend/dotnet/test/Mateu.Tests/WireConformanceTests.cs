@@ -461,6 +461,7 @@ public class WireConformanceTests
         { "bar-cells", typeof(Wire.Backoffice.TraceListing) },
         { "bar-cells-search", typeof(Wire.Backoffice.TraceListing) },
         { "listing-frozen-columns", typeof(Wire.Backoffice.WideOrdersListing) },
+        { "grid-layouts", typeof(Wire.Backoffice.SwitchableProductsListing) },
         { "crud-generated-new", typeof(Wire.CasesCrud) },
         { "crud-generated-edit", typeof(Wire.CasesCrud) },
         { "wizard-labels", typeof(Wire.LabelledWizard) },

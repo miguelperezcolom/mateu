@@ -23,6 +23,8 @@ export default interface Crud extends Table {
     initialPage: number
     filtersLayout: 'auto' | 'inline' | 'popover' | 'drawer' | 'dialog'
     gridLayout: 'auto' | 'table' | 'list' | 'cards' | 'masterDetail' | 'tree'
+    /** The layouts the USER may switch the rows between (gridLayout is the default); absent = no switcher. */
+    gridLayouts?: Array<'table' | 'list' | 'cards' | 'masterDetail'>
     /** Row field id the listing is grouped by; rows arrive pre-sorted so groups are contiguous. */
     groupBy?: string
     // the row field whose value tones the whole row (@RowStatus): success | warning | danger | info | neutral

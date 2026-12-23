@@ -47,6 +47,7 @@ import { normalizeRoute, typeName } from "../registry.js";
 import { editedInPlace, VALIDATIONS_ATTRIBUTE } from "../rowEditing.js";
 import { rowValidations } from "../validation.js";
 import { keyFigure, rowCell, toWire } from "../values.js";
+import { defaultGridLayout, offeredGridLayouts } from "../gridLayouts.js";
 
 export type Translator = (text: string) => string;
 
@@ -1608,7 +1609,8 @@ export class Mapper {
           columns,
           searchable: props["searchable"] === true,
           pageSize: (props["pageSize"] as number) > 0 ? props["pageSize"] : 10,
-          gridLayout: props["gridLayout"] ?? "auto",
+          gridLayout: defaultGridLayout(props["gridLayout"] as string | undefined, props["gridLayouts"] as unknown[] | undefined),
+          gridLayouts: offeredGridLayouts(props["gridLayout"] as string | undefined, props["gridLayouts"] as unknown[] | undefined),
           crudlType: props["listingType"] ?? "table",
           filtersLayout: props["filtersLayout"] ?? "auto",
           toolbar: buttons("toolbar"),

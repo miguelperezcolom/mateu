@@ -210,6 +210,7 @@ internal sealed partial class ReflectionMapper
             actions.Add(new ActionDto("action-on-row-" + button.ActionId, ValidationRequired: false));
         var gridLayout = viewType.GetMethod("GridLayout")!
             .Invoke(instance, []) as string ?? "auto";
+        var gridLayouts = GridLayoutsOf(viewType, instance);
         var crud = Client(new CrudMetadataDto(hero is null ? RoutedTabs.DedupeTitle(title) : null, columns, toolbar)
         {
             CanEdit = false,
@@ -217,7 +218,8 @@ internal sealed partial class ReflectionMapper
             PageSize = PageSizeOf(viewType, instance),
             FiltersLayout = hero is null ? "auto" : "inline",
             Filters = MapListingFilters(filters),
-            GridLayout = gridLayout,
+            GridLayout = GridLayouts.DefaultOf(gridLayout, gridLayouts),
+            GridLayouts = GridLayouts.Offered(gridLayout, gridLayouts),
             GroupBy = GroupByOf(row),
             // [ToneWhen] on the row class, [GroupBy(Display = Span)], [Summary(Position)] (3.0.23)
             RowToneWhen = ToneRulesOf(row),
@@ -445,6 +447,8 @@ internal sealed partial class ReflectionMapper
         var (bulkButtons, bulkActions) = BulkToolbar(viewType, "action-on-row-", bubble: true);
         toolbar.InsertRange(0, bulkButtons);
         actions.AddRange(bulkActions);
+        var crudGridLayout = viewType.GetMethod("GridLayout", Type.EmptyTypes)?.Invoke(crud, []) as string ?? "auto";
+        var crudGridLayouts = GridLayoutsOf(viewType, crud);
         // a sub-resource island's listing draws no title: the host draws it above the island
         var crudComponent = Client(new CrudMetadataDto(RoutedTabs.HidesListingTitle() ? null : RoutedTabs.DedupeTitle(title),
             columns, toolbar)
@@ -465,6 +469,9 @@ internal sealed partial class ReflectionMapper
             BulkBar = viewType.Find<BulkBarAttribute>() != null,
             // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
             PageSize = PageSizeOf(viewType, crud),
+            // Crud.GridLayouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
+            GridLayout = GridLayouts.DefaultOf(crudGridLayout, crudGridLayouts),
+            GridLayouts = GridLayouts.Offered(crudGridLayout, crudGridLayouts),
         }, "crud", []) with { Sizing = "fill", Style = ListingBoxStyle };
         var pageChildren = new List<ComponentDto>();
         if (hero is not null)
@@ -577,12 +584,14 @@ internal sealed partial class ReflectionMapper
         }
         List<FormFieldMetadataDto> listingFilters = profile.FiltersType is { } filtersType ? MapListingFilters(filtersType) : [];
         var gridLayout = viewType.GetMethod("GridLayout", Type.EmptyTypes)?.Invoke(instance, []) as string ?? "auto";
+        var gridLayouts = GridLayoutsOf(viewType, instance);
         var crud = Client(new CrudMetadataDto(bridged ? RoutedTabs.DedupeTitle(title) : null, columns, toolbar)
         {
             Searchable = profile.Searchable,
             FiltersLayout = bridged ? "auto" : FiltersLayoutOf(listingFilters),
             Filters = listingFilters,
-            GridLayout = gridLayout,
+            GridLayout = GridLayouts.DefaultOf(gridLayout, gridLayouts),
+            GridLayouts = GridLayouts.Offered(gridLayout, gridLayouts),
             GroupBy = GroupByOf(profile.RowType),
             // [ToneWhen] on the row class, [GroupBy(Display = Span)], [Summary(Position)] (3.0.23)
             RowToneWhen = ToneRulesOf(profile.RowType),
@@ -747,6 +756,13 @@ internal sealed partial class ReflectionMapper
     }
 
     /// <summary>"bottom" when the row class's [Summary] band goes under the rows, else null.</summary>
+    /// <summary>The layouts a listing (or crud) lets the user switch between: its
+    /// <c>GridLayouts()</c> (Listing / Crud bases, or any view declaring one), empty when none.</summary>
+    internal static IReadOnlyList<string> GridLayoutsOf(Type viewType, object? instance) =>
+        viewType.GetMethod("GridLayouts", Type.EmptyTypes)?.Invoke(instance, []) is IEnumerable<string> layouts
+            ? layouts.ToList()
+            : [];
+
     internal static string? SummaryPositionOf(Type row) =>
         row.Find<SummaryAttribute>()?.Position == SummaryPosition.Bottom ? "bottom" : null;
 

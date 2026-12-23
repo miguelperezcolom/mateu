@@ -1869,6 +1869,12 @@
         "gridLayout" : {
           "type" : "string"
         },
+        "gridLayouts" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        },
         "gridStyle" : {
           "type" : "string"
         },

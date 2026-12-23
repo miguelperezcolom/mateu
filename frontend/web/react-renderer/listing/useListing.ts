@@ -16,11 +16,12 @@ import { effectivePageSize } from '@rn/core/listingControls'
 import type { Dict, Row } from '@mr/listing/rows'
 import { pageReplayOf } from '@rn/core/collectionPages'
 import type { PageReplay } from '@rn/core/collectionMemory'
+import { activeGridLayoutOf, gridLayoutChoicesOf, gridLayoutOfView, gridLayoutScope, readGridLayout, writeGridLayout } from '@mr/listing/gridLayout'
 
 type Controller = ReturnType<typeof useController>
 
 /** What a top-level listing opens with: the URL's ask, else (nothing in the URL) its starred saved view. */
-function openingStateOf(ownsUrl: boolean, filterKeys: string[], columns: string[] = []) {
+function openingStateOf(ownsUrl: boolean, filterKeys: string[], columns: string[] = [], listingId = 'crud') {
   if (!ownsUrl) return { fromUrl: null, fromView: null, layout: null }
   const fromUrl = listingStateFromUrl(window.location.search, filterKeys)
   if (fromUrl || window.location.search) return { fromUrl, fromView: null, layout: null }
@@ -32,6 +33,8 @@ function openingStateOf(ownsUrl: boolean, filterKeys: string[], columns: string[
   if (layout && (layout.columnOrder?.length || layout.hiddenColumns?.length)) {
     writeColumnPrefs(window.location.pathname, { order: layout.columnOrder ?? [], hidden: layout.hiddenColumns ?? [] })
   }
+  // and its result view (the listing reads it next, and draws it when it still offers it)
+  if (layout?.gridLayout) writeGridLayout(gridLayoutScope(listingId), layout.gridLayout)
   const laidOut = layout && (layout.sort?.length || layout.pageSize) ? layout : null
   return { fromUrl: null, fromView: Object.keys(values).length ? values : null, layout: laidOut }
 }
@@ -44,6 +47,25 @@ function applyLayout(controller: Controller, layout: ListingLayout | null, defau
   if (size) controller.currentComponentState['size'] = size
   controller.currentComponentState['page'] = 0
 }
+
+/**
+ * The result view the user picked (`gridLayouts`): the remembered choice when the listing still offers
+ * it, else the wire's `gridLayout`. Switching re-draws the rows already here (no request) and is
+ * remembered per listing (`mateu-grid-layouts`, scope `${pathname}#${listingId}`).
+ */
+function useGridLayout(id: string, metadata: Dict) {
+  const choices = gridLayoutChoicesOf(metadata)
+  const scope = gridLayoutScope(id)
+  const [remembered, setRemembered] = useState(() => readGridLayout(scope))
+  const active = activeGridLayoutOf(choices, remembered)
+  const choose = (layout: string) => {
+    if (!choices.offered.includes(layout)) return
+    writeGridLayout(scope, layout, choices.wireDefault)
+    setRemembered(layout)
+  }
+  return { ...choices, active, choose }
+}
+export type GridLayoutState = ReturnType<typeof useGridLayout>
 
 // per controller: screen (route) → listing id → the page state the listing first appeared on
 const FIRST_SEEN = new WeakMap<object, { route: string; byListing: Map<string, Dict> }>()
@@ -154,7 +176,8 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
   const ownsUrl = !controller.windowless
   const filterKeys = filterKeysOf(filters)
   const columnKeys = columnMetas.map((cm) => String(cm['id'] ?? '')).filter(Boolean)
-  const [opening] = useState(() => openingStateOf(ownsUrl, filterKeys, columnKeys))
+  const [opening] = useState(() => openingStateOf(ownsUrl, filterKeys, columnKeys, id))
+  const gridLayout = useGridLayout(id, metadata)
   const fromUrl = opening.fromUrl
   // the listing's own rows in the page's data (`data[<id>]` — a collection-detail page pushes them),
   // else the data as it came; a re-render that carries this listing's rows again brings fresh ones
@@ -278,6 +301,9 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
     seed()
     applyLayout(controller, layout, metadata['pageSize'])
     if (columns) columns.update(layout.columnOrder?.length || layout.hiddenColumns?.length ? { order: layout.columnOrder ?? [], hidden: layout.hiddenColumns ?? [] } : undefined)
+    // and its result view, when the listing offers it (none = the default; one not offered is dropped)
+    const viewLayout = gridLayoutOfView(gridLayout, layout.gridLayout)
+    if (viewLayout) gridLayout.choose(viewLayout)
     const values = conditionsOf(reconciled)
     const { searchText: text, ...rest } = values
     const t = typeof text === 'string' ? text : ''
@@ -304,6 +330,7 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
   }))
   return {
     replay,
+    gridLayout,
     live, restError, searchText, setSearchText, filterValues, setFilters, setFilterValue, clearConditions, setPageSize, applyView, search, toPage, sortBy,
     initialSort: controller.currentComponentState['sort'] ?? fromUrl?.sort,
     pageSize: controller.currentComponentState['size'],

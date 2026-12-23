@@ -460,10 +460,14 @@ class ListingComponent(Component):
     group_columns: tuple = ()
     #: Where the summary band is drawn: "bottom" or None = top (Java's ``Listing.summaryPosition``).
     summary_position: str | None = None
+    #: The layouts the user may switch the results between (table | list | cards | masterDetail),
+    #: ``grid_layout`` being the default; empty = no view switcher (Java's fluent
+    #: ``Listing.gridLayouts``).
+    grid_layouts: tuple[str, ...] = ()
 
     def __post_init__(self):
         for name in ("columns", "filters", "toolbar", "header", "footer", "pre_search", "group_actions",
-                     "row_tone_when", "group_columns"):
+                     "row_tone_when", "group_columns", "grid_layouts"):
             object.__setattr__(self, name, tuple(getattr(self, name)))
 
 

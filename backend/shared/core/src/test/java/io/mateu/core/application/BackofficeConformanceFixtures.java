@@ -190,4 +190,28 @@ final class BackofficeConformanceFixtures {
       return ListingData.from(List.of(new WideOrder("O-1", "Ann", "Lyon", 120, "OPEN")));
     }
   }
+
+  /**
+   * User-switchable result views: the listing offers table, list and cards ({@code gridLayouts}),
+   * the first one being the default ({@code gridLayout}).
+   */
+  public record Product(String name, String category, double price) {}
+
+  @UI("/conformance/grid-layouts")
+  @Title("Products")
+  public static class SwitchableProductsListing implements Listing<Product> {
+    @Override
+    public ListingData<Product> search(SearchRequest request, HttpRequest httpRequest) {
+      return ListingData.from(
+          List.of(new Product("Desk", "Furniture", 199), new Product("Lamp", "Lighting", 39)));
+    }
+
+    @Override
+    public List<io.mateu.uidl.fluent.GridLayout> gridLayouts() {
+      return List.of(
+          io.mateu.uidl.fluent.GridLayout.table,
+          io.mateu.uidl.fluent.GridLayout.list,
+          io.mateu.uidl.fluent.GridLayout.cards);
+    }
+  }
 }

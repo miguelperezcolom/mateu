@@ -278,6 +278,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     viewsButtonLabelOf,
     toggleDefaultView,
     listingScope,
+    // user-switchable result views (CrudlDto.gridLayouts): the choice per route + listing
+    writeGridLayout,
     installRowTones,
     // a tree listing re-projected in the browser (a node opened or closed): its treegrid marks follow
     setListingTones,

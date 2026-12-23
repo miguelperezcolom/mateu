@@ -163,6 +163,7 @@ from mateu_ui.uidl import RecordSwitcherSupplier
 from ..registry import normalize
 from mateu_ui.uidl.patterns import hero_tone_wire
 
+from . import grid_layouts
 from ._base import MixinBase
 
 
@@ -1019,7 +1020,8 @@ class ComponentMapperMixin(MixinBase):
                 page_size=c.page_size if c.page_size > 0 else 10,
                 filters=[self.map_component(f).metadata for f in c.filters],
                 rows_source=self._fluent_rest_source(c.rows_source),
-                grid_layout=c.grid_layout or "auto",
+                grid_layout=grid_layouts.default_of(c.grid_layout, c.grid_layouts),
+                grid_layouts=grid_layouts.offered(c.grid_layout, c.grid_layouts),
                 compact=c.compact,
                 empty_state_message=c.empty_state_message,
                 row_route=routed_tabs.relative_row_route(c.row_route),

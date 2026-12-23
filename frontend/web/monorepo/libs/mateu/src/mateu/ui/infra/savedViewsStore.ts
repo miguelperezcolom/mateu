@@ -158,7 +158,7 @@ export const setDefaultView = (scope: string, name: string | undefined) => {
 export const defaultView = (scope: string): SavedView | undefined =>
     listSavedViews(scope).find(view => view.isDefault)
 
-// ── the listing's LAYOUT in a view: sort, columns (order + hidden) and page size ───────────────
+// ── the listing's LAYOUT in a view: sort, columns (order + hidden), page size and result view ──
 // Kept as reserved keys of the same `values` (plain lists and numbers: what the server accepts),
 // so a view stays one flat map on the wire and in every store.
 
@@ -166,7 +166,9 @@ export const SORT_KEY = '_sort'
 export const COLUMN_ORDER_KEY = '_columnOrder'
 export const HIDDEN_COLUMNS_KEY = '_hiddenColumns'
 export const PAGE_SIZE_KEY = '_pageSize'
-export const LAYOUT_KEYS = [SORT_KEY, COLUMN_ORDER_KEY, HIDDEN_COLUMNS_KEY, PAGE_SIZE_KEY]
+/** the user's choice of result view (table / list / cards / masterDetail) on a listing that offers several */
+export const GRID_LAYOUT_KEY = '_gridLayout'
+export const LAYOUT_KEYS = [SORT_KEY, COLUMN_ORDER_KEY, HIDDEN_COLUMNS_KEY, PAGE_SIZE_KEY, GRID_LAYOUT_KEY]
 
 export interface SortEntry { fieldId: string, direction: string }
 
@@ -175,10 +177,11 @@ export interface ListingLayout {
     columnOrder?: string[]
     hiddenColumns?: string[]
     pageSize?: number
+    gridLayout?: string
 }
 
 /** The layout as view values — only what differs from the listing's own default. */
-export const layoutValuesOf = (layout: ListingLayout, defaultPageSize?: number): Record<string, unknown> => {
+export const layoutValuesOf = (layout: ListingLayout, defaultPageSize?: number, defaultGridLayout?: string): Record<string, unknown> => {
     const values: Record<string, unknown> = {}
     const sort = (layout.sort ?? []).filter(s => s && s.fieldId && s.direction)
     if (sort.length) values[SORT_KEY] = sort.map(s => `${s.fieldId}:${s.direction}`)
@@ -186,6 +189,7 @@ export const layoutValuesOf = (layout: ListingLayout, defaultPageSize?: number):
     if (layout.hiddenColumns?.length) values[HIDDEN_COLUMNS_KEY] = [...layout.hiddenColumns]
     const size = Number(layout.pageSize)
     if (size > 0 && size !== Number(defaultPageSize)) values[PAGE_SIZE_KEY] = size
+    if (layout.gridLayout && layout.gridLayout !== defaultGridLayout) values[GRID_LAYOUT_KEY] = layout.gridLayout
     return values
 }
 
@@ -205,6 +209,7 @@ export const layoutOf = (values: Record<string, unknown> | undefined): ListingLa
         columnOrder: stringList(v[COLUMN_ORDER_KEY]),
         hiddenColumns: stringList(v[HIDDEN_COLUMNS_KEY]),
         pageSize: size > 0 ? size : undefined,
+        gridLayout: typeof v[GRID_LAYOUT_KEY] === 'string' && v[GRID_LAYOUT_KEY] ? v[GRID_LAYOUT_KEY] as string : undefined,
     }
 }
 
@@ -243,7 +248,7 @@ export const reconcileView = (view: SavedView, knownKeys: Iterable<string>, know
     const dropped: string[] = []
     for (const [key, value] of Object.entries(view.values ?? {})) {
         if (LAYOUT_KEYS.includes(key)) {
-            if (!columns || key === PAGE_SIZE_KEY) { values[key] = value; continue }
+            if (!columns || key === PAGE_SIZE_KEY || key === GRID_LAYOUT_KEY) { values[key] = value; continue }
             // a sort or a column of a field the listing no longer has
             const kept = stringList(value).filter(entry => {
                 const id = key === SORT_KEY ? entry.substring(0, entry.lastIndexOf(':') > 0 ? entry.lastIndexOf(':') : entry.length) : entry

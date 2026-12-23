@@ -1418,6 +1418,7 @@
       false
      ]
     ],
+    "grid_layouts": [],
     "id_of": [
      [
       "entity",
@@ -2807,6 +2808,7 @@
       false
      ]
     ],
+    "grid_layouts": [],
     "hero_image": [],
     "hero_subtitle": [],
     "hero_title": [],
@@ -2854,6 +2856,7 @@
      ]
     ],
     "grid_layout": [],
+    "grid_layouts": [],
     "hero_image": [],
     "hero_subtitle": [],
     "hero_title": [],
@@ -3396,6 +3399,7 @@
    "members": {
     "bulk_bar": [],
     "grid_layout": [],
+    "grid_layouts": [],
     "search": [
      [
       "request",
@@ -6082,6 +6086,7 @@
      ]
     ],
     "grid_layout": [],
+    "grid_layouts": [],
     "page_subtitle": [],
     "pre_search_content": [],
     "search": [
@@ -12782,6 +12787,11 @@
     ],
     [
      "summary_position",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "grid_layouts",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

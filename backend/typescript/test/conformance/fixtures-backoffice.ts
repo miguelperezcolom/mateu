@@ -1,5 +1,5 @@
 // Corpus fixtures of the wave-1 back-office cases (§2 cell rendering, §3 summary band):
-// cell-icons-tones, group-span and summary-band — same semantics and class names as Java's
+// cell-icons-tones, group-span, summary-band and grid-layouts — same semantics and class names as Java's
 // BackofficeConformanceFixtures and the .NET/Python fixtures.
 import { aggregate, enumOf, readOnly, status, decimal, groupBy, iconFor, Listing, ListingData, money, summary, text, title, toneWhen, ui, lookup, Bar, type as typed, frozen } from "../../src/index.js";
 
@@ -162,6 +162,30 @@ class WideOrdersListing extends Listing(WideOrder) {
   }
 }
 
+// ── grid-layouts ────────────────────────────────────────────────────────────
+
+class Product {
+  name = "";
+  category = "";
+  @decimal() price = 0;
+  static of(name: string, category: string, price: number): Product {
+    return Object.assign(new Product(), { name, category, price });
+  }
+}
+
+// user-switchable result views: table, list and cards offered, the first one the default
+@ui("/conformance/grid-layouts")
+@title("Products")
+class SwitchableProductsListing extends Listing(Product) {
+  search(): ListingData<Product> {
+    const rows = [Product.of("Desk", "Furniture", 199), Product.of("Lamp", "Lighting", 39)];
+    return new ListingData(rows, rows.length, rows.length);
+  }
+  override gridLayouts(): string[] {
+    return ["table", "list", "cards"];
+  }
+}
+
 export const backofficeCases: Record<string, Function> = {
   "status-field": ShipmentStatusForm,
   "lookup-column": MembersListing,
@@ -172,4 +196,5 @@ export const backofficeCases: Record<string, Function> = {
   "group-span": OrderItemsListing,
   "summary-band": PaymentsListing,
   "listing-frozen-columns": WideOrdersListing,
+  "grid-layouts": SwitchableProductsListing,
 };

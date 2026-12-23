@@ -10,9 +10,11 @@ import { ColumnChooser, useColumnPrefs } from './listing/ColumnChooser'
 import { Model, Listing, useAutoFocus, useDebounced } from './CrudRenderer'
 import { tx } from '@mr/i18n/texts'
 import { layoutValuesOf } from '@infra/savedViewsStore.ts'
+import { gridLayoutForView } from '@mr/listing/gridLayout'
+import { GridLayoutSwitcher } from './listing/GridLayoutSwitcher'
 // Split out of CrudRenderer.tsx: a design system with its own markup for it overrides only this file.
 
-/** Above the rows: the search box, Filter, saved views and Columns, in a row of their own (the
+/** Above the rows: the search box, Filter, saved views, View as and Columns, in a row of their own (the
  *  listing's own actions sit beside its title — ListingButtons). */
 export function ListingActions({ m, listing, scope, columnPrefs }: {
   m: Model; listing: Listing; scope: string; columnPrefs: ReturnType<typeof useColumnPrefs>; state: Dict; selected: Row[]
@@ -22,10 +24,12 @@ export function ListingActions({ m, listing, scope, columnPrefs }: {
   const controller = useController()
   const offersViews = (m.searchable || m.filters.length > 0) && !controller.windowless
   const tableLike = m.layout !== 'tree' && !m.navigation && m.defs.length > 1
-  if (!offersViews && !tableLike && !m.searchable && !m.filters.length) return null
+  const switches = listing.gridLayout.offered.length > 1
+  if (!offersViews && !tableLike && !switches && !m.searchable && !m.filters.length) return null
   return (
     <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center" className="mateu-listing-search">
       <ListingSearch m={m} listing={listing} scope={scope} offersViews={offersViews} columnPrefs={columnPrefs} />
+      <ListingLayoutSwitcher listing={listing} />
       {tableLike && <ColumnChooser defs={m.defs} prefs={columnPrefs.prefs} onChange={columnPrefs.update} />}
     </Stack>
   )
@@ -41,7 +45,7 @@ export function ListingSearch({ m, listing, scope, offersViews, columnPrefs }: {
   const typed = useDebounced((text: string) => listing.search(listing.filterValues, text), 300)
   // quick filters (mainFilter) inline with their Search; the panel offers the rest
   const { inline: quick, panel } = splitFilters(m.filters)
-  // a view keeps the conditions AND the layout: sort, columns (order + hidden), page size
+  // a view keeps the conditions AND the layout: sort, columns (order + hidden), page size, result view
   const viewValues: Dict = {
     ...(listing.searchText ? { searchText: listing.searchText } : {}), ...listing.filterValues,
     ...layoutValuesOf({
@@ -49,7 +53,8 @@ export function ListingSearch({ m, listing, scope, offersViews, columnPrefs }: {
         .map((x) => ({ fieldId: String(x.fieldId ?? x.field ?? ''), direction: x.direction })),
       columnOrder: columnPrefs?.prefs?.order, hiddenColumns: columnPrefs?.prefs?.hidden,
       pageSize: listing.pageSize as number | undefined,
-    }, m.pageSize),
+      gridLayout: gridLayoutForView(listing.gridLayout, listing.gridLayout.active),
+    }, m.pageSize, listing.gridLayout.wireDefault),
   }
   return (
     <>
@@ -73,4 +78,10 @@ export function ListingSearch({ m, listing, scope, offersViews, columnPrefs }: {
       {offersViews && <SavedViews scope={scope} values={viewValues} onApply={(values, name) => listing.applyView(values, name, columnPrefs)} />}
     </>
   )
+}
+
+/** View as (gridLayouts): the listing's result views, when it offers two or more (ListingToolbar overrides keep it). */
+export function ListingLayoutSwitcher({ listing }: { listing: Listing }) {
+  const g = listing.gridLayout
+  return <GridLayoutSwitcher offered={g.offered} active={g.active} onChoose={g.choose} />
 }

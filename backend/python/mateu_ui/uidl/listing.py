@@ -157,6 +157,12 @@ class Crud(Generic[T]):
         ``Listing.bulkBar()``). Experimental."""
         return False
 
+    def grid_layouts(self) -> list[str]:
+        """The layouts the USER may switch the results between — ``"table"``, ``"list"``,
+        ``"cards"``, ``"masterDetail"`` — the first one being the default; empty (the default) or
+        a single layout = no view switcher (Java's ``Crud.gridLayouts()``). Experimental."""
+        return []
+
     @staticmethod
     def id_of(entity) -> str | None:
         v = getattr(entity, "id", None)
@@ -421,6 +427,15 @@ class Listing(Generic[R]):
         whose row type carries a self-referential children list, and is never auto-selected. The
         Python analogue of ``ListingBackend.gridLayout``."""
         return "auto"
+
+    def grid_layouts(self) -> list[str]:
+        """The layouts the USER may switch the results between — ``"table"``, ``"list"``,
+        ``"cards"``, ``"masterDetail"``: the renderer draws a compact view switcher in the
+        listing's toolbar, re-draws the rows already fetched in the chosen layout and remembers the
+        choice per listing. The default is :meth:`grid_layout` when declared, else the first one
+        listed. Empty (the default), a single layout or a ``"tree"`` listing = no switcher (Java's
+        ``Listing.gridLayouts()``). Experimental."""
+        return []
 
     def bulk_bar(self) -> bool:
         """Draw the toolbar actions that need a selection in a BULK BAR shown above the rows
