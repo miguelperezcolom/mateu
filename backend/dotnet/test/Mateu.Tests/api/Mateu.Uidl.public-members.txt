@@ -141,7 +141,9 @@ Mateu.Uidl.ActionOutcome enum Ok
 Mateu.Uidl.ActionOutcome enum UserError
 Mateu.Uidl.ActionPanel ctor()
 Mateu.Uidl.ActionPanel property System.Boolean HideUnpopulatedToggle { get;init; }
+Mateu.Uidl.ActionPanel property System.Boolean Inline { get;init; }
 Mateu.Uidl.ActionPanel property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ActionPanelCategory> Categories { get;init; }
+Mateu.Uidl.ActionPanel property System.Int32 Columns { get;init; }
 Mateu.Uidl.ActionPanel property System.Int32 MaxPerCategory { get;init; }
 Mateu.Uidl.ActionPanel property System.String Label { get;init; }
 Mateu.Uidl.ActionPanel property System.String Shortcut { get;init; }

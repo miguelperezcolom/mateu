@@ -1716,6 +1716,8 @@ export class Mapper {
       }
       case "MatrixGrid":
         return { metadata: meta("MatrixGrid", matrixGridMetadata(props)), children };
+      case "ActionPanel":
+        return { metadata: actionPanelMetadata(props), children };
       case "MicroFrontend": {
         // resolved by the host while it builds the response (core/microfrontends.ts), or as before
         const server = props["resolve"] === "SERVER";
@@ -2237,4 +2239,37 @@ function selectionConfirmationOf(raw: unknown): Record<string, unknown> | undefi
   if (!raw || typeof raw !== "object") return undefined;
   const c = raw as Record<string, unknown>;
   return { title: c["title"], message: c["message"], confirmationText: c["confirmationText"], denialText: c["denialText"] };
+}
+
+/** ActionPanel's defaults, as Java's ActionPanelMapper: a count implies populated, 10 per column;
+ *  the overlay's label gets its default, an inline link cloud's is an optional heading,
+ *  ignores the shortcut and has 3 columns unless told otherwise. */
+function actionPanelMetadata(props: Json): ReturnType<typeof meta> {
+  const inline = props["inline"] === true;
+  const label = typeof props["label"] === "string" && props["label"].trim() ? props["label"] : undefined;
+  const max = typeof props["maxPerCategory"] === "number" && props["maxPerCategory"] > 0 ? props["maxPerCategory"] : 10;
+  const columns = typeof props["columns"] === "number" && props["columns"] > 0 ? props["columns"] : 3;
+  const categories = ((props["categories"] as Json[] | undefined) ?? []).map((c) => ({
+    title: c["title"] ?? null,
+    actions: ((c["actions"] as Json[] | undefined) ?? []).map((a) => ({
+      label: a["label"] ?? null,
+      actionId: a["actionId"] ?? null,
+      parameters: a["parameters"] ?? null,
+      count: a["count"] ?? null,
+      populated: a["populated"] === true || (typeof a["count"] === "number" && a["count"] > 0),
+      disabled: a["disabled"] === true,
+    })),
+  }));
+  const md = meta("ActionPanel", {
+    ...props,
+    categories,
+    maxPerCategory: max,
+    hideUnpopulatedToggle: props["hideUnpopulatedToggle"] === true,
+    shortcut: inline ? undefined : props["shortcut"],
+    inline: inline || undefined,
+    columns: inline ? columns : undefined,
+  });
+  if (label) md["label"] = label;
+  else if (inline) delete md["label"];
+  return md;
 }

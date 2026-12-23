@@ -381,6 +381,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     matrixStateWriteOf,
     setMapActionSink,
     actionPanelAtomOf,
+    linkCloudAtomOf,
     shortcutMatches,
     setPlanningRangeSink,
     rulesDebug,

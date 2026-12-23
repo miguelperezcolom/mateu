@@ -133,11 +133,25 @@ class ActionPanelMetadata(Wire):
     """Categorised action panel ("I want to…") (mirrors ``ActionPanelDto``)."""
 
     type: Literal["ActionPanel"] = "ActionPanel"
-    label: str = "I want to…"
+    # the trigger's label; an inline link cloud's optional heading (None = no heading)
+    label: str | None = "I want to…"
     shortcut: str | None = None
     categories: list[ActionPanelCategoryRecord] = Field(default_factory=list)
     max_per_category: int = 10
     hide_unpopulated_toggle: bool = False
+    #: drawn in the page as a link cloud instead of behind a trigger (omitted when false)
+    inline: bool = False
+    #: the link cloud's columns (inline only, defaulted to 3 by the mapper; omitted when 0)
+    columns: int = 0
+
+    @model_serializer(mode="wrap")
+    def _omit_inline_defaults(self, handler):
+        data = handler(self)
+        if not data.get("inline", True):
+            data.pop("inline", None)
+        if data.get("columns", 1) == 0:
+            data.pop("columns", None)
+        return data
 
 
 class MergeRecordRecord(Wire):

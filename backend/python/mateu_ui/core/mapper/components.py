@@ -791,8 +791,8 @@ class ComponentMapperMixin(MixinBase):
         if isinstance(c, fluent.ActionPanel):
             return self._fluent_client(
                 ActionPanelMetadata(
-                    label=c.label if c.label and c.label.strip() else "I want to…",
-                    shortcut=c.shortcut,
+                    label=(c.label if c.label and c.label.strip() else (None if c.inline else "I want to…")),
+                    shortcut=None if c.inline else c.shortcut,
                     categories=[
                         ActionPanelCategoryRecord(
                             title=cat.title,
@@ -812,6 +812,8 @@ class ComponentMapperMixin(MixinBase):
                     ],
                     max_per_category=c.max_per_category if c.max_per_category > 0 else 10,
                     hide_unpopulated_toggle=c.hide_unpopulated_toggle,
+                    inline=c.inline,
+                    columns=(c.columns if c.columns > 0 else 3) if c.inline else 0,
                 ),
                 c,
             )

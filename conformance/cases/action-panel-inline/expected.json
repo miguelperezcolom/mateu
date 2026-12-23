@@ -1,0 +1,53 @@
+{
+  "commands" : [ {
+    "data" : "Customer",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "metadata" : {
+          "categories" : [ {
+            "actions" : [ {
+              "actionId" : "notes",
+              "count" : 3,
+              "label" : "Notes",
+              "populated" : true
+            }, {
+              "actionId" : "changes",
+              "label" : "Changes"
+            } ],
+            "title" : "Activity"
+          }, {
+            "actions" : [ {
+              "actionId" : "payments",
+              "label" : "Payments",
+              "populated" : true
+            }, {
+              "actionId" : "open",
+              "disabled" : true,
+              "label" : "Refunds",
+              "parameters" : {
+                "what" : "refunds"
+              }
+            } ],
+            "title" : "Billing"
+          } ],
+          "columns" : 4,
+          "hideUnpopulatedToggle" : true,
+          "inline" : true,
+          "label" : "Related",
+          "maxPerCategory" : 10,
+          "type" : "ActionPanel"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "style" : "max-width:900px;margin: auto;",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

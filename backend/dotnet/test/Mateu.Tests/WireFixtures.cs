@@ -569,6 +569,41 @@ public class GridField
     public void OnSel(ConformanceGuestRow row) { }
 }
 
+/// <summary>The action panel drawn IN a record page: an inline link cloud (mirrors Java's
+/// WireConformanceTest.LinkCloudPage).</summary>
+[UI("conformance/action-panel-inline"), Title("Customer")]
+public class LinkCloudPage : IComponentTreeSupplier
+{
+    public IComponent Component() => new ActionPanel
+    {
+        Id = "related",
+        Label = "Related",
+        Shortcut = "ctrl+i",
+        Inline = true,
+        Columns = 4,
+        HideUnpopulatedToggle = true,
+        Categories =
+        [
+            new ActionPanelCategory("Activity")
+            {
+                Actions = [new ActionPanelItem("Notes", "notes") { Count = 3 }, new ActionPanelItem("Changes", "changes")],
+            },
+            new ActionPanelCategory("Billing")
+            {
+                Actions =
+                [
+                    new ActionPanelItem("Payments", "payments") { Populated = true },
+                    new ActionPanelItem("Refunds", "open")
+                    {
+                        Parameters = new Dictionary<string, object?> { ["what"] = "refunds" },
+                        Disabled = true,
+                    },
+                ],
+            },
+        ],
+    };
+}
+
 /// <summary>The StatusList front-office component: labelled status rows — a chip row and an action row.</summary>
 [UI("conformance/status-list"), Title("Status list")]
 public class StatusListPage : IComponentTreeSupplier

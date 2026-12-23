@@ -1684,6 +1684,28 @@ body:not(.mateu-scrolled) .mateu-sticky-header ~ .oj-sp-public-primary-content-c
 .mateu-ap-column.mateu-ap-showall .mateu-ap-more { display: none; }
 .mateu-ap-hide-unpopulated .mateu-ap-unpopulated,
 .mateu-ap-hide-unpopulated .mateu-ap-column-unpopulated { display: none; }
+/* INLINE action panel (link cloud, poc linkCloudAtomOf): category blocks in up to
+   --mateu-link-cloud-columns columns, fewer when a column would be narrower than 11rem */
+.mateu-link-cloud { display: block; }
+.mateu-lc-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+.mateu-lc-head h2 { margin: 0; }
+.mateu-lc-blocks {
+  display: grid; gap: 0.75rem 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(max(11rem, calc((100% - (var(--mateu-link-cloud-columns, 3) - 1) * 1.5rem) / var(--mateu-link-cloud-columns, 3))), 1fr));
+}
+.mateu-lc-block h3 { margin: 0 0 0.25rem; color: var(--oj-core-text-color-secondary, #555); }
+.mateu-lc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.mateu-lc-button { --oj-button-height: 1.75rem; }
+.mateu-lc-populated .oj-button-text, .mateu-lc-populated .oj-button-label { font-weight: 700; }
+.mateu-lc-empty .mateu-lc-button { opacity: 0.7; }
+.mateu-lc-count {
+  display: inline-block; min-width: 1.25em; padding: 0 0.35em; margin-inline-start: 0.35em; border-radius: 999px;
+  font-size: 0.8em; text-align: center; background: var(--oj-core-neutral-3, rgba(0,0,0,.08));
+}
+.mateu-lc-block:not(.mateu-lc-showall) .mateu-lc-extra { display: none; }
+.mateu-lc-block.mateu-lc-showall .mateu-lc-more { display: none; }
+.mateu-lc-hide-empty .mateu-lc-empty,
+.mateu-lc-hide-empty .mateu-lc-block-empty { display: none; }
 
 /* ── MatrixGrid (oj-data-grid): cell/column tones, highlighted rows, cells that link ── */
 /* JET shades every read-only cell: a weekday looked marked and a toned one (a weekend) lighter than it */

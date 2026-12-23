@@ -559,7 +559,7 @@ renderers, and its children still render.
 | Component | Redwood | How |
 |---|---|---|
 | `AccordionLayout` | ✅ | oj-collapsible per panel |
-| `ActionPanel` | ✅ | oj-dialog + oj-switch ("I want to…") |
+| `ActionPanel` | ✅ | oj-dialog + oj-switch ("I want to…"); inline: a nav link cloud of borderless oj-buttons |
 | `AddOnPicker` | ✅ |  |
 | `Anchor` | ✅ | link / file download |
 | `App` | ✅ | oj-sp shell: navigation drawer / top tabs / card menus |
@@ -692,7 +692,7 @@ native renderer — 92 rendered, 11 layout containers, 6 parts of another compon
 | Component | React Native | How |
 |---|---|---|
 | `AccordionLayout` | ✅ |  |
-| `ActionPanel` | ✅ | modal; its `shortcut` opens it from a hardware keyboard on the web build |
+| `ActionPanel` | ✅ | modal; its `shortcut` opens it from a hardware keyboard on the web build; inline: a link cloud in the page (LinkCloudRenderer) |
 | `AddOnPicker` | ✅ |  |
 | `Anchor` | ✅ | in-app route or OS browser |
 | `App` | ✅ | drawer / tabs shell (AppRenderer); nested App = own island at its home route |

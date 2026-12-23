@@ -469,6 +469,53 @@ export function actionPanelAtomOf(m, id, interp = (x) => x) {
   }
 }
 
+/** INLINE action panel (ActionPanel with inline: true): a LINK CLOUD drawn in the page — a
+ *  <nav> with one block per category (heading + list), in up to `columns` columns (fewer on narrow
+ *  screens: app.css), populated links first in bold with their count, empty ones dimmed. «Show
+ *  more» and «Hide empty» (an oj-switch) are DOM state (installLinkClouds): no round trip. Each
+ *  link is a borderless oj-button whose action goes out through blockAction, like the overlay's. */
+export function linkCloudAtomOf(m, id, interp = (x) => x) {
+  const max = m.maxPerCategory > 0 ? m.maxPerCategory : 10
+  const columns = m.columns > 0 ? Math.floor(m.columns) : 3
+  const cloudId = 'mateuLinkCloud-' + String(id || m.label || 'related').replace(/[^A-Za-z0-9_-]/g, '_')
+  const heading = interp(String(m.label || '').trim())
+  const categories = (m.categories || []).map((c, ci) => {
+    const links = (c.actions || [])
+      .map((a, i) => ({ a, i, populated: !!a.populated || a.count > 0 }))
+      .sort((x, y) => (Number(y.populated) - Number(x.populated)) || (x.i - y.i))
+      .map(({ a, populated }, i) => ({
+        label: interp(a.label || ''),
+        hasCount: a.count > 0,
+        countText: a.count > 0 ? String(a.count) : '',
+        actionId: a.actionId || '',
+        parameters: a.parameters || {},
+        disabled: !!a.disabled,
+        itemClass: 'mateu-lc-link' + (populated ? ' mateu-lc-populated' : ' mateu-lc-empty') + (i >= max ? ' mateu-lc-extra' : ''),
+      }))
+    const extra = Math.max(0, links.length - max)
+    const populated = links.filter((l) => l.itemClass.includes('mateu-lc-populated')).length
+    return {
+      key: cloudId + ':' + ci, headingId: cloudId + '-h' + ci, title: interp(c.title || ''), links, hasMore: extra > 0,
+      moreLabel: chromeText('showMore') + ' (' + extra + ')',
+      blockClass: 'mateu-lc-block' + (populated ? '' : ' mateu-lc-block-empty'),
+      // hiding the empty ones, «show more» only matters if populated links are past the cut
+      moreClass: 'mateu-lc-more' + (populated > max ? '' : ' mateu-lc-empty'),
+    }
+  }).filter((c) => c.links.length)
+  return {
+    isLinkCloud: true,
+    cloudId,
+    heading,
+    hasHeading: !!heading,
+    ariaLabel: heading || chromeText('relatedLinks'),
+    hideToggle: !!m.hideUnpopulatedToggle,
+    hideLabel: chromeText('hideEmpty'),
+    hasHead: !!heading || !!m.hideUnpopulatedToggle,
+    columnsStyle: '--mateu-link-cloud-columns: ' + columns,
+    categories,
+  }
+}
+
 /** The width the fixed tracks of a grid are measured against (px): a page's content box at a
  *  desktop width. Only the PROPORTION matters — JET's flex shares out twelfths, not pixels. */
 export const GRID_REFERENCE_WIDTH = 1200
@@ -798,7 +845,7 @@ export const RICH_ATOM_FLAGS = [
   'isResourceGrid', 'isAddOns', 'isStat', 'isNotice', 'isPropertyRow',
   // PMS challenge: any NEW atom has to be here — otherwise, on a page that also
   // carries fields the generic form wins (it only paints fields) and the atom disappears
-  'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
+  'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isLinkCloud', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
   // the display components of core/display.mjs
   'isKanban', 'isTimeline', 'isPricing', 'isOrgChart', 'isHeatmap', 'isFunnel', 'isFeatureGrid', 'isTestimonials',
   'isCallout', 'isComments', 'isFileList', 'isChecklist', 'isComparison', 'isProcessMonitor', 'isSkeleton', 'isIcon',

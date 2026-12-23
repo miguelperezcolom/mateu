@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 import { makeDom, dataTransfer, sleep, waitFor, FakeEvent } from './test-harness-dom.mjs'
 import { installFieldActions, applyFieldActions, setFieldActionContexts, setFieldActionSink, fieldActionsOfField, fieldActionRequestOf, currentFieldActions, refreshFieldActionsSoon } from './fieldActions.mjs'
 import { installKeys, setShortcutContext, setKeysActionSink, setAccessKeysEnabled } from './keys.mjs'
-import { shortcutMatches, installActionPanels } from './actionPanels.mjs'
+import { shortcutMatches, installActionPanels, installLinkClouds } from './actionPanels.mjs'
 import { installDragAndDrop, setDropSink, setDragSelectionReader, refreshDropSelection, dragSelectionIdsOf, installTileReorder, setTileReorderSink, paintedTileOrder, installKanbans, setKanbanMoveSink } from './dnd.mjs'
 import { installMatrixGrids, setMatrixActionSink, setMatrixStateSink, syncMatrixDisclosures, matrixRefreshWhenLaidOut } from './matrix.mjs'
 import { panelExpanded, matrixSectionKey, matrixSpecOf, matrixFetchMeasured, matrixProviderInUse } from './reduceContexts.mjs'
@@ -150,6 +150,24 @@ test('action panel: el disparador (o su atajo) abre el diálogo; «mostrar más�
   const ev = fire(doc.body, 'keydown', { key: 'i', code: 'KeyI', ctrlKey: true })
   assert.equal(open, true)
   assert.ok(ev.defaultPrevented)
+})
+
+// ── link cloud (inline action panel) ────────────────────────────────────────────────────────
+test('link cloud: «show more» opens its block and «hide empty» marks the cloud — DOM state', () => {
+  const { doc, el, fire } = makeDom()
+  const more = el('oj-button', { 'data-lc-more': true }, el('span', { text: 'Show more (1)' }))
+  const block = el('section', { class: 'mateu-lc-block' }, more)
+  const sw = el('oj-switch', { 'data-lc-hide': true })
+  const cloud = el('nav', { class: 'mateu-link-cloud' }, sw, block)
+  doc.body.appendChild(cloud)
+  installLinkClouds(doc)
+  installLinkClouds(doc) // once
+  fire(more.querySelector('span'), 'click')
+  assert.ok(block.classList.contains('mateu-lc-showall'))
+  fire(sw, 'valueChanged', { bubbles: false, detail: { value: true } })
+  assert.ok(cloud.classList.contains('mateu-lc-hide-empty'))
+  fire(sw, 'valueChanged', { bubbles: false, detail: { value: false } })
+  assert.ok(!cloud.classList.contains('mateu-lc-hide-empty'))
 })
 
 // ── arrastrar ────────────────────────────────────────────────────────────────────────────────

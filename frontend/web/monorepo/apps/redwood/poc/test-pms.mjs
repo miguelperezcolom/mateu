@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path'
 import { planningAtomOf, planningActionOf, overlayOf, panelExpanded, setPanelExpanded } from './reduceContexts.mjs'
 import { installStickyHeader, treeRowMarksOf, treeKeyMoveOf, currentRowIndexOf } from './tables.mjs'
 import { planningNudged, planningNudgeOf, planningPendingOf, planningPendingChanged, planningApplyOf, planningPendingText, planningBlockAtContext, planningKeyNudge } from './planning.mjs'
-import { actionPanelAtomOf, shortcutHintOf } from './reduceContexts.mjs'
+import { actionPanelAtomOf, linkCloudAtomOf, shortcutHintOf } from './reduceContexts.mjs'
 import { shortcutMatches, parseShortcut } from './actionPanels.mjs'
 import { matrixBarItemsOf } from './core/atoms.mjs'
 import { matrixSelectionActionOf } from './core/rowEditor.mjs'
@@ -1008,6 +1008,55 @@ test('ActionPanel: la plantilla usa oj-dialog + oj-switch de JET y el atajo se i
   assert.match(webApp('pages/shell-page-chains/loadMateuShell.js'), /bridge\.installActionPanels\(\)/)
   const css = webApp('resources/css/app.css')
   assert.match(css, /\.mateu-ap-column:not\(\.mateu-ap-showall\) \.mateu-ap-extra \{ display: none; \}/)
+})
+
+// ── inline ActionPanel: the link cloud of a record page ─────────────────────────────────────
+const lcWire = {
+  type: 'ActionPanel', inline: true, columns: 4, label: 'Related', maxPerCategory: 2, hideUnpopulatedToggle: true,
+  categories: [
+    { title: 'Activity', actions: [apItem('Changes'), apItem('Notes', { count: 3, populated: true }), apItem('Tasks')] },
+    { title: 'Billing', actions: [apItem('Payments', { populated: true }), apItem('Refunds', { disabled: true })] },
+    { title: 'Archive', actions: [apItem('Old orders')] },
+    { title: 'Nothing', actions: [] },
+  ],
+}
+test('link cloud: a nav of category blocks, populated first with their count, the columns asked for, empty ones marked', () => {
+  const a = linkCloudAtomOf(lcWire, 'related')
+  assert.equal(a.isLinkCloud, true)
+  assert.equal(a.isActionPanel, undefined)
+  assert.equal(a.heading, 'Related')
+  assert.equal(a.ariaLabel, 'Related')
+  assert.equal(a.columnsStyle, '--mateu-link-cloud-columns: 4')
+  assert.equal(a.hideToggle, true)
+  assert.equal(a.hideLabel, 'Hide empty')
+  assert.deepEqual(a.categories.map((c) => c.title), ['Activity', 'Billing', 'Archive'])
+  const activity = a.categories[0]
+  assert.deepEqual(activity.links.map((l) => [l.label, l.countText]), [['Notes', '3'], ['Changes', ''], ['Tasks', '']])
+  assert.ok(activity.links[0].itemClass.includes('mateu-lc-populated'))
+  assert.ok(activity.links[1].itemClass.includes('mateu-lc-empty'))
+  assert.ok(activity.links[2].itemClass.includes('mateu-lc-extra'))
+  assert.equal(activity.moreLabel, 'Show more (1)')
+  assert.ok(activity.moreClass.includes('mateu-lc-empty'), 'what it hides is only empty: «Hide empty» hides it too')
+  assert.equal(activity.headingId, 'mateuLinkCloud-related-h0')
+  assert.equal(a.categories[1].links[1].disabled, true)
+  assert.ok(a.categories[2].blockClass.includes('mateu-lc-block-empty'))
+  // no label: no heading, a generic name; 3 columns by default
+  const bare = linkCloudAtomOf({ inline: true, categories: [] }, '')
+  assert.equal(bare.hasHeading, false)
+  assert.equal(bare.hasHead, false)
+  assert.equal(bare.ariaLabel, 'Related')
+  assert.equal(bare.columnsStyle, '--mateu-link-cloud-columns: 3')
+})
+
+test('link cloud: the template is a nav with a heading per block, the links go out through blockAction', () => {
+  const page = webApp('flows/main/pages/main-start-page.html')
+  assert.match(page, /isLinkCloud/)
+  assert.match(page, /<nav class="mateu-link-cloud[^"]*" :aria-label="\[\[ \$current\.data\.ariaLabel \]\]"/)
+  assert.match(page, /<section :class="\[\[ cat\.data\.blockClass \]\]" :aria-labelledby="\[\[ cat\.data\.headingId \]\]">/)
+  assert.match(page, /oj-switch data-lc-hide="true"/)
+  const css = webApp('resources/css/app.css')
+  assert.match(css, /\.mateu-lc-hide-empty \.mateu-lc-empty,/)
+  assert.match(css, /--mateu-link-cloud-columns/)
 })
 
 // ── #10 MatrixGrid → oj-data-grid ────────────────────────────────────────────────────────────

@@ -327,6 +327,7 @@ public class WireConformanceTests
         { "toc", typeof(TocPage) },
         { "grid-field", typeof(GridField) },
         { "status-list", typeof(StatusListPage) },
+        { "action-panel-inline", typeof(LinkCloudPage) },
         { "compact", typeof(CompactPage) },
         { "page-suppliers", typeof(PageSuppliersPage) },
         { "page-title", typeof(PageTitlePage) },

@@ -1592,6 +1592,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </section>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
@@ -5128,6 +5166,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </section>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
@@ -7952,6 +8028,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </div>
                         </section>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -10811,6 +10925,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </section>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
@@ -13635,6 +13787,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </div>
                         </section>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -16522,6 +16712,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </section>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
@@ -19401,6 +19629,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </section>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
@@ -22231,6 +22497,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </div>
                         </section>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -25073,6 +25377,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </div>
                         </section>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -27938,6 +28280,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </section>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
@@ -30773,6 +31153,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             </div>
                           </section>
                         </div>
+                      </oj-bind-if>
+                      <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                        <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                             first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                        <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                          <oj-bind-if test="[[ $current.data.hasHead ]]">
+                            <div class="mateu-lc-head">
+                              <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                              <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                                <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                              </oj-bind-if>
+                            </div>
+                          </oj-bind-if>
+                          <div class="mateu-lc-blocks">
+                            <oj-bind-for-each data="[[ $current.data.categories ]]">
+                              <template data-oj-as="cat">
+                                <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                  <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                  <ul class="mateu-lc-list">
+                                    <oj-bind-for-each data="[[ cat.data.links ]]">
+                                      <template>
+                                        <li :class="[[ $current.data.itemClass ]]">
+                                          <oj-button chroming="borderless" class="mateu-lc-button"
+                                            disabled="[[ $current.data.disabled ]]"
+                                            :data-action-id="[[ $current.data.actionId ]]"
+                                            on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                        </li>
+                                      </template>
+                                    </oj-bind-for-each>
+                                  </ul>
+                                  <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                    <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                  </oj-bind-if>
+                                </section>
+                              </template>
+                            </oj-bind-for-each>
+                          </div>
+                        </nav>
                       </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                         <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -33628,6 +34046,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </section>
                         </div>
                       </oj-bind-if>
+                      <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                        <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                             first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                        <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                          <oj-bind-if test="[[ $current.data.hasHead ]]">
+                            <div class="mateu-lc-head">
+                              <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                              <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                                <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                              </oj-bind-if>
+                            </div>
+                          </oj-bind-if>
+                          <div class="mateu-lc-blocks">
+                            <oj-bind-for-each data="[[ $current.data.categories ]]">
+                              <template data-oj-as="cat">
+                                <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                  <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                  <ul class="mateu-lc-list">
+                                    <oj-bind-for-each data="[[ cat.data.links ]]">
+                                      <template>
+                                        <li :class="[[ $current.data.itemClass ]]">
+                                          <oj-button chroming="borderless" class="mateu-lc-button"
+                                            disabled="[[ $current.data.disabled ]]"
+                                            :data-action-id="[[ $current.data.actionId ]]"
+                                            on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                        </li>
+                                      </template>
+                                    </oj-bind-for-each>
+                                  </ul>
+                                  <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                    <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                  </oj-bind-if>
+                                </section>
+                              </template>
+                            </oj-bind-for-each>
+                          </div>
+                        </nav>
+                      </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                         <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                              open/show more/hide empty is DOM state (installActionPanels) -->
@@ -36468,6 +36924,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 </div>
                               </section>
                             </div>
+                          </oj-bind-if>
+                          <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                            <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                                 first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                            <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                              <oj-bind-if test="[[ $current.data.hasHead ]]">
+                                <div class="mateu-lc-head">
+                                  <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                                  <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                                    <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                                  </oj-bind-if>
+                                </div>
+                              </oj-bind-if>
+                              <div class="mateu-lc-blocks">
+                                <oj-bind-for-each data="[[ $current.data.categories ]]">
+                                  <template data-oj-as="cat">
+                                    <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                      <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                      <ul class="mateu-lc-list">
+                                        <oj-bind-for-each data="[[ cat.data.links ]]">
+                                          <template>
+                                            <li :class="[[ $current.data.itemClass ]]">
+                                              <oj-button chroming="borderless" class="mateu-lc-button"
+                                                disabled="[[ $current.data.disabled ]]"
+                                                :data-action-id="[[ $current.data.actionId ]]"
+                                                on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                            </li>
+                                          </template>
+                                        </oj-bind-for-each>
+                                      </ul>
+                                      <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                        <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                      </oj-bind-if>
+                                    </section>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </nav>
                           </oj-bind-if>
                           <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                             <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -39773,6 +40267,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 </section>
                               </div>
                             </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                              <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                                   first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                              <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                                <oj-bind-if test="[[ $current.data.hasHead ]]">
+                                  <div class="mateu-lc-head">
+                                    <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                                    <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                                      <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                                    </oj-bind-if>
+                                  </div>
+                                </oj-bind-if>
+                                <div class="mateu-lc-blocks">
+                                  <oj-bind-for-each data="[[ $current.data.categories ]]">
+                                    <template data-oj-as="cat">
+                                      <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                        <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                        <ul class="mateu-lc-list">
+                                          <oj-bind-for-each data="[[ cat.data.links ]]">
+                                            <template>
+                                              <li :class="[[ $current.data.itemClass ]]">
+                                                <oj-button chroming="borderless" class="mateu-lc-button"
+                                                  disabled="[[ $current.data.disabled ]]"
+                                                  :data-action-id="[[ $current.data.actionId ]]"
+                                                  on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                              </li>
+                                            </template>
+                                          </oj-bind-for-each>
+                                        </ul>
+                                        <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                          <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                        </oj-bind-if>
+                                      </section>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </div>
+                              </nav>
+                            </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                               <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                                    open/show more/hide empty is DOM state (installActionPanels) -->
@@ -42613,6 +43145,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   </div>
                                 </section>
                               </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                              <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                                   first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                              <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                                <oj-bind-if test="[[ $current.data.hasHead ]]">
+                                  <div class="mateu-lc-head">
+                                    <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                                    <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                                      <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                                    </oj-bind-if>
+                                  </div>
+                                </oj-bind-if>
+                                <div class="mateu-lc-blocks">
+                                  <oj-bind-for-each data="[[ $current.data.categories ]]">
+                                    <template data-oj-as="cat">
+                                      <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                        <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                        <ul class="mateu-lc-list">
+                                          <oj-bind-for-each data="[[ cat.data.links ]]">
+                                            <template>
+                                              <li :class="[[ $current.data.itemClass ]]">
+                                                <oj-button chroming="borderless" class="mateu-lc-button"
+                                                  disabled="[[ $current.data.disabled ]]"
+                                                  :data-action-id="[[ $current.data.actionId ]]"
+                                                  on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                              </li>
+                                            </template>
+                                          </oj-bind-for-each>
+                                        </ul>
+                                        <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                          <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                        </oj-bind-if>
+                                      </section>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </div>
+                              </nav>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                               <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -45465,6 +46035,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </section>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
@@ -48310,6 +48918,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   </div>
                                 </section>
                               </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                              <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                                   first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                              <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                                <oj-bind-if test="[[ $current.data.hasHead ]]">
+                                  <div class="mateu-lc-head">
+                                    <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                                    <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                                      <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                                    </oj-bind-if>
+                                  </div>
+                                </oj-bind-if>
+                                <div class="mateu-lc-blocks">
+                                  <oj-bind-for-each data="[[ $current.data.categories ]]">
+                                    <template data-oj-as="cat">
+                                      <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                        <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                        <ul class="mateu-lc-list">
+                                          <oj-bind-for-each data="[[ cat.data.links ]]">
+                                            <template>
+                                              <li :class="[[ $current.data.itemClass ]]">
+                                                <oj-button chroming="borderless" class="mateu-lc-button"
+                                                  disabled="[[ $current.data.disabled ]]"
+                                                  :data-action-id="[[ $current.data.actionId ]]"
+                                                  on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                              </li>
+                                            </template>
+                                          </oj-bind-for-each>
+                                        </ul>
+                                        <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                          <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                        </oj-bind-if>
+                                      </section>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </div>
+                              </nav>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                               <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -51610,6 +52256,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </section>
                         </div>
                       </oj-bind-if>
+                      <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                        <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                             first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                        <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                          <oj-bind-if test="[[ $current.data.hasHead ]]">
+                            <div class="mateu-lc-head">
+                              <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                              <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                                <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                              </oj-bind-if>
+                            </div>
+                          </oj-bind-if>
+                          <div class="mateu-lc-blocks">
+                            <oj-bind-for-each data="[[ $current.data.categories ]]">
+                              <template data-oj-as="cat">
+                                <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                  <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                  <ul class="mateu-lc-list">
+                                    <oj-bind-for-each data="[[ cat.data.links ]]">
+                                      <template>
+                                        <li :class="[[ $current.data.itemClass ]]">
+                                          <oj-button chroming="borderless" class="mateu-lc-button"
+                                            disabled="[[ $current.data.disabled ]]"
+                                            :data-action-id="[[ $current.data.actionId ]]"
+                                            on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                        </li>
+                                      </template>
+                                    </oj-bind-for-each>
+                                  </ul>
+                                  <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                    <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                  </oj-bind-if>
+                                </section>
+                              </template>
+                            </oj-bind-for-each>
+                          </div>
+                        </nav>
+                      </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                         <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                              open/show more/hide empty is DOM state (installActionPanels) -->
@@ -54439,6 +55123,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </div>
                         </section>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -57293,6 +58015,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   </section>
                 </div>
               </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                     first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                  <oj-bind-if test="[[ $current.data.hasHead ]]">
+                    <div class="mateu-lc-head">
+                      <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                      <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                        <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                      </oj-bind-if>
+                    </div>
+                  </oj-bind-if>
+                  <div class="mateu-lc-blocks">
+                    <oj-bind-for-each data="[[ $current.data.categories ]]">
+                      <template data-oj-as="cat">
+                        <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                          <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                          <ul class="mateu-lc-list">
+                            <oj-bind-for-each data="[[ cat.data.links ]]">
+                              <template>
+                                <li :class="[[ $current.data.itemClass ]]">
+                                  <oj-button chroming="borderless" class="mateu-lc-button"
+                                    disabled="[[ $current.data.disabled ]]"
+                                    :data-action-id="[[ $current.data.actionId ]]"
+                                    on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                </li>
+                              </template>
+                            </oj-bind-for-each>
+                          </ul>
+                          <oj-bind-if test="[[ cat.data.hasMore ]]">
+                            <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                          </oj-bind-if>
+                        </section>
+                      </template>
+                    </oj-bind-for-each>
+                  </div>
+                </nav>
+              </oj-bind-if>
               <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                 <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                      open/show more/hide empty is DOM state (installActionPanels) -->
@@ -60133,6 +60893,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     </div>
                   </section>
                 </div>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                     first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                  <oj-bind-if test="[[ $current.data.hasHead ]]">
+                    <div class="mateu-lc-head">
+                      <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                      <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                        <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                      </oj-bind-if>
+                    </div>
+                  </oj-bind-if>
+                  <div class="mateu-lc-blocks">
+                    <oj-bind-for-each data="[[ $current.data.categories ]]">
+                      <template data-oj-as="cat">
+                        <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                          <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                          <ul class="mateu-lc-list">
+                            <oj-bind-for-each data="[[ cat.data.links ]]">
+                              <template>
+                                <li :class="[[ $current.data.itemClass ]]">
+                                  <oj-button chroming="borderless" class="mateu-lc-button"
+                                    disabled="[[ $current.data.disabled ]]"
+                                    :data-action-id="[[ $current.data.actionId ]]"
+                                    on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                </li>
+                              </template>
+                            </oj-bind-for-each>
+                          </ul>
+                          <oj-bind-if test="[[ cat.data.hasMore ]]">
+                            <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                          </oj-bind-if>
+                        </section>
+                      </template>
+                    </oj-bind-for-each>
+                  </div>
+                </nav>
               </oj-bind-if>
               <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                 <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -62988,6 +63786,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </div>
                         </section>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -66384,6 +67220,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             </section>
                           </div>
                         </oj-bind-if>
+                        <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                          <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                               first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                          <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                            <oj-bind-if test="[[ $current.data.hasHead ]]">
+                              <div class="mateu-lc-head">
+                                <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                                <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                                  <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                                </oj-bind-if>
+                              </div>
+                            </oj-bind-if>
+                            <div class="mateu-lc-blocks">
+                              <oj-bind-for-each data="[[ $current.data.categories ]]">
+                                <template data-oj-as="cat">
+                                  <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                    <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                    <ul class="mateu-lc-list">
+                                      <oj-bind-for-each data="[[ cat.data.links ]]">
+                                        <template>
+                                          <li :class="[[ $current.data.itemClass ]]">
+                                            <oj-button chroming="borderless" class="mateu-lc-button"
+                                              disabled="[[ $current.data.disabled ]]"
+                                              :data-action-id="[[ $current.data.actionId ]]"
+                                              on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                          </li>
+                                        </template>
+                                      </oj-bind-for-each>
+                                    </ul>
+                                    <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                      <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                    </oj-bind-if>
+                                  </section>
+                                </template>
+                              </oj-bind-for-each>
+                            </div>
+                          </nav>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                           <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                                open/show more/hide empty is DOM state (installActionPanels) -->
@@ -69674,6 +70548,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             </section>
                           </div>
                         </oj-bind-if>
+                        <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                          <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                               first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                          <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                            <oj-bind-if test="[[ $current.data.hasHead ]]">
+                              <div class="mateu-lc-head">
+                                <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                                <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                                  <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                                </oj-bind-if>
+                              </div>
+                            </oj-bind-if>
+                            <div class="mateu-lc-blocks">
+                              <oj-bind-for-each data="[[ $current.data.categories ]]">
+                                <template data-oj-as="cat">
+                                  <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                    <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                    <ul class="mateu-lc-list">
+                                      <oj-bind-for-each data="[[ cat.data.links ]]">
+                                        <template>
+                                          <li :class="[[ $current.data.itemClass ]]">
+                                            <oj-button chroming="borderless" class="mateu-lc-button"
+                                              disabled="[[ $current.data.disabled ]]"
+                                              :data-action-id="[[ $current.data.actionId ]]"
+                                              on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                          </li>
+                                        </template>
+                                      </oj-bind-for-each>
+                                    </ul>
+                                    <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                      <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                    </oj-bind-if>
+                                  </section>
+                                </template>
+                              </oj-bind-for-each>
+                            </div>
+                          </nav>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                           <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                                open/show more/hide empty is DOM state (installActionPanels) -->
@@ -72950,6 +73862,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             </section>
                           </div>
                         </oj-bind-if>
+                        <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                          <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                               first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                          <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                            <oj-bind-if test="[[ $current.data.hasHead ]]">
+                              <div class="mateu-lc-head">
+                                <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                                <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                                  <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                                </oj-bind-if>
+                              </div>
+                            </oj-bind-if>
+                            <div class="mateu-lc-blocks">
+                              <oj-bind-for-each data="[[ $current.data.categories ]]">
+                                <template data-oj-as="cat">
+                                  <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                    <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                    <ul class="mateu-lc-list">
+                                      <oj-bind-for-each data="[[ cat.data.links ]]">
+                                        <template>
+                                          <li :class="[[ $current.data.itemClass ]]">
+                                            <oj-button chroming="borderless" class="mateu-lc-button"
+                                              disabled="[[ $current.data.disabled ]]"
+                                              :data-action-id="[[ $current.data.actionId ]]"
+                                              on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                          </li>
+                                        </template>
+                                      </oj-bind-for-each>
+                                    </ul>
+                                    <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                      <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                    </oj-bind-if>
+                                  </section>
+                                </template>
+                              </oj-bind-for-each>
+                            </div>
+                          </nav>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                           <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                                open/show more/hide empty is DOM state (installActionPanels) -->
@@ -76205,6 +77155,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </section>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
@@ -79027,6 +80015,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </div>
                         </section>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -82765,6 +83791,44 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                         </section>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.islandBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
@@ -85587,6 +86651,44 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                           </div>
                         </section>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.islandBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -88490,6 +89592,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </section>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
@@ -91314,6 +92454,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </div>
                         </section>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -94154,6 +95332,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </section>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
@@ -96978,6 +98194,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </div>
                         </section>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -99875,6 +101129,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 </div>
                               </section>
                             </div>
+                          </oj-bind-if>
+                          <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                            <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                                 first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                            <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                              <oj-bind-if test="[[ $current.data.hasHead ]]">
+                                <div class="mateu-lc-head">
+                                  <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                                  <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                                    <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                                  </oj-bind-if>
+                                </div>
+                              </oj-bind-if>
+                              <div class="mateu-lc-blocks">
+                                <oj-bind-for-each data="[[ $current.data.categories ]]">
+                                  <template data-oj-as="cat">
+                                    <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                      <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                      <ul class="mateu-lc-list">
+                                        <oj-bind-for-each data="[[ cat.data.links ]]">
+                                          <template>
+                                            <li :class="[[ $current.data.itemClass ]]">
+                                              <oj-button chroming="borderless" class="mateu-lc-button"
+                                                disabled="[[ $current.data.disabled ]]"
+                                                :data-action-id="[[ $current.data.actionId ]]"
+                                                on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                            </li>
+                                          </template>
+                                        </oj-bind-for-each>
+                                      </ul>
+                                      <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                        <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                      </oj-bind-if>
+                                    </section>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </nav>
                           </oj-bind-if>
                           <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                             <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -103189,6 +104481,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       </section>
                     </div>
                   </oj-bind-if>
+                  <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                    <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                         first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                    <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <oj-bind-if test="[[ $current.data.hasHead ]]">
+                        <div class="mateu-lc-head">
+                          <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                          <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                            <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                          </oj-bind-if>
+                        </div>
+                      </oj-bind-if>
+                      <div class="mateu-lc-blocks">
+                        <oj-bind-for-each data="[[ $current.data.categories ]]">
+                          <template data-oj-as="cat">
+                            <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                              <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                              <ul class="mateu-lc-list">
+                                <oj-bind-for-each data="[[ cat.data.links ]]">
+                                  <template>
+                                    <li :class="[[ $current.data.itemClass ]]">
+                                      <oj-button chroming="borderless" class="mateu-lc-button"
+                                        disabled="[[ $current.data.disabled ]]"
+                                        :data-action-id="[[ $current.data.actionId ]]"
+                                        on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                    </li>
+                                  </template>
+                                </oj-bind-for-each>
+                              </ul>
+                              <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                              </oj-bind-if>
+                            </section>
+                          </template>
+                        </oj-bind-for-each>
+                      </div>
+                    </nav>
+                  </oj-bind-if>
                   <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                     <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                          open/show more/hide empty is DOM state (installActionPanels) -->
@@ -106032,6 +107362,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       </section>
                     </div>
                   </oj-bind-if>
+                  <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                    <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                         first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                    <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <oj-bind-if test="[[ $current.data.hasHead ]]">
+                        <div class="mateu-lc-head">
+                          <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                          <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                            <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                          </oj-bind-if>
+                        </div>
+                      </oj-bind-if>
+                      <div class="mateu-lc-blocks">
+                        <oj-bind-for-each data="[[ $current.data.categories ]]">
+                          <template data-oj-as="cat">
+                            <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                              <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                              <ul class="mateu-lc-list">
+                                <oj-bind-for-each data="[[ cat.data.links ]]">
+                                  <template>
+                                    <li :class="[[ $current.data.itemClass ]]">
+                                      <oj-button chroming="borderless" class="mateu-lc-button"
+                                        disabled="[[ $current.data.disabled ]]"
+                                        :data-action-id="[[ $current.data.actionId ]]"
+                                        on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                    </li>
+                                  </template>
+                                </oj-bind-for-each>
+                              </ul>
+                              <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                              </oj-bind-if>
+                            </section>
+                          </template>
+                        </oj-bind-for-each>
+                      </div>
+                    </nav>
+                  </oj-bind-if>
                   <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                     <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                          open/show more/hide empty is DOM state (installActionPanels) -->
@@ -108857,6 +110225,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </section>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
@@ -111681,6 +113087,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </div>
                         </section>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
@@ -114519,6 +115963,44 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </div>
                         </section>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isLinkCloud ]]">
+                      <!-- INLINE action panel (link cloud): a <nav> of category blocks in the page; populated links
+                           first and bold with their count; «Show more» / «Hide empty» is DOM state (installLinkClouds) -->
+                      <nav class="mateu-link-cloud oj-sm-margin-4x-bottom" :aria-label="[[ $current.data.ariaLabel ]]" :style="[[ $current.data.columnsStyle ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasHead ]]">
+                          <div class="mateu-lc-head">
+                            <h2 class="oj-typography-subheading-sm"><oj-bind-text value="[[ $current.data.heading ]]"></oj-bind-text></h2>
+                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                              <oj-switch data-lc-hide="true" label-hint="[[ $current.data.hideLabel ]]" label-edge="inside"></oj-switch>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
+                        <div class="mateu-lc-blocks">
+                          <oj-bind-for-each data="[[ $current.data.categories ]]">
+                            <template data-oj-as="cat">
+                              <section :class="[[ cat.data.blockClass ]]" :aria-labelledby="[[ cat.data.headingId ]]">
+                                <h3 class="oj-typography-subheading-xs" :id="[[ cat.data.headingId ]]"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                <ul class="mateu-lc-list">
+                                  <oj-bind-for-each data="[[ cat.data.links ]]">
+                                    <template>
+                                      <li :class="[[ $current.data.itemClass ]]">
+                                        <oj-button chroming="borderless" class="mateu-lc-button"
+                                          disabled="[[ $current.data.disabled ]]"
+                                          :data-action-id="[[ $current.data.actionId ]]"
+                                          on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text><oj-bind-if test="[[ $current.data.hasCount ]]"><span class="mateu-lc-count"><span class="oj-helper-hidden-accessible">(</span><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text><span class="oj-helper-hidden-accessible">)</span></span></oj-bind-if></oj-button>
+                                      </li>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </ul>
+                                <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                  <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-lc-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                              </section>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </nav>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;

@@ -901,7 +901,10 @@ public sealed record ActionPanelCategory(string Title)
 /// <summary>A categorised ACTION PANEL: a trigger button opening a layer with the record's actions
 /// grouped in columns, one per category — the "I want to…" menu of back-office suites. Each column
 /// shows up to MaxPerCategory actions (0 = 10) and a "Show more"; HideUnpopulatedToggle offers to
-/// hide the actions without data. Shortcut (e.g. "ctrl+i") opens it from the keyboard.</summary>
+/// hide the actions without data. Shortcut (e.g. "ctrl+i") opens it from the keyboard.
+/// Inline draws the same panel IN the page as a link cloud for a record page: one block per
+/// category in up to Columns columns (0 = 3, fewer on narrow screens), populated links first and in
+/// bold, empty ones dimmed; Label is then an optional heading and Shortcut is ignored.</summary>
 public sealed record ActionPanel : ComponentBase
 {
     public string? Label { get; init; }
@@ -909,6 +912,8 @@ public sealed record ActionPanel : ComponentBase
     public IReadOnlyList<ActionPanelCategory> Categories { get; init; } = [];
     public int MaxPerCategory { get; init; }
     public bool HideUnpopulatedToggle { get; init; }
+    public bool Inline { get; init; }
+    public int Columns { get; init; }
 }
 
 /// <summary>A column of a <see cref="MatrixGrid"/>. Consecutive columns sharing a Group (e.g. the

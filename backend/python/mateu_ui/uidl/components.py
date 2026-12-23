@@ -1780,7 +1780,12 @@ class ActionPanel(Component):
     grouped in columns, one per category — the "I want to…" menu of back-office suites. Each column
     shows up to ``max_per_category`` actions (0 = 10) and a "Show more"; ``hide_unpopulated_toggle``
     offers to hide the actions without data. ``shortcut`` (e.g. ``"ctrl+i"``) opens it from the
-    keyboard; each action dispatches its ``action_id`` with its ``parameters``."""
+    keyboard; each action dispatches its ``action_id`` with its ``parameters``.
+
+    ``inline=True`` draws the same panel IN the page as a link cloud for a record page: one block
+    per category in up to ``columns`` columns (0 = 3, fewer on narrow screens), populated links
+    first and in bold, empty ones dimmed; ``label`` is then an optional heading and ``shortcut`` is
+    ignored."""
 
     label: str | None = None
     shortcut: str | None = None
@@ -1790,6 +1795,8 @@ class ActionPanel(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    inline: bool = False
+    columns: int = 0
 
     def __post_init__(self):
         object.__setattr__(self, "categories", tuple(self.categories))

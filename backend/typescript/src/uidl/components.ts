@@ -120,6 +120,36 @@ export interface StatusItem {
 }
 export const StatusList = fluent<ComponentProps & { items?: StatusItem[] }>("StatusList");
 
+/** An action of an {@link ActionPanel}: populated marks one with data behind it (listed first and
+ *  emphasised); a count greater than zero implies it and is shown next to the label. */
+export interface ActionPanelItem {
+  label?: string;
+  actionId?: string;
+  parameters?: Record<string, unknown>;
+  count?: number;
+  populated?: boolean;
+  disabled?: boolean;
+}
+/** A column (or, inline, a block) of an {@link ActionPanel}: a title and its actions. */
+export interface ActionPanelCategory {
+  title?: string;
+  actions?: ActionPanelItem[];
+}
+export interface ActionPanelProps extends ComponentProps {
+  label?: string;
+  shortcut?: string;
+  categories?: ActionPanelCategory[];
+  maxPerCategory?: number;
+  hideUnpopulatedToggle?: boolean;
+  /** Drawn IN the page as a link cloud (a record page's related records) instead of behind a trigger. Experimental. */
+  inline?: boolean;
+  /** The link cloud's columns (0 = 3, fewer on narrow screens). Experimental. */
+  columns?: number;
+}
+/** A categorised ACTION PANEL: a trigger opening the record's actions in columns, one per category;
+ *  `inline: true` draws the same panel in the page as a link cloud. Experimental. */
+export const ActionPanel = fluent<ActionPanelProps>("ActionPanel");
+
 export interface FormFieldProps extends ComponentProps {
   fieldId: string;
   label?: string;

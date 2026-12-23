@@ -2560,6 +2560,53 @@ class WireConformanceTest {
     }
   }
 
+  /**
+   * The action panel drawn IN a record page: an inline link cloud — four columns, an optional
+   * heading, the show-all toggle, a count (which implies populated), a populated item, an empty one
+   * and a disabled one with parameters. The shortcut is dropped: inline, nothing opens.
+   */
+  @UI("/conformance/action-panel-inline")
+  @Title("Customer")
+  public static class LinkCloudPage implements ComponentTreeSupplier {
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return io.mateu.uidl.data.ActionPanel.builder()
+          .id("related")
+          .label("Related")
+          .shortcut("ctrl+i")
+          .inline(true)
+          .columns(4)
+          .hideUnpopulatedToggle(true)
+          .categories(
+              List.of(
+                  new io.mateu.uidl.data.ActionPanelCategory(
+                      "Activity",
+                      List.of(
+                          io.mateu.uidl.data.ActionPanelItem.builder()
+                              .label("Notes")
+                              .actionId("notes")
+                              .count(3)
+                              .build(),
+                          new io.mateu.uidl.data.ActionPanelItem("Changes", "changes"))),
+                  new io.mateu.uidl.data.ActionPanelCategory(
+                      "Billing",
+                      List.of(
+                          io.mateu.uidl.data.ActionPanelItem.builder()
+                              .label("Payments")
+                              .actionId("payments")
+                              .populated(true)
+                              .build(),
+                          io.mateu.uidl.data.ActionPanelItem.builder()
+                              .label("Refunds")
+                              .actionId("open")
+                              .parameters(java.util.Map.of("what", "refunds"))
+                              .disabled(true)
+                              .build()))))
+          .build();
+    }
+  }
+
   /** The StatusList front-office component: labelled status rows — a chip row and an action row. */
   @UI("/conformance/status-list")
   @Title("Status list")
@@ -3601,6 +3648,7 @@ class WireConformanceTest {
           "toc",
           "grid-field",
           "status-list",
+          "action-panel-inline",
           "compact",
           "page-suppliers",
           "page-title",
@@ -3820,6 +3868,7 @@ class WireConformanceTest {
             TocPage.class,
             GridField.class,
             StatusListPage.class,
+            LinkCloudPage.class,
             CompactPage.class,
             PageSuppliersPage.class,
             PageTitlePage.class,
