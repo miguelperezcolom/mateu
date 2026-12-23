@@ -2172,5 +2172,77 @@
         ]
       }
     ]
+  },
+  "wizard": {
+    "about": "A wizard with two steps to fill in and a result one, drawn as `layouts` says: the first one has `name`, `mark` (hidden) and `held`, an object with `open`, `own` (hidden) and `fixed` (locked), whose generated text says every field, and `named`, one with the same hidden `own` and a text its author wrote, `Named n7`; the page puts there what `stored` says, and the class of the object has `defaults`. `files`: the rules in a file of the step and another one of the object; `code`: in their classes. Someone fills nothing in, or only `held.open` (`changes`), and does each of `walk`, sending the state of the answer before; `forged`: with `forged` in what staff may not say, in each request. `finish` answers `finished <mark>|<open>/<own>/<fixed>`, for staff `finished`; and no answer before that one, the summary of the previous answers included, has a `hidden` for staff. boss sees them all in the summary, and everybody `Named n7`: what an author wrote is said as it is.",
+    "layouts": [
+      "STEPS",
+      "ACCUMULATIVE"
+    ],
+    "stored": {
+      "name": "one",
+      "mark": "mark-7",
+      "held": {
+        "open": "o7",
+        "own": "own-7",
+        "fixed": "fixed-7"
+      }
+    },
+    "defaults": {
+      "open": "",
+      "own": "own-new",
+      "fixed": "fixed-new"
+    },
+    "hidden": [
+      "mark-7",
+      "own-7",
+      "own-new"
+    ],
+    "files": {
+      "step.yaml": "viewModel: '{step}'\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: name, dataType: string}\n    - {type: FormField, id: mark, dataType: string, eyesOnly: {roles: [boss]}}\n",
+      "held.yaml": "viewModel: '{held}'\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n"
+    },
+    "cases": [
+      {
+        "case": "forwards",
+        "walk": [
+          "next",
+          "finish"
+        ],
+        "finished": "mark-7|o7/own-7/fixed-7"
+      },
+      {
+        "case": "there and back",
+        "walk": [
+          "next",
+          "back",
+          "next",
+          "finish"
+        ],
+        "finished": "mark-7|o7/own-7/fixed-7"
+      },
+      {
+        "case": "with a change",
+        "changes": "changed",
+        "walk": [
+          "next",
+          "back",
+          "next",
+          "finish"
+        ],
+        "finished": "mark-7|changed/own-7/fixed-7"
+      },
+      {
+        "case": "forged",
+        "forged": true,
+        "walk": [
+          "next",
+          "back",
+          "next",
+          "finish"
+        ],
+        "finished": "mark-7|o7/own-7/fixed-7"
+      }
+    ]
   }
 }

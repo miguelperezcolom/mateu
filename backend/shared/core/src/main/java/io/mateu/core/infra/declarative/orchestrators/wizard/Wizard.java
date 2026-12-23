@@ -56,7 +56,7 @@ public abstract class Wizard
           currentStepField(),
           this,
           io.mateu.core.infra.reflection.ReflectionInstanceFactory.part(
-              currentStepField().getType(), httpRequest));
+              currentStepField(), this, httpRequest));
     } catch (io.mateu.core.application.security.MateuForbiddenException refused) {
       throw refused;
     } catch (Exception e) {
@@ -179,7 +179,7 @@ public abstract class Wizard
       case ACCUMULATIVE -> {
         // A single compact "previous answers" recap of every completed step, then the current
         // (editable) step below it.
-        var recap = previousAnswersCard();
+        var recap = previousAnswersCard(httpRequest);
         if (recap != null) {
           content.add(recap);
         }
@@ -349,7 +349,7 @@ public abstract class Wizard
    * each step's title. Far denser than one read-only form card per step. Returns {@code null} when
    * nothing has been answered yet (first step, or no non-empty values).
    */
-  private Component previousAnswersCard() {
+  private Component previousAnswersCard(HttpRequest httpRequest) {
     if (position == 0) {
       return null;
     }
@@ -366,7 +366,7 @@ public abstract class Wizard
       if (!applies(i)) {
         continue;
       }
-      var lines = WizardStepInspector.getAnswerLines(this, i);
+      var lines = WizardStepInspector.getAnswerLines(this, i, httpRequest);
       if (lines.isEmpty()) {
         continue;
       }

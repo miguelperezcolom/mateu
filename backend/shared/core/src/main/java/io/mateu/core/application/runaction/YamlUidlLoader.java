@@ -360,22 +360,13 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
 
   /** Where the layout file {@code type} names is kept, or null when it names none. */
   private static String classFileOf(String type) {
-    if (type == null || type.isBlank()) {
-      return null;
-    }
-    try {
-      var context = Thread.currentThread().getContextClassLoader();
-      var named =
-          io.mateu.core.infra.reflection.MetaAnnotations.find(
-              Class.forName(
-                  type.trim(),
-                  false,
-                  context != null ? context : YamlUidlLoader.class.getClassLoader()),
-              io.mateu.uidl.annotations.UISpec.class);
-      return named == null ? null : CLASS_FILE + named.value();
-    } catch (ClassNotFoundException | LinkageError e) {
-      return null; // no view: whoever creates it says so
-    }
+    var view = classNamed(type);
+    var named =
+        view == null
+            ? null
+            : io.mateu.core.infra.reflection.MetaAnnotations.find(
+                view, io.mateu.uidl.annotations.UISpec.class);
+    return named == null ? null : CLASS_FILE + named.value();
   }
 
   /**
@@ -1023,10 +1014,9 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       return null;
     }
     judgeByItsRoutes(type.getName(), command);
-    if (classFileOf(type.getName()) == null
-        && !bindings().containsKey(type.getName())
+    if (!bindings().containsKey(type.getName())
         && ownRoutesOf(type.getName()).stream().noneMatch(this::hasDefinition)
-        && menuFilesOf(type.getName(), command.httpRequest()).isEmpty()) {
+        && filesOf(type.getName(), command.httpRequest()).isEmpty()) {
       return null; // no YAML says anything else of it
     }
     var judged = guardIn(command.withServerSideType(type.getName()));
@@ -1071,6 +1061,44 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
           refusing.route());
       throw new io.mateu.core.application.security.MateuForbiddenException(
           "route not allowed for caller: " + refusing.route());
+    }
+  }
+
+  /**
+   * The files that say something of a view of {@code type} at any route: the ones of the menu
+   * entries that open it and the one it names, and every one of the classes it extends. What is
+   * said of a class is said of the ones that extend it; whose routes may be opened is not.
+   */
+  private java.util.Set<String> filesOf(
+      String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var out = new java.util.LinkedHashSet<String>(menuFilesOf(type, httpRequest));
+    if (classFileOf(type) != null) {
+      out.add(classFileOf(type));
+    }
+    var view = classNamed(type);
+    for (var c = view == null ? null : view.getSuperclass();
+        io.mateu.core.domain.FieldAccess.isApplicationType(c);
+        c = c.getSuperclass()) {
+      var name = c.getName();
+      out.addAll(bindingsOf(name, ownRoutesOf(name).stream().filter(this::hasDefinition).toList()));
+      out.addAll(menuFilesOf(name, httpRequest));
+      if (classFileOf(name) != null) {
+        out.add(classFileOf(name));
+      }
+    }
+    return out;
+  }
+
+  private static Class<?> classNamed(String type) {
+    if (type == null || type.isBlank()) {
+      return null;
+    }
+    try {
+      var context = Thread.currentThread().getContextClassLoader();
+      return Class.forName(
+          type.trim(), false, context != null ? context : YamlUidlLoader.class.getClassLoader());
+    } catch (ClassNotFoundException | LinkageError e) {
+      return null; // no view: whoever creates it says so
     }
   }
 
@@ -1127,15 +1155,11 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       // screen: its locks hold there too
       specs.add(hasDefinition(path) ? path : deepestSpecPrefixOf(path));
     }
-    // the files of the menu entries that open the class: all of them, wherever it is asked for
-    menuFilesOf(runningType, httpRequest).stream()
+    // the files of the menu entries that open the class, the one it names for its layout, and
+    // those of the classes it extends: all of them, wherever it is asked for
+    filesOf(runningType, httpRequest).stream()
         .filter(file -> !specs.contains(file))
         .forEach(specs::add);
-    // and the file the class itself names for its layout, wherever the class is asked for
-    var classFile = classFileOf(runningType);
-    if (classFile != null) {
-      specs.add(classFile);
-    }
     specs.forEach(specRoute -> refuse(problemOf(specRoute)));
     // the business components (components.yaml) and partials lock fields too: they are resolved
     // while the tree is mapped, after the view model is hydrated. STRICT, like a code view: every

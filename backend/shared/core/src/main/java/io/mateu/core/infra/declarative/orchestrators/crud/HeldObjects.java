@@ -36,7 +36,7 @@ import java.util.TreeSet;
  * guess would put one row's protected value into another. Only for rows with something protected
  * from the caller.
  */
-final class HeldObjects {
+public final class HeldObjects {
 
   private static final int MAX_DEPTH = 8;
 
@@ -68,6 +68,55 @@ final class HeldObjects {
         field.getGenericType(), posted, new Stored(said, FieldAccess.valueIn(field, holder)), 0);
   }
 
+  /**
+   * As {@link #of} for a page, or a step of one, that is made anew on each request: {@code posted}
+   * for a {@code field} of it, laid over what its class puts there. Nothing says that it is still
+   * the same object, so one with another id is not, and of a list only the rows that are surely the
+   * same keep what is theirs: none is refused. {@code posted} itself when there is nothing to keep.
+   */
+  public static Object ofPage(Field field, Object posted, Object page, HttpRequest httpRequest) {
+    return ofPage(field.getGenericType(), posted, FieldAccess.valueIn(field, page), httpRequest);
+  }
+
+  /** As the one above, for what is {@code held} there. */
+  public static Object ofPage(Type type, Object posted, Object held, HttpRequest httpRequest) {
+    if (held == null || !(posted instanceof Map<?, ?> || posted instanceof List<?>)) {
+      return posted;
+    }
+    var objects = new HeldObjects(httpRequest);
+    objects.surely = true;
+    var stored = new Stored(saidOf(held), held);
+    return objects.protects(type, stored) ? objects.value(type, posted, stored, 0) : posted;
+  }
+
+  private static Object saidOf(Object held) {
+    if (held instanceof Optional<?> optional) {
+      return saidOf(optional.orElse(null));
+    }
+    if (held instanceof java.util.Collection<?> all) {
+      return all.stream().map(HeldObjects::saidOf).collect(ArrayList::new, List::add, List::addAll);
+    }
+    if (held instanceof Map<?, ?> map) {
+      var out = new LinkedHashMap<Object, Object>(map);
+      out.replaceAll((key, value) -> saidOf(value));
+      return out;
+    }
+    return held != null && FieldAccess.isApplicationType(held.getClass()) && !(held instanceof Enum)
+        ? io.mateu.core.infra.declarative.FormViewModel.toMap(held)
+        : held;
+  }
+
+  /** Whether only what is surely the same object keeps what is its own (see {@link #ofPage}). */
+  private boolean surely;
+
+  private boolean isAnother(Class<?> declared, Map<?, ?> posted, Stored stored) {
+    var id = declared == null ? null : ClientWritableFields.declaredIdOf(declared);
+    return id != null
+        && posted.get(id) != null
+        && stored.said() instanceof Map<?, ?> said
+        && !posted.get(id).toString().equals(String.valueOf(said.get(id)));
+  }
+
   @SuppressWarnings("unchecked")
   private Object value(Type type, Object posted, Stored stored, int depth) {
     var raw = rawOf(type);
@@ -86,6 +135,9 @@ final class HeldObjects {
               ? new Stored(stored.said(), optional.orElse(null))
               : stored;
       var declared = Optional.class.equals(raw) ? rawOf(argumentOf(type, 0)) : raw;
+      if (surely && isAnother(declared, map, object)) {
+        object = Stored.NONE;
+      }
       return asItWas(
           declared, object(declared, (Map<String, Object>) map, object, List.of(), depth), object);
     }
@@ -103,6 +155,7 @@ final class HeldObjects {
       // a list of lists has nothing to tell an inner one by but its place
       if (!stored.isEmpty()
           && posted.size() != stored.size()
+          && !surely
           && stored.stream().anyMatch(one -> protects(element, one))) {
         throw untold();
       }
@@ -125,9 +178,11 @@ final class HeldObjects {
     }
     var rows = new Rows(type, posted, stored);
     var of =
-        mixed || protectsFrom(type, stored) || rows.idOf() != null
-            ? rows.told()
-            : inOrder(posted, stored);
+        surely
+            ? rows.surelyTold()
+            : mixed || protectsFrom(type, stored) || rows.idOf() != null
+                ? rows.told()
+                : inOrder(posted, stored);
     for (int i = 0; i < posted.size(); i++) {
       out.add(
           posted.get(i) instanceof Map<?, ?> row
@@ -400,6 +455,17 @@ final class HeldObjects {
       var count = count(numbers);
       twins(twins, numbers, count);
       rest(numbers, count);
+      return told;
+    }
+
+    /** The ones the id says, or else that say the same as one stored. */
+    Stored[] surelyTold() {
+      var id = idOf();
+      if (id != null) {
+        byId(id);
+      } else {
+        unchanged(Map.of());
+      }
       return told;
     }
 

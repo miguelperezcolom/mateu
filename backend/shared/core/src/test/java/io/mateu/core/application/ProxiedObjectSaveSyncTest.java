@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -42,14 +41,8 @@ import org.springframework.cglib.proxy.InvocationHandler;
  */
 class ProxiedObjectSaveSyncTest {
 
-  private static final ObjectMapper JSON =
-      new ObjectMapper()
-          .registerModule(new JavaTimeModule())
-          .disable(com.fasterxml.jackson.databind.SerializationFeature.FAIL_ON_EMPTY_BEANS);
+  private static final ObjectMapper JSON = new ObjectMapper().registerModule(new JavaTimeModule());
 
-  // as an application that sends its entities says it: Jackson cannot write Hibernate's own
-  // property
-  @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
   public static class Line implements Identifiable {
     private String id;
     @JsonIgnore private String inner;
@@ -118,7 +111,6 @@ class ProxiedObjectSaveSyncTest {
     }
   }
 
-  @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
   public static class RoledLine implements Identifiable {
     private String id;
     private String open;
@@ -181,7 +173,6 @@ class ProxiedObjectSaveSyncTest {
   }
 
   /** Nothing in it is anybody's to be told, nor says which one it is. */
-  @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
   public static class Note {
     private String open;
     private int count;
@@ -489,5 +480,29 @@ class ProxiedObjectSaveSyncTest {
         + ":"
         + (changes ? "changed" : "o" + id)
         + (changes && !staff ? "/forged/forged" : "/own-" + id + "/fixed-" + id);
+  }
+
+  /** Nothing says who sees what: they are listed, opened and saved as any other. */
+  @ParameterizedTest
+  @CsvSource({"hibernate", "spring"})
+  void whatALibraryMadeIsServedWithNoRulesToo(String library) {
+    by = library;
+    io.mateu.core.application.runaction.PartialRegistry.instance().reset();
+    io.mateu.core.infra.security.ClientLockedFields.reset();
+    try (var mateu = TestMateu.withUis(Orders.class, Loose.class)) {
+      for (var type : List.of(Orders.class, Loose.class)) {
+        var at = type == Orders.class ? "/orders" : "/loose";
+        var list = ask(mateu, "boss", at, type, "search", JSON.createObjectNode().put("size", 10));
+        assertTrue(!list.toString().contains("went wrong"), list.toString());
+        assertTrue(list.toString().contains(type == Orders.class ? "one" : "own-1"), "" + list);
+        var state = form(mateu, "boss", at, type);
+        SAVED.clear();
+        var answer = ask(mateu, "boss", at + "/1/edit", type, "save", state);
+        assertEquals(1, SAVED.size(), answer.toString());
+        var line = type == Loose.class ? (Line) SAVED.get(0) : ((Order) SAVED.get(0)).getHeld();
+        assertEquals(
+            type == Loose.class ? "1:o1/own-1/fixed-1" : "7:o7/own-7/fixed-7", line.said());
+      }
+    }
   }
 }

@@ -32,7 +32,7 @@ public record ListingSummarySpec(Map<String, AggregateFunction> aggregates, Stri
     if (rowClass == null || spec.isEmpty()) {
       return spec;
     }
-    var hidden = io.mateu.core.domain.FieldAccess.unreadable(rowClass, httpRequest);
+    var hidden = io.mateu.core.domain.SaidText.notSaidWhole(rowClass, httpRequest);
     if (hidden.isEmpty()) {
       return spec;
     }

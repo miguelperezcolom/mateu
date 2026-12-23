@@ -42,6 +42,14 @@ class ClassLayoutFileAccessSyncTest {
     }
   }
 
+  /** That they are there takes nothing from the class above them, and its file is theirs too. */
+  public static class FilePageBelow extends FilePage {}
+
+  public static class FilePageBeside extends FilePage {}
+
+  @UI("/p-file-below")
+  public static class RoutedFilePageBelow extends FilePage {}
+
   @UI("/p-host")
   public static class HostPage {
     public String name = "host";
@@ -84,7 +92,13 @@ class ClassLayoutFileAccessSyncTest {
     return SpecsDir.over(
         dir,
         cl -> {
-          try (var mateu = TestMateu.withUis(FilePage.class, HostPage.class)) {
+          try (var mateu =
+              TestMateu.withUis(
+                  FilePage.class,
+                  FilePageBelow.class,
+                  FilePageBeside.class,
+                  RoutedFilePageBelow.class,
+                  HostPage.class)) {
             var rq =
                 RunActionRqDto.builder()
                     .route(route)
@@ -93,7 +107,9 @@ class ClassLayoutFileAccessSyncTest {
                     .actionId(action)
                     .initiatorComponentId("x")
                     .componentState(
-                        type == FilePage.class ? Map.of("fixed", "sent", "own", "sent") : Map.of())
+                        type != null && FilePage.class.isAssignableFrom(type)
+                            ? Map.of("fixed", "sent", "own", "sent")
+                            : Map.of())
                     .build();
             return new ObjectMapper()
                 .registerModule(new JavaTimeModule())
@@ -144,5 +160,21 @@ class ClassLayoutFileAccessSyncTest {
     assertThat(ask(closed, "staff", null, "/p-file", "")).isEqualTo("403");
     assertThat(ask(closed, "staff", FilePage.class, "/p-file", "tell")).isEqualTo("403");
     assertThat(ask(closed, "boss", null, "/p-file", "")).contains("OPENVAL");
+  }
+
+  @Test
+  void whatItSaysIsSaidOfTheClassesThatExtendIt() {
+    assertThat(ask(FILE, "staff", null, "/p-file-below", ""))
+        .contains("OPENVAL")
+        .doesNotContain("HUSH");
+    for (var type :
+        new Class<?>[] {FilePageBelow.class, FilePageBeside.class, RoutedFilePageBelow.class}) {
+      assertThat(ask(FILE, "staff", type, "/p-file-below", "tell"))
+          .as(type.getSimpleName())
+          .contains("fixed=server own=KEPT-own");
+      assertThat(ask(FILE, "staff", type, "/p-file-below", "act"))
+          .as(type.getSimpleName())
+          .isEqualTo("403");
+    }
   }
 }

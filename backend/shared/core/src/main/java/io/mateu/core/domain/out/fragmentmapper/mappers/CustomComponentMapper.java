@@ -25,7 +25,10 @@ public class CustomComponentMapper {
       String initiatorComponentId,
       HttpRequest httpRequest) {
     return new ClientSideComponentDto(
-        new CustomComponentDto(component.name(), component.props()),
+        new CustomComponentDto(
+            component.name(),
+            (java.util.Map<String, Object>)
+                DataMapper.readableValue(component.props(), httpRequest)),
         component.id(),
         component.content() != null
             ? component.content().stream()

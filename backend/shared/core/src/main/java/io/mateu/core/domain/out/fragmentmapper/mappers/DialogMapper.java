@@ -21,7 +21,7 @@ public class DialogMapper {
     return new ClientSideComponentDto(
         DialogDto.builder()
             .id(dialog.id())
-            .initialData(dialog.initialData())
+            .initialData(DataMapper.readableValue(dialog.initialData(), httpRequest))
             .boundStatePath(BoundOverlays.boundStatePath(dialog.bind(), httpRequest))
             .left(dialog.left())
             .top(dialog.top())

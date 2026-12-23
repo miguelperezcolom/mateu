@@ -128,6 +128,14 @@ class WhoSeesWhatSyncTest {
     }
   }
 
+  /** {@code anyRoute.besides}: that they are there takes nothing from the class above them. */
+  public static class OwnPageBelow extends OwnPage {}
+
+  public static class OwnPageBeside extends OwnPage {}
+
+  @io.mateu.uidl.annotations.UI("/own-page-below")
+  public static class RoutedOwnPageBelow extends OwnPage {}
+
   @io.mateu.uidl.annotations.UI("/own-page")
   public static class OwnPage extends PlacesPage {}
 
@@ -417,6 +425,9 @@ class WhoSeesWhatSyncTest {
               try (var mateu =
                   TestMateu.withUis(
                       OwnPage.class,
+                      OwnPageBelow.class,
+                      OwnPageBeside.class,
+                      RoutedOwnPageBelow.class,
                       OtherPage.class,
                       HostPage.class,
                       HoldsField.class,

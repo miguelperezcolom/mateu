@@ -91,7 +91,7 @@ public class ContextMenuMapper {
                     .disabled(option.disabled())
                     .disabledOnClick(option.disabledOnClick())
                     .className(option.className())
-                    .itemData(option.itemData())
+                    .itemData(DataMapper.readableValue(option.itemData(), httpRequest))
                     .route(option instanceof RouteLink routeLink ? routeLink.route() : null)
                     .actionId(
                         option instanceof MethodLink methodLink ? methodLink.methodName() : null)

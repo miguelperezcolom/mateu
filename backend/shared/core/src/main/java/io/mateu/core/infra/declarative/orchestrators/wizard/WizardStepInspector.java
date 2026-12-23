@@ -3,10 +3,14 @@ package io.mateu.core.infra.declarative.orchestrators.wizard;
 import static io.mateu.core.domain.out.componentmapper.FieldMetadataExtractor.getLabel;
 import static io.mateu.core.domain.out.fragmentmapper.mappers.ValidationMapper.getValidations;
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
+import static io.mateu.core.infra.reflection.read.HolderFieldChecker.isNonDataHolder;
 import static io.mateu.core.infra.reflection.read.ValueProvider.getValue;
 
+import io.mateu.core.domain.FieldAccess;
+import io.mateu.core.domain.SaidText;
 import io.mateu.core.domain.out.fragmentmapper.mappers.ValidationMapper;
 import io.mateu.uidl.data.Validation;
+import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -92,24 +96,25 @@ final class WizardStepInspector {
   /**
    * The non-empty answers a completed step holds, as label/value pairs, for the ACCUMULATIVE recap.
    * Skips static fields and null/blank values so the recap only shows what the user actually filled
-   * in. Returns an empty list if the step has no stored instance yet.
+   * in, and what they may not read. Returns an empty list if the step has no stored instance yet.
    */
-  static List<AnswerLine> getAnswerLines(Wizard wizard, int stepIndex) {
+  static List<AnswerLine> getAnswerLines(Wizard wizard, int stepIndex, HttpRequest httpRequest) {
+    if (!FieldAccess.mayRead(wizard, getStepFields(wizard).get(stepIndex), httpRequest)) {
+      return List.of();
+    }
     var step = getValueOrClass(wizard, stepIndex);
     if (step instanceof Class) {
       return List.of();
     }
     var lines = new ArrayList<AnswerLine>();
     for (var f : getAllFields(step.getClass())) {
-      if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+      if (java.lang.reflect.Modifier.isStatic(f.getModifiers())
+          || isNonDataHolder(f)
+          || !FieldAccess.isShown(step, f, httpRequest)) {
         continue;
       }
-      var value = getValue(f, step);
-      if (value == null) {
-        continue;
-      }
-      var text = String.valueOf(value);
-      if (text.isBlank()) {
+      var text = SaidText.of(getValue(f, step), httpRequest);
+      if (text == null || text.isBlank()) {
         continue;
       }
       lines.add(new AnswerLine(getLabel(f), text));

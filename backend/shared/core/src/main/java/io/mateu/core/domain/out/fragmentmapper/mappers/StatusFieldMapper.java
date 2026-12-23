@@ -13,7 +13,8 @@ import java.util.Map;
 
 final class StatusFieldMapper {
 
-  static Object mapStatusValue(Field field, Object item) {
+  static Object mapStatusValue(
+      Field field, Object item, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var ann = MetaAnnotations.find(field, Status.class);
     Map<String, StatusType> mapping = new HashMap<>();
     for (StatusMapping statusMapping : ann.mappings()) {
@@ -21,8 +22,8 @@ final class StatusFieldMapper {
     }
     StatusType defaultType = ann.defaultStatus();
     var fieldValue = getValue(field, item);
-    if (fieldValue == null) return null;
-    var value = "" + fieldValue;
+    var value = io.mateu.core.domain.SaidText.of(fieldValue, httpRequest);
+    if (value == null) return null;
     var message = toUpperCaseFirst(value);
     return new io.mateu.uidl.data.Status(mapping.getOrDefault(value, defaultType), message, value);
   }

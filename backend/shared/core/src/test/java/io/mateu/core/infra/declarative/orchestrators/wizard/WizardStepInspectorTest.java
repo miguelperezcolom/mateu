@@ -61,7 +61,7 @@ class WizardStepInspectorTest {
     one.quantity = 3;
     wizard.one = one;
 
-    var lines = WizardStepInspector.getAnswerLines(wizard, 0);
+    var lines = WizardStepInspector.getAnswerLines(wizard, 0, null);
 
     assertThat(lines).extracting(WizardStepInspector.AnswerLine::value).contains("Miguel", "3");
   }
@@ -71,7 +71,7 @@ class WizardStepInspectorTest {
     var wizard = new CleanWizard();
     wizard.one = new StepOne(); // name null, quantity default 0
 
-    var lines = WizardStepInspector.getAnswerLines(wizard, 0);
+    var lines = WizardStepInspector.getAnswerLines(wizard, 0, null);
 
     // the null String field is skipped; the primitive int 0 is kept
     assertThat(lines).extracting(WizardStepInspector.AnswerLine::value).containsExactly("0");

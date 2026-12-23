@@ -199,7 +199,7 @@ same concepts.
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators` | 6 | 3 | 0 | 0 | 3 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.calendar` | 1 | 1 | 0 | 0 | 0 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.collectiondetail` | 1 | 1 | 0 | 0 | 0 |
-| `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.crud` | 16 | 4 | 0 | 0 | 12 |
+| `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.crud` | 17 | 5 | 0 | 0 | 12 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.crud.actionhandlers` | 14 | 0 | 0 | 0 | 14 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.crud.routeresolvers` | 9 | 0 | 0 | 0 | 9 |
 | `mateu-core (archetypes)` | `io.mateu.core.infra.declarative.orchestrators.dashboard` | 3 | 1 | 0 | 0 | 2 |
@@ -230,7 +230,7 @@ same concepts.
 | `mateu-uidl` | `io.mateu.uidl.reflection` | 4 | 0 | 0 | 0 | 4 |
 | `mateu-uidl` | `io.mateu.uidl.remote` | 10 | 0 | 10 | 0 | 0 |
 | `mateu-uidl` | `io.mateu.uidl.security` | 11 | 6 | 5 | 0 | 0 |
-| **Total** | | **1103** | **861** | **177** | **0** | **65** |
+| **Total** | | **1104** | **862** | **177** | **0** | **65** |
 
 **Experimental types** (the whole type and its members):
 

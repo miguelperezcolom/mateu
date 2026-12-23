@@ -71,7 +71,10 @@ public final class ListingQueryGuard {
       out.put("size", maxSize());
       changed = true;
     }
-    var hiddenInRows = rowClass != null ? FieldAccess.unreadable(rowClass, rq) : List.<String>of();
+    var hiddenInRows =
+        rowClass != null
+            ? io.mateu.core.domain.SaidText.notSaidWhole(rowClass, rq)
+            : List.<String>of();
     if (rowClass != null
         && (!hiddenInRows.isEmpty() || FieldAccess.restrictsReading(rowClass, rq))
         && out.get("sort") instanceof List<?> sorts) {
@@ -95,7 +98,7 @@ public final class ListingQueryGuard {
     }
     var hidden = new java.util.LinkedHashSet<String>(hiddenInRows);
     if (filtersClass != null && filtersClass != rowClass) {
-      hidden.addAll(FieldAccess.unreadable(filtersClass, rq));
+      hidden.addAll(io.mateu.core.domain.SaidText.notSaidWhole(filtersClass, rq));
     }
     for (var name : hidden) {
       for (var key : List.of(name, name + "_from", name + "_to")) {
@@ -131,7 +134,8 @@ public final class ListingQueryGuard {
         type = element;
       }
     }
-    return false;
+    // the order an object gives is that of its text, which says what is hidden in it
+    return type != rowClass && io.mateu.core.domain.SaidText.hides(type, rq);
   }
 
   private static java.lang.reflect.Field fieldNamed(Class<?> type, String name) {

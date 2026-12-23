@@ -66,7 +66,7 @@ public class DataMapper {
         return newData;
       }
     }
-    return data;
+    return readableValue(data, httpRequest);
   }
 
   /** The row class of the listing that answered, else of the first row of the page. */
@@ -108,7 +108,7 @@ public class DataMapper {
             && listing.summary() == null)) {
       return listing;
     }
-    var hidden = FieldAccess.unreadable(rowClass, httpRequest);
+    var hidden = io.mateu.core.domain.SaidText.notSaidWhole(rowClass, httpRequest);
     if (hidden.isEmpty()) {
       return listing;
     }
@@ -209,7 +209,7 @@ public class DataMapper {
         continue;
       }
       if (MetaAnnotations.isPresent(field, Status.class)) {
-        map.put(field.getName(), StatusFieldMapper.mapStatusValue(field, item));
+        map.put(field.getName(), StatusFieldMapper.mapStatusValue(field, item, httpRequest));
       } else if (httpRequest != null
           && MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Multilingual.class)
           && getValue(field, item) instanceof Map<?, ?> texts) {
@@ -227,7 +227,11 @@ public class DataMapper {
             map.put(
                 field.getName(),
                 ((List<?>) value).stream().map(child -> mapItem(child, 0, httpRequest)).toList());
-          } else if (value != null && FieldAccess.restrictsReading(value.getClass(), httpRequest)) {
+          } else if (value != null
+              && (io.mateu.core.domain.MadeClasses.isMade(value.getClass())
+                  || FieldAccess.restrictsReading(value.getClass(), httpRequest))) {
+            // what a library made of an object says of itself what no mapper need know how to
+            // write;
             // a nested object carrying fields the caller may not be allowed to read: serialised by
             // Jackson (its references, renames, exclusions and computed properties, exactly as an
             // unrestricted one is), then narrowed by the read rule. A reflective copy of it
@@ -243,11 +247,59 @@ public class DataMapper {
     return map;
   }
 
+  /**
+   * A value the application gave to a component made in code (the rows of a grid, what a dialog
+   * opens with), as its caller may read it: {@code value} itself when it hides nothing from them.
+   */
+  static Object readableValue(Object value, HttpRequest httpRequest) {
+    if (value instanceof Map<?, ?> map) {
+      var out = new LinkedHashMap<Object, Object>(map);
+      out.replaceAll((key, one) -> readableValue(one, httpRequest));
+      return map.entrySet().stream().allMatch(one -> out.get(one.getKey()) == one.getValue())
+          ? value
+          : out;
+    }
+    if (value instanceof Collection<?> all) {
+      var out = new ArrayList<Object>();
+      var changed = false;
+      for (var one : all) {
+        var readable = readableValue(one, httpRequest);
+        changed |= readable != one;
+        out.add(readable);
+      }
+      return changed ? out : value;
+    }
+    return value != null
+            && !(value instanceof Component)
+            && FieldAccess.isApplicationType(value.getClass())
+            && (io.mateu.core.domain.MadeClasses.isMade(value.getClass())
+                || FieldAccess.restrictsReading(value.getClass(), httpRequest))
+        ? readableNested(value, httpRequest)
+        : value;
+  }
+
   private static final com.fasterxml.jackson.databind.ObjectMapper FALLBACK_MAPPER =
       new com.fasterxml.jackson.databind.ObjectMapper()
           .findAndRegisterModules()
           .disable(com.fasterxml.jackson.databind.SerializationFeature.FAIL_ON_EMPTY_BEANS)
           .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+  /**
+   * As {@code mapper.convertValue}, for a mapper that refuses an object with no properties too: a
+   * lazy object of a persistence library has one, that says nothing.
+   */
+  private static Object asMap(com.fasterxml.jackson.databind.ObjectMapper mapper, Object value) {
+    try (var buffer = new com.fasterxml.jackson.databind.util.TokenBuffer(mapper, false)) {
+      mapper
+          .writer()
+          .without(com.fasterxml.jackson.databind.SerializationFeature.FAIL_ON_EMPTY_BEANS)
+          .without(com.fasterxml.jackson.databind.SerializationFeature.WRAP_ROOT_VALUE)
+          .writeValue(buffer, value);
+      return mapper.readValue(buffer.asParser(), java.util.Map.class);
+    } catch (java.io.IOException e) {
+      throw new IllegalArgumentException(e.getMessage(), e);
+    }
+  }
 
   /**
    * {@code value} as the wire's ObjectMapper writes it, without what the caller may not read: the
@@ -266,7 +318,9 @@ public class DataMapper {
       // no ObjectMapper in the container: Mateu's own
     }
     var serialised =
-        (mapper != null ? mapper : FALLBACK_MAPPER).convertValue(value, java.util.Map.class);
+        asMap(
+            mapper != null ? mapper : FALLBACK_MAPPER,
+            io.mateu.core.domain.MadeClasses.behind(value));
     return FieldAccess.readable(value, (Map<String, Object>) serialised, httpRequest);
   }
 }

@@ -68,7 +68,7 @@ final class PageMetadataExtractor {
       // A record's GENERATED toString is a field dump too ("Note[id=null, text=]"), and records
       // are what a capability listing's rows, details and forms usually are — the detail and the
       // New drawer were titled with it. Only a toString the record declares itself names it.
-      if (isGeneratedToString(instance)) {
+      if (io.mateu.core.domain.SaidText.isGenerated(instance)) {
         return getPageTitle(instance);
       }
       // toString() is DATA (a record's values), not a template: it must not be evaluated — and
@@ -100,7 +100,7 @@ final class PageMetadataExtractor {
     } catch (NoSuchMethodException ignored) {
       return false;
     }
-    return !isGeneratedToString(instance);
+    return !io.mateu.core.domain.SaidText.isGenerated(instance);
   }
 
   private static boolean mayReadName(Object named, HttpRequest httpRequest) {
@@ -108,57 +108,6 @@ final class PageMetadataExtractor {
         .stream()
         .filter(field -> "name".equals(field.getName()))
         .allMatch(field -> io.mateu.core.domain.FieldAccess.mayRead(named, field, httpRequest));
-  }
-
-  /**
-   * Whether an object's toString is a field dump nobody wrote: a record's, or Lombok's {@code
-   * Name(a=1, b=2)} ({@code @Data}, {@code @Value}, {@code @ToString}) — which names nothing, and
-   * says every field, the ones the caller may not read too.
-   */
-  private static boolean isGeneratedToString(Object instance) {
-    var type = instance.getClass();
-    if (type.isRecord()) {
-      return isGeneratedRecordToString(instance);
-    }
-    var text = instance.toString();
-    if (text == null) {
-      return false;
-    }
-    for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-      // Lombok names a nested class with its outer ones: Outer.Inner(...)
-      var start = text.indexOf(c.getSimpleName() + "(");
-      if (start < 0
-          || !text.endsWith(")")
-          || !(start == 0 || text.charAt(start - 1) == '.')
-          || !text.substring(0, start).chars().allMatch(ch -> ch == '.' || isNamePart(ch))) {
-        continue;
-      }
-      var inside = text.substring(start + c.getSimpleName().length() + 1);
-      if (inside.startsWith("super=")
-          || java.util.Arrays.stream(c.getDeclaredFields())
-              .anyMatch(field -> inside.startsWith(field.getName() + "="))) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  private static boolean isNamePart(int ch) {
-    return Character.isJavaIdentifierPart(ch);
-  }
-
-  /** Whether a record's toString is the one the compiler generates: {@code Name[a=1, b=2]}. */
-  private static boolean isGeneratedRecordToString(Object record) {
-    var text = String.valueOf(record);
-    var prefix = record.getClass().getSimpleName() + "[";
-    if (!text.startsWith(prefix) || !text.endsWith("]")) {
-      return false;
-    }
-    var components = io.mateu.core.domain.Records.components(record.getClass());
-    if (components == null || components.length == 0) {
-      return text.equals(prefix + "]");
-    }
-    return text.startsWith(prefix + components[0].getName() + "=");
   }
 
   static String getSubtitle(Object instance) {
@@ -353,7 +302,11 @@ final class PageMetadataExtractor {
                 Object value = field.get(instance);
                 locale = KeyFigures.localeOf(value);
                 // the value is data, shown as is (never evaluated as a template)
-                text = io.mateu.uidl.Templates.literal(KeyFigures.textOf(value));
+                text =
+                    io.mateu.uidl.Templates.literal(
+                        io.mateu.core.domain.SaidText.of(value, httpRequest) == null
+                            ? ""
+                            : KeyFigures.textOf(value));
               } catch (Exception e) {
                 text = "${state." + field.getName() + "}";
               }
@@ -446,8 +399,12 @@ final class PageMetadataExtractor {
       if (value == null) {
         return null;
       }
+      var said = io.mateu.core.domain.SaidText.of(value, httpRequest);
+      if (said == null) {
+        return null;
+      }
       String prefix = MetaAnnotations.find(field, Timestamp.class).value();
-      var text = io.mateu.uidl.Templates.literal(value.toString()); // data, not a template
+      var text = io.mateu.uidl.Templates.literal(said); // data, not a template
       return prefix.isBlank() ? text : prefix + " " + text;
     }
     return null;

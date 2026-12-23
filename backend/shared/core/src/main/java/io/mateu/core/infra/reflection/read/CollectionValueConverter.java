@@ -22,7 +22,7 @@ final class CollectionValueConverter {
       Field f, Object rawValue, InstanceFactory instanceFactory, HttpRequest httpRequest)
       throws Exception {
     if (holdsLists(f)) {
-      return listFromJson(toJson(rawValue), f.getGenericType());
+      return elementsOf(f.getGenericType(), rawValue);
     }
     if (FileChecker.isFile(f)) {
       List t = new ArrayList();
@@ -104,6 +104,35 @@ final class CollectionValueConverter {
       return value;
     }
     return rawValue;
+  }
+
+  /** {@code raw} as {@code type} says, but for what is made already, of its own class. */
+  private static Object elementsOf(java.lang.reflect.Type type, Object raw) {
+    if (raw instanceof java.util.Collection<?> all
+        && type instanceof java.lang.reflect.ParameterizedType of
+        && of.getActualTypeArguments().length == 1
+        && holdsMade(all)) {
+      var element = of.getActualTypeArguments()[0];
+      var out = new ArrayList<Object>();
+      all.forEach(one -> out.add(elementsOf(element, one)));
+      return java.util.Set.class.isAssignableFrom((Class<?>) of.getRawType())
+          ? new java.util.LinkedHashSet<>(out)
+          : out;
+    }
+    if (raw == null || type instanceof Class<?> declared && declared.isInstance(raw)) {
+      return raw;
+    }
+    return listFromJson(toJson(raw), type);
+  }
+
+  private static boolean holdsMade(java.util.Collection<?> all) {
+    return all.stream()
+        .anyMatch(
+            one ->
+                one instanceof java.util.Collection<?> inner
+                    ? holdsMade(inner)
+                    : one != null
+                        && io.mateu.core.domain.FieldAccess.isApplicationType(one.getClass()));
   }
 
   /** A list of lists (or of anything else that says of what): each element as it is declared. */

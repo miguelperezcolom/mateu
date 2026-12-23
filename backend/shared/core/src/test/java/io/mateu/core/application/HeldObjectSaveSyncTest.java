@@ -459,7 +459,12 @@ class HeldObjectSaveSyncTest {
                                 kind,
                                 one.get("case").asText(),
                                 one,
-                                rows.get(one.has("twins") ? "twins" : "stored"),
+                                rows.get(
+                                    !one.has("twins")
+                                        ? "stored"
+                                        : one.get("twins").isTextual()
+                                            ? one.get("twins").asText()
+                                            : "twins"),
                                 rows.get("message").asText())));
   }
 

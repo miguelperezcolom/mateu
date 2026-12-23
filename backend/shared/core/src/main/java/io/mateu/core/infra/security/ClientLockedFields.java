@@ -219,14 +219,21 @@ public final class ClientLockedFields {
     return locked;
   }
 
-  /** What the layout file the class names ({@code @UISpec}) hides or locks for the caller. */
+  /**
+   * What the layout file the class, or one it extends, names ({@code @UISpec}) hides or locks for
+   * the caller.
+   */
   private static Set<String> lockedByItsFile(Class<?> viewType, HttpRequest httpRequest) {
-    var spec = io.mateu.core.application.runaction.YamlUidlLoader.specOf(viewType, httpRequest);
-    if (spec == null) {
-      return Set.of();
-    }
-    var locked = new LinkedHashSet<>(spec.lockedFields());
-    locked.addAll(spec.hiddenFields());
+    var locked = new LinkedHashSet<String>();
+    Class<?> c = viewType;
+    do {
+      var spec = io.mateu.core.application.runaction.YamlUidlLoader.specOf(c, httpRequest);
+      if (spec != null) {
+        locked.addAll(spec.lockedFields());
+        locked.addAll(spec.hiddenFields());
+      }
+      c = c.getSuperclass();
+    } while (io.mateu.core.domain.FieldAccess.isApplicationType(c));
     return locked;
   }
 

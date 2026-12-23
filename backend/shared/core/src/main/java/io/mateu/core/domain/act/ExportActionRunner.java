@@ -96,7 +96,11 @@ public class ExportActionRunner implements ActionRunner {
       HttpRequest httpRequest) {
     var export =
         new ListingExport(
-            format, titleOf(instance), buildExportColumns(rowClass, httpRequest), rows, search);
+            format,
+            titleOf(instance),
+            buildExportColumns(rowClass, rows, httpRequest),
+            rows,
+            search);
 
     ExportedFile file;
     // the port declares `throws Exception` (IO/format failures) — surface it as itself
@@ -161,7 +165,8 @@ public class ExportActionRunner implements ActionRunner {
     return Object.class;
   }
 
-  private List<ExportColumn> buildExportColumns(Class<?> rowClass, HttpRequest httpRequest) {
+  private List<ExportColumn> buildExportColumns(
+      Class<?> rowClass, List<?> rows, HttpRequest httpRequest) {
     var columns = new ArrayList<ExportColumn>();
     // the fields the listing draws its columns from: every INSTANCE field, inherited ones included
     // (getDeclaredFields() lost the base class's id and exported the statics as columns)
@@ -170,7 +175,8 @@ public class ExportActionRunner implements ActionRunner {
       if (MetaAnnotations.isPresent(field, Hidden.class)
           || MetaAnnotations.isPresent(field, HiddenInList.class)
           // the column the listing does not draw for the caller is not in their file either
-          || !io.mateu.core.domain.FieldAccess.isShown(rowClass, field, httpRequest)) {
+          || !io.mateu.core.domain.FieldAccess.isShown(rowClass, field, httpRequest)
+          || saysWhatIsHidden(field, rows, httpRequest)) {
         continue;
       }
       String label =
@@ -180,5 +186,16 @@ public class ExportActionRunner implements ActionRunner {
       columns.add(new ExportColumn(field.getName(), label));
     }
     return columns;
+  }
+
+  /** Whether a cell, which is a text, would say something of an object that is not the caller's. */
+  private static boolean saysWhatIsHidden(Field field, List<?> rows, HttpRequest httpRequest) {
+    return io.mateu.core.domain.SaidText.hides(field.getGenericType(), httpRequest)
+        || rows.stream()
+            .filter(row -> field.getDeclaringClass().isInstance(row))
+            .map(row -> io.mateu.core.domain.FieldAccess.valueIn(field, row))
+            .anyMatch(
+                value ->
+                    value != null && io.mateu.core.domain.SaidText.of(value, httpRequest) == null);
   }
 }

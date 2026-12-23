@@ -32,7 +32,7 @@ public class GridMapper {
                             initiatorComponentId,
                             httpRequest))
                 .toList(),
-            gatePage(grid),
+            gatePage(grid, httpRequest),
             grid.tree(),
             grid.size(),
             grid.wrapCellContent(),
@@ -50,13 +50,15 @@ public class GridMapper {
         null);
   }
 
-  private static DataPageDto gatePage(Grid grid) {
+  private static DataPageDto gatePage(Grid grid, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     if (grid == null) {
       return null;
     }
     if (grid.page() == null) {
       return null;
     }
-    return new DataPageDto(grid.page().content(), grid.page().totalElements());
+    return new DataPageDto(
+        (java.util.List<?>) DataMapper.readableValue(grid.page().content(), httpRequest),
+        grid.page().totalElements());
   }
 }

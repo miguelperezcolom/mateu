@@ -251,14 +251,19 @@ public final class ComponentState {
         && byType.get(type.getName()) instanceof java.util.Set<?> set) {
       hidden.addAll((java.util.Set<String>) set);
     }
-    // by the layout file the class itself names, wherever the view is drawn
-    var file = io.mateu.core.application.runaction.YamlUidlLoader.specOf(type, httpRequest);
-    if (file != null) {
-      hidden.addAll(file.hiddenFields());
-    }
-    // and by those of the routes that open it, where another page shows it
-    hidden.addAll(
-        io.mateu.core.application.runaction.YamlUidlLoader.hiddenElsewhere(type, httpRequest));
+    // what is said of a class is said of the ones that extend it
+    Class<?> c = type;
+    do {
+      // by the layout file the class itself names, wherever the view is drawn
+      var file = io.mateu.core.application.runaction.YamlUidlLoader.specOf(c, httpRequest);
+      if (file != null) {
+        hidden.addAll(file.hiddenFields());
+      }
+      // and by those of the routes that open it, where another page shows it
+      hidden.addAll(
+          io.mateu.core.application.runaction.YamlUidlLoader.hiddenElsewhere(c, httpRequest));
+      c = c.getSuperclass();
+    } while (io.mateu.core.domain.FieldAccess.isApplicationType(c));
     return hidden;
   }
 

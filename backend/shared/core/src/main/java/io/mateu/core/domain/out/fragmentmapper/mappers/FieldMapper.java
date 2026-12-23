@@ -54,7 +54,7 @@ public class FieldMapper {
             .treeLeavesOnly(formField.treeLeavesOnly())
             .remoteCoordinates(mapRemoteCoordinates(formField.remoteCoordinates()))
             .optionsSource(mapRestDataSource(formField.optionsSource()))
-            .initialValue(formField.initialValue())
+            .initialValue(DataMapper.readableValue(formField.initialValue(), httpRequest))
             .readOnly(isReadOnly(formField))
             .required(formField.required())
             .autofocus(formField.autofocus())

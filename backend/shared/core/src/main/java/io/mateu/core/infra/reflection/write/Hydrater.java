@@ -93,6 +93,21 @@ public class Hydrater {
                         object.getClass().getSimpleName());
                     return;
                   }
+                  var kept =
+                      field == null || io.mateu.core.domain.FieldAccess.inServerScope()
+                          ? entry.getValue()
+                          : io.mateu.core.infra.declarative.orchestrators.crud.HeldObjects.ofPage(
+                              field, entry.getValue(), object, httpRequest);
+                  if (kept != entry.getValue()) {
+                    // what the user may not write of it is the server's: written as such
+                    var whole = Map.entry(entry.getKey(), kept);
+                    setValue(
+                        entry.getKey(),
+                        object,
+                        io.mateu.core.domain.FieldAccess.asServer(
+                            () -> valueOf(whole, object, instanceFactory, httpRequest)));
+                    return;
+                  }
                   Object actualValue = getActualValue(entry, object, instanceFactory, httpRequest);
                   setValue(entry.getKey(), object, actualValue);
                 } catch (Exception ex) {
@@ -101,6 +116,20 @@ public class Hydrater {
               });
     }
     return object;
+  }
+
+  private static Object valueOf(
+      Map.Entry<String, Object> entry,
+      Object object,
+      InstanceFactory instanceFactory,
+      HttpRequest httpRequest) {
+    try {
+      return getActualValue(entry, object, instanceFactory, httpRequest);
+    } catch (RuntimeException e) {
+      throw e;
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
   }
 
   /** The (class, field) pairs already reported, per class so an unloaded class takes them along. */
