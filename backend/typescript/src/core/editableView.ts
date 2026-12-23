@@ -102,7 +102,7 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
   if (aid === "save") {
     editable();
     const editor = (await view.editor()) as object;
-    handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, rq.componentState ?? {}, "edit"), { record: true });
+    handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, rq.componentState ?? {}, "edit"), { record: true, saves: "edit" });
     const broken = formViolations(handler.mapper, editor.constructor as Function, editor);
     if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
     await view.save(editor);

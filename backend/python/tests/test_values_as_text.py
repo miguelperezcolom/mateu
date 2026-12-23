@@ -285,3 +285,5 @@ def test_each_way_to_hold_it(tmp_path, monkeypatch, holder):
     crud = answer["fragments"][0]["data"]["crud"]
     assert [r["id"] for r in crud["page"]["content"]] == ["r1", "r2", "r3"]
     assert "HUSH" not in json.dumps(answer)
+    # the groups are of the whole list, also when the page has one row of it
+    assert "HUSH" not in json.dumps(ask("staff", "search", {"size": 1}))

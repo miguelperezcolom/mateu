@@ -6,6 +6,7 @@
 // server's: a field over the object there, a map key by key, a list row by row (`rowsOver`).
 import type { Json } from "../dtos/build.js";
 import { UserFacingException } from "../uidl/messages.js";
+import { classMarker } from "../uidl/meta.js";
 import { mayWriteField } from "./fieldAccess.js";
 import type { Mapper } from "./mapper/mapper.js";
 import { canonical } from "./pageScope.js";
@@ -27,10 +28,60 @@ function unclearInAPage(cls: Function | undefined): void {
   );
 }
 
+/** What the name of a list has after it in the key that says the class of its rows. The state of whatever holds a list
+ *  has one for each: the web client knows by it that the list's own actions are its holder's, and sends that state. */
+export const ROW_CLASS = "_rowClass";
+
 type Ask = (f: FieldInfo, owner: Function) => boolean;
 
 /** Whether the field is the caller's: to see and to change. */
 const theirs = (mapper: Mapper): Ask => (f, owner) => mayWriteField(f, owner) && mapper.permitted(f);
+
+/** Whether no form lets anybody write the field of a record, a row or an object inside one: a read-only one, one hidden
+ *  with no condition, one the form of an existing object (or of a new one: `isNew`) doesn't have. The version stays the
+ *  client's (the save compares it), and so does what the server generated for a new object. `byForm` false: not what
+ *  `hiddenInCreate` and `hiddenInEditor` say. */
+export function fixed(f: FieldInfo, cls: Function, isNew: boolean, byForm = true): boolean {
+  if (f.has("version") || (isNew && f.has("generatedValue"))) return false;
+  const hidden = f.marker<unknown>("hidden");
+  return (
+    f.has("readOnly") || classMarker<boolean>(cls, "readOnly") === true ||
+    (hidden !== undefined && (typeof hidden !== "string" || !hidden.trim())) ||
+    (byForm && f.has(isNew ? "hiddenInCreate" : "hiddenInEditor")) ||
+    (!isNew && (f.has("generatedValue") || f.has("editableOnlyWhenCreating")))
+  );
+}
+
+/** Only in what is being saved: in the state of a page nothing says so, and it comes back from the browser as it was sent. */
+const saves = (): boolean => currentRequest().saves !== undefined;
+const noForms = (f: FieldInfo, cls: Function, isNew: boolean, byForm = true): boolean =>
+  saves() && !chosen && !currentRequest().binding?.serverSays && fixed(f, cls, isNew || currentRequest().saves === "new", byForm);
+
+/** Whether what is bound is an object chosen among others: another one is another object, and comes whole. */
+let chosen = false;
+export function bindEach(fields: FieldInfo[], bind: (f: FieldInfo) => void): void {
+  const before = chosen;
+  try {
+    for (const f of fields) {
+      chosen = before || f.has("lookup");
+      bind(f);
+    }
+  } finally {
+    chosen = before;
+  }
+}
+
+/** The names of what no form of an object of the class writes (a new one, or one that was there). `inForm`: it is drawn
+ *  as part of the record's form, so one that is not there yet is in the form of an existing record. */
+export function fixedIn(cls: Function, isNew: boolean, inForm = false): Set<string> {
+  const byForm = !(inForm && isNew && currentRequest().saves !== "new");
+  return new Set(viewFields(cls).filter((f) => noForms(f, cls, isNew, byForm)).map((f) => f.name));
+}
+
+/** Whether the field of an object that was there is the caller's, and some form writes it. */
+const own = (mapper: Mapper): Ask => (f, owner) => theirs(mapper)(f, owner) && !noForms(f, owner, false);
+
+const inAForm: Ask = (f, owner) => !noForms(f, owner, false) && !noForms(f, owner, true);
 
 const isPlainMap = (value: unknown): value is Json => {
   if (typeof value !== "object" || value === null) return false;
@@ -70,6 +121,12 @@ function has(value: unknown, ask: Ask, seen: Set<object>, clear: Set<Function>):
 /** Whether a value holds, at any depth, something the caller may not read or change: by the class its type names,
  *  or by the real ones of what the server has there. */
 export function keeps(mapper: Mapper, type: FieldType | undefined, held: unknown): boolean {
+  if (keepsFromThem(mapper, type, held)) return true;
+  return saves() && (declares(typeIn(type), inAForm, new Set()) || has(held, inAForm, new Set(), new Set()));
+}
+
+/** The same, only what this caller may not read or change. */
+function keepsFromThem(mapper: Mapper, type: FieldType | undefined, held: unknown): boolean {
   if (currentRequest().binding?.serverSays) return false;
   return declares(typeIn(type), theirs(mapper), new Set()) || has(held, theirs(mapper), new Set(), new Set());
 }
@@ -147,7 +204,7 @@ function keptBy(mapper: Mapper, value: unknown, type?: FieldType, depth = 0): st
   const declared = type?.kind === "class" && type.cls !== cls ? new Set(viewFields(type.cls).map((f) => f.name)) : undefined;
   const fields = viewFields(cls).map((f) => {
     const now = (value as Json)[f.name];
-    return [f.name, theirs(mapper)(f, cls) && (declared?.has(f.name) ?? true) ? keptBy(mapper, now, f.type, depth + 1) : `=${textOf(now)}`] as const;
+    return [f.name, theirs(mapper)(f, cls) && !noForms(f, cls, false) && (declared?.has(f.name) ?? true) ? keptBy(mapper, now, f.type, depth + 1) : `=${textOf(now)}`] as const;
   });
   return join(declared ? [["", cls.name], ...fields] : fields);
 }
@@ -173,12 +230,12 @@ export function rowsOver(mapper: Mapper, posted: Json[], stored: object[], rowTy
   } catch (unclear) {
     if (!(unclear instanceof Unclear)) throw unclear;
     // rows of one class that keep nothing from the caller are never refused: one that nothing tells is a new one
-    if (keeps(mapper, listOf(rowType), stored) || ofSeveralClasses(listOf(rowType), stored)) {
+    if (keepsFromThem(mapper, listOf(rowType), stored) || ofSeveralClasses(listOf(rowType), stored)) {
       if (!currentRequest().bindsPage) throw new UserFacingException(rowsUnclear(name));
       unclearInAPage(rowType);
-      over.fill(undefined);
-      tellRows(mapper, posted, stored, rowType, over, true);
-    }
+    } else if (!keeps(mapper, listOf(rowType), stored)) return over;
+    over.fill(undefined);
+    tellRows(mapper, posted, stored, rowType, over, true);
   }
   return over;
 }
@@ -246,8 +303,8 @@ function tellRows(mapper: Mapper, posted: Json[], stored: object[], rowType: Fun
   // a locked value the request makes up is not the caller's to say: it does not make the row another one
   const asked = seen.map((texts, i) => {
     const cls = stored[i]!.constructor;
-    const own = new Set(viewFields(cls).filter((f) => mine(f, cls)).map((f) => f.name));
-    return new Map([...texts].filter(([k]) => own.has(k)));
+    const said = new Set(viewFields(cls).filter((f) => own(mapper)(f, cls)).map((f) => f.name));
+    return new Map([...texts].filter(([k]) => said.has(k)));
   });
   const twins = new Map<string, number[]>();
   for (const [row, raw] of posted.entries()) {
@@ -274,8 +331,11 @@ function tellRows(mapper: Mapper, posted: Json[], stored: object[], rowType: Fun
     if (at.every((n) => n === undefined)) rows.forEach((row, i) => take(row, each[i]!));
     else if (each.every((i) => at.includes(i))) rows.forEach((row, i) => take(row, at[i]!));
   }
-  if (unchanged) return;
   const left = posted.map((_, row) => row).filter((row) => !over[row] && !added[row]);
+  if (unchanged) {
+    if (saves()) tellByWhatIsFixed(posted, stored, seen, left, free, numbers, take);
+    return;
+  }
   if (!left.length || !free.size) return;
   if (counts) {
     for (const row of left) {
@@ -295,6 +355,31 @@ function tellRows(mapper: Mapper, posted: Json[], stored: object[], rowType: Fun
   if (kept.size > 1 || ([...free].some((i) => !left.includes(i)) && !kept.has(keptBy(mapper, made(rowType), declared)))) unclear();
   for (const row of left.filter((r) => free.has(r))) take(row, row);
   for (const row of left) if (!over[row] && free.size) take(row, Math.min(...free));
+}
+
+/** The rows still untold in a list that keeps nothing from this caller, only what no form writes: by those values, which
+ *  came with them; then by the number they were drawn with, or by their place, when there are as many (a list that is
+ *  numbered again after one is taken out says another row's). The rest are new ones. */
+function tellByWhatIsFixed(
+  posted: Json[], stored: object[], seen: Map<string, string>[], left: number[], free: Set<number>, numbers: (number | undefined)[], take: (row: number, one: number) => void,
+): void {
+  const rest = left.filter((row) => {
+    const one = [...free].sort((a, b) => Number(a !== numbers[row]) - Number(b !== numbers[row]) || a - b).find((i) => {
+      const cls = stored[i]!.constructor;
+      const kept = viewFields(cls).filter((f) => noForms(f, cls, false) && f.name in posted[row]! && seen[i]!.has(f.name));
+      return kept.length > 0 && kept.every((f) => canonical(posted[row]![f.name]) === seen[i]!.get(f.name));
+    });
+    if (one !== undefined) take(row, one);
+    return one === undefined;
+  });
+  if (posted.length < stored.length) return;
+  const untold = rest.filter((row) => {
+    const number = numbers[row];
+    if (number === undefined || !free.has(number)) return true;
+    take(row, number);
+    return false;
+  });
+  if (posted.length === stored.length) for (const row of untold) if (free.has(row)) take(row, row);
 }
 
 function alike(known: Map<string, string>, rows: Map<string, string>[]): number[] {
@@ -324,7 +409,7 @@ export function laidRows(mapper: Mapper, posted: Json[], held: unknown, type: Fi
   return posted.map((raw, i) => {
     const one = over[i];
     const row = one ? copyOf(one) : (made(rowType) ?? {});
-    into(row, raw, one ? NOTHING : fresh);
+    into(row, raw, new Set([...(one ? NOTHING : fresh), ...fixedIn(row.constructor, !one)]));
     return row;
   });
 }
@@ -350,8 +435,10 @@ export function laid(mapper: Mapper, raw: unknown, type: FieldType | undefined, 
     if (rowType && raw.length && raw.every(isPlainMap) && !stored.some((s) => Array.isArray(s) || isPlainMap(s))) return laidRows(mapper, raw, stored, { kind: "list", of: { kind: "class", cls: rowType as never } }, rowType, name, into);
     // a list in a list has nothing to be told by but its place
     if (stored.length && raw.length !== stored.length && raw.some((r) => typeof r === "object" && r !== null) && (keeps(mapper, type, held) || ofSeveralClasses(type, held))) {
-      if (!currentRequest().bindsPage) throw new UserFacingException(rowsUnclear(name));
-      unclearInAPage(classOf(stored.flat(32)[0]));
+      if (keepsFromThem(mapper, type, held) || ofSeveralClasses(type, held)) {
+        if (!currentRequest().bindsPage) throw new UserFacingException(rowsUnclear(name));
+        unclearInAPage(classOf(stored.flat(32)[0]));
+      }
       stored = leftAsTheyWere(mapper, raw, of, stored);
     }
     return raw.map((r, i) => laid(mapper, r, of, stored[i], name, into));
@@ -361,7 +448,7 @@ export function laid(mapper: Mapper, raw: unknown, type: FieldType | undefined, 
   if (cls) {
     const target = classOf(held) ? copyOf(held as object) : made(cls);
     if (!target) return raw;
-    into(target, raw, NOTHING);
+    into(target, raw, fixedIn(target.constructor, !classOf(held)));
     return target;
   }
   const before = isPlainMap(held) ? held : {};

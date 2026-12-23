@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseOverrides, resolveComponentState } from './common'
+import listHolder from '../../../../../../../../../../conformance/client/list-holder.json'
 
 describe('parseOverrides', () => {
     it('parses a JSON object', () => {
@@ -64,5 +65,11 @@ describe('resolveComponentState', () => {
         const own = { a: 1 }
         expect(resolveComponentState(own, { initiatorState: 'nope' })).toEqual(own)
         expect(resolveComponentState(own, { initiatorState: null })).toEqual(own)
+    })
+})
+
+describe('conformance/client/list-holder.json', () => {
+    it.each(listHolder.client)('$name', ({ actionId, state, row, posted }) => {
+        expect(resolveComponentState(state, { initiatorState: row }, actionId)).toEqual(posted === 'holder' ? state : row)
     })
 })

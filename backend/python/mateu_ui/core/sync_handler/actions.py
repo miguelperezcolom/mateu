@@ -192,7 +192,7 @@ class ActionHandlerMixin(MixinBase):
             if view.read_only():
                 action_guard.deny(f"save: {island_type.__name__} is read-only")
             editor = view.editor()
-            self.bind_state(editor, without_hidden_inputs(type(editor), island_rq.component_state, False), record=True)
+            self.bind_state(editor, without_hidden_inputs(type(editor), island_rq.component_state, False), record=True, creating=False)
             broken = form_violations(self.mapper, type(editor), editor)
             if broken:
                 raise UserFacingException(describe(broken), title=VALIDATION_TITLE)

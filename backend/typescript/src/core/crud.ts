@@ -22,7 +22,7 @@ import { increment, type Increment, type SyncHandler } from "./sync.js";
 import { clientValidations, editable, rowViolations, violations } from "./validation.js";
 import { isoDate, rowCell } from "./values.js";
 import { mayReadIn } from "./fieldAccess.js";
-import { readable } from "./heldValues.js";
+import { fixed, readable } from "./heldValues.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
@@ -1205,7 +1205,7 @@ export class CrudHandler {
     const entity = stored ? structuredCloneObject(stored) : newChild(element);
     const mode = id === undefined ? "new" : "edit";
     const state = withoutHiddenInputs(element, rq.componentState ?? {}, mode);
-    await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state, { record: true }));
+    await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state, { record: true, saves: mode === "new" ? "new" : "edit" }));
     if (id !== undefined) (entity as Json)["id"] = id;
     else {
       const chosen = crud.idOf(entity);
@@ -1280,14 +1280,14 @@ export class CrudHandler {
       if (!editor) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
       const state = { ...(rq.componentState ?? {}) };
       delete state["id"];
-      await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit"), { record: true }));
+      await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit"), { record: true, saves: "edit" }));
       idempotency.checkpoint(); // the capability is declared: the write may replay
       const savedId = await view["save"]!(editor);
       return this.navigate(savedId !== undefined && savedId !== null ? `${baseRoute}/${savedId}` : baseRoute, "Saved", rq);
     }
     if (caps.creatable && aid === "create") {
       const form = fromServer(await view["creationForm"]!()) as object;
-      await withOverride({ crudMode: "new" }, async () => this.handler.bindState(form, withoutHiddenInputs(form.constructor as Function, rq.componentState ?? {}, "new"), { record: true }));
+      await withOverride({ crudMode: "new" }, async () => this.handler.bindState(form, withoutHiddenInputs(form.constructor as Function, rq.componentState ?? {}, "new"), { record: true, saves: "new" }));
       idempotency.checkpoint(); // the capability is declared: the write may replay
       await view["create"]!(form);
       return this.navigateAfterCreate(baseRoute, rq);
@@ -1376,18 +1376,7 @@ export function hiddenInMode(f: FieldInfo, mode: string): boolean {
 /** The state minus what the form did not let the user write (Java's ClientWritableFields). */
 export function withoutHiddenInputs(element: Function, state: Json, mode: string): Json {
   const creating = mode === "new";
-  const readOnlyRecord = classMarker<boolean>(element, "readOnly") === true;
-  const owned = new Set(
-    viewFields(element)
-      .filter(
-        (f) =>
-          f.has(creating ? "hiddenInCreate" : "hiddenInEditor") ||
-          (creating && isTechnicalId(f)) ||
-          ((readOnlyRecord || f.has("readOnly")) && !f.has("version")) ||
-          (!creating && (f.has("generatedValue") || f.has("editableOnlyWhenCreating"))),
-      )
-      .map((f) => f.name),
-  );
+  const owned = new Set(viewFields(element).filter((f) => fixed(f, element, creating) || (creating && isTechnicalId(f))).map((f) => f.name));
   if (!owned.size) return state;
   return Object.fromEntries(Object.entries(state).filter(([k]) => !owned.has(k.split("-", 1)[0]!)));
 }

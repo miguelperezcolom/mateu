@@ -718,7 +718,7 @@ export class Mapper {
       if (!this.visible(c)) continue;
       if (c.marker("hidden") === true) continue;
       if (c.type.kind === "list") continue;
-      const editable = inline && !c.has("readOnly");
+      const editable = inline && !(c.has("readOnly") || c.has("hiddenInEditor") || c.has("generatedValue"));
       const supplied = editable ? this.fieldOptions(c, instance).filter(() => c.type.kind !== "enum") : [];
       const primary = c.marker<{ caption?: string; leading?: string }>("primaryColumn");
       const dataType = listingDataType(c.type);

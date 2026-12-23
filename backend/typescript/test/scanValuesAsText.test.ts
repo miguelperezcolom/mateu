@@ -9,7 +9,7 @@ const CORE = join(__dirname, "../src/core");
 const ASKS = /\b(permitted|mayRead\w*|mayWrite\w*|theirs|mine|readable\w*|unreadable\w*|visible|editable|isEditable|keeps)\b/;
 const ALLOWED: Record<string, string[]> = {
   "is no record of the application, or only its type is looked at": ["restSources.ts:catalog", "pageInference.ts:fieldValues", "mapper/pageType.ts:pageTypeOf", "mapper/mapper.ts:fieldOptions"],
-  "compares or tells apart what the server has: nothing of it is sent": ["editableNow.ts:locks", "heldValues.ts:has", "heldValues.ts:ofOtherClass", "heldValues.ts:textOf", "pageScope.ts:ofNoStoredRecord"],
+  "compares or tells apart what the server has: nothing of it is sent": ["editableNow.ts:locks", "heldValues.ts:has", "heldValues.ts:ofOtherClass", "heldValues.ts:textOf", "heldValues.ts:tellByWhatIsFixed", "pageScope.ts:ofNoStoredRecord"],
   "is what the caller sent, or what the server seals and takes out before it answers": ["islandLists.ts:scopeOf", "subresources.ts:context"],
   "is given the fields the caller may read": ["mapper/mapper.ts:nestedValue", "mapper/mapper.ts:mapHolderField", "mapper/mapper.ts:foldoutEmpty", "mapper/view.ts:nestedFormActionsAt"],
   "says what is wrong in what the caller has just sent": ["validation.ts:add", "validation.ts:violations", "validation.ts:rowViolations", "validation.ts:formViolations"],

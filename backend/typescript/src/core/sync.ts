@@ -2,7 +2,7 @@
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
 import { inherit, mayWriteField, openedByItsClass, readableState } from "./fieldAccess.js";
-import { copyOf, keeps, laid, laidRows, made, ofOtherClass, readable, saysNothing } from "./heldValues.js";
+import { bindEach, copyOf, fixedIn, keeps, laid, laidRows, made, ofOtherClass, readable, ROW_CLASS, saysNothing } from "./heldValues.js";
 import { refuseUnreadable } from "./unreadable.js";
 import { nestedStateOf } from "./nestedState.js";
 import { bind, bindingOf, built, declaresNothing, fromServer, later, noParent, sealed, vouched, type Writer } from "./pageScope.js";
@@ -400,9 +400,9 @@ export class SyncHandler {
   }
 
   /** Binds the request's state to `instance`: through `pageScope.bind`, where what a page says its lists
-   *  are about is decided. `record`, `fixed`: see there. */
-  bindState(instance: object, state: Record<string, unknown> | null | undefined, how: { record?: boolean; fixed?: Json } = {}): void {
-    withOverride({ bindsPage: !how.record, logger: this.logger }, () => bind(this.writer, instance, state, how));
+   *  are about is decided. `record`, `fixed`: see there. `saves`: it is what a save stores. */
+  bindState(instance: object, state: Record<string, unknown> | null | undefined, how: { record?: boolean; saves?: "new" | "edit"; fixed?: Json } = {}): void {
+    withOverride({ bindsPage: !how.record, saves: how.saves, logger: this.logger }, () => bind(this.writer, instance, state, how));
   }
 
   private readonly writer: Writer = {
@@ -438,28 +438,28 @@ export class SyncHandler {
       this.hydrated(one);
     };
     const nameOf = (f: FieldInfo): string => this.mapper.T(f.marker<string>("label") ?? humanize(f.name));
-    for (const f of viewFields(cls)) {
+    bindEach(viewFields(cls), (f) => {
       // what the server itself put in the state is written whatever a definition file says of it
-      if (shut.has(f.name) || !(this.mayWrite(f, cls) || (put.has(f.name) && openedByItsClass(f, cls)))) continue;
-      if (f.type.kind === "component") continue;
+      if (shut.has(f.name) || !(this.mayWrite(f, cls) || (put.has(f.name) && openedByItsClass(f, cls)))) return;
+      if (f.type.kind === "component") return;
       // a list (or an editable view) the page embeds is an island: the page says what it is about, and
       // the island posts its own requests — nothing of it comes from the page's
-      if (isSubresource(f) || isOrchestrator(fieldClass(f))) continue;
+      if (isSubresource(f) || isOrchestrator(fieldClass(f))) return;
       if (f.type.kind === "class") {
         const incoming = nestedStateOf(state, f.name);
         if (incoming) {
           const current = target[f.name] as object | null | undefined;
           // the empty form of an object that is not there: it is still not there
-          if (!current && saysNothing(this.mapper, incoming, f.type.cls)) continue;
+          if (!current && saysNothing(this.mapper, incoming, f.type.cls)) return;
           const copy = current ? copyOf(current) : made(f.type.cls);
           if (copy) {
-            into(copy, incoming, new Set());
+            into(copy, incoming, fixedIn(copy.constructor, !current, true));
             target[f.name] = copy;
           }
         }
-        continue;
+        return;
       }
-      if (!(f.name in state)) continue;
+      if (!(f.name in state)) return;
       const raw = state[f.name];
       const rowType = this.mapper.gridRowType(f);
       if (rowType) {
@@ -469,20 +469,20 @@ export class SyncHandler {
           const posted = raw.filter((r): r is Json => r && typeof r === "object" && !(inPlace && isBlankRow(r)));
           target[f.name] = laidRows(this.mapper, posted, target[f.name], f.type, rowType, nameOf(f), into);
         }
-        continue;
+        return;
       }
       if (raw === null || (typeof raw === "string" && raw.trim() === "" && f.type.kind !== "string")) {
         target[f.name] = null;
-        continue;
+        return;
       }
       const listsOfObjects = f.type.kind === "list" && f.type.of.kind === "list";
       if (typeof raw === "object" && (listsOfObjects || keeps(this.mapper, f.type, target[f.name]) || ofOtherClass(f.type, target[f.name]))) {
         target[f.name] = laid(this.mapper, raw, f.type, target[f.name], nameOf(f), into);
-        continue;
+        return;
       }
       const value = fromWire(f.type, raw, target[f.name]);
       if (value !== undefined) target[f.name] = value;
-    }
+    });
   }
 
   // ── Rendering ─────────────────────────────────────────────────────────────────────────────
@@ -702,6 +702,12 @@ export class SyncHandler {
     if (!field || field.has("readOnly") || !editedInPlace(this.mapper, field) || !this.mayWrite(field, cls)) return undefined;
     if (suffix === "_selected") return increment();
     const posted = rq.componentState?.[fieldId];
+    // what holds the list draws it, so its state names it: a state that doesn't is another's, and an answer built on it
+    // would empty the list
+    if (posted === undefined) {
+      console.warn(`[mateu] A list action came without its list (${fieldId}): nothing was changed`);
+      return increment({ messages: [{ variant: "error", position: "middle", title: "", text: "The list did not come with the request, so nothing was changed. Reload the page and try again.", duration: 5000 }] });
+    }
     let rows = (Array.isArray(posted) ? (posted as Json[]) : []).map((r, i) => (r["_rowNumber"] === undefined ? { ...r, _rowNumber: i } : r));
     if (suffix === "_add") {
       const rowType = this.mapper.gridRowType(field)!;
@@ -718,7 +724,7 @@ export class SyncHandler {
       }
     }
     return increment({
-      fragments: [{ targetComponentId: this.target(rq), state: { ...rq.componentState, [fieldId]: rows, [`${fieldId}_selected_items`]: suffix.startsWith("_move") ? rq.componentState?.[`${fieldId}_selected_items`] : [] }, action: "Replace" }],
+      fragments: [{ targetComponentId: this.target(rq), state: { ...rq.componentState, [fieldId]: rows, [fieldId + ROW_CLASS]: typeName(this.mapper.gridRowType(field)!), [`${fieldId}_selected_items`]: suffix.startsWith("_move") ? rq.componentState?.[`${fieldId}_selected_items`] : [] }, action: "Replace" }],
     });
   }
 

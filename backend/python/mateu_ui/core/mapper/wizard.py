@@ -35,6 +35,7 @@ from ..registry import type_name
 from ..validation import client_validations
 from ._base import MixinBase
 from ._common import (
+    ROW_CLASS,
     _id,
     _field_value,
     _row_cell,
@@ -477,6 +478,7 @@ class WizardMapperMixin(MixinBase):
             row_type = self.grid_row_type(f)
             if row_type is not None:
                 initial[camel_case(f.name)] = self.grid_rows(f, row_type, instance)
+                initial[camel_case(f.name) + ROW_CLASS] = type_name(row_type)
             else:
                 value = getattr(instance, f.name, None)
                 initial[camel_case(f.name)] = (

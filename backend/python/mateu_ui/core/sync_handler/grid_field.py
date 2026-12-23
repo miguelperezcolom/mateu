@@ -15,6 +15,7 @@ in place instead.
 
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Any
 
@@ -30,12 +31,16 @@ from mateu_ui.dtos import (
 
 from .. import row_editing
 from ..mapper import ReflectionMapper
+from ..mapper._common import ROW_CLASS
+from ..mapper.crud_modes import crud_form_mode
 from ..mapper.fields import LIST_FIELD_ACTION_SUFFIXES, is_list_field
 from ..naming import camel_case, humanize
 from ..reflection import view_fields
 from ..registry import type_name
 from ._base import MixinBase
 from ._common import RunActionRq
+
+log = logging.getLogger("mateu")
 
 # longest first, so "_create-and-stay" is not read as "…_create" of a field named "x-and-stay"
 _SUFFIXES = sorted(LIST_FIELD_ACTION_SUFFIXES, key=len, reverse=True)
@@ -62,9 +67,16 @@ class GridFieldHandlerMixin(MixinBase):
         params: dict[str, Any] = dict(rq.parameters or {})
         rows = [dict(r) for r in (state.get(fid) or []) if isinstance(r, dict)]
         row_type = ReflectionMapper.grid_row_type(field)
+        # what holds the list draws it, so its state names it: a state that doesn't is another's (a client that sent the
+        # edited row in its place), and an answer built on it would empty the list
+        if fid not in state and suffix not in ("_selected", "_cancel"):
+            log.warning("A list action came without its list (%s): nothing was changed", fid)
+            return self.error("The list did not come with the request, so nothing was changed. Reload the page and try again.")
 
         def new_state() -> dict[str, Any]:
             out = dict(state)
+            if row_type is not None:
+                out[fid + ROW_CLASS] = type_name(row_type)
             out["_show_detail"] = show
             out["_editing"] = editing
             return out
@@ -121,7 +133,8 @@ class GridFieldHandlerMixin(MixinBase):
                 header=[ClientSideComponent(metadata=TextMetadata(text="${state['_position']}"))],
             )
         if suffix == "_selected":
-            out = new_state()
+            # only what it adds: the rows as they were at the click would undo what was typed in a cell since then
+            out = {}
             selected = state.get(f"{fid}_selected_items") or []
             if selected and isinstance(selected[0], dict):
                 values = selected[0]
@@ -130,7 +143,7 @@ class GridFieldHandlerMixin(MixinBase):
                 position = _position_of(rows, values.get("_rowNumber"))
                 if position is not None:
                     out[f"{fid}_position"] = f"{position + 1}/{len(rows)}"
-            return self._state_only(out, rq)
+            return self._state_only(out, rq) if out else UIIncrement.of()
         if suffix in ("_prev", "_next"):
             current = dict(params.get("initiatorState") or {})
             position = _position_of(rows, current.get("_rowNumber"))
@@ -198,28 +211,30 @@ class GridFieldHandlerMixin(MixinBase):
         self, state, rq, fid, field, row_type, verb, data, toolbar, buttons, header=None
     ) -> UIIncrement:
         container = f"{fid}-container"
-        row = row_type()
-        content = self.mapper.form_cards(row_type, row)
-        form = ClientSideComponent(
-            metadata=FormMetadata(
-                title=f"{verb} {_row_name(row_type)}",
-                toolbar=toolbar,
-                buttons=buttons,
-                header=header or [],
-            ),
-            children=content,
-            style="width: 100%;",
-        )
-        editor = ServerSideComponent(
-            id=uuid.uuid4().hex,
-            server_side_type=type_name(row_type),
-            route=rq.route or "",
-            children=[form],
-            initial_data=data,
-            style="width: 100%;",
-            rules=self.mapper.map_rules(row_type, row),
-            validations=_validations(self.mapper, row_type, row),
-        )
+        # a row to add or one that is there: what each form lets write is what a save takes
+        with crud_form_mode("row-new" if verb == "New" else "row-edit"):
+            row = row_type()
+            content = self.mapper.form_cards(row_type, row)
+            form = ClientSideComponent(
+                metadata=FormMetadata(
+                    title=f"{verb} {_row_name(row_type)}",
+                    toolbar=toolbar,
+                    buttons=buttons,
+                    header=header or [],
+                ),
+                children=content,
+                style="width: 100%;",
+            )
+            editor = ServerSideComponent(
+                id=uuid.uuid4().hex,
+                server_side_type=type_name(row_type),
+                route=rq.route or "",
+                children=[form],
+                initial_data=data,
+                style="width: 100%;",
+                rules=self.mapper.map_rules(row_type, row),
+                validations=_validations(self.mapper, row_type, row),
+            )
         return UIIncrement.of(
             fragments=[
                 UIFragment(target_component_id=self.target(rq), state=state, action="Replace"),

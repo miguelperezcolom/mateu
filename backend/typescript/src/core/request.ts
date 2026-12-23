@@ -39,6 +39,8 @@ export interface RequestContext {
   environment?: string | null;
   /** The state of a page is being bound, and not a record to save (core/heldValues.ts). */
   bindsPage?: boolean;
+  /** What is bound is what a save stores: a new record, or one there is. */
+  saves?: "new" | "edit";
   logger?: import("./errors.js").Logger;
   /** The request route, flags and route table the routed tabs read (core/routedTabs.ts). */
   routing?: import("./routedTabs.js").RoutingContext;

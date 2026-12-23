@@ -25,8 +25,13 @@ _NUMBER = re.compile(r"[+-]?\d+(\.\d+)?")
 _DEPTH = 32
 
 
-#: Whether what is bound is a record (or a row) to save. The state of a page is not: see :func:`rows_over`.
-saving: ContextVar[bool] = ContextVar("mateu_saving", default=True)
+#: Whether what is bound is a record (or a row) to save. The state of a page is not (False): see :func:`rows_over`.
+#: None when nothing is being bound.
+saving: ContextVar[bool | None] = ContextVar("mateu_saving", default=None)
+#: Whether the record that is being saved is a new one: so is all it has. None when what is bound is not to be saved.
+creating: ContextVar[bool | None] = ContextVar("mateu_creating", default=None)
+#: Whether what is bound is an object chosen among others: another one is another object, and comes whole.
+chosen: ContextVar[bool] = ContextVar("mateu_chosen", default=False)
 _said_unclear: set[type] = set()
 
 
@@ -48,6 +53,33 @@ def rows_unclear(name: str) -> str:
 def theirs(mapper, f, owner) -> bool:
     """Whether the field is the caller's: to see and to change."""
     return action_guard.may_write(mapper, f, owner) and mapper._permitted(f)
+
+
+def _no_forms(f, cls: Any, new: bool, by_form: bool = True) -> bool:
+    """Whether what is being saved can't change the field whoever saves it (:func:`mapper.crud_modes.fixed`). In the
+    state of a page nothing says so: there it comes back from the browser as it was sent."""
+    from .mapper.crud_modes import fixed
+
+    return (
+        creating.get() is not None and not chosen.get() and not action_guard.server_says.get()
+        and fixed(f, cls, new or bool(creating.get()), by_form)
+    )
+
+
+def fixed_in(cls: Any, new: bool, in_form: bool = False) -> frozenset:
+    """The names of what no form of an object of the class writes (a ``new`` one, or one that was there). ``in_form``: it
+    is drawn as part of the record's form, so one that is not there yet is in the form of an existing record."""
+    by_form = not (in_form and new and not creating.get())
+    return frozenset(camel_case(f.name) for f in fields_of(cls) if _no_forms(f, cls, new, by_form))
+
+
+def _own(mapper, f, owner) -> bool:
+    """Whether the field of an object that was there is the caller's, and some form writes it."""
+    return theirs(mapper, f, owner) and not _no_forms(f, owner, False)
+
+
+def _in_a_form(_mapper, f, owner) -> bool:
+    return not (_no_forms(f, owner, False) or _no_forms(f, owner, True))
 
 
 def fields_of(cls: Any) -> list:
@@ -154,7 +186,14 @@ def keeps(mapper, hint: Any, held: Any = None) -> bool:
     type names, or by the real ones of what the server has there."""
     if action_guard.server_says.get():
         return False
-    return _declares(mapper, hint, set()) or _has(mapper, held, set(), set())
+    return _keeps_from_them(mapper, hint, held) or (
+        creating.get() is not None and (_declares(mapper, hint, set(), _in_a_form) or _has(mapper, held, set(), set(), _in_a_form))
+    )
+
+
+def _keeps_from_them(mapper, hint: Any, held: Any) -> bool:
+    """The same, only what this caller may not read or change."""
+    return not action_guard.server_says.get() and (_declares(mapper, hint, set()) or _has(mapper, held, set(), set()))
 
 
 def of_other_class(hint: Any, held: Any, seen: set | None = None) -> bool:
@@ -235,7 +274,7 @@ def _kept(mapper, value: Any, hint: Any = None, depth: int = 0) -> Any:
         out[""] = type(value).__qualname__
     for f in fields_of(type(value)):
         now = getattr(value, f.name, None)
-        said = theirs(mapper, f, type(value)) and (known is None or f.name in known)
+        said = _own(mapper, f, type(value)) and (known is None or f.name in known)
         kept = _kept(mapper, now, f.type, depth + 1) if said else "=" + text_of(now)
         if kept:
             out[f.name] = kept
@@ -268,12 +307,14 @@ def rows_over(mapper, posted: list[dict], stored: list, row_type: Any, name: str
         if stored:
             _tell_rows(mapper, posted, stored, row_type, over)
     except _Unclear:
-        if keeps(mapper, row_type, stored) or _of_several_classes(list[row_type], stored):
-            if saving.get():
+        if _keeps_from_them(mapper, row_type, stored) or _of_several_classes(list[row_type], stored):
+            if saving.get() is not False:
                 raise UserFacingException(rows_unclear(name)) from None
             _unclear_in_a_page(row_type)
-            over = [None] * len(posted)
-            _tell_rows(mapper, posted, stored, row_type, over, unchanged=True)
+        elif not keeps(mapper, row_type, stored):
+            return over
+        over = [None] * len(posted)
+        _tell_rows(mapper, posted, stored, row_type, over, unchanged=True)
     return over
 
 
@@ -343,7 +384,7 @@ def _tell_rows(mapper, posted: list[dict], stored: list, row_type: Any, over: li
         texts = {k: text_of(v) for k, v in shown.items()} if isinstance(shown, dict) else {}
         seen.append(texts)
         # a locked value the request makes up is not the caller's to say: it does not make the row another one
-        own = {camel_case(f.name) for f in fields_of(type(one)) if theirs(mapper, f, type(one))}
+        own = {camel_case(f.name) for f in fields_of(type(one)) if _own(mapper, f, type(one))}
         asked.append({k: v for k, v in texts.items() if k in own})
     twins: dict[tuple, list[int]] = {}
     for row, raw in enumerate(posted):
@@ -370,9 +411,11 @@ def _tell_rows(mapper, posted: list[dict], stored: list, row_type: Any, over: li
         if not broken and len(rows) == len(each) and free.issuperset(each) and (set(at) == {None} or set(at) == set(each)):
             for row, one, said_at in zip(rows, each, at):
                 take(row, one if said_at is None else said_at)
-    if unchanged:
-        return
     left = [row for row in range(len(posted)) if over[row] is None and not added[row]]
+    if unchanged:
+        if creating.get() is not None:
+            _tell_by_what_is_fixed(posted, stored, seen, left, free, numbers, take)
+        return
     if not left or not free:
         return
     if counts:
@@ -395,6 +438,31 @@ def _tell_rows(mapper, posted: list[dict], stored: list, row_type: Any, over: li
     for row in left:
         if over[row] is None and free:
             take(row, min(free))
+
+
+def _tell_by_what_is_fixed(posted, stored, seen, left, free, numbers, take) -> None:
+    """The rows still untold in a list that keeps nothing from this caller, only what no form writes: by those values,
+    which came with them; then by the number they were drawn with, or by their place, when there are as many (a list that
+    is numbered again after one is taken out says another row's). The rest are new ones."""
+    rest = []
+    for row in left:
+        said = {k: text_of(v) for k, v in posted[row].items()}
+        for one in sorted(free, key=lambda i: (i != numbers[row], i)):
+            kept = {camel_case(f.name) for f in fields_of(type(stored[one])) if _no_forms(f, type(stored[one]), False)}
+            if (common := kept & said.keys() & seen[one].keys()) and all(said[k] == seen[one][k] for k in common):
+                take(row, one)
+                break
+        else:
+            rest.append(row)
+    if len(posted) >= len(stored):
+        for row in rest:
+            if numbers[row] in free:
+                take(row, numbers[row])
+                rest = [r for r in rest if r != row]
+    if len(posted) == len(stored):
+        for row in rest:
+            if row in free:
+                take(row, row)
 
 
 def _alike(known: dict[str, str], rows: list[dict[str, str]]) -> list[int]:
@@ -474,9 +542,10 @@ def laid(mapper, raw: Any, hint: Any, held: Any, name: str, into: Any, shut: fro
             and (keeps(mapper, hint, held) or _of_several_classes(hint, held))
         ):
             # a list in a list has nothing to be told by but its place
-            if saving.get():
-                raise UserFacingException(rows_unclear(name))
-            _unclear_in_a_page(next((c for c in (*_types_in(hint), *map(type, stored))), None))
+            if _keeps_from_them(mapper, hint, held) or _of_several_classes(hint, held):
+                if saving.get() is not False:
+                    raise UserFacingException(rows_unclear(name))
+                _unclear_in_a_page(next((c for c in (*_types_in(hint), *map(type, stored))), None))
             stored = _left_as_they_were(mapper, raw, stored)
         return [laid(mapper, r, inner, stored[i] if i < len(stored) else None, name, into, shut, beside) for i, r in enumerate(raw)]
     if not isinstance(raw, dict):
@@ -485,13 +554,13 @@ def laid(mapper, raw: Any, hint: Any, held: Any, name: str, into: Any, shut: fro
     mine = held if held is not None else made(cls)
     if mine is not None and (held is not None or like) and fields_of(type(mine)):
         mine = copy.copy(mine)
-        into(mine, raw, shut)
+        into(mine, raw, shut | fixed_in(type(mine), held is None))
         return mine
     out = dict(raw)
     for f in fields_of(cls):
         key = camel_case(f.name)
         now = getattr(mine, f.name, None)
-        if key in shut or not theirs(mapper, f, cls):
+        if key in shut or not theirs(mapper, f, cls) or _no_forms(f, cls, held is None):
             out.pop(f.name, None)
             out[key] = copy.deepcopy(now)
         elif isinstance(out.get(key), (dict, list)):

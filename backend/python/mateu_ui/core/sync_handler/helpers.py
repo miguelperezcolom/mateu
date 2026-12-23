@@ -273,15 +273,20 @@ class ResponseHelpersMixin(MixinBase):
             return value.name
         return value
 
-    def bind_state(self, instance, state: dict[str, Any] | None, *, record: bool = False, fixed: dict[str, Any] | None = None) -> None:
+    def bind_state(self, instance, state: dict[str, Any] | None, *, record: bool = False, creating: bool | None = None, fixed: dict[str, Any] | None = None) -> None:
         """Binds the request's state to ``instance``: through ``page_scope.bind``, where what a page says
-        its lists are about is decided. ``record``, ``fixed``: see there."""
+        its lists are about is decided. ``record``, ``fixed``: see there. ``creating``: it is what a save stores, a
+        new record or one there is."""
         from .. import held_values, page_scope
 
         saving = held_values.saving.set(record)
+        new = held_values.creating.set(creating)
+        chosen = held_values.chosen.set(False)
         try:
             page_scope.bind(self._bind_state, self._hydrated, instance, state, record=record, fixed=fixed)
         finally:
+            held_values.chosen.reset(chosen)
+            held_values.creating.reset(new)
             held_values.saving.reset(saving)
 
     def _bind_and_hydrate(self, instance, state: dict[str, Any], shut: frozenset = frozenset()) -> None:
@@ -333,7 +338,9 @@ class ResponseHelpersMixin(MixinBase):
 
         state = without_locked(type(instance).__qualname__, state, self._locked_by_pieces(instance))
         state = row_editing.without_blank_rows(self.mapper, type(instance), state)
+        chosen = held_values.chosen.get()
         for f in view_fields(type(instance)):
+            held_values.chosen.set(chosen or f.has(Lookup))
             if (f.name.startswith("_") and nested_forms.is_nested_form_type(f.type)) or nested_forms.is_held(f):
                 # a _private object (a service, a client) or a ClassVar/Final one the view holds is
                 # never written from the wire (Y6)
@@ -358,6 +365,7 @@ class ResponseHelpersMixin(MixinBase):
                 if incoming is not None:
                     if getattr(instance, f.name, None) is None and held_values.says_nothing(self.mapper, incoming, f.type):
                         continue  # the empty form of an object that is not there: it is still not there
+                    missing = getattr(instance, f.name, None) is None
                     target = nested_forms.nested_value(instance, f)
                     if target is not None:
                         # bound into a COPY the instance then owns: the object it holds may be
@@ -371,7 +379,7 @@ class ResponseHelpersMixin(MixinBase):
                             setattr(instance, f.name, target)
                         except Exception:  # noqa: BLE001 - an object that cannot be copied is not written
                             continue
-                        self._bind_and_hydrate(target, incoming)
+                        self._bind_and_hydrate(target, incoming, held_values.fixed_in(type(target), missing, in_form=True))
                 continue
             if key not in state:
                 continue
@@ -402,7 +410,9 @@ class ResponseHelpersMixin(MixinBase):
                 rows = []
                 for raw, mine in zip(incoming_rows, over):
                     row = _copy.copy(mine) if mine is not None else row_type()
-                    self._bind_and_hydrate(row, raw, frozenset() if mine is not None else new)
+                    self._bind_and_hydrate(
+                        row, raw, (frozenset() if mine is not None else new) | held_values.fixed_in(type(row), mine is None)
+                    )
                     rows.append(row)
                 setattr(instance, f.name, rows)
                 continue

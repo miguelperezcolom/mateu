@@ -127,7 +127,7 @@ class EditableViewHandlerMixin(MixinBase):
             # server-owned field keeps the loaded value (the crud editor's rule)
             from ..mapper.crud_modes import without_hidden_inputs
 
-            self.bind_state(editor, without_hidden_inputs(type(editor), rq.component_state or {}, False), record=True)
+            self.bind_state(editor, without_hidden_inputs(type(editor), rq.component_state or {}, False), record=True, creating=False)
             # the editor advertises save as validationRequired: the server re-checks the same
             # constraints (Java's AutoEditableView.save → ServerConstraintCheck) instead of
             # trusting a client that may not have validated

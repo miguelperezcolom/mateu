@@ -73,6 +73,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
     the rows have no visible `id`, a save where they can't be told apart is refused for every user, with the same
     message. Before, that save lost the subclass's own fields. Give the row class an `id`. A list whose rows are all of
     the class it declares, with nothing hidden or locked for the user, is never refused.
+  - **The four backends, values worked out in the browser in a row or an inner object:** if a rule of yours fills a
+    read-only or hidden field there (a line's total), the save no longer takes it from the request: it keeps what is
+    stored, or the class's default in a new row. Work the value out in your `save` too.
   - **.NET and TypeScript, a subclass of a page with a route:** if it declares no route of its own, it no longer opens at
     its parent's. The class that declares the route does, whatever the order they are registered in. If you
     counted on the subclass replacing its parent there, give the route to the subclass only.
@@ -161,6 +164,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   backends: a nested object, a map, the rows of a list or a list in a list, whether the role is in the code or in a
   YAML file. Those values are not sent to that user, and the ones a request brings are not taken. A new row gets
   the defaults of its class (#1667).
+- **.NET and Python: saving a row in its own form could empty the list it is in**, with the Vaadin renderer, for every
+  user: the other rows of the list were gone, and saving the page then stored it without them. 3.3.1 has it. It is fixed in the server: the browser
+  needs nothing. In the four backends, a request to change a list that comes without the list now changes nothing and
+  answers an error.
+- **.NET: a new row no longer tells the default value of a field the user may not see.**
+- **A value no form lets anybody change is no longer taken from a request inside a row or an inner object either**, in the four
+  backends, when a record is saved: a read-only field or class, a hidden field with no condition, one hidden in the
+  editor or in the creation form, a generated value, one that is editable only when creating. They keep what is stored; in a new row or object, the
+  default of its class. In .NET, Python and TypeScript a hidden field of the record itself now keeps what is stored
+  too, as in Java. If your code changes one of those fields in the browser (a rule that works out a read-only total)
+  and counts on the save to bring it, work it out in the server.
 - **TypeScript: the rows of a record's lists lost their restricted fields** when a user without the role saved the record,
   even without touching them: they went back to the class's defaults. It happens since 3.0.29 at least.
 - **.NET: an object inside a record lost its `[EyesOnly]` properties when its class is a C# `record`**: a user without

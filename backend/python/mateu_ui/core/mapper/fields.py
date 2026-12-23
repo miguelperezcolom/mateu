@@ -51,6 +51,7 @@ from mateu_ui.dtos import (
 from mateu_ui.uidl import components as fluent
 from mateu_ui.uidl import Autocomplete, Colspan, DetailForm, Details, Help, Hidden, Inline, Max, Min, Pattern, Length, SliderMax, SliderMin
 from mateu_ui.uidl.rest_sources import RestSourceSupplier
+from mateu_ui.uidl import GeneratedValue, HiddenInEditor
 from mateu_ui.uidl import Text as TextMarker
 from mateu_ui.uidl import ContentSlot as ContentSlotMarker
 from mateu_ui.uidl import (
@@ -322,7 +323,7 @@ class FieldMapperMixin(MixinBase):
                 continue  # an unconditional Hidden() column is not a column at all
             if is_list_field(c):
                 continue  # a nested list is not a cell
-            editable = inline and not c.has(ReadOnly)
+            editable = inline and not (c.has(ReadOnly) or c.has(HiddenInEditor) or c.has(GeneratedValue))
             # The form instance's options(field_name) method can feed an editable cell's select
             # options (Java parity: the grid inline-editor machinery consults the form's
             # OptionsSupplier — e.g. the import wizard's targetField cell).
@@ -549,13 +550,13 @@ class FieldMapperMixin(MixinBase):
         # ...also when the VIEW CLASS carries it (read_only_unless(...) on the class, .NET's
         # class-level [ReadOnlyUnless])
         # A field-level ReadOnly() locks the field too (Java's field-level @ReadOnly → readOnly).
-        from .crud_modes import current_mode, is_technical_id, server_owned
+        from .crud_modes import current_mode, in_creation_form, is_technical_id, server_owned
 
         read_only = (
             read_only
             or f.has(ReadOnly)
             # GeneratedValue(): always; EditableOnlyWhenCreating(): but on a creation form
-            or server_owned(f, current_mode() == "new")
+            or server_owned(f, in_creation_form())
             # a crud edit form shows the record's technical id, never as an input (Java's
             # TechnicalId.isLockedOnTheEditForm)
             or (current_mode() == "edit" and is_technical_id(f))

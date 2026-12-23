@@ -715,7 +715,7 @@ class CrudHandlerMixin(MixinBase):
                     )
         # a field the form does not render (HiddenInCreate / HiddenInEditor) takes no value from
         # the client either — Java's ClientWritableFields
-        self.bind_state(entity, without_hidden_inputs(element, rq.component_state, id_ is None), record=True)
+        self.bind_state(entity, without_hidden_inputs(element, rq.component_state, id_ is None), record=True, creating=id_ is None)
         if id_ is not None:
             setattr(entity, "id", id_)
         else:
@@ -932,7 +932,8 @@ class CrudHandlerMixin(MixinBase):
         # ...nor a HiddenInEditor() field: the row is the EDIT form's record, and what that form
         # does not render is not the user's to write (the editor save's without_hidden_inputs)
         self.bind_state(
-            entity, without_hidden_inputs(element, {k: v for k, v in row.items() if k not in locked}, False)
+            entity, without_hidden_inputs(element, {k: v for k, v in row.items() if k not in locked}, False),
+            record=True, creating=False,
         )
         entity.id = stored.id if hasattr(stored, "id") else raw_id
         # the row is the EDIT form's record: a HiddenInEditor() field is not the user's to fill,

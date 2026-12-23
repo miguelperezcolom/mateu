@@ -233,6 +233,10 @@ from .. import page_inference
 from ..reflection import class_flag, methods_with, view_fields
 from ..registry import normalize, type_name
 
+#: What the name of a list has after it in the key that says the class of its rows. The state of whatever holds a list
+#: has one for each: the web client knows by it that the list's own actions are its holder's, and sends that state.
+ROW_CLASS = "_rowClass"
+
 _log = logging.getLogger("mateu.mapper")
 
 # The audience projection active for the request being handled (the appState value under

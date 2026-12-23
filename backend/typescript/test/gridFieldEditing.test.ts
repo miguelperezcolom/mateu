@@ -1,5 +1,6 @@
 // How the rows of a grid field are edited — in their own form or in the row itself — and the words
 // the server writes for it.
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { Mapper } from "../src/core/mapper/mapper.js";
 import { viewFields } from "../src/core/reflection.js";
@@ -134,6 +135,18 @@ describe("a grid edited in place", () => {
     const rows = answer["fragments"][0].state.small;
     expect(rows).toHaveLength(2);
     expect([isBlankRow(rows[0]), isBlankRow(rows[1])]).toEqual([false, true]);
+  });
+
+  test("the state says whose the list is, and a list action that comes without its list changes nothing", async () => {
+    const { server } = JSON.parse(readFileSync(new URL("../../../conformance/client/list-holder.json", import.meta.url), "utf8"));
+    const answer = await run("small_add", [row("Room", 2)]);
+    expect(answer["fragments"][0].state).toHaveProperty("small" + server.key);
+    for (const suffix of ["_add", "_remove", "_move-up", "_move-down"]) {
+      expect(server.without).toContain(suffix);
+      const without = await run("small" + suffix, [], { componentState: { concept: "Room" } });
+      expect(without["messages"][0].variant).toBe("error");
+      expect(without["fragments"] ?? []).toEqual([]);
+    }
   });
 
   test("a row can be taken out", async () => {
