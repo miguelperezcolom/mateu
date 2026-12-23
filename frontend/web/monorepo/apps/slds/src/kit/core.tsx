@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useId, useState } from 'react'
 import { XIcon, type Icon } from './icons'
+import { bgToken } from '@mr/render/progressLook'
 import { tx } from '@mr/i18n/texts'
 
 /**
@@ -174,7 +175,7 @@ export function ProgressBar({ progress = 0, barSize, animated, bg, className, st
   return (
     <div className={cx('slds-progress-bar', barSize === 'small' ? 'slds-progress-bar_x-small' : barSize === 'large' ? 'slds-progress-bar_large' : '', animated && 'mateu-progress_animated', className)}
       role={ariaHidden ? undefined : 'progressbar'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)} aria-label={ariaLabel} aria-valuetext={valueText} aria-hidden={ariaHidden} style={style} {...rest}>
-      <span className="slds-progress-bar__value" style={{ width: `${value}%`, ...(bg ? { background: bg } : {}) }}>
+      <span className="slds-progress-bar__value" style={{ width: `${value}%`, ...(bg ? { background: bgToken(bg) } : {}) }}>
         <span className="slds-assistive-text">{valueText ?? `${Math.round(value)}%`}</span>
       </span>
     </div>

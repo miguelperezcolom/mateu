@@ -26,6 +26,7 @@ import { Element, MicroFrontend } from '@mr/render/Embedded'
 import { Box } from './Box'
 import { PageHeaderMarkup } from './page/PageHeaderMarkup'
 import './notice.css'
+import { progressBg, progressText } from '@mr/render/progressLook'
 import { tx } from '@mr/i18n/texts'
 import { AccordionGroup, AccordionPanel } from './AccordionPanel'
 import { stampHost, type FiberLike } from './stampHost'
@@ -302,8 +303,17 @@ const anchor: Draw = ({ m, ctx }) => {
 
 // `valueKey` reads the value off the state (a LongTask's progress); `indeterminate` = busy, no amount
 const progressBar: Draw = ({ m, state }) => {
-  const label = String(m['text'] ?? m['label'] ?? '') || tx('progress')
-  if (m['indeterminate'] === true) return <Spinner size="small" srText={label} />
+  const text = progressText(m)
+  const label = text || String(m['label'] ?? '') || tx('progress')
+  if (m['indeterminate'] === true) {
+    // one text, seen and announced; without one the spinner has a name of its own
+    return (
+      <Stack direction="horizontal" gap="normal" align="center" role={text ? 'status' : undefined}>
+        <Spinner size="small" srText={text ? null : label} />
+        {text ? <Text size="small">{text}</Text> : null}
+      </Stack>
+    )
+  }
   const key = typeof m['valueKey'] === 'string' && m['valueKey'] ? m['valueKey'] : ''
   const value = Number((key ? state[key] : undefined) ?? m['value'] ?? 0) || 0
   const min = Number(m['min'] ?? 0) || 0
@@ -311,8 +321,8 @@ const progressBar: Draw = ({ m, state }) => {
   const progress = max > min ? Math.round(((value - min) / (max - min)) * 100) : 0
   return (
     <div>
-      {m['text'] ? <Text as="div" size="small" style={{ marginBottom: 'var(--base-size-4)' }}>{label}</Text> : null}
-      <ProgressBar progress={Math.min(100, Math.max(0, progress))} aria-label={label} />
+      {text ? <Text as="div" size="small" style={{ marginBottom: 'var(--base-size-4)' }}>{text}</Text> : null}
+      <ProgressBar progress={Math.min(100, Math.max(0, progress))} bg={progressBg(m['theme'])} aria-label={label} />
     </div>
   )
 }

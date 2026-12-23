@@ -49,6 +49,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   empty". On Vaadin and Aura it is now in the page's language.
 - **Primer, UI5 and SLDS: a custom component with no registered renderer shows the `<mateu-unsupported>`
   notice**, with the same words as Vaadin; its children are still drawn under it.
+- **Primer, UI5 and SLDS: an indeterminate progress bar shows its text**; only a screen reader got it. A
+  bar's `theme` (success, warning, error, contrast) colours it, as on Vaadin, and so do a meter's
+  thresholds on UI5 and SLDS.
 
 ## [3.3.1] - 2026-12-23
 
