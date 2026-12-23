@@ -119,6 +119,7 @@ public class WorkspaceAdmin {
                                   "These actions cannot be undone from here. Each one asks first."),
                               HorizontalLayout.builder()
                                   .spacing(true)
+                                  .wrap(true)
                                   .content(
                                       List.of(
                                           dangerButton(

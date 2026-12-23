@@ -232,13 +232,14 @@ public class MultiUnitSearch {
       if (alternatives.isEmpty()) {
         rows.add(new Text("No alternative within three days."));
       } else {
-        rows.add(HorizontalLayout.builder().spacing(true).content(alternatives).build());
+        rows.add(HorizontalLayout.builder().spacing(true).wrap(true).content(alternatives).build());
       }
     } else {
       for (var o : offers) {
         rows.add(
             HorizontalLayout.builder()
                 .spacing(true)
+                .wrap(true)
                 .style("align-items: center;")
                 .content(
                     List.of(
