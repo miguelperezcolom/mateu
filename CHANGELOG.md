@@ -90,7 +90,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
       or change. Then only a user who can see and change all of it can change its id.
     - Java: the object of a field sent as `null` is removed, whatever was typed in its fields.
     - Java and Python, the action of a page: an object picked from a list by a user who can't see its id is looked for in that
-      list. If two are the same, the action is refused and doesn't run; in Java, also if none is.
+      list. If two are the same, the action is refused and doesn't run. If none is, Python gives the action the object there was,
+      and Java the object as it was sent, without its id and with nothing of the one before.
     - .NET, Python and TypeScript: such an object, sent with another id but without fields that have a value and the user
       can edit, is refused. 3.3.1 ignored it and said it was saved. Send the whole object. A record may still say only its id.
   - **Java, the fields of a related record inside a form** (the customer of an order):
@@ -223,8 +224,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   receives the one that was picked, with what was typed in its fields; it doesn't run if two are the same, and if none is, it
   receives the object there was, as before.
   In Java, on a page, an object chosen from a list is the one the list offers, also when what was typed for the one before is
-  sent with it, for users who may not see or change all of it. When nothing says which one it is, the action is not run and the
-  user is told.
+  sent with it, for users who may not see or change all of it. When two of the list are the same, the action is not run and the
+  user is told. What is edited of an object that the page loaded is kept, also when the object is one the list offers.
 - **Changing only the id of a record inside a form is refused, instead of being ignored**, or saved with the data of the one
   before, in the four backends: "can't be changed by its id alone". The id of an object that is no record of its own (the
   number of a passport) is saved as one more field.

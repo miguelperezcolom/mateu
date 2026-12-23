@@ -136,8 +136,8 @@ can't see its id, the next action receives the first record's id and hidden valu
 action that saves it would write over the first record.
 
 **Java**: after the object of a page is edited and drawn again, or another one is loaded, the next action receives it without
-its id and without the values that the user can't see. If both records show the same values to that user, it receives the
-first one.
+its id and without the values that the user can't see. If the field has a list that offers exactly one object like it, the
+action receives that one whole. If both records show the same values to that user, it receives the one the page started with.
 
 It will be fixed in 3.4.
 
