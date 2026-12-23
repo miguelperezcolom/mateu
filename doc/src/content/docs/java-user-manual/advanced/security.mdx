@@ -94,6 +94,9 @@ To write the role once and put it on every page, use an annotation of your own (
 > **YAML-authored apps** express the same restrictions as data — `access:` on routes, menu items
 > and actions; `eyesOnly`/`readOnlyUnless`/`disabledUnless` on components — evaluated by the same
 > authorizer. See [Permissions in YAML](/define/yaml/permissions/).
+>
+> If a page or an action has a class or a method behind it, declare the role there: it then holds however
+> the screen is reached. Use the keys in the file for pages that are only YAML.
 
 ## How authorization works
 
