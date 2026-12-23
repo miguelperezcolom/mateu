@@ -434,7 +434,7 @@ jobs:
             "-Pfeed.downloadBase=https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG" \
             "-Pfeed.notes=Mateu $INTELLIJ_VERSION — https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
           cat frontend/app/intellij-plugin/build/installer/mateu-desktop-update.json
-      # one flat folder: attach merges every mateu-desktop-* artifact into one directory
+      # one flat folder: attach reads the plugin and the feed from the mateu-desktop-feed artifact
       - name: Stage the plugin and the feed
         run: |
           mkdir -p "$RUNNER_TEMP/feed"
