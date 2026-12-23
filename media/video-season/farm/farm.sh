@@ -79,7 +79,9 @@ case "${1:-}" in
       && echo "OK $v $r $ch" || { echo "FAIL $v $r $ch (logs/dry-$v-$key.log)"; exit 1; } ;;
   dryqueue)
     f="$2"; p="${3:-1}"; [ "$p" -le 2 ] || { echo "max 2 parallel jobs per VM"; exit 1; }
-    grep -vE '^\s*(#|$)' "$f" | xargs -P "$p" -L 1 "$F/mateu/media/video-season/farm/farm.sh" dry | tee -a $F/logs/dry.log ;;
+    # a line that already passed (an OK line in logs/dry.log) is not run again
+    touch $F/logs/dry.log
+    grep -vE '^\s*(#|$)' "$f" | while read -r line; do grep -qxF "OK $line" $F/logs/dry.log || echo "$line"; done | xargs -P "$p" -L 1 "$F/mateu/media/video-season/farm/farm.sh" dry | tee -a $F/logs/dry.log ;;
   job)
     v="$2"; r="$3"; ch="$4"; key="${ch//\//-}-$r"
     run --name "vf-$v-$key" $IMG nice -n 10 /farm/mateu/media/video-season/farm/job.sh "$v" "$r" "$ch" > $F/logs/$v-$key.log 2>&1 \
