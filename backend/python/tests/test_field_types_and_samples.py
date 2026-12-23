@@ -242,7 +242,7 @@ def test_column_attributes_per_target_and_the_reference_is_removed():
     resolved = resolve_field_types(tree, types)
     col, flt = resolved["columns"][0], resolved["filters"][0]
     assert col == {"type": "GridColumn", "id": "s", "label": "Status", "tones": {"A": "info"}}
-    # a FormField takes the type's tones too since 3.5 (a status field's badge is painted in them)
+    # a FormField takes the type's tones too since 3.4 (a status field's badge is painted in them)
     assert flt == {"type": "FormField", "id": "s", "label": "Status", "options": [{"value": "A"}], "tones": {"A": "info"}}
     assert "fieldType" in tree["columns"][0], "the authored tree is not mutated"
 

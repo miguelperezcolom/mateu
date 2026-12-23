@@ -1335,7 +1335,7 @@ test('MetricCard: tendencia con flecha y color; ResponsiveGrid: pesos de pista y
   assert.equal(k.value, '53')
   assert.equal(k.trendText, '▼ -4 pp vs LW')
   assert.match(k.trendClass, /mateu-trend-down/)
-  // a label that is not a change ("vs LW" alone) is context: no arrow, no colour (3.5)
+  // a label that is not a change ("vs LW" alone) is context: no arrow, no colour (3.4)
   assert.equal(metricOf({ title: 'Occ', value: 53, trend: 'down', trendLabel: 'vs LW' }).trendText, 'vs LW')
   // timeframe: under the value and inside the accessible text; blank is not painted
   assert.equal(k.timeframe, '')
@@ -2689,7 +2689,7 @@ test('Scoreboard → oj-sp-scoreboard items: nothing a MetricCard says is droppe
   assert.equal(scoreboardTrendOf('down', '-3,5 % WoW').periodChangeIndicator.value, -3.5)
   // anything else → a badge with the arrow, coloured by the trend (the indicator would print "%")
   assert.deepEqual(scoreboardTrendOf('up', '+112'), { badge: { text: '▲ +112', status: 'success' }, trendColor: 'success' })
-  // neutral is no direction: no glyph (Redwood drew ■, no other renderer does — kpi-trend.json, 3.5)
+  // neutral is no direction: no glyph (Redwood drew ■, no other renderer does — kpi-trend.json, 3.4)
   assert.deepEqual(scoreboardTrendOf('neutral', 'stable').badge, { text: 'stable', status: 'neutral' })
   assert.deepEqual(scoreboardTrendOf('', ''), {})
   // value + unit → metric; timeframe + description → meta

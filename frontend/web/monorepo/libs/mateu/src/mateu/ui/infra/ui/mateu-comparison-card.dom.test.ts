@@ -11,7 +11,7 @@ const delta = async (props: Record<string, unknown>) => {
 }
 
 describe('mateu-comparison-card', () => {
-    it('colours its delta by what the trend means, lower-is-better included (3.5)', async () => {
+    it('colours its delta by what the trend means, lower-is-better included (3.4)', async () => {
         expect(await delta({ trend: 'up' })).toEqual(['delta good', '▲ +2'])
         expect(await delta({ trend: 'up', lowerIsBetter: true })).toEqual(['delta bad', '▲ +2'])
         expect(await delta({ trend: 'down', delta: '-2', lowerIsBetter: true })).toEqual(['delta good', '▼ -2'])

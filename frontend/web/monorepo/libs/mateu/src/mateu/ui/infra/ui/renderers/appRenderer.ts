@@ -939,7 +939,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                         <div class="m-vl"
                                 @navigation-requested="${container.updateRoute}">
                             ${showsLeftMenuBrand(metadata)?html`
-                            <button type="button" @click="${() => container.goHome()}" class="mateu-app-brand mateu-left-menu-brand" aria-label="${metadata.title || chromeText('home')}" style="text-decoration: none; color: inherit; display: flex; align-items: center; min-height: 3.5rem; box-sizing: border-box; padding: 0; margin-bottom: var(--lumo-space-s, 0.5rem); border-bottom: 1px solid var(--lumo-contrast-10pct);">
+                            <button type="button" @click="${() => container.goHome()}" class="mateu-app-brand mateu-left-menu-brand" aria-label="${metadata.title || chromeText('home')}" style="text-decoration: none; color: inherit; display: flex; align-items: center; min-height: 3.4rem; box-sizing: border-box; padding: 0; margin-bottom: var(--lumo-space-s, 0.5rem); border-bottom: 1px solid var(--lumo-contrast-10pct);">
                             ${renderBrand(metadata)}
                             </button>`:nothing}
                             ${metadata.menu.map(option => container.renderOptionOnLeftMenu(option))}

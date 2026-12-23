@@ -17,7 +17,7 @@ for (const c of corpus.cases) {
   });
 }
 
-test('a MetricCard next to a count draws no arrow and no colour (3.5)', () => {
+test('a MetricCard next to a count draws no arrow and no colour (3.4)', () => {
   const card = { title: 'Healthy', value: '3', trend: 'up', trendLabel: 'of 5' } as never;
   assert.equal(metricTone(card), 'neutral');
   assert.equal(metricArrow(card), '');

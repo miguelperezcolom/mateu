@@ -24,7 +24,7 @@ class DesktopPolishP3Test : RenderTestCase() {
         assertEquals("11/5/2026", DateValues.text("2026-05-11", Locale.forLanguageTag("es-ES")))
         assertEquals("5/11/2026", DateValues.text("2026-05-11", Locale.US))
         assertEquals("11.05.2026", DateValues.text("2026-05-11", Locale.GERMANY))
-        // one locale everywhere (3.5): a timeline's / a notification's ISO text in the UI locale,
+        // one locale everywhere (3.4): a timeline's / a notification's ISO text in the UI locale,
         // the inbox's spaced date-time included; any other text as it came
         assertEquals(DateValues.text("2026-12-22T21:50", Locale.GERMANY), DateValues.isoText("2026-12-22 21:50", Locale.GERMANY))
         assertEquals("11.05.2026", DateValues.isoText("2026-05-11", Locale.GERMANY))

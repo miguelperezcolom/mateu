@@ -7,7 +7,7 @@ import io.mateu.dtos.ComparisonCardDto;
 import io.mateu.uidl.data.ComparisonCard;
 import org.junit.jupiter.api.Test;
 
-/** A comparison that is good when it falls says so on the wire (3.5), and only then. */
+/** A comparison that is good when it falls says so on the wire (3.4), and only then. */
 class ComparisonCardMapperTest {
 
   private static final ObjectMapper JSON = new ObjectMapper();

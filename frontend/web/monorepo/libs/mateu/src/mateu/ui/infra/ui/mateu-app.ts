@@ -1513,7 +1513,7 @@ export class MateuApp extends ComponentElement {
            the start and the header widgets on the end; the ☰ and the title only on a narrow viewport. */
         .mateu-left-main { display: flex; flex-direction: column; flex: 1; min-width: 0; height: 100vh; }
         .mateu-left-main > .app-content { flex: 1; min-height: 0; height: auto; }
-        .mateu-left-menu-bar.mateu-left-header { display: flex; align-items: center; gap: var(--lumo-space-s, .5rem); flex-shrink: 0; min-height: 3.5rem; padding: 0 2rem; box-sizing: border-box; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); background: var(--lumo-base-color, #fff); }
+        .mateu-left-menu-bar.mateu-left-header { display: flex; align-items: center; gap: var(--lumo-space-s, .5rem); flex-shrink: 0; min-height: 3.4rem; padding: 0 2rem; box-sizing: border-box; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); background: var(--lumo-base-color, #fff); }
         .mateu-left-header > .mateu-left-menu-toggle, .mateu-left-header > .mateu-left-menu-title { display: none; }
         .mateu-palette-button { display: inline-flex; align-items: center; gap: var(--lumo-space-s, .5rem); min-width: 14rem; max-width: 22rem; flex: 0 1 22rem; height: 2.25rem; padding: 0 .5rem 0 .75rem; box-sizing: border-box; border: 1px solid var(--lumo-contrast-20pct, rgba(0,0,0,.2)); border-radius: var(--lumo-border-radius-m, 6px); background: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); color: var(--lumo-secondary-text-color, #5f6b7a); font: inherit; font-size: var(--lumo-font-size-s, .875rem); cursor: pointer; text-align: start; }
         .mateu-palette-button:hover { background: var(--lumo-contrast-10pct, rgba(0,0,0,.08)); }

@@ -99,7 +99,7 @@ final class BackofficeConformanceFixtures {
     }
   }
 
-  // ── status-field (3.5): a read-only @Status field reads as its badge ──────────────────────────
+  // ── status-field (3.4): a read-only @Status field reads as its badge ──────────────────────────
 
   public enum ShipmentState {
     OPEN,
@@ -134,7 +134,7 @@ final class BackofficeConformanceFixtures {
     public ShipmentState next = ShipmentState.OPEN;
   }
 
-  // ── lookup-column (3.5): a @Lookup column draws its label, the id stays the value ─────────────
+  // ── lookup-column (3.4): a @Lookup column draws its label, the id stays the value ─────────────
 
   public record Member(String name, @Lookup String teamId) {}
 

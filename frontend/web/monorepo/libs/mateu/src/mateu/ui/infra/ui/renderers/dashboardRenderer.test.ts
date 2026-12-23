@@ -35,7 +35,7 @@ describe('the metric card timeframe', () => {
         expect(trendOf({ trend: 'up', lowerIsBetter: true })).toEqual(['▲', 'bad'])
     })
 
-    it('draws an arrow and a colour only for a real trend: a count next to `up` is context (3.5)', () => {
+    it('draws an arrow and a colour only for a real trend: a count next to `up` is context (3.4)', () => {
         const look = (trendLabel: string, extra: Record<string, unknown> = {}) => {
             const span = draw({ title: 'Healthy resources', value: '3', trend: 'up', trendLabel, ...extra })
                 .querySelector('.mateu-metric-trend') as HTMLElement

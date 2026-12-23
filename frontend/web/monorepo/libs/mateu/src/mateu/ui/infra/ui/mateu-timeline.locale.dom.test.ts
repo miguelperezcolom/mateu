@@ -11,7 +11,7 @@ const times = async (timestamps: string[]) => {
     return [...el.shadowRoot!.querySelectorAll('.time')].map(t => t.textContent!.trim().replace(/\s/g, ' '))
 }
 
-describe('mateu-timeline: one locale for its times (3.5)', () => {
+describe('mateu-timeline: one locale for its times (3.4)', () => {
     afterEach(() => { document.documentElement.lang = '' })
 
     it('writes an ISO timestamp in the UI locale and leaves any other text as it came', async () => {

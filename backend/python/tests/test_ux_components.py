@@ -1098,7 +1098,7 @@ def test_component_tree_supplier_emits_comparison_card():
     assert m["rightValue"] == "€48k"
     assert m["delta"] == "+26%"
     assert m["trend"] == "up"
-    # lowerIsBetter travels only when set (3.5)
+    # lowerIsBetter travels only when set (3.4)
     assert not m.get("lowerIsBetter")
 
 

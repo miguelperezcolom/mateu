@@ -75,7 +75,7 @@ class PaymentsListing extends Listing(Payment) {
   }
 }
 
-// ── status-field (3.5): a read-only @status field reads as its badge ────────
+// ── status-field (3.4): a read-only @status field reads as its badge ────────
 
 enum ShipmentState {
   OPEN = "OPEN",
@@ -93,7 +93,7 @@ class ShipmentStatusForm {
   @status(SHIPMENT_TONES, "WARNING") @enumOf(ShipmentState) next = ShipmentState.OPEN;
 }
 
-// ── lookup-column (3.5): a @lookup column draws its label, the id stays the value ──
+// ── lookup-column (3.4): a @lookup column draws its label, the id stays the value ──
 
 class Member {
   name = "";

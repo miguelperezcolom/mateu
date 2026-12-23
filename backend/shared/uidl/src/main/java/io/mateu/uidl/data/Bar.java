@@ -19,7 +19,7 @@ import lombok.Builder;
  * @param label what the bar says to a screen reader and in its tooltip ("+2593 ms · 3.7 s"); null =
  *     the renderers write "start – end / scale"
  */
-@Experimental("bar cells (3.5)")
+@Experimental("bar cells (3.4)")
 @Builder
 public record Bar(double start, double length, double scale, String tone, String label) {
 

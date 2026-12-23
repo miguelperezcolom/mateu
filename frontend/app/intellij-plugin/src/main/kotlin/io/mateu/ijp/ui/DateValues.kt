@@ -96,7 +96,7 @@ object DateValues {
     /**
      * A text a component shows as it came (a timeline item's timestamp, a notification's time) in the
      * UI's locale when it is an ISO date or date-time — a space between date and time counts as the
-     * `T` (the inbox's "2026-12-22 21:50") —, any other text as it is: one locale everywhere (3.5).
+     * `T` (the inbox's "2026-12-22 21:50") —, any other text as it is: one locale everywhere (3.4).
      */
     fun isoText(raw: String, locale: Locale = MoneyValues.uiLocale()): String {
         val trimmed = raw.trim()

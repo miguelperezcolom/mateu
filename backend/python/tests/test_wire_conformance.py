@@ -3341,7 +3341,7 @@ class PaymentsListing(Listing[Payment]):
         return ListingData(rows, total_elements=len(rows), page_size=len(rows))
 
 
-# ── status-field (3.5): a read-only Status() field reads as its badge ─────────────────────────
+# ── status-field (3.4): a read-only Status() field reads as its badge ─────────────────────────
 
 
 class ShipmentState(Enum):
@@ -3361,7 +3361,7 @@ class ShipmentStatusForm:
     next: Annotated[ShipmentState, _SHIPMENT_TONES] = ShipmentState.OPEN
 
 
-# ── lookup-column (3.5): a Lookup() column draws its label, the id stays the value ─────────────
+# ── lookup-column (3.4): a Lookup() column draws its label, the id stays the value ─────────────
 
 
 class Member:

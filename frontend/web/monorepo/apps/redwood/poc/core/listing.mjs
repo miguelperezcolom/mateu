@@ -1747,7 +1747,7 @@ const isTotalledNumberColumn = (c) => !!c && !!c.aggregate && ['integer', 'numbe
 
 export function labelColumn(c, rows) {
   return !!(c && ((c.valueLabels && Object.keys(c.valueLabels).length) || isBoolColumn(c) || isMoneyColumn(c) || isTemporalColumn(c) || isTotalledNumberColumn(c)
-      // a @Lookup column draws the row's label (labelPath), the id stays the value (3.5)
+      // a @Lookup column draws the row's label (labelPath), the id stays the value (3.4)
       || !!c.labelPath
       // a column of free-form maps (a row record's Map<String, String>) reads as their entries
       || (Array.isArray(rows) && rows.some((r) => r && isFreeMap(r[c.id]))))) && !c.editable

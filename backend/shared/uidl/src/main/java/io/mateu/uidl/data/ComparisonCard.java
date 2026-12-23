@@ -26,7 +26,7 @@ public record ComparisonCard(
      * For a comparison that is good when it falls (cost, errors, waiting time): the delta keeps its
      * arrow and swaps its color, as {@code MetricCard.lowerIsBetter}.
      */
-    @Experimental("KPI direction (since 3.5)") boolean lowerIsBetter)
+    @Experimental("KPI direction (since 3.4)") boolean lowerIsBetter)
     implements Component {
 
   /** The shape before {@code lowerIsBetter}, kept so code compiled against it keeps linking. */

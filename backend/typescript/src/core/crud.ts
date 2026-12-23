@@ -319,7 +319,7 @@ export class CrudMapper {
       // @iconFor: the icon each value is drawn as; @toneWhen: cell tones by rule (3.0.23)
       icons: iconsWire(f.marker("iconFor")),
       toneWhen: toneRulesWire(f.marker<ToneRule[]>("toneWhen")),
-      // a @lookup column draws its label (the row's <field>-label); the id stays the value (3.5)
+      // a @lookup column draws its label (the row's <field>-label); the id stays the value (3.4)
       labelPath: f.has("lookup") ? f.name + "-label" : undefined,
     };
     if (f.has("status")) md["dataType"] = "status";

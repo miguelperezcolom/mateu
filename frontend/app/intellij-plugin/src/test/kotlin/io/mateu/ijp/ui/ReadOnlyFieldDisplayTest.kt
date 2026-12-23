@@ -32,7 +32,7 @@ class ReadOnlyFieldDisplayTest : TestCase() {
         assertEquals("Available" to "SUCCESS", ReadOnlyFieldDisplay.status(status, json.readTree("\"AVAILABLE\"")))
         assertEquals("In progress" to "WARNING", ReadOnlyFieldDisplay.status(json.readTree("{}"), json.readTree("\"InProgress\"")))
         assertEquals("Failed" to "DANGER", ReadOnlyFieldDisplay.status(json.readTree("{}"), json.readTree("\"FAILED\"")))
-        // a read-only @Status field declares its tones (3.5): they win over the word's
+        // a read-only @Status field declares its tones (3.4): they win over the word's
         val declared = json.readTree("""{"tones":{"QUEUED":"info","CANCELLED":"neutral","LOST":"danger"}}""")
         assertEquals("Queued" to "INFO", ReadOnlyFieldDisplay.status(declared, json.readTree("\"QUEUED\"")))
         assertEquals("Cancelled" to "NONE", ReadOnlyFieldDisplay.status(declared, json.readTree("\"CANCELLED\"")))

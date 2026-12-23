@@ -1531,7 +1531,7 @@ class ComparisonCard(Component):
     style: str | None = None
     css_classes: str | None = None
     #: Good when it falls (cost, errors): the delta keeps its arrow and swaps its colour (Java's
-    #: ComparisonCard.lowerIsBetter, since 3.5). Experimental.
+    #: ComparisonCard.lowerIsBetter, since 3.4). Experimental.
     lower_is_better: bool = False
 
 

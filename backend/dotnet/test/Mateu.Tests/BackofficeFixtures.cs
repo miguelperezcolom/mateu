@@ -66,7 +66,7 @@ public class PaymentsListing : IListing<Payment>
     });
 }
 
-// ── status-field (3.5): a read-only [Status] property reads as its badge ───────────────────────
+// ── status-field (3.4): a read-only [Status] property reads as its badge ───────────────────────
 
 public enum ShipmentState { OPEN, SHIPPED, LOST }
 
@@ -82,7 +82,7 @@ public class ShipmentStatusForm
     public ShipmentState Next { get; set; } = ShipmentState.OPEN;
 }
 
-// ── lookup-column (3.5): a [Lookup] column draws its label, the id stays the value ─────────────
+// ── lookup-column (3.4): a [Lookup] column draws its label, the id stays the value ─────────────
 
 public class Member
 {

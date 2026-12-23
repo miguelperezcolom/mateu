@@ -771,7 +771,7 @@ public sealed record ComparisonCard : ComponentBase
     public string? Delta { get; init; }
     public string? Trend { get; init; }
     /// <summary>Good when it falls (cost, errors): the delta keeps its arrow and swaps its colour
-    /// (Java's ComparisonCard.lowerIsBetter, since 3.5).</summary>
+    /// (Java's ComparisonCard.lowerIsBetter, since 3.4).</summary>
     public bool LowerIsBetter { get; init; }
 }
 

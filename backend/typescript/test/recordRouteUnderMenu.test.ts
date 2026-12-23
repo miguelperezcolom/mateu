@@ -61,7 +61,7 @@ const content = async (route: string): Promise<string> =>
     ),
   );
 
-describe("a record route under a menu entry (3.5)", () => {
+describe("a record route under a menu entry (3.4)", () => {
   test("an authored record route under a menu entry opens the record", async () => {
     const wire = await content("/runs/r-7");
     expect(wire).toContain("The run");

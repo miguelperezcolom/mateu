@@ -1025,7 +1025,7 @@ public class ComponentTests
         Assert.Contains("\"rightValue\":\"€48k\"", json);
         Assert.Contains("\"delta\":\"+26%\"", json);
         Assert.Contains("\"trend\":\"up\"", json);
-        // lowerIsBetter (3.5): good when it falls
+        // lowerIsBetter (3.4): good when it falls
         var cost = ComponentMapper.Map(new ComparisonCard { Title = "Cost", Delta = "-17%", Trend = "down", LowerIsBetter = true });
         Assert.Contains("\"lowerIsBetter\":true", JsonSerializer.Serialize(cost.Metadata, Mateu.AspNetCore.MateuExtensions.Json));
     }

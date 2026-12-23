@@ -1364,7 +1364,7 @@ test('date / dateTime / time listing cells read in the UI locale, the ISO compon
   assert.equal(row.name__labelCell, undefined)
   assert.equal(valueLabelOf({ dataType: 'dateTime' }, 'not a date'), 'not a date')
 })
-test('KPIs: an arrow and a colour only for a real trend; lower is better swaps the colour (3.5)', () => {
+test('KPIs: an arrow and a colour only for a real trend; lower is better swaps the colour (3.4)', () => {
   // "▲ of 5" was a count drawn as growth
   const count = kpiMetricOf({ title: 'Healthy', value: '3', trend: 'up', trendLabel: 'of 5' })
   assert.equal(count.trendText, 'of 5')
@@ -1381,7 +1381,7 @@ test('KPIs: an arrow and a colour only for a real trend; lower is better swaps t
   assert.match(kpiComparisonAtomOf({ delta: '+2', trend: 'up', lowerIsBetter: true }).deltaClass, /oj-text-color-danger/)
 })
 
-test('a read-only @Status field is a badge in the tone it declares for the value (3.5)', () => {
+test('a read-only @Status field is a badge in the tone it declares for the value (3.4)', () => {
   const field = { fieldId: 'state', dataType: 'status', tones: { SHIPPED: 'success', LOST: 'danger', OPEN: 'warning', QUEUED: 'info' },
     options: [{ value: 'SHIPPED', label: 'Shipped' }] }
   assert.deepEqual(readOnlyDisplayOf(field, 'SHIPPED'), { text: 'Shipped', badgeClass: BADGE.SUCCESS })

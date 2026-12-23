@@ -74,7 +74,7 @@ public record FormField(
         boolean foldsToChip,
     // a STATUS field's tones: value → success | warning | danger | info | neutral (@Status's
     // mappings), what its badge is painted in; null = the renderer reads the tone off the word
-    @io.mateu.uidl.annotations.Experimental("status field tones (since 3.5)")
+    @io.mateu.uidl.annotations.Experimental("status field tones (since 3.4)")
         Map<String, String> tones)
     implements Component {
 

@@ -1270,7 +1270,7 @@ test('app density: the switch is heard by delegation, other tabs are followed, t
   syncDensity(null, doc)
 })
 
-test('a @Lookup column draws the row\'s label, the id stays the value (3.5)', () => {
+test('a @Lookup column draws the row\'s label, the id stays the value (3.4)', () => {
   const cols = [{ id: 'name', label: 'Name' }, { id: 'teamId', label: 'Team', labelPath: 'teamId-label' }]
   const rows = [{ id: 1, name: 'Ana', teamId: 't-2', 'teamId-label': 'Billing' }, { id: 2, name: 'Bo', teamId: 't-9' }]
   const l = listingOf(controlsCtx({ columns: cols }, { content: rows, pageNumber: 0, pageSize: 10, totalElements: 2 }))

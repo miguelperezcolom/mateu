@@ -318,7 +318,7 @@ describe('the cell that opens the row reads like the others', () => {
     }
 })
 
-describe('a @Lookup column (3.5)', () => {
+describe('a @Lookup column (3.4)', () => {
     it('draws the row\'s label, and the id when the row has none', () => {
         const team = { id: 'teamId', label: 'Team', labelPath: 'teamId-label' }
         expect(cell({ id: 1, teamId: 't-2', 'teamId-label': 'Billing' }, team).el.textContent!.trim()).toBe('Billing')

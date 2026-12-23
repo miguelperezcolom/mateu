@@ -104,7 +104,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
             line = cm.path("line").takeIf { it.isNumber }?.asInt() ?: 1,
             // the column's wire metadata: cell tone rules (toneWhen), icons by value (ListingTones)
             meta = cm,
-            // a @Lookup column draws the row's label (labelPath), the id stays the value (3.5)
+            // a @Lookup column draws the row's label (labelPath), the id stays the value (3.4)
             labelPath = cm.text("labelPath"),
         )
     }
@@ -1450,7 +1450,7 @@ private class CrudTableModel(
                 MoneyValues.text(node)
             // an editable cell edits the RAW value; a read-only one shows its label
             spec.editable -> node.displayString()
-            // a @Lookup column draws the row's label (labelPath), the id stays the value (3.5)
+            // a @Lookup column draws the row's label (labelPath), the id stays the value (3.4)
             spec.labelPath.isNotBlank() && row.path(spec.labelPath).let { it.isTextual && it.asText().isNotEmpty() } ->
                 row.path(spec.labelPath).asText()
             // a date reads in the user's locale, not as ISO (D-15)

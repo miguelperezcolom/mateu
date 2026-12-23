@@ -285,7 +285,7 @@ public record GridColumnMetaDto(string Id, string Label)
     public IReadOnlyList<ToneRuleDto>? ToneWhen { get; init; }
 
     /// <summary>A [Lookup] column: the row key with the text to draw (its label, "&lt;field&gt;-label");
-    /// the id stays the value (mirrors GridColumnDto.labelPath, 3.5). Omitted when null.</summary>
+    /// the id stays the value (mirrors GridColumnDto.labelPath, 3.4). Omitted when null.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? LabelPath { get; init; }
 }
