@@ -76,6 +76,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarOneEvent: '1 event',
       calendarEvents: '{count} events',
       hideUnpopulated: 'Hide unpopulated',
+      // an inline ActionPanel (link cloud): its toggle and its default accessible name
+      hideEmpty: 'Hide empty',
+      relatedLinks: 'Related',
+      showMore: 'Show more',
       mapUnavailable: 'The map could not be loaded.',
       surfaceUnavailable: 'This part of the page could not be loaded.',
       // ── shell ──
@@ -106,6 +110,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Rename view “{name}”',
       viewSaved: 'View “{name}” saved',
       savedViewStale: 'Some conditions of “{name}” no longer apply: {fields}',
+      gridLayoutSwitcher: 'View as',
+      gridLayout_table: 'Table',
+      gridLayout_list: 'List',
+      gridLayout_cards: 'Cards',
+      gridLayout_masterDetail: 'Master / detail',
       saveCurrentView: 'Save current view…',
       clearFilters: 'Clear filters',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -227,6 +236,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Legend',
       matrixAddColumn: 'Add column',
       matrixChanged: 'changed',
+      matrixLayers: 'Layers',
+      matrixPreviousWindow: 'Previous period',
+      matrixNextWindow: 'Next period',
       searchResults: 'Search results',
       // ── live UI push (agentPush.mjs) ──
       agentConnect: 'Connect AI',
@@ -472,6 +484,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarOneEvent: '1 evento',
       calendarEvents: '{count} eventos',
       hideUnpopulated: 'Ocultar vacías',
+      hideEmpty: 'Ocultar vacíos',
+      relatedLinks: 'Relacionado',
+      showMore: 'Ver más',
       mapUnavailable: 'No se ha podido cargar el mapa.',
       surfaceUnavailable: 'No se ha podido cargar esta parte de la página.',
       menu: 'Menú',
@@ -500,6 +515,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Renombrar la vista «{name}»',
       viewSaved: 'Vista «{name}» guardada',
       savedViewStale: 'Algunas condiciones de «{name}» ya no se aplican: {fields}',
+      gridLayoutSwitcher: 'Ver como',
+      gridLayout_table: 'Tabla',
+      gridLayout_list: 'Lista',
+      gridLayout_cards: 'Tarjetas',
+      gridLayout_masterDetail: 'Maestro / detalle',
       saveCurrentView: 'Guardar la vista actual…',
       clearFilters: 'Quitar filtros',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -612,6 +632,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Leyenda',
       matrixAddColumn: 'Añadir columna',
       matrixChanged: 'modificada',
+      matrixLayers: 'Capas',
+      matrixPreviousWindow: 'Periodo anterior',
+      matrixNextWindow: 'Periodo siguiente',
       searchResults: 'Resultados',
       // ── live UI push (agentPush.mjs) ──
       agentConnect: 'Conectar IA',
@@ -851,6 +874,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarOneEvent: '1 événement',
       calendarEvents: '{count} événements',
       hideUnpopulated: 'Masquer les vides',
+      hideEmpty: 'Masquer les vides',
+      relatedLinks: 'Éléments liés',
+      showMore: 'Afficher plus',
       mapUnavailable: "La carte n'a pas pu être chargée.",
       surfaceUnavailable: "Cette partie de la page n'a pas pu être chargée.",
       menu: 'Menu',
@@ -879,6 +905,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Renommer la vue « {name} »',
       viewSaved: 'Vue « {name} » enregistrée',
       savedViewStale: 'Certaines conditions de « {name} » ne s’appliquent plus : {fields}',
+      gridLayoutSwitcher: 'Afficher en',
+      gridLayout_table: 'Tableau',
+      gridLayout_list: 'Liste',
+      gridLayout_cards: 'Cartes',
+      gridLayout_masterDetail: 'Maître / détail',
       saveCurrentView: 'Enregistrer la vue actuelle…',
       clearFilters: 'Effacer les filtres',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -991,6 +1022,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Légende',
       matrixAddColumn: 'Ajouter une colonne',
       matrixChanged: 'modifiée',
+      matrixLayers: 'Couches',
+      matrixPreviousWindow: 'Période précédente',
+      matrixNextWindow: 'Période suivante',
       searchResults: 'Résultats de recherche',
       agentConnect: "Connecter l'IA",
       agentDialogTitle: "Connecter un agent d'IA",
@@ -1238,6 +1272,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarOneEvent: '1 Termin',
       calendarEvents: '{count} Termine',
       hideUnpopulated: 'Leere ausblenden',
+      hideEmpty: 'Leere ausblenden',
+      relatedLinks: 'Verknüpft',
+      showMore: 'Mehr anzeigen',
       mapUnavailable: 'Die Karte konnte nicht geladen werden.',
       surfaceUnavailable: 'Dieser Teil der Seite konnte nicht geladen werden.',
       menu: 'Menü',
@@ -1266,6 +1303,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Ansicht „{name}“ umbenennen',
       viewSaved: 'Ansicht „{name}“ gespeichert',
       savedViewStale: 'Einige Bedingungen von „{name}“ gelten nicht mehr: {fields}',
+      gridLayoutSwitcher: 'Anzeigen als',
+      gridLayout_table: 'Tabelle',
+      gridLayout_list: 'Liste',
+      gridLayout_cards: 'Karten',
+      gridLayout_masterDetail: 'Master / Detail',
       saveCurrentView: 'Aktuelle Ansicht speichern…',
       clearFilters: 'Filter entfernen',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -1378,6 +1420,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Legende',
       matrixAddColumn: 'Spalte hinzufügen',
       matrixChanged: 'geändert',
+      matrixLayers: 'Ebenen',
+      matrixPreviousWindow: 'Vorheriger Zeitraum',
+      matrixNextWindow: 'Nächster Zeitraum',
       searchResults: 'Suchergebnisse',
       agentConnect: 'KI verbinden',
       agentDialogTitle: 'KI-Agenten verbinden',
@@ -1625,6 +1670,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarOneEvent: '1 evento',
       calendarEvents: '{count} eventos',
       hideUnpopulated: 'Ocultar vazios',
+      hideEmpty: 'Ocultar vazios',
+      relatedLinks: 'Relacionado',
+      showMore: 'Mostrar mais',
       mapUnavailable: 'Não foi possível carregar o mapa.',
       surfaceUnavailable: 'Não foi possível carregar esta parte da página.',
       menu: 'Menu',
@@ -1653,6 +1701,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Renomear a visualização “{name}”',
       viewSaved: 'Visualização “{name}” salva',
       savedViewStale: 'Algumas condições de “{name}” já não se aplicam: {fields}',
+      gridLayoutSwitcher: 'Ver como',
+      gridLayout_table: 'Tabela',
+      gridLayout_list: 'Lista',
+      gridLayout_cards: 'Cartões',
+      gridLayout_masterDetail: 'Mestre / detalhe',
       saveCurrentView: 'Salvar a visualização atual…',
       clearFilters: 'Limpar filtros',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -1765,6 +1818,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Legenda',
       matrixAddColumn: 'Adicionar coluna',
       matrixChanged: 'alterada',
+      matrixLayers: 'Camadas',
+      matrixPreviousWindow: 'Período anterior',
+      matrixNextWindow: 'Próximo período',
       searchResults: 'Resultados da pesquisa',
       agentConnect: 'Conectar IA',
       agentDialogTitle: 'Conectar um agente de IA',
@@ -2012,6 +2068,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarOneEvent: '1 evento',
       calendarEvents: '{count} eventi',
       hideUnpopulated: 'Nascondi i vuoti',
+      hideEmpty: 'Nascondi i vuoti',
+      relatedLinks: 'Correlati',
+      showMore: 'Mostra altro',
       mapUnavailable: 'Impossibile caricare la mappa.',
       surfaceUnavailable: 'Impossibile caricare questa parte della pagina.',
       menu: 'Menu',
@@ -2040,6 +2099,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Rinomina la vista «{name}»',
       viewSaved: 'Vista «{name}» salvata',
       savedViewStale: 'Alcune condizioni di «{name}» non si applicano più: {fields}',
+      gridLayoutSwitcher: 'Visualizza come',
+      gridLayout_table: 'Tabella',
+      gridLayout_list: 'Elenco',
+      gridLayout_cards: 'Schede',
+      gridLayout_masterDetail: 'Master / dettaglio',
       saveCurrentView: 'Salva la vista attuale…',
       clearFilters: 'Rimuovi filtri',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -2152,6 +2216,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Legenda',
       matrixAddColumn: 'Aggiungi colonna',
       matrixChanged: 'modificata',
+      matrixLayers: 'Livelli',
+      matrixPreviousWindow: 'Periodo precedente',
+      matrixNextWindow: 'Periodo successivo',
       searchResults: 'Risultati della ricerca',
       agentConnect: 'Collega IA',
       agentDialogTitle: 'Collega un agente IA',
@@ -2681,6 +2748,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const COLUMNS_KEY = 'mateu-column-prefs'
   const VIEWS_KEY = 'mateu-saved-views'
   const TILES_KEY = 'mateu-tile-order'
+  const GRID_LAYOUTS_KEY = 'mateu-grid-layouts'
 
   const storageOf = (storage) => storage || (typeof localStorage !== 'undefined' ? localStorage : null)
   const readAll = (key, storage) => {
@@ -2738,6 +2806,42 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** From the dialog's model to preferences. */
   function prefsFromChooser(items) {
     return { hidden: items.filter((x) => !x.visible).map((x) => x.id), order: items.map((x) => x.id) }
+  }
+
+  // ── USER-SWITCHABLE RESULT VIEWS (CrudlDto.gridLayouts) — libs/mateu gridLayoutStore.ts: same key,
+  // same scope (route + listing id), so the choice follows the user across renderers ──────────────
+  /** The layouts a user may switch between: ways of looking at the same rows (tree is a data shape). */
+  const SWITCHABLE_GRID_LAYOUTS = ['table', 'list', 'cards', 'masterDetail']
+
+  /** The scope a listing's choice is kept under: its route and its id. */
+  const gridLayoutScope = (route, listingId) => String(route || '') + '#' + (listingId || 'crud')
+
+  /** The choices a listing offers (switchable ones, no duplicates); fewer than two = none. */
+  function offeredGridLayouts(gridLayouts) {
+    const offered = []
+    ;(Array.isArray(gridLayouts) ? gridLayouts : []).forEach((l) => {
+      if (SWITCHABLE_GRID_LAYOUTS.includes(l) && !offered.includes(l)) offered.push(l)
+    })
+    return offered.length >= 2 ? offered : []
+  }
+
+  function readGridLayout(scope, storage) {
+    const value = readAll(GRID_LAYOUTS_KEY, storage)[scope]
+    return typeof value === 'string' ? value : undefined
+  }
+
+  /** Remembers the user's choice; none (or the listing's default) forgets it. */
+  function writeGridLayout(scope, layout, defaultLayout, storage) {
+    const all = readAll(GRID_LAYOUTS_KEY, storage)
+    if (!layout || layout === defaultLayout) delete all[scope]
+    else all[scope] = layout
+    writeAll(GRID_LAYOUTS_KEY, all, storage)
+  }
+
+  /** The layout to draw: the remembered choice while it is offered, else the wire's default. */
+  function chosenGridLayout(offered, wireDefault, remembered) {
+    if (remembered && offered.includes(remembered)) return remembered
+    return offered.includes(wireDefault) ? wireDefault : offered[0]
   }
 
   /** Move a dialog element up (-1) or down (+1). */
@@ -2820,7 +2924,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     Object.keys((view && view.values) || {}).forEach((k) => {
       const value = view.values[k]
       if (VIEW_LAYOUT_KEYS.includes(k)) {
-        if (!columns || k === '_pageSize') { values[k] = value; return }
+        if (!columns || k === '_pageSize' || k === '_gridLayout') { values[k] = value; return }
         // a sort or a column of a field the listing no longer has
         const kept = viewList(value).filter((entry) => {
           const id = k === '_sort' ? sortFieldOfEntry(entry) : entry
@@ -2836,12 +2940,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   // ── the listing's LAYOUT in a view (the web's savedViewsStore: same keys, same shapes) ──────────
-  const VIEW_LAYOUT_KEYS = ['_sort', '_columnOrder', '_hiddenColumns', '_pageSize']
+  const VIEW_LAYOUT_KEYS = ['_sort', '_columnOrder', '_hiddenColumns', '_pageSize', '_gridLayout']
   const viewList = (v) => (Array.isArray(v) ? v.map(String).filter(Boolean) : typeof v === 'string' && v ? v.split(',') : [])
   const sortFieldOfEntry = (entry) => { const at = entry.lastIndexOf(':'); return at > 0 ? entry.substring(0, at) : entry }
 
   /** The layout as view values — only what differs from the listing's own default. */
-  function layoutValuesOf(layout, defaultPageSize) {
+  function layoutValuesOf(layout, defaultPageSize, defaultGridLayout) {
     const l = layout || {}
     const values = {}
     const sort = (l.sort || []).filter((x) => x && (x.fieldId || x.field) && x.direction)
@@ -2850,6 +2954,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (l.hiddenColumns && l.hiddenColumns.length) values._hiddenColumns = [...l.hiddenColumns]
     const size = Number(l.pageSize)
     if (size > 0 && size !== Number(defaultPageSize)) values._pageSize = size
+    // the result view the user chose (gridLayouts), when it is not the listing's default
+    if (l.gridLayout && l.gridLayout !== defaultGridLayout) values._gridLayout = l.gridLayout
     return values
   }
 
@@ -2865,6 +2971,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       columnOrder: viewList(v._columnOrder),
       hiddenColumns: viewList(v._hiddenColumns),
       pageSize: size > 0 ? size : undefined,
+      gridLayout: typeof v._gridLayout === 'string' && v._gridLayout ? v._gridLayout : undefined,
     }
   }
 
@@ -2939,11 +3046,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** What is saved of the current search: the free text and the applied filters. */
-  function currentViewValues(filterValues, searchText, layout, defaultPageSize) {
+  function currentViewValues(filterValues, searchText, layout, defaultPageSize, defaultGridLayout) {
     const values = { ...(filterValues || {}) }
     if (searchText) values.searchText = searchText
-    // and the layout: sort, columns (order + hidden), page size
-    if (layout) Object.assign(values, layoutValuesOf(layout, defaultPageSize))
+    // and the layout: sort, columns (order + hidden), page size, the result view chosen
+    if (layout) Object.assign(values, layoutValuesOf(layout, defaultPageSize, defaultGridLayout))
     return values
   }
 
@@ -4868,6 +4975,309 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const trendArrow = (direction) => (direction === 'up' ? '▲' : direction === 'down' ? '▼' : '')
 
 
+  /**
+   * A `bar` listing cell (GridColumn dataType `bar`; the row's value is a Bar {start, length, scale,
+   * tone, label}) — the Redwood port of libs/mateu's barCell.ts, held to the same corpus
+   * (conformance/client/bar-cells.json, test-conformance.mjs). VB's CSP-safe templates cannot compute,
+   * so `barCellRows` precomputes each cell: <id>__barCell = {label, cls, style}.
+   */
+  const BAR_TONES = ['success', 'warning', 'danger', 'info', 'neutral']
+  const BAR_MIN_WIDTH = 0.5
+
+  function barFinite(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null
+    if (typeof value === 'string' && value.trim() !== '') {
+      const n = Number(value)
+      return Number.isFinite(n) ? n : null
+    }
+    return null
+  }
+  const barRound2 = (n) => Math.round(n * 100) / 100
+  const barClamp = (n) => Math.min(100, Math.max(0, n))
+  const barWritten = (n) => String(barRound2(n))
+
+  function barToneOf(tone) {
+    if (typeof tone !== 'string') return null
+    const t = tone.trim().toLowerCase()
+    const normalized = t === 'error' ? 'danger' : t
+    return BAR_TONES.indexOf(normalized) >= 0 ? normalized : null
+  }
+
+  /** {left, width, tone, label} of a bar value, or null when it is not one (the cell stays empty). */
+  function barGeometry(value) {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
+    const length = barFinite(value.length)
+    if (length === null) return null
+    const start = barFinite(value.start) ?? 0
+    const declaredScale = barFinite(value.scale)
+    const scale = declaredScale !== null && declaredScale > 0 ? declaredScale : 100
+    let left = barClamp(start / scale * 100)
+    const right = barClamp((start + length) / scale * 100)
+    let width = right - left
+    if (width < BAR_MIN_WIDTH) {
+      width = BAR_MIN_WIDTH
+      if (left + width > 100) left = 100 - width
+    }
+    const label = typeof value.label === 'string' && value.label.trim() !== ''
+      ? value.label
+      : `${barWritten(start)} – ${barWritten(start + length)} / ${barWritten(scale)}`
+    return { left: barRound2(left), width: barRound2(width), tone: barToneOf(value.tone), label }
+  }
+
+  const BAR_CELL_SUFFIX = '__barCell'
+
+  /** The ids of the bar columns. */
+  const barColumnIds = (columns) => (columns || [])
+    .map((col) => col.metadata || col)
+    .filter((c) => c && c.dataType === 'bar')
+    .map((c) => c.id)
+
+  /** What the cellBar template paints, per bar cell: the block's class (its tone) and position. */
+  function barCellOf(value) {
+    const bar = barGeometry(value)
+    if (!bar) return { label: '', cls: 'mateu-bar-block mateu-bar-none', style: { display: 'none' } }
+    return {
+      label: bar.label,
+      cls: 'mateu-bar-block' + (bar.tone ? ' mateu-bar-tone-' + bar.tone : ''),
+      style: { left: bar.left + '%', width: bar.width + '%' },
+    }
+  }
+
+  /** Rows with bar columns: each gets <id>__barCell; the row's own value stays as it came. */
+  function barCellRows(rows, columns) {
+    const ids = barColumnIds(columns)
+    if (!ids.length) return rows
+    return rows.map((row) => {
+      const out = { ...row }
+      for (const id of ids) out[id + BAR_CELL_SUFFIX] = barCellOf(row[id])
+      return out
+    })
+  }
+
+
+  // The pure model of a MatrixGrid's LAYERS and date-window paging (3.4) — the port of libs/mateu
+  // `infra/ui/matrixLayers.ts` (the REFERENCE), held to the same corpus
+  // (conformance/client/matrix-layers.json) by test-conformance.mjs. Names carry a `matrix` prefix:
+  // every module of the bridge falls into ONE scope (layersOf → matrixLayersOf, …).
+  //
+  // A grid declares `layers`; each cell carries `values` by layer id (its plain `value` is the FIRST
+  // layer's when `values` does not name it). The USER picks the layers shown, in the browser:
+  // - one layer shown → the grid is drawn as before, each cell showing that layer's value;
+  // - several → each row is drawn as one sub-row per shown layer (`<row> · <layer>`), in the layers'
+  //   declared order; the row's own children follow its last sub-row.
+  // The matrix draws the grid matrixLayeredGrid returns with its ordinary code: the drawn rows have ids
+  // of their own, mapped back to (row, layer) by `refs`, so an edit says which layer changed (`_layer`
+  // in an immediate edit, `<gridId>_edits_<layerId>` in batch mode) and a selection names the real rows.
+
+  /** Separates a row id from a layer id in the id of a drawn sub-row (never sent to the server). */
+  const MATRIX_LAYER_SEP = '\u001f'
+
+  /** The declared layers with an id, a repeated id keeping its first declaration. */
+  const matrixLayersOf = (grid) => {
+    const seen = new Set()
+    return ((grid && grid.layers) || []).filter((l) => !!l && typeof l.id === 'string' && l.id !== '' && !seen.has(l.id) && !!seen.add(l.id))
+  }
+
+  /**
+   * The layers shown: the user's stored choice (the ids it names that the grid declares, in the
+   * declared order) when it names any; else the layers not `hidden`; else the first. Empty when the
+   * grid has no layers.
+   */
+  const matrixVisibleLayers = (layers, stored) => {
+    if (!layers.length) return []
+    if (Array.isArray(stored)) {
+      const chosen = layers.filter((l) => stored.includes(l.id)).map((l) => l.id)
+      if (chosen.length) return chosen
+    }
+    const shown = layers.filter((l) => !l.hidden).map((l) => l.id)
+    return shown.length ? shown : [layers[0].id]
+  }
+
+  /** Ticks or unticks a layer; the last one shown cannot be unticked. Declared order. */
+  const matrixToggleLayer = (layers, visible, layerId) => {
+    if (!layers.some((l) => l.id === layerId)) return visible
+    const on = visible.includes(layerId)
+    if (on && visible.length === 1) return visible
+    return layers.filter((l) => (l.id === layerId ? !on : visible.includes(l.id))).map((l) => l.id)
+  }
+
+  /** A cell's value in a layer: its `values` entry, else (for the first layer) its plain value. */
+  const matrixLayerValue = (cell, layerId, firstLayerId) => {
+    const v = cell && cell.values ? cell.values[layerId] : undefined
+    if (v !== undefined && v !== null) return String(v)
+    return layerId === firstLayerId ? String((cell && cell.value) ?? '') : ''
+  }
+
+  /** The grid as drawn for the layers shown (pure: the matrix draws what it returns). → { grid, refs } */
+  const matrixLayeredGrid = (grid, visible) => {
+    const layers = matrixLayersOf(grid)
+    const shown = layers.filter((l) => visible.includes(l.id))
+    if (!layers.length || !shown.length) return { grid, refs: {} }
+    const first = layers[0].id
+    const refs = {}
+    const cellsIn = (row, layer) => (row.cells || []).map((c) => (c ? { ...c, value: matrixLayerValue(c, layer.id, first) } : c))
+    const asLayer = (row, layer) => ({
+      editable: !!row.editable && !!layer.editable,
+      editor: layer.editor ?? row.editor ?? null,
+      cells: cellsIn(row, layer),
+      layerId: layer.id,
+    })
+    const visit = (row) => {
+      const children = (row.children || []).flatMap(visit)
+      if (shown.length === 1) {
+        refs[row.id] = { rowId: row.id, layerId: shown[0].id }
+        return [{ ...row, ...asLayer(row, shown[0]), children }]
+      }
+      return shown.map((layer, i) => {
+        const id = `${row.id}${MATRIX_LAYER_SEP}${layer.id}`
+        refs[id] = { rowId: row.id, layerId: layer.id }
+        const last = i === shown.length - 1
+        const layerLabel = layer.label || layer.id
+        return {
+          ...row,
+          ...asLayer(row, layer),
+          id,
+          label: `${row.label ?? ''} · ${layerLabel}`,
+          rowLabel: row.label ?? '',
+          layerLabel,
+          layerFirst: i === 0,
+          children: last ? children : [],
+          collapsed: last ? row.collapsed : false,
+        }
+      })
+    }
+    const sections = (grid.sections || []).map((s) => ({ ...s, rows: (s.rows || []).flatMap(visit) }))
+    return { grid: { ...grid, sections }, refs }
+  }
+
+  /** The (row, layer) a drawn row shows; a row of a grid without layers is itself, with no layer. */
+  const matrixRefOfRow = (refs, drawnRowId) => (refs && refs[drawnRowId]) || { rowId: drawnRowId }
+
+  // ── edits ──────────────────────────────────────────────────────────────────────────────────────
+
+  /** The page-state key a layer's batch edits travel under: `<gridId>_edits_<layerId>`. */
+  const matrixLayerEditsKey = (gridId, layerId) => `${gridId}_edits_${layerId}`
+
+  const matrixLayerEditsIn = (raw) => {
+    const out = {}
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out
+    for (const [rowId, cols] of Object.entries(raw)) {
+      if (!cols || typeof cols !== 'object' || Array.isArray(cols)) continue
+      for (const [columnId, v] of Object.entries(cols)) {
+        if (v === undefined || v === null) continue
+        ;(out[rowId] || (out[rowId] = {}))[columnId] = String(v)
+      }
+    }
+    return out
+  }
+
+  /** The batch edits as drawn (drawn row id → column → value), read from each shown layer's state key. */
+  const matrixDrawnEdits = (refs, stateOf, gridId) => {
+    const out = {}
+    const byLayer = new Map()
+    for (const [drawn, ref] of Object.entries(refs || {})) {
+      if (!byLayer.has(ref.layerId)) byLayer.set(ref.layerId, matrixLayerEditsIn(stateOf(matrixLayerEditsKey(gridId, ref.layerId))))
+      const row = byLayer.get(ref.layerId)[ref.rowId]
+      if (row && Object.keys(row).length) out[drawn] = { ...row }
+    }
+    return out
+  }
+
+  /**
+   * Drawn edits back by layer (layer id → row id → column → value), for every layer shown — a layer
+   * with no edits left maps to `{}`. Edits of layers not shown are not touched (they stay in the state).
+   */
+  const matrixEditsByLayer = (refs, edits) => {
+    const out = {}
+    for (const ref of Object.values(refs || {})) out[ref.layerId] = out[ref.layerId] || {}
+    for (const [drawn, cols] of Object.entries(edits || {})) {
+      const ref = (refs || {})[drawn]
+      if (!ref || !cols || !Object.keys(cols).length) continue
+      out[ref.layerId][ref.rowId] = { ...(out[ref.layerId][ref.rowId] || {}), ...cols }
+    }
+    return out
+  }
+
+  /** The parameters of an immediate edit or a cell action: the real row, and the layer when there is one. */
+  const matrixCellActionParameters = (refs, drawnRowId, columnId, value) => {
+    const ref = matrixRefOfRow(refs, drawnRowId)
+    return { _rowId: ref.rowId, _columnId: columnId, _value: value, ...(ref.layerId ? { _layer: ref.layerId } : {}) }
+  }
+
+  // ── selection ──────────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * A selection over drawn rows as it travels: the real row ids, each once (in the order first met),
+   * with the columns of all its sub-rows (in the order met, each once). A selection names cells, not layers.
+   */
+  const matrixSelectionOfRows = (refs, entries) => {
+    const out = []
+    const byRow = new Map()
+    for (const e of entries || []) {
+      const rowId = matrixRefOfRow(refs, e.rowId).rowId
+      let entry = byRow.get(rowId)
+      if (!entry) { entry = { rowId, columnIds: [] }; byRow.set(rowId, entry); out.push(entry) }
+      for (const c of e.columnIds || []) if (!entry.columnIds.includes(c)) entry.columnIds.push(c)
+    }
+    return out
+  }
+
+  /** A stored selection (real rows) over the drawn rows: every sub-row of a selected row's cell. */
+  const matrixSelectionOnDrawnRows = (refs, entries) => {
+    if (!Array.isArray(entries)) return []
+    const drawnOf = new Map()
+    for (const [drawn, ref] of Object.entries(refs || {})) drawnOf.set(ref.rowId, [...(drawnOf.get(ref.rowId) || []), drawn])
+    const out = []
+    for (const e of entries) {
+      if (!e || typeof e.rowId !== 'string' || !Array.isArray(e.columnIds)) continue
+      for (const drawn of drawnOf.get(e.rowId) || [e.rowId]) out.push({ rowId: drawn, columnIds: e.columnIds.filter((c) => typeof c === 'string') })
+    }
+    return out
+  }
+
+  // ── window paging ──────────────────────────────────────────────────────────────────────────────
+
+  /** Whether the grid draws « / » (it declares a window action). */
+  const matrixHasWindow = (grid) => !!(grid && grid.windowActionId)
+
+  /** The parameters of the window action: the direction, and the window start when the grid has one. */
+  const matrixWindowParameters = (grid, direction) =>
+    ({ _direction: direction, ...(grid && grid.windowStart ? { _windowStart: grid.windowStart } : {}) })
+
+  // ── the user's choice ──────────────────────────────────────────────────────────────────────────
+
+  /** The localStorage entry holding every grid's layer choice: `{ gridId: [layerId…] }` (as the web). */
+  const MATRIX_LAYER_PREFS_KEY = 'mateu-matrix-layers'
+
+  const matrixLayerPrefsOf = (storage) => {
+    try {
+      const parsed = JSON.parse((storage && storage.getItem(MATRIX_LAYER_PREFS_KEY)) ?? '{}')
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+    } catch (e) {
+      return {}
+    }
+  }
+
+  /** The layers the user last chose for a grid (undefined when none stored or storage unavailable). */
+  const matrixReadLayerChoice = (storage, gridId) => {
+    const v = matrixLayerPrefsOf(storage)[gridId]
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : undefined
+  }
+
+  /** Remembers the layers chosen for a grid (silently does nothing when storage is unavailable). */
+  const matrixWriteLayerChoice = (storage, gridId, visible) => {
+    if (!storage) return
+    const all = matrixLayerPrefsOf(storage)
+    all[gridId] = [...visible]
+    try { storage.setItem(MATRIX_LAYER_PREFS_KEY, JSON.stringify(all)) } catch (e) { /* private mode: the choice lasts this page */ }
+  }
+
+  /** The browser's localStorage, or null where there is none (Node, a locked-down frame). */
+  const matrixBrowserStorage = () => {
+    try { return globalThis.localStorage || null } catch (e) { return null }
+  }
+
+
   // GENERATED: vaadin:<name> → the Redwood gallery icon font (oj-ux-ico-<value>), only names the font has
   // (gallery 2604.0.2). Exact names, a few common suffixes stripped (-o, -small…) and hand synonyms.
   // Regenerate with the script described in DESIGN-NOTES («Icons»); a name not here falls back to GENERIC_ICON.
@@ -5841,7 +6251,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Is this overlay context a Dialog (the decision modal), not a Drawer? */
   function isDialogOverlay(ctx) {
-    return !!(ctx && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.type === 'Dialog')
+    const md = ctx && ctx.tree && ctx.tree.metadata
+    // an ActionPanel an action answered with (a listing row's «Actions…», `overlay`) is painted by the
+    // modal too: its columns are the modal's content (the atom drops its own trigger and dialog)
+    return !!(md && (md.type === 'Dialog' || (md.type === 'ActionPanel' && md.overlay)))
   }
 
   /**
@@ -5939,7 +6352,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // Cancel / Apply (A2) live there, not in the form
     const footer = surface !== ctx.tree && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.footer
     const footerActions = footer ? actionsOf(footer).filter((a) => !actionsOf(surface).some((b) => b.actionId === a.actionId)) : []
-    const actions = actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
+    // an overlay ActionPanel's actions are its columns (the content atom), never footer buttons
+    const panelOverlay = !!(ctx.tree && ctx.tree.metadata && ctx.tree.metadata.type === 'ActionPanel')
+    const actions = panelOverlay ? [] : actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
     // the Spectra drawer template the panel is painted with (spectraDrawerOf): its error banner
     // replaces the danger Notice the crud puts on top of the form, which then leaves the content
     const sp = isDialog ? null : spectraDrawerOf(ctx, { fields, actions })
@@ -6676,6 +7091,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): single-component atom projections: matrix, map, action panel, grid tracks, avatar, metric, chart; the wizard step view.
 
   // ── MatrixGrid → oj-data-grid ────────────────────────────────────────────────────────────────
@@ -6714,7 +7130,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    */
   function matrixCellLookOf(cell, toneRules) {
     const ruled = toneRules && toneRules.length && !cell.disabled
-      ? matrixToneByRules(toneRules, cell.v, cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
+      ? matrixToneByRules(toneRules, cell.v, cell.ruleRowId || cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
     const cls = ['mateu-matrix-cell', toneClass(ruled) || toneClass(cell.columnTone), markClass(cell.mark),
       cell.emphasis ? 'mateu-matrix-emphasis' : '', cell.child ? 'mateu-matrix-child' : '',
       cell.link ? 'mateu-matrix-link' : '', cell.editable ? 'mateu-matrix-editable' : '',
@@ -6725,8 +7141,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { cls, label, tone: ruled }
   }
 
-  function matrixSpecOf(m, id, state = {}) {
+  /**
+   * The specification of a matrix for oj-data-grid. With `layers` it is drawn for the layers shown —
+   * `options.visible`, else the user's remembered choice, else the defaults (matrixLayers.mjs): the
+   * rows are matrixLayeredGrid's (ids mapped back to (row, layer) by `refs`), a layer's batch edits read
+   * from `<id>_edits_<layerId>`.
+   */
+  function matrixSpecOf(wireGrid, id, state = {}, options = {}) {
     const stateId = String(id || 'matrix')
+    const layers = matrixLayersOf(wireGrid)
+    const visibleLayers = matrixVisibleLayers(layers, options.visible !== undefined ? options.visible
+      : matrixReadLayerChoice(matrixBrowserStorage(), stateId))
+    const view = matrixLayeredGrid(wireGrid, visibleLayers)
+    const m = view.grid
+    const refs = view.refs
+    const layered = Object.keys(refs).length > 0
     const gridId = stateId.replace(/[^A-Za-z0-9_-]/g, '_')
     const columns = m.columns || []
     const attributeColumns = m.attributeColumns || []
@@ -6737,14 +7166,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const selection = matrixSelectionModeOf(m.selection)
     const editsKey = stateId + '_edits'
     const selectionKey = stateId + '_selection'
-    const edits = batch && state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {}
+    const edits = !batch ? {} : layered ? matrixDrawnEdits(refs, (k) => (state || {})[k], stateId)
+      : (state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {})
+    // the layers' own state entries as they came (a write merges into them: rows not drawn keep theirs)
+    const layerState = {}
+    if (layered) for (const l of layers) { const k = stateId + '_edits_' + l.id; if (state && state[k] && typeof state[k] === 'object') layerState[k] = state[k] }
     const toneRules = (m.toneRules || []).filter((r) => r && r.when)
     // every data row, in tree order (the model's rows: id, editable, editor, cells), and where it sits
     const rows = []
     const keyOfRow = {}
     const expanded = []
     const cellsOf = (row, key, depth) => {
-      const out = { id: key, label: row.label || '', _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
+      // a layer's sub-row names its row once (on the first) and its layer on each
+      const heading = row.layerLabel ? (row.layerFirst ? row.label || '' : row.layerLabel) : (row.label || '')
+      const out = { id: key, label: heading, _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
       attributeColumns.forEach((col, i) => { out['a' + i] = (row.attributes || {})[col.id] == null ? '' : String(row.attributes[col.id]) })
       rows.push({ id: row.id, key, label: row.label || '', depth, editable: !!row.editable, editor: row.editor || null, cells: row.cells || [] })
       keyOfRow[row.id] = key
@@ -6758,7 +7193,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const icon = matrixIconOf(wire.icon)
         const cell = {
           v: wire.disabled ? '' : (changed ? String(editedRow[col.id]) : original), original,
-          rowId: row.id, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
+          rowId: row.id, ruleRowId: matrixRefOfRow(refs, row.id).rowId, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
           tone: wire.tone || '', columnTone: col.tone || '', mark: wire.mark || '', tooltip: wire.tooltip || '',
           disabled: !!wire.disabled, past: !!(wire.past || col.past), emphasis: !!row.emphasis, child: depth > 0,
           link: !!(wire.link && m.cellActionId) && !wire.disabled, editable, changed,
@@ -6823,9 +7258,40 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       columns: columns.map((c) => ({ id: c.id, label: c.label || c.id, past: !!c.past, editor: c.editor || null })),
       rows, keyOfRow, filterRows,
       selection, batch, editsKey, selectionKey, edits, toneRules,
-      initialSelection: matrixSelectionFromEntries(state && state[selectionKey]),
+      initialSelection: matrixSelectionFromEntries(layered ? matrixSelectionOnDrawnRows(refs, state && state[selectionKey]) : state && state[selectionKey]),
+      // layers (3.4): what is shown, the drawn rows' (row, layer), the wire to draw again from on a toggle
+      layers: layers.map((l) => ({ id: l.id, label: l.label || l.id })), visibleLayers, refs, layered, layerState,
+      wire: wireGrid, state: state || {},
+      windowActionId: matrixHasWindow(wireGrid) ? wireGrid.windowActionId : '', windowStart: wireGrid.windowStart || '',
       editActionId: m.editActionId || '', cellActionId: m.cellActionId || '',
-      selectionActionId: m.selectionActionId || '' }
+      selectionActionId: m.selectionActionId || '',
+      // what each selection action sends besides `_selection` (the bar's `data-mx-sel-index`)
+      selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId)
+        .map((a) => ({ actionId: a.actionId, parameters: a.parameters || null })) }
+  }
+
+  /** The selection bar's items: `{isGroup: false, actionId, label, icon…, index}` for an action of
+   *  its own, `{isGroup: true, label, options: [{value: '<grid>|<index>', label}]}` for a group. */
+  function matrixBarItemsOf(actions, gridDomId, interp = (x) => x) {
+    const items = []
+    const groups = new Map()
+    ;(actions || []).filter((a) => a && a.actionId).forEach((a, index) => {
+      const label = interp(a.label || a.actionId)
+      const group = String(a.group || '').trim()
+      if (!group) {
+        items.push({
+          key: String(index), isGroup: false, actionId: a.actionId, label, index: String(index),
+          iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
+        })
+        return
+      }
+      const option = { key: String(index), value: gridDomId + '|' + index, actionId: a.actionId, label }
+      if (groups.has(group)) { groups.get(group).options.push(option); return }
+      const item = { key: 'g' + index, isGroup: true, label: interp(group), options: [option], actionId: '', iconClass: '', hasIcon: false }
+      groups.set(group, item)
+      items.push(item)
+    })
+    return items
   }
 
   /** The data tree the row filter keeps (sections only while one of their rows is kept). */
@@ -6950,8 +7416,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const expanded = new Set(spec.expanded)
     const displayRows = matrixDisplayRows(spec.data, (k) => expanded.has(k))
     const shape = matrixShapeOf(spec, displayRows)
-    const entries = matrixSelectionEntries(shape, spec.initialSelection)
-    const count = matrixSelectedCount(entries)
+    const drawnEntries = matrixSelectionEntries(shape, spec.initialSelection)
+    // a layered grid's sub-rows count once per cell (the selection names cells, not layers)
+    const count = matrixSelectedCount(spec.layered ? matrixSelectionOfRows(spec.refs, drawnEntries) : drawnEntries)
     const selectable = spec.selection !== 'none'
     return {
       isMatrix: true,
@@ -6972,11 +7439,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       selectionBarHidden: count === 0,
       selectionBarLabel: chromeText('matrixSelection'),
       selectionCountText: chromeText('matrixSelected', { count }),
-      selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId).map((a, i) => ({
-        key: String(i), actionId: a.actionId, label: interp(a.label || a.actionId),
-        iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
-      })),
+      // the bar's actions: a button each, and one menu for the actions that share a group (where its
+      // first one was declared); `index` points into spec.selectionActions (their parameters)
+      selectionActions: matrixBarItemsOf(m.selectionActions, 'mateuMatrix-' + spec.gridId, interp),
       clearSelectionLabel: chromeText('matrixClearSelection'),
+      // above the grid (3.4): the layer toggles (remembered per grid) and the « / » of the date window
+      hasLayerBar: spec.layers.length >= 2 || !!spec.windowActionId,
+      hasLayers: spec.layers.length >= 2,
+      layersLabel: chromeText('matrixLayers'),
+      layerToggles: spec.layers.map((l) => {
+        const on = spec.visibleLayers.includes(l.id)
+        return { key: l.id, layerId: l.id, label: interp(l.label), pressed: on ? 'true' : 'false',
+          lastShown: on && spec.visibleLayers.length === 1 ? 'true' : null,
+          cls: 'mateu-matrix-layer' + (on ? ' mateu-matrix-layer-on' : '') }
+      }),
+      hasWindow: !!spec.windowActionId,
+      windowActionId: spec.windowActionId,
+      windowStart: spec.windowStart,
+      windowLabel: interp(m.windowLabel || ''),
+      hasWindowLabel: !!m.windowLabel,
+      windowGroupLabel: interp(m.windowLabel || '') || null,
+      previousWindowLabel: chromeText('matrixPreviousWindow'),
+      nextWindowLabel: chromeText('matrixNextWindow'),
       // above the grid: the row filter and the add-column button
       hasTopBar: !!m.rowFilter || !!m.addColumnActionId,
       hasFilter: !!m.rowFilter,
@@ -7059,6 +7543,56 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       shortcut: String(m.shortcut || '').toLowerCase(),
       title: interp(m.label || 'I want to…') + (m.shortcut ? '  (' + shortcutHintOf(m.shortcut) + ')' : ''),
       hideToggle: !!m.hideUnpopulatedToggle,
+      // answered by an action (a listing row's «Actions…»): the modal is its layer, so the atom draws
+      // only its columns — no trigger, no oj-dialog of its own
+      overlay: !!m.overlay,
+      categories,
+    }
+  }
+
+  /** INLINE action panel (ActionPanel with inline: true): a LINK CLOUD drawn in the page — a
+   *  <nav> with one block per category (heading + list), in up to `columns` columns (fewer on narrow
+   *  screens: app.css), populated links first in bold with their count, empty ones dimmed. «Show
+   *  more» and «Hide empty» (an oj-switch) are DOM state (installLinkClouds): no round trip. Each
+   *  link is a borderless oj-button whose action goes out through blockAction, like the overlay's. */
+  function linkCloudAtomOf(m, id, interp = (x) => x) {
+    const max = m.maxPerCategory > 0 ? m.maxPerCategory : 10
+    const columns = m.columns > 0 ? Math.floor(m.columns) : 3
+    const cloudId = 'mateuLinkCloud-' + String(id || m.label || 'related').replace(/[^A-Za-z0-9_-]/g, '_')
+    const heading = interp(String(m.label || '').trim())
+    const categories = (m.categories || []).map((c, ci) => {
+      const links = (c.actions || [])
+        .map((a, i) => ({ a, i, populated: !!a.populated || a.count > 0 }))
+        .sort((x, y) => (Number(y.populated) - Number(x.populated)) || (x.i - y.i))
+        .map(({ a, populated }, i) => ({
+          label: interp(a.label || ''),
+          hasCount: a.count > 0,
+          countText: a.count > 0 ? String(a.count) : '',
+          actionId: a.actionId || '',
+          parameters: a.parameters || {},
+          disabled: !!a.disabled,
+          itemClass: 'mateu-lc-link' + (populated ? ' mateu-lc-populated' : ' mateu-lc-empty') + (i >= max ? ' mateu-lc-extra' : ''),
+        }))
+      const extra = Math.max(0, links.length - max)
+      const populated = links.filter((l) => l.itemClass.includes('mateu-lc-populated')).length
+      return {
+        key: cloudId + ':' + ci, headingId: cloudId + '-h' + ci, title: interp(c.title || ''), links, hasMore: extra > 0,
+        moreLabel: chromeText('showMore') + ' (' + extra + ')',
+        blockClass: 'mateu-lc-block' + (populated ? '' : ' mateu-lc-block-empty'),
+        // hiding the empty ones, «show more» only matters if populated links are past the cut
+        moreClass: 'mateu-lc-more' + (populated > max ? '' : ' mateu-lc-empty'),
+      }
+    }).filter((c) => c.links.length)
+    return {
+      isLinkCloud: true,
+      cloudId,
+      heading,
+      hasHeading: !!heading,
+      ariaLabel: heading || chromeText('relatedLinks'),
+      hideToggle: !!m.hideUnpopulatedToggle,
+      hideLabel: chromeText('hideEmpty'),
+      hasHead: !!heading || !!m.hideUnpopulatedToggle,
+      columnsStyle: '--mateu-link-cloud-columns: ' + columns,
       categories,
     }
   }
@@ -7392,7 +7926,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'isResourceGrid', 'isAddOns', 'isStat', 'isNotice', 'isPropertyRow',
     // PMS challenge: any NEW atom has to be here — otherwise, on a page that also
     // carries fields the generic form wins (it only paints fields) and the atom disappears
-    'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
+    'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isLinkCloud', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
     // the display components of core/display.mjs
     'isKanban', 'isTimeline', 'isPricing', 'isOrgChart', 'isHeatmap', 'isFunnel', 'isFeatureGrid', 'isTestimonials',
     'isCallout', 'isComments', 'isFileList', 'isChecklist', 'isComparison', 'isProcessMonitor', 'isSkeleton', 'isIcon',
@@ -8946,6 +9480,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the content visitor (islandContentOf → blocks of atoms), host content, subresources.
 
   /** The action ids a tree advertises at any level (`actions: [{id | actionId}]`). */
@@ -10390,6 +10925,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             .map((c) => {
               const def = { headerText: c.label || c.id, field: c.id }
               if (c.dataType === 'status') def.template = 'cellStatusBadge'
+              // a Bar (a trace's waterfall, a share): the block on its track (barCellRows)
+              if (c.dataType === 'bar') { def.field = c.id + BAR_CELL_SUFFIX; def.template = 'cellBar'; def.sortable = 'disabled' }
               // an enum is read by its label («In house»): the cell reads <id>__labelCell
               if (!def.template && labelColumn(c, rows)) def.field = c.id + LABEL_CELL_SUFFIX
               return def
@@ -10410,7 +10947,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           // a BULK BAR (FormFieldDto.bulkActions): the rows are checked (multiple selection, read-only
           // too) and the bar over the table acts on them — each row keyed by its position
           const bulkActions = Array.isArray(m.bulkActions) ? m.bulkActions.filter(Boolean) : []
-          const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
+          const shown = barCellRows(labelCellRows(statusBadgeRows(rows, leafCols), leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
             ? { ...row, _rowNumber: row._rowNumber == null ? i : row._rowNumber }
             : rowEditable
             ? {
@@ -11170,6 +11707,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           const width = columnWidthOf(c)
           Object.assign(def, width)
           if (c.frozen) def.frozenEdge = 'start'
+          else if (c.frozenToEnd) def.frozenEdge = 'end'
           return def
         })
         atom({
@@ -11246,7 +11784,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return
       }
       if (t === 'ActionPanel') {
-        atom(actionPanelAtomOf(m, node.id, interp), container)
+        atom(m.inline ? linkCloudAtomOf(m, node.id, interp) : actionPanelAtomOf(m, node.id, interp), container)
         return
       }
       if (t === 'RecordMerge') {
@@ -12011,7 +12549,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // the per-row actions have no place in the query-only table
         .filter((c) => c.dataType !== 'actionGroup' && !(c.id === '_select' && c.stereotype === 'button'))
       const page = (((ctx.data || {}).crud || {}).page) || {}
-      const named = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+      const named = barCellRows(labelCellRows(statusBadgeRows(page.content || [], wire), wire), wire)
       // the column that opens the record (or runs an action on its row): the cell is a link
       const links = wire.filter((c) => c.actionId && c.dataType !== 'status')
       const rows = !links.length ? named : named.map((r, i) => {
@@ -12038,6 +12576,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         columns: wire.map((c) => {
           const def = c.dataType === 'status'
             ? { headerText: c.label || c.id, field: c.id, template: 'cellStatusBadge' }
+            : c.dataType === 'bar'
+            ? { headerText: c.label || c.id, field: c.id + BAR_CELL_SUFFIX, template: 'cellBar', sortable: 'disabled' }
             : links.includes(c)
               ? { headerText: c.label || c.id, field: c.id + GRID_ACTION_CELL_SUFFIX, template: 'cellGridAction', sortable: 'disabled' }
               : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
@@ -13037,6 +13577,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
   /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -13355,6 +13896,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // the card grid shows unless the pre-search blocks stand in for the results (like the table)
       showCards: listing.cardLayout && !preSearch,
       phoneItems: listing.phoneItems && !preSearch,
+      listLayout: listing.listLayout && !preSearch,
       ...(preSearch ? {
         tableClass: listing.tableClass + ' oj-helper-hidden',
         paging: { ...listing.paging, visible: false, shown: false },
@@ -13524,6 +14066,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // column groups flattened to their leaf columns (leafColumnsOf): from here on a listing only
     // ever sees plain columns
     const md = { ...crudNode.metadata, columns: leafColumnsOf(crudNode.metadata.columns) }
+    // USER-SWITCHABLE RESULT VIEWS (CrudlDto.gridLayouts): the layout the user chose (remembered per
+    // route + listing, prefs.mjs) is the one drawn — the same rows re-projected, no round trip
+    const gridLayoutSwitcher = gridLayoutSwitcherOf(md, crudNode.id, opts)
+    if (gridLayoutSwitcher) md.gridLayout = gridLayoutSwitcher.value
     const loaded = listingDataOf(ctx, crudNode)
     // the CollectionDetail archetype's collection: navigation through a dataset, not a work table — no
     // column header when no column names itself, no views/columns tools, its counter above the rows
@@ -13549,7 +14095,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       currentRowTestOf(ctx, crudNode, md))
     // CELLS BY VALUE AND BY RULE (GridColumn.icons / toneWhen): <id>__toneCell, or a status badge in
     // the rule's tone — evaluated against the row AS IT ARRIVED (content), see cellRuleRows
-    const cellRows = cellRuleRows(rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
+    const cellRows = cellRuleRows(rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(barCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
       content, tableColumns)
     // SPAN GROUPING (groupDisplay "span"): no heading rows; the parent's columns (groupColumns) are
     // drawn once, on the group's first row — the others read a blank <id>__spanCell (spanCellRows)
@@ -13591,6 +14137,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // class is precomputed on the rows (statusBadgeRows, CSP without ternaries)
       if (c.dataType === 'status') {
         def.template = 'cellStatusBadge'
+      }
+      // a BAR (Bar: a trace's waterfall, a share, a progress): a block on a track at its offset, in
+      // its tone — {label, cls, style} precomputed on the rows (barCellRows, CSP)
+      if (c.dataType === 'bar') {
+        def.field = c.id + BAR_CELL_SUFFIX
+        def.template = 'cellBar'
+        def.sortable = 'disabled'
       }
       // ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen): the cell reads
       // <id>__toneCell (cellRuleRows) — a status column keeps its badge (in the rule's tone) unless it
@@ -13698,7 +14251,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []
     const selecting = !!(md.rowsSelectionEnabled || bulkActions.length)
     const state0 = (ctx && ctx.state) || {}
-    const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) })
+    const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) }) || (md.gridLayout === 'list' && !tree && !collection)
     return {
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
@@ -13737,6 +14290,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // gridLayout = cards: a responsive grid of CARDS instead of the table (the web renderer's
       // card grid) — the cards are precomputed per row (VB CSP); see listingCardsOf
       cardLayout: isCardLayout(md),
+      // the view switcher (oj-buttonset-one in the listing tools) — null when there is no choice
+      gridLayoutSwitcher,
+      // gridLayout = list: the rows as LIST ITEMS (the phone's list items, at every width)
+      listLayout: md.gridLayout === 'list' && !tree && !collection,
       // the table's rows as list items at phone width (the page shows one or the other by mateuNarrow)
       phoneItems,
       cards: isCardLayout(md) || phoneItems ? listingCardsOf(statusBadgeRows(page.content || [], md.columns || []), md.columns || []) : [],
@@ -14253,10 +14810,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** The projected row-actions cell of an actionGroup column (rowActionCellRows), beside the raw value. */
   const ROW_ACTIONS_CELL_SUFFIX = '__actionsCell'
 
+  /** «Notes» with its related records: «Notes (3)», capped «(25+)» (the action panel's rule). */
+  const countedLabelOf = (label, count) =>
+    typeof count === 'number' && count > 0 ? label + ' (' + (count > 25 ? '25+' : count) + ')' : label
+
   /** A ColumnAction (row data: methodNameInCrud, label, disabled, disabledReason, confirm, section,
-   *  separatorBefore, children) as an action-tree node: its method is its actionId. */
+   *  separatorBefore, children, count, populated) as an action-tree node: its method is its actionId.
+   *  Its count of related records goes into the label and implies `populated` (drawn in bold). */
   const rowActionNodeOf = (a) => ({
-    label: (a && (a.label || a.methodNameInCrud)) || '',
+    label: countedLabelOf((a && (a.label || a.methodNameInCrud)) || '', a && a.count),
+    populated: !!(a && (a.populated || (typeof a.count === 'number' && a.count > 0))),
     actionId: a && a.methodNameInCrud ? String(a.methodNameInCrud) : undefined,
     disabled: !!(a && a.disabled),
     disabledReason: a && a.disabledReason,
@@ -14285,7 +14848,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       moreLabel: chromeText('moreActions'),
       actions: asMenu ? [] : nodes.map((n) => {
         const st = actionState(n, scope)
-        return { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+        const a = { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+        // populated (a row action with related records) draws bold; absent otherwise, so the row's shape is unchanged
+        if (n.populated) a.labelClass = 'mateu-action-populated'
+        return a
       }),
       menuItems: asMenu ? actionMenuItemsOf(menuEntries(nodes, scope), (e) => (e.node && e.node.actionId ? { kind: 'rowAction', methodName: e.node.actionId } : null)) : [],
     }
@@ -14583,6 +15149,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /**
+   * The VIEW SWITCHER of a listing that offers the user several layouts (CrudlDto.gridLayouts): the
+   * offered choices as oj-buttonset-one options (an icon + the layout's name, its accessible name),
+   * the one on (the remembered choice while it is offered, else the wire's default) and the scope the
+   * choice is kept under (route + listing id, the web's gridLayoutStore). null without a choice.
+   */
+  function gridLayoutSwitcherOf(md, listingId, opts = {}) {
+    const offered = offeredGridLayouts(md && md.gridLayouts)
+    if (!offered.length) return null
+    const scope = gridLayoutScope(opts.route != null ? opts.route : listingScope(), listingId)
+    const remembered = opts.gridLayout !== undefined ? opts.gridLayout : readGridLayout(scope)
+    const value = chosenGridLayout(offered, md.gridLayout, remembered)
+    const ICONS = { table: 'oj-ux-ico-table', list: 'oj-ux-ico-list', cards: 'oj-ux-ico-grid-view', masterDetail: 'oj-ux-ico-panel-right' }
+    return {
+      scope,
+      value,
+      defaultLayout: offered.includes(md.gridLayout) ? md.gridLayout : offered[0],
+      label: chromeText('gridLayoutSwitcher'),
+      options: offered.map((layout) => ({ value: layout, label: chromeText('gridLayout_' + layout), icon: ICONS[layout] })),
+    }
+  }
+
+  /**
    * Whether the listing is laid out as a grid of CARDS (`gridLayout = cards`, or the older
    * `listingType` card declaration with gridLayout auto) — the same rule as the web renderer's
    * effectiveGridLayout. Anything else (table, auto, list, masterDetail, tree) keeps the table.
@@ -14723,6 +15311,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   function labelColumn(c, rows) {
     return !!(c && ((c.valueLabels && Object.keys(c.valueLabels).length) || isBoolColumn(c) || isMoneyColumn(c) || isTemporalColumn(c) || isTotalledNumberColumn(c)
+        // a @Lookup column draws the row's label (labelPath), the id stays the value (3.4)
+        || !!c.labelPath
         // a column of free-form maps (a row record's Map<String, String>) reads as their entries
         || (Array.isArray(rows) && rows.some((r) => r && isFreeMap(r[c.id]))))) && !c.editable
       && c.dataType !== 'status' && c.dataType !== 'actionGroup' && c.stereotype !== 'primary'
@@ -14752,7 +15342,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return rows.map((row) => {
       const out = { ...row }
       for (const c of cols) {
-        const shown = valueLabelOf(c, row[c.id])
+        const label = c.labelPath ? row[c.labelPath] : null
+        const shown = label != null && label !== '' ? label : valueLabelOf(c, row[c.id])
         out[c.id + LABEL_CELL_SUFFIX] = shown == null ? '' : String(shown)
       }
       return out
@@ -16203,7 +16794,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       tree: fr.component, // the whole tree — md.content carries the content (Card pattern)
       surface,
       state: withInitialValues(surface || fr.component, filled(md.initialData) || filled(fr.state) || (surface && filled(surface.initialData)) || {}),
-      title: md.headerTitle || md.title || (surfacePage && surfacePage.metadata.title) || '',
+      title: md.headerTitle || md.title || (surfacePage && surfacePage.metadata.title)
+        || (md.type === 'ActionPanel' && md.overlay ? md.label : '') || '',
       subtitle: md.subtitle,
       position: md.position || 'end',
       width: md.width,
@@ -17757,6 +18349,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function confirmationOf(ctx, actionId, lang, state, parameters) {
     const action = declaredActionOf(ctx, actionId)
     const tree = ctx && ctx.tree
+    // a matrix grid's selection action may ask its own question (`{count}`: the cells selected)
+    const matrixAction = tree ? matrixSelectionActionOf(tree, actionId, parameters) : null
+    if (matrixAction && matrixAction.confirmation) {
+      const count = selectedCellsOf(parameters)
+      const c = matrixAction.confirmation
+      return confirmationTextsOf({ id: actionId, confirmationTexts: { ...c, message: c.message == null ? c.message : String(c.message).split('{count}').join(String(count)) } },
+        { label: matrixAction.label || undefined, count }, lang)
+    }
     // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
     const bulkField = tree ? bulkFieldOfAction(tree, actionId) : ''
     const st = state || (ctx && ctx.state) || {}
@@ -17771,6 +18371,33 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return question ? confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang) : null
     }
     return confirmationTextsOf({ ...action, id: actionId }, asked, lang)
+  }
+
+  /** The cells a matrix selection action runs on (its `_selection`: `[{rowId, columnIds}]`). */
+  const selectedCellsOf = (parameters) => {
+    const entries = parameters && Array.isArray(parameters._selection) ? parameters._selection : []
+    return entries.reduce((n, e) => n + (e && Array.isArray(e.columnIds) ? e.columnIds.length : 0), 0)
+  }
+
+  /** The selection action of a matrix grid in `tree` that a run of `actionId` with `parameters` is:
+   *  the same id, and every parameter it declares sent with the same value (one method may serve
+   *  several entries, told apart by their parameters). */
+  function matrixSelectionActionOf(tree, actionId, parameters) {
+    if (!parameters || !Array.isArray(parameters._selection)) return null
+    let found = null
+    const walk = (node, isRoot) => {
+      if (found || !node || typeof node !== 'object') return
+      if (Array.isArray(node)) { node.forEach((x) => walk(x, false)); return }
+      if (!isRoot && node.type === 'ServerSide') return
+      if (node.metadata && node.metadata.type === 'MatrixGrid') {
+        found = (node.metadata.selectionActions || []).find((a) => a && a.actionId === actionId
+          && Object.entries(a.parameters || {}).every(([k, v]) => String(parameters[k]) === String(v))) || null
+        if (found) return
+      }
+      for (const v of Object.values(node)) if (v && typeof v === 'object') walk(v, false)
+    }
+    walk(tree, true)
+    return found
   }
 
   /** A listing ROW action's own question (`confirm`): titled and answered with the action's verb. */
@@ -28783,6 +29410,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         submenu,
         // a group's own row only opens its submenu; a leaf with nowhere to go is inert
         disabled: !e.enabled || (!submenu.length && !target),
+        // a row action with records behind it («Notes (3)»): drawn in bold
+        itemClass: e.node && e.node.populated ? 'mateu-action-populated' : '',
         reason: e.reason || '',
         confirm: e.confirm || '',
         target,
@@ -30392,6 +31021,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function installActionPanels(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || doc.__mateuActionPanels) return
     doc.__mateuActionPanels = true
+    installLinkClouds(doc)
     const dialogOf = (id) => (id ? doc.getElementById(id) : null)
     const open = (id) => {
       const d = dialogOf(id)
@@ -30419,7 +31049,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     doc.addEventListener('valueChanged', (e) => {
       const sw = e.target
       if (!sw || !sw.hasAttribute || !sw.hasAttribute('data-ap-hide')) return
-      const dialog = sw.closest('oj-dialog')
+      // an overlay panel (in the modal) keeps the class on its own box: the modal outlives it
+      const dialog = sw.closest('.mateu-ap-overlay') || sw.closest('oj-dialog')
       if (dialog) dialog.classList.toggle('mateu-ap-hide-unpopulated', !!(e.detail && e.detail.value))
     }, true)
     doc.addEventListener('keydown', (e) => {
@@ -30433,6 +31064,26 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           return
         }
       }
+    }, true)
+  }
+
+  /** Installs (once) the behaviour of the document's INLINE action panels (link clouds): a block's
+   *  «Show more» and the «Hide empty» switch are classes on the block and on the cloud — DOM state,
+   *  like the overlay's. The links themselves go out through blockAction (no listener here). */
+  function installLinkClouds(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuLinkClouds) return
+    doc.__mateuLinkClouds = true
+    doc.addEventListener('click', (e) => {
+      const more = e.target && e.target.closest ? e.target.closest('[data-lc-more]') : null
+      const block = more && more.closest('.mateu-lc-block')
+      if (block) block.classList.add('mateu-lc-showall')
+    }, true)
+    // the oj-switch does NOT bubble valueChanged, but the capture phase does see it
+    doc.addEventListener('valueChanged', (e) => {
+      const sw = e.target
+      if (!sw || !sw.hasAttribute || !sw.hasAttribute('data-lc-hide')) return
+      const cloud = sw.closest('.mateu-link-cloud')
+      if (cloud) cloud.classList.toggle('mateu-lc-hide-empty', !!(e.detail && e.detail.value))
     }, true)
   }
 
@@ -32859,7 +33510,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   //     `<id>_edits` (batch: dirty when the owner tracks it, the cell shown changed); Ctrl/⌘+V pastes
   //     TSV in batch mode; tone rules follow the value while it is typed;
   //   - the row filter re-feeds the grid with the rows it keeps; add column, selection actions and a
-  //     linking cell run their action. All actions with the owning surface (surfaces.mjs).
+  //     linking cell run their action. All actions with the owning surface (surfaces.mjs);
+  //   - LAYERS (3.4): a toggle per layer re-feeds the grid drawn for the layers shown (remembered per
+  //     grid in localStorage, no round trip); a layer's batch edits go to `<id>_edits_<layerId>`, an
+  //     immediate edit / cell action carries `_layer`, a selection travels with the real row ids; « / »
+  //     run windowActionId with `_direction` / `_windowStart` (matrixLayers.mjs).
+
 
 
 
@@ -32974,7 +33630,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const walk = (list) => (list || []).forEach((n) => { nodes.set(n.id, n); walk(n.children) })
       walk(spec.data)
       st.rt = { spec, nodes, expanded: new Set(spec.expanded), data: spec.data, edits: spec.edits || {},
-        selection: spec.initialSelection || matrixEmptySelection(), drawn: null }
+        selection: spec.initialSelection || matrixEmptySelection(), drawn: null,
+        layerState: { ...(spec.layerState || {}) } }
     }
     return st.rt
   }
@@ -32995,8 +33652,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const sameMatrixRanges = (a, b) => JSON.stringify((a || []).map((r) => [r.startKey, r.endKey]))
     === JSON.stringify((b || []).map((r) => [r.startKey, r.endKey]))
 
-  function matrixEntriesOf(rt) {
+  /** The selection over the rows drawn (a layered grid's sub-rows have ids of their own). */
+  function matrixDrawnEntriesOf(rt) {
     return matrixSelectionEntries(matrixShapeOf(rt.spec, matrixDisplayRowsOf(rt)), rt.selection)
+  }
+
+  /** The selection as it travels: the real row ids (sub-rows of a layered grid merge into their row). */
+  function matrixEntriesOf(rt) {
+    const drawn = matrixDrawnEntriesOf(rt)
+    return rt.spec.layered ? matrixSelectionOfRows(rt.spec.refs, drawn) : drawn
   }
 
   /** The "Selection" bar follows the selection: shown while something is selected, with its count. */
@@ -33017,7 +33681,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rt.drawn = desired
       grid.selection = desired
     }
-    const entries = matrixSelectionEntries(matrixShapeOf(rt.spec, displayRows), rt.selection)
+    const drawnEntries = matrixSelectionEntries(matrixShapeOf(rt.spec, displayRows), rt.selection)
+    const entries = rt.spec.layered ? matrixSelectionOfRows(rt.spec.refs, drawnEntries) : drawnEntries
     paintMatrixSelectionBar(grid, matrixSelectedCount(entries))
     if (!announce) return
     if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.selectionKey, entries, false)
@@ -33087,7 +33752,55 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       refreshMatrixCell(rt, cell)
       if (was !== cell.v || cell.changed !== !!(before[ref.rowId] && ref.columnId in before[ref.rowId])) repaintMatrixCell(grid, cell)
     }
-    if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.editsKey, next, true)
+    if (!matrixStateSink) return
+    if (!rt.spec.layered) { matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.editsKey, next, true); return }
+    for (const [key, value] of matrixLayerEditWrites(rt.spec.stateId, rt.spec.refs, before, next, rt.layerState)) {
+      rt.layerState[key] = value
+      matrixStateSink(matrixSurfaceOfGrid(grid), key, value, true)
+    }
+  }
+
+  /**
+   * The state writes of a layered grid's edit (pure): drawn edits back by layer, each layer that
+   * changed merged into what its `<id>_edits_<layerId>` held (rows not drawn now keep their edits).
+   * → [[key, value]]
+   */
+  function matrixLayerEditWrites(stateId, refs, before, next, stored = {}) {
+    const was = matrixEditsByLayer(refs, before)
+    const out = []
+    for (const [layerId, edits] of Object.entries(matrixEditsByLayer(refs, next))) {
+      if (JSON.stringify(edits) === JSON.stringify(was[layerId])) continue
+      const key = matrixLayerEditsKey(stateId, layerId)
+      const merged = { ...(stored[key] && typeof stored[key] === 'object' ? stored[key] : {}) }
+      for (const rowId of Object.keys(was[layerId] || {})) delete merged[rowId]
+      Object.assign(merged, edits)
+      out.push([key, merged])
+    }
+    return out
+  }
+
+  /**
+   * Draws the grid again for other layers: the spec is rebuilt from the wire with the edits and the
+   * selection the grid holds now, and fed to the grid (like the row filter). → the new spec
+   */
+  function matrixShowLayers(grid, rt, visible) {
+    const state = { ...rt.spec.state, ...rt.layerState }
+    if (rt.spec.batch && !rt.spec.layered) state[rt.spec.editsKey] = rt.edits
+    state[rt.spec.selectionKey] = matrixEntriesOf(rt)
+    const spec = matrixSpecOf(rt.spec.wire, rt.spec.stateId, state, { visible })
+    if (!matrixProviderFactory) return spec
+    const provider = matrixProviderFactory(spec)
+    grid.data = provider
+    const box = matrixBoxOf(grid)
+    for (const btn of box ? box.querySelectorAll('[data-mx-layer]') : []) {
+      const on = visible.includes(btn.getAttribute('data-mx-layer'))
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false')
+      if (on && visible.length === 1) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled')
+      btn.classList.toggle('mateu-matrix-layer-on', on)
+    }
+    const fresh = matrixRuntimeOf(grid)
+    if (fresh) paintMatrixSelection(grid, fresh, { announce: false })
+    return spec
   }
 
   /** What the editor holds, as text: a numeric editor JET already refused → null (refused). */
@@ -33108,7 +33821,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** The paste's top-left: the selection's first cell, else the focused one. */
   function matrixPasteAnchorOf(grid, rt) {
-    const entries = matrixEntriesOf(rt)
+    const entries = matrixDrawnEntriesOf(rt)
     if (entries.length) return { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] }
     const current = grid.currentCell
     const keys = current && current.keys
@@ -33183,7 +33896,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return
       }
       if (!matrixSink || !grid.dataset.editAction) return
-      matrixSink(grid.dataset.editAction, matrixCellParams(rowId, columnId, accepted.value), surfaceAtomOf(grid))
+      matrixSink(grid.dataset.editAction, matrixCellActionParameters(rt ? rt.spec.refs : {}, rowId, columnId, accepted.value), surfaceAtomOf(grid))
     }, true)
 
     // the tone rules follow the value while it is typed; the row filter follows its box
@@ -33254,7 +33967,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const rt = matrixRuntimeOf(grid)
       if (!rt) return
       if (btn.hasAttribute('data-mx-clear')) { clearMatrixSelection(grid, rt); return }
-      if (matrixSink) matrixSink(btn.getAttribute('data-mx-sel-action'), { _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
+      const declared = (rt.spec.selectionActions || [])[Number(btn.getAttribute('data-mx-sel-index'))]
+      const extra = declared && declared.parameters ? declared.parameters : {}
+      if (matrixSink) matrixSink(btn.getAttribute('data-mx-sel-action'), { ...extra, _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
+    }, true)
+
+    // a group's menu (it may be drawn in JET's popup layer, away from its grid): '<grid>|<index>'
+    doc.addEventListener('ojMenuAction', (e) => {
+      const menu = e.target && e.target.closest ? e.target.closest('[data-mx-sel-menu]') : null
+      const value = e.detail && e.detail.selectedValue
+      if (!menu || typeof value !== 'string' || value.indexOf('|') < 0) return
+      const at = value.lastIndexOf('|')
+      const grid = doc.getElementById(value.slice(0, at))
+      const rt = matrixRuntimeOf(grid)
+      const declared = rt && (rt.spec.selectionActions || [])[Number(value.slice(at + 1))]
+      if (!declared || !matrixSink) return
+      matrixSink(declared.actionId, { ...(declared.parameters || {}), _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
     }, true)
 
     doc.addEventListener('click', (e) => {
@@ -33263,8 +33991,27 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (!link || !grid || !matrixSink || !grid.dataset.cellAction) return
       const rt = matrixRuntimeOf(grid)
       const cell = rt && matrixLiveCellOf(rt, link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'))
-      matrixSink(grid.dataset.cellAction, matrixCellParams(link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'),
-        cell ? cell.v : link.textContent), surfaceAtomOf(grid))
+      matrixSink(grid.dataset.cellAction, matrixCellActionParameters(rt ? rt.spec.refs : {}, link.getAttribute('data-mx-row'),
+        link.getAttribute('data-mx-col'), cell ? cell.v : link.textContent), surfaceAtomOf(grid))
+    }, true)
+
+    // the layer toggles (the last one shown stays) and the « / » of the date window
+    doc.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-mx-layer], [data-mx-window]') : null
+      if (!btn) return
+      const grid = matrixGridInBox(btn)
+      if (btn.hasAttribute('data-mx-window')) {
+        const bar = btn.closest('[data-mx-window-start]')
+        const windowStart = bar ? bar.getAttribute('data-mx-window-start') : ''
+        if (matrixSink) matrixSink(btn.getAttribute('data-mx-window-action'), matrixWindowParameters({ windowStart }, btn.getAttribute('data-mx-window')), surfaceAtomOf(grid || btn))
+        return
+      }
+      const rt = matrixRuntimeOf(grid)
+      if (!rt) return
+      const next = matrixToggleLayer(rt.spec.layers, rt.spec.visibleLayers, btn.getAttribute('data-mx-layer'))
+      if (next === rt.spec.visibleLayers) return
+      matrixWriteLayerChoice(matrixBrowserStorage(), rt.spec.stateId, next)
+      matrixShowLayers(grid, rt, next)
     }, true)
 
     // what JET renders by itself (the row headers' disclosure icons) is named after each render of a
@@ -35825,7 +36572,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 5c347b39b3effe2c690528605e732d4da2afacffa990abb07a3bdb514abf7159
+  // source sha256 7b6bee3c107f2dafbd14f027ff8b8422a0d74da0e5a2f5bd9996ec6fed424ea3
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -38214,7 +38961,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const ONLY_FOR                                    = {
           GridColumn: ['label', 'dataType', 'stereotype', 'style', 'cssClasses', 'align', 'width', 'autoWidth', 'tones'],
           FormField: ['label', 'dataType', 'stereotype', 'placeholder', 'description', 'required', 'readOnly',
-              'options', 'optionsSource', 'min', 'max', 'step', 'colspan', 'style', 'cssClasses'],
+              'options', 'optionsSource', 'min', 'max', 'step', 'colspan', 'style', 'cssClasses', 'tones'],
       }
 
       /** Empty values supply nothing (the server serialises a type NON_EMPTY). */
@@ -49850,6 +50597,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     viewsButtonLabelOf,
     toggleDefaultView,
     listingScope,
+    // user-switchable result views (CrudlDto.gridLayouts): the choice per route + listing
+    writeGridLayout,
     installRowTones,
     // a tree listing re-projected in the browser (a node opened or closed): its treegrid marks follow
     setListingTones,
@@ -49949,6 +50698,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     matrixStateWriteOf,
     setMapActionSink,
     actionPanelAtomOf,
+    linkCloudAtomOf,
     shortcutMatches,
     setPlanningRangeSink,
     rulesDebug,

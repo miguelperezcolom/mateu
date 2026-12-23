@@ -923,6 +923,7 @@ export interface FormFieldDto {
   stepButtonsVisible?: boolean;
   stereotype?: string;
   style?: string;
+  tones?: Record<string, string>;
   treeLeavesOnly?: boolean;
   useButtonForDetail?: boolean;
 }
