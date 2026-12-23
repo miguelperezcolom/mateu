@@ -302,7 +302,7 @@ internal sealed partial class SyncHandler
         var hidden = new HashSet<string>();
         foreach (var type in new[] { rowType, filtersType }.Where(t => t is not null).Distinct())
             foreach (var p in ReflectionMapper.EditableProperties(type!))
-                if (!ActionGuard.Authorized(p.Find<EyesOnlyAttribute>())) hidden.Add(Naming.CamelCase(p.Name));
+                if (!ReadableValues.MayRead(p)) hidden.Add(Naming.CamelCase(p.Name));
         // a sort names a column or a PATH into the row (badge.code, what a search backed by a
         // database sorts by): either way through a property the caller may not read
         bool Refused(string field) =>
@@ -337,7 +337,7 @@ internal sealed partial class SyncHandler
             var property = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                 .FirstOrDefault(p => string.Equals(p.Name, segment, StringComparison.OrdinalIgnoreCase));
             if (property is null) return false;
-            if (!ActionGuard.Authorized(property.Find<EyesOnlyAttribute>())) return true;
+            if (!ReadableValues.MayRead(property)) return true;
             type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
             if (type != typeof(string)
                 && type.GetInterfaces().Append(type).FirstOrDefault(i =>
@@ -353,7 +353,7 @@ internal sealed partial class SyncHandler
     /// columns and DataMapper apply the same predicate).</summary>
     internal static List<PropertyInfo> RowProperties(Type rowType) =>
         ReflectionMapper.EditableProperties(rowType)
-            .Where(p => ActionGuard.Authorized(p.Find<EyesOnlyAttribute>()))
+            .Where(ReadableValues.MayRead)
             .ToList();
 
     /// <summary>A row as a camelCase dict; a self-referential children list (tree layouts)

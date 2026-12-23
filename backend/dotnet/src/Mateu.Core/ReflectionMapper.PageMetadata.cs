@@ -65,6 +65,9 @@ internal sealed partial class ReflectionMapper
         }
     }
 
+    /// <summary>The label of a property, for a message to the caller.</summary>
+    internal static string NameFor(PropertyInfo p) => p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name);
+
     private string LabelOf(PropertyInfo p) => T(p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name));
 
     /// <summary>The constraints of <paramref name="type"/>'s fields under <paramref name="prefix"/>,
@@ -145,10 +148,8 @@ internal sealed partial class ReflectionMapper
         && type.Find<ReadOnlyAttribute>() is null
         && type.Find<PlainTextAttribute>() is null
         && p.DeclaringType?.Find<PlainTextAttribute>() is null
-        && ActionGuard.Authorized(p.Find<ReadOnlyUnlessAttribute>())
         && ActionGuard.Authorized(type.Find<ReadOnlyUnlessAttribute>())
-        && (p.DeclaringType is not { } owner || ActionGuard.Authorized(owner.Find<ReadOnlyUnlessAttribute>()))
-        && ActionGuard.Authorized(p.Find<DisabledUnlessAttribute>());
+        && ActionGuard.LeavesOpen(p) && ActionGuard.LeavesEnabled(p) && !ActionGuard.LockedByAFile(p);
 
     /// <summary>Java's <c>Integer.MAX_VALUE</c>: what an open maximum reads as in a length message
     /// ("Size must be between 3 and 2147483647"), so the three servers say the same.</summary>
@@ -361,7 +362,7 @@ internal sealed partial class ReflectionMapper
         {
             var fieldId = Naming.CamelCase(p.Name);
             if (p.Find<DisabledAttribute>() != null
-                || !Authorized(p.Find<DisabledUnlessAttribute>()))
+                || !ActionGuard.LeavesEnabled(p))
                 rules.Add(new RuleDto("true", "SetDataValue", fieldId, "disabled", null, "true", "Continue", null));
             if (p.Find<HiddenAttribute>() is { } hidden)
                 rules.Add(new RuleDto("true", "SetDataValue", fieldId, "hidden", null,

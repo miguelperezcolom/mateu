@@ -115,7 +115,7 @@ internal sealed partial class SyncHandler
     private List<string> StepRequiredMissing(Type type, object wizard, int step) =>
         ReflectionMapper.EditableProperties(type)
             .Where(p => (p.Find<StepAttribute>()?.Step ?? 1) == step && p.Find<RequiredAttribute>() is not null)
-            .Where(p => p.Find<HiddenAttribute>() is null && ActionGuard.Authorized(p.Find<EyesOnlyAttribute>())
+            .Where(p => p.Find<HiddenAttribute>() is null && ReadableValues.MayRead(p)
                         && ReflectionMapper.IsEditable(type, p))
             .Where(p => p.GetValue(wizard) switch
             {

@@ -15,10 +15,13 @@ internal static class ReadableValues
 {
     private const int MaxDepth = 32;
 
-    private static readonly ConcurrentDictionary<Type, bool> Restricted = new();
-
     /// <summary><paramref name="value"/> without what the caller may not read.</summary>
-    internal static object? Of(object? value) => Of(value, 0, new HashSet<object>(ReferenceEqualityComparer.Instance));
+    internal static object? Of(object? value) => SyncHandler.Hides(value) ? Of(value, 0, new HashSet<object>(ReferenceEqualityComparer.Instance)) : value;
+
+    /// <summary>The same for the state of a form: in a list that keeps something from the caller, each row says the
+    /// place it has, so that it is known again when it comes back.</summary>
+    internal static object? OfForm(object? value) =>
+        SyncHandler.Keeps(value) ? Of(value, 0, new HashSet<object>(ReferenceEqualityComparer.Instance), numbered: true) : value;
 
     /// <summary>The wire names of <paramref name="type"/>'s own properties this caller may not read: what a page
     /// gives the list it embeds travels in its seal, which only the server opens, and these not in its state.</summary>
@@ -33,8 +36,64 @@ internal static class ReadableValues
 
     /// <summary>Whether this caller may read the property ([EyesOnly]).</summary>
     internal static bool MayRead(PropertyInfo p) =>
-        ActionGuard.Authorized(p.Find<EyesOnlyAttribute>())
-        && !(p.ReflectedType is { } type && HiddenIn(type) is { } names && names.Contains(Naming.CamelCase(p.Name)));
+        Shown(p) && !(p.ReflectedType is { } type && HiddenIn(type) is { } names && names.Contains(Naming.CamelCase(p.Name)));
+
+    /// <summary>Whether this caller may read <paramref name="p"/> of an object that is really a <paramref name="real"/>:
+    /// its own class counts too, not only the one the list or the property declares.</summary>
+    internal static bool MayReadIn(Type real, PropertyInfo p) => MayRead(p) && (p.ReflectedType == real || MayRead(In(real, p)));
+
+    /// <summary><paramref name="p"/> as the property of <paramref name="real"/>.</summary>
+    private static PropertyInfo In(Type real, PropertyInfo p) =>
+        real.GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(x => x.Name == p.Name) ?? p;
+
+    /// <summary>What the class itself says of reading the property.</summary>
+    internal static bool Shown(PropertyInfo p) => ActionGuard.Authorized(p.Find<EyesOnlyAttribute>());
+
+    /// <summary>Whether a definition file of its class hides the property from the caller.</summary>
+    internal static bool HiddenByAFile(PropertyInfo p) => Says(p, ShutOf, hides: true);
+
+    /// <summary>Whether a definition file of its class lets the caller see the property and not change it.</summary>
+    internal static bool Locked(PropertyInfo p) => Says(p, ShutOf, hides: false);
+
+    private static bool Says(PropertyInfo p, AsyncLocal<Dictionary<Type, Dictionary<string, bool>>?> of, bool hides)
+    {
+        if (p.ReflectedType is not { } type) return false;
+        Elsewhere.Value?.Invoke(type);
+        return of.Value?.GetValueOrDefault(type)?.TryGetValue(Naming.CamelCase(p.Name), out var hidden) == true && hidden == hides;
+    }
+
+    /// <summary>What the files of <paramref name="type"/> hide or lock of something inside one of its objects
+    /// (<c>address-street</c>), by its path.</summary>
+    internal static List<string> ShutWithin(Type type)
+    {
+        Elsewhere.Value?.Invoke(type);
+        return ShutOf.Value?.GetValueOrDefault(type)?.Keys.Where(k => k.Contains('-')).ToList() ?? [];
+    }
+
+    /// <summary>Per class, what its definition files keep the caller from changing, and whether they hide it too.
+    /// Not what a page hides because of where it took it from: that is the server's to say, not the caller's.</summary>
+    private static readonly AsyncLocal<Dictionary<Type, Dictionary<string, bool>>?> ShutOf = new();
+
+    /// <summary>The names of <paramref name="type"/> a definition file hides from the caller, or locks for them, for
+    /// the rest of the request.</summary>
+    internal static void Shut(Type type, IEnumerable<string> hidden, IEnumerable<string> locked)
+    {
+        List<string> names = [.. hidden];
+        if (names.Count > 0) Hide(type, names);
+        var shut = ShutOf.Value ??= [];
+        if (!shut.TryGetValue(type, out var already)) shut[type] = already = [];
+        foreach (var name in locked) already.TryAdd(name, false);
+        foreach (var name in names) already[name] = true;
+    }
+
+    /// <summary>What the files of <paramref name="inherited"/> keep from the caller, they keep of the
+    /// <paramref name="type"/> that is one too.</summary>
+    internal static void Inherit(Type type, Type inherited)
+    {
+        Elsewhere.Value?.Invoke(inherited);
+        if (ShutOf.Value?.GetValueOrDefault(inherited) is { Count: > 0 } kept)
+            Shut(type, kept.Where(e => e.Value).Select(e => e.Key).ToList(), kept.Where(e => !e.Value).Select(e => e.Key).ToList());
+    }
 
     /// <summary>Per class, the names hidden from the caller for this request although the class says nothing:
     /// the page that holds it took their value from something they may not read (<see cref="ScopeSeals"/>), or the
@@ -45,6 +104,7 @@ internal static class ReadableValues
     internal static void Begin()
     {
         HiddenOf.Value = [];
+        ShutOf.Value = [];
         Elsewhere.Value = null;
     }
 
@@ -92,12 +152,11 @@ internal static class ReadableValues
         }
     }
 
-    private static object? Of(object? value, int depth, HashSet<object> path)
+    private static object? Of(object? value, int depth, HashSet<object> path, bool numbered = false)
     {
         if (value is null || depth > MaxDepth) return value;
         var type = value.GetType();
-        if (!IsScalar(type) && value is not System.Collections.IEnumerable) HiddenIn(type);
-        if (IsScalar(type) || (!MayHide(type) && HiddenOf.Value is not { Count: > 0 })) return value;
+        if (IsScalar(type)) return value;
         if (!path.Add(value)) return null; // a cycle: the object is already on the way down
         try
         {
@@ -106,16 +165,22 @@ internal static class ReadableValues
                 case IDictionary map:
                 {
                     var copy = new Dictionary<string, object?>();
-                    foreach (DictionaryEntry e in map) copy[e.Key.ToString() ?? ""] = Of(e.Value, depth + 1, path);
+                    foreach (DictionaryEntry e in map) copy[e.Key.ToString() ?? ""] = Of(e.Value, depth + 1, path, numbered);
                     return copy;
                 }
                 case IEnumerable items:
-                    return items.Cast<object?>().Select(i => Of(i, depth + 1, path)).ToList();
+                {
+                    var rows = items.Cast<object?>().Select(i => Of(i, depth + 1, path, numbered)).ToList();
+                    if (numbered)
+                        for (var i = 0; i < rows.Count; i++)
+                            if (rows[i] is Dictionary<string, object?> row) row["_rowNumber"] = i;
+                    return rows;
+                }
                 default:
                 {
                     var copy = new Dictionary<string, object?>();
                     foreach (var p in Readable(type))
-                        copy[NameOf(p)] = Of(p.GetValue(value), depth + 1, path);
+                        copy[NameOf(p)] = Of(p.GetValue(value), depth + 1, path, numbered);
                     return copy;
                 }
             }
@@ -138,32 +203,6 @@ internal static class ReadableValues
         t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(decimal) || t == typeof(DateTime)
         || t == typeof(DateTimeOffset) || t == typeof(DateOnly) || t == typeof(TimeOnly) || t == typeof(TimeSpan)
         || t == typeof(Guid) || t == typeof(System.Text.Json.JsonElement) || t == typeof(System.Numerics.BigInteger);
-
-    /// <summary>Whether a value of <paramref name="type"/> may hold a restricted member: a map or a
-    /// list whose elements may (an untyped one may hold anything), or an object type with an
-    /// [EyesOnly] property somewhere under it.</summary>
-    private static bool MayHide(Type type) => Restricted.GetOrAdd(type, t => MayHide(t, new HashSet<Type>()));
-
-    private static bool MayHide(Type t, HashSet<Type> seen)
-    {
-        t = Nullable.GetUnderlyingType(t) ?? t;
-        if (IsScalar(t) || !seen.Add(t)) return false;
-        if (t == typeof(object)) return true;
-        if (typeof(IEnumerable).IsAssignableFrom(t))
-        {
-            var element = ElementTypes(t).ToList();
-            return element.Count == 0 || element.Any(e => MayHide(e, seen));
-        }
-        var ns = t.Namespace ?? "";
-        if (ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal)) return false;
-        foreach (var p in t.GetProperties(BindingFlags.Public | BindingFlags.Instance))
-        {
-            if (p.GetIndexParameters().Length > 0) continue;
-            if (p.Find<EyesOnlyAttribute>() is not null) return true;
-            if (MayHide(p.PropertyType, seen)) return true;
-        }
-        return false;
-    }
 
     /// <summary>The element (and, for a map, value) types of a generic collection type.</summary>
     internal static IEnumerable<Type> ElementTypes(Type t)

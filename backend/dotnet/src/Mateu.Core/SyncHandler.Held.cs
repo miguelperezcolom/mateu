@@ -1,0 +1,280 @@
+using System.Collections;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using Mateu.Uidl;
+using Microsoft.Extensions.Logging;
+
+namespace Mateu.Core;
+
+internal sealed partial class SyncHandler
+{
+    /// <summary>The refusal when the rows of a list say too little to know which stored one each is.</summary>
+    internal static string RowsUnclear(string list) =>
+        $"The rows of {list} can't be told apart. Reload the page and change them one at a time.";
+
+    /// <summary>Whether the value of <paramref name="p"/> holds, at any depth, something this caller may not read or
+    /// change: said by the class it declares, or by the real one of what <paramref name="instance"/> has there. Such a
+    /// value is laid over the server's, object by object, and never taken whole from the request.</summary>
+    internal static bool Keeps(PropertyInfo p, object instance)
+    {
+        if (PageScope.Current is { ServerSays: true }) return false;
+        if (Holds(p.PropertyType, [])) return true;
+        return p.CanRead && !IsPlain(p.PropertyType) && HoldsNow(p.GetValue(instance), new HashSet<object>(ReferenceEqualityComparer.Instance), []);
+    }
+
+    /// <summary>Whether a value holds, at any depth, something the caller may not read or change.</summary>
+    internal static bool Keeps(object? value) =>
+        PageScope.Current is not { ServerSays: true } && HoldsNow(value, new HashSet<object>(ReferenceEqualityComparer.Instance), []);
+
+    private static bool IsPlain(Type type)
+    {
+        type = Nullable.GetUnderlyingType(type) ?? type;
+        var ns = type.Namespace ?? "";
+        return type.IsPrimitive || type.IsEnum || type == typeof(string)
+               || (!typeof(IEnumerable).IsAssignableFrom(type) && (ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal)))
+               || typeof(IComponent).IsAssignableFrom(type) || typeof(Delegate).IsAssignableFrom(type);
+    }
+
+    private static bool Holds(Type type, HashSet<Type> seen, Func<PropertyInfo, bool>? own = null)
+    {
+        if (IsPlain(type) || !seen.Add(type)) return false;
+        if (typeof(IEnumerable).IsAssignableFrom(type)) return ReadableValues.ElementTypes(type).Any(e => Holds(e, seen, own));
+        return ReflectionMapper.EditableProperties(type).Any(p => !(own ?? Theirs)(p) || Holds(p.PropertyType, seen, own));
+    }
+
+    private static bool HoldsNow(object? value, HashSet<object> seen, HashSet<Type> clear, Func<PropertyInfo, bool>? own = null)
+    {
+        if (value is null || IsPlain(value.GetType()) || !seen.Add(value)) return false;
+        if (value is IDictionary map) return map.Values.Cast<object?>().Any(v => HoldsNow(v, seen, clear, own));
+        if (value is IEnumerable items) return items.Cast<object?>().Any(v => HoldsNow(v, seen, clear, own));
+        var type = value.GetType();
+        if (!clear.Contains(type))
+        {
+            if (Holds(type, [], own)) return true;
+            clear.Add(type);
+        }
+        return ReflectionMapper.EditableProperties(type).Any(p => p.CanRead && !IsPlain(p.PropertyType) && HoldsNow(p.GetValue(value), seen, clear, own));
+    }
+
+    /// <summary>Whether there is something in <paramref name="value"/>, at any depth, this caller may not read.</summary>
+    internal static bool Hides(object? value) =>
+        HoldsNow(value, new HashSet<object>(ReferenceEqualityComparer.Instance), [], ReadableValues.MayRead);
+
+    /// <summary>Whether the property is this caller's: to see and to change.</summary>
+    private static bool Theirs(PropertyInfo p) => ReadableValues.MayRead(p) && ReflectionMapper.ForCurrentAudience(p) && ActionGuard.MayWrite(p);
+
+    /// <summary>What the request says of a value, laid over <paramref name="held"/>, the server's: an object over the
+    /// object there, a map key by key, a list row by row (<see cref="Rows"/>). Null: nothing to write.</summary>
+    private static object? Laid(JsonElement raw, Type declared, object? held, PropertyInfo of, IReadOnlySet<string> shut)
+    {
+        if (raw.ValueKind == JsonValueKind.Object && !typeof(IEnumerable).IsAssignableFrom(declared) && held is not IEnumerable)
+        {
+            var target = held is not null ? Copy(held) : Made(declared);
+            if (target is null) return null;
+            BindInner(target, AsStateMap(raw)!, shut);
+            return target;
+        }
+        if (raw.ValueKind == JsonValueKind.Object) return LaidMap(raw, declared, held, of, shut);
+        if (raw.ValueKind != JsonValueKind.Array) return null;
+        if (ReadableValues.ElementTypes(declared).FirstOrDefault() is not { } element) return null;
+        var stored = held is IEnumerable now ? now.Cast<object?>().ToList() : [];
+        var posted = raw.EnumerateArray().ToList();
+        var bound = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(element))!;
+        if (typeof(IEnumerable).IsAssignableFrom(element) || posted.Any(r => r.ValueKind == JsonValueKind.Array))
+        {
+            // a list in a list has nothing to be told by but its place
+            if (stored.Count > 0 && posted.Count != stored.Count) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
+            for (var i = 0; i < posted.Count; i++)
+                if (Laid(posted[i], element, stored.ElementAtOrDefault(i), of, shut) is { } inner) bound.Add(inner);
+        }
+        else
+        {
+            var rows = posted.Select(r => AsStateMap(r)).OfType<Dictionary<string, object?>>().ToList();
+            var known = stored.OfType<object>().ToList();
+            var own = known.Select(r => r.GetType()).Append(element).Distinct().ToList();
+            var over = Rows(rows, known, element, own, of);
+            // a new row is of the declared class, and keeps from the caller what the ones there keep too
+            var also = shut.Concat(own.SelectMany(t => ReflectionMapper.EditableProperties(t)).Where(p => !Theirs(p))
+                .Select(p => Naming.CamelCase(p.Name))).ToHashSet();
+            for (var i = 0; i < rows.Count; i++)
+            {
+                var row = over[i] is { } mine ? Copy(mine) : Made(element);
+                if (row is null) continue;
+                BindInner(row, rows[i], over[i] is null ? also : shut);
+                bound.Add(row);
+            }
+        }
+        if (declared.IsArray)
+        {
+            var array = Array.CreateInstance(element, bound.Count);
+            bound.CopyTo(array, 0);
+            return array;
+        }
+        if (declared.IsInstanceOfType(bound)) return bound;
+        if (typeof(IList).IsAssignableFrom(declared) && declared.GetConstructor(Type.EmptyTypes) is not null)
+        {
+            var list = (IList)Activator.CreateInstance(declared)!;
+            foreach (var row in bound) list.Add(row);
+            return list;
+        }
+        // a collection nobody here knows how to build: nothing written, the server's stays
+        MateuLogging.For("Mateu.State").LogWarning(
+            "{Property} not bound: {Type} holds what the caller may not change, and is no list, array or map", of.Name, declared.Name);
+        return null;
+    }
+
+    private static object? LaidMap(JsonElement raw, Type declared, object? held, PropertyInfo of, IReadOnlySet<string> shut)
+    {
+        var values = ReadableValues.ElementTypes(declared).FirstOrDefault() ?? typeof(object);
+        // its keys as the type of the map reads them; its values, one by one
+        IDictionary? built;
+        try { built = JsonSerializer.SerializeToElement(new Dictionary<string, object?>()).Deserialize(declared, WebJson) as IDictionary; }
+        catch (Exception) { built = null; }
+        if (built is null) return null;
+        var keys = declared.GetInterfaces().Append(declared).FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDictionary<,>))
+            ?.GetGenericArguments()[0] ?? typeof(string);
+        var before = held as IDictionary;
+        foreach (var entry in raw.EnumerateObject())
+        {
+            if (ConvertValue(JsonSerializer.SerializeToElement(entry.Name), keys) is not { } key) continue;
+            var there = before?.Contains(key) == true ? before[key] : null;
+            var value = entry.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array
+                ? Laid(entry.Value, values == typeof(object) && there is not null ? there.GetType() : values, there, of, shut) ?? there
+                : ConvertValue(entry.Value, values) ?? there;
+            if (value is not null || !values.IsValueType) built[key] = value;
+        }
+        return built;
+    }
+
+    /// <summary>An object of the class as the server makes it. A C# <c>record</c> whose constructor asks for its values
+    /// gets the ones that it declares, and nothing in the others.</summary>
+    private static object? Made(Type type)
+    {
+        if (type.IsAbstract || type.IsInterface) return null;
+        if (type.IsValueType && type.GetConstructors().Length == 0 || type.GetConstructor(Type.EmptyTypes) is not null) return Activator.CreateInstance(type);
+        try
+        {
+            // the one that declares its values, not the one that copies another
+            var made = type.GetConstructors().Where(c => c.GetParameters() is not [{ } only] || only.ParameterType != type)
+                .OrderByDescending(c => c.GetParameters().Length).FirstOrDefault();
+            if (made is not null)
+                return made.Invoke(made.GetParameters().Select(p => p.HasDefaultValue ? p.DefaultValue
+                    : p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null).ToArray());
+        }
+        catch (Exception)
+        {
+            // it does not take nothing for an answer: what it declares outside its constructor is all there is
+        }
+        return RuntimeHelpers.GetUninitializedObject(type);
+    }
+
+    /// <summary>Which stored row each posted one is, in a list with something the caller may not read or change; null
+    /// for a new one. In this order, the same in the four backends: by an id the caller has; the ones they left as
+    /// they were; the number they were drawn with, when none is missing and it contradicts nothing; the only one left
+    /// at its place, or any when they all keep the same. Whatever is still unclear is refused: a wrong guess gives one
+    /// row what another one hides.</summary>
+    private static object?[] Rows(List<Dictionary<string, object?>> posted, List<object> stored, Type element, List<Type> types, PropertyInfo of)
+    {
+        var over = new object?[posted.Count];
+        if (stored.Count == 0) return over;
+        var free = new HashSet<int>(Enumerable.Range(0, stored.Count));
+        void Take(int row, int one)
+        {
+            over[row] = stored[one];
+            free.Remove(one);
+        }
+        Exception Unclear() => new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
+
+        if (EntityIds.PropertyOf(element) is { } id && types.All(t => EntityIds.PropertyOf(t) is { } own && Theirs(own)))
+        {
+            for (var row = 0; row < posted.Count; row++)
+            {
+                var wanted = PageScope.Canonical(posted[row].GetValueOrDefault(Naming.CamelCase(id.Name)));
+                if (wanted.Length == 0) continue;
+                var one = free.Order().Where(i => PageScope.Canonical(id.GetValue(stored[i])) == wanted).Cast<int?>().FirstOrDefault();
+                if (one is { } found) Take(row, found);
+            }
+            return over;
+        }
+
+        if (types.All(t => !Holds(t, [])))
+        {
+            // nothing here to mix up: by its place
+            for (var row = 0; row < Math.Min(posted.Count, stored.Count); row++) over[row] = stored[row];
+            return over;
+        }
+
+        var numbers = new int?[posted.Count];
+        var added = new bool[posted.Count];
+        for (var row = 0; row < posted.Count; row++)
+        {
+            var text = PageScope.Canonical(posted[row].GetValueOrDefault("_rowNumber"));
+            if (text.Length == 0) continue;
+            if (!decimal.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var number)) added[row] = true;
+            else if (number < 0 || number != decimal.Truncate(number)) throw Unclear();
+            else numbers[row] = number < int.MaxValue ? (int)number : int.MaxValue;
+        }
+        var said = numbers.OfType<int>().ToList();
+        if (said.Where(n => n < stored.Count).GroupBy(n => n).Any(g => g.Count() > 1)) throw Unclear();
+        var counts = said.Count == stored.Count && said.All(n => n < stored.Count);
+
+        var seen = stored.Select(r => ReflectionMapper.GridRow(r.GetType(), r).ToDictionary(e => e.Key, e => PageScope.Canonical(e.Value))).ToList();
+        // a locked value the request makes up is not the caller's to say: it does not make the row another one
+        var asked = seen.Select((texts, i) => texts.Where(e => ReflectionMapper.EditableProperties(stored[i].GetType())
+            .Any(p => Naming.CamelCase(p.Name) == e.Key && Theirs(p))).ToDictionary(e => e.Key, e => e.Value)).ToList();
+        for (var row = 0; row < posted.Count; row++)
+        {
+            if (added[row]) continue;
+            var same = Enumerable.Range(0, stored.Count).Where(i => Unchanged(posted[row], seen[i])).ToList();
+            if (same.Count == 0) same = Enumerable.Range(0, stored.Count).Where(i => Unchanged(posted[row], asked[i])
+                // one it has of another stored row says it is that one, changed
+                && !seen[i].Any(e => !asked[i].ContainsKey(e.Key) && posted[row].TryGetValue(e.Key, out var said) && said is not null
+                    && PageScope.Canonical(said) != e.Value && seen.Any(other => other.GetValueOrDefault(e.Key) == PageScope.Canonical(said)))).ToList();
+            // they look the same, and nothing says that they are not where they were
+            if (same.Count > 1 && said.Count == 0 && !added.Any(a => a) && posted.Count == stored.Count && same.Contains(row) && free.Contains(row)) same = [row];
+            if (same.Count != 1 || !free.Contains(same[0])) continue;
+            Take(row, same[0]);
+            if (numbers[row] != same[0]) counts = false;
+        }
+        var left = Enumerable.Range(0, posted.Count).Where(row => over[row] is null && !added[row]).ToList();
+        if (left.Count == 0 || free.Count == 0) return over;
+        if (counts)
+        {
+            foreach (var row in left.Where(row => numbers[row] is not null)) Take(row, free.Contains(numbers[row]!.Value) ? numbers[row]!.Value : throw Unclear());
+            return over;
+        }
+        if (left.Count == 1 && free.Count == 1 && free.Contains(left[0]) && added.Count(a => !a) == stored.Count)
+        {
+            Take(left[0], left[0]);
+            return over;
+        }
+        var kept = free.Select(i => Kept(stored[i])).Distinct().ToList();
+        // one that is not at its place may be new, and what another one hides is not for it: only its defaults are
+        if (kept.Count > 1 || (!free.All(left.Contains) && kept[0] != Kept(Made(element)))) throw Unclear();
+        foreach (var row in left.Where(free.Contains).ToList()) Take(row, row);
+        foreach (var row in left.Where(row => over[row] is null))
+            if (free.Count > 0) Take(row, free.Min());
+        return over;
+    }
+
+    /// <summary>Whether the caller left the row as they saw it.</summary>
+    private static bool Unchanged(Dictionary<string, object?> posted, Dictionary<string, string> seen)
+    {
+        var known = posted.Where(e => seen.ContainsKey(e.Key)).ToList();
+        return known.Count > 0 && known.All(e => PageScope.Canonical(e.Value) == seen[e.Key]);
+    }
+
+    /// <summary>What the object keeps from the caller, at any depth, as one text.</summary>
+    private static string Kept(object? value, int depth = 0)
+    {
+        if (value is null || depth > 8 || IsPlain(value.GetType())) return "";
+        if (value is IDictionary map)
+            return "{" + string.Join(",", map.Keys.Cast<object>().Select(k => (Key: $"{k}", Kept: Kept(map[k], depth + 1))).Where(e => e.Kept.Length > 2)
+                .OrderBy(e => e.Key, StringComparer.Ordinal)) + "}";
+        if (value is IEnumerable items) return "[" + string.Join(",", items.Cast<object?>().Select(i => Kept(i, depth + 1))) + "]";
+        return JsonSerializer.Serialize(ReflectionMapper.EditableProperties(value.GetType()).Where(p => p.CanRead)
+            .Select(p => (p.Name, Kept: Theirs(p) ? Kept(p.GetValue(value), depth + 1) : "=" + PageScope.Canonical(p.GetValue(value))))
+            .Where(e => e.Kept.Length > 0).Select(e => new[] { e.Name, e.Kept }));
+    }
+}

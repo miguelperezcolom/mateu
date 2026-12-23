@@ -67,7 +67,8 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
 
     /// <summary>[EyesOnly]: the member is visible only to authorized callers; an unmatched
     /// [Audience] projects it out as well.</summary>
-    private bool Visible(MemberInfo member) => Authorized(member.Find<EyesOnlyAttribute>()) && IsField(member);
+    private bool Visible(MemberInfo member) =>
+        (member is PropertyInfo p ? ReadableValues.MayRead(p) : Authorized(member.Find<EyesOnlyAttribute>())) && IsField(member);
 
     /// <summary>Whether the member is one of the form's fields, whoever may see it.</summary>
     internal static bool IsField(MemberInfo member) =>

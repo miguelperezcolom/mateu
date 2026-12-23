@@ -62,8 +62,9 @@ internal sealed partial class SyncHandler
                 showDetail[fieldId] = andStay;
                 editing[fieldId] = !andStay;
                 var item = RowFrom(rowType, InitiatorState(rq));
-                rows.Add(item);
                 EnsureRowNumbers(rows);
+                item.TryAdd("_rowNumber", Guid.NewGuid().ToString());
+                rows.Add(item);
                 var state = NewState();
                 state[fieldId] = rows;
                 return andStay
@@ -246,8 +247,9 @@ internal sealed partial class SyncHandler
 
     private static void EnsureRowNumbers(List<Dictionary<string, object?>> rows)
     {
-        foreach (var row in rows)
-            if (!row.ContainsKey("_rowNumber")) row["_rowNumber"] = Guid.NewGuid().ToString();
+        // the row at its place gets the number of its place, as the clients number it; only an added one is told by another
+        for (var i = 0; i < rows.Count; i++)
+            if (!rows[i].ContainsKey("_rowNumber")) rows[i]["_rowNumber"] = i;
     }
 
     private static bool SameRowNumber(Dictionary<string, object?> a, Dictionary<string, object?> b) =>

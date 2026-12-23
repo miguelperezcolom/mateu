@@ -354,7 +354,9 @@ internal sealed class PageScope
         var page = new PageScope(current, instance.GetType(), state, record, fixedScope,
             made => Silent(writer, instance.GetType(), current, fixedScope, made), says => Server(writer, instance.GetType(), current, says));
         var before = page.Guarded.ToDictionary(key => key, key => At(instance, key));
-        writer.Values(instance, page.State);
+        Putting.Value = (instance, [.. page.Written(instance, current.Loading), .. ScopeSeals.Sealed(fixedScope?.ToDictionary(e => e.Key, e => e.Value)).Keys]);
+        try { writer.Values(instance, page.State); }
+        finally { Putting.Value = null; }
         // as bound: what the page's code does with it from here on is its own
         if (!record) current.Pages.Add(new Bound(instance, page, before, writer));
         current.Known.Add(instance);
@@ -743,7 +745,7 @@ internal sealed class PageScope
         // action keeps what the user typed in one they can edit, and Bound checks it before any seal
         var loads = current.Loading && !record && Embeds(type);
         foreach (var (name, locked) in said)
-            if (address.ContainsKey(name) && (loads || locked || current.ByAddress || !State.ContainsKey(name)) && !(_here && _sealed.ContainsKey(name))) Put([], name, address[name]);
+            if (address.ContainsKey(name) && (loads || locked || current.ByAddress || !State.ContainsKey(name)) && !(_here && _sealed.ContainsKey(name))) Put([], name, address[name], _named);
         // the query string says what the page itself does not, of a property the user cannot edit
         foreach (var (name, locked) in said)
         {
@@ -761,8 +763,8 @@ internal sealed class PageScope
                 var addressed = level.Path.Length == 0 && address.ContainsKey(name);
                 var locked = _locks.GetValueOrDefault(key, true);
                 if (_unsigned && Says(level.State.GetValueOrDefault(name)) && !addressed) throw new UserFacingException(Reload);
-                if (_sealed.TryGetValue(key, out var own) && (locked || addressed) && (_here || !addressed)) Put(level.Path, name, own);
-                else if (addressed) Put(level.Path, name, address[name]);
+                if (_sealed.TryGetValue(key, out var own) && (locked || addressed) && (_here || !addressed)) Put(level.Path, name, own, _signed);
+                else if (addressed) Put(level.Path, name, address[name], _named);
                 else if (locked && root && Asked(name) is { } asked) Put(level.Path, name, asked);
                 else if (locked)
                 {
@@ -822,7 +824,7 @@ internal sealed class PageScope
             _locks[key] = _locks[key] || !editable.Contains(key) || barred.Contains(key);
             if (!_locks[key] || _address.ContainsKey(key) || _fixed?.ContainsKey(key) == true) continue;
             var path = key.Split('-');
-            Put(path[..^1], path[^1], Own(key));
+            Put(path[..^1], path[^1], Own(key), _signed);
         }
     }
 
@@ -856,8 +858,29 @@ internal sealed class PageScope
 
     private static string PathOf(string? route) => MateuRegistry.Normalize((route ?? "").Split('?')[0]);
 
-    private void Put(string[] path, string name, object? value)
+    /// <summary>The properties of <paramref name="instance"/> whose value in the state being bound the server put
+    /// there: none of them is the request's.</summary>
+    internal static IReadOnlySet<string> PutIn(object instance) =>
+        Putting.Value is { } now && ReferenceEquals(now.Page, instance) ? now.Names : new HashSet<string>();
+
+    private static readonly AsyncLocal<(object Page, HashSet<string> Names)?> Putting = new();
+
+    /// <summary>What it signed itself; what the address names, that anybody writes; and nothing of the query.</summary>
+    private readonly HashSet<string> _signed = [], _named = [];
+
+    /// <summary>Of a field a definition file keeps from the caller: what the page signed is written, or its lists would
+    /// lose what they are about. What the address names only says what is shown or what a list is about, and never
+    /// takes the place of a value the server has.</summary>
+    private HashSet<string> Written(object instance, bool loading) => [.. _signed, .. _named.Where(name =>
+        (loading || Feeding(_type).Contains(name)) && DeclaresNothing(At(instance, name)))];
+
+    /// <summary>Of a page just made, whose properties have what the class declares: a parent is often declared as an
+    /// empty text or a zero. A stored record is not asked this: what it has is what it has.</summary>
+    internal static bool DeclaresNothing(object? value) => Canonical(value) is "" or "0" || value is Guid guid && guid == Guid.Empty;
+
+    private void Put(string[] path, string name, object? value, HashSet<string>? by = null)
     {
+        if (path.Length == 0) by?.Add(name);
         IDictionary<string, object?> level = State;
         for (var i = 0; i < path.Length; i++)
         {

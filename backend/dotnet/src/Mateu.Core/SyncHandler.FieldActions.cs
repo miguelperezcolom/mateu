@@ -18,7 +18,7 @@ internal sealed partial class SyncHandler
     {
         if (FieldActionIds.Resolve(type, fieldActionId) is not var (property, declared))
             throw ActionGuard.NoSuchAction(wireId);
-        if (!ActionGuard.Authorized(property.Find<EyesOnlyAttribute>()))
+        if (!ReadableValues.MayRead(property))
             ActionGuard.Deny($"action '{wireId}' on {type.FullName} denied by [EyesOnly] on its field");
         var method = FieldActionMethod(type, declared.Method) ?? throw ActionGuard.NoSuchAction(wireId);
         ActionGuard.EnsureMayInvoke(type, method, wireId, instance, rq);

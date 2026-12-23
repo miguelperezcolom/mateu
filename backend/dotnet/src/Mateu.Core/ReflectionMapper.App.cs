@@ -390,7 +390,7 @@ internal sealed partial class ReflectionMapper
         foreach (var property in appType.GetProperties())
         {
             var attribute = property.Find<AppContextAttribute>();
-            if (attribute is null || !property.PropertyType.IsEnum || !Authorized(property.Find<EyesOnlyAttribute>())) continue;
+            if (attribute is null || !property.PropertyType.IsEnum || !ReadableValues.MayRead(property)) continue;
             var options = Enum.GetNames(property.PropertyType)
                 .Select(name => new OptionDto(name, EnumLabel(property.PropertyType, name)))
                 .ToList();

@@ -26,9 +26,56 @@ public class PlacesOtherPage
     public string Name { get; set; } = "other";
 }
 
+[UI("holds-field")]
+public class PlacesHoldsField
+{
+    public PlacesPage Held { get; set; } = (PlacesPage)PlacesHostPage.Opened();
+
+    [Button] public Message Kept() => Of(Held);
+
+    internal static Message Of(params PlacesPage[] held) =>
+        new(held.Length > 0 && held.All(one => one is { Own: "HUSH-own", Fixed: "server" }) ? "is-kept" : "is-changed");
+}
+
+[UI("holds-list")]
+public class PlacesHoldsList
+{
+    public List<PlacesPage> Many { get; set; } = [(PlacesPage)PlacesHostPage.Opened()];
+
+    [Button] public Message Kept() => PlacesHoldsField.Of([.. Many]);
+}
+
+public class PlacesMiddle
+{
+    public PlacesPage Held { get; set; } = (PlacesPage)PlacesHostPage.Opened();
+}
+
+[UI("holds-nested")]
+public class PlacesHoldsNested
+{
+    public PlacesMiddle Mid { get; set; } = new();
+
+    [Button] public Message Kept() => PlacesHoldsField.Of(Mid.Held);
+}
+
+public class PlacesGroup
+{
+    public List<PlacesPage> Many { get; set; } = [(PlacesPage)PlacesHostPage.Opened()];
+}
+
+[UI("holds-lists")]
+public class PlacesHoldsLists
+{
+    public List<PlacesGroup> Groups { get; set; } = [new()];
+
+    [Button] public Message Kept() => PlacesHoldsField.Of([.. Groups.SelectMany(g => g.Many)]);
+}
+
 [UI("host-page")]
 public class PlacesHostPage
 {
+    [Button] public object Holder() => new Dialog { HeaderTitle = "d", Content = new EmbeddedView(new PlacesHoldsField()) };
+
     internal static Func<object> Opened = () => new PlacesPage();
 
     public string Name { get; set; } = "host";
@@ -115,6 +162,10 @@ public sealed class WhoSeesWhatTests
             ["{class}"] = ($"{g["class"]}" == "page" ? typeof(PlacesPage) : typeof(PlacesOwnPage)).FullName!,
             ["{other}"] = typeof(PlacesOtherPage).FullName!,
             ["{host}"] = typeof(PlacesHostPage).FullName!,
+            ["{holds-field}"] = typeof(PlacesHoldsField).FullName!,
+            ["{holds-list}"] = typeof(PlacesHoldsList).FullName!,
+            ["{holds-nested}"] = typeof(PlacesHoldsNested).FullName!,
+            ["{holds-lists}"] = typeof(PlacesHoldsLists).FullName!,
         };
         PlacesHostPage.Opened = $"{g["class"]}" == "page" ? () => new PlacesPage() : () => new PlacesOwnPage();
         var dir = Directory.CreateTempSubdirectory("places-").FullName;
@@ -155,6 +206,24 @@ public sealed class WhoSeesWhatTests
             {
                 Assert.Contains("HUSH-own", Ask("boss", "/host-page", "", "{host}", action));
                 if (g["hosted"] is null) Assert.DoesNotContain("HUSH", Ask("staff", "/host-page", "", "{host}", action));
+            }
+            if (g["hosted"] is null)
+            {
+                var shown = new List<string>();
+                foreach (var holder in any["holders"]!.AsArray())
+                {
+                    var (where, type) = ($"{holder!["at"]}", $"{holder["type"]}");
+                    Dictionary<string, object?> State(JsonNode it) => JsonSerializer.Deserialize<Dictionary<string, object?>>(
+                        holder["state"]!.ToJsonString().Replace("\"\\u003Cit\\u003E\"", it.ToJsonString()).Replace("\"<it>\"", it.ToJsonString()))!;
+                    if (!Ask("boss", where, "", type, "").Contains("HUSH-own")) shown.Add($"boss does not see it at {where}");
+                    if (Ask("staff", where, "", type, "").Contains("HUSH")) shown.Add($"staff sees it at {where}");
+                    foreach (var it in any["posts"]!.AsArray())
+                        if (!Ask("staff", where, "", type, "kept", State(it!)).Contains("is-kept")) shown.Add($"staff changes it at {where} ({holder["case"]}) with {it!.ToJsonString()}");
+                    if (!Ask("boss", where, "", type, "kept", State(any["changes"]!)).Contains("is-changed")) shown.Add($"boss does not change it at {where}");
+                }
+                if (Ask("staff", "/host-page", "", "{host}", $"{any["heldIn"]}").Contains("HUSH")) shown.Add("staff sees it in the dialog of a page that has it");
+                if (!Ask("boss", "/host-page", "", "{host}", $"{any["heldIn"]}").Contains("HUSH-own")) shown.Add("boss does not see it in the dialog of a page that has it");
+                Assert.Empty(shown);
             }
             if ($"{g["class"]}" != "page" && g["hosted"] is null)
             {

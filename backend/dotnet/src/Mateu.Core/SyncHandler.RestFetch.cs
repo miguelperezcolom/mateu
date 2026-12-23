@@ -137,7 +137,7 @@ internal sealed partial class SyncHandler
                 break;
             case "options":
                 foreach (var p in type.GetProperties().Where(p => p.Name == id || Naming.CamelCase(p.Name) == id))
-                    if (!ActionGuard.Authorized(p.Find<Mateu.Uidl.EyesOnlyAttribute>()))
+                    if (!ReadableValues.MayRead(p))
                         ActionGuard.Deny($"proxied options '{id}' on {type.FullName} denied by [EyesOnly]");
                 break;
         }

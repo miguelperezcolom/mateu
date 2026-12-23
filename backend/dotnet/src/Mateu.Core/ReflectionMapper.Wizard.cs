@@ -173,14 +173,14 @@ internal sealed partial class ReflectionMapper
             // a field hidden from the caller ([EyesOnly] / [Audience] projection) does not leak its
             // value into the wizard's state either — the rule a form's initialData follows (GA
             // review 2, D4)
-            if (!Authorized(p.Find<EyesOnlyAttribute>()) || !ForCurrentAudience(p)) continue;
+            if (!ReadableValues.MayRead(p) || !ForCurrentAudience(p)) continue;
             // Grid (list-of-rows) fields ride as row dicts and scalars keep their JSON type
             // (numbers/booleans as-is, dates ISO, enums by name — the grid-cell convention), so
             // every step field round-trips through the componentState (Java parity: the wizard
             // state is typed, not stringified).
             initial[Naming.CamelCase(p.Name)] = GridRowType(p) is { } rowType
                 ? GridRows(p, rowType, instance)
-                : CellValueOf(ReadableValues.Of(p.GetValue(instance)));
+                : CellValueOf(ReadableValues.OfForm(p.GetValue(instance)));
         }
 
         return new ServerSideComponentDto(

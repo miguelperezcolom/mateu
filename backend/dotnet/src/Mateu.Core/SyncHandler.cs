@@ -460,9 +460,13 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             rq.ServerSideType, _routes.Match(rq.Route)?.Entry.ViewModel, _yaml.LoadSpec(rq.Route)?.ModelView,
             registry.Resolve(rq.ServerSideType, rq.Route)?.FullName,
         };
+        var seen = new HashSet<Type>();
         ReadableValues.Elsewhere.Value = type =>
         {
+            if (!seen.Add(type)) return;
             if (known.Add(type.FullName)) OpenedElsewhere(type, rq.Route);
+            // what a class inherits is still kept from the caller: its own files only add to it
+            if (type.BaseType is { } inherited && inherited != typeof(object)) ReadableValues.Inherit(type, inherited);
         };
         return guarded;
     }
@@ -479,7 +483,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         var own = HasDotSegments(route) ? null
             : _routes.Match(route)?.Entry is { } entry && entry.ViewModel == name ? entry.Route
             : InlineOwnerOf(route, inline);
-        var hidden = new HashSet<string>();
+        var (hidden, locked) = (new HashSet<string>(), new HashSet<string>());
         var files = new List<string>();
         foreach (var each in own is not null ? [own] : every)
         {
@@ -487,13 +491,15 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             if (_yaml.LoadSpec(each) is not { } spec) continue;
             if ((spec.DependsOnRequest ? _yaml.LoadSpec(each, ActionGuard.Authorized, _i18n.Locale) : spec) is not { } personal) continue;
             // its own keys, and what the business components it is made of keep from the caller
-            HashSet<string> here = [.. personal.HiddenFields, .. MateuCatalogs.OfLayout(spec.Layout, personal.Layout).Hidden];
+            var pieces = MateuCatalogs.OfLayout(spec.Layout, personal.Layout);
+            HashSet<string> here = [.. personal.HiddenFields, .. pieces.Hidden];
+            locked.UnionWith(personal.LockedFields.Concat(pieces.Locked.Keys));
             if (here.Count == 0) continue;
             hidden.UnionWith(here);
             files.Add(each);
         }
+        ReadableValues.Shut(type, hidden, locked);
         if (hidden.Count == 0) return;
-        ReadableValues.Hide(type, hidden);
         if (SaidElsewhere.TryAdd(name, true))
             ActionGuard.Warn($"{name}: another page shows it, without {string.Join(", ", hidden.Order())}: the file of "
                 + $"{string.Join(", ", files.Select(f => $"'{f}'"))} hides it from this caller. (Said once per class.)");
@@ -544,7 +550,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             && personal.RefusedActions.Contains(sourceId))
             ActionGuard.Deny($"action '{sourceId}' denied by access:");
         byPieces = ByPiecesOf(rq, spec, personal, byPieces);
-        HideInAnswer(rq.ServerSideType is { Length: > 0 } named ? named : _routes.Match(rq.Route)?.Entry.ViewModel ?? personal.ModelView, personal.HiddenFields);
+        HideInAnswer(rq.ServerSideType is { Length: > 0 } named ? named : _routes.Match(rq.Route)?.Entry.ViewModel ?? personal.ModelView, personal.HiddenFields, personal.LockedFields);
         return WithoutLockedByPieces(WithoutLocked(rq, personal.LockedFields.ToHashSet()), byPieces);
     }
 
@@ -554,7 +560,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         IReadOnlyDictionary<string, string> byPieces)
     {
         var (locked, hidden) = MateuCatalogs.OfLayout(spec.Layout, personal.Layout);
-        HideInAnswer(rq.ServerSideType is { Length: > 0 } named ? named : _routes.Match(rq.Route)?.Entry.ViewModel ?? personal.ModelView, hidden);
+        HideInAnswer(rq.ServerSideType is { Length: > 0 } named ? named : _routes.Match(rq.Route)?.Entry.ViewModel ?? personal.ModelView, hidden, locked.Keys);
         if (locked.Count == 0) return byPieces;
         foreach (var (key, component) in byPieces) locked.TryAdd(key, component);
         return locked;
@@ -665,7 +671,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         if (_yaml.LoadSpec(route, ActionGuard.Authorized, _i18n.Locale) is not { } personal) return rq;
         if (rq.ActionId is { Length: > 0 } actionId && personal.RefusedActions.Contains(actionId))
             ActionGuard.Deny($"action '{actionId}' denied by access: of route '{route}'");
-        HideInAnswer(rq.ServerSideType, personal.HiddenFields);
+        HideInAnswer(rq.ServerSideType, personal.HiddenFields, personal.LockedFields);
         return WithoutLockedByPieces(WithoutLocked(rq, personal.LockedFields.ToHashSet()), ByPiecesOf(rq, spec, personal, none));
     }
 
@@ -678,10 +684,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// for the caller: what the page says of them is not the request's to say (<see cref="PageScope"/>).</summary>
     private static readonly AsyncLocal<HashSet<string>?> LockedForRequest = new();
 
-    private void HideInAnswer(string? viewModel, IReadOnlyCollection<string> fields)
+    private void HideInAnswer(string? viewModel, IReadOnlyCollection<string> fields, IEnumerable<string> locked)
     {
         // of the view the layout is of, wherever the answer draws it: the page, a drawer, what a task streams
-        if (fields.Count > 0 && !string.IsNullOrEmpty(viewModel) && registry.TypeByName(viewModel) is { } type) ReadableValues.Hide(type, fields);
+        if (!string.IsNullOrEmpty(viewModel) && registry.TypeByName(viewModel) is { } type) ReadableValues.Shut(type, fields, locked);
         foreach (var field in fields)
         {
             (HiddenForRequest.Value ??= []).Add(field);
@@ -1374,7 +1380,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         {
             var property = NestedFormProperty(current.GetType(), segments[consumed]);
             // a prefixed id naming no nested form of the view is a crafted request
-            if (property is null || !ActionGuard.Authorized(property.Find<EyesOnlyAttribute>()))
+            if (property is null || !ReadableValues.MayRead(property))
                 throw ActionGuard.NoSuchAction(actionId);
             var nested = property.GetValue(current) ?? Activator.CreateInstance(property.PropertyType)!;
             if (property.CanWrite) property.SetValue(current, nested);

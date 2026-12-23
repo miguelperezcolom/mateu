@@ -558,7 +558,7 @@ internal sealed partial class SyncHandler
             return UIIncrementDto.Of();
         try
         {
-            UnderParent(crudType, entity, rq);
+            UnderParent(crudType, entity, rq, stored: id is not null);
         crudType.GetMethod("Save")!.Invoke(crud, [entity]);
             // a create the store keyed by no id: every new record lands on the same empty key,
             // each create replacing the last — said, never answered "Saved" (GA review 2, B-1;
@@ -709,7 +709,7 @@ internal sealed partial class SyncHandler
                 rq);
         BumpVersion(entity);
 
-        UnderParent(crudType, entity, rq);
+        UnderParent(crudType, entity, rq, stored: true);
         crudType.GetMethod("Save")!.Invoke(crud, [entity]);
         Observability.RequestObservation.RecordId(id);
         return UIIncrementDto.Of(messages: [new MessageDto("success", "middle", "", "Saved", 3000)]);

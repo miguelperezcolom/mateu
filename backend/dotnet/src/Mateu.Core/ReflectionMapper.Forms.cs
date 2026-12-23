@@ -729,8 +729,7 @@ internal sealed partial class ReflectionMapper
         // [ReadOnly] on the property locks it (Java's field-level @ReadOnly → readOnly on the wire);
         // [ReadOnlyUnless] (field or class level): read-only unless the caller is authorized.
         var readOnlyByPermission =
-            !Authorized(p.Find<ReadOnlyUnlessAttribute>())
-            || (p.DeclaringType is { } owner && !Authorized(owner.Find<ReadOnlyUnlessAttribute>()));
+            !ActionGuard.LeavesOpen(p) || ActionGuard.LockedByAFile(p);
         var meta = new FormFieldMetadataDto(fieldId, InferDataType(t, p, plainText), label)
         {
             Stereotype = stereotype,
@@ -952,7 +951,7 @@ internal sealed partial class ReflectionMapper
         {
             // Fields hidden from the caller ([EyesOnly] / [Audience] projection) must not leak their
             // value into the state either. Header-hoisted fields ([Kpi]/[Timestamp]) DO carry state.
-            if (!Authorized(p.Find<EyesOnlyAttribute>()) || !ForCurrentAudience(p)
+            if (!ReadableValues.MayRead(p) || !ForCurrentAudience(p)
                 || p.Find<Mateu.Uidl.AsideAttribute>() != null)
                 continue;
             // an island (adapted value / embedded view) keeps its own state, not the host's
@@ -965,7 +964,7 @@ internal sealed partial class ReflectionMapper
             }
             data[Naming.CamelCase(p.Name)] = GridRowType(p) is { } rowType
                 ? GridRows(p, rowType, instance)
-                : InitialValueOf(ReadableValues.Of(p.GetValue(instance)));
+                : InitialValueOf(ReadableValues.OfForm(p.GetValue(instance)));
         }
         return data;
     }

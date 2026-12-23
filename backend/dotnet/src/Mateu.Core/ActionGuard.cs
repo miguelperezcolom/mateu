@@ -75,11 +75,24 @@ internal static class ActionGuard
     /// server-side value (mirrors Java's Hydrater).</summary>
     internal static bool MayWrite(PropertyInfo p) =>
         // what the server said itself is not the caller's to be refused
-        PageScope.Current is { ServerSays: true }
-        || Authorized(p.Find<EyesOnlyAttribute>())
-        && Authorized(p.Find<ReadOnlyUnlessAttribute>())
-        && Authorized(p.Find<DisabledUnlessAttribute>())
+        PageScope.Current is { ServerSays: true } || (Opened(p) && !ShutByAFile(p));
+
+    /// <summary>What the class itself says of writing the property.</summary>
+    internal static bool Opened(PropertyInfo p) => ReadableValues.Shown(p) && LeavesOpen(p) && LeavesEnabled(p);
+
+    /// <summary>Whether a definition file that is of the property's class hides it from this caller or locks it: all
+    /// the files of the class count, wherever the object is.</summary>
+    internal static bool ShutByAFile(PropertyInfo p) => LockedByAFile(p) || ReadableValues.HiddenByAFile(p);
+
+    internal static bool LockedByAFile(PropertyInfo p) => ReadableValues.Locked(p);
+
+    /// <summary>[ReadOnlyUnless], of the property or its class.</summary>
+    internal static bool LeavesOpen(PropertyInfo p) =>
+        Authorized(p.Find<ReadOnlyUnlessAttribute>())
         && (p.DeclaringType is not { } owner || Authorized(owner.Find<ReadOnlyUnlessAttribute>()));
+
+    /// <summary>[DisabledUnless] of the property.</summary>
+    internal static bool LeavesEnabled(PropertyInfo p) => Authorized(p.Find<DisabledUnlessAttribute>());
 
     private static bool IsFramework(Type? type) => type is not null && FrameworkAssemblies.Contains(type.Assembly);
 

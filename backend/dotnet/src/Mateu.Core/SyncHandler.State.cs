@@ -70,9 +70,9 @@ internal sealed partial class SyncHandler
     private static readonly PageScope.Writer StateWriter = new(BindStateValues, Hydrated);
 
     /// <summary>The values and the hooks of an object NESTED in the one <see cref="BindState"/> binds.</summary>
-    private static void BindInner(object instance, IDictionary<string, object?> state)
+    private static void BindInner(object instance, IDictionary<string, object?> state, IReadOnlySet<string>? shut = null)
     {
-        BindStateValues(instance, state);
+        BindValues(instance, state, shut);
         Hydrated(instance);
     }
 
@@ -84,7 +84,10 @@ internal sealed partial class SyncHandler
         if (instance is IPostHydrationHandler postHydration) postHydration.OnHydrated();
     }
 
-    private static void BindStateValues(object instance, IDictionary<string, object?> state)
+    private static void BindStateValues(object instance, IDictionary<string, object?> state) => BindValues(instance, state, null);
+
+    /// <summary><paramref name="shut"/>: what whoever holds the object keeps from the caller in it, by its keys.</summary>
+    private static void BindValues(object instance, IDictionary<string, object?> state, IReadOnlySet<string>? shut)
     {
         // A view drawing its own tree may reference business components (components.yaml): the
         // fields they hide or lock for the caller are not writable either. STRICT: every restricted
@@ -93,6 +96,9 @@ internal sealed partial class SyncHandler
         if (instance is IComponentTreeSupplier)
             state = MateuCatalogs.WithoutLocked(instance.GetType().FullName ?? instance.GetType().Name, state, MateuCatalogs.AppWideLockedBy());
         state = RowEditing.WithoutBlankRows(instance.GetType(), state);
+        // what the server itself put in the state (the address, a seal) is written whatever a file says of it
+        var put = PageScope.PutIn(instance);
+        List<string> within = PageScope.Current is { ServerSays: true } ? [] : [.. ReadableValues.ShutWithin(instance.GetType()), .. shut ?? new HashSet<string>()];
         foreach (var p in ReflectionMapper.EditableProperties(instance.GetType()))
         {
             // A list (or a routed view) the page embeds is an island: the page says what it is about, and
@@ -101,24 +107,30 @@ internal sealed partial class SyncHandler
                 || p.GetCustomAttribute<SubresourceAttribute>(true) is not null) continue;
             // Mass-assignment guard: a field hidden ([EyesOnly]) or locked ([ReadOnlyUnless]) for
             // this caller is never written from the wire — it keeps its server-side value.
-            if (!ActionGuard.MayWrite(p)) continue;
             var key = Naming.CamelCase(p.Name);
+            if (!ActionGuard.MayWrite(p) && !(put.Contains(key) && ActionGuard.Opened(p))) continue;
+            if (shut?.Contains(key) == true) continue;
+            var inner = within.Where(k => k.StartsWith(key + "-", StringComparison.Ordinal)).Select(k => k[(key.Length + 1)..]).ToHashSet();
             // A nested data object: rebuilt from its nested map overlaid with the flattened
             // <field>-<key> entries (the flattened ones win), recursively, on the instance the
             // property already holds (Java's Hydrater over FormViewSerializer's state).
             if (ReflectionMapper.IsNestedFormPropertyType(p))
             {
-                BindNested(instance, p, key, state);
+                BindNested(instance, p, key, state, inner);
                 continue;
             }
             if (!state.TryGetValue(key, out var raw) || raw is null) continue;
+            if (Keeps(p, instance) && raw is JsonElement { ValueKind: JsonValueKind.Array or JsonValueKind.Object } whole)
+            {
+                if (Laid(whole, p.PropertyType, p.GetValue(instance), p, inner) is { } laid) p.SetValue(instance, laid);
+                continue;
+            }
             if (ReflectionMapper.GridRowType(p) is { } rowType
                 // one by one as well when the cells are the form's own inputs: a single one cleared or
                 // half typed would otherwise keep the whole list from being read
-                && (Protects(rowType)
-                    || (RowEditing.InPlace(p) && rowType.GetConstructor(Type.EmptyTypes) is not null))
+                && RowEditing.InPlace(p) && rowType.GetConstructor(Type.EmptyTypes) is not null
                 && raw is JsonElement { ValueKind: JsonValueKind.Array } rows
-                && BindRows(instance, p, rowType, rows) is { } bound)
+                && Laid(rows, p.PropertyType, p.GetValue(instance), p, inner) is { } bound)
             {
                 p.SetValue(instance, bound);
                 continue;
@@ -131,6 +143,8 @@ internal sealed partial class SyncHandler
             }
             if (IsCleared(raw, p.PropertyType))
             {
+                // an object with something this user may not change is not theirs to take away
+                if (p.GetValue(instance) is { } kept and not System.Collections.IEnumerable && Keeps(p, instance)) continue;
                 // A cleared input clears the property (Java's FieldValueConverter): keeping the
                 // initializer made the screen (empty) and the server disagree. A non-nullable
                 // value type cannot hold an absence, so it gets its default.
@@ -144,75 +158,14 @@ internal sealed partial class SyncHandler
         }
     }
 
-    /// <summary>Whether some property of <paramref name="rowType"/> — or of an object it holds — is
-    /// one this caller may not write (or read).</summary>
-    private static bool Protects(Type rowType, int depth = 0)
-    {
-        if (depth > 8) return false;
-        foreach (var p in ReflectionMapper.EditableProperties(rowType))
-        {
-            if (!ActionGuard.MayWrite(p)) return true;
-            if (ReflectionMapper.IsNestedFormPropertyType(p) && Protects(p.PropertyType, depth + 1)) return true;
-            if (ReflectionMapper.GridRowType(p) is { } inner && inner != rowType && Protects(inner, depth + 1)) return true;
-        }
-        return false;
-    }
-
-    /// <summary>A grid field's incoming rows bound one by one, each laid over the row the instance
-    /// ALREADY holds — the same id when the row type has one, else the one at that position — so a
-    /// cell the caller may not write keeps its value instead of taking the client's (or falling to
-    /// the row type's default). A row the user added starts fresh. Deserialised whole, the list
-    /// wrote every cell, [ReadOnlyUnless] and [EyesOnly] ones included (GA review 2, D3; Python's
-    /// <c>_held_rows</c>, Java's FieldAccess walk over lists).</summary>
-    private static object? BindRows(object instance, PropertyInfo p, Type rowType, JsonElement rows)
-    {
-        var current = (p.GetValue(instance) as System.Collections.IEnumerable)?.Cast<object>().ToList() ?? [];
-        var idProperty = EntityIds.PropertyOf(rowType);
-        var byId = new Dictionary<string, object>();
-        if (idProperty is not null)
-            foreach (var row in current)
-                if (idProperty.GetValue(row)?.ToString() is { Length: > 0 } id) byId.TryAdd(id, row);
-        var bound = (System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(rowType))!;
-        var i = 0;
-        foreach (var raw in rows.EnumerateArray())
-        {
-            var position = i++;
-            if (AsStateMap(raw) is not { } map) continue;
-            object? held = null;
-            if (idProperty is not null)
-            {
-                var wanted = map.TryGetValue(Naming.CamelCase(idProperty.Name), out var v) && v is JsonElement el
-                    ? (el.ValueKind == JsonValueKind.String ? el.GetString() : el.ToString())
-                    : null;
-                if (wanted is { Length: > 0 }) byId.TryGetValue(wanted, out held);
-            }
-            else if (position < current.Count) held = current[position];
-            var row = held is not null && rowType.IsInstanceOfType(held) ? Copy(held) : Activator.CreateInstance(rowType);
-            if (row is null) continue;
-            BindInner(row, map);
-            bound.Add(row);
-        }
-        var target = p.PropertyType;
-        if (target.IsArray)
-        {
-            var array = Array.CreateInstance(rowType, bound.Count);
-            bound.CopyTo(array, 0);
-            return array;
-        }
-        if (target.IsAssignableFrom(bound.GetType())) return bound;
-        // a collection type a List cannot stand for: nothing written, the server's rows stay
-        MateuLogging.For("Mateu.State").LogWarning(
-            "Grid rows of {Property} not bound: {Type} has protected cells and is no List or array", p.Name, target.Name);
-        return p.GetValue(instance);
-    }
-
     private static readonly MethodInfo MemberwiseCloneMethod =
         typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
     /// <summary>A shallow copy the binding writes into, never the object itself (it may be shared).</summary>
     private static object Copy(object value) => MemberwiseCloneMethod.Invoke(value, null)!;
 
-    private static void BindNested(object instance, PropertyInfo p, string key, IDictionary<string, object?> state)
+    private static void BindNested(object instance, PropertyInfo p, string key, IDictionary<string, object?> state,
+        IReadOnlySet<string> shut)
     {
         var prefix = key + "-";
         var flattened = state.Where(kv => kv.Key.StartsWith(prefix, StringComparison.Ordinal) && kv.Key.Length > prefix.Length)
@@ -223,8 +176,8 @@ internal sealed partial class SyncHandler
         // default, the stored row a grid row was laid over) — binding into it wrote one caller's
         // values for every other (GA review 2, D8 / Python Y6). Each level copies its own.
         var target = p.GetValue(instance) is { } held ? Copy(held) : Activator.CreateInstance(p.PropertyType)!;
-        if (nested is not null) BindInner(target, nested);
-        if (flattened.Count > 0) BindInner(target, flattened);
+        if (nested is not null) BindInner(target, nested, shut);
+        if (flattened.Count > 0) BindInner(target, flattened, shut);
         p.SetValue(instance, target);
     }
 

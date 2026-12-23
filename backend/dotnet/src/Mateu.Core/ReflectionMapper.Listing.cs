@@ -847,7 +847,8 @@ internal sealed partial class ReflectionMapper
         var t = p.PropertyType;
         if (!t.IsGenericType || !typeof(System.Collections.IEnumerable).IsAssignableFrom(t)) return null;
         var arg = t.GetGenericArguments().FirstOrDefault();
-        return arg is { IsClass: true } && arg != typeof(string) ? arg : null;
+        // a list of lists has no rows with cells: its indexer read as one failed
+        return arg is { IsClass: true } && !typeof(System.Collections.IEnumerable).IsAssignableFrom(arg) ? arg : null;
     }
 
     /// <summary>A list-of-rows property → a grid FormField (dataType "array", stereotype "grid",
@@ -1177,17 +1178,21 @@ internal sealed partial class ReflectionMapper
     {
         var rows = new List<Dictionary<string, object?>>();
         if (p.GetValue(instance) is System.Collections.IEnumerable items)
-            foreach (var item in items) rows.Add(GridRow(rowType, item));
+            foreach (var item in items) rows.Add(GridRow(rowType, item, ReadableValues.OfForm));
+        // in a list that keeps something from the caller each row says the place it has, so that it is known again
+        // when it comes back
+        if (SyncHandler.Keeps(p, instance))
+            for (var i = 0; i < rows.Count; i++) rows[i]["_rowNumber"] = i;
         return rows;
     }
 
-    internal static Dictionary<string, object?> GridRow(Type rowType, object item)
+    internal static Dictionary<string, object?> GridRow(Type rowType, object item, Func<object?, object?>? read = null)
     {
         var row = new Dictionary<string, object?>();
         // a cell the caller may not read is not in the row, and a nested object in a cell
         // leaves out what it may not read either (GA review 2, D3)
-        foreach (var c in EditableProperties(rowType).Where(ReadableValues.MayRead))
-            row[Naming.CamelCase(c.Name)] = CellValueOf(ReadableValues.Of(c.GetValue(item)));
+        foreach (var c in EditableProperties(rowType).Where(c => ReadableValues.MayReadIn(item.GetType(), c)))
+            row[Naming.CamelCase(c.Name)] = CellValueOf((read ?? ReadableValues.Of)(c.GetValue(item)));
         return row;
     }
 
