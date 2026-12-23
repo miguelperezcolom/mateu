@@ -97,8 +97,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
       offer, the save is refused: "… could not be found. Nothing was saved."
     - A record picked from a list is saved as picked: what is typed in its fields at the same time is ignored. To correct a
       record just picked, save first and then edit it.
-    - With JPA and the cascade `MERGE`, a change in those fields is now saved to the related record, so it shows wherever that
-      record is used. If the relation is only to be shown, mark it `@ReadOnly`.
+    - **Warning, with JPA and the cascade `MERGE`:** editing a customer's name inside one order changes it for every order. The
+      change is now saved to the related record. If the relation is only to be shown, mark it `@ReadOnly`.
   - **Java, an application shell with `access:` at its root:** the pages under it now answer 403 to those it doesn't let in, not
     only the shell's own route, and its sources aren't called for them. This is what the documentation says. If a page under it
     is for more people, move it out of that shell.
