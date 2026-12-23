@@ -12,13 +12,15 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from mateu_ui.fastapi import add_mateu, identity_from_claims
 from mateu_ui.uidl import button, ui
 from mateu_ui.uidl.security import Identity
+
+# Absent from the lowest-dependencies job; the other Python jobs have it and run this file.
+uvicorn = pytest.importorskip("uvicorn")
 
 GUIDE = (Path(__file__).resolve().parents[3] / "doc/src/content/docs/deploy/sign-in.mdx").read_text(encoding="utf-8")
 RAN: list[str] = []
