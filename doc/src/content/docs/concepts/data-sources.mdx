@@ -241,10 +241,10 @@ and a parameter the page has no such field for (the target column of a kanban mo
 In a call that runs once per selected row, `${state.id}` is the row's `id` only when the action declares
 `forEachSelectedRow`.
 
-A page defined only in YAML has no class to ask: there, the server trusts what the **address** names and
-nothing else. `readOnly: true` is presentation, not a security boundary. Take the key of a proxied source
-from the address (`${route.orderId}`), or have the service it calls check that the caller may see the
-record.
+In a page defined in YAML, `readOnly` only controls what the screen lets the user type; it does not protect
+the value. A request can still send another one, also over a value set with the route's `state:`. When a
+value decides which data is read or changed, take it from the address (`${route.bookingId}`) or pin it with
+`fixedParams`, or have the service you call check that the caller may see the record.
 
 The server, in turn, only proxies sources declared `proxy: true`: a `__restfetch__` (the reserved
 action a renderer sends for a proxied call) naming a direct source is refused with a 403, in Java,
