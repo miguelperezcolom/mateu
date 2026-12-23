@@ -94,7 +94,8 @@ public class CrudlMapper {
                                                 .map(
                                                     option ->
                                                         new io.mateu.dtos.OptionDto(
-                                                            option.value(),
+                                                            DataMapper.readableValue(
+                                                                option.value(), httpRequest),
                                                             option.label(),
                                                             option.description(),
                                                             option.image(),

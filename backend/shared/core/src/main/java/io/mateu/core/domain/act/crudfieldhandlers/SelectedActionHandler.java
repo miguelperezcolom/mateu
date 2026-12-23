@@ -17,17 +17,17 @@ public class SelectedActionHandler {
       Map<String, Object> _editing,
       Field field,
       String fieldId) {
-    var values =
-        ((List<Map<String, Object>>)
-                httpRequest.runActionRq().componentState().get(fieldId + "_selected_items"))
-            .get(0);
-    var newState = CrudFieldHandlerHelper.newStateMap(httpRequest, _show_detail, _editing);
-    for (String key : values.keySet()) {
-      newState.put(fieldId + "-" + key, values.get(key));
+    // only what it adds: the rest may have been edited while this was on its way
+    var newState = new java.util.HashMap<String, Object>();
+    var state = httpRequest.runActionRq().componentState();
+    if (state.get(fieldId + "_selected_items") instanceof List<?> selected
+        && !selected.isEmpty()
+        && selected.get(0) instanceof Map<?, ?> values) {
+      values.forEach((key, value) -> newState.put(fieldId + "-" + key, value));
+      var items = (List<Map<String, Object>>) state.get(fieldId);
+      var position = getIndex(items, values.get("_rowNumber"));
+      newState.put(fieldId + "_position", (position + 1) + "/" + items.size());
     }
-    var items = (List<Map<String, Object>>) httpRequest.runActionRq().componentState().get(fieldId);
-    var position = getIndex(items, values.get("_rowNumber"));
-    newState.put("" + fieldId + "_position", "" + (position + 1) + "/" + items.size());
     return new State(newState);
   }
 

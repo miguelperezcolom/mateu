@@ -49,7 +49,7 @@ public class GridColumnMapper {
                         .map(
                             o ->
                                 new io.mateu.dtos.OptionDto(
-                                    o.value(),
+                                    DataMapper.readableValue(o.value(), httpRequest),
                                     o.label(),
                                     o.description(),
                                     o.image(),

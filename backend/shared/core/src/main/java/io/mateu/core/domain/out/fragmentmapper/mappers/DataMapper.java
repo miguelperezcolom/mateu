@@ -263,7 +263,8 @@ public class DataMapper {
    * A value the application gave to a component made in code (the rows of a grid, what a dialog
    * opens with), as its caller may read it: {@code value} itself when it hides nothing from them.
    */
-  static Object readableValue(Object value, HttpRequest httpRequest) {
+  @SuppressWarnings("unchecked")
+  public static Object readableValue(Object value, HttpRequest httpRequest) {
     if (value instanceof Map<?, ?> map) {
       var out = new LinkedHashMap<Object, Object>(map);
       // a key is written as its text
@@ -276,6 +277,31 @@ public class DataMapper {
                   one -> out.containsKey(one.getKey()) && out.get(one.getKey()) == one.getValue())
           ? value
           : out;
+    }
+    if (value instanceof io.mateu.uidl.data.Page<?> page) {
+      var content = readableValue(page.content(), httpRequest);
+      return content == page.content()
+          ? value
+          : new io.mateu.uidl.data.Page<>(
+              page.searchSignature(),
+              page.pageSize(),
+              page.pageNumber(),
+              page.totalElements(),
+              (List<?>) content);
+    }
+    if (value instanceof io.mateu.uidl.data.Option option) {
+      var chosen = readableValue(option.value(), httpRequest);
+      var children = readableValue(option.children(), httpRequest);
+      return chosen == option.value() && children == option.children()
+          ? value
+          : new io.mateu.uidl.data.Option(
+              chosen,
+              option.label(),
+              option.description(),
+              option.image(),
+              option.imageStyle(),
+              option.icon(),
+              (List<io.mateu.uidl.data.Option>) children);
     }
     if (value instanceof Optional<?> optional) {
       var one = optional.orElse(null);

@@ -77,7 +77,7 @@ final class WizardStateSerializer {
                     // transient = framework wiring (e.g. the current request), never state: Jackson
                     // already skips it, and so must this nested-object pass
                     && !Modifier.isTransient(field.getModifiers())
-                    && !Modifier.isFinal(field.getModifiers())
+                    && (instance.getClass().isRecord() || !Modifier.isFinal(field.getModifiers()))
                     && FieldAccess.mayRead(instance, field, httpRequest))
         .forEach(
             field -> {
@@ -106,6 +106,11 @@ final class WizardStateSerializer {
                       (key, nestedValue) -> {
                         if (!ownFieldNames.contains(key)) {
                           map.put(key, nestedValue);
+                        }
+                        // and by the name its input has, for an object of a step: a step is no
+                        // object of the wizard's form, its fields go by their own names
+                        if (!(instance instanceof Wizard)) {
+                          map.put(field.getName() + "-" + key, nestedValue);
                         }
                       });
                 }

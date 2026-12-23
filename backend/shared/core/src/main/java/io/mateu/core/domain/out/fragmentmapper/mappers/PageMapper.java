@@ -39,12 +39,16 @@ public class PageMapper {
   }
 
   /** The header's record/context switcher, or null. */
-  static io.mateu.dtos.RecordSwitcherDto mapSwitcher(io.mateu.uidl.data.RecordSwitcher switcher) {
+  static io.mateu.dtos.RecordSwitcherDto mapSwitcher(
+      io.mateu.uidl.data.RecordSwitcher switcher, HttpRequest httpRequest) {
     if (switcher == null) {
       return null;
     }
     return io.mateu.dtos.RecordSwitcherDto.builder()
-        .options(switcher.options().stream().map(FieldMapper::mapOption).toList())
+        .options(
+            switcher.options().stream()
+                .map(one -> FieldMapper.mapOption(one, httpRequest))
+                .toList())
         .value(switcher.value())
         .type(switcher.type().name())
         .label(switcher.label())
@@ -184,7 +188,7 @@ public class PageMapper {
                         page.peerNav().nextLabel(),
                         page.peerNav().nextRoute())
                     : null)
-            .switcher(mapSwitcher(page.switcher()))
+            .switcher(mapSwitcher(page.switcher(), httpRequest))
             .pageWidth(PageWidthResolver.toWireName(page.pageWidth()))
             .pageType(PageTypeResolver.toWireName(page.pageType()))
             .build();

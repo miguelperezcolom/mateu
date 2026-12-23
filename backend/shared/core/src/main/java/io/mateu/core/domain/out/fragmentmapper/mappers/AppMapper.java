@@ -353,7 +353,10 @@ public final class AppMapper {
                   selector.label() != null && !selector.label().isBlank()
                       ? selector.label()
                       : io.mateu.uidl.Humanizer.toUpperCaseFirst(selector.fieldName()))
-              .options(selector.options().stream().map(FieldMapper::mapOption).toList())
+              .options(
+                  selector.options().stream()
+                      .map(one -> FieldMapper.mapOption(one, httpRequest))
+                      .toList())
               .optionsSource(FieldMapper.mapRestDataSource(selector.optionsSource()))
               .build());
     }

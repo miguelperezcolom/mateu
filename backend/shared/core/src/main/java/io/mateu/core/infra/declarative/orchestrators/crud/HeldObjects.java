@@ -69,7 +69,9 @@ public final class HeldObjects {
     var objects = new HeldObjects(httpRequest);
     objects.creation = creation;
     // with nothing stored to compare with, whoever has it does this (an offline edit)
-    objects.fixes = (holder != null || creation) && !isChosen(field);
+    objects.fixes = holder != null || creation;
+    objects.choice = objects.choiceOf(field, field.getName());
+    objects.path = field.getName();
     objects.label =
         io.mateu.core.domain.out.componentmapper.FieldMetadataExtractor.getLabel(
             field, holder, httpRequest);
@@ -144,11 +146,16 @@ public final class HeldObjects {
               ? new Stored(stored.said(), optional.orElse(null))
               : stored;
       var declared = Optional.class.equals(raw) ? rawOf(argumentOf(type, 0)) : raw;
-      if (surely && isAnother(declared, map, object)) {
-        object = Stored.NONE;
+      if (surely) {
+        return object(
+            declared, map, isAnother(declared, map, object) ? Stored.NONE : object, false, depth);
       }
-      return asItWas(
-          declared, object(declared, (Map<String, Object>) map, object, List.of(), depth), object);
+      var chosen = choice;
+      choice = null;
+      if (!fixes || is(declared, map, object, chosen)) {
+        return object(declared, map, object, false, depth);
+      }
+      return another(chosen, declared, map, object.object() != null, depth);
     }
     if (posted instanceof List<?> list) {
       var element = raw.isArray() ? raw.getComponentType() : argumentOf(type, 0);
@@ -157,8 +164,182 @@ public final class HeldObjects {
     return posted;
   }
 
+  /** {@code posted} over {@code stored}; {@code offered}: it is not the record's, and exists. */
+  @SuppressWarnings("unchecked")
+  private Object object(
+      Class<?> declared, Map<?, ?> posted, Stored stored, boolean offered, int depth) {
+    var before = creation;
+    creation = before && !offered;
+    try {
+      return asItWas(
+          declared,
+          object(declared, (Map<String, Object>) posted, stored, List.of(), true, depth),
+          stored);
+    } finally {
+      creation = before;
+    }
+  }
+
+  // ── one chosen in the place of another ─────────────────────────────────────────────────────
+
+  /**
+   * A field that says which object, among those there are, and its full name. {@code offered}: the
+   * user chooses it from a list ({@code @Lookup}); else it is a relation of the database's.
+   */
+  private record Choice(Field field, String name, boolean offered) {}
+
+  /** Of the field whose value is being looked at, until its object is. */
+  private Choice choice;
+
+  /** The name of that field in the form. */
+  private String path = "";
+
+  private Choice choiceOf(Field field, String name) {
+    return MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class)
+        ? new Choice(field, name, true)
+        : isRelation(field) ? new Choice(field, name, false) : null;
+  }
+
+  /** By name: Mateu does not depend on the persistence API. The lines of a list are its owner's. */
+  private static boolean isRelation(Field field) {
+    return java.util.Arrays.stream(field.getAnnotations())
+        .map(one -> one.annotationType().getName())
+        .anyMatch(
+            name ->
+                (name.startsWith("jakarta.persistence.") || name.startsWith("javax.persistence."))
+                    && (name.endsWith(".ManyToOne")
+                        || name.endsWith(".OneToOne")
+                        || name.endsWith(".ManyToMany")));
+  }
+
+  /** What {@code posted} says its id is, or null: a new one of the database's has none, or 0. */
+  private static Object idIn(Class<?> declared, Map<?, ?> posted) {
+    var id = ClientWritableFields.declaredIdOf(declared);
+    var said = id == null ? null : posted.get(id);
+    return said == null || said.toString().isBlank() || said.toString().equals("0") ? null : said;
+  }
+
+  /**
+   * Whether {@code posted} is the {@code stored} one: it says its id or, with none, the same. The
+   * id says which one it is, though no form lets anybody edit it: with another, it is another.
+   */
+  private boolean is(Class<?> declared, Map<?, ?> posted, Stored stored, Choice choice) {
+    var chosen = choice != null && choice.offered();
+    if (!FieldAccess.isApplicationType(declared)) {
+      return true;
+    }
+    if (stored.object() == null) {
+      return !chosen && idIn(declared, posted) == null; // a new one
+    }
+    var id = ClientWritableFields.declaredIdOf(declared);
+    if (id == null) {
+      return !chosen || saysTheSame(declared, posted, stored);
+    }
+    if (!isAnother(declared, posted, stored) || (!chosen && idIn(declared, posted) == null)) {
+      return true;
+    }
+    // one that others may edit, and this user may not, says nothing, but for what they choose
+    return !chosen
+        && fieldsOf(declared).stream()
+            .filter(field -> field.getName().equals(id))
+            .anyMatch(field -> !mayWrite(declared, List.of(stored), field));
+  }
+
+  private boolean saysTheSame(Class<?> declared, Map<?, ?> posted, Stored stored) {
+    return stored.said() instanceof Map<?, ?> said
+        && fieldsOf(declared).stream()
+            .filter(field -> posted.containsKey(field.getName()))
+            .filter(field -> mayRead(declared, stored, field))
+            .allMatch(
+                field ->
+                    Objects.equals(
+                        seen(field.getGenericType(), posted.get(field.getName()), null, 0),
+                        seen(
+                            field.getGenericType(),
+                            said.get(field.getName()),
+                            FieldAccess.valueIn(field, stored.object()),
+                            0)));
+  }
+
+  /**
+   * {@code posted}, which is not the object the record had: nothing of that one is in it. What the
+   * user may not see or change of it is as the server has it among those it offers; when it is not
+   * there, it is not saved, as nothing says what it should be. {@code instead}: of one the record
+   * had. With none, and nothing that says it is one of those there are, it is a new one.
+   */
+  private Object another(
+      Choice chosen, Class<?> declared, Map<?, ?> posted, boolean instead, int depth) {
+    var kept = FieldAccess.protectsFrom(declared, httpRequest);
+    if (!kept && !fixesSome(declared)) {
+      return object(declared, posted, Stored.NONE, false, depth);
+    }
+    var offered = chosen == null || !chosen.offered() ? null : offered(chosen, declared, posted);
+    if (offered != null) {
+      return object(declared, posted, offered, true, depth);
+    }
+    if (kept && (instead || chosen != null)) {
+      throw new UserFacingException(
+          label + " could not be read again. Choose it again from the list.");
+    }
+    var before = fixes;
+    fixes = false; // as it came: nothing here knows what it says
+    try {
+      return object(declared, posted, Stored.NONE, false, depth);
+    } finally {
+      fixes = before;
+    }
+  }
+
+  private static final int OFFERED_AT_ONCE = 100;
+  private static final int OFFERED_PAGES = 10;
+
+  /** The one the user chose, as whoever offers it to them has it, or null. */
+  private Stored offered(Choice chosen, Class<?> declared, Map<?, ?> posted) {
+    var supplier =
+        LookupSupplierResolver.getLookupOptionsSupplier(
+            httpRequest.getAttribute(io.mateu.core.domain.RoutedView.ATTRIBUTE), chosen.field());
+    if (supplier == null) {
+      return null;
+    }
+    // by what it says first, as the user looked for it, and then among all of them
+    var texts = new LinkedHashSet<String>();
+    posted.values().stream()
+        .filter(value -> value instanceof String text && !text.isBlank())
+        .limit(3)
+        .forEach(value -> texts.add(value.toString().toLowerCase()));
+    texts.add("");
+    for (var text : texts) {
+      for (int page = 0; page < (text.isEmpty() ? OFFERED_PAGES : 1); page++) {
+        var found =
+            supplier.search(
+                chosen.name(),
+                text,
+                new io.mateu.uidl.data.Pageable(page, OFFERED_AT_ONCE, List.of()),
+                httpRequest);
+        if (found == null || found.page() == null || found.page().content() == null) {
+          break;
+        }
+        for (var option : found.page().content()) {
+          var value = option == null ? null : option.value();
+          if (declared.isInstance(value)) {
+            var one = new Stored(saidOf(value), value);
+            if (is(declared, posted, one, chosen)) {
+              return one;
+            }
+          }
+        }
+        if ((page + 1L) * OFFERED_AT_ONCE >= found.page().totalElements()) {
+          break;
+        }
+      }
+    }
+    return null;
+  }
+
   private List<Object> list(Type element, List<?> posted, List<Stored> stored, int depth) {
     var type = rawOf(element);
+    var chosen = choice;
+    choice = null;
     var out = new ArrayList<Object>(posted.size());
     if (!FieldAccess.isApplicationType(type)) {
       // a list of lists has nothing to tell an inner one by but its place
@@ -194,11 +375,26 @@ public final class HeldObjects {
                 ? rows.told()
                 : fixed ? rows.toldOfFixed() : inOrder(posted, stored);
     for (int i = 0; i < posted.size(); i++) {
+      // one of those there are: its id says which, wherever it is in the list
+      if (fixes
+          && chosen != null
+          && posted.get(i) instanceof Map<?, ?> row
+          && (chosen.offered() ? of[i] == null : idIn(type, row) != null)
+          && (of[i] == null || isAnother(type, row, of[i]))) {
+        out.add(another(chosen, type, asRow(row), false, depth + 1));
+        continue;
+      }
       out.add(
           posted.get(i) instanceof Map<?, ?> row
               ? asItWas(
                   type,
-                  object(type, asRow(row), of[i] == null ? Stored.NONE : of[i], stored, depth + 1),
+                  object(
+                      type,
+                      asRow(row),
+                      of[i] == null ? Stored.NONE : of[i],
+                      stored,
+                      of[i] != null,
+                      depth + 1),
                   of[i])
               : posted.get(i));
     }
@@ -208,13 +404,15 @@ public final class HeldObjects {
   /**
    * {@code posted} as an object of {@code type}: what the caller may not write of it, by its class
    * or by the one of the object {@code stored}, as stored, else left to the class. {@code others}:
-   * the stored ones of its list, for one that is new.
+   * the stored ones of its list, for one that is new. {@code edited}: whether its form is one to
+   * edit, as a record's is for all it has, and not one to create, as that of a new row.
    */
   private Map<String, Object> object(
       Class<?> declared,
       Map<String, Object> posted,
       Stored stored,
       List<Stored> others,
+      boolean edited,
       int depth) {
     var type = classOf(declared, stored);
     if (!FieldAccess.isApplicationType(type)) {
@@ -228,7 +426,7 @@ public final class HeldObjects {
     var out = new LinkedHashMap<>(FieldAccess.writable(type, posted, httpRequest));
     for (var field : fieldsOf(type)) {
       var name = field.getName();
-      if (!mayWrite(type, all, field) || isFixed(type, field, stored.object() != null)) {
+      if (!mayWrite(type, all, field) || isFixed(type, field, edited)) {
         if (said != null && (said.containsKey(name) || isStoredEmpty(field, stored.object()))) {
           out.put(name, said.get(name));
         } else {
@@ -236,8 +434,9 @@ public final class HeldObjects {
         }
         out.keySet().removeIf(key -> key.startsWith(name + "-"));
       } else if (posted.get(name) != null) {
-        var before = fixes;
-        fixes = before && !isChosen(field);
+        var before = path;
+        path = before + "-" + name;
+        choice = choiceOf(field, path);
         out.put(
             name,
             value(
@@ -247,7 +446,8 @@ public final class HeldObjects {
                     said == null ? null : said.get(name),
                     FieldAccess.valueIn(field, stored.object())),
                 depth + 1));
-        fixes = before;
+        choice = null;
+        path = before;
       } else if (!posted.containsKey(name) && isStoredEmpty(field, stored.object())) {
         out.put(name, null);
       }
@@ -308,17 +508,12 @@ public final class HeldObjects {
   /** Whether the record is a new one: so is what it has. */
   private boolean creation;
 
-  /** An object chosen among others is another one, and comes whole. */
-  private static boolean isChosen(Field field) {
-    return MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class);
-  }
-
   /**
    * Whether the form lets nobody edit {@code field} of an object of the record, or of a row of it:
-   * the rule of the record's own fields ({@link ClientWritableFields}). {@code stored}: it is one
-   * the record has already.
+   * the rule of the record's own fields ({@link ClientWritableFields}). {@code edited}: in a form
+   * to edit it, and not to create it.
    */
-  private boolean isFixed(Class<?> type, Field field, boolean stored) {
+  private boolean isFixed(Class<?> type, Field field, boolean edited) {
     if (!fixes
         || MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Version.class)
         || OptimisticLock.isStoreManaged(field)) {
@@ -327,7 +522,7 @@ public final class HeldObjects {
     if (isFixedAlways(type, field)) {
       return true;
     }
-    return stored && !creation
+    return edited && !creation
         ? MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.HiddenInEditor.class)
             || MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.GeneratedValue.class)
             || MetaAnnotations.isPresent(

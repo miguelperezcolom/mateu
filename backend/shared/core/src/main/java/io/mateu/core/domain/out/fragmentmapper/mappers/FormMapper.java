@@ -109,7 +109,7 @@ public class FormMapper {
                         form.peerNav().nextLabel(),
                         form.peerNav().nextRoute())
                     : null)
-            .switcher(PageMapper.mapSwitcher(form.recordSwitcher()))
+            .switcher(PageMapper.mapSwitcher(form.recordSwitcher(), httpRequest))
             .banners(form.banners().stream().map(PageMapper::mapToBannerDto).toList())
             .fabs(form.fabs().isEmpty() ? null : mapFabs(form.fabs()))
             .template(PageTemplates.dtoOf(form.template(), form.title()))

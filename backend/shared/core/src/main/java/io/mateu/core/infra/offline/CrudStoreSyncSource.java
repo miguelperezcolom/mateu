@@ -160,12 +160,15 @@ public class CrudStoreSyncSource<T extends Identifiable> implements SyncSource<T
     return value;
   }
 
-  /** A hash of every record's values: the cursor of a full page. */
+  /**
+   * A mark of every record's values: the cursor of a full page. Keyed: the values the device's user
+   * may not read are in it, and a plain hash of them could be guessed by trying.
+   */
   String contentHash(List<T> records) {
     var text = new StringBuilder();
     for (T record : records) {
       text.append(new TreeMap<>(DataMapper.mapPojo(record, null))).append('\n');
     }
-    return OfflineDatasets.sha256(text.toString());
+    return io.mateu.core.infra.uploads.UploadTickets.markOf(text.toString());
   }
 }

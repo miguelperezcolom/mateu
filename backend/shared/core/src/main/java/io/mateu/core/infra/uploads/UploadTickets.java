@@ -395,6 +395,11 @@ public final class UploadTickets {
     return values == null ? "" : String.join(",", new TreeSet<>(values));
   }
 
+  /** A mark of {@code content} that says nothing of it to whoever has not the secret. */
+  public static String markOf(String content) {
+    return base64(hmac(content));
+  }
+
   private static byte[] hmac(String body) {
     try {
       var mac = Mac.getInstance("HmacSHA256");

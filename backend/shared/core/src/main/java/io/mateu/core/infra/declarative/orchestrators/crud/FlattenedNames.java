@@ -73,8 +73,16 @@ final class FlattenedNames {
       for (var key : names) {
         over(object, key.substring(prefix.length()), state.get(key), before);
       }
-      if (value == null && names.stream().allMatch(key -> isBlank(state.get(key)))) {
-        // no object, and nothing was written for one
+      var removed = value == null && before != null && state.containsKey(name);
+      if (value == null
+          && names.stream()
+              .allMatch(
+                  key ->
+                      isBlank(state.get(key))
+                          || (removed
+                              && isSame(
+                                  state.get(key), in(before, key.substring(prefix.length())))))) {
+        // no object, or no longer, and nothing was written for one
         if (!names.isEmpty()) {
           out = out == null ? new LinkedHashMap<>(state) : out;
           out.keySet().removeAll(names);
@@ -103,6 +111,15 @@ final class FlattenedNames {
       return;
     }
     object.put(name, value);
+  }
+
+  /** What {@code map} says of a flattened name. */
+  private static Object in(Map<?, ?> map, String name) {
+    Object at = map;
+    for (var step : name.split("-")) {
+      at = at instanceof Map<?, ?> inside ? inside.get(step) : null;
+    }
+    return at;
   }
 
   private static boolean isSame(Object value, Object before) {

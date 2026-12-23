@@ -114,6 +114,7 @@ class WhatNobodyEditsSyncTest {
     public List<ByReadOnlyId> byReadOnlyId = new ArrayList<>();
     public List<ByGeneratedId> byGeneratedId = new ArrayList<>();
     public Plain one = new Plain();
+    public Plain none;
     public Optional<Plain> maybe = Optional.of(new Plain());
 
     static Order stored() {
@@ -152,6 +153,7 @@ class WhatNobodyEditsSyncTest {
         case "byReadOnlyId" -> byReadOnlyId.toString();
         case "byGeneratedId" -> byGeneratedId.toString();
         case "one" -> one.toString();
+        case "none" -> String.valueOf(none);
         default -> maybe.map(Object::toString).orElse("none");
       };
     }
@@ -342,6 +344,19 @@ class WhatNobodyEditsSyncTest {
       var order = save(mateu, "/nobody/1/edit", "save", state);
       assertEquals("-/changed/b7/l7/s7/o9", order.said("one"));
       assertEquals("-/changed/b8/l8/s8/o9", order.said("maybe"));
+    }
+  }
+
+  /** Its form is one to edit, as the record's: it draws what is hidden only when creating. */
+  @org.junit.jupiter.api.Test
+  void anObjectTheRecordHadNotKeepsWhatItsFormDraws() {
+    try (var mateu = TestMateu.withUis(Orders.class)) {
+      var state = form(mateu, "/nobody/1/edit");
+      state.put("none-open", "changed").put("none-batch", "F").put("none-lot", "F");
+      state.put("none-shelf", "F").put("none-origin", "typed");
+      assertEquals(
+          "-/changed/b-new/l-new/s-new/typed",
+          save(mateu, "/nobody/1/edit", "save", state).said("none"));
     }
   }
 

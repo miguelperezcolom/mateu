@@ -12,6 +12,7 @@ import java.util.Map;
  * @param readable what of a value the file's user may read: null for what they may not. Mateu gives
  *     it; null = all of it
  */
+@lombok.Builder
 public record ExportColumn(
     String id, String label, java.util.function.UnaryOperator<Object> readable) {
 

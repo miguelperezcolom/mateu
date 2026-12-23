@@ -449,6 +449,8 @@ public class OfflineActionRunner implements ActionRunner {
     return out;
   }
 
+  private static final Object GONE = new Object();
+
   private static Map<String, Object> retainOnly(Map<String, Object> map, Set<String> keys) {
     var out = new LinkedHashMap<String, Object>();
     map.forEach(
@@ -457,6 +459,20 @@ public class OfflineActionRunner implements ActionRunner {
             out.put(k, v);
           }
         });
+    // what is inside an object goes by the name the device gave it (address-city): the rest of the
+    // object is as it is stored
+    for (var key : keys) {
+      if (key == null || key.indexOf('-') < 0 || out.containsKey(key)) {
+        continue;
+      }
+      Object at = map;
+      for (var step : key.split("-")) {
+        at = at instanceof Map<?, ?> inside && inside.containsKey(step) ? inside.get(step) : GONE;
+      }
+      if (at != GONE && !keys.contains(key.substring(0, key.indexOf('-')))) {
+        out.put(key, at);
+      }
+    }
     return out;
   }
 

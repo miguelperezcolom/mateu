@@ -137,7 +137,11 @@ public final class SaidText {
     if (type instanceof WildcardType any) {
       return saysNothing(any.getUpperBounds()[0]);
     }
+    if (type instanceof Class<?> array && array.isArray()) {
+      return saysNothing(array.getComponentType());
+    }
     return type instanceof Class<?> c
+        && !c.isPrimitive() // abstract, for the JVM
         && (c == Object.class
             || c == Optional.class
             || Collection.class.isAssignableFrom(c)
