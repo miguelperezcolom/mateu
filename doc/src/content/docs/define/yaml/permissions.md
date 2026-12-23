@@ -71,7 +71,11 @@ authenticated — Mateu does not authenticate, and never reads a Bearer token it
 | `@EyesOnly` on a field | `eyesOnly:` | any component of a definition | the component (and everything inside it) is removed |
 | `@EyesOnly` on a page class | `eyesOnly:` / `access:` | the ROOT of a definition (its `layout:`, or a bare layout) | nothing of the page is left for the caller: **403**, before any state is hydrated or any action of its view model runs |
 | `@ReadOnlyUnless` | `readOnlyUnless:` | any component | `readOnly: true` on it and on every `FormField` inside it |
-| `@DisabledUnless` | `disabledUnless:` | any component | `disabled: true` (a `Button`, a `RouteLink`, a `Menu`…); a `FormField`, which has no disabled state, becomes **read-only** |
+| `@DisabledUnless` | `disabledUnless:` | any component | `disabled: true` (a `Button`, a `RouteLink`, a `Menu`…); a `FormField`, which has no disabled state, becomes **read-only**, also inside a disabled container |
+
+On a route, a route file, a `type: UI` file or an action, `eyesOnly:` means the same as `access:`, and so do
+`readOnlyUnless:` and `disabledUnless:`: there is nothing there to show read-only. If it has several, all must hold.
+Write `access:` there; the log says at startup which files have one of those two.
 
 `access:` on a route covers the routes nested under it. It does not cover a class that a dialog shows and that is not
 one of those routes: put the role on that class and on the button. A key on a menu item does not protect the page it

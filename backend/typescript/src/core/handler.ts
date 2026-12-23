@@ -28,7 +28,7 @@ import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
 import { entryOf, mountOf, pendingAppAncestor } from "./routedTabs.js";
 import { islandCrud, isOrchestrator } from "./subresources.js";
 import { levelIsland } from "./recordEditing.js";
-import { definitionPageType, definitionWindowTitle, mapYamlNode, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
+import { definitionPageType, definitionWindowTitle, mapYamlNode, mayOpen, noteClosingLocks, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
 import { currentRequest, withOverride } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
@@ -140,7 +140,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
         // way the request names it — its server-side type, its route or a sub-route of it
         for (const named of namedBy(rq)) handler.ensureClassAccess(named);
         const match = rq.route ? routes.match(rq.route) : undefined;
-        if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
+        if (match && !mayOpen(match.entry, (g) => handler.mapper.authorized(g))) throw new MateuForbiddenException("route refused");
         return rq.actionId === PREVIEW_ACTION ? previewResponse(handler, rq) : validateResponse(handler, rq);
       }
       if (rq.actionId === "__restfetch__") return restFetch(rq);
@@ -223,9 +223,11 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   handler.featureFlags = registry.classes().filter((c) => c.prototype instanceof FeatureFlags).map((c) => new (c as new () => FeatureFlags)());
   const routes = new RouteRegistry(specsDirectory, supplied);
   const specs = new YamlSpecs(specsDirectory, routes);
+  noteClosingLocks(specsDirectory, (text) => handler.logger.warn(text));
   handler.routes = routes;
+  handler.hasDefinition = (route) => specs.deepest(route) === route;
   handler.layoutAccess = (rq, types) => {
-    const each = [...types].map((type) => ({ type, rows: [crudElementType(type), listingTypes(type)?.row].filter((c) => c !== undefined) }));
+    const each = [...types].map((type) => ({ type, routes: registry.routesOf(type), rows: [crudElementType(type), listingTypes(type)?.row].filter((c) => c !== undefined) }));
     return withLayoutAccess(rq, each, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
   };
   handler.mountShell = (baseUrl) => {
@@ -293,7 +295,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       fixed = { ...scopeSeals.sealed(scope), ...fixed };
     }
     if (!cls && specsDirectory) {
-      if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
+      if (match && !mayOpen(match.entry, (g) => handler.mapper.authorized(g))) throw new MateuForbiddenException("route refused");
       const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));
       if (spec && !(spec.viewModel && registry.byTypeName(spec.viewModel)) && !(kind === "action" && spec.refusedActions.includes(id))) {
         const seeds: Json = match ? RouteRegistry.params(match, {}) : {};
@@ -335,9 +337,9 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     }
     if (!specsDirectory) return undefined;
     if (rq.serverSideType && registry.byTypeName(rq.serverSideType)) return undefined;
-    if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
+    if (match && !mayOpen(match.entry, (g) => handler.mapper.authorized(g))) throw new MateuForbiddenException("route refused");
     const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));
-    if (!spec) return undefined;
+    if (!spec?.layout["type"]) return undefined;
     if (spec.viewModel && registry.byTypeName(spec.viewModel)) return undefined;
     // a `type: AppShell` definition: the App of the mount, named by no class (Java's YamlAppLoader)
     if (spec.layout["type"] === "AppShell") return shellResponse(spec.layout, routes.mountOf(rq.route), rq);

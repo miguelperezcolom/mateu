@@ -67,6 +67,12 @@ export class MateuRegistry {
     return name ? this.byName.get(name) : undefined;
   }
 
+  /** The routes a class declares, also as an app's mount serves them. */
+  routesOf(cls: Function): string[] {
+    const own = [...this.byRoute].filter(([, c]) => c === cls).map(([r]) => r);
+    return [...own, ...this.mounts.flatMap((mount) => own.filter(Boolean).map((r) => `${mount}/${r}`))];
+  }
+
   routeOf(cls: Function): string | undefined {
     for (const [r, c] of this.byRoute) if (c === cls) return r;
     return undefined;

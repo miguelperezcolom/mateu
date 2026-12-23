@@ -427,6 +427,8 @@ internal sealed class ComponentRegistry : ISpecsCache
                 if (node is not IDictionary<object, object> map) continue;
                 var name = map.TryGetValue("name", out var n) ? n?.ToString() : null;
                 if (string.IsNullOrWhiteSpace(name) || !map.TryGetValue("component", out var c) || c is null) continue;
+                // the entry's own access keys guard the composition it names
+                c = YamlAccess.Guarded(map, [c])[0];
                 var types = fieldTypes ?? new FieldTypeRegistry(dir);
                 if (YamlComponentBuilder.FromNode(c, types) is { } component)
                 {
@@ -459,6 +461,12 @@ internal static class MateuCatalogs
     private static readonly AsyncLocal<FieldTypeCatalog?> Types = new();
     /// <summary>The business components being resolved on the way down this request's mapping.</summary>
     private static readonly AsyncLocal<string[]?> Resolving = new();
+
+    private static readonly AsyncLocal<bool> Fixed = new();
+
+    /// <summary>Whether what is being mapped belongs to a component referenced under a key that keeps the caller
+    /// from changing it: its fields are drawn read-only.</summary>
+    internal static bool DrawnReadOnly => Fixed.Value;
     private static readonly AsyncLocal<ActionCatalog?> Acts = new();
 
     private static readonly AsyncLocal<IReadOnlySet<string>?> RefusedActs = new();
@@ -597,6 +605,21 @@ internal static class MateuCatalogs
     internal static IEnumerable<string> RestrictedNames() =>
         Components.Components.Where(e => AuthoredSources.Of(e) is not null).Select(e => e.Name);
 
+    /// <summary>What the business components of a layout keep from the caller — <paramref name="whole"/>, and as
+    /// they get it, <paramref name="drawn"/> —: the fields they may not change (field id → component) and, of
+    /// those, the ones they may not see. One that is not drawn for them keeps every field it holds; one under a
+    /// key that makes it read-only keeps them from being changed.</summary>
+    internal static (Dictionary<string, string> Locked, HashSet<string> Hidden) OfLayout(object? whole, object? drawn)
+    {
+        var visible = AuthoredSources.RefsInTree(drawn);
+        var gone = AuthoredSources.RefsInTree(whole);
+        gone.ExceptWith(visible);
+        var hidden = AllFieldsOf(gone);
+        var locked = new Dictionary<string, string>(hidden);
+        foreach (var (id, component) in AllFieldsOf(AuthoredSources.RefsInTree(drawn, readOnly: true))) locked.TryAdd(id, component);
+        return (locked, [.. hidden.Keys, .. HiddenBy(visible)]);
+    }
+
     private static void Lock(string name, string[] chain, Dictionary<string, string> lockedBy, bool lockAll,
         bool hiddenOnly = false)
     {
@@ -615,6 +638,7 @@ internal static class MateuCatalogs
         }
         var nested = AuthoredSources.RefsIn(source.Node);
         ISet<string> visible = nested;
+        ISet<string> untouchable = new HashSet<string>();
         if (lockAll)
         {
             locked.UnionWith(AuthoredSources.FieldIdsIn(source.Node));
@@ -631,7 +655,11 @@ internal static class MateuCatalogs
                     locked.UnionWith(AuthoredSources.FieldIdsIn(source.Node));
                     visible = new HashSet<string>();
                 }
-                else visible = AuthoredSources.RefsIn(applied.Tree);
+                else
+                {
+                    visible = AuthoredSources.RefsIn(applied.Tree);
+                    if (!hiddenOnly) untouchable = AuthoredSources.RefsIn(applied.Tree, readOnly: true);
+                }
             }
             catch (Exception e)
             {
@@ -640,7 +668,7 @@ internal static class MateuCatalogs
                 visible = new HashSet<string>();
             }
         }
-        foreach (var child in nested) Lock(child, chain, lockedBy, lockAll: !visible.Contains(child), hiddenOnly);
+        foreach (var child in nested) Lock(child, chain, lockedBy, lockAll: !visible.Contains(child) || untouchable.Contains(child), hiddenOnly);
     }
 
     /// <summary>A field-id sink recording the component that locks each field (first wins).</summary>
@@ -658,9 +686,15 @@ internal static class MateuCatalogs
     {
         var resolved = Resolve(reference);
         var previous = Resolving.Value;
+        var editable = Fixed.Value;
         Resolving.Value = [.. previous ?? [], reference.Ref];
+        Fixed.Value = editable || reference.ReadOnly;
         try { return body(resolved); }
-        finally { Resolving.Value = previous; }
+        finally
+        {
+            Resolving.Value = previous;
+            Fixed.Value = editable;
+        }
     }
 
     /// <summary>Maps a resolved reference, guarding against a reference cycle.</summary>
@@ -736,12 +770,13 @@ internal static class AuthoredSources
     internal static Source? Of(ComponentEntry entry) => Table.TryGetValue(entry, out var s) ? s : null;
 
     /// <summary>The business components a YAML tree names (<c>type: ComponentRef</c>).</summary>
-    internal static HashSet<string> RefsIn(object? node)
+    internal static HashSet<string> RefsIn(object? node, bool readOnly = false)
     {
         var out_ = new HashSet<string>();
         Walk(node, n =>
         {
-            if (Str(n, "type") == "ComponentRef" && Str(n, "ref") is { Length: > 0 } r) out_.Add(r.Trim());
+            if (Str(n, "type") == "ComponentRef" && Str(n, "ref") is { Length: > 0 } r
+                && (!readOnly || (n.TryGetValue("readOnly", out var f) && f is true))) out_.Add(r.Trim());
         });
         return out_;
     }
@@ -777,10 +812,10 @@ internal static class AuthoredSources
     }
 
     /// <summary>The business components a fluent tree (built in code or from YAML) references.</summary>
-    internal static HashSet<string> RefsInTree(object? tree)
+    internal static HashSet<string> RefsInTree(object? tree, bool readOnly = false)
     {
         var out_ = new HashSet<string>();
-        WalkTree(tree, out_, null, new HashSet<object>(ReferenceEqualityComparer.Instance), 0);
+        WalkTree(tree, out_, null, new HashSet<object>(ReferenceEqualityComparer.Instance), 0, readOnly);
         return out_;
     }
 
@@ -792,19 +827,19 @@ internal static class AuthoredSources
         return out_;
     }
 
-    private static void WalkTree(object? value, HashSet<string> refs, HashSet<string>? fieldIds, HashSet<object> seen, int depth)
+    private static void WalkTree(object? value, HashSet<string> refs, HashSet<string>? fieldIds, HashSet<object> seen, int depth, bool readOnly = false)
     {
         if (value is null or string || depth > 64 || value.GetType().IsPrimitive || value is Enum) return;
         if (!seen.Add(value)) return;
         if (value is FormField field && fieldIds is not null && !string.IsNullOrEmpty(field.FieldId)) fieldIds.Add(field.FieldId);
         if (value is ComponentRef r)
         {
-            if (!string.IsNullOrWhiteSpace(r.Ref)) refs.Add(r.Ref.Trim());
+            if (!string.IsNullOrWhiteSpace(r.Ref) && (r.ReadOnly || !readOnly)) refs.Add(r.Ref.Trim());
             return;
         }
         if (value is System.Collections.IEnumerable items)
         {
-            foreach (var item in items) WalkTree(item, refs, fieldIds, seen, depth + 1);
+            foreach (var item in items) WalkTree(item, refs, fieldIds, seen, depth + 1, readOnly);
             return;
         }
         if (value is not IComponent) return;
@@ -816,7 +851,7 @@ internal static class AuthoredSources
             object? child;
             try { child = p.GetValue(value); }
             catch { continue; }
-            WalkTree(child, refs, fieldIds, seen, depth + 1);
+            WalkTree(child, refs, fieldIds, seen, depth + 1, readOnly);
         }
     }
 }

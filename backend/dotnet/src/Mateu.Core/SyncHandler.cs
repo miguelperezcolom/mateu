@@ -473,7 +473,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // tree is mapped, after the view model is bound. STRICT, like a code view: every restricted
         // component of the app is checked, not only the ones this layout names
         var byPieces = MateuCatalogs.AppWideLockedBy();
-        if (!spec.DependsOnRequest) return WithoutLockedByPieces(rq, byPieces);
+        if (!spec.DependsOnRequest) return WithoutLockedByPieces(rq, ByPiecesOf(rq, spec, spec, byPieces));
         if (_yaml.LoadSpec(rq.Route, ActionGuard.Authorized, _i18n.Locale) is not { } personal)
             return WithoutLockedByPieces(rq, byPieces);
         if (rq.ActionId is { } actionId && personal.RefusedActions.Contains(actionId))
@@ -481,18 +481,21 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         if (rq.ActionId == "__restfetch__" && StateString(GetState(rq.Parameters, "_sourceId")) is { } sourceId
             && personal.RefusedActions.Contains(sourceId))
             ActionGuard.Deny($"action '{sourceId}' denied by access:");
-        // a business component the layout draws only under a section the caller may not see
-        // locks every field it holds, even with no access keys of its own (fail closed)
-        var hidden = AuthoredSources.RefsInTree(spec.Layout);
-        hidden.ExceptWith(AuthoredSources.RefsInTree(personal.Layout));
-        if (hidden.Count > 0)
-        {
-            var merged = new Dictionary<string, string>(MateuCatalogs.AllFieldsOf(hidden));
-            foreach (var (key, component) in byPieces) merged.TryAdd(key, component);
-            byPieces = merged;
-        }
-        HideInAnswer(rq.ServerSideType ?? _routes.Match(rq.Route)?.Entry.ViewModel ?? personal.ModelView, personal.HiddenFields);
+        byPieces = ByPiecesOf(rq, spec, personal, byPieces);
+        HideInAnswer(rq.ServerSideType is { Length: > 0 } named ? named : _routes.Match(rq.Route)?.Entry.ViewModel ?? personal.ModelView, personal.HiddenFields);
         return WithoutLockedByPieces(WithoutLocked(rq, personal.LockedFields.ToHashSet()), byPieces);
+    }
+
+    /// <summary><paramref name="byPieces"/> and what the business components of the layout itself keep from the
+    /// caller; what they may not see is not in the answer either.</summary>
+    private IReadOnlyDictionary<string, string> ByPiecesOf(RunActionRqDto rq, YamlSpecLoader.Spec spec, YamlSpecLoader.Spec personal,
+        IReadOnlyDictionary<string, string> byPieces)
+    {
+        var (locked, hidden) = MateuCatalogs.OfLayout(spec.Layout, personal.Layout);
+        HideInAnswer(rq.ServerSideType is { Length: > 0 } named ? named : _routes.Match(rq.Route)?.Entry.ViewModel ?? personal.ModelView, hidden);
+        if (locked.Count == 0) return byPieces;
+        foreach (var (key, component) in byPieces) locked.TryAdd(key, component);
+        return locked;
     }
 
     /// <summary>The route's <c>access:</c> and the locks of its layout are keyed on the request's
@@ -514,7 +517,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             .Select(e => e.Route).ToList();
         // a definition file declaring viewModel: itself binds the type at its convention route
         // (GA round 2, D2; Java's computeBindings, Python's inline bindings)
-        var inline = _yaml.InlineBindings().TryGetValue(rq.ServerSideType, out var declaredIn) ? declaredIn : [];
+        List<string> inline = [.. _yaml.InlineBindings().TryGetValue(rq.ServerSideType, out var declaredIn) ? declaredIn : []];
+        // and so do the class's own routes, with the definition of their name or closed to the caller
+        inline.AddRange(registry.RoutesOf(rq.ServerSideType).Where(r => !inline.Contains(r) 
+            && (DefinedAt(r) == r || !_routes.IsReachable(r, ActionGuard.Authorized))));
         foreach (var route in inline) if (!binding.Contains(route)) binding.Add(route);
         if (binding.Count == 0) return rq;
         var plain = !HasDotSegments(rq.Route);
@@ -582,12 +588,14 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     private RunActionRqDto WithRouteKeys(RunActionRqDto rq, string route)
     {
         RefuseUnreadable(route);
-        if (_yaml.LoadSpec(route) is not { DependsOnRequest: true }) return rq;
+        if (_yaml.LoadSpec(route) is not { } spec) return rq;
+        var none = new Dictionary<string, string>();
+        if (!spec.DependsOnRequest) return WithoutLockedByPieces(rq, ByPiecesOf(rq, spec, spec, none));
         if (_yaml.LoadSpec(route, ActionGuard.Authorized, _i18n.Locale) is not { } personal) return rq;
         if (rq.ActionId is { Length: > 0 } actionId && personal.RefusedActions.Contains(actionId))
             ActionGuard.Deny($"action '{actionId}' denied by access: of route '{route}'");
         HideInAnswer(rq.ServerSideType, personal.HiddenFields);
-        return WithoutLocked(rq, personal.LockedFields.ToHashSet());
+        return WithoutLockedByPieces(WithoutLocked(rq, personal.LockedFields.ToHashSet()), ByPiecesOf(rq, spec, personal, none));
     }
 
     /// <summary>The fields a YAML layout bound to the request REMOVES for the caller (eyesOnly:,

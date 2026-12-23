@@ -103,7 +103,7 @@ internal static class RoutedTabs
     public static List<ChildRoute> VisibleChildrenOf(RouteRegistry? routes, string? concretePath) =>
         ChildrenOf(routes, concretePath)
             // a `display: page` child is a level of its own, never one of the master's tabs
-            .Where(c => !c.Entry.DeclaresPageDisplay() && Shows(c.Entry.Show) && (c.Entry.Access is not { } access || ActionGuard.Authorized(access)))
+            .Where(c => !c.Entry.DeclaresPageDisplay() && Shows(c.Entry.Show) && c.Entry.IsGranted(ActionGuard.Authorized))
             .ToList();
 
     /// <summary>The default child of the route answering <paramref name="concretePath"/> among the

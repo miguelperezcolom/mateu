@@ -23,6 +23,12 @@ import { buttonGroupDto, finishLayout, gridColumnMetadata, formFieldExtras, isCo
 import type { RouteEntry } from "../uidl/routes.js";
 export type { RouteEntry };
 
+/** A route of a file. `also`: what the caller must hold besides `access`: the other access keys of the entry, of its
+ *  file and of the UI that lists that file. */
+interface AuthoredRoute extends RouteEntry {
+  also?: AccessGate[];
+}
+
 export interface RouteMatch {
   entry: RouteEntry;
   pathParams: Json;
@@ -160,6 +166,13 @@ export class RouteRegistry {
   }
 
   private load(directory: string): void {
+    // what the file of a UI asks for holds for every file of routes it lists
+    const listed = new Map<string, AccessGate[]>();
+    for (const file of yamlFiles(directory)) {
+      const ui = readYaml(file) as Json | undefined;
+      if (!ui || typeof ui !== "object" || ui["type"] !== "UI") continue;
+      for (const name of [ui["routes"]].flat()) if (typeof name === "string") listed.set(resolve(directory, name), [...(listed.get(resolve(directory, name)) ?? []), ...gatesOf(ui)]);
+    }
     const nameless: [string, string][] = [];
     for (const file of yamlFiles(directory)) {
       const { data: read, problem, text } = readSpec(file, directory);
@@ -179,6 +192,8 @@ export class RouteRegistry {
       const isRoutes = basename(file).replace(/\.ya?ml$/, "") === "routes" || data["type"] === "Routes";
       if (!isRoutes || !Array.isArray(data["routes"])) continue;
       const base = norm(data["basePath"] as string);
+      const ofFile = [...(listed.get(resolve(file)) ?? []), ...gatesOf(data)];
+      const also = ({ access: _access, ...rest }: Json): AccessGate[] | undefined => (ofFile.length || gatesOf(rest).length ? [...gatesOf(rest), ...ofFile] : undefined);
       const add = (raw: Json, parent?: string) => {
         const route = [parent ?? base, norm(raw["route"] as string)].filter(Boolean).join("/");
         const entry = stripUndefined({
@@ -192,13 +207,14 @@ export class RouteRegistry {
           data: raw["data"],
           appData: raw["appData"],
           access: raw["access"] as AccessGate | undefined,
+          also: also(raw),
           parent,
           defaultChild: (raw["defaultChild"] ?? raw["default_child"]) as string | undefined,
           show: raw["show"] as string | undefined,
           display: raw["display"] as RouteEntry["display"],
           title: raw["title"] !== undefined && raw["title"] !== null ? String(raw["title"]) : undefined,
           kind: kindOf(raw, route),
-        }) as RouteEntry;
+        }) as AuthoredRoute;
         this.entries.push(entry);
         for (const child of (raw["children"] as Json[]) ?? []) add(child, route);
       };
@@ -275,7 +291,7 @@ export class RouteRegistry {
       if (!this.match(prefix)) continue;
       // a mount root that is a copy of its home entry is as reachable as that entry
       const home = this.homes.get(prefix);
-      return [...this.chain(prefix), ...(home === undefined ? [] : this.chain(home))].find((e) => !authorized(e.access));
+      return [...this.chain(prefix), ...(home === undefined ? [] : this.chain(home))].find((e) => !mayOpen(e, authorized));
     }
     return undefined;
   }
@@ -294,7 +310,7 @@ export class RouteRegistry {
     for (const entry of this.entries) {
       const file = entry.layout?.trim() || (entry.route && !entry.route.includes(":") ? entry.route + ".yaml" : undefined);
       if (!file || canonicalFile(file) !== served) continue;
-      if (!authorized(entry.access)) return entry;
+      if (!mayOpen(entry, authorized)) return entry;
       const parent = entry.parent ? this.refusingEntry(entry.parent, authorized) : undefined;
       if (parent) return parent;
     }
@@ -304,22 +320,27 @@ export class RouteRegistry {
   /**
    * The routes binding the view class `binds` tells when a request reaches it at `route`, which does
    * not bind it nor hangs from one that does; undefined when no route binds it, or `route` is (under)
-   * one of its own. Java's `YamlUidlLoader.foreignBindingsOf`.
+   * one of its own. `declared`: the class's own
+   * routes, which open it too: those with a definition (`defined`), or closed to the caller, say what holds. Java's `YamlUidlLoader.foreignBindingsOf`.
    */
-  foreignBindingsOf(binds: (viewModel: string) => boolean, route: string | null | undefined): string[] | undefined {
+  foreignBindingsOf(binds: (viewModel: string) => boolean, route: string | null | undefined, authorized: Authorized, declared: string[], defined: (at: string) => boolean): string[] | undefined {
+    const own = declared.filter((at) => defined(at) || this.refusingEntry(at, authorized));
     const bindings = this.viewModels();
-    const bound = [...bindings].filter(([, viewModel]) => binds(viewModel)).map(([at]) => at);
+    let bound = [...new Set([...[...bindings].filter(([, viewModel]) => binds(viewModel)).map(([at]) => at), ...own])];
     if (!bound.length) return undefined;
     const path = norm((route ?? "").split("?", 1)[0]);
     const segments = path ? path.split("/") : [];
     if (bound.includes(path)) return undefined;
     for (let n = segments.length; n >= 0; n--) {
-      const match = this.match(segments.slice(0, n).join("/"));
+      const at = segments.slice(0, n).join("/");
+      if (at && declared.includes(at) && !own.includes(at)) bound = bound.filter((b) => !own.includes(b)); // another of its routes: only the ones that name it say something
+      if (at && own.includes(at)) return [at]; // under one of the class's own (a crud's /payroll/7) it is that one's
+      const match = this.match(at);
       if (!match) continue;
       if (bound.includes(match.entry.route)) return undefined;
       break; // the deepest entry answering a prefix is another type's
     }
-    return bound;
+    return bound.length ? bound : undefined;
   }
 
   /** The view class each route binds: its entry's, or the one its definition file names. */
@@ -345,7 +366,7 @@ export class RouteRegistry {
   private boundViewModels?: Map<string, string>;
 
   private restricts(): boolean {
-    return this.entries.some((e) => e.access !== undefined && e.access !== null);
+    return this.entries.some((e) => (e.access !== undefined && e.access !== null) || (e as AuthoredRoute).also?.length);
   }
 
   /** The entry answering `path` preceded by its `parent` ancestors, outermost first. */
@@ -483,7 +504,7 @@ export class YamlSpecs {
   readonly fieldTypes = new Map<string, Json>();
   private readonly warnedTypes = new Set<string>();
   /** The `access:` of the action catalogue (actions.yaml / `type: Actions`), by id. */
-  private readonly actionAccess = new Map<string, AccessGate | undefined>();
+  private readonly actionAccess = new Map<string, AccessGate[]>();
 
   /** Why a catalogue cannot be known (actions, components), by its kind. */
   private readonly problems = new Map<string, string>();
@@ -509,7 +530,7 @@ export class YamlSpecs {
       }
       if (basename(file).replace(/\.ya?ml$/, "") === "actions" || data["type"] === "Actions") {
         const nodes = Array.isArray(data) ? (data as unknown as Json[]) : Array.isArray(data["actions"]) ? (data["actions"] as Json[]) : [];
-        for (const n of nodes) if (n && typeof n === "object" && String(n["id"] ?? "").trim()) this.actionAccess.set(String(n["id"]).trim(), n["access"] as AccessGate | undefined);
+        for (const n of nodes) if (n && typeof n === "object" && String(n["id"] ?? "").trim()) this.actionAccess.set(String(n["id"]).trim(), gatesOf(n));
       }
       if (basename(file).replace(/\.ya?ml$/, "") === "components" || data["type"] === "Components") {
         for (const c of (data["components"] as Json[]) ?? []) if (c["name"]) this.components.set(String(c["name"]), c);
@@ -564,10 +585,15 @@ export class YamlSpecs {
     if (!file) return entry?.layout?.trim() ? `${entry.layout}: it does not exist, and the route '${entry.route}' names it` : undefined;
     const { data, problem } = readSpec(file, this.directory);
     if (problem) return problem;
+    const page = data as Json | null;
+    const fixed = page?.["layoutDelta"] && !page["layout"] ? ["readOnlyUnless", "disabledUnless"].find((key) => key in page) : undefined;
+    if (fixed) return `${relative(this.directory, file)}: '${fixed}' does not count beside a layoutDelta; put it on the field in the class`;
     const declared = new Set([data, (data as Json | null)?.["layout"]].flatMap((n) => ((n as Json | null | undefined)?.["actions"] as Json[] | undefined) ?? []).map((a) => String(a?.["id"])));
     const walk = (node: unknown, chain: string[]): string | undefined => {
       if (!node || typeof node !== "object" || chain.length > 20) return undefined;
       const n = node as Json;
+      // a key that asks for something here where nothing applies it: better no page than one that ignores it
+      if (n["stepUp"]) return `${relative(this.directory!, file)}: 'stepUp' only counts on a source of sources.yaml`;
       const ref = typeof n["ref"] === "string" ? (n["ref"] as string) : undefined;
       if (n["type"] === "Partial" && ref !== undefined && !chain.includes(ref)) {
         const at = this.partialFile(ref);
@@ -580,6 +606,7 @@ export class YamlSpecs {
         if (why) return why;
       } else if (ref !== undefined && n["type"] === undefined && sources) return sources;
       for (const [k, v] of Object.entries(n)) {
+        if (DATA_KEYS.has(k)) continue;
         if (typeof v === "string") {
           if (/actionId$/i.test(k) && !declared.has(v) && this.problems.has("Actions")) return this.problems.get("Actions");
           if (/(source|markRead)$/i.test(k) && sources) return sources;
@@ -609,20 +636,28 @@ export class YamlSpecs {
     const layoutNode = (data["layout"] ?? data) as Json;
     // a catalogue (routes.yaml, sources.yaml and its headers, an environment…) is no page: served
     // by convention it went out whole, as the members of a Div
-    if (!isPageLayout(layoutNode)) return undefined;
+    const drawn = isPageLayout(layoutNode);
+    const viewModel = (data["viewModel"] as string) ?? match?.entry.viewModel;
+    // one that only says something of the page its class draws (a layoutDelta:, its actions:)
+    if (!drawn && (!viewModel || CATALOGUE_KINDS.has(String(data["type"])))) return undefined;
     const hidden: string[] = [];
     const locked: string[] = [];
     // nothing of the page is for the caller: refused, like a class of theirs to nobody
-    if (!YamlSpecs.shows(layoutNode, authorized)) throw new MateuForbiddenException(`route refused: the layout of '${norm(route)}' declares eyesOnly or access the caller does not satisfy`);
-    const whole = this.withFieldTypes(this.expand(layoutNode, []));
-    const layout = this.guard(whole, { authorized, mount: this.routes.mountOf(route).basePath, hidden, locked }) as Json;
+    if (!YamlSpecs.shows(data, authorized) || !YamlSpecs.shows(layoutNode, authorized)) throw new MateuForbiddenException(`route refused: the layout of '${norm(route)}' declares eyesOnly or access the caller does not satisfy`);
+    const whole = drawn ? this.withFieldTypes(this.expand(layoutNode, [])) : {};
+    // the keys beside layout: are of all of it
+    const shut = data !== layoutNode && !(authorized(data["readOnlyUnless"] as AccessGate) && authorized(data["disabledUnless"] as AccessGate));
+    if (shut) locked.push(...idsIn(whole));
+    const caller = { authorized, mount: this.routes.mountOf(route).basePath, hidden, locked };
+    const layout = this.guard(whole, caller, shut) as Json;
+    const triggers = this.guard((data["triggers"] as Json[]) ?? [], { ...caller, hidden: [], locked: [] }) as Json[];
     const declared = (data["actions"] as Json[]) ?? (layoutNode["actions"] as Json[]) ?? [];
     const actions: Json[] = [];
     // an action the page declares is the page's, never the catalogue's
     const own = declared.map((a) => String(a["id"]));
     const refused = this.refusedByCatalogue([whole, declared], authorized).filter((id) => !own.includes(id));
     for (const a of declared) {
-      if (!YamlSpecs.shows(a, authorized) ) {
+      if (!holds(gatesOf(a), authorized)) {
         refused.push(String(a["id"]));
         continue;
       }
@@ -631,10 +666,10 @@ export class YamlSpecs {
     disableButtonsFor(layout, refused);
     return {
       layout,
-      viewModel: (data["viewModel"] as string) ?? match?.entry.viewModel,
+      viewModel,
       actions,
       refusedActions: refused,
-      triggers: ((data["triggers"] as Json[]) ?? []).map(triggerDto),
+      triggers: triggers.map(triggerDto),
       pageType: data["pageType"] as string | undefined,
       confirmOnNavigationIfDirty: Boolean(layoutNode["confirmOnNavigationIfDirty"] ?? data["confirmOnNavigationIfDirty"]),
       hiddenFields: hidden,
@@ -665,7 +700,8 @@ export class YamlSpecs {
         const entry = this.components.get(String(n["ref"] ?? ""));
         if (!entry || chain.includes("component:" + n["ref"])) return { type: "Text", text: `Unknown business component: ${n["ref"]}` };
         const piece = this.expand(entry["component"], [...chain, "component:" + n["ref"]]);
-        return held(n, [piece])[0];
+        // under the keys of the reference, and of the entry that names it
+        return held(n, held(entry, [piece]))[0];
       }
       const out: Json = {};
       for (const [k, v] of Object.entries(n)) out[k] = this.expand(v, chain);
@@ -721,7 +757,7 @@ export class YamlSpecs {
 
   /**
    * Access keys applied for the caller: eyesOnly / access drop, readOnlyUnless / disabledUnless lock, and
-   * readOnlyUnless locks every field under it. A link to a route the caller may not open goes too, and a menu
+   * both lock every field under it. A link to a route the caller may not open goes too, and a menu
    * group left with nothing in it.
    */
   private guard(node: unknown, caller: Caller, readOnly = false): unknown {
@@ -746,7 +782,7 @@ export class YamlSpecs {
       const disabled = !authorized(n["disabledUnless"] as AccessGate | undefined);
       if (shut || disabled) locked.push(...idsIn(node));
       if (isHeld(node)) {
-        const kept = this.guard(node[HELD], caller, shut) as unknown[];
+        const kept = this.guard(node[HELD], caller, shut || disabled) as unknown[];
         return disabled ? kept.map((k) => (k && typeof k === "object" ? { ...k, disabled: true } : k)) : kept;
       }
       const out: Json = {};
@@ -756,7 +792,7 @@ export class YamlSpecs {
           hidden.push(...idsIn(v));
           continue;
         }
-        const kept = this.guard(v, caller, shut);
+        const kept = this.guard(v, caller, shut || disabled);
         // what a place for ONE component names, kept with its keys
         out[k] = isHeld(v) && (kept as unknown[]).length === 1 ? (kept as unknown[])[0] : kept;
       }
@@ -786,7 +822,7 @@ export class YamlSpecs {
       }
     };
     walk(tree);
-    return [...named].filter((id) => this.actionAccess.has(id) && !authorized(this.actionAccess.get(id)));
+    return [...named].filter((id) => !holds(this.actionAccess.get(id), authorized));
   }
 
   /** The route of the definition that answers `route`: its own, or the nearest one above it. */
@@ -810,6 +846,44 @@ interface Caller {
 }
 
 const ACCESS_KEYS = ["eyesOnly", "access", "readOnlyUnless", "disabledUnless"];
+
+/** What the caller must ALL hold where a definition says who may open or run something (a route, a file of routes, a
+ *  UI, an action): there is nothing there to show read-only or disabled, so every access key closes it. */
+const gatesOf = (node: Json): AccessGate[] => ACCESS_KEYS.map((key) => node[key] as AccessGate | undefined).filter((gate): gate is AccessGate => gate !== undefined && gate !== null);
+const holds = (gates: AccessGate[] | undefined, authorized: Authorized): boolean => (gates ?? []).every((gate) => authorized(gate));
+
+/** The `readOnlyUnless:` / `disabledUnless:` of a definition file that close what they are on: on a route, a file of
+ *  routes, a UI or an action. */
+export function closingLocks(node: unknown, at?: "routes" | "actions"): string[] {
+  if (Array.isArray(node)) return [...new Set(node.flatMap((child) => closingLocks(child, at)))];
+  if (!node || typeof node !== "object") return [];
+  const n = node as Json;
+  const opens = at !== undefined || n["type"] === "UI" || n["type"] === "Routes" || Array.isArray(n["routes"]);
+  const found = opens ? ["disabledUnless", "readOnlyUnless"].filter((key) => n[key] !== undefined && n[key] !== null) : [];
+  if (at === "actions") return found;
+  for (const [name, child] of Object.entries(n)) {
+    if (name === "routes" || name === "actions") found.push(...closingLocks(child, name));
+    else if (at === undefined) found.push(...closingLocks(child));
+    else if (name === "children") found.push(...closingLocks(child, "routes"));
+  }
+  return [...new Set(found)];
+}
+
+/** One log line for each definition file that has them: whoever wrote one may expect a read-only page. */
+export function noteClosingLocks(directory: string | null, warn: (text: string) => void): void {
+  for (const file of directory ? yamlFiles(directory) : []) {
+    const data = readYaml(file);
+    const name = basename(file).replace(/\.ya?ml$/, "");
+    const keys = closingLocks(data, Array.isArray(data) && (name === "routes" || name === "actions") ? name : undefined).sort();
+    if (keys.length) warn(`${relative(directory!, file).replace(/\\/g, "/")}: ${keys.map((key) => `'${key}'`).join(" and ")} on a route, a UI or an action closes it to whoever does not meet it: there is nothing there to show read-only. Write access: there; for a read-only page, put the key on its layout`);
+  }
+}
+
+/** Whether the caller may open a route, as far as the route itself says (not the ones it hangs from). */
+export const mayOpen = (entry: RouteEntry, authorized: Authorized): boolean => authorized(entry.access) && holds((entry as AuthoredRoute).also, authorized);
+
+/** What a definition holds that is data of the page, not something it says. */
+const DATA_KEYS = new Set(["state", "appState", "parameters", "fixedParams", "defaultParams", "payload", "sample", "body", "headers"]);
 
 /** What a reference (a partial's, a business component's) stands for, held with the access keys of whatever named
  *  it until they are applied. */

@@ -9,7 +9,7 @@ shipped for the browser to honour:
 - ``eyesOnly:`` (or ``access:``) on a component — removed;
 - ``readOnlyUnless:`` — ``readOnly: true`` on it and on every FormField under it;
 - ``disabledUnless:`` — ``disabled: true`` (a FormField, which has no disabled state, becomes
-  read-only);
+  read-only, and so does every one inside it);
 - ``access:`` on an ``actions:`` entry — removed, its id reported in ``refused_actions`` (the server
   refuses it if called anyway) and every Button naming it disabled;
 - ``access:`` on a menu item — removed; a ``RouteLink`` with none of its own inherits its route's
@@ -25,6 +25,7 @@ rule behind ``EyesOnly``/``ReadOnlyUnless``/``DisabledUnless``.
 from __future__ import annotations
 
 import copy
+import logging
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -117,6 +118,64 @@ def access_of(node: Any) -> Access | None:
     return access if access.restricts() else None
 
 
+def gates_of(node: Any) -> tuple[Access, ...]:
+    """What the caller must ALL hold where a definition says who may open or run something (a route, a
+    file of routes, a UI, an action): there is nothing there to show read-only or disabled, so every
+    access key closes it."""
+    if not isinstance(node, dict):
+        return ()
+    return tuple(gate for key in KEYS if (gate := access_of(node.get(key))) is not None)
+
+
+def closing_locks(node: Any, at: str | None = None) -> set[str]:
+    """The ``readOnlyUnless:`` / ``disabledUnless:`` of a definition file that close what they are on
+    (:func:`gates_of`): on a route, a file of routes, a UI or an action."""
+    if isinstance(node, list):
+        return set().union(*(closing_locks(child, at) for child in node))
+    if not isinstance(node, dict):
+        return set()
+    opens = at in ("routes", "actions") or node.get("type") in ("UI", "Routes") or isinstance(node.get("routes"), list)
+    found = {key for key in (READ_ONLY_UNLESS, DISABLED_UNLESS) if opens and access_of(node.get(key))}
+    if at == "actions":
+        return found
+    for name, child in node.items():
+        if name in ("routes", "actions") or at is None:
+            found |= closing_locks(child, name if name in ("routes", "actions") else None)
+        elif at == "routes" and name == "children":
+            found |= closing_locks(child, "routes")
+    return found
+
+
+def note_closing_locks(directory: Any) -> None:
+    """One log line for each definition file that has them: whoever wrote one may expect a read-only page."""
+    from .yaml_text import safe_load
+
+    files = sorted(directory.rglob("*")) if directory.is_dir() else []
+    for path in files:
+        if path.suffix not in (".yaml", ".yml") or not path.is_file():
+            continue
+        try:
+            root = safe_load(path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001 - said where it is used
+            continue
+        if keys := closing_locks(root, "actions" if path.stem == "actions" and isinstance(root, list) else
+                                 "routes" if path.stem == "routes" and isinstance(root, list) else None):
+            logging.getLogger("mateu_ui.yaml").warning(
+                "%s: %s on a route, a UI or an action closes it to whoever does not meet it: there is nothing"
+                " there to show read-only. Write access: there; for a read-only page, put the key on its layout",
+                path.relative_to(directory).as_posix(),
+                " and ".join(f"'{key}'" for key in sorted(keys)),
+            )
+
+
+def guarded(holder: Any, items: list[Any]) -> list[Any]:
+    """``items`` under the access keys ``holder`` declares, where the holder itself is not drawn and they
+    are (a partial or its reference, an entry of the component catalogue): stacked in a
+    ``VerticalLayout`` that carries them. The same items when it declares none."""
+    keys = {k: holder[k] for k in KEYS if k in holder} if isinstance(holder, dict) else {}
+    return [{"type": "VerticalLayout", **keys, "content": list(items)}] if items and keys else items
+
+
 def declares_access(node: Any) -> bool:
     """Whether the tree declares any access key anywhere (a tree that does not can be cached)."""
     if isinstance(node, dict):
@@ -171,16 +230,19 @@ class _Walker:
     def removes(self, node: Any, container_key: str | None) -> bool:
         if not isinstance(node, dict):
             return False
-        access = access_of(node.get(ACCESS))
+        gates = (
+            gates_of(node)
+            if container_key == "actions"
+            else tuple(access_of(node.get(k)) for k in (ACCESS, EYES_ONLY))
+        )
         link_refused = (
-            access is None
+            access_of(node.get(ACCESS)) is None
             and self.route_reachable is not None
             and node.get("type") == "RouteLink"
             and node.get("route") is not None
             and not self.route_reachable(str(node.get("route")))
         )
-        eyes_only = access_of(node.get(EYES_ONLY))
-        if not link_refused and self.granted(access) and self.granted(eyes_only):
+        if not link_refused and all(self.granted(gate) for gate in gates):
             return False
         if container_key == "actions" and node.get("id") is not None:
             self.refused.add(str(node["id"]))
@@ -193,14 +255,14 @@ class _Walker:
             if not self.granted(access_of(node.get(READ_ONLY_UNLESS))):
                 read_only = True
             if not self.granted(access_of(node.get(DISABLED_UNLESS))):
-                if is_field:
-                    node["readOnly"] = True
-                    self._lock(node)
-                else:
+                read_only = True  # what it holds cannot be changed either
+                if not is_field:
                     node["disabled"] = True
             if read_only and is_field:
                 node["readOnly"] = True
                 self._lock(node)
+            elif read_only and node.get("type") == "ComponentRef":
+                node["readOnly"] = True  # and what it stands for
             elif read_only and "readOnly" in node:
                 node["readOnly"] = True
             for key in KEYS:
@@ -260,4 +322,4 @@ def _disable_buttons_for(node: Any, refused: set[str]) -> None:
             _disable_buttons_for(v, refused)
 
 
-__all__ = ["Applied", "access_of", "apply", "declares_access", "KEYS"]
+__all__ = ["Applied", "access_of", "apply", "declares_access", "gates_of", "guarded", "KEYS"]

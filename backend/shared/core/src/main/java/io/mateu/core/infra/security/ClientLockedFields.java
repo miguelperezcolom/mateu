@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.mateu.core.application.runaction.ComponentRegistry;
 import io.mateu.core.application.runaction.PartialRegistry;
 import io.mateu.core.application.runaction.SpecsIndex;
+import io.mateu.core.application.security.FixedComponentRef;
 import io.mateu.core.application.security.YamlAccess;
 import io.mateu.core.infra.reflection.read.AllFieldsProvider;
 import io.mateu.core.infra.reflection.read.HolderFieldChecker;
@@ -311,6 +312,40 @@ public final class ClientLockedFields {
     return out;
   }
 
+  /**
+   * What the pieces of a layout keep from the caller: the fields they may not change and, of those,
+   * the ones they may not see.
+   */
+  public record Kept(Set<String> locked, Set<String> hidden) {}
+
+  /**
+   * What the pieces of a layout — {@code whole}, and as the caller gets it, {@code drawn} — keep
+   * from them. One that is not drawn for them keeps every field it holds; one under a key that
+   * makes it read-only keeps them from being changed.
+   */
+  public static Kept ofLayout(Component whole, Component drawn, HttpRequest httpRequest) {
+    if (whole == null || !anyRestrictedSpec()) {
+      return new Kept(Set.of(), Set.of());
+    }
+    var hidden = new LinkedHashSet<>(hiddenByPiecesOf(drawn, httpRequest));
+    var gone = refsIn(whole);
+    gone.removeAll(refsIn(drawn));
+    hidden.addAll(allFieldsOf(gone, httpRequest));
+    var locked = new LinkedHashSet<>(hidden);
+    var fixed = new LinkedHashSet<Ref>();
+    walk(drawn, fixed, null, new IdentityHashMap<>(), 0, true);
+    locked.addAll(allFieldsOf(fixed, httpRequest));
+    return new Kept(locked, hidden);
+  }
+
+  private static Set<String> allFieldsOf(Set<Ref> refs, HttpRequest rq) {
+    var all = new LinkedHashMap<String, String>();
+    for (var ref : refs) {
+      lockAll(ref, rq, new ArrayDeque<>(), all, new boolean[1]);
+    }
+    return all.keySet();
+  }
+
   /** The fields {@code ref} removes for the caller, its nested pieces included. */
   private static void hidden(Ref ref, HttpRequest rq, Deque<Ref> chain, Set<String> out) {
     if (chain.contains(ref) || chain.size() >= MAX_DEPTH) {
@@ -554,6 +589,7 @@ public final class ClientLockedFields {
       boolean[] fromCode) {
     var nested = refsIn(source);
     Set<Ref> visible;
+    Set<Ref> fixed = Set.of();
     try {
       if (YamlAccess.declaresAccess(source)) {
         var applied = YamlAccess.apply(source, rq, null);
@@ -561,6 +597,9 @@ public final class ClientLockedFields {
         visible = applied.tree() == null ? Set.of() : refsIn(applied.tree());
         if (applied.tree() == null) {
           lock(out, fieldIdsIn(source), ref); // the whole piece is hidden from the caller
+        } else {
+          fixed = new LinkedHashSet<>();
+          collectRefs(applied.tree(), fixed, true);
         }
       } else {
         visible = nested;
@@ -572,10 +611,11 @@ public final class ClientLockedFields {
       visible = Set.of();
     }
     for (var child : nested) {
-      if (visible.contains(child)) {
+      if (visible.contains(child) && !fixed.contains(child)) {
         locked(child, rq, chain, out, fromCode);
       } else {
-        lockAll(child, rq, chain, out, fromCode); // under a section the caller may not see
+        // under a section the caller may not see, or may not change
+        lockAll(child, rq, chain, out, fromCode);
       }
     }
   }
@@ -642,25 +682,27 @@ public final class ClientLockedFields {
   /** The pieces a YAML tree names ({@code type: Partial} / {@code type: ComponentRef}). */
   static Set<Ref> refsIn(JsonNode node) {
     var out = new LinkedHashSet<Ref>();
-    collectRefs(node, out);
+    collectRefs(node, out, false);
     return out;
   }
 
-  private static void collectRefs(JsonNode node, Set<Ref> out) {
+  /** {@code fixed}: only the ones the caller may not change. */
+  private static void collectRefs(JsonNode node, Set<Ref> out, boolean fixed) {
     if (node == null) {
       return;
     }
     if (node.isObject()) {
       var type = node.path("type").asText("");
       var ref = node.path("ref").asText("");
-      if (!ref.isBlank() && "Partial".equals(type)) {
+      if (!fixed && !ref.isBlank() && "Partial".equals(type)) {
         out.add(new Ref(Kind.PARTIAL, ref));
-      } else if (!ref.isBlank() && "ComponentRef".equals(type)) {
+      } else if (!ref.isBlank()
+          && (FixedComponentRef.TYPE.equals(type) || !fixed && "ComponentRef".equals(type))) {
         out.add(new Ref(Kind.COMPONENT, ref));
       }
     }
     if (node.isContainerNode()) {
-      node.elements().forEachRemaining(child -> collectRefs(child, out));
+      node.elements().forEachRemaining(child -> collectRefs(child, out, fixed));
     }
   }
 
@@ -688,13 +730,13 @@ public final class ClientLockedFields {
   /** The pieces a component tree built in code names. */
   static Set<Ref> refsIn(Object tree) {
     var out = new LinkedHashSet<Ref>();
-    walk(tree, out, null, new IdentityHashMap<>(), 0);
+    walk(tree, out, null, new IdentityHashMap<>(), 0, false);
     return out;
   }
 
   private static void collectFieldIds(
       Object value, Set<String> out, IdentityHashMap<Object, Boolean> seen, int depth) {
-    walk(value, null, out, seen, depth);
+    walk(value, null, out, seen, depth, false);
   }
 
   private static void walk(
@@ -702,18 +744,25 @@ public final class ClientLockedFields {
       Set<Ref> refs,
       Set<String> fieldIds,
       IdentityHashMap<Object, Boolean> seen,
-      int depth) {
+      int depth,
+      boolean fixed) {
     if (value == null || depth > 64 || seen.put(value, Boolean.TRUE) != null) {
       return;
     }
     if (value instanceof Partial partial) {
-      if (refs != null && partial.ref() != null && !partial.ref().isBlank()) {
+      if (!fixed && refs != null && partial.ref() != null && !partial.ref().isBlank()) {
         refs.add(new Ref(Kind.PARTIAL, partial.ref()));
       }
       return;
     }
+    if (value instanceof FixedComponentRef reference) {
+      if (refs != null && reference.ref() != null && !reference.ref().isBlank()) {
+        refs.add(new Ref(Kind.COMPONENT, reference.ref()));
+      }
+      return;
+    }
     if (value instanceof ComponentRef componentRef) {
-      if (refs != null && componentRef.ref() != null && !componentRef.ref().isBlank()) {
+      if (!fixed && refs != null && componentRef.ref() != null && !componentRef.ref().isBlank()) {
         refs.add(new Ref(Kind.COMPONENT, componentRef.ref()));
       }
       return;
@@ -723,13 +772,13 @@ public final class ClientLockedFields {
     }
     if (value instanceof Collection<?> collection) {
       for (var item : collection) {
-        walk(item, refs, fieldIds, seen, depth + 1);
+        walk(item, refs, fieldIds, seen, depth + 1, fixed);
       }
       return;
     }
     if (value instanceof Map<?, ?> map) {
       for (var item : map.values()) {
-        walk(item, refs, fieldIds, seen, depth + 1);
+        walk(item, refs, fieldIds, seen, depth + 1, fixed);
       }
       return;
     }
@@ -746,7 +795,7 @@ public final class ClientLockedFields {
             || child instanceof Enum<?>) {
           continue;
         }
-        walk(child, refs, fieldIds, seen, depth + 1);
+        walk(child, refs, fieldIds, seen, depth + 1, fixed);
       } catch (ReflectiveOperationException | RuntimeException e) {
         // an accessor we cannot call names no piece we could find
       }

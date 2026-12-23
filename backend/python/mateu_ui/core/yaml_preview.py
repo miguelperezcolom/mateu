@@ -347,7 +347,10 @@ def _build(node: Any, partials: PartialRegistry, chain: list[str]) -> fluent.Com
             style=_str(node.get("style")), css_classes=_str(node.get("cssClasses")),
         )
     if kind == "ComponentRef":
-        return fluent.ComponentRef(ref=str(node.get("ref") or ""))
+        from .component_registry import ReadOnlyRef
+
+        ref = str(node.get("ref") or "")
+        return ReadOnlyRef(ref=ref) if node.get("readOnly") is True else fluent.ComponentRef(ref=ref)
     if kind == "Form":
         return _form(node, partials, chain)
     if kind == "AppShell":

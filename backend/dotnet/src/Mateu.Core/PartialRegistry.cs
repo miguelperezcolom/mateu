@@ -149,7 +149,7 @@ public sealed class PartialRegistry : ISpecsCache
             // `type: Card, eyesOnly: …, content: [...]` dropped the card and let its content reach
             // every caller.
             if (IsPartialDocument(root, out var seq))
-                return Guarded((IDictionary<object, object>)root, seq.ToList());
+                return YamlAccess.Guarded((IDictionary<object, object>)root, seq.ToList());
             return [root];
         }
         catch (Exception e)
@@ -164,9 +164,6 @@ public sealed class PartialRegistry : ISpecsCache
 
     private const int MaxComposeDepth = 20;
 
-    /// <summary>The access keys a partial document or a <c>type: Partial</c> reference may carry.</summary>
-    private static readonly string[] AccessKeys = ["eyesOnly", "readOnlyUnless", "disabledUnless"];
-
     /// <summary>Whether a partial file's root is the "several components" document — no <c>type</c>
     /// (or the <c>type: Partial</c> header) and a <c>content:</c> list.</summary>
     internal static bool IsPartialDocument(object? root, out IEnumerable<object> content)
@@ -178,21 +175,6 @@ public sealed class PartialRegistry : ISpecsCache
         if (!map.TryGetValue("content", out var c) || c is not IEnumerable<object> seq || c is string) return false;
         content = seq;
         return true;
-    }
-
-    /// <summary><c>items</c> under the access keys <c>holder</c> declares (a partial document's root,
-    /// or the <c>type: Partial</c> reference itself): stacked in a <c>VerticalLayout</c> carrying
-    /// them, so the access pass applies them to all of it — splicing them bare dropped the keys. The
-    /// same items when the holder declares none.</summary>
-    internal static List<T> Guarded<T>(IDictionary<object, object> holder, List<T> items)
-    {
-        if (items.Count == 0) return items;
-        var keys = AccessKeys.Where(holder.ContainsKey).ToList();
-        if (keys.Count == 0) return items;
-        var stack = new Dictionary<object, object> { ["type"] = "VerticalLayout" };
-        foreach (var key in keys) stack[key] = holder[key];
-        stack["content"] = items.Cast<object>().ToList();
-        return [(T)(object)stack];
     }
 
     /// <summary>The tree with its partials inlined as SOURCE — each <c>{type: Partial, ref: …}</c>
@@ -277,7 +259,7 @@ public sealed class PartialRegistry : ISpecsCache
                 else outList.AddRange(items);
             }
             // the reference's own access keys guard everything the partial stands for
-            return Guarded(map, outList);
+            return YamlAccess.Guarded(map, outList);
         }
         finally
         {

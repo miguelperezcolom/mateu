@@ -323,6 +323,8 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         var treeSupplierView = tree is not null && layoutOverride is null;
         if (tree is not null)
         {
+            // what the business components it is made of hide is not in its state either
+            if (treeSupplierView) ReadableValues.Hide(type, MateuCatalogs.HiddenBy(AuthoredSources.RefsInTree(tree)));
             // an EmbeddedView tree is an island of its own (Java's EmbeddedView branch)
             content = [ComponentMapper.MapContent(tree)];
             // The tree's action ids are advertised so the web client sends them (it only sends what

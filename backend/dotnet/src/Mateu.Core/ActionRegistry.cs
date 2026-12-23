@@ -49,12 +49,12 @@ internal sealed class ActionRegistry : ISpecsCache
     public IReadOnlySet<string> RestrictedIds() => RestrictedIn(Catalog);
 
     /// <summary>Whether any catalogue entry declares <c>access:</c>.</summary>
-    public bool RestrictsAny() => Catalog.Actions.Any(a => a.Access is { } x && x.Restricts());
+    public bool RestrictsAny() => Catalog.Actions.Any(a => a.Restricts());
 
     /// <summary>Whether the caller may run catalogue action <paramref name="id"/> (true for an
     /// unknown or unrestricted id).</summary>
     public bool Grants(string id, Func<Access?, bool> granted) =>
-        Catalog.Get(id)?.Access is not { } access || granted(access);
+        Catalog.Get(id)?.IsGranted(granted) != false;
 
     /// <summary>The ids of the restricted catalogue actions the caller may NOT run.</summary>
     public IReadOnlySet<string> RefusedFor(Func<Access?, bool> granted) => RefusedIn(Catalog, granted);
@@ -63,10 +63,10 @@ internal sealed class ActionRegistry : ISpecsCache
     public ActionCatalog CatalogFor(Func<Access?, bool> granted) => Without(Catalog, RefusedFor(granted));
 
     internal static IReadOnlySet<string> RestrictedIn(ActionCatalog catalog) =>
-        catalog.Actions.Where(a => a.Access is { } x && x.Restricts()).Select(a => a.Id).ToHashSet();
+        catalog.Actions.Where(a => a.Restricts()).Select(a => a.Id).ToHashSet();
 
     internal static IReadOnlySet<string> RefusedIn(ActionCatalog catalog, Func<Access?, bool> granted) =>
-        catalog.Actions.Where(a => a.Access is { } x && x.Restricts() && !granted(x)).Select(a => a.Id).ToHashSet();
+        catalog.Actions.Where(a => !a.IsGranted(granted)).Select(a => a.Id).ToHashSet();
 
     internal static ActionCatalog Without(ActionCatalog catalog, IReadOnlySet<string> refused) =>
         refused.Count == 0 ? catalog : new ActionCatalog(catalog.Actions.Where(a => !refused.Contains(a.Id)).ToList());
@@ -207,10 +207,11 @@ internal sealed class ActionRegistry : ISpecsCache
                 RestAction = RestActionOf(map.TryGetValue("restAction", out var r) ? r : null),
                 // remembered by id: enforced like a page's own declared action (YamlAccess)
                 Access = YamlAccess.AccessOf(map.TryGetValue("access", out var acc) ? acc : null),
+                Also = YamlAccess.GatesOf(map.Where(e => e.Key is not YamlAccess.AccessKey).ToDictionary(e => e.Key, e => e.Value)),
             });
         }
         // one with nothing to run still says who may run its id
-        return [.. ClientRunnableOnly(parsed, origin), .. parsed.Where(a => !a.ClientRunnable() && a.Access?.Restricts() == true)];
+        return [.. ClientRunnableOnly(parsed, origin), .. parsed.Where(a => !a.ClientRunnable() && a.Restricts())];
     }
 
     /// <summary>Drops (with a warning naming it) every entry that would need a server to run.</summary>

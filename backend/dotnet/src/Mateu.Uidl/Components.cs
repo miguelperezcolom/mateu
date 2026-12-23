@@ -2031,7 +2031,11 @@ public sealed class SizeAttribute : Attribute
 /// [BusinessComponent] / IComponentCatalogSupplier): drop it anywhere a component goes and the server
 /// substitutes the entry's composition before rendering; an unknown name renders as a placeholder
 /// text, never an error. (Mirrors io.mateu.uidl.data.ComponentRef.)</summary>
-public sealed record ComponentRef(string Ref) : ComponentBase;
+public sealed record ComponentRef(string Ref) : ComponentBase
+{
+    /// <summary>Under an access key that keeps the caller from changing it: what it stands for is drawn read-only.</summary>
+    internal bool ReadOnly { get; init; }
+}
 
 /// <summary>A floating action button declared as DATA — what a YAML page's <c>fabs:</c> entry
 /// becomes (the [Fab] attribute is its code twin on reflected pages). Sorted by

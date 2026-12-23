@@ -78,7 +78,7 @@ internal static class ComponentMapper
         {
             Stereotype = ff.Stereotype,
             Required = ff.Required,
-            ReadOnly = ff.ReadOnly,
+            ReadOnly = ff.ReadOnly || MateuCatalogs.DrawnReadOnly,
             InitialValue = ff.InitialValue,
             Options = ff.Options.Select(OptionOf).ToList(),
             Placeholder = ff.Placeholder,
@@ -90,7 +90,7 @@ internal static class ComponentMapper
             OptionsColumns = ff.OptionsColumns,
             OptionsSource = ff.OptionsSource is null ? null : MateuCatalogs.ToDto(ff.OptionsSource),
             PropertyRow = ff.PropertyRow,
-            Autocomplete = InputPurpose.Of(ff.Autocomplete, ff.Stereotype, ff.ReadOnly),
+            Autocomplete = InputPurpose.Of(ff.Autocomplete, ff.Stereotype, ff.ReadOnly || MateuCatalogs.DrawnReadOnly),
             Colspan = ff.Colspan > 0 ? ff.Colspan : 1,
             StepButtonsVisible = ff.StepButtonsVisible,
             Style = ff.Style,

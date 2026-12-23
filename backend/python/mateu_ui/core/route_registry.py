@@ -143,6 +143,12 @@ def _access_of(node):
     return access_of(node)
 
 
+def _gates_of(node) -> tuple:
+    from .yaml_access import gates_of
+
+    return gates_of(node)
+
+
 def _flatten_node(
     node: dict, parent_route: str | None, prefix: str, out: list["RouteEntry"]
 ) -> None:
@@ -167,6 +173,7 @@ def _flatten_node(
             data=_data_source_of(node, "data"),
             app_data=_data_source_of(node, "appData", "app_data"),
             access=_access_of(node.get("access")),
+            also=_gates_of({k: v for k, v in node.items() if k != "access"}),
             default_child=_normalize(node.get("defaultChild") or node.get("default_child")) or None,
             show=node.get("show"),
             display=_display_of(node),
@@ -319,6 +326,9 @@ class RouteEntry:
     #: segment is a ``:param`` is a record, any other a collection; a view model's ``@level`` also
     #: declares it) (Java's RouteEntry.kind). EXPERIMENTAL.
     kind: str | None = None
+    #: What the caller must hold besides ``access``: ``eyesOnly:`` and the other access keys of the
+    #: entry, of the file of routes it is in and of the UI that lists that file.
+    also: tuple = ()
 
     def level_kind_or_inferred(self) -> str:
         """The declared ``kind``, else ``record`` when the last segment is a path parameter, else
@@ -334,7 +344,15 @@ class RouteEntry:
         return (self.display or "").strip().lower() == DISPLAY_PAGE
 
     def restricts_access(self) -> bool:
-        return self.access is not None and self.access.restricts()
+        return any(gate is not None and gate.restricts() for gate in (self.access, *self.also))
+
+    def granted(self, authorized) -> bool:
+        """Whether the caller holds everything this route asks for (its ancestors not included)."""
+        return all(
+            authorized(gate)
+            for gate in (self.access, *self.also)
+            if gate is not None and gate.restricts()
+        )
 
     def has_parent(self) -> bool:
         """Whether this route fills the slot of a parent screen rather than replacing the page."""
@@ -579,7 +597,7 @@ class RouteRegistry:
             if table.match(prefix) is None:
                 continue
             for entry in self.chain(prefix):
-                if entry.restricts_access() and not authorized(entry.access):
+                if not entry.granted(authorized):
                     return entry
             return None
         return None
@@ -610,7 +628,7 @@ class RouteRegistry:
             file = _definition_file_of(entry)
             if file is None or _canonical_file(file) != served:
                 continue
-            if entry.restricts_access() and not authorized(entry.access):
+            if not entry.granted(authorized):
                 return entry
             if entry.has_parent():
                 parent = self.refusing_entry(entry.parent, authorized)
@@ -682,6 +700,7 @@ class RouteRegistry:
                     "route_files": route_files,
                     "home": home or None,
                     "file": str(file),
+                    "gates": _gates_of(root),
                 }
             )
         return mounts
@@ -727,7 +746,7 @@ class RouteRegistry:
             for route_file in mount["route_files"]:
                 path = (self._dir / route_file).resolve()
                 listed.add(path)
-                for e in self._entries_of(path, mount["base_path"]):
+                for e in self._entries_of(path, mount["base_path"], mount["gates"]):
                     by_route[e.route] = e
         for file in sorted(self._dir.rglob("*")):
             if file.suffix not in (".yaml", ".yml") or file.resolve() in listed:
@@ -746,7 +765,7 @@ class RouteRegistry:
             return False
         return isinstance(root, dict) and root.get("type") == "Routes"
 
-    def _entries_of(self, path: Path, mount_base: str | None) -> list[RouteEntry]:
+    def _entries_of(self, path: Path, mount_base: str | None, gates: tuple = ()) -> list[RouteEntry]:
         if not path.is_file():
             return []
         try:
@@ -769,6 +788,7 @@ class RouteRegistry:
             if declared:
                 base_path = _normalize(declared)
             nodes = root.get("routes")
+            gates = (*gates, *_gates_of(root))  # what the file asks for holds for all its routes
         if not isinstance(nodes, list):
             return []
         # Flatten each authored node (composing nested `children` relative to their parent and
@@ -777,4 +797,5 @@ class RouteRegistry:
         for node in nodes:
             if isinstance(node, dict):
                 _flatten_node(node, parent_route=None, prefix="", out=relative)
-        return [_with_base_path(e, base_path) for e in relative]
+        entries = [_with_base_path(e, base_path) for e in relative]
+        return [replace(e, also=(*e.also, *gates)) for e in entries] if gates else entries

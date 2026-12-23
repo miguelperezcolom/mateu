@@ -330,6 +330,11 @@ class MateuRegistry:
                 return self.adapters[klass]
         return None
 
+    def routes_of(self, name: str) -> list[str]:
+        """The routes the class of that name declares, also as an app's mount serves them."""
+        own = [route for route, cls in self._by_route.items() if type_name(cls) == name]
+        return own + [f"{mount}/{route}" for mount in self._mounts for route in own if route]
+
     def resolve(self, server_side_type: str | None, route: str | None) -> type | None:
         if server_side_type and server_side_type in self._by_name:
             return self._by_name[server_side_type]

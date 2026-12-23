@@ -125,7 +125,7 @@ from .. import action_guard, host_save_islands, islands, progress
 from ..action_guard import _for_log
 from ..route_registry import has_unsafe_segments
 from ..unreadable import refuse as refuse_unreadable
-from ..yaml_access import hidden_of, yaml_hidden, yaml_locked
+from ..yaml_access import hidden_of, note_closing_locks, yaml_hidden, yaml_locked
 from ._base import MixinBase
 from .dispatch import DispatchMixin
 from .audit import AuditHandlerMixin
@@ -376,6 +376,7 @@ class SyncHandler(
             registry=self.routes, translations=self.translations, field_types=self.field_types
         )
         self.yaml_specs.action_catalog = self.action_catalog
+        note_closing_locks(self.yaml_specs._dir)
         #: The live UI sessions an MCP caller may push UI to; None = live UI push is off.
         self.agent_push: AgentSessions | None = None
         #: Whether the reserved __content_slots__ action answers the content slot descriptor.
@@ -791,10 +792,18 @@ class SyncHandler(
             if spec is None:
                 continue
             any_spec = True
-            if not spec.depends_on_request():
-                continue
-            personal = self.yaml_specs.load_spec_for(spec_route, self.mapper.authorized, locale_of(self.mapper))
+            personal = (
+                self.yaml_specs.load_spec_for(spec_route, self.mapper.authorized, locale_of(self.mapper))
+                if spec.depends_on_request()
+                else spec
+            )
             if personal is None:
+                continue
+            if components is not None:
+                kept, unseen = components.of_layout(spec.layout, personal.layout, self.mapper.authorized)
+                by_pieces = {**by_pieces, **kept}
+                hidden_fields |= unseen
+            if personal is spec:
                 continue
             if rq.action_id and rq.action_id in personal.refused_actions:
                 action_guard.deny(f"action '{_for_log(rq.action_id)}' declares access: not satisfied")
@@ -802,14 +811,6 @@ class SyncHandler(
                 source_id = (rq.parameters or {}).get("_sourceId")
                 if source_id is not None and str(source_id) in personal.refused_actions:
                     action_guard.deny(f"action '{_for_log(str(source_id))}' declares access: not satisfied")
-            # a business component the layout draws only under a section the caller may not see
-            # locks every field it holds, even with no access keys of its own (fail closed)
-            if components is not None:
-                from ..component_registry import component_refs_in
-
-                pieces_hidden = component_refs_in(spec.layout) - component_refs_in(personal.layout)
-                if pieces_hidden:
-                    by_pieces = {**by_pieces, **components.all_fields_of(sorted(pieces_hidden))}
             locked |= set(personal.locked_fields)
             hidden_fields |= set(personal.hidden_fields)
         if hidden_fields:
@@ -849,6 +850,15 @@ class SyncHandler(
         for conv_route in (inline().get(name, ()) if inline is not None else ()):
             if conv_route not in bound:
                 bound.append(conv_route)
+        # the class's own routes open it too: those with a definition of their name, or closed to the
+        # caller, say what holds
+        declared = self.registry.routes_of(name)
+        own = [
+            r
+            for r in declared
+            if self._has_definition(r) or not self.routes.is_reachable(r, self.mapper.authorized)
+        ]
+        bound.extend(r for r in own if r not in bound)
         if not bound:
             return None
         path = str(route or "").split("?", 1)[0]
@@ -857,6 +867,12 @@ class SyncHandler(
             return bound  # a ./.. spelling is no route of the type
         for n in range(len(segments), -1, -1):
             prefix = "/".join(segments[:n])
+            if prefix in own and (prefix or not segments):
+                # it is (under) one of them: that one's
+                return None if n == len(segments) else [prefix]
+            if prefix and prefix in declared:
+                # another of its routes: only the ones that name it say something
+                bound = [b for b in bound if b not in own]
             match = self.routes.match(prefix)
             if match is not None and (match.entry.view_model or "").strip() == name:
                 return None
@@ -865,7 +881,7 @@ class SyncHandler(
                 return None
             if match is not None:
                 break  # the deepest entry answering a prefix is another type's: foreign
-        return bound
+        return bound or None
 
     def _view_model_names(self, rq: RunActionRq) -> list[str]:
         """The view models a request may run, by type name: the one it NAMES (as before), and the

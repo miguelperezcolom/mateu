@@ -160,6 +160,24 @@ public final class ComponentToFragmentDtoMapper {
   /** A ref chain longer than this is a bug, not a design (same bound as partials). */
   private static final int MAX_COMPONENT_REF_DEPTH = 20;
 
+  /** Whether what this thread maps is of a component the caller may not change. */
+  private static final ThreadLocal<Boolean> READ_ONLY = ThreadLocal.withInitial(() -> false);
+
+  /** Whether what is being mapped is of a business component the caller may not change. */
+  public static boolean drawnReadOnly() {
+    return READ_ONLY.get();
+  }
+
+  private static ComponentDto readOnly(java.util.function.Supplier<ComponentDto> mapped) {
+    var before = READ_ONLY.get();
+    READ_ONLY.set(true);
+    try {
+      return mapped.get();
+    } finally {
+      READ_ONLY.set(before);
+    }
+  }
+
   private static ComponentDto mapComponentRef(
       io.mateu.uidl.data.ComponentRef ref,
       String baseUrl,
@@ -230,6 +248,17 @@ public final class ComponentToFragmentDtoMapper {
     // expander resolves it against the shipped catalogue. An unknown name is a graceful
     // placeholder,
     // never an error.
+    if (component instanceof io.mateu.core.application.security.FixedComponentRef ref) {
+      return readOnly(
+          () ->
+              mapComponentRef(
+                  new io.mateu.uidl.data.ComponentRef(ref.ref()),
+                  baseUrl,
+                  route,
+                  consumedRoute,
+                  initiatorComponentId,
+                  httpRequest));
+    }
     if (component instanceof io.mateu.uidl.data.ComponentRef ref) {
       return mapComponentRef(ref, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
     }

@@ -105,6 +105,7 @@ internal sealed class RouteRegistry : ISpecsCache
         // Code-authored routes join the authored side UNDER the YAML (routes.yaml wins on collision).
         _supplied = new RouteTable(Flatten(supplied ?? []));
         DevSpecs.Register(this);
+        YamlAccess.NoteClosingLocks(_dir);
     }
 
     /// <summary>Dev mode: a spec changed — the authored table is read again on next use.</summary>
@@ -202,7 +203,7 @@ internal sealed class RouteRegistry : ISpecsCache
             var entry = match.Entry;
             for (var guard = 0; entry is not null && guard < 32; guard++)
             {
-                if (entry.Access is { } access && !granted(access)) return entry;
+                if (!entry.IsGranted(granted)) return entry;
                 entry = entry.HasParent()
                     ? table.Routes.FirstOrDefault(r => Normalize(r.Route) == Normalize(entry.Parent))
                     : null;
@@ -251,7 +252,7 @@ internal sealed class RouteRegistry : ISpecsCache
         {
             var file = DefinitionFileOf(entry);
             if (file is null || CanonicalFile(file) != served) continue;
-            if (entry.Access is { } access && !granted(access)) return entry;
+            if (!entry.IsGranted(granted)) return entry;
             if (entry.HasParent() && RefusingEntry(entry.Parent, granted) is { } parent) return parent;
         }
         return null;
@@ -395,7 +396,8 @@ internal sealed class RouteRegistry : ISpecsCache
 
     /// <summary>A DSL mount discovered by content: a base path and the route files that make it up.</summary>
     private sealed record MountDescriptor(
-        string BasePath, IReadOnlyList<string> RouteFiles, string? Home = null, string? File = null);
+        string BasePath, IReadOnlyList<string> RouteFiles, string? Home = null, string? File = null,
+        IReadOnlyList<Access>? Gates = null);
 
     /// <summary>Scans the specs directory for <c>type: UI</c> files (by content, not by filename), so
     /// several DSL apps can coexist. (Mirrors Java's MountRegistry.mounts.)</summary>
@@ -421,7 +423,7 @@ internal sealed class RouteRegistry : ISpecsCache
                         routeFiles.Add(one);
                 }
                 var home = Normalize(Str(root, "home"));
-                mounts.Add(new MountDescriptor(basePath, routeFiles, home.Length == 0 ? null : home, file));
+                mounts.Add(new MountDescriptor(basePath, routeFiles, home.Length == 0 ? null : home, file, YamlAccess.GatesOf(root)));
             }
             catch (Exception e)
             {
@@ -485,7 +487,7 @@ internal sealed class RouteRegistry : ISpecsCache
             {
                 var path = Path.GetFullPath(Path.Combine(_dir, routeFile));
                 listed.Add(path);
-                foreach (var e in EntriesOf(path, mount.BasePath)) byRoute[e.Route] = e;
+                foreach (var e in EntriesOf(path, mount.BasePath, mount.Gates)) byRoute[e.Route] = e;
             }
         foreach (var file in Directory.EnumerateFiles(_dir, "*.*", SearchOption.AllDirectories)
                      .Where(f => f.EndsWith(".yaml") || f.EndsWith(".yml"))
@@ -512,7 +514,7 @@ internal sealed class RouteRegistry : ISpecsCache
         }
     }
 
-    private static List<RouteEntry> EntriesOf(string path, string? mountBase)
+    private static List<RouteEntry> EntriesOf(string path, string? mountBase, IReadOnlyList<Access>? ofUi = null)
     {
         if (!File.Exists(path)) return [];
         try
@@ -540,7 +542,9 @@ internal sealed class RouteRegistry : ISpecsCache
                 if (node is not IDictionary<object, object> entry) continue;
                 FlattenNode(entry, parentRoute: null, prefix: "", basePath: basePath, entries);
             }
-            return entries;
+            // what the file asks for, and the UI that lists it, holds for all its routes
+            IReadOnlyList<Access> gates = [.. ofUi ?? [], .. YamlAccess.GatesOf(root)];
+            return gates.Count == 0 ? entries : entries.Select(e => e with { Also = [.. e.Also, .. gates] }).ToList();
         }
         catch (Exception e)
         {
@@ -582,6 +586,7 @@ internal sealed class RouteRegistry : ISpecsCache
             DataSourceOf(node, "appData", "app_data"),
             YamlAccess.AccessOf(node.TryGetValue("access", out var access) ? access : null))
         {
+            Also = YamlAccess.GatesOf(node.Where(e => e.Key is not YamlAccess.AccessKey).ToDictionary(e => e.Key, e => e.Value)),
             DefaultChild = Str(node, "defaultChild") ?? Str(node, "default_child"),
             Show = Str(node, "show"),
             Display = DisplayOf(node),

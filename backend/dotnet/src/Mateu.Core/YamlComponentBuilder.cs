@@ -416,7 +416,7 @@ internal static class YamlComponentBuilder
             "Markdown" => new Markdown { MarkdownText = Str(map, "markdown") ?? "", Style = Str(map, "style"), CssClasses = Str(map, "cssClasses") },
             "Form" => BuildForm(map, partials, chain),
             // A reference to a named business component (components.yaml / [BusinessComponent]).
-            "ComponentRef" => new ComponentRef(Str(map, "ref") ?? ""),
+            "ComponentRef" => new ComponentRef(Str(map, "ref") ?? "") { ReadOnly = Bool(map, "readOnly") },
             // a panel whose author said neither open: nor autoOpen: did not decide — the renderer opens
             // it while it fits (Java's YamlUidlMapperFactory default: autoOpen true, open false)
             // a YAML panel's spans are unset (0) unless declared, as in Java's record

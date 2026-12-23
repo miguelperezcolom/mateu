@@ -56,7 +56,14 @@ public sealed record RouteEntry(
 {
     /// <summary>Whether this route declares an identity restriction (<c>access:</c>): a caller who
     /// does not satisfy it is refused this route and every route nested under it (403).</summary>
-    public bool RestrictsAccess() => Access is { } a && a.Restricts();
+    public bool RestrictsAccess() => Access is { } a && a.Restricts() || Also.Any(g => g.Restricts());
+
+    /// <summary>What the caller must hold besides <see cref="Access"/>: the other access keys of the entry, of
+    /// the file of routes it is in and of the UI that lists that file.</summary>
+    internal IReadOnlyList<Access> Also { get; init; } = [];
+
+    /// <summary>Whether the caller holds everything this route asks for (its ancestors not included).</summary>
+    internal bool IsGranted(Func<Access?, bool> granted) => (Access is null || granted(Access)) && Also.All(granted);
 
     public static RouteEntry Of(string route, string? viewModel) =>
         new(route, null, viewModel, EmptyParams, EmptyParams);

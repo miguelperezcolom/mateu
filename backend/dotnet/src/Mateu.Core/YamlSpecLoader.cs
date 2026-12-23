@@ -319,7 +319,10 @@ internal sealed class YamlSpecLoader : ISpecsCache
             var (modelView, layout, delta) = YamlComponentBuilder.ParsePageNode(root, _partials, _fieldTypes);
             if (layout is null && root is IDictionary<object, object> said && said.TryGetValue("layout", out var asked) && asked is not null)
                 _notBuilt[normalizedRoute] = $"{declared ?? normalizedRoute + ".yaml"}: its layout is none that can be drawn";
-            if (layout is null && delta.IsEmpty) return None;
+            // one that arranges nothing may still say who sees the page, and who runs its actions
+            if (layout is null && delta.IsEmpty
+                && (_notBuilt.ContainsKey(normalizedRoute) || !YamlAccess.DeclaresAccess(root) && !ReferencesRestrictedCatalogueAction(root)))
+                return None;
             // A spec that depends on who asks or in which language keeps its source tree, so it can
             // be re-derived per request; everything else is shared as-is.
             var dependsOnRequest = YamlAccess.DeclaresAccess(root) || TranslationRegistry.MentionsI18n(root)

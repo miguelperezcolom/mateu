@@ -143,6 +143,13 @@ internal sealed class MateuRegistry
         return norm == "" ? AppType : null;
     }
 
+    /// <summary>The routes the class declares, also as an app's mount serves them.</summary>
+    internal IReadOnlyList<string> RoutesOf(string fullName)
+    {
+        var own = _byRoute.Where(e => e.Value.FullName == fullName).Select(e => e.Key).ToList();
+        return [.. own, .. _mounts.SelectMany(mount => own.Where(r => r != "").Select(r => mount + "/" + r))];
+    }
+
     /// <summary><paramref name="norm"/> without the mount of a registered app it starts with; null
     /// when it starts with none, or names a registered route as it is (that one wins).</summary>
     public string? UnderMount(string norm)

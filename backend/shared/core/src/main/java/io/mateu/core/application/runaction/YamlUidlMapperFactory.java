@@ -322,6 +322,9 @@ final class YamlUidlMapperFactory {
         new NamedType(ProcessMonitor.class, "ProcessMonitor"),
         new NamedType(ProgressSteps.class, "ProgressSteps"),
         new NamedType(ComponentRef.class, "ComponentRef"),
+        new NamedType(
+            io.mateu.core.application.security.FixedComponentRef.class,
+            io.mateu.core.application.security.FixedComponentRef.TYPE),
         new NamedType(ResourceGrid.class, "ResourceGrid"),
         new NamedType(Scoreboard.class, "Scoreboard"),
         new NamedType(Separator.class, "Separator"),

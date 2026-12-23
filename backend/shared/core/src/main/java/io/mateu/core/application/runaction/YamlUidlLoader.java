@@ -440,16 +440,45 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
             .noneMatch(io.mateu.uidl.data.RouteEntry::restrictsAccess)) {
       return;
     }
-    var own = new java.util.LinkedHashSet<String>();
-    routeRegistry.table().routes().stream()
-        .filter(entry -> type.trim().equals(entry.viewModel()) && entry.route() != null)
-        .forEach(entry -> own.add(entry.route()));
-    own.addAll(declaredRoutesOf(type));
+    var own = ownRoutesOf(type.trim());
     if (!own.isEmpty()
         && own.stream()
             .noneMatch(route -> routeRegistry.isReachable(route, command.httpRequest()))) {
       judge(own.iterator().next(), command);
     }
+  }
+
+  /** Class name → the paths of the menu entries that open it; what classes say, so read once. */
+  private volatile java.util.Map<String, java.util.Set<String>> menuRoutes;
+
+  /** The paths of the menu entries that open a view class and have a definition of that name. */
+  private java.util.List<String> menuFilesOf(String type) {
+    if (type == null || type.isBlank()) {
+      return java.util.List.of();
+    }
+    var known = menuRoutes;
+    if (known == null) {
+      known =
+          MenuRoutes.all(
+              routeRegistry.table().routes().stream()
+                  .map(io.mateu.uidl.data.RouteEntry::viewModel)
+                  .filter(viewModel -> viewModel != null && !viewModel.isBlank())
+                  .toList());
+      menuRoutes = known;
+    }
+    return known.getOrDefault(type.trim(), java.util.Set.of()).stream()
+        .filter(this::hasDefinition)
+        .toList();
+  }
+
+  /** Every route that opens a view class: the ones that name it and the ones it declares. */
+  private java.util.Set<String> ownRoutesOf(String type) {
+    var own = new java.util.LinkedHashSet<String>();
+    routeRegistry.table().routes().stream()
+        .filter(entry -> type.equals(entry.viewModel()) && entry.route() != null)
+        .forEach(entry -> own.add(normalize(entry.route())));
+    declaredRoutesOf(type).forEach(route -> own.add(normalize(route)));
+    return own;
   }
 
   /** The routes a view class declares itself ({@code @UI}). */
@@ -494,7 +523,10 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       return null;
     }
     judgeByItsRoutes(type.getName(), command);
-    if (classFileOf(type.getName()) == null && !bindings().containsKey(type.getName())) {
+    if (classFileOf(type.getName()) == null
+        && !bindings().containsKey(type.getName())
+        && ownRoutesOf(type.getName()).stream().noneMatch(this::hasDefinition)
+        && menuFilesOf(type.getName()).isEmpty()) {
       return null; // no YAML says anything else of it
     }
     var judged = guardIn(command.withServerSideType(type.getName()));
@@ -592,6 +624,8 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       // screen: its locks hold there too
       specs.add(hasDefinition(path) ? path : deepestSpecPrefixOf(path));
     }
+    // the files of the menu entries that open the class: all of them, wherever it is asked for
+    menuFilesOf(runningType).stream().filter(file -> !specs.contains(file)).forEach(specs::add);
     // and the file the class itself names for its layout, wherever the class is asked for
     var classFile = classFileOf(runningType);
     if (classFile != null) {
@@ -611,11 +645,21 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     for (var specRoute : specs) {
       var spec = loadSpec(specRoute);
       anySpec |= spec != null;
-      if (spec == null || !spec.dependsOnRequest()) {
+      if (spec == null) {
         continue;
       }
       var personal = loadSpec(specRoute, httpRequest);
       if (personal == null) {
+        continue;
+      }
+      // what the business components and partials it is made of keep from the caller
+      var ofPieces =
+          io.mateu.core.infra.security.ClientLockedFields.ofLayout(
+              spec.layout(), personal.layout(), httpRequest);
+      narrowed = withoutLocked(narrowed, ofPieces.locked());
+      locked.addAll(ofPieces.locked());
+      hidden.addAll(ofPieces.hidden());
+      if (!spec.dependsOnRequest()) {
         continue;
       }
       if (actionId != null && personal.refusedActions().contains(actionId)) {
@@ -741,7 +785,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       if (file == null || !canonicalFile(file).equals(served)) {
         continue;
       }
-      if (!io.mateu.core.domain.Authorizer.isAuthorized(entry.access(), httpRequest)) {
+      if (!routeRegistry.grants(entry, httpRequest)) {
         return entry;
       }
       if (entry.hasParent()) {
@@ -792,8 +836,13 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     if (serverSideType == null || serverSideType.isBlank()) {
       return null;
     }
-    var bindings = bindings().get(serverSideType.trim());
-    if (bindings == null || bindings.isEmpty()) {
+    var bindings =
+        new java.util.ArrayList<>(
+            bindings().getOrDefault(serverSideType.trim(), java.util.List.of()));
+    // the class's own routes open it too, with the definition of their name
+    var own = ownRoutesOf(serverSideType.trim()).stream().filter(this::hasDefinition).toList();
+    own.stream().filter(route -> !bindings.contains(route)).forEach(bindings::add);
+    if (bindings.isEmpty() || own.contains(path)) {
       return null;
     }
     var spec = loadSpec(path);
@@ -803,6 +852,14 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     var exact = routeRegistry.table().match(path);
     if (exact.isPresent() && serverSideType.trim().equals(exact.get().entry().viewModel())) {
       return null;
+    }
+    // under one of its own routes (a crud's /payroll/7) it is that one's
+    var under =
+        own.stream()
+            .filter(route -> !route.isEmpty() && path.startsWith(route + "/"))
+            .max(java.util.Comparator.comparingInt(String::length));
+    if (exact.isEmpty() && under.isPresent()) {
+      return java.util.List.of(under.get());
     }
     return bindings;
   }
@@ -1233,8 +1290,14 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       }
       var layout = layoutOf(root);
       var delta = deltaOf(root);
-      if (layout == null && delta.isEmpty()) {
-        return NONE; // neither a layout nor a delta: nothing this file can contribute
+      if (layout == null
+          && delta.isEmpty()
+          && !io.mateu.core.application.security.YamlAccess.declaresAccess(root)
+          && !referencesRestrictedCatalogueAction(root)) {
+        // neither a layout nor a delta, nor who sees the page or runs its actions: nothing this
+        // file
+        // can contribute
+        return NONE;
       }
       var actions = actionsOf(mapper, root);
       var triggers = triggersOf(root);

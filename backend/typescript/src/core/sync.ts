@@ -345,12 +345,15 @@ export class SyncHandler {
     const refusing = rq.route === null || rq.route === undefined ? undefined : routes.refusingEntry(rq.route, authorized) ?? routes.refusingByDefinition(rq.route, authorized);
     if (refusing) this.refuseRoute(`route '${refusing.route}' declares access: the caller does not satisfy`);
     for (const type of this.typesThatMayRun(rq)) {
-      const bound = routes.foreignBindingsOf((viewModel) => this.registry.byTypeName(viewModel) === type, rq.route);
+      const bound = routes.foreignBindingsOf((viewModel) => this.registry.byTypeName(viewModel) === type, rq.route, authorized, this.registry.routesOf(type), this.hasDefinition);
       if (bound && !bound.some((at) => !routes.refusingEntry(at, authorized))) {
         this.refuseRoute(`${typeName(type)} is bound by routes the caller may not reach (${bound.join(", ")})`);
       }
     }
   }
+
+  /** Whether a route has a definition of its own (set by `createSyncHandler`). */
+  hasDefinition: (route: string) => boolean = () => false;
 
   /** What the YAML layouts of the classes a request may run say of its caller (set by `createSyncHandler`). */
   layoutAccess: (rq: RunActionRq, types: Set<Function>) => RunActionRq = (rq) => rq;

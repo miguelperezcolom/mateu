@@ -17,7 +17,7 @@ import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { viewFields } from "./reflection.js";
 import type { MateuRegistry } from "./registry.js";
 import { currentRequest } from "./request.js";
-import type { RouteRegistry } from "./yaml.js";
+import { mayOpen, type RouteRegistry } from "./yaml.js";
 
 /** What the routed tabs read deep in the mapping, for the request being handled. */
 export interface RoutingContext {
@@ -93,7 +93,7 @@ export function childrenOf(routes: RouteRegistry | undefined, concretePath: stri
 
 /** `childrenOf` without the ones whose `show` flag is off or whose `access` the caller lacks. */
 export function visibleChildrenOf(routes: RouteRegistry | undefined, concretePath: string | null | undefined, authorized?: (g: AccessGate | undefined) => boolean): ChildRoute[] {
-  return childrenOf(routes, concretePath).filter((c) => !declaresPage(c.entry) && shows(c.entry.show) && (!authorized || !c.entry.access || authorized(c.entry.access)));
+  return childrenOf(routes, concretePath).filter((c) => !declaresPage(c.entry) && shows(c.entry.show) && (!authorized || mayOpen(c.entry, authorized)));
 }
 
 /** The default child among the visible ones: the one `defaultChild` names, else the first. */

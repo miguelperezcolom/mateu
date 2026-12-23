@@ -67,6 +67,69 @@ internal static class YamlAccess
         _ => [node.ToString()!],
     };
 
+    /// <summary>What the caller must ALL hold where a definition says who may open or run something (a route, a
+    /// file of routes, a UI, an action): there is nothing there to show read-only or disabled, so every access
+    /// key closes it.</summary>
+    public static IReadOnlyList<Access> GatesOf(object? node) =>
+        node is IDictionary<object, object> map
+            ? Keys.Select(k => AccessOf(map.TryGetValue(k, out var v) ? v : null)).OfType<Access>().ToList()
+            : [];
+
+    /// <summary><paramref name="items"/> under the access keys <paramref name="holder"/> declares, where the
+    /// holder itself is not drawn and they are (a partial or its reference, an entry of the component
+    /// catalogue): stacked in a <c>VerticalLayout</c> that carries them. The same items when it declares none.</summary>
+    internal static List<T> Guarded<T>(IDictionary<object, object> holder, List<T> items)
+    {
+        var keys = Keys.Where(holder.ContainsKey).ToList();
+        if (items.Count == 0 || keys.Count == 0) return items;
+        var stack = new Dictionary<object, object> { ["type"] = "VerticalLayout" };
+        foreach (var key in keys) stack[key] = holder[key];
+        stack["content"] = items.Cast<object>().ToList();
+        return [(T)(object)stack];
+    }
+
+    /// <summary>The <c>readOnlyUnless:</c> / <c>disabledUnless:</c> of a definition file that close what they
+    /// are on (<see cref="GatesOf"/>): on a route, a file of routes, a UI or an action.</summary>
+    internal static IReadOnlySet<string> ClosingLocks(object? node, string? at = null)
+    {
+        var found = new SortedSet<string>(StringComparer.Ordinal);
+        if (node is IDictionary<object, object> map)
+        {
+            var type = map.TryGetValue("type", out var t) ? t as string : null;
+            if (at is not null || type is "UI" or "Routes" || (map.TryGetValue("routes", out var r) && r is IEnumerable<object>))
+                foreach (var key in new[] { ReadOnlyUnlessKey, DisabledUnlessKey })
+                    if (AccessOf(map.TryGetValue(key, out var v) ? v : null) is not null) found.Add(key);
+            if (at == "actions") return found;
+            foreach (var (name, child) in map)
+                if (name is "routes" or "actions") found.UnionWith(ClosingLocks(child, (string)name));
+                else if (at is null) found.UnionWith(ClosingLocks(child));
+                else if (name is "children") found.UnionWith(ClosingLocks(child, "routes"));
+        }
+        else if (node is IEnumerable<object> list)
+            foreach (var child in list) found.UnionWith(ClosingLocks(child, at));
+        return found;
+    }
+
+    /// <summary>One log line for each definition file that has them: whoever wrote one may expect a read-only
+    /// page.</summary>
+    internal static void NoteClosingLocks(string dir)
+    {
+        if (!Directory.Exists(dir)) return;
+        foreach (var file in Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories)
+                     .Where(f => f.EndsWith(".yaml") || f.EndsWith(".yml")).OrderBy(f => f, StringComparer.Ordinal))
+        {
+            object? root;
+            try { root = YamlComponentBuilder.Deserialize(File.ReadAllText(file)); }
+            catch { continue; } // said where it is used
+            var name = Path.GetFileNameWithoutExtension(file);
+            var keys = ClosingLocks(root, root is not IDictionary<object, object> && (name is "routes" or "actions") ? name : null);
+            if (keys.Count == 0) continue;
+            Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(MateuLogging.For("Mateu.Yaml"),
+                "{File}: {Keys} on a route, a UI or an action closes it to whoever does not meet it: there is nothing there to show read-only. Write access: there; for a read-only page, put the key on its layout",
+                Path.GetRelativePath(dir, file).Replace('\\', '/'), string.Join(" and ", keys.Select(k => $"'{k}'")));
+        }
+    }
+
     /// <summary>Whether the tree declares any access key anywhere — a tree that does not can be shared.</summary>
     public static bool DeclaresAccess(object? node) => node switch
     {
@@ -127,8 +190,10 @@ internal static class YamlAccess
                               && Str(map, "type") == "RouteLink"
                               && Str(map, "route") is { } route
                               && !routeReachable(route);
-            var eyesOnly = AccessOf(Get(map, EyesOnlyKey));
-            if (!linkRefused && Granted(access) && Granted(eyesOnly)) return false;
+            var granted = containerKey == "actions"
+                ? GatesOf(map).All(Granted)
+                : Granted(access) && Granted(AccessOf(Get(map, EyesOnlyKey)));
+            if (!linkRefused && granted) return false;
             if (containerKey == "actions" && Str(map, "id") is { } id) Refused.Add(id);
             LockFieldsUnder(map, hide: true);
             return true;
@@ -142,19 +207,15 @@ internal static class YamlAccess
                 if (!Granted(AccessOf(Get(map, ReadOnlyUnlessKey)))) readOnly = true;
                 if (!Granted(AccessOf(Get(map, DisabledUnlessKey))))
                 {
-                    if (isField)
-                    {
-                        map["readOnly"] = true;
-                        Lock(map);
-                    }
-                    else map["disabled"] = true;
+                    readOnly = true; // what it holds cannot be changed either
+                    if (!isField) map["disabled"] = true;
                 }
                 if (readOnly && isField)
                 {
                     map["readOnly"] = true;
                     Lock(map);
                 }
-                else if (readOnly && map.ContainsKey("readOnly")) map["readOnly"] = true;
+                else if (readOnly && (map.ContainsKey("readOnly") || Str(map, "type") == "ComponentRef")) map["readOnly"] = true;
                 foreach (var k in Keys) map.Remove(k);
                 foreach (var name in map.Keys.ToList())
                 {

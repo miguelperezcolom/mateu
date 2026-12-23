@@ -189,6 +189,8 @@ class ComponentMapperMixin(MixinBase):
             # A composition that references itself — directly or through another component — closes
             # a cycle: broken where it closes, with the same placeholder (it used to recurse until a
             # RecursionError).
+            from ..component_registry import ReadOnlyRef, as_read_only
+
             chain = _RESOLVING.get()
             entry = (
                 self.components.get_for(c.ref, self.authorized)
@@ -199,7 +201,8 @@ class ComponentMapperMixin(MixinBase):
                 return self.map_component(fluent.Text(text=f"Unknown business component: {c.ref}"))
             token = _RESOLVING.set((*chain, c.ref))
             try:
-                return self.map_component(entry.component)
+                piece = entry.component
+                return self.map_component(as_read_only(piece) if isinstance(c, ReadOnlyRef) else piece)
             finally:
                 _RESOLVING.reset(token)
         if isinstance(c, fluent.Card):

@@ -1,0 +1,789 @@
+{
+  "about": "Every place of a YAML definition where a key says who sees, changes or runs something, with every key. <key> is each of `keys`; {page} is the backend's own view class (fields open, own = HUSH-own and fixed = server; actions act, that answers HUSH-acted, and tell, that answers the value of fixed). Who has the role boss is answered HUSH (unless boss is false); staff never is.",
+  "keys": {
+    "hide": [
+      "access: {roles: [boss]}",
+      "access: boss",
+      "access: [boss]",
+      "eyesOnly: {roles: [boss]}",
+      "eyesOnly: boss"
+    ],
+    "lock": [
+      "readOnlyUnless: {roles: [boss]}",
+      "disabledUnless: {roles: [boss]}",
+      "readOnlyUnless: boss"
+    ]
+  },
+  "places": [
+    {
+      "place": "beside layout",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "beside layout, a page by convention",
+      "keys": "hide",
+      "files": {
+        "p.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "beside layout, under type: Page",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "type: Page\n<key>\nlayout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "on the layout",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, <key>, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "on a file that is one component",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "type: VerticalLayout\n<key>\ncontent:\n  - {type: Text, text: HUSH-text}\n"
+      }
+    },
+    {
+      "place": "on a component in a list",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: x}, {type: Text, text: HUSH-text, <key>}]}\n"
+      }
+    },
+    {
+      "place": "on a component on its own",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Card, content: {type: Text, text: HUSH-text, <key>}}]}\n"
+      }
+    },
+    {
+      "place": "on a tab",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: TabLayout, tabs: [{type: Tab, label: A, content: {type: Text, text: a}}, {type: Tab, label: HUSH-tab, <key>, content: {type: Text, text: HUSH-text}}]}]}\n"
+      }
+    },
+    {
+      "place": "on a button",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Button, label: HUSH-label, actionId: go, <key>}]}\n"
+      }
+    },
+    {
+      "place": "on a partial's reference",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit, <key>}]}\n",
+        "partials/bit.yaml": "type: Partial\ncontent:\n  - {type: Text, text: HUSH-text}\n"
+      }
+    },
+    {
+      "place": "on a partial, beside content",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit}]}\n",
+        "partials/bit.yaml": "type: Partial\n<key>\ncontent:\n  - {type: Text, text: HUSH-text}\n"
+      }
+    },
+    {
+      "place": "on a partial, beside layout",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit}]}\n",
+        "partials/bit.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      },
+      "boss": false
+    },
+    {
+      "place": "on a partial that is one component",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit}]}\n",
+        "partials/bit.yaml": "{type: Text, text: HUSH-text, <key>}\n"
+      }
+    },
+    {
+      "place": "inside a partial",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit}]}\n",
+        "partials/bit.yaml": "type: Partial\ncontent:\n  - {type: Text, text: HUSH-text, <key>}\n"
+      }
+    },
+    {
+      "place": "on a partial inside a partial",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit}]}\n",
+        "partials/bit.yaml": "type: Partial\ncontent:\n  - {type: Partial, ref: deep, <key>}\n",
+        "partials/deep.yaml": "type: Partial\ncontent:\n  - {type: Text, text: HUSH-text}\n"
+      }
+    },
+    {
+      "place": "on the reference to a business component",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz, <key>}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, component: {type: Text, text: HUSH-text}}\n"
+      }
+    },
+    {
+      "place": "on a business component",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, component: {type: Text, text: HUSH-text, <key>}}\n"
+      }
+    },
+    {
+      "place": "on a business component's entry",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, <key>, component: {type: Text, text: HUSH-text}}\n"
+      }
+    },
+    {
+      "place": "on an entry of the menu",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n  - {route: x, layout: x.yaml}\n",
+        "x.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: x}]}\n",
+        "page.yaml": "type: AppShell\ntitle: App\nmenu:\n  - {type: RouteLink, label: X, route: x}\n  - {type: RouteLink, label: HUSH-entry, route: x, <key>}\n"
+      }
+    },
+    {
+      "place": "on a group of the menu",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n  - {route: x, layout: x.yaml}\n",
+        "x.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: x}]}\n",
+        "page.yaml": "type: AppShell\ntitle: App\nmenu:\n  - {type: RouteLink, label: X, route: x}\n  - {type: Menu, label: HUSH-group, <key>, submenu: [{type: RouteLink, label: HUSH-in, route: x}]}\n"
+      }
+    },
+    {
+      "place": "on the app shell",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n  - {route: x, layout: x.yaml}\n",
+        "x.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: x}]}\n",
+        "page.yaml": "type: AppShell\n<key>\ntitle: HUSH-app\nmenu:\n  - {type: RouteLink, label: X, route: x}\n"
+      }
+    },
+    {
+      "place": "on a field, with a view model",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string, <key>}]}\n"
+      }
+    },
+    {
+      "place": "beside layout, with a view model",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\n"
+      }
+    },
+    {
+      "place": "beside layout, its actions",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "beside layout, its actions, at another address",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "act",
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "on the layout, its actions",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, <key>, content: [{type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "on the layout, its actions, at another address",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, <key>, content: [{type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "act",
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "beside a layout delta",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayoutDelta: {hide: [open]}\n"
+      },
+      "boss": false
+    },
+    {
+      "place": "beside a layout delta, its actions",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayoutDelta: {hide: [open]}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "on an action beside layout",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\nactions:\n  - {id: act, <key>}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "on an action beside layout, at another address",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\nactions:\n  - {id: act, <key>}\n"
+      },
+      "typed": true,
+      "action": "act",
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "on an action inside layout",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}], actions: [{id: act, <key>}]}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "on an entry of the action catalogue",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Button, label: Act, actionId: act}]}\n",
+        "actions.yaml": "type: Actions\nactions:\n  - {id: act, <key>, steps: []}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "on an entry of the action catalogue, at another address",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Button, label: Act, actionId: act}]}\n",
+        "actions.yaml": "type: Actions\nactions:\n  - {id: act, <key>, steps: []}\n"
+      },
+      "typed": true,
+      "action": "act",
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "on a route",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml, <key>}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "on a route, with a view model",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml, <key>}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "on a route, with a view model, at another address",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml, <key>}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "act",
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "on a route, for the one nested in it",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: up, layout: up.yaml, <key>, children: [{route: p, layout: page.yaml}]}\n",
+        "up.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: up}]}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      },
+      "at": "/up/p"
+    },
+    {
+      "place": "beside routes",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\n<key>\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "on a UI's file",
+      "keys": "hide",
+      "files": {
+        "ui.yaml": "type: UI\n<key>\nbasePath: /m\nroutes: [r.yaml]\n",
+        "r.yaml": "type: Routes\nbasePath: /m\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      },
+      "at": "/m/p"
+    },
+    {
+      "place": "locks, beside layout",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: FormField, id: fixed, dataType: string}, {type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, beside layout, at another address",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: FormField, id: fixed, dataType: string}, {type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      },
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "locks, on the layout",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, <key>, content: [{type: FormField, id: fixed, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on the field",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: fixed, dataType: string, <key>}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on the field, at another address",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: fixed, dataType: string, <key>}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      },
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "locks, on what holds it",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Card, <key>, content: {type: VerticalLayout, content: [{type: FormField, id: fixed, dataType: string}]}}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on what holds it, a list",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: VerticalLayout, <key>, content: [{type: FormField, id: fixed, dataType: string}]}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on a partial's reference",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit, <key>}]}\n",
+        "partials/bit.yaml": "type: Partial\ncontent:\n  - {type: FormField, id: fixed, dataType: string}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on a partial",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit}]}\n",
+        "partials/bit.yaml": "type: Partial\n<key>\ncontent:\n  - {type: FormField, id: fixed, dataType: string}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on the reference to a business component",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz, <key>}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, component: {type: FormField, id: fixed, dataType: string}}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on an action",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\nactions:\n  - {id: act, <key>}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "locks, on a route",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml, <key>}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "locks, beside routes",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\n<key>\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "locks, on a UI's file",
+      "keys": "lock",
+      "files": {
+        "ui.yaml": "type: UI\n<key>\nbasePath: /m\nroutes: [r.yaml]\n",
+        "r.yaml": "type: Routes\nbasePath: /m\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      },
+      "at": "/m/p"
+    },
+    {
+      "place": "locks, on an entry of the action catalogue",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Button, label: Act, actionId: act}]}\n",
+        "actions.yaml": "type: Actions\nactions:\n  - {id: act, <key>, steps: []}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "locks, on a business component's entry",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, <key>, component: {type: FormField, id: fixed, dataType: string}}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "on an action beside a layout delta",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layoutDelta: {hide: [open]}\nactions:\n  - {id: act, <key>}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "the value of a field, on the reference to a business component",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz, <key>}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, component: {type: FormField, id: own, dataType: string}}\n"
+      }
+    },
+    {
+      "place": "the value of a field, on a business component",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, component: {type: VerticalLayout, <key>, content: [{type: FormField, id: own, dataType: string}]}}\n"
+      }
+    },
+    {
+      "place": "the value of a field, on a business component's entry",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, <key>, component: {type: FormField, id: own, dataType: string}}\n"
+      }
+    },
+    {
+      "place": "the value of a field, on a partial's reference",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit, <key>}]}\n",
+        "partials/bit.yaml": "type: Partial\ncontent:\n  - {type: FormField, id: own, dataType: string}\n"
+      }
+    },
+    {
+      "place": "the value of a field, on what holds it",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Card, <key>, content: {type: FormField, id: own, dataType: string}}]}\n"
+      }
+    }
+  ],
+  "anyRoute": {
+    "about": "Whatever route, consumed route and class a request names, what a file closes for the class stays closed: asked by staff at every combination, for the page and for the action. `open` is a route that opens the class too and closes nothing: at it, and only at it, both are allowed. At `/host-page` another page opens it by `hostActions`, in a dialog and in a drawer, as an embedded view: its action `tell`, which nothing closes, runs there with the host's route, and `act` does not. `hosted: false`: the whole page is closed, `tell` too. `only`: the backends whose menus open a class by itself.",
+    "routes": [
+      "/p",
+      "/open",
+      "/own-page",
+      "/other-page",
+      "/host-page",
+      "/nowhere",
+      ""
+    ],
+    "consumed": [
+      "",
+      "_empty",
+      "/p",
+      "/other-page"
+    ],
+    "types": [
+      "",
+      "{class}",
+      "{other}"
+    ],
+    "guards": [
+      {
+        "guard": "the layout of a route",
+        "class": "page",
+        "at": "/p",
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        },
+        "skip": [
+          "/own-page"
+        ]
+      },
+      {
+        "guard": "the layout of a route, the class on an open one too",
+        "class": "page",
+        "at": "/p",
+        "open": "/open",
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n  - {route: open, viewModel: '{page}', layout: open.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n",
+          "open.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: Button, label: Act, actionId: act}\n"
+        },
+        "skip": [
+          "/own-page"
+        ]
+      },
+      {
+        "guard": "a file that names its class",
+        "class": "page",
+        "at": "/p",
+        "files": {
+          "p.yaml": "viewModel: '{page}'\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        },
+        "skip": [
+          "/own-page"
+        ]
+      },
+      {
+        "guard": "actions.yaml",
+        "class": "page",
+        "at": "/p",
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\n",
+          "actions.yaml": "actions:\n  - {id: act, access: {roles: [boss]}}\n"
+        },
+        "skip": [
+          "/own-page"
+        ]
+      },
+      {
+        "guard": "the file of the class's own route",
+        "class": "own",
+        "at": "/own-page",
+        "files": {
+          "own-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        },
+        "skip": []
+      },
+      {
+        "guard": "actions.yaml and the file of the class's own route",
+        "class": "own",
+        "at": "/own-page",
+        "files": {
+          "own-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\n",
+          "actions.yaml": "actions:\n  - {id: act, access: {roles: [boss]}}\n"
+        },
+        "skip": []
+      },
+      {
+        "guard": "the access of the class's own route",
+        "class": "own",
+        "at": "/own-page",
+        "skip": [],
+        "hosted": false,
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: own-page, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of a menu entry",
+        "only": "java",
+        "class": "menu",
+        "at": "/shell/entry",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "shell/entry.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of an entry of a menu's group",
+        "only": "java",
+        "class": "menu",
+        "at": "/shell/group/inner",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "shell/group/inner.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of a menu entry, called as the mount serves it",
+        "only": "java",
+        "class": "menu",
+        "at": "/shell/entry",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "entry.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      }
+    ],
+    "hostActions": [
+      "dialog",
+      "drawer"
+    ]
+  }
+}

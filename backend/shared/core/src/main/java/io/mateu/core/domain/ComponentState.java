@@ -92,6 +92,17 @@ public final class ComponentState {
       String consumedRoute,
       String initiatorComponentId,
       HttpRequest httpRequest) {
+    // what the business components it is made of hide is not in its state either
+    var owner = io.mateu.core.infra.ModelBridge.ownerOf(modelView);
+    if (owner != null && httpRequest != null) {
+      for (var component : components) {
+        hide(
+            owner.getClass(),
+            io.mateu.core.infra.security.ClientLockedFields.hiddenByPiecesOf(
+                component, httpRequest),
+            httpRequest);
+      }
+    }
     return new ServerSideComponentDto(
         httpRequest.getAttribute("upstreamComponentId") != null
             ? httpRequest.getAttribute("upstreamComponentId").toString()

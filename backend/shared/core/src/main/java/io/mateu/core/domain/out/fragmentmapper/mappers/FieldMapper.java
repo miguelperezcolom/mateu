@@ -22,10 +22,15 @@ public class FieldMapper {
       return formField.autocomplete().trim();
     }
     if (formField.stereotype() == io.mateu.uidl.data.FieldStereotype.email
-        && !formField.readOnly()) {
+        && !isReadOnly(formField)) {
       return "email";
     }
     return null;
+  }
+
+  private static boolean isReadOnly(FormField formField) {
+    return formField.readOnly()
+        || io.mateu.core.domain.out.fragmentmapper.ComponentToFragmentDtoMapper.drawnReadOnly();
   }
 
   public static ClientSideComponentDto mapFormFieldToDto(
@@ -50,7 +55,7 @@ public class FieldMapper {
             .remoteCoordinates(mapRemoteCoordinates(formField.remoteCoordinates()))
             .optionsSource(mapRestDataSource(formField.optionsSource()))
             .initialValue(formField.initialValue())
-            .readOnly(formField.readOnly())
+            .readOnly(isReadOnly(formField))
             .required(formField.required())
             .autofocus(formField.autofocus())
             .formPosition(

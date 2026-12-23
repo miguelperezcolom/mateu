@@ -38,6 +38,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
     every view, wherever it is drawn. Users without the role no longer get those fields and buttons, and the actions
     answer 403. A view shown in a drawer or inside another page is now drawn with its own layout, as on its page:
     look at those screens before you upgrade.
+  - **The four backends, access keys on routes, UIs and actions:** `access:`, `eyesOnly:`, `readOnlyUnless:` and `disabledUnless:`
+    now all count on a route, a route file, a `type: UI` file and an action (`actions:`, `actions.yaml`), and any of
+    them closes it. If you wrote `readOnlyUnless:` on a route to get a read-only page, users without the role now get a
+    403: move the key to the page's layout. To find them before you upgrade, search `specs/ui` for `readOnlyUnless` and
+    `disabledUnless` in the files with `routes:`, `type: UI` or `actions:`. After it, the log names each file at startup:
+    look for `closes it to whoever does not meet it`.
+  - **The four backends, one class with several YAML files:** what a file named after a class's route says of its fields
+    and actions now holds for the class, like the file of a route that names it. At one of its own routes, that route's
+    file decides; anywhere else, all of them do. In Java the same goes for a file named after the menu entry that opens
+    the class, except that those files count at every route. If two of them say different things of one action or field,
+    a user needs what both ask for. The log says `Refused request`, or `denied`, with the route or the action.
   - **Titles from a generated `toString()`:** a record or a Lombok `@Data` class without a `toString()` of your own
     no longer titles its page. Write one, or name a title field. Whatever you write is shown to everyone who can
     open the record.
@@ -65,6 +76,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Java: a class's YAML layout says who sees and changes its fields also where the class is a record, a row, a
   wizard's step or a field of another view.** A field it hides or locks for the caller keeps its stored value when
   the record is saved.
+- **Access keys count in more places of a YAML file, the same ones in the four backends**: on a route, a route file, a
+  `type: UI` file, an action, a partial, a business component's entry in `components.yaml` and a reference to either,
+  and beside a page's `layout:`. `eyesOnly:` on a route means the same as `access:`; if both are there, both must hold.
+  `readOnlyUnless:` and `disabledUnless:` on a container or a reference lock the fields inside.
+- **TypeScript: a page whose file has an access key where it cannot be applied is refused**, and the log names the
+  file and the key.
 - **TypeScript: `access:` on a route is for everything that route opens**, as in the other backends: the class it
   names (its page, its actions, a crud's records) and the routes nested under it. The rest get a 403.
 - **TypeScript: the YAML layout of a route that names a class says who sees, changes or runs what**, as in the other

@@ -1,0 +1,302 @@
+package io.mateu.core.application;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import io.mateu.core.application.security.MateuForbiddenException;
+import io.mateu.core.testutil.SpecsDir;
+import io.mateu.core.testutil.TestIdentities;
+import io.mateu.core.testutil.TestMateu;
+import io.mateu.dtos.RunActionRqDto;
+import io.mateu.uidl.annotations.Button;
+import io.mateu.uidl.data.Message;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+/**
+ * conformance/who-sees-what/places.json: every place of a YAML definition where a key says who
+ * sees, changes or runs something. .NET, Python and TypeScript run the same table.
+ */
+class WhoSeesWhatSyncTest {
+
+  public static class PlacesPage {
+    public String open = "OPENVAL";
+    public String own = "HUSH-own";
+    public String fixed = "server";
+
+    @Button
+    public Message act() {
+      return new Message("HUSH-acted");
+    }
+
+    @Button
+    public Message tell() {
+      return new Message("fixed=" + fixed);
+    }
+  }
+
+  private static final ObjectMapper JSON =
+      new ObjectMapper()
+          .registerModule(new JavaTimeModule())
+          .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
+
+  @TempDir Path dir;
+
+  private static JsonNode table() throws Exception {
+    var root = Path.of("").toAbsolutePath();
+    while (!Files.isDirectory(root.resolve("conformance/who-sees-what"))) {
+      root = root.getParent();
+    }
+    return JSON.readTree(root.resolve("conformance/who-sees-what/places.json").toFile());
+  }
+
+  static Stream<Arguments> cases() throws Exception {
+    var table = table();
+    return StreamSupport.stream(table.get("places").spliterator(), false)
+        .flatMap(
+            p ->
+                StreamSupport.stream(
+                        table.get("keys").get(p.get("keys").asText()).spliterator(), false)
+                    .map(key -> Arguments.of(p.get("place").asText(), key.asText(), p)));
+  }
+
+  @ParameterizedTest(name = "{0} | {1}")
+  @MethodSource("cases")
+  void theKeyCountsThere(String place, String key, JsonNode p) {
+    var files = new HashMap<String, String>();
+    p.get("files")
+        .fields()
+        .forEachRemaining(
+            f ->
+                files.put(
+                    f.getKey(),
+                    f.getValue()
+                        .asText()
+                        .replace("<key>", key)
+                        .replace("{page}", PlacesPage.class.getName())));
+    io.mateu.core.application.runaction.PartialRegistry.instance().reset();
+    io.mateu.core.infra.security.ClientLockedFields.reset();
+    SpecsDir.write(dir, files);
+    var seen =
+        SpecsDir.over(
+            dir,
+            cl -> {
+              try (var mateu = TestMateu.withUis()) {
+                return List.of(ask(mateu, p, "staff"), ask(mateu, p, "boss"));
+              }
+            });
+    assertAll(
+        place + " | " + key,
+        () -> assertEquals(false, seen.get(0).contains("HUSH"), "staff: " + seen.get(0)),
+        () ->
+            assertEquals(
+                true, p.has("boss") || seen.get(1).contains("HUSH"), "boss: " + seen.get(1)));
+  }
+
+  private static String ask(TestMateu mateu, JsonNode p, String role) {
+    try {
+      return JSON.valueToTree(
+              mateu.run(
+                  RunActionRqDto.builder()
+                      .route(p.path("at").asText("/p"))
+                      .consumedRoute("_empty")
+                      .serverSideType(p.has("typed") ? PlacesPage.class.getName() : "")
+                      .actionId(p.path("action").asText(""))
+                      .initiatorComponentId("x")
+                      .componentState(
+                          p.has("state") ? JSON.convertValue(p.get("state"), Map.class) : Map.of())
+                      .build(),
+                  TestIdentities.headersWithRoles(role)))
+          .toString();
+    } catch (MateuForbiddenException e) {
+      return "403";
+    } catch (io.mateu.uidl.UserFacingException e) {
+      return e.getMessage();
+    }
+  }
+
+  @io.mateu.uidl.annotations.UI("/own-page")
+  public static class OwnPage extends PlacesPage {}
+
+  @io.mateu.uidl.annotations.UI("/other-page")
+  public static class OtherPage {
+    public String name = "other";
+  }
+
+  /** Reached only from the menu of {@link Shell}. */
+  public static class MenuPage extends PlacesPage {}
+
+  public static class Group {
+    @io.mateu.uidl.annotations.Menu public MenuPage inner;
+  }
+
+  @io.mateu.uidl.annotations.UI("/shell")
+  public static class Shell {
+    @io.mateu.uidl.annotations.Menu public MenuPage entry;
+    @io.mateu.uidl.annotations.Menu public Group group;
+    @io.mateu.uidl.annotations.Menu public OtherPage other;
+  }
+
+  static java.util.function.Supplier<Object> opened = PlacesPage::new;
+
+  @io.mateu.uidl.annotations.UI("/host-page")
+  public static class HostPage {
+    public String name = "host";
+
+    @io.mateu.uidl.annotations.Button
+    public Object dialog() {
+      return io.mateu.uidl.data.Dialog.builder()
+          .headerTitle("d")
+          .content(new io.mateu.uidl.data.EmbeddedView(opened.get()))
+          .build();
+    }
+
+    @io.mateu.uidl.annotations.Button
+    public Object drawer() {
+      return io.mateu.uidl.data.Drawer.builder()
+          .headerTitle("d")
+          .content(new io.mateu.uidl.data.EmbeddedView(opened.get()))
+          .build();
+    }
+  }
+
+  static Stream<Arguments> guards() throws Exception {
+    return StreamSupport.stream(table().get("anyRoute").get("guards").spliterator(), false)
+        .map(g -> Arguments.of(g.get("guard").asText(), g));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("guards")
+  void itStaysClosedWhateverTheRequestNames(String guard, JsonNode g) throws Exception {
+    var any = table().get("anyRoute");
+    opened =
+        switch (g.get("class").asText()) {
+          case "page" -> PlacesPage::new;
+          case "own" -> OwnPage::new;
+          default -> MenuPage::new;
+        };
+    var names =
+        Map.of("{class}", opened.get().getClass().getName(), "{other}", OtherPage.class.getName());
+    var files = new HashMap<String, String>();
+    g.get("files")
+        .fields()
+        .forEachRemaining(
+            f ->
+                files.put(
+                    f.getKey(),
+                    f.getValue().asText().replace("{page}", PlacesPage.class.getName())));
+    io.mateu.core.application.runaction.PartialRegistry.instance().reset();
+    io.mateu.core.infra.security.ClientLockedFields.reset();
+    SpecsDir.write(dir, files);
+    var open = g.path("open").asText(null);
+    var at = g.get("at").asText();
+    var said =
+        SpecsDir.over(
+            dir,
+            cl -> {
+              try (var mateu =
+                  TestMateu.withUis(OwnPage.class, OtherPage.class, HostPage.class, Shell.class)) {
+                var out = new java.util.ArrayList<String>();
+                for (var route : any.get("routes")) {
+                  if (route.asText().equals(open)
+                      || g.get("skip").toString().contains("\"" + route.asText() + "\"")) {
+                    continue;
+                  }
+                  for (var consumed : any.get("consumed")) {
+                    for (var type : any.get("types")) {
+                      for (var action : new String[] {"", "act"}) {
+                        if (ask(
+                                mateu,
+                                "staff",
+                                route.asText(),
+                                consumed.asText(),
+                                names.getOrDefault(type.asText(), ""),
+                                action)
+                            .contains("HUSH")) {
+                          out.add(
+                              (action.isEmpty() ? "read" : action)
+                                  + " at "
+                                  + route
+                                  + ", consumed "
+                                  + consumed
+                                  + ", type "
+                                  + type);
+                        }
+                      }
+                    }
+                  }
+                }
+                var type = names.get("{class}");
+                for (var action : any.get("hostActions")) {
+                  if (!ask(
+                          mateu,
+                          "boss",
+                          "/host-page",
+                          "",
+                          HostPage.class.getName(),
+                          action.asText())
+                      .contains("OPENVAL")) {
+                    out.add("boss does not see the host's " + action);
+                  }
+                }
+                if (ask(mateu, "staff", "/host-page", "", type, "tell").contains("fixed=")
+                    != g.path("hosted").asBoolean(true)) {
+                  out.add("what is open in the host");
+                }
+                if (!ask(
+                        mateu,
+                        "boss",
+                        at,
+                        "",
+                        "menu".equals(g.get("class").asText()) ? type : "",
+                        "")
+                    .contains("HUSH-own")) {
+                  out.add("boss does not read it");
+                }
+                if (!ask(mateu, "boss", at, "", type, "act").contains("HUSH-acted")) {
+                  out.add("boss does not run it");
+                }
+                if (open != null && !ask(mateu, "staff", open, "", type, "act").contains("HUSH")) {
+                  out.add("staff does not run it on the open route");
+                }
+                return out;
+              }
+            });
+    assertEquals(List.of(), said, guard);
+  }
+
+  private static String ask(
+      TestMateu mateu, String role, String route, String consumed, String type, String action) {
+    try {
+      return JSON.valueToTree(
+              mateu.run(
+                  RunActionRqDto.builder()
+                      .route(route)
+                      .consumedRoute(consumed)
+                      .serverSideType(type)
+                      .actionId(action)
+                      .initiatorComponentId("x")
+                      .componentState(Map.of())
+                      .build(),
+                  TestIdentities.headersWithRoles(role)))
+          .toString();
+    } catch (MateuForbiddenException e) {
+      return "403";
+    } catch (io.mateu.uidl.UserFacingException e) {
+      return String.valueOf(e.getMessage());
+    }
+  }
+}
