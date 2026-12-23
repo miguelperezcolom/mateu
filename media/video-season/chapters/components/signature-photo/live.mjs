@@ -11,7 +11,7 @@ export async function run(c) {
     const pad = page.locator('mateu-signature-pad canvas, canvas[aria-label^="Signature"]').first();
     const accept = page.getByRole('button', { name: 'Accept' }).first();
     const photo = page.getByRole('group', { name: 'Photo' }).first();
-    await scrollNow(page, page.getByText(word('Capture — signature and photo')), 110);
+    await scrollNow(page, page.locator(word('Capture — signature and photo')), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 0.2);

@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, mt, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/status-and-kpis/kpis';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('row', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
@@ -12,11 +12,11 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera([page.locator(mt('Stat', 'mateu-stat')).nth(0), page.locator(mt('Stat', 'mateu-stat')).nth(2)], { dur: 1.0, pad: 110, zmax: 1.9 });
-    await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(0).getByText(word('87%')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(0).locator(word('87%')).filter({ visible: true }).first(), 0.9);
     await s.hold(0.3);
-    await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(1).getByText(word('€ 142')).filter({ visible: true }).first(), 0.8);
+    await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(1).locator(word('€ 142')).filter({ visible: true }).first(), 0.8);
     await s.untilCue(1, -0.4);
-    await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(2).getByText(word('€ 124')).filter({ visible: true }).first(), 0.8);
+    await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(2).locator(word('€ 124')).filter({ visible: true }).first(), 0.8);
     await s.hold(1.6);
     await s.park(0.6);
   }, VIEW);
@@ -28,7 +28,7 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera([page.locator(mt('Stat', 'mateu-stat')).nth(0), page.locator(mt('Stat', 'mateu-stat')).nth(5)], { dur: 1.0, pad: 80, zmax: 1.7 });
-    await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(1).getByText(word('€ 142')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(1).locator(word('€ 142')).filter({ visible: true }).first(), 0.9);
     await s.untilCue(1, -0.3);
     await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(3).getByText('184,320').filter({ visible: true }).first(), 1.0);
     await s.hold(1.8);

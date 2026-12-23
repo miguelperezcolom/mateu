@@ -7,7 +7,7 @@ const ROUTE = '/components/listings-and-data/grid';
 
 export async function run(c) {
   const url = c.base + ROUTE;
-  const txt = (page, t) => page.getByText(word(t)).filter({ visible: true }).first();
+  const txt = (page, t) => page.locator(word(t)).filter({ visible: true }).first();
 
   await c.shot('yaml', c.open(ROUTE, 'text=Grid, GridColumn & GridGroupColumn'), async (s, page) => {
     await scrollNow(page, txt(page, 'In YAML — groups, a frozen column, money and dates'), 150);
@@ -42,7 +42,7 @@ export async function run(c) {
     await s.untilCue(1, -0.3);
     await s.camera([txt(page, 'A tree grid:'), txt(page, 'Sculpture')], { dur: 0.9, pad: 80, zmax: 1.4 });
     await s.click(txt(page, 'Paintings'), { dur: 0.8 });
-    await waitOn(s, visible(page.getByText(word('Impressionism'))), 'the expanded department');
+    await waitOn(s, visible(page.locator(word('Impressionism'))), 'the expanded department');
     await s.hold(1.2);
     await s.camera('full', { dur: 1.0 });
     await s.park(0.8);

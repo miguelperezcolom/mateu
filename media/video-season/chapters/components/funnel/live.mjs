@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, mt, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/visualisation/charts';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('sales', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
@@ -30,7 +30,7 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera(page.locator(mt('Funnel', 'mateu-funnel')).nth(1), { dur: 1.0, pad: 60, zmax: 1.35 });
-    await s.moveTo(page.locator(mt('Funnel', 'mateu-funnel')).nth(1).getByText(word('Newsletter sent')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('Funnel', 'mateu-funnel')).nth(1).locator(word('Newsletter sent')).filter({ visible: true }).first(), 0.9);
     await s.hold(0.4);
     await s.moveTo(page.locator(mt('Funnel', 'mateu-funnel')).nth(1).getByText('940').filter({ visible: true }).first(), 1.2);
     await s.hold(1.6);

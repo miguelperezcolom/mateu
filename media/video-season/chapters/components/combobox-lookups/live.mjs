@@ -7,7 +7,7 @@ const ROUTE = '/behaviour/forms/stereotype-lookup';
 export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Lookups (foreign keys)'), async (s, page) => {
     const guest = page.getByLabel('Guest id', { exact: true }).first();
-    await scrollNow(page, page.getByText(word('A guest lookup')), 110);
+    await scrollNow(page, page.locator(word('A guest lookup')), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 0.4);

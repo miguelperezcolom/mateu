@@ -5,7 +5,7 @@ import { VIEW, scrollNow, setOrigin, mt, word } from '../../../scripts/explorer.
 // the next visit: the cookie that Got it writes is already there
 const OPTS = { ...VIEW, cookies: [{ name: 'explorer-cookie-demo', value: 'dismiss' }] };
 const ROUTE = '/components/display/landing-blocks';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 // the floating notice as each renderer draws it (the web renderer's library, the React kits, the rest by type)
 const NOTICE = '.cc-window, .mateu-cookie-consent, [data-mateu-type="CookieConsent"]';
 // off camera: the scene starts with the notice on screen, its fade-in over (the recorder also waits for animations)
@@ -22,7 +22,7 @@ export async function run(c) {
     await s.camera(notice(page), { dur: 1.0, pad: 120, zmax: 1.9 });
     await s.moveTo(t(page, 'Cookie policy'), 0.9);
     await s.untilCue(1, -0.4);
-    await s.moveTo(page.getByText(word('Got it')).filter({ visible: true }).first(), 0.8);
+    await s.moveTo(page.locator(word('Got it')).filter({ visible: true }).first(), 0.8);
     await s.hold(1.4);
     await s.park(0.6);
   }, VIEW);
@@ -34,9 +34,9 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1300, y: 420 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.moveTo(page.getByText(word('Got it')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(word('Got it')).filter({ visible: true }).first(), 0.9);
     await s.untilCue(0, 1.6);
-    await s.click(page.getByText(word('Got it')).filter({ visible: true }).first());
+    await s.click(page.locator(word('Got it')).filter({ visible: true }).first());
     // off camera, as before: until no notice is shown any more (up to 5 s)
     for (let i = 0; i < 50 && (await page.locator(NOTICE).filter({ visible: true }).count()); i++) await page.waitForTimeout(100);
     await s.hold(1.8);

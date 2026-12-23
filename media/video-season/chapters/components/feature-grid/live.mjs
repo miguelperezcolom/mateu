@@ -5,7 +5,7 @@ import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../
 // the page's cookie notice was closed before (its cookie is set): it would cover the corner of the picture
 const OPTS = { ...VIEW, cookies: [{ name: 'explorer-cookie-demo', value: 'dismiss' }] };
 const ROUTE = '/components/display/landing-blocks';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('grid', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
@@ -14,11 +14,11 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(0), { dur: 1.0, pad: 60, zmax: 1.35 });
-    await s.moveTo(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(0).getByText(word('120 rooms')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(0).locator(word('120 rooms')).filter({ visible: true }).first(), 0.9);
     await s.hold(0.3);
-    await s.moveTo(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(0).getByText(word('Two restaurants')).filter({ visible: true }).first(), 0.8);
+    await s.moveTo(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(0).locator(word('Two restaurants')).filter({ visible: true }).first(), 0.8);
     await s.untilCue(1, -0.4);
-    await s.moveTo(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(0).getByText(word('Free parking')).filter({ visible: true }).first(), 0.8);
+    await s.moveTo(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(0).locator(word('Free parking')).filter({ visible: true }).first(), 0.8);
     await s.hold(1.8);
     await s.park(0.6);
   }, OPTS);
@@ -29,9 +29,9 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1300, y: 720 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.moveTo(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(1).getByText(word('Spa')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(1).locator(word('Spa')).filter({ visible: true }).first(), 0.9);
     await s.untilCue(1, 0.6);
-    await s.click(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(1).getByText(word('Spa')).filter({ visible: true }).first());
+    await s.click(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(1).locator(word('Spa')).filter({ visible: true }).first());
     await waitOn(s, visible(page.getByText(/Spa: open 9:00/).filter({ visible: true }).first()), 'page.getByText(/Spa: open 9:00/).filter({ visible: true }).first()');
     await s.hold(3.0);
     await s.park(0.6);

@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/overlays/drawer';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('details', c.open(ROUTE, 'text=In Java'), async (s, page) => {
@@ -27,7 +27,7 @@ export async function run(c) {
     await s.moveTo({ x: 1300, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.click(t(page, 'Activity (bottom, collapsible)'));
-    await page.getByText(word('Activity log')).last().waitFor({ timeout: 5000 });
+    await page.locator(word('Activity log')).last().waitFor({ timeout: 5000 });
     await s.hold(2.6);
     await s.park(0.6);
   }, VIEW);

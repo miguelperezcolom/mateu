@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/card';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('hover', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
@@ -16,7 +16,7 @@ export async function run(c) {
     await s.moveTo(page.getByText(/^City tax/).filter({ visible: true }).first(), 0.8);
     await s.hold(1.5);
     // the film's clock runs frame by frame: the tooltip's delay passes while it holds
-    await page.getByText(word('Charged per person and night, collected at check-in')).filter({ visible: true }).first().waitFor({ state: 'visible', timeout: 5000 });
+    await page.locator(word('Charged per person and night, collected at check-in')).filter({ visible: true }).first().waitFor({ state: 'visible', timeout: 5000 });
     await s.hold(1.8);
     await s.park(0.6);
   }, VIEW);
@@ -30,7 +30,7 @@ export async function run(c) {
     await s.camera([page.getByText(/^City tax/).nth(1), page.getByRole('button', { name: 'Opening hours' }).nth(1)], { dur: 1.0, pad: 190, zmax: 1.9 });
     await s.moveTo(page.getByText(/^City tax/).nth(1), 0.8);
     await s.hold(1.5);
-    await page.getByText(word('Per person and night')).filter({ visible: true }).first().waitFor({ state: 'visible', timeout: 5000 });
+    await page.locator(word('Per person and night')).filter({ visible: true }).first().waitFor({ state: 'visible', timeout: 5000 });
     await s.hold(1.8);
     await s.park(0.6);
   }, VIEW);

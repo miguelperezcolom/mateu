@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, mt, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/notices';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('first', c.open(ROUTE, 'text=In YAML'), async (s, page) => {

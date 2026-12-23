@@ -16,7 +16,7 @@
 // Output per live scene: build/chNN/<lang>/live/<scene>/NNNNN.jpg + index.json
 //   { fps, viewport, scale, frames: [{ f: "00012.jpg", cam: { cx, cy, z }, m: { x, y } }] }  (cam and pointer m in CSS px)
 // Terminal output: build/chNN/<lang>/term/<id>.json { cmd, cwd, lines }.
-import { chromium, _electron as electron } from 'playwright';
+import { chromium, _electron as electron, selectors } from 'playwright';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, cpSync } from 'node:fs';
 import { resolve, dirname, basename } from 'node:path';
@@ -215,6 +215,29 @@ class Shot {
 }
 const union = (bs) => { const x = Math.min(...bs.map((b) => b.x)), y = Math.min(...bs.map((b) => b.y)); return { x, y, width: Math.max(...bs.map((b) => b.x + b.width)) - x, height: Math.max(...bs.map((b) => b.y + b.height)) - y }; };
 
+// word(text) in the scripts (explorer.mjs): visible exact text first, else the text as a whole word; each
+// lookup that fell back or matched several visible elements is noted for the reviewer.
+await selectors.register('mtword', () => ({
+  _all(root) { const out = []; const walk = (n) => { for (const e of n.querySelectorAll('*')) { out.push(e); if (e.shadowRoot) walk(e.shadowRoot); } }; walk(root); return out; },
+  _visible(e) { const r = e.getBoundingClientRect(); if (!r.width && !r.height) return false; const cs = getComputedStyle(e); return cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) !== 0; },
+  _norm(t) { return (t || '').replace(/\s+/g, ' ').trim(); },
+  _deepest(list) { return list.filter((e) => !list.some((o) => o !== e && e.contains(o))); },
+  queryAll(root, body) {
+    const text = JSON.parse(body), esc = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${esc}(?:[^\\p{L}\\p{N}]|$)`, 'u');
+    const els = this._all(root).filter((e) => !['SCRIPT', 'STYLE', 'TEMPLATE'].includes(e.tagName));
+    const exact = this._deepest(els.filter((e) => this._norm(e.textContent) === text)).filter((e) => this._visible(e));
+    let chosen = exact, how = 'exact';
+    if (!exact.length) { chosen = this._deepest(els.filter((e) => re.test(this._norm(e.textContent)))).filter((e) => this._visible(e)); how = 'word'; }
+    if (chosen.length && (how === 'word' || chosen.length > 1)) {
+      const w = (window.__mtwordLog ??= {}); const k = `${how}|${text}`;
+      if (!w[k]) w[k] = { how, text, count: chosen.length, chose: `${chosen[0].tagName.toLowerCase()} "${this._norm(chosen[0].textContent).slice(0, 60)}"` };
+    }
+    return chosen;
+  },
+  query(root, body) { return this.queryAll(root, body)[0] ?? null; },
+}));
+rmSync(`${build}/lookups.txt`, { force: true });
 const browser = await chromium.launch();
 const ctx = {
   base: BASE, port: PORT, lang, chapter, repo, here, build, scenes,
@@ -275,6 +298,13 @@ const ctx = {
     await page.mouse.move(s.mouse.x, s.mouse.y);
     const started = Date.now();
     await script(s, page);
+    // word(text) lookups that fell back to the whole word or matched several visible elements: for the reviewer
+    const looked = await page.evaluate(() => Object.values(window.__mtwordLog || {})).catch(() => []);
+    if (looked.length) {
+      const lines = looked.map((w) => `${chapter}\t${process.env.RENDERER || 'lumo'}\t${sceneId}\t${w.how === 'word' ? 'fell back to the whole word' : `${w.count} visible exact matches`}\t${JSON.stringify(w.text)}\tchose ${w.chose}`);
+      for (const l of lines) console.warn(`  ! lookup: ${l.replace(/\t/g, ' · ')}`);
+      writeFileSync(`${build}/lookups.txt`, lines.join('\n') + '\n', { flag: 'a' });
+    }
     await s.toEnd();
     const before = t0s > 0 && existsSync(`${dir}/index.json`) ? JSON.parse(readFileSync(`${dir}/index.json`, 'utf8')).frames : [];
     if (t0s > 0 && before.length !== Math.round(t0s * FPS)) throw new Error(`${sceneId}: part ${id} starts at frame ${Math.round(t0s * FPS)}, the parts before it end at ${before.length}`);

@@ -15,10 +15,14 @@ export const mt = (type, legacy) => (legacy
   : `[data-mateu-type="${type}"]`);
 
 /**
- * A text as a whole word or phrase, not the element's whole text: getByText(word('Included')). Exact matches
- * break where a renderer composes the text with more (UI5: "Included · 2 nights", "11:00 School visit").
+ * A text on the page, renderer-neutral: locator(word('Included')). The `mtword` selector engine (registered by
+ * record-live.mjs) takes the visible elements whose own text IS the text (exact), and only when there are none
+ * the ones where it appears as a whole word: renderers compose a label with more ("Added · € 20 / person") and
+ * UI5's web components add text of their own, so an exact match alone fails there. A fallback to the whole
+ * word, or more than one visible match, is logged as a lookup warning (build/<key>/<lang>/lookups.txt), so a
+ * reviewer checks those frames only.
  */
-export const word = (text) => new RegExp(`(?:^|[^\\p{L}\\p{N}])${String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[^\\p{L}\\p{N}]|$)`, 'u');
+export const word = (text) => `mtword=${JSON.stringify(String(text))}`;
 
 /** Whether the renderer stamps data-mateu-type (3.4+): where a legacy tag also matches the shell's own
  * elements (its icons, its menu bar), an nth() over the legacy tag counts those first. */

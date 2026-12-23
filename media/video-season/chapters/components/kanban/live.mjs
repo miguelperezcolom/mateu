@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/visualisation/kanban';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 // a point inside something drawn on a canvas, from its top left corner
 const at = async (box, dx, dy) => { const b = await box.boundingBox(); return { x: b.x + dx, y: b.y + dy }; };
@@ -15,11 +15,11 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera(page.locator(mt('Kanban', 'mateu-kanban')).nth(0), { dur: 1.0, pad: 50, zmax: 1.35 });
-    await s.moveTo(page.locator(mt('Kanban', 'mateu-kanban')).nth(0).getByText(word('Loan requested')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('Kanban', 'mateu-kanban')).nth(0).locator(word('Loan requested')).filter({ visible: true }).first(), 0.9);
     await s.hold(0.4);
-    await s.moveTo(page.locator(mt('Kanban', 'mateu-kanban')).nth(0).getByText(word('Las Meninas')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('Kanban', 'mateu-kanban')).nth(0).locator(word('Las Meninas')).filter({ visible: true }).first(), 0.9);
     await s.untilCue(1, -0.4);
-    await s.moveTo(page.locator(mt('Kanban', 'mateu-kanban')).nth(0).getByText(word('fragile')).filter({ visible: true }).first(), 1.0);
+    await s.moveTo(page.locator(mt('Kanban', 'mateu-kanban')).nth(0).locator(word('fragile')).filter({ visible: true }).first(), 1.0);
     await s.hold(1.6);
     await s.park(0.6);
   }, VIEW);
@@ -30,10 +30,10 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.moveTo(page.locator(mt('Kanban', 'mateu-kanban')).nth(1).getByText(word('Reframe')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('Kanban', 'mateu-kanban')).nth(1).locator(word('Reframe')).filter({ visible: true }).first(), 0.9);
     await s.untilCue(1, -0.1);
     // into the "In progress" column, below its title (every renderer titles a column with its name)
-    await s.drag(await at(page.locator(mt('Kanban', 'mateu-kanban')).nth(1).getByText(word('In progress')).filter({ visible: true }).first(), 108, 198), { dur: 1.4 });
+    await s.drag(await at(page.locator(mt('Kanban', 'mateu-kanban')).nth(1).locator(word('In progress')).filter({ visible: true }).first(), 108, 198), { dur: 1.4 });
     await waitOn(s, visible(page.getByText(/Reframe → doing/).filter({ visible: true })), 'the message /Reframe → doing/');   // filmed: the page clock runs only per frame
     await s.hold(2.8);
     await s.park(0.6);

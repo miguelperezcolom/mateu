@@ -6,8 +6,8 @@ const ROUTE = '/components/layout/board-and-dashboard-layout';
 
 export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Board & dashboard layouts'), async (s, page) => {
-    const t = (x) => page.getByText(word(x)).filter({ visible: true }).first();
-    await scrollNow(page, page.getByText(word('In YAML')).filter({ visible: true }).first(), 110);
+    const t = (x) => page.locator(word(x)).filter({ visible: true }).first();
+    await scrollNow(page, page.locator(word('In YAML')).filter({ visible: true }).first(), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.camera([t('Occupancy'), t('Departures'), t('All payments reconciled')], { dur: 1.0, pad: 60, zmax: 1.5 });

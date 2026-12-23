@@ -13,7 +13,7 @@ export async function run(c) {
     const island = field('Island').getByRole('button').first();
     const toggle = (t) => page.locator('vaadin-grid-tree-toggle').filter({ hasText: t }).or(page.getByRole('treeitem', { name: new RegExp(`^\\s*${t}`) })).first();
     const row = (t) => page.locator('vaadin-grid-cell-content').filter({ hasText: new RegExp(`^\\s*${t}\\s*$`) }).or(page.getByRole('treeitem', { name: t, exact: true })).first();
-    await scrollNow(page, page.getByText(word('Pick a destination')), 110);
+    await scrollNow(page, page.locator(word('Pick a destination')), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 0.4);

@@ -3,18 +3,18 @@
 import { VIEW, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/composition/content-slot';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 // a text block is as wide as its panel: the box of its first `width` px, from `a` to the bottom of `b`
 const near = async (a, b, width) => { const p = await a.boundingBox(), q = await b.boundingBox(); return { x: p.x, y: p.y, width, height: q.y + q.height - p.y }; };
 
 export async function run(c) {
   await c.shot('slot', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
-    await scrollNow(page, page.getByText(word('The museum is open every day this week, 10:00–18:00.')).filter({ visible: true }).first(), 420);
+    await scrollNow(page, page.locator(word('The museum is open every day this week, 10:00–18:00.')).filter({ visible: true }).first(), 420);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera(await near(page.getByText(word('The museum is open every day this week, 10:00–18:00.')).filter({ visible: true }).first(), page.getByText(word('The museum is open every day this week, 10:00–18:00.')).filter({ visible: true }).first(), 560), { dur: 1.0, pad: 140, zmax: 1.7 });
-    await s.moveTo(page.getByText(word('The museum is open every day this week, 10:00–18:00.')).filter({ visible: true }).first(), 0.9);
+    await s.camera(await near(page.locator(word('The museum is open every day this week, 10:00–18:00.')).filter({ visible: true }).first(), page.locator(word('The museum is open every day this week, 10:00–18:00.')).filter({ visible: true }).first(), 560), { dur: 1.0, pad: 140, zmax: 1.7 });
+    await s.moveTo(page.locator(word('The museum is open every day this week, 10:00–18:00.')).filter({ visible: true }).first(), 0.9);
     await s.hold(0.6);
     await s.untilCue(1, 0.0);
     await s.hold(2.4);

@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/actions-and-navigation/action-panel';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 // the panel's entries are buttons; the panel itself may open outside the component's own element (a popover)
 const entry = (page, name) => page.getByRole('button', { name: new RegExp(`^\\s*${name}`) }).first();

@@ -9,7 +9,7 @@ export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Every basic field type'), async (s, page) => {
     const flag = page.getByLabel('Flag', { exact: true }).first();
     const active = page.getByRole('switch', { name: 'Active' }).first();
-    await scrollNow(page, page.getByText(word('All of them')), 110);
+    await scrollNow(page, page.locator(word('All of them')), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 1.0);

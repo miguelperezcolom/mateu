@@ -9,12 +9,12 @@ export async function run(c) {
     const field = (l) => page.getByLabel(l, { exact: true }).first();
     // the section's title (the page's intro also says "Billing address", in its text)
     const billing = page.getByRole('heading', { name: 'Billing address', exact: true }).first();
-    await scrollNow(page, page.getByText(word('A customer with nested parts')), 110);
+    await scrollNow(page, page.locator(word('A customer with nested parts')), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 0.2);
-    await s.camera([page.getByText(word('Contact')).filter({ visible: true }).first(), field('Phone')], { dur: 1.0, pad: 70, zmax: 1.5 });
-    await s.moveTo(page.getByText(word('Contact')).filter({ visible: true }).first(), 0.8);
+    await s.camera([page.locator(word('Contact')).filter({ visible: true }).first(), field('Phone')], { dur: 1.0, pad: 70, zmax: 1.5 });
+    await s.moveTo(page.locator(word('Contact')).filter({ visible: true }).first(), 0.8);
     await s.untilCue(1, -0.4);
     await s.camera([billing, field('City')], { dur: 1.0, pad: 70, zmax: 1.5 });
     await s.moveTo(field('Street'), 0.8);

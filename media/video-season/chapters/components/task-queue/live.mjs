@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/listings-and-data/task-queue';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 // a text block is as wide as its panel: the box of its first `width` px, from `a` to the bottom of `b`
 const near = async (a, b, width) => { const p = await a.boundingBox(), q = await b.boundingBox(); return { x: p.x, y: p.y, width, height: q.y + q.height - p.y }; };
 
@@ -14,11 +14,11 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera(await near(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0), page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0), 700), { dur: 1.0, pad: 60, zmax: 1.6 });
-    await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0).getByText(word('School group · 28 pupils')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0).locator(word('School group · 28 pupils')).filter({ visible: true }).first(), 0.9);
     await s.hold(0.4);
-    await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0).getByText(word('guided')).filter({ visible: true }).first(), 0.7);
+    await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0).locator(word('guided')).filter({ visible: true }).first(), 0.7);
     await s.untilCue(1, -0.4);
-    await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0).getByText(word('Press visit')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0).locator(word('Press visit')).filter({ visible: true }).first(), 0.9);
     await s.hold(1.6);
     await s.park(0.6);
   }, VIEW);
@@ -29,9 +29,9 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(1).getByText(word('Condition report')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(1).locator(word('Condition report')).filter({ visible: true }).first(), 0.9);
     await s.untilCue(1, -0.1);
-    await s.click(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(1).getByText(word('Reframe')).filter({ visible: true }).first());
+    await s.click(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(1).locator(word('Reframe')).filter({ visible: true }).first());
     await waitOn(s, visible(page.getByText(/Loaded task w3/).filter({ visible: true })), 'the message');   // filmed: the page clock runs only per frame
     await s.hold(2.6);
     await s.park(0.6);

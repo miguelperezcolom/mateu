@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/status-and-kpis/progress';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('list', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
@@ -12,9 +12,9 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera(page.locator(mt('Checklist', 'mateu-checklist')).nth(0), { dur: 1.0, pad: 60, zmax: 1.35 });
-    await s.moveTo(page.locator(mt('Checklist', 'mateu-checklist')).nth(0).getByText(word('Bathroom cleaned')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('Checklist', 'mateu-checklist')).nth(0).locator(word('Bathroom cleaned')).filter({ visible: true }).first(), 0.9);
     await s.untilCue(1, -0.2);
-    await s.click(page.locator(mt('Checklist', 'mateu-checklist')).nth(0).getByText(word('Minibar restocked')).filter({ visible: true }).first());
+    await s.click(page.locator(mt('Checklist', 'mateu-checklist')).nth(0).locator(word('Minibar restocked')).filter({ visible: true }).first());
     await s.hold(0.4);
     await s.moveTo(page.locator(mt('Checklist', 'mateu-checklist')).nth(0).getByText(/\/\s*4\b/).filter({ visible: true }).first(), 1.0);
     await s.hold(1.6);
@@ -28,9 +28,9 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera([page.locator(mt('ProgressBar', 'vaadin-progress-bar')).nth(4), page.locator(mt('Checklist', 'mateu-checklist')).nth(1)], { dur: 1.0, pad: 50, zmax: 1.45 });
-    await s.moveTo(page.locator(mt('Checklist', 'mateu-checklist')).nth(1).getByText(word('Minibar restocked')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('Checklist', 'mateu-checklist')).nth(1).locator(word('Minibar restocked')).filter({ visible: true }).first(), 0.9);
     await s.untilCue(1, -0.2);
-    await s.click(page.locator(mt('Checklist', 'mateu-checklist')).nth(1).getByText(word('Minibar restocked')).filter({ visible: true }).first());
+    await s.click(page.locator(mt('Checklist', 'mateu-checklist')).nth(1).locator(word('Minibar restocked')).filter({ visible: true }).first());
     await waitOn(s, visible(page.getByText(/3 of 3 tasks done/).filter({ visible: true }).first()), 'page.getByText(/3 of 3 tasks done/).filter({ visible: true }).first()');
     await s.hold(0.4);
     await s.moveTo(t(page, '3 of 3 tasks done'), 1.0);

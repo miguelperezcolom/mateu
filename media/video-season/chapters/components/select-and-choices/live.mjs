@@ -8,7 +8,7 @@ const ROUTE = '/behaviour/forms/stereotype-choices';
 
 export async function run(c) {
   const url = c.base + ROUTE;
-  const formTitle = (page) => page.getByText(word('Room preferences')).last();
+  const formTitle = (page) => page.locator(word('Room preferences')).last();
 
   await c.shot('single', c.open(ROUTE, 'text=Choices & enum labels'), async (s, page) => {
     await scrollNow(page, formTitle(page), 130);
@@ -44,11 +44,11 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1000, y: 600 }, 0.01);
     await s.hold(0.6);
-    await s.click(extras.getByText(word('Late check out')), { dur: 0.8 });
-    await s.click(extras.getByText(word('Airport transfer')), { dur: 0.7 });
+    await s.click(extras.locator(word('Late check out')), { dur: 0.8 });
+    await s.click(extras.locator(word('Airport transfer')), { dur: 0.7 });
     await s.untilCue(1, -0.3);
     const asBoxes = page.getByRole('group', { name: 'Extras as checkboxes', exact: true }).first();
-    await s.moveTo(asBoxes.getByText(word('Baby cot')), 0.9);
+    await s.moveTo(asBoxes.locator(word('Baby cot')), 0.9);
     await s.click(null);
     await s.untilCue(2, -0.6);
     const list = page.getByRole('listbox').first();

@@ -12,8 +12,8 @@ export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Signatures, photos, images & files'), async (s, page) => {
     const pictureField = page.getByRole('group', { name: 'Picture' }).first();
     const upload = page.getByRole('button', { name: 'Upload' }).first();
-    const choose = page.getByText(word('Choose file')).filter({ visible: true }).first();
-    await scrollNow(page, page.getByText(word('Upload — image and file')), 110);
+    const choose = page.locator(word('Choose file')).filter({ visible: true }).first();
+    await scrollNow(page, page.locator(word('Upload — image and file')), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 0.2);
@@ -30,7 +30,7 @@ export async function run(c) {
     const chooser2 = page.waitForEvent('filechooser');
     await s.click(choose, { dur: 0.7 });
     await (await chooser2).setFiles(DATASHEET);
-    await waitOn(s, async () => await page.getByText(word('datasheet.txt')).filter({ visible: true }).first().isVisible(), 'the datasheet named');
+    await waitOn(s, async () => await page.locator(word('datasheet.txt')).filter({ visible: true }).first().isVisible(), 'the datasheet named');
     await s.untilCue(3, -0.4);
     await s.camera('full', { dur: 1.0 });
     await s.park(0.8);

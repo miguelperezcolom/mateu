@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/status-and-kpis/status-lists';
-const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('rows', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
@@ -12,11 +12,11 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(0), { dur: 1.0, pad: 60, zmax: 1.35 });
-    await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(0).getByText(word('Channel manager sync')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(0).locator(word('Channel manager sync')).filter({ visible: true }).first(), 0.9);
     await s.hold(0.2);
     await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(0).getByText(/^\s*1204\b/).filter({ visible: true }).first(), 0.9);
     await s.untilCue(1, -0.4);
-    await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(0).getByText(word('Invoice export')).filter({ visible: true }).first(), 1.0);
+    await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(0).locator(word('Invoice export')).filter({ visible: true }).first(), 1.0);
     await s.hold(0.2);
     await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(0).getByText('4 errors').filter({ visible: true }).first(), 0.9);
     await s.hold(1.6);
@@ -29,7 +29,7 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1300, y: 720 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(1).getByText(word('Invoice export')).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(1).locator(word('Invoice export')).filter({ visible: true }).first(), 0.9);
     await s.untilCue(1, 0.2);
     await s.click(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(1).getByText('Retry').filter({ visible: true }).first());
     await waitOn(s, visible(page.getByText(/Invoice export re-queued/).filter({ visible: true })), 'the message');   // filmed: the page clock runs only per frame
