@@ -26,6 +26,9 @@ const byId = Object.fromEntries(tl.scenes.map((s) => [s.id, s]));
 const marks = script.youtubeChapters.map((c) => ({ t: byId[c.at].start, label: sub(c.en) }));
 marks[0].t = 0;
 for (let i = 1; i < marks.length; i++) if (marks[i].t - marks[i - 1].t < 10) console.warn(`! youtube chapter "${marks[i - 1].label}" is under 10 s`);
+// YouTube shows chapters only from three marks up (the first at 0:00, each at least 10 s): fewer, no list
+const chaptersBlock = marks.length >= 3 ? `Chapters:\n${marks.map((m) => `${mmss(m.t)} ${m.label}`).join('\n')}\n\n` : '';
+if (marks.length < 3) console.warn(`! ${marks.length} chapter mark(s): the description has no chapter list (YouTube needs three)`);
 const y = Object.fromEntries(Object.entries(script.youtube).map(([k, v]) => [k, sub(v)]));
 const md = `# ${y.title}
 
@@ -44,10 +47,7 @@ ${y.notes ?? ''}
 \`\`\`
 ${y.description}
 
-Chapters:
-${marks.map((m) => `${mmss(m.t)} ${m.label}`).join('\n')}
-
-${y.footer ?? 'Every screen is real: the deployed demo, the real source files, real commands and their real output. Voice: synthetic (Kokoro, local).'}${R.disclaimer ? `\n\n${R.disclaimer}` : ''}
+${chaptersBlock}${y.footer ?? 'Every screen is real: the deployed demo, the real source files, real commands and their real output. Voice: synthetic (Kokoro, local).'}${R.disclaimer ? `\n\n${R.disclaimer}` : ''}
 \`\`\`
 `;
 writeFileSync(resolve(out, `${key}-youtube.md`), md);
