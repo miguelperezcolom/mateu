@@ -206,6 +206,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Options whose value is an object say only what the user may read of it**, in Python and TypeScript: in a select, a
   lookup's search, a grid's editor or a context selector. They carried the restricted fields too. In Python, a lookup
   whose options are objects of a plain class no longer answers 500.
+- **.NET: two users with the same roles are told apart when only `MateuOptions.Identity` says who they are.** A long task and
+  an upload ticket belong to the `Name` of that identity when nobody is signed in to ASP.NET. A user who is signed in there
+  counts as before. Set `Name` in your `Identity`: without it, those with the same roles still count as one user.
 - **.NET and Python: a change made offline is saved as an online one is**, laid over the stored record. A field changed inside an
   object (`address-city`) was lost although the answer said "accepted". In .NET, a changed list or object also lost the values
   the user can't see. The key of a record is never one of its changes. A sync source of your own gets objects and rows without

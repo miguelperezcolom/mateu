@@ -251,12 +251,12 @@ internal sealed class FileUploads
     private byte[] Sign(string encodedPayload) => HMACSHA256.HashData(_secret, Encoding.ASCII.GetBytes(encodedPayload));
 
     /// <summary>Hex SHA-256 of <c>name \u0001 roles \u0001 groups \u0001 scopes \u0001 permissions</c>
-    /// (each list sorted, comma-joined; anonymous = name <c>null</c>, empty lists).</summary>
+    /// (each list sorted, comma-joined; anonymous = name <c>null</c>, empty lists). Without a name, the identity's own.</summary>
     public static string CallerHash(string? name, Identity? identity)
     {
         static string Joined(IReadOnlyList<string>? items) =>
             string.Join(",", (items ?? []).OrderBy(i => i, StringComparer.Ordinal));
-        var text = string.Join("\u0001", name ?? "null", Joined(identity?.Roles), Joined(identity?.Groups),
+        var text = string.Join("\u0001", name ?? identity?.Name ?? "null", Joined(identity?.Roles), Joined(identity?.Groups),
             Joined(identity?.Scopes), Joined(identity?.Permissions));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
     }

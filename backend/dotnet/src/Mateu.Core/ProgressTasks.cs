@@ -65,11 +65,11 @@ internal static class ProgressTasks
     /// <summary>Whether <paramref name="taskId"/> is known (running, or finished within the grace).</summary>
     internal static bool IsKnown(string taskId) => Tasks.ContainsKey(taskId);
 
-    /// <summary>The caller, hashed: name and every grant of the identity.</summary>
+    /// <summary>The caller, hashed: the name (the principal's; when there is none, the identity's) and every grant.</summary>
     public static string OwnerOf(string? principal, Identity? identity)
     {
         static string Sorted(IReadOnlyList<string>? values) => string.Join(",", (values ?? []).Order(StringComparer.Ordinal));
-        var caller = string.Join("\u0001", principal ?? "null", Sorted(identity?.Roles), Sorted(identity?.Groups),
+        var caller = string.Join("\u0001", principal ?? identity?.Name ?? "null", Sorted(identity?.Roles), Sorted(identity?.Groups),
             Sorted(identity?.Scopes), Sorted(identity?.Permissions));
         return Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(caller)));
     }
