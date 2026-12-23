@@ -43,6 +43,9 @@ internal sealed class PageValues(
 
     private RunActionRqDto _rq = rq;
 
+    /// <summary>What can be edited of the page, once asked: its code is not run again for it.</summary>
+    private Dictionary<string, bool>? _now;
+
     /// <summary>While the server lays over a page what it said itself: that is not the caller's to be
     /// refused.</summary>
     public static bool ServerSays => Trusted.Value;
@@ -61,7 +64,7 @@ internal sealed class PageValues(
         if (page is null || IsHost(page) || !EditableNow.ByCode(page) || Open(page) is not { } opened) return _rq;
         var declared = Declared(page);
         var state = new Dictionary<string, object?>(_rq.ComponentState ?? []);
-        foreach (var (key, locked) in Asked(page, opened.Values, declared))
+        foreach (var (key, locked) in _now = Asked(page, opened.Values, declared))
             if (locked && !declared[key] && !address.ContainsKey(key) && Canonical(StateAt(state, key)).Length > 0) Lay(state, key, Own(opened.Values, key));
         return _rq = _rq with { ComponentState = state };
     }
@@ -226,7 +229,7 @@ internal sealed class PageValues(
         var locks = Declared(page);
         if (EditableNow.ByCode(page))
         {
-            if (opened is not null) locks = Asked(page, opened.Value.Values, locks);
+            if (opened is not null) locks = _now ??= Asked(page, opened.Value.Values, locks);
             else if (locks.Any(l => !l.Value && !address.ContainsKey(l.Key) && StateAt(_rq.ComponentState, l.Key) is not null and not JsonElement { ValueKind: JsonValueKind.Null }))
                 throw new UserFacingException(Reload);
             else locks = locks.ToDictionary(l => l.Key, _ => true);

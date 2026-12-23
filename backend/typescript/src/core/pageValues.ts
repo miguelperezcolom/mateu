@@ -81,6 +81,9 @@ export class PageValues {
   /** undefined in it: the store has it no more. */
   record?: { stored: object | undefined; whole: boolean };
 
+  /** What can be edited of the page, once asked: its code is not run again for it. */
+  private now?: Map<string, boolean>;
+
   constructor(private readonly handler: SyncHandler, private rq: RunActionRq) {}
 
   get mapper(): SyncHandler["mapper"] {
@@ -100,7 +103,8 @@ export class PageValues {
     const opened = cls && byCode(cls) ? this.open(cls) : undefined;
     if (!cls || !opened) return this.rq;
     const [address, declared, state] = [this.address(), locks(this.mapper, cls), { ...(this.rq.componentState ?? {}) }];
-    for (const [key, locked] of this.asked(cls, address, opened.values, declared))
+    this.now = this.asked(cls, address, opened.values, declared);
+    for (const [key, locked] of this.now)
       if (locked && !declared.get(key) && !(key in address) && (stateAt(state, key) ?? undefined) !== undefined) lay(state, key, this.own(opened.values, key));
     return (this.rq = { ...this.rq, componentState: state });
   }
@@ -189,7 +193,7 @@ export class PageValues {
     let silent: object | undefined;
     let fields = locks(this.mapper, cls);
     if (byCode(cls)) {
-      if (opened) fields = this.asked(cls, address, opened.values, fields);
+      if (opened) fields = this.now ??= this.asked(cls, address, opened.values, fields);
       else if ([...fields].some(([key, locked]) => !locked && !(key in address) && (stateAt(rq.componentState ?? {}, key) ?? undefined) !== undefined)) throw new UserFacingException(RELOAD);
       else fields = new Map([...fields.keys()].map((key) => [key, true]));
     }

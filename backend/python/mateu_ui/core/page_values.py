@@ -37,6 +37,8 @@ _NOTHING = (None, "")
 _ROUNDS = 5
 _RELOAD = "This page is out of date. Reload it and try again."
 _current: ContextVar[Any] = ContextVar("mateu_page_values", default=None)
+# what can be edited of the page of this request, once asked: its code is not run again for it
+_editable: ContextVar[tuple[type, dict[str, bool]] | None] = ContextVar("mateu_page_editable", default=None)
 #: the stored record this request is of (a loader), and whether nothing of it can be edited there
 _record: ContextVar[Any] = ContextVar("mateu_page_values_record", default=None)
 _log = logging.getLogger("mateu.security")
@@ -87,6 +89,7 @@ def settled(handler: Any, rq: Any) -> Any:
     """``rq`` with what the server signed in the fields the page's code has locked since: what was typed in one
     while it could be edited is not of the page any more."""
     _current.set((handler, rq))
+    _editable.set(None)
     cls = handler.registry.resolve(rq.server_side_type, rq.route)
     if not isinstance(cls, type) or _is_list(cls) or not editable_now.by_code(cls):
         return rq
@@ -95,11 +98,13 @@ def settled(handler: Any, rq: Any) -> Any:
         return rq
     address, state = _address(handler, rq), dict(rq.component_state or {})
     declared = _locks(handler, cls)
-    for key, locked in _asked(handler, cls, address, values, state, declared).items():
+    now = _asked(handler, cls, address, values, state, declared)
+    for key, locked in now.items():
         if locked and not declared[key] and key not in address and _from(state, key) is not None:
             _lay(state, key, _own(values, state, key))
     rq = rq.model_copy(update={"component_state": state})
     _current.set((handler, rq))
+    _editable.set((cls, now))
     return rq
 
 
@@ -199,7 +204,8 @@ def _page_says(handler: Any, rq: Any) -> dict[str, Any]:
     locks = _locks(handler, cls)
     if editable_now.by_code(cls):
         if values is not None:
-            locks = _asked(handler, cls, address, values, state, locks)
+            known = _editable.get()
+            locks = known[1] if known and known[0] is cls else _asked(handler, cls, address, values, state, locks)
         elif any(not locked and key not in address and _from(state, key) is not None for key, locked in locks.items()):
             raise UserFacingException(_RELOAD)
         else:
