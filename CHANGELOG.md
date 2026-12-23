@@ -8,6 +8,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.3.2] - 2026-12-24
+
 **Before you upgrade:**
 
 - **Python, lists and views inside pages:** if a page gives a list or a view it embeds the value of a field
