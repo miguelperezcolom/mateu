@@ -28,6 +28,7 @@ import { PageHeaderMarkup } from './page/PageHeaderMarkup'
 import './notice.css'
 import { tx } from '@mr/i18n/texts'
 import { AccordionGroup, AccordionPanel } from './AccordionPanel'
+import { stampHost, type FiberLike } from './stampHost'
 
 type Dict = Record<string, unknown>
 
@@ -82,15 +83,57 @@ function ClientSide({ component, state, data }: { component: Dict; state: Dict; 
     ctx: { state, data, appState: controller.session.appState },
     kids: (c: unknown = component) => childrenOf(c).map((child, i) => <ComponentRenderer key={i} component={child} state={state} data={data} />),
   }
+  // data-mateu-id: the wire id, unless the backends' "no id" placeholder ("fieldId", which many share)
+  const id = typeof component['id'] === 'string' && component['id'] && component['id'] !== 'fieldId' ? component['id'] : undefined
   const draw = CORE[type]
-  if (draw) return <>{draw(p)}</>
+  if (draw) return <Stamp type={type} id={id}>{draw(p)}</Stamp>
   // the families drawn in catalogue/ (display, status, visualisation, structure)
   const Drawn = CATALOGUE[type]
   // each catalogue component contained: one that fails is a note in its place, not a dead screen
   // (display/status/visual load on demand: a placeholder line while the family's chunk arrives)
-  if (Drawn) return <RenderBoundary compact><React.Suspense fallback={<SkeletonText />}><Drawn component={component} metadata={m} state={state} data={data} /></React.Suspense></RenderBoundary>
+  // (the stamp inside the Suspense: it mounts with the drawn component, not with the placeholder line)
+  if (Drawn) return <RenderBoundary compact><React.Suspense fallback={<SkeletonText />}><Stamp type={type} id={id}><Drawn component={component} metadata={m} state={state} data={data} /></Stamp></React.Suspense></RenderBoundary>
   // a type this renderer does not draw yet — said, never silently dropped
   return React.createElement('mateu-unsupported', { 'data-type': type || 'unknown' }, `Not drawn by this renderer yet: ${type || 'unknown'}`)
+}
+
+/**
+ * `data-mateu-type` / `data-mateu-id` on the root element this node painted (stampHost.ts): the
+ * renderer-neutral hook tests and recordings find a component by. No element of its own: it reads
+ * its fiber after each commit of its parent's render — and, since a component can change its own
+ * root later without its parent rendering (a notice drawn only once a cookie is read, a list that
+ * swaps its placeholder for rows), again in the frame after any change of the page's elements.
+ */
+class Stamp extends React.Component<{ type: string; id?: string; children?: React.ReactNode }> {
+  componentDidMount() { STAMPS.add(this); watchPage(); this.stamp() }
+  componentDidUpdate() { this.stamp() }
+  componentWillUnmount() { STAMPS.delete(this) }
+  stamp() {
+    stampHost((this as unknown as { _reactInternals?: FiberLike })._reactInternals, Stamp, this.props.type, this.props.id)
+  }
+  render() { return this.props.children ?? null }
+}
+
+/** The mounted stamps, re-applied once per frame after the page's elements change (childList only:
+ * the attributes they set do not wake it). */
+const STAMPS = new Set<Stamp>()
+let pageWatcher: MutationObserver | null = null
+let restampQueued = false
+const watchPage = () => {
+  if (pageWatcher || typeof MutationObserver === 'undefined' || typeof document === 'undefined' || !document.body) return
+  pageWatcher = new MutationObserver(() => {
+    if (restampQueued) return
+    restampQueued = true
+    requestAnimationFrame(() => { restampQueued = false; STAMPS.forEach((s) => s.stamp()) })
+  })
+  pageWatcher.observe(document.body, { childList: true, subtree: true })
+}
+
+/** A row of buttons is drawn as one bar (ButtonRow): each of its buttons still carries its data-mateu-type. */
+const stampButtonsOf = (kids: unknown[]) => {
+  const ids = new Map(kids.map((k) => [meta(k), (k as Dict)['id'] && (k as Dict)['id'] !== 'fieldId' ? String((k as Dict)['id']) : undefined] as const))
+  const StampButton = (button: Dict, drawn: React.ReactElement) => <Stamp type="Button" id={ids.get(button)}>{drawn}</Stamp>
+  return StampButton
 }
 
 const page: Draw = ({ component, m, state, data }) => <PageRenderer component={component} metadata={m} state={state} data={data} />
@@ -376,7 +419,7 @@ const CORE: Record<string, Draw> = {
     return (
       <Stack direction="horizontal" wrap={buttons ? 'nowrap' : 'wrap'} gap={gapOf(p.m)} align="center"
         style={{ alignItems: rowAlignOf(p.component, p.m['verticalAlignment']), justifyContent: rowJustification(p.m['justification'] as string | undefined) ?? undefined, ...styleOf(p.component) }}>
-        {buttons ? <ButtonRow buttons={buttons} state={p.state} data={p.data} /> : stackKids(p, 'row')}
+        {buttons ? <ButtonRow buttons={buttons} state={p.state} data={p.data} wrap={stampButtonsOf(kids)} /> : stackKids(p, 'row')}
       </Stack>
     )
   },

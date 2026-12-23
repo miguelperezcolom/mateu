@@ -594,6 +594,15 @@ export function clearUiValues(prefix) { for (const key of Object.keys(uiState)) 
 // element as data-node-id. OFF by default: a production page never carries editor ids.
 export let editorNodeIds = false
 export function setEditorNodeIds(on) { editorNodeIds = !!on }
+
+// ── wire types on every painted component (the app turns it on at boot: loadMateuShell) ──
+// Every projected object carries the type and id of the wire node it came from as mateuType /
+// mateuId; typeStamp.mjs copies them onto the painted element as data-mateu-type / data-mateu-id,
+// the renderer-neutral hook tests and recordings find a component by (`[data-mateu-type="Stat"]`
+// reads the same on Lumo, Aura, Primer, UI5, SLDS and here). Off unless set, so the suites' exact
+// projections stay as they are; test-type-stamp.mjs checks it on.
+export let wireTypeTags = false
+export function setWireTypeTags(on) { wireTypeTags = !!on }
 /** Editor mode only: `o` tagged with the id of the wire node it was projected from. */
 export function withNodeId(o, node) {
   if (editorNodeIds && o && typeof o === 'object' && node && node.id) o.nodeId = String(node.id)
@@ -806,10 +815,24 @@ export function islandContentOf(ctx, opts = {}) {
   let embeddedPageSeen = false
   // the wire node being projected (editor mode only): what an atom or a block made now came from
   let editorNode = ''
+  // the wire node being projected (EVERY page): its type and id ride on what is made from it as
+  // mateuType / mateuId, which typeStamp.mjs copies onto the painted element as data-mateu-type /
+  // data-mateu-id — the renderer-neutral hook tests and recordings find a component by
+  let wireType = ''
+  let wireId = ''
+  // only the FIRST object made from a node carries its type: a node projected as several atoms (a
+  // meter's label and bar) is ONE component, found once — `nth(k)` counts components, as elsewhere
+  let wireTagged = false
   const stampNode = (o) => {
-    if (editorNode && o && typeof o === 'object' && o.nodeId === undefined) o.nodeId = editorNode
+    if (!o || typeof o !== 'object') return
+    if (editorNode && o.nodeId === undefined) o.nodeId = editorNode
+    if (wireTypeTags && wireType && !wireTagged && o.mateuType === undefined) {
+      o.mateuType = wireType
+      if (wireId) o.mateuId = wireId
+      wireTagged = true
+    }
   }
-  if (editorNodeIds) {
+  {
     // a card, a column, a panel made while visiting a node is that node's — but not the implicit
     // run of loose atoms (isPlain), which belongs to nobody
     const push = blocks.push.bind(blocks)
@@ -951,13 +974,10 @@ export function islandContentOf(ctx, opts = {}) {
   // a DashboardPanel = a card-block (title + subtitle + its content) with its width
   const visitDashboardPanel = (panel, colClass) => {
     // editor mode: the card (and its title atoms) is the PANEL's node, not the layout's
-    if (editorNodeIds && panel && panel.id) {
-      const outer = editorNode
-      editorNode = String(panel.id)
-      try { projectDashboardPanel(panel, colClass) } finally { editorNode = outer }
-      return
-    }
-    projectDashboardPanel(panel, colClass)
+    const outer = editorNode, outerType = wireType, outerId = wireId, outerTagged = wireTagged
+    if (editorNodeIds && panel && panel.id) editorNode = String(panel.id)
+    if (panel && panel.metadata && panel.metadata.type) { wireType = String(panel.metadata.type); wireId = panel.id && panel.id !== 'fieldId' ? String(panel.id) : ''; wireTagged = false }
+    try { projectDashboardPanel(panel, colClass) } finally { editorNode = outer; wireType = outerType; wireId = outerId; wireTagged = outerTagged }
   }
   const projectDashboardPanel = (panel, colClass) => {
     const pm = panel.metadata || {}
@@ -1164,10 +1184,11 @@ export function islandContentOf(ctx, opts = {}) {
     return { isButtons: true, fromRow: true, buttons, barClass: BAR_JUSTIFY[j] || BAR_JUSTIFY.START }
   }
   const visit = (node, container) => {
-    if (!editorNodeIds || !node || typeof node !== 'object' || !node.id) { visitNode(node, container); return }
-    const outer = editorNode
-    editorNode = String(node.id)
-    try { visitNode(node, container) } finally { editorNode = outer }
+    const type = node && typeof node === 'object' && node.type === 'ClientSide' && node.metadata ? node.metadata.type : ''
+    const outerType = wireType, outerId = wireId, outerTagged = wireTagged, outer = editorNode
+    if (type) { wireType = String(type); wireId = node.id && node.id !== 'fieldId' ? String(node.id) : ''; wireTagged = false }   // 'fieldId': the backends' "no id" placeholder
+    if (editorNodeIds && node && typeof node === 'object' && node.id) editorNode = String(node.id)
+    try { visitNode(node, container) } finally { editorNode = outer; wireType = outerType; wireId = outerId; wireTagged = outerTagged }
   }
   // the root is the surface itself, never another surface. By POSITION, not by identity: in the VB
   // app the registry is read through proxies and `node !== ctx.tree` was true for the root too — the

@@ -8,6 +8,20 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **Every component carries its wire type in the page: `data-mateu-type` (and `data-mateu-id`).** The
+  root element a renderer paints for a component says what it is — `[data-mateu-type="Stat"]`,
+  `[data-mateu-type="Gantt"][data-mateu-id="plan"]` — the same on Vaadin, Aura, Redwood, Primer, UI5
+  and SLDS, whose markup otherwise differs (Lit and Vaadin elements, Oracle JET, React). One browser
+  test or recording script now finds a component on every renderer. When a component's root is
+  another component's root, the innermost one carries it. Redwood: a component it folds into another
+  (MetricCards into a Spectra scoreboard band) is found as the one it is drawn as; the page-level
+  ones (App, Page, Crud, Form, Dialog, Drawer), pages drawn by its form or list templates (buttons
+  and form layouts among fields, virtual lists), folded containers (BoardLayout, Container, FullWidth)
+  and micro-frontend islands are not stamped yet, nor the embedded `<mateu-ui>` component. Held by a conformance test per renderer family and by the conformance matrix (each
+  gallery page's component must be found by its type on every renderer).
+
 ## [3.3.1] - 2026-12-23
 
 **Before you upgrade:**
