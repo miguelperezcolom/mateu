@@ -3,6 +3,7 @@ the address, that anybody writes, to have it stored."""
 
 import json
 import pathlib
+import re
 from typing import Annotated, Any
 
 import pytest
@@ -92,16 +93,33 @@ def test_a_record_with_a_parent_is_not_taken_to_another(tmp_path, monkeypatch, h
     assert stored == [saved], answer
 
 
-@pytest.mark.parametrize("held,says", [(0, "0"), (None, "7")])
-def test_a_zero_is_a_value_the_address_does_not_replace(tmp_path, monkeypatch, held, says):
-    """What a list of the page is about, when the server has a zero there; when it has nothing the address says it."""
-    from mateu_ui.uidl import Crud
+def _lists(node: Any, cls: str, out: list) -> list:
+    if isinstance(node, dict):
+        if node.get("type") == "ServerSide" and node.get("serverSideType") == cls:
+            out.append(node)
+        for value in node.values():
+            _lists(value, cls, out)
+    elif isinstance(node, list):
+        for value in node:
+            _lists(value, cls, out)
+    return out
 
-    class LocatedOrdersOfNumber(Crud[LocatedOrder]):
-        num: int = None
+
+@pytest.mark.parametrize("declared", [*ADDRESS["lists"]["declared"], ADDRESS["lists"]["kept"]])
+def test_the_list_of_a_page_is_about_what_its_address_says(tmp_path, monkeypatch, declared):
+    from mateu_ui.uidl import Crud, Subresource, ui
+
+    kind = str if declared == "" else int
+    said = ADDRESS["lists"]
+
+    @ui("located-orders-of")
+    class LocatedOrdersOf(Crud[LocatedOrder]):
+        num: kind = None  # type: ignore[valid-type]
 
         def fetch(self, search):
-            return []
+            one = LocatedOrder()
+            one.id, one.name = "1", f"row of {self.num}"
+            return [one]
 
         def get(self, id):
             return None
@@ -112,21 +130,34 @@ def test_a_zero_is_a_value_the_address_does_not_replace(tmp_path, monkeypatch, h
         def delete(self, id):
             pass
 
-    class LocatedNumberPage:
-        num: int = held
-        orders: LocatedOrdersOfNumber = None
+    class LocatedNumber:
+        num: kind = declared  # type: ignore[valid-type]
+
+    class LocatedListPage(LocatedNumber):
+        orders: Annotated[LocatedOrdersOf, Subresource()] = None
 
         @button
         def store(self):
             return Message(f"stored num={self.num}.")
 
-    for cls in (LocatedOrdersOfNumber, LocatedNumberPage):
+    for cls in (LocatedOrdersOf, LocatedNumber, LocatedListPage):
         cls.__qualname__ = cls.__name__
         monkeypatch.setitem(globals(), cls.__name__, cls)
     monkeypatch.setattr(saves, "__name__", __name__)
-    files = {
-        "routes.yaml": f"type: Routes\nroutes:\n  - {{route: 'at-num/:num', viewModel: '{__name__}.LocatedNumberPage', layout: num-page.yaml}}\n",
-        "num-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: num, dataType: integer, readOnlyUnless: {roles: [boss]}}\n",
-    }
-    ask: Any = saves._server(tmp_path, monkeypatch, {"class": "page", "files": files}, "LocatedNumberPage")
-    assert f"stored num={says}." in json.dumps(ask("staff", "/at-num/7", "store", {}))
+    files = {n: t.replace("{page}", f"{__name__}.LocatedListPage").replace("{base}", f"{__name__}.LocatedNumber") for n, t in said["files"].items()}
+    ask: Any = saves._server(tmp_path, monkeypatch, {"class": "page", "files": files}, "LocatedListPage")
+
+    def shown(route: str) -> tuple[str, str]:
+        answer = ask("staff", route, "", {})
+        rows = []
+        for island in _lists(answer, f"{__name__}.LocatedOrdersOf", []):
+            found = ask("staff", island["route"], "search", island.get("initialData") or {}, kind=island["serverSideType"])
+            rows += re.findall(r"row of (\w*)", json.dumps(found))
+        stored = json.dumps(ask("staff", route, "store", {"num": "9"}))
+        return (rows or ["no list"])[0], re.findall(r"stored num=(\w*)\.", stored)[0]
+
+    about = "7" if declared != said["kept"] else str(declared)
+    for route in said["asks"]:
+        assert shown(route) == (about, about), route
+    # with no parameter in the route the query says nothing
+    assert shown(said["open"])[1] == str("" if declared == "" else declared)

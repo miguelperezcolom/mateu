@@ -190,9 +190,9 @@ def _server(tmp_path, monkeypatch, guard: dict, crud: str) -> Any:
     add_mateu(api, sys.modules[__name__], uploads_secret="s3cret")
     client = TestClient(api, raise_server_exceptions=False)
 
-    def ask(role: str, path: str, action: str, state: dict, parameters: dict | None = None) -> Any:
+    def ask(role: str, path: str, action: str, state: dict, parameters: dict | None = None, kind: str | None = None) -> Any:
         route = path.split("?")[0]
-        body = {"route": path, "consumedRoute": "/" + route.split("/")[1], "serverSideType": crud and f"{__name__}.{crud}",
+        body = {"route": path, "consumedRoute": "/" + route.split("/")[1], "serverSideType": kind or (crud and f"{__name__}.{crud}"),
                 "actionId": action, "initiatorComponentId": "x", "componentState": state, "appState": {},
                 "parameters": parameters or {}}
         return client.post(f"/mateu/v3/sync{path}", json=body, headers={"x-role": role}).json()

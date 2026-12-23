@@ -702,7 +702,7 @@
     ]
   },
   "address": {
-    "about": "A field locked for the caller does not take its value from the address, that anybody writes, to have it stored. A page has `open`, `parent` and `memo` (empty) and `fixed` (`server`); its action `store` answers `stored parent=<parent>; fixed=<fixed>; memo=<memo>.` staff asks it at each of `asks`, with `state`, and gets `stored`; boss gets what the state says (`changed`). What the address names may be shown where the server has nothing (null: a zero, a false or an empty text is something). `files`: the three locked in a file; `code`: with ReadOnlyUnless in the class.",
+    "about": "A field locked for the caller does not take its value from the address, that anybody writes, to have it stored. A page has `open`, `parent` and `memo` (empty) and `fixed` (`server`); its action `store` answers `stored parent=<parent>; fixed=<fixed>; memo=<memo>.` staff asks it at each of `asks`, with `state`, and gets `stored`; boss gets what the state says (`changed`). What the address names may be shown, and is what a list of the page is about (`lists`). `files`: the three locked in a file; `code`: with ReadOnlyUnless in the class.",
     "files": {
       "routes.yaml": "type: Routes\nroutes:\n  - {route: 'located/:parent', viewModel: '{page}', layout: located-page.yaml}\n",
       "located-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: parent, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: FormField, id: memo, dataType: string, readOnlyUnless: {roles: [boss]}}\n"
@@ -712,7 +712,18 @@
     "asks": ["/located/8", "/located/8?fixed=forged&memo=forged", "/located/8?parent=9&memo=forged"],
     "state": {"open": "x", "parent": "9", "fixed": "forged", "memo": "forged"},
     "stored": "stored parent=; fixed=server; memo=.",
-    "changed": "fixed=forged; memo=forged."
+    "changed": "fixed=forged; memo=forged.",
+    "lists": {
+      "about": "A page just made has a list about its field `num`, that it inherits from `{base}`, whose file locks it; its address gives it (`at`). While it has what the class declares, and that is nothing (`declared`: null, an empty text or a zero), staff is shown the rows of 7, and `store` answers `num=7`; one that declares or sets something else (`kept`) keeps it. `?num=` never says it, also where the route has no parameter (`asks`: 7 in the first two, and in `open` what is declared). A record that is stored keeps what it has, a zero and an empty text too.",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: 'at-num/:num', viewModel: '{page}'}\n  - {route: open-num, viewModel: '{page}'}\n",
+        "its-num.yaml": "viewModel: '{base}'\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: num, dataType: string, readOnlyUnless: {roles: [boss]}}\n"
+      },
+      "asks": ["/at-num/7", "/at-num/7?num=9"],
+      "open": "/open-num?num=9",
+      "declared": [null, "", 0],
+      "kept": 5
+    }
   },
   "anyRoute": {
     "about": "Whatever route, consumed route and class a request names, what a file closes for the class stays closed: asked by staff at every combination, for the page and for the action. `open` is a route that opens the class too and closes nothing: at it, and only at it, both are allowed. At `/host-page` another page opens it by `hostActions`, in a dialog and in a drawer, as an embedded view: its action `tell`, which nothing closes, runs there with the host's route, and `act` does not; what the file hides is not in it, and `fixed`, which it locks, is not the request's to say. `hosted: false`: the whole page is closed, `tell` too. `only`: the backends whose menus open a class by itself. At each of `holders` a page has the class inside: in a field, in a list, in an object it has, in the lists of a list; its action `kept` answers `is-kept` when every `own` and `fixed` is the server's, a new row's default too, and `is-changed` otherwise: staff gets the first with each of `posts` in the place of <it>, who has the role gets the second with `changes`. `heldIn`: the host's action that shows, in a dialog, the page that has it in a field.",

@@ -859,7 +859,7 @@ class Page:
         lose what they are about. What the address names only says what is shown or what a list is about, and never
         takes the place of a value the server has."""
         feeds = feeding(type(instance))
-        return self.signed | {w for w in self.named if (loading or w in feeds) and _at(instance, w) is None}
+        return self.signed | {w for w in self.named if (loading or w in feeds) and _declares_nothing(_at(instance, w))}
 
     def _feed(self, levels: Any, address: dict[str, Any], here: bool) -> None:
         """What the lists it embeds are about."""
@@ -1001,6 +1001,12 @@ class Page:
 
 
 _NOTHING = (None, "", 0)
+
+
+def _declares_nothing(value: Any) -> bool:
+    """Of a page just made, whose fields have what the class declares: a parent is often declared as an empty text
+    or a zero. A stored record is not asked this: what it has is what it has."""
+    return value in _NOTHING and value is not False
 
 
 #: How many times a page is asked what can be edited of it before what still changes counts as locked.
