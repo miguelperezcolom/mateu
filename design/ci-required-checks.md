@@ -92,8 +92,9 @@ What never runs self-hosted, whatever the variables say:
 - Jobs with publishing or deploy secrets: release/publish workflows, the scheduled Netlify deploy of
   Docs `build` (self-hosted only on pull_request/push), and Android/OTA.
 - macOS and Windows jobs, the ZAP baseline (its Docker container uses the host network) and Scorecard.
-- `intellij-plugin`, for now: one completion test (`MateuSchemaProviderTest`) failed on the shared VMs where
-  hosted runners pass it. Fixing the test and moving the job back is a follow-up.
+- `intellij-plugin` and `renderer-vb`, for now: on the shared VMs one completion test (`MateuSchemaProviderTest`)
+  failed, and the same Redwood catalogue pages ran past their 30 s test timeout, where hosted runners pass both.
+  Fixing them and moving the jobs back is a follow-up.
 
 On a self-hosted runner, `.github/actions/self-hosted-setup` (a no-op on GitHub-hosted runners) installs
 Maven and gives the runner its own Maven repository, npm/pip caches, Playwright browsers and .NET

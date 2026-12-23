@@ -754,8 +754,11 @@ jobs:
   renderer-vb:
     needs: changes
     if: needs.changes.outputs.vb == 'true'
-    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 70 || 45 }}
+    # GitHub-hosted for now (not ${{ vars.SELF_HOSTED }}): on the shared self-hosted VMs the same Redwood catalogue
+    # pages (simple-listing, capability-books, inline-books, arch/dashboard…) ran past the 30 s test timeout in
+    # every attempt, on two runners, where hosted runners pass them. Speeding them up and moving back is a follow-up.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
