@@ -1,9 +1,9 @@
 // C89 Action panel — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Actions & navigation → ActionPanel: its Java panel,
 // opening the layer, hiding what is empty, then pressing an action (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/actions-and-navigation/action-panel';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 
 // the panel's entries are buttons; the panel itself may open outside the component's own element (a popover)
 const entry = (page, name) => page.getByRole('button', { name: new RegExp(`^\\s*${name}`) }).first();

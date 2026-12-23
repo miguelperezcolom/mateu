@@ -1,9 +1,9 @@
 // C95 Notification — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Overlays → Notification: the toast of its first button (the buttons stay on the page),
 // then a Message, for comparison.
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/overlays/notification';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('toast', c.open(ROUTE, 'text=In Java'), async (s, page) => {

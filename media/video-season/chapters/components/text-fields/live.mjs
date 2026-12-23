@@ -1,7 +1,7 @@
 // C1 Text fields — what is filmed: the Mateu Explorer (demo/demo-explorer on Mateu 3.1.2), entry
 // Behaviour → Forms → Every basic field type. Read-only: values are typed, no action button is pressed.
 // Renderer-neutral: fields are found by their accessible label, so the same script films every renderer.
-import { VIEW, waitOn, visible, scrollNow, scrollTo, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, waitOn, visible, scrollNow, scrollTo, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/behaviour/forms/field-types-basic';
 
@@ -13,7 +13,7 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1000, y: 520 }, 0.01);
     await s.untilCue(1, -0.9);
-    await scrollTo(s, page, page.getByText('All of them', { exact: true }), { top: 110, dur: 1.2 });
+    await scrollTo(s, page, page.getByText(word('All of them')), { top: 110, dur: 1.2 });
     await s.camera(field(page, 'Text'), { dur: 1.0, pad: 140, zmax: 1.6 });
     await s.moveTo(field(page, 'Text'), 0.9);
     await s.untilCue(2, -0.2);

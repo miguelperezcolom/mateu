@@ -1,9 +1,9 @@
 // C83 Planning board — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Charts & visualisation → PlanningBoard: the vans of its YAML panel,
 // then the Java board, dragging a booking to another gallery. The board is state of this view: nothing is kept after the visit.
-import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/visualisation/planning-board';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 
 // a point inside something drawn on a canvas, from its top left corner
 const at = async (box, dx, dy) => { const b = await box.boundingBox(); return { x: b.x + dx, y: b.y + dy }; };
@@ -22,7 +22,7 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera(page.locator(mt('PlanningBoard', 'mateu-planning-board')).nth(0), { dur: 1.0, pad: 60, zmax: 1.35 });
-    await s.moveTo(page.locator(mt('PlanningBoard', 'mateu-planning-board')).nth(0).getByText('Van 1 · Climate-controlled', { exact: true }).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('PlanningBoard', 'mateu-planning-board')).nth(0).getByText(word('Van 1 · Climate-controlled')).filter({ visible: true }).first(), 0.9);
     await s.hold(0.3);
     await s.moveTo(block(page.locator(mt('PlanningBoard', 'mateu-planning-board')).nth(0), 'To the Louvre'), 0.9);
     await s.untilCue(1, -0.4);
@@ -37,7 +37,7 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.moveTo(page.locator(mt('PlanningBoard', 'mateu-planning-board')).nth(1).getByText('Private event', { exact: true }).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('PlanningBoard', 'mateu-planning-board')).nth(1).getByText(word('Private event')).filter({ visible: true }).first(), 0.9);
     await s.untilCue(1, -0.1);
     // into the second resource's row (School workshop's), at the same dates
     await s.drag(await inRowOf(block(page.locator(mt('PlanningBoard', 'mateu-planning-board')).nth(1), 'Private event'), block(page.locator(mt('PlanningBoard', 'mateu-planning-board')).nth(1), 'School workshop')), { dur: 1.4 });

@@ -1,19 +1,19 @@
 // C14 Read-only text — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Behaviour → Forms →
 // Plain-text rendering: first in the usual 1600 px window, then in a 560 px one (phone width) where the
 // one-line value is cut and the @Multiline one wraps.
-import { VIEW, scrollNow, scrollTo, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, scrollTo, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/behaviour/forms/plain-text';
 
 export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Plain-text rendering'), async (s, page) => {
-    await scrollNow(page, page.getByText('A read-only guest card', { exact: true }), 110);
+    await scrollNow(page, page.getByText(word('A read-only guest card')), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera([page.getByText('Name', { exact: true }).filter({ visible: true }).first(), page.getByText('Nights', { exact: true }).filter({ visible: true }).first()], { dur: 1.0, pad: 120, zmax: 1.5 });
+    await s.camera([page.getByText(word('Name')).filter({ visible: true }).first(), page.getByText(word('Nights')).filter({ visible: true }).first()], { dur: 1.0, pad: 120, zmax: 1.5 });
     await s.untilCue(1, -0.4);
-    await s.camera([page.getByText('Preferences cut', { exact: true }).last(), page.getByText('Preferences wrapped', { exact: true }).last()], { dur: 1.0, pad: 120, zmax: 1.4 });
+    await s.camera([page.getByText(word('Preferences cut')).last(), page.getByText(word('Preferences wrapped')).last()], { dur: 1.0, pad: 120, zmax: 1.4 });
     await s.hold(1.4);
     await s.camera('full', { dur: 1.0 });
     await s.park(0.8);
@@ -21,8 +21,8 @@ export async function run(c) {
   await setOrigin(c, 'live', c.base + ROUTE);
 
   await c.shot('narrow', c.open(ROUTE, 'text=Plain-text rendering'), async (s, page) => {
-    const cut = page.getByText('Preferences cut', { exact: true }).last();
-    const wrapped = page.getByText('Preferences wrapped', { exact: true }).last();
+    const cut = page.getByText(word('Preferences cut')).last();
+    const wrapped = page.getByText(word('Preferences wrapped')).last();
     await scrollNow(page, cut, 116);
     await s.cameraNow('full');
     await s.moveTo({ x: 500, y: 215 }, 0.01);

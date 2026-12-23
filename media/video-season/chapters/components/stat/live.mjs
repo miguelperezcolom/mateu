@@ -1,9 +1,9 @@
 // C59 Stat — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Status, KPIs & cards → KPIs, stats &
 // meters: the stats of its YAML panel, then the Java one, pressing it (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/status-and-kpis/kpis';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('row', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
@@ -14,7 +14,7 @@ export async function run(c) {
     await s.camera([page.locator(mt('Stat', 'mateu-stat')).nth(3), page.locator(mt('Stat', 'mateu-stat')).nth(5)], { dur: 1.0, pad: 100, zmax: 1.9 });
     await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(3).getByText('184,320').filter({ visible: true }).first(), 0.9);
     await s.hold(0.4);
-    await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(4).getByText('14', { exact: true }).filter({ visible: true }).first(), 0.8);
+    await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(4).getByText(word('14')).filter({ visible: true }).first(), 0.8);
     await s.hold(0.3);
     await s.moveTo(page.locator(mt('Stat', 'mateu-stat')).nth(5).getByText('2.8').filter({ visible: true }).first(), 0.8);
     await s.untilCue(1, -0.4);

@@ -1,9 +1,9 @@
 // C40 Notice — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Display → Notices, callouts & empty
 // states, its YAML panel, then the Java one, pressing Review (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/notices';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('themes', c.open(ROUTE, 'text=In YAML'), async (s, page) => {

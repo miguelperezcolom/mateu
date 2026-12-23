@@ -1,13 +1,13 @@
 // C42 Card — what is filmed: the Mateu Explorer (demo/demo-explorer on Mateu 3.1.2), entry Components → Display
 // → Card, Details, Tooltip & Popover. Only the cards are framed; the footer buttons are NOT pressed (one
 // navigates, one runs an action; filmed on 3.1.2, before the busy button of 3.2.0). Renderer-neutral: by visible text.
-import { VIEW, scrollNow, scrollTo, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, scrollTo, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/card';
 
 export async function run(c) {
   const url = c.base + ROUTE;
-  const txt = (page, t) => page.getByText(t, { exact: true }).filter({ visible: true }).first();
+  const txt = (page, t) => page.getByText(word(t)).filter({ visible: true }).first();
 
   await c.shot('yaml', c.open(ROUTE, 'text=Card, Details, Tooltip & Popover'), async (s, page) => {
     await scrollNow(page, txt(page, 'In YAML'), 120);

@@ -1,19 +1,19 @@
 // C47 Hero section — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Display → Entity header & hero, the
 // heroes of its YAML panel, then the Java one, pressing Book the offer (it only returns a message).
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/headers';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('tone', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
-    await scrollNow(page, page.getByText('Stay three nights, pay two', { exact: true }).filter({ visible: true }).first(), 330);
+    await scrollNow(page, page.getByText(word('Stay three nights, pay two')).filter({ visible: true }).first(), 330);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.moveTo(t(page, 'Winter 2026'), 0.9);
     await s.hold(0.4);
-    await s.moveTo(page.getByText('Stay three nights, pay two', { exact: true }).filter({ visible: true }).first(), 0.7);
+    await s.moveTo(page.getByText(word('Stay three nights, pay two')).filter({ visible: true }).first(), 0.7);
     await s.untilCue(1, -0.4);
     await s.moveTo(page.getByRole('button', { name: 'See the offer', exact: true }).first(), 0.8);
     await s.hold(1.8);

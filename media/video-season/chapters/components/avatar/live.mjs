@@ -1,9 +1,9 @@
 // C37 Avatar — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Display → Images, icons,
 // avatars & badges, its YAML panel. Nothing is pressed.
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/media-and-badges';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('row', c.open(ROUTE, 'text=In YAML'), async (s, page) => {

@@ -1,9 +1,9 @@
 // C102 Drop zone — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Listings & data → DropZone: the paintings of its Java panel, dragging one to a crate,
 // then ticking two and dragging both to the other one (what each crate has is state of this view).
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/listings-and-data/drop-zone';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 
 // a point inside something drawn on a canvas, from its top left corner
 const at = async (box, dx, dy) => { const b = await box.boundingBox(); return { x: b.x + dx, y: b.y + dy }; };
@@ -11,7 +11,7 @@ const at = async (box, dx, dy) => { const b = await box.boundingBox(); return { 
 // where a row is picked up: Vaadin's grid drags the whole row; Primer only the row's draggable cell (GAPS.md)
 const grip = async (page, title) => {
   const handle = page.locator('tr').filter({ hasText: title }).locator('[draggable=true]').first();
-  return (await handle.count()) ? handle : page.getByText(title, { exact: true }).filter({ visible: true }).first();
+  return (await handle.count()) ? handle : page.getByText(word(title)).filter({ visible: true }).first();
 };
 
 export async function run(c) {

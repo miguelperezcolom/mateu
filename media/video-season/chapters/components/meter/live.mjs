@@ -1,9 +1,9 @@
 // C60 Meter — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Status, KPIs & cards → KPIs, stats &
 // meters: the two meters of its YAML panel, then the one built in Java.
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/status-and-kpis/kpis';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('two', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
@@ -16,7 +16,7 @@ export async function run(c) {
     await s.untilCue(1, -0.4);
     await s.moveTo({ x: 1290, y: 499 }, 1.1);
     await s.hold(0.6);
-    await s.moveTo(page.locator(mt('Meter', 'mateu-meter')).nth(1).getByText('Ask for a top-up', { exact: true }).filter({ visible: true }).first(), 1.0);
+    await s.moveTo(page.locator(mt('Meter', 'mateu-meter')).nth(1).getByText(word('Ask for a top-up')).filter({ visible: true }).first(), 1.0);
     await s.hold(1.4);
     await s.park(0.6);
   }, VIEW);
@@ -30,7 +30,7 @@ export async function run(c) {
     await s.camera(page.locator(mt('Meter', 'mateu-meter')).nth(2), { dur: 1.0, pad: 130, zmax: 1.9 });
     await s.moveTo({ x: 700, y: 460 }, 0.9);
     await s.untilCue(1, -0.4);
-    await s.moveTo(page.locator(mt('Meter', 'mateu-meter')).nth(2).getByText('79%', { exact: true }).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('Meter', 'mateu-meter')).nth(2).getByText(word('79%')).filter({ visible: true }).first(), 0.9);
     await s.hold(1.8);
     await s.park(0.6);
   }, VIEW);

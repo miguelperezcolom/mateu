@@ -1,9 +1,9 @@
 // C108 Workflow — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Interactive widgets → FormEditor & Workflow: the process of its YAML panel, then
 // looking at one of its steps. The edits stay in the browser.
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/interactive-widgets/form-editor';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 // a text block is as wide as its panel: the box of its first `width` px, from `a` to the bottom of `b`
 const near = async (a, b, width) => { const p = await a.boundingBox(), q = await b.boundingBox(); return { x: p.x, y: p.y, width, height: q.y + q.height - p.y }; };
 

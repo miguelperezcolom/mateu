@@ -1,9 +1,9 @@
 // C86 Button group — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Actions & navigation → Button, ButtonGroup & split buttons:
 // the two groups of its YAML panel, opened, then the Java ones, choosing one (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/actions-and-navigation/button';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 // the split "Save" groups (k: 0 the YAML one, 1 the Java one) and the "Export" group, by type and text, so
 // every renderer is filmed alike; a group's parts by role (Vaadin draws them as menu items, the React kits
 // as buttons) and an entry of the open menu by role

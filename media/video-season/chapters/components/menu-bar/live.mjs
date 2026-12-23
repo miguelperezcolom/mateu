@@ -1,13 +1,13 @@
 // C87 Menu bar — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Actions & navigation → MenuBar, ContextMenu & Directory:
 // the menu bar of its YAML panel, with its two menus open, then going to the calendar from it.
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/actions-and-navigation/menus';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 // the YAML panel's menu bar (Collections · Overlays · Home), its top-level menus and an entry of the open
 // menu: by type, text and role, so every renderer is filmed alike (the shell's own menu bar is never it)
 const bar = (page) => page.locator(mt('MenuBar', 'vaadin-menu-bar')).filter({ hasText: 'Overlays' }).filter({ hasText: 'Collections' }).first();
-const menu = (page, label) => bar(page).getByText(label, { exact: true }).filter({ visible: true }).first();
+const menu = (page, label) => bar(page).getByText(word(label)).filter({ visible: true }).first();
 const entry = (page, label) => page.getByRole('menuitem', { name: label, exact: true }).last();
 // a text block is as wide as its panel: the box of its first `width` px, from `a` to the bottom of `b`
 const near = async (a, b, width) => { const p = await a.boundingBox(), q = await b.boundingBox(); return { x: p.x, y: p.y, width, height: q.y + q.height - p.y }; };

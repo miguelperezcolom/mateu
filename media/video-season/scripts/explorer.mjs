@@ -14,6 +14,12 @@ export const mt = (type, legacy) => (legacy
   ? `[data-mateu-type="${type}"], ${legacy}:not([data-mateu-type]):not([data-mateu-type] ${legacy})`
   : `[data-mateu-type="${type}"]`);
 
+/**
+ * A text as a whole word or phrase, not the element's whole text: getByText(word('Included')). Exact matches
+ * break where a renderer composes the text with more (UI5: "Included · 2 nights", "11:00 School visit").
+ */
+export const word = (text) => new RegExp(`(?:^|[^\\p{L}\\p{N}])${String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[^\\p{L}\\p{N}]|$)`, 'u');
+
 /** Whether the renderer stamps data-mateu-type (3.4+): where a legacy tag also matches the shell's own
  * elements (its icons, its menu bar), an nth() over the legacy tag counts those first. */
 export const stampedPage = async (page) => (await page.locator('[data-mateu-type]').count()) > 0;

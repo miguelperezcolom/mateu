@@ -1,9 +1,9 @@
 // C116 Future component — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Composition & plumbing → EmbeddedView & FutureComponent: the last island of its Java panel,
 // selling a postcard in it.
-import { VIEW, scrollNow, setOrigin, waitOn, visible } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/composition/embedded-view';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 // an island's counter line, whatever element a renderer draws a Text with (div, p…)
 const sold = (page, n = '\\d+') => page.getByText(new RegExp(`^\\s*Gift shop — postcards sold: ${n}\\s*$`));
 // a text block is as wide as its panel: the box of its first `width` px, from `a` to the bottom of `b`
@@ -11,11 +11,11 @@ const near = async (a, b, width) => { const p = await a.boundingBox(), q = await
 
 export async function run(c) {
   await c.shot('shop', c.open(ROUTE, 'text=In Java'), async (s, page) => {
-    await scrollNow(page, page.getByText('FutureComponent of a component tree', { exact: true }).filter({ visible: true }).first(), 380);
+    await scrollNow(page, page.getByText(word('FutureComponent of a component tree')).filter({ visible: true }).first(), 380);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera(await near(page.getByText('FutureComponent of a component tree', { exact: true }).filter({ visible: true }).first(), sold(page).nth(1), 620), { dur: 1.0, pad: 120, zmax: 1.6 });
+    await s.camera(await near(page.getByText(word('FutureComponent of a component tree')).filter({ visible: true }).first(), sold(page).nth(1), 620), { dur: 1.0, pad: 120, zmax: 1.6 });
     await s.moveTo(sold(page).nth(1), 0.9);
     await s.hold(2.2);
     await s.park(0.6);
@@ -23,7 +23,7 @@ export async function run(c) {
   await setOrigin(c, 'shop', c.base + ROUTE);
 
   await c.shot('sell', c.open(ROUTE, 'text=In Java'), async (s, page) => {
-    await scrollNow(page, page.getByText('FutureComponent of a component tree', { exact: true }).filter({ visible: true }).first(), 420);
+    await scrollNow(page, page.getByText(word('FutureComponent of a component tree')).filter({ visible: true }).first(), 420);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);

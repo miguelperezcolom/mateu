@@ -1,9 +1,9 @@
 // C30 FoldoutLayout — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Layout → Foldout layout,
 // its YAML panel.
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/layout/foldout-layout';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('fold', c.open(ROUTE, 'text=In YAML'), async (s, page) => {

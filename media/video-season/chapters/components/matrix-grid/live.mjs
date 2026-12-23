@@ -1,9 +1,9 @@
 // C84 Matrix grid — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Charts & visualisation → MatrixGrid: the tours of its YAML panel, opening its
 // totals, then the Java one, changing the quota of a day. The quotas are state of this view: nothing is kept after the visit.
-import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/visualisation/matrix-grid';
-const t = (page, text) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
+const t = (page, text) => page.getByText(word(text)).filter({ visible: true }).first();
 // a text block is as wide as its panel: the box of its first `width` px, from `a` to the bottom of `b`
 const near = async (a, b, width) => { const p = await a.boundingBox(), q = await b.boundingBox(); return { x: p.x, y: p.y, width, height: q.y + q.height - p.y }; };
 
@@ -14,7 +14,7 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera(await near(page.locator(mt('MatrixGrid', 'mateu-matrix-grid')).nth(0), page.locator(mt('MatrixGrid', 'mateu-matrix-grid')).nth(0), 545), { dur: 1.0, pad: 70, zmax: 1.7 });
-    await s.moveTo(page.locator(mt('MatrixGrid', 'mateu-matrix-grid')).nth(0).getByText('December', { exact: true }).filter({ visible: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('MatrixGrid', 'mateu-matrix-grid')).nth(0).getByText(word('December')).filter({ visible: true }).first(), 0.9);
     await s.hold(0.4);
     await s.moveTo(page.locator(mt('MatrixGrid', 'mateu-matrix-grid')).nth(0).getByRole('row').filter({ hasText: 'French' }).getByRole('gridcell').nth(1), 0.9);
     await s.untilCue(1, -0.3);

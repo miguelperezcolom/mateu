@@ -1,6 +1,6 @@
 // C17 Accordion layout — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Layout →
 // Tabs, accordions & carousel (the YAML example). Panels are found by their heading text.
-import { VIEW, waitOn, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, waitOn, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/layout/tabs-and-accordions';
 
@@ -12,7 +12,7 @@ export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Tabs, accordions & carousel'), async (s, page) => {
     const panel = (t) => page.locator(PANELS).filter({ hasText: t }).first();
     const heading = (t) => panel(t).getByText(t).filter({ visible: true }).first();
-    await scrollNow(page, page.getByText('In YAML', { exact: true }).filter({ visible: true }).first(), 110);
+    await scrollNow(page, page.getByText(word('In YAML')).filter({ visible: true }).first(), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.camera([heading('Breakfast'), heading('Spa')], { dur: 1.0, pad: 80, zmax: 1.6 });
