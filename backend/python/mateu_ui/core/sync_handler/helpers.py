@@ -365,6 +365,12 @@ class ResponseHelpersMixin(MixinBase):
                 incoming, which = held_values.said_of(
                     self.mapper, f, held_one, state, key, nested_forms.nested_state_of(state, key)
                 )
+                if which == "only its id":
+                    from mateu_ui.uidl import UserFacingException
+
+                    raise UserFacingException(
+                        f"{validation._label(f)} can't be changed by its id alone: what the form shows of it is of another one."
+                    )
                 if which == "none":
                     setattr(instance, f.name, None)
                     continue
@@ -458,7 +464,7 @@ class ResponseHelpersMixin(MixinBase):
 
         if held is not None and held_values.creating.get() is not None and held_values.keeps_from_them(self.mapper, f.type, held):
             raise UserFacingException(
-                f"{validation._label(f)}: another one cannot be chosen here, because it has values you may not see or change."
+                f"{validation._label(f)} can't be changed here, because it has data that you can't see."
             )
         chosen = held_values.chosen.set(True)
         try:

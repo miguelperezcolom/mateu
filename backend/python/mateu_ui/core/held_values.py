@@ -473,7 +473,8 @@ def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) 
     """What a request says of the ONE object a field holds, and which one that is: "same", the one there is; "another",
     chosen by its id, which is another object and comes whole, with nothing of the one before; "none", taken away. The
     fields of its form travel beside the object (``customer-name``): where they still say what there was, the object that
-    came in its place is what was changed."""
+    came in its place is what was changed. "only its id": the form of the one there was says another id, and all the rest it
+    shows is still of the one before."""
     prefix = key + "-"
     beside = {k[len(prefix):]: v for k, v in state.items() if isinstance(k, str) and k.startswith(prefix) and len(k) > len(prefix)}
     shown = mapper.readable(held if held is not None else made(f.type)) or {}
@@ -490,6 +491,9 @@ def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) 
         return incoming, "same"
     now, wanted = text_of(getattr(held, name, None)), text_of(incoming.get(camel_case(name)))
     typed = text_of(beside.get(camel_case(name)))
+    had = text_of(nested.get(camel_case(name))) if isinstance(nested, dict) else now
+    if creating.get() is not None and typed not in ("", "0", now, had) and had not in ("", "0"):
+        return incoming, "only its id"
     if isinstance(nested, dict) and typed in ("", "0", now) and (other := text_of(nested.get(camel_case(name)))) not in ("", "0", now):
         incoming, wanted = {**nested, **{k: v for k, v in beside.items() if text_of(v) not in ("", text_of(shown.get(k)))}}, other
     # a page is made anew on each request: what it has before it is bound may have no id yet

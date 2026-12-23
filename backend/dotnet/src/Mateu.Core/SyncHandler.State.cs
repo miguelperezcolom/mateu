@@ -202,7 +202,7 @@ internal sealed partial class SyncHandler
         if (Another(p, p.GetValue(instance), nested, flattened) && Made(p.PropertyType) is { } another)
         {
             if (Creating.Value is not null && p.GetValue(instance) is { } one && KeepsFromThem(p.PropertyType, one))
-                throw new UserFacingException($"{ReflectionMapper.NameFor(p)}: another one cannot be chosen here, because it has values you may not see or change.");
+                throw new UserFacingException($"{ReflectionMapper.NameFor(p)} can't be changed here, because it has data that you can't see.");
             var chosen = Chosen.Value;
             Chosen.Value = true;
             try
@@ -237,6 +237,11 @@ internal sealed partial class SyncHandler
         if (id is null) return false;
         static bool Blank(string text) => text is "" or "0";
         var now = held is null ? "" : PageScope.Canonical(id.GetValue(held));
+        var typed = PageScope.Canonical(flattened.TryGetValue("id", out var own) ? own : null);
+        var had = nested is null ? now : PageScope.Canonical(nested.TryGetValue("id", out var sent) ? sent : null);
+        // the form of the one there was says another id, and all the rest it shows is still of the one before
+        if (Creating.Value is not null && !Blank(typed) && typed != had && !Blank(had))
+            throw new UserFacingException($"{ReflectionMapper.NameFor(p)} can't be changed by its id alone: what the form shows of it is of another one.");
         var said = PageScope.Canonical(flattened.TryGetValue("id", out var beside) && !Blank(PageScope.Canonical(beside)) ? beside : nested?.TryGetValue("id", out var inside) == true ? inside : null);
         // a page is made anew on each request: what it has before it is bound may have no id yet
         return !Blank(said) && said != now && (Creating.Value is not null || !Blank(now));

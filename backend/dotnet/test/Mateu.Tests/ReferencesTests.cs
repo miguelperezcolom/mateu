@@ -146,13 +146,48 @@ public class ReferencesTests
         Assert.EndsWith("/Bo/Inca/new", Text(Save(state, "rf-orders/new"), field));
     }
 
+    [Theory, InlineData("plain"), InlineData("hidden"), InlineData("readOnly"), InlineData("chosen"), InlineData("kept")]
+    public void Another_id_written_in_its_input_is_not_saved(string field)
+    {
+        foreach (var name in new[] { null, "Bo" })
+            foreach (var whole in new[] { true, false })
+            {
+                var state = Form();
+                state[field + "-id"] = 2;
+                if (name is not null) state[field + "-name"] = name;
+                if (!whole) state.Remove(field);
+                RfOrders.Saved.Value = [];
+                Assert.Contains("can't be changed by its id alone", Assert.Throws<UserFacingException>(() => Ask("save", state, Edit)).Message);
+                Assert.Empty(RfOrders.Saved.Value);
+            }
+    }
+
+    [Theory, InlineData("plain"), InlineData("hidden"), InlineData("readOnly"), InlineData("chosen")]
+    public void One_sent_whole_is_saved_whatever_its_inputs_say(string field)
+    {
+        var state = Form();
+        state[field] = Bo();
+        state[field + "-id"] = 2;
+        Assert.Equal("2/Bo/Inca/c2", Text(Save(state), field));
+    }
+
+    [Theory, InlineData("plain"), InlineData("hidden"), InlineData("readOnly"), InlineData("chosen")]
+    public void A_new_record_may_say_only_the_id_of_the_one_it_has(string field)
+    {
+        foreach (var state in new[] { Form("rf-orders/new"), [] })
+        {
+            state[field] = new JsonObject { ["id"] = 2 };
+            Assert.Equal("2///new", Text(Save(state, "rf-orders/new"), field));
+        }
+    }
+
     [Fact]
     public void One_with_something_its_user_may_not_see_is_never_half_of_each()
     {
         var state = Form();
         state["kept"] = new JsonObject { ["id"] = 2, ["name"] = "Bo" };
         RfOrders.Saved.Value = [];
-        Assert.Contains("another one", Assert.Throws<UserFacingException>(() => Ask("save", state, Edit)).Message);
+        Assert.Contains("data that you can't see", Assert.Throws<UserFacingException>(() => Ask("save", state, Edit)).Message);
         Assert.Empty(RfOrders.Saved.Value);
         state = Form();
         state["kept"]!["name"] = "Bo";

@@ -186,6 +186,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Choosing another object for a field saves that object; `null` removes it.** In the four backends, when a record is
   saved, an object that comes with another `id` is another object: it is saved as it comes, with nothing of the one before. If
   the one before has values the user may not see or change, .NET, Python and TypeScript refuse the save with a message.
+- **Changing only the id of an object inside a form is refused, instead of being ignored**, or saved with the data of the one
+  before, in the four backends: "can't be changed by its id alone".
 - **Options whose value is an object say only what the user may read of it**, in Python and TypeScript: in a select, a
   lookup's search, a grid's editor or a context selector. They carried the restricted fields too. In Python, a lookup
   whose options are objects of a plain class no longer answers 500.

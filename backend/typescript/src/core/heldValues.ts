@@ -394,16 +394,17 @@ function tellByWhatIsFixed(
 /** Refuses another object in the place of one with something this caller may not write: it would be half of each. */
 export function refuseHalf(mapper: Mapper, f: FieldInfo, held: object | null | undefined, name: string): void {
   if (held && saves() && keepsFromThem(mapper, f.type, held))
-    throw new UserFacingException(`${name}: another one cannot be chosen here, because it has values you may not see or change.`);
+    throw new UserFacingException(`${name} can't be changed here, because it has data that you can't see.`);
 }
 
 /**
  * What a request says of the ONE object a field holds, and which one that is: "same", the one there is; "another", chosen
  * by its id, which is another object and comes whole, with nothing of the one before; "none", taken away. The fields of its
  * form travel beside the object (`customer-name`): where they still say what there was, the object that came in its place
- * is what was changed.
+ * is what was changed. "only its id": the form of the one there was says another id, and all the rest it shows is still of
+ * the one before.
  */
-export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undefined, state: Json, incoming: Json | undefined): [Json | undefined, "same" | "another" | "none"] {
+export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undefined, state: Json, incoming: Json | undefined): [Json | undefined, "same" | "another" | "none" | "only its id"] {
   const cls = (f.type as { cls: Function }).cls;
   const prefix = `${f.name}-`;
   const beside = Object.entries(state).filter(([k]) => k.startsWith(prefix) && k.length > prefix.length).map(([k, v]): [string, unknown] => [k.slice(prefix.length), v]);
@@ -425,6 +426,8 @@ export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undef
   let wanted = canonical(incoming[id.name]);
   const other = nested && typeof nested === "object" ? canonical(nested[id.name]) : "";
   const typed = canonical(Object.fromEntries(beside)[id.name]);
+  const had = nested && typeof nested === "object" ? other : now;
+  if (saves() && !blank(typed) && typed !== now && typed !== had && !blank(had)) return [incoming, "only its id"];
   if ((blank(typed) || typed === now) && !blank(other) && other !== now) {
     incoming = { ...nested, ...Object.fromEntries(beside.filter((one) => !old(one))) };
     wanted = other;

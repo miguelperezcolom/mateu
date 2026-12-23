@@ -449,6 +449,8 @@ export class SyncHandler {
         const current = target[f.name] as object | null | undefined;
         const [incoming, which] = saidOf(this.mapper, f, current, state, nestedStateOf(state, f.name));
         const another = which === "another" ? made(f.type.cls) : null;
+        if (which === "only its id")
+          throw new UserFacingException(`${nameOf(f)} can't be changed by its id alone: what the form shows of it is of another one.`);
         if (which === "none") target[f.name] = null;
         else if (another && incoming) {
           refuseHalf(this.mapper, f, current, nameOf(f));

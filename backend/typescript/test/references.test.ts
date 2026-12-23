@@ -100,10 +100,30 @@ test.each(FIELDS)("a new record has the one it says: %s", async (field) => {
   expect(text((await save({ ...(await form(NEW)), [field]: { ...BO, id: "" } }, NEW))[field])).toBe("/Bo/Inca/new");
 });
 
+test.each([...FIELDS, "kept"])("another id written in its input is not saved: %s", async (field) => {
+  for (const more of [{}, { [`${field}-name`]: "Bo" }])
+    for (const whole of [true, false]) {
+      const state: J = { ...(await form()), [`${field}-id`]: "2", ...more };
+      if (!whole) delete state[field];
+      SAVED.length = 0;
+      await expect(ask("save", state, EDIT)).rejects.toThrow(/can't be changed by its id alone/);
+      expect(SAVED).toEqual([]);
+    }
+});
+
+test.each(FIELDS)("one sent whole is saved whatever its inputs say: %s", async (field) => {
+  expect(text((await save({ ...(await form()), [field]: BO, [`${field}-id`]: "2" }))[field])).toBe("2/Bo/Inca/c2");
+});
+
+test.each(FIELDS)("a new record may say only the id of the one it has: %s", async (field) => {
+  for (const bare of [{ ...(await form(NEW)), [field]: { id: "2" } }, { [field]: { id: "2" } }])
+    expect(text((await save(bare, NEW))[field])).toBe("2///new");
+});
+
 test("one with something its user may not see is never half of each", async () => {
   const state = await form();
   SAVED.length = 0;
-  await expect(ask("save", { ...state, kept: { id: "2", name: "Bo" } }, EDIT)).rejects.toThrow(/another one/);
+  await expect(ask("save", { ...state, kept: { id: "2", name: "Bo" } }, EDIT)).rejects.toThrow(/data that you can't see/);
   expect(SAVED).toEqual([]);
   expect((await save({ ...state, kept: { id: "1", name: "Bo" } }))["kept"].credit).toBe("hush");
 });

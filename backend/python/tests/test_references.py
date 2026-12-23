@@ -146,9 +146,34 @@ def test_a_new_record_has_the_one_it_says(field):
     assert str(the(save({**form(route), field: {**BO, "id": ""}}, route), field)).endswith("/Bo/Inca/new")
 
 
+@pytest.mark.parametrize("field", [*FIELDS, "kept"])
+@pytest.mark.parametrize("whole", [True, False])
+@pytest.mark.parametrize("more", [{}, {"name": "Bo"}])
+def test_another_id_written_in_its_input_is_not_saved(field, whole, more):
+    state = {**form(), f"{field}-id": "2", **{f"{field}-{k}": v for k, v in more.items()}}
+    if not whole:
+        del state[field]
+    SAVED.clear()
+    with pytest.raises(UserFacingException, match="can't be changed by its id alone"):
+        ask("save", state)
+    assert SAVED == []
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_one_sent_whole_is_saved_whatever_its_inputs_say(field):
+    assert str(the(save({**form(), field: BO, f"{field}-id": "2"}), field)) == "2/Bo/Inca/c2"
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_a_new_record_may_say_only_the_id_of_the_one_it_has(field):
+    route = "rf-orders/new"
+    for bare in ({**form(route), field: {"id": "2"}}, {field: {"id": "2"}}):
+        assert str(the(save(bare, route), field)) == "2///new"
+
+
 def test_one_with_something_its_user_may_not_see_is_never_half_of_each():
     SAVED.clear()
-    with pytest.raises(UserFacingException, match="another one"):
+    with pytest.raises(UserFacingException, match="data that you can't see"):
         ask("save", {**form(), "kept": {"id": "2", "name": "Bo"}})
     assert SAVED == []
     assert save({**form(), "kept": {"id": "1", "name": "Bo"}}).kept.credit == "hush"
