@@ -3,12 +3,16 @@ title: Secure development lifecycle
 description: "How Mateu handles security across its lifecycle: requirements, the threat model, the review checklist, the checks CI runs, the release checklist and the response to vulnerabilities."
 ---
 
+import YouTube from '../../../components/YouTube.astro';
+
 This page describes how security is handled while Mateu is developed. It is a working document: a
 pull request that changes a threat or a mitigation updates it in the same pull request. How to report
 a vulnerability, and the response targets, are in
 [`SECURITY.md`](https://github.com/miguelperezcolom/mateu/blob/master/SECURITY.md). How to run an app
 safely is in [Deploy to production](/deploy/production-checklist/). The security model of an app is in
 [Security](/java-user-manual/advanced/security/).
+
+<YouTube id="BZIGDGmbhOw" title="Mateu security: How Mateu is built securely" />
 
 ## 1. Requirements
 
@@ -87,6 +91,8 @@ The release attaches the SBOMs, `SHA256SUMS` and provenance described in
 [Verify what you download](/reference/verify-downloads/).
 
 ## 6. Response
+
+<YouTube id="-0WUFAHFKN4" title="Mateu security: Reporting a vulnerability, and how advisories work" />
 
 Reports arrive through GitHub private vulnerability reporting. Targets and supported versions are in
 `SECURITY.md` and the [Support policy](/reference/support-policy/). Every fixed vulnerability gets a

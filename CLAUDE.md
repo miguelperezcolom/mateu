@@ -1688,7 +1688,7 @@ Response is `UIIncrementDto` (see `backend/shared/dtos`).
 
 ## Security (rules for agents)
 
-The secure development lifecycle is described for users in `SECURITY.md` and on the documentation site under **Security** (`doc/src/content/docs/security.md`, `reference/secure-development-lifecycle.md`). The working plan (SSDF/SAMM mapping, maturity, backlog, the
+The secure development lifecycle is described for users in `SECURITY.md` and on the documentation site under **Security** (`doc/src/content/docs/security.md`, `reference/secure-development-lifecycle.mdx`). The working plan (SSDF/SAMM mapping, maturity, backlog, the
 embargo procedure and the incident runbook) is in `design/secure-development-lifecycle.md` (canonical for Mateu, EventConductor and Modux). When you change security-relevant code, follow these rules:
 
 - **Embargo.** A vulnerability you find or fix that a released version is exposed to stays private. Do not put it in a public
