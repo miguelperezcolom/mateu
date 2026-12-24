@@ -45,8 +45,8 @@ class OfflineOwnerHttpTest : TestCase() {
         return "h." + enc.encodeToString("""{"iss":"https://idp","sub":"$who","n":$n}""".toByteArray()) + ".s"
     }
 
-    private fun whoOf(authorization: String?): String? = authorization?.split('.')?.getOrNull(1)
-        ?.let { mapper.readTree(Base64.getUrlDecoder().decode(it)).path("sub").asText() }
+    private fun whoOf(authorization: String?): String? = if (authorization?.startsWith("Bearer opaque-") == true) authorization.removePrefix("Bearer ")
+        else authorization?.split('.')?.getOrNull(1)?.let { mapper.readTree(Base64.getUrlDecoder().decode(it)).path("sub").asText() }
 
     private fun signIn(who: String, n: Int = 1) = sessions.rememberAccessToken(key, tokenOf(who, n))
 
@@ -189,6 +189,18 @@ class OfflineOwnerHttpTest : TestCase() {
         gate.refresh()?.session?.sync()
         assertEquals("sent as", emptyList<String?>(), approvals())
         assertFalse("kept in nobody's copy", kept)
+    }
+
+    /** Tokens that say nothing about the person, with no id token either: online only, as on the web. */
+    fun testWithTokensThatNameNobodyNothingIsKeptThatTheNextPersonCouldSend() {
+        sessions.rememberAccessToken(key, "opaque-ana")
+        api.initialLoad("", emptyMap())
+        val kept = gate.current?.session?.let { it.sync(); it.enqueueAction(linkedMapOf("route" to "/jobs/1", "actionId" to "approve"), "k1", "Approve") } ?: false
+        seen.clear()
+        sessions.rememberAccessToken(key, "opaque-bernat")
+        gate.refresh()?.session?.sync()
+        assertEquals("sent as", emptyList<String?>(), approvals())
+        assertFalse(kept)
     }
 
     private companion object { const val SCOPE = "https://idp|client" }

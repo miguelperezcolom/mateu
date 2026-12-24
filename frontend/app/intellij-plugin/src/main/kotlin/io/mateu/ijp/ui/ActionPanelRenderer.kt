@@ -61,7 +61,7 @@ fun renderActionPanel(ctx: AppContext, metadata: JsonNode): JComponent {
 
 private fun openActionPanelDialog(ctx: AppContext, metadata: JsonNode, anchor: JComponent, label: String) {
     val owner = SwingUtilities.getWindowAncestor(anchor)
-    val dialog = JDialog(owner, label, java.awt.Dialog.ModalityType.APPLICATION_MODAL)
+    val dialog = JDialog(owner, label, java.awt.Dialog.ModalityType.APPLICATION_MODAL).also { io.mateu.ijp.ui.UiWindows.mark(it, ctx.session) }
     dialog.accessibleContext.accessibleName = label
     dialog.defaultCloseOperation = JDialog.DISPOSE_ON_CLOSE
     dialog.contentPane.add(actionPanelContent(ctx, metadata, onChosen = { dialog.dispose() }, onRelayout = { dialog.pack() }))

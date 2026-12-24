@@ -11,6 +11,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
 import io.mateu.ijp.api.TokenProvider
+import io.mateu.ijp.offline.DesktopOffline
 import io.mateu.ijp.plugin.MateuConfigurable
 import io.mateu.ijp.plugin.MateuSettings
 import io.mateu.ijp.plugin.MateuSettings.AuthMode
@@ -44,6 +45,12 @@ class MateuAuthService(private val project: Project) : TokenProvider {
 
     override fun heldToken(): String? = heldTokenOf(backend)
 
+    override fun personOf(token: String): String? = personOf(backend, token)
+
+    private fun personOf(backend: String, token: String): String? =
+        if (sessionScope() == MANUAL_TOKEN_SCOPE) DesktopOffline.ownerOfTypedToken(token)
+        else if (settings.authMode == AuthMode.OIDC) sessions.personOf(keyOf(backend), token) else null
+
     override fun onUnauthorized(rejected: String?): Boolean = reauthenticate(backend, rejected)
 
     override fun sessionScope(): String? {
@@ -62,7 +69,7 @@ class MateuAuthService(private val project: Project) : TokenProvider {
      * UI's token. This one stays with its UI and answers nothing once the project has moved on.
      */
     fun forCurrentUi(): TokenProvider =
-        SessionBoundTokens(backend, { backend }, sessionScope(), ::tokenOf, ::reauthenticate, ::heldTokenOf)
+        SessionBoundTokens(backend, { backend }, sessionScope(), ::tokenOf, ::reauthenticate, ::heldTokenOf, ::personOf)
 
     private fun tokenOf(backend: String): String? {
         System.getProperty("mateu.token")?.ifBlank { null }?.let { return it }
@@ -259,6 +266,7 @@ internal class SessionBoundTokens(
     private val tokenFor: (String) -> String?,
     private val reauthenticateFor: (String, String?) -> Boolean,
     private val heldTokenFor: (String) -> String? = tokenFor,
+    private val personFor: (String, String) -> String? = { _, _ -> null },
 ) : TokenProvider {
     private fun stillCurrent() = currentBackend() == boundBackend
 
@@ -270,4 +278,6 @@ internal class SessionBoundTokens(
         stillCurrent() && reauthenticateFor(boundBackend, rejected)
 
     override fun sessionScope(): String? = scope
+
+    override fun personOf(token: String): String? = if (stillCurrent()) personFor(boundBackend, token) else null
 }

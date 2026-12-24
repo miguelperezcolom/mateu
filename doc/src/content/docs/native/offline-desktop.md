@@ -30,8 +30,8 @@ opened with a connection; from then on it opens from this computer's copy even w
   is kept in the same log as the record changes (*Pending — it will be sent when you are back
   online.*), listed in the Sync tool window with its screen and label, and sent by the sync in the
   order it was made — after a record created before it, so it can refer to it. Its first attempt
-  already carries the `Idempotency-Key` the later send uses, so an answer lost on the way never runs
-  it twice. Only the signed-in owner's log takes it.
+  already carries the `Idempotency-Key` the later send uses, so an answer lost on the way does not
+  run it twice — unless the server restarted in between: it remembers the keys in memory. Only the signed-in owner's log takes it.
 - **The sync** pushes the changes in the order they were made, each with its change id as
   `Idempotency-Key` (a retried send is never applied twice), stops at a refused change or a conflict
   the user has to decide, then pulls every Down / Both dataset. It runs when the UI opens, when the
@@ -61,7 +61,8 @@ opened with a connection; from then on it opens from this computer's copy even w
 
 One SQLite database per UI **and** per person, in the IDE's configuration folder:
 `<config>/mateu-offline/<hub entry>/<person>.db`. The person is a digest of the issuer, subject and
-tenant of the signed-in account (read off the access token), so another person signing in on the
+tenant of the signed-in account (read off the access token, or off the sign-in's id token when the
+access token does not say), so another person signing in on the
 same computer never sees the first one's data, and the file names carry no identity.
 
 - **Encryption at rest**: every value stored — each record, its server copy, each pending change,
@@ -70,7 +71,12 @@ same computer never sees the first one's data, and the file names carry no ident
   safe), never next to the file. Indexed values are stored as keyed hashes. Dataset names and record
   keys are not encrypted.
 - **Sign-out** closes the database (it stays, locked, until the same person signs in again);
-  datasets declared `wipeOnSignOut` are deleted.
+  datasets declared `wipeOnSignOut` are deleted. Every open screen of the UI is closed too. The app
+  asks first when there are changes not sent yet, or unsaved data in the forms it keeps track of
+  (`@ConfirmOnNavigationIfDirty`). The sign-out after a time of inactivity does not ask.
+- **Changes that belong to nobody** — made before sign-in was set up, or in the copy that people whose
+  tokens name nobody shared in earlier versions — are never sent. The **Mateu Sync** tool window says how
+  many there are and lets you **Discard** them; they cannot be recovered.
 - **Removing the UI** from *My UIs* deletes its databases, files and keys, for every person.
 - Logs carry ids and counts, never values.
 
@@ -82,8 +88,13 @@ by several people under one account.
 
 ## Known gaps
 
-- With a non-JWT (opaque) access token the person cannot be told apart: everyone signing in to the
-  same identity provider under one computer account shares one database.
+- When neither the access token nor the sign-in's id token names the person, the UI works online only, as
+  on the web, and the app says so. An OpenID Connect provider issues an id token when the sign-in asks for
+  the `openid` scope, which is there by default; a provider that only does OAuth (GitHub) issues none.
+- A token entered by hand that names nobody counts as a person of its own: with another token, the changes
+  made with the first one wait until it is entered again.
+- Two windows of the app on the same UI share the sign-in: signing out in one does not close the screens
+  open in the other.
 - `wifiOnly` datasets are downloaded on any network (a desktop is treated as unmetered).
 - Only the screens the server lists work offline; any other action shows *Needs a connection*
   (or is kept for later when it declares `offline = QUEUE`).

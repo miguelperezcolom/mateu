@@ -47,6 +47,8 @@ class OidcSessions(
     }
 
     private val accessTokens = ConcurrentHashMap<SessionKey, String>()
+    /** Who each session's access token was issued for: the token and the person its sign-in's id token named. */
+    private val people = ConcurrentHashMap<SessionKey, Pair<String, String>>()
     private val refreshLocks = ConcurrentHashMap<SessionKey, Any>()
 
     /** Held while a session's tokens change, never during a request: a sign-in, a sign-out and the end of a
@@ -59,9 +61,21 @@ class OidcSessions(
 
     /** Somebody signed in: both tokens at once, in place of whatever there was. */
     fun signedIn(key: SessionKey, tokens: OidcDeviceFlow.Tokens) = synchronized(changing) {
-        rememberAccessToken(key, tokens.accessToken)
         storeRefreshToken(key, tokens.refreshToken)
+        keep(key, tokens, personIn(tokens))
     }
+
+    /** Whoever signed in is stored beside the refresh token: a renewal need not say it again. */
+    private fun keep(key: SessionKey, tokens: OidcDeviceFlow.Tokens, person: String?) {
+        if (refreshToken(key) != null) secrets.set(personAccount(key.refreshAccount), person)
+        if (person == null) people.remove(key) else people[key] = tokens.accessToken to person
+        rememberAccessToken(key, tokens.accessToken)
+    }
+
+    private fun personIn(tokens: OidcDeviceFlow.Tokens) = io.mateu.ijp.offline.DesktopOffline.personOfJwt(tokens.idToken)
+
+    /** Who [token] of this session was issued for, as its sign-in's id token said; null = not known. */
+    fun personOf(key: SessionKey, token: String): String? = people[key]?.takeIf { it.first == token }?.second
 
     /**
      * The access token of this session, renewed with its refresh token when there is none ([exchange] is
@@ -84,8 +98,9 @@ class OidcSessions(
                 if (stored == used) {
                     if (revoked) storeRefreshToken(key, null)
                     if (tokens != null) {
-                        rememberAccessToken(key, tokens.accessToken)
+                        val person = personIn(tokens) ?: secrets.get(personAccount(key.refreshAccount))?.ifBlank { null }
                         tokens.refreshToken?.let { storeRefreshToken(key, it) }
+                        keep(key, tokens, person)
                     }
                 } else if (stored == null && accessToken(key) == null) {
                     // signed out meanwhile: the token the provider has just issued is nobody's
@@ -133,9 +148,10 @@ class OidcSessions(
         secrets.set(key.refreshAccount, value)
         val others = indexOf(key.backend).filter { it != key.refreshAccount }
         if (value == null) {
+            secrets.set(personAccount(key.refreshAccount), null)
             writeIndex(key.backend, others)
         } else {
-            others.forEach { secrets.set(it, null) }
+            others.forEach { secrets.set(it, null); secrets.set(personAccount(it), null) }
             writeIndex(key.backend, listOf(key.refreshAccount))
         }
     }
@@ -152,6 +168,7 @@ class OidcSessions(
      *  provider is asked to revoke the refresh token ([revoker]). */
     fun signOut(key: SessionKey): Unit = synchronized(changing) {
         accessTokens.remove(key)
+        people.remove(key)
         secrets.get(key.refreshAccount)?.ifBlank { null }?.let { revoker(key, it) }
         storeRefreshToken(key, null)
         secrets.set(legacyRefreshAccount(key.backend), null)
@@ -163,7 +180,8 @@ class OidcSessions(
         keys.forEach(::signOut)
         val b = SessionKey.norm(backend)
         accessTokens.keys.removeIf { it.backend == b }
-        indexOf(b).forEach { secrets.set(it, null) }
+        people.keys.removeIf { it.backend == b }
+        indexOf(b).forEach { secrets.set(it, null); secrets.set(personAccount(it), null) }
         secrets.set(indexAccount(b), null)
         secrets.set(legacyRefreshAccount(b), null)
     }
@@ -171,6 +189,9 @@ class OidcSessions(
     companion object {
         /** The pre-per-UI account: `refresh_token@<backend>` (MateuCredentials.Kind.REFRESH_TOKEN). */
         fun legacyRefreshAccount(backend: String) = "refresh_token@${backend.trim().trimEnd('/')}"
+
+        /** Who signed in (a digest), beside the refresh token of [refreshAccount]. */
+        internal fun personAccount(refreshAccount: String) = "person@" + refreshAccount.removePrefix("refresh_token@")
 
         /** The accounts this backend's sessions were stored under (newline-separated; no secret in it). */
         fun indexAccount(backend: String) = "refresh_index@${SessionKey.norm(backend)}"

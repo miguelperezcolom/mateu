@@ -448,7 +448,7 @@ private fun showRowFormDialog(
     existing: Map<String, Any?>?,
 ): LinkedHashMap<String, Any?>? {
     val owner = javax.swing.SwingUtilities.getWindowAncestor(host)
-    val dialog = javax.swing.JDialog(owner, if (existing == null) "New row" else "Edit row", java.awt.Dialog.ModalityType.APPLICATION_MODAL)
+    val dialog = javax.swing.JDialog(owner, if (existing == null) "New row" else "Edit row", java.awt.Dialog.ModalityType.APPLICATION_MODAL).also { io.mateu.ijp.ui.UiWindows.mark(it) }
     val form = JPanel(java.awt.GridBagLayout())
     form.border = JBUI.Borders.empty(12)
     val editors = LinkedHashMap<String, JComponent>()
@@ -539,7 +539,7 @@ private fun showRowFormNavigator(
     onApply: (Int, LinkedHashMap<String, Any?>) -> Unit,
 ) {
     val owner = javax.swing.SwingUtilities.getWindowAncestor(host)
-    val dialog = javax.swing.JDialog(owner, "", java.awt.Dialog.ModalityType.APPLICATION_MODAL)
+    val dialog = javax.swing.JDialog(owner, "", java.awt.Dialog.ModalityType.APPLICATION_MODAL).also { io.mateu.ijp.ui.UiWindows.mark(it) }
     var index = startIndex
 
     val form = JPanel(java.awt.GridBagLayout())

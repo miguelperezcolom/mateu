@@ -387,7 +387,7 @@ private fun menuCardVisual(card: MenuCards.Card): JComponent? {
 
 /** The assistant in a modeless dialog (the navigator's "Assistant" link); the agent's close-requested closes it. */
 private fun openChatDialog(session: AppSession, sseUrl: String, uploadUrl: String?, title: String) {
-    val dialog = javax.swing.JDialog(null as java.awt.Frame?, title, false)
+    val dialog = javax.swing.JDialog(null as java.awt.Frame?, title, false).also { io.mateu.ijp.ui.UiWindows.mark(it, session) }
     dialog.contentPane = buildChatPanel(session, sseUrl, uploadUrl, host = null) { dialog.dispose() }
     dialog.setSize(JBUI.scale(460), JBUI.scale(560))
     dialog.setLocationRelativeTo(null)

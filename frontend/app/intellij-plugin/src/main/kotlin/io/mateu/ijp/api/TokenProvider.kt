@@ -29,6 +29,9 @@ interface TokenProvider {
      */
     fun sessionScope(): String? = null
 
+    /** Who [token] was issued for, when the token itself doesn't say (an opaque one); null = not known. */
+    fun personOf(token: String): String? = null
+
     companion object {
         val NONE: TokenProvider = object : TokenProvider {
             override fun accessToken(): String? = null

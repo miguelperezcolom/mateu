@@ -247,6 +247,16 @@ class MateuViewManager(private val project: Project, private val session: AppSes
 
 }
 
+/** Closes the editor tabs that show Mateu views, without asking about unsaved changes; any other file stays. */
+internal fun closeMateuTabs(project: Project) {
+    val editors = FileEditorManager.getInstance(project)
+    editors.openFiles.filterIsInstance<MateuVirtualFile>().forEach { file ->
+        file.ctx?.setDirtyState(false)
+        editors.closeFile(file)
+        file.ctx?.dispose()
+    }
+}
+
 /**
  * Scroll-pane view that FILLS the viewport while the content fits and scrolls (vertically) once the
  * content's preferred height exceeds it — so filling layouts (tables) keep working and long forms

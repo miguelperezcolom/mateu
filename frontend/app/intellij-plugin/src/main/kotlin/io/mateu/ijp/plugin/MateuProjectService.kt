@@ -95,6 +95,8 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
      */
     fun reconnect() {
         if (booting) return
+        // somebody else may be signed in now: what the one before had open is not theirs to see or save
+        if (session?.offline?.stillTheirs?.invoke() == false) closeUiViews()
         session?.dispose()
         session = null
         project.putUserData(MATEU_SESSION, null)
@@ -103,15 +105,7 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
     }
 
     /** The project signs in another way now: the open UI starts again with it. */
-    fun signInChanged() {
-        val open = session ?: return
-        // what was left with no sign-in belongs to nobody: whoever signs in next must not get it
-        val copy = open.offline?.current?.session?.takeIf { it.owner == "anonymous" }
-        val left = copy?.let { runCatching { it.entries().size }.getOrNull() } ?: 0
-        if (left > 0) showBootProblem("Changes not sent: $left", "They were made before sign-in was set up, so they belong to nobody. " +
-            "They stay on this computer, but they are not shown or sent. To send them, turn sign-in off again.", NotificationType.WARNING)
-        reconnect()
-    }
+    fun signInChanged() { if (session != null) reconnect() }
 
     /** Signs out of the open UI, its offline copy included; with none open, only the tokens go. */
     fun signOut() {
@@ -287,8 +281,10 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
             loadRoot()
             viewManager.reloadAll()
         }
-        // The idle warning signed out: back to the app's root, as a fresh start.
-        s.onSignedOut = { loadRoot() }
+        // Signed out (the user menu, the settings, the idle warning): nothing of that person stays, a fresh start.
+        s.maySignOut = { maySignOut(s) }
+        s.onSigningOut = { if (session === s) closeUiViews() }
+        s.onSignedOut = { if (session === s) { closeUiViews(); reconnect() } }
         // The user menu's Sign out (AppDto.user): this UI's session only — the other UIs keep theirs.
         val auth = io.mateu.ijp.auth.MateuAuthService.getInstance(project)
 
@@ -510,6 +506,27 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
     fun handleHubLink(link: String) {
         if (!loadMateuConfig(project).hub) return
         io.mateu.ijp.hub.HubAdd.fromLink(project, link, io.mateu.ijp.hub.HubStore.getInstance(), ::openHubEntry)
+    }
+
+    /** Changes not sent yet stay on this computer, unsaved forms don't survive: the user decides, once. */
+    private fun maySignOut(s: AppSession): Boolean {
+        val unsent = s.offline?.current?.session?.pendingCount() ?: 0
+        val unsaved = com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project).openFiles
+            .count { it is MateuVirtualFile && it.ctx?.dirty == true }
+        if (unsent == 0 && unsaved == 0) return true
+        val t = SyncIndicator.texts()
+        val why = listOfNotNull(t.count("leaveUnsent", unsent).takeIf { unsent > 0 }, t.count("leaveUnsaved", unsaved).takeIf { unsaved > 0 })
+        return com.intellij.openapi.ui.Messages.showYesNoDialog(project, why.joinToString("\n"), t["leaveTitle"], t["leaveYes"], t["leaveNo"],
+            com.intellij.openapi.ui.Messages.getWarningIcon()) == com.intellij.openapi.ui.Messages.YES
+    }
+
+    /** Closes what the open UI shows of whoever is signed in; the user's own files stay open. */
+    private fun closeUiViews() {
+        closeMateuTabs(project)
+        io.mateu.ijp.ui.UiWindows.close(session, WindowManager.getInstance().getFrame(project))
+        MateuAssistantToolWindow.show(project, null, null)
+        navigatorRoot.removeAll()
+        navigatorRoot.repaint()
     }
 
     /** Closes the previous UI's screens: its editor tabs and its assistant. */

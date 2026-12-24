@@ -44,7 +44,8 @@ class OidcDeviceFlow(
         val browseUri: String get() = verificationUriComplete ?: verificationUri
     }
 
-    data class Tokens(val accessToken: String, val refreshToken: String?, val expiresInSeconds: Long?)
+    /** [idToken] only says who signed in ([OidcSessions.personOf]); it is never sent. */
+    data class Tokens(val accessToken: String, val refreshToken: String?, val expiresInSeconds: Long?, val idToken: String? = null)
 
     class OidcException(message: String) : RuntimeException(message)
 
@@ -284,6 +285,7 @@ class OidcDeviceFlow(
             ?: throw OidcException("No access_token in the token response."),
         refreshToken = body.path("refresh_token").textOrNull(),
         expiresInSeconds = body.path("expires_in").takeIf { it.isNumber }?.asLong(),
+        idToken = body.path("id_token").textOrNull(),
     )
 
     private fun errorOf(body: JsonNode): String? =

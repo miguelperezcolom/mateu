@@ -82,4 +82,11 @@ class SignedOutManifestTest : TestCase() {
         session.sync()
         assertEquals("Hers", server.records["1"]!!["title"])
     }
+
+    fun testABlockedChangeOfADatasetNoLongerListedStaysBlocked() {
+        anaLeavesAChange()
+        session.retry("c1")
+        assertEquals(listOf("blocked"), session.entries().map { it.status })
+        assertEquals(1, session.status.attention)
+    }
 }

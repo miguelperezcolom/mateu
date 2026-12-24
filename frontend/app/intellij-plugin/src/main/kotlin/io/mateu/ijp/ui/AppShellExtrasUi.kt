@@ -69,7 +69,7 @@ fun quickLaunchField(session: AppSession): JComponent {
  */
 fun showShortcutsDialog(session: AppSession, anchor: JComponent?) {
     val owner = anchor?.let { SwingUtilities.getWindowAncestor(it) }
-    val dialog = JDialog(owner, "Keyboard shortcuts", java.awt.Dialog.ModalityType.APPLICATION_MODAL)
+    val dialog = JDialog(owner, "Keyboard shortcuts", java.awt.Dialog.ModalityType.APPLICATION_MODAL).also { io.mateu.ijp.ui.UiWindows.mark(it, session) }
     dialog.accessibleContext.accessibleName = "Keyboard shortcuts"
     dialog.defaultCloseOperation = JDialog.DISPOSE_ON_CLOSE
     val list = verticalPanel(2)
@@ -161,7 +161,7 @@ private class HeaderValuesPanel(private val session: AppSession) : JPanel(FlowLa
  * The IDLE-SESSION WARNING on the desktop (`@App(idleTimeoutMinutes)`): any keyboard or mouse
  * activity in the IDE window counts; after the configured idleness a modal dialog counts down —
  * "Stay signed in" (default button, focused; Escape too) runs the app's keep-alive action, "Sign out"
- * or the countdown reaching zero signs out: the app is reset to its root ([AppSession.onSignedOut])
+ * or the countdown reaching zero signs out like the user menu does ([AppSession.requestSignOut])
  * and an absolute sign-out url is opened in the browser (Mateu does no authentication).
  */
 class IdleWatcher(private val session: AppSession, private var config: IdleClock.Config) : AutoCloseable {
@@ -242,7 +242,7 @@ class IdleWatcher(private val session: AppSession, private var config: IdleClock
         val url = config.signOutUrl
         if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) SafeHtml.browse(url)
         session.notifier?.invoke("Signed out", "You were signed out after a period of inactivity.", "warning", null)
-        session.onSignedOut?.invoke()
+        session.requestSignOut(ask = false) // nobody is there to answer
     }
 
     override fun close() {

@@ -70,7 +70,7 @@ class DesktopOffline(
     val connectivity: Connectivity = Connectivity(api.baseUrl),
 ) : OfflineGate {
     /** Only ever with a token of the person this copy belongs to (see [MateuApiClient.runActionWithHeaders]). */
-    val asOwner: (String?) -> Boolean = { token -> ownerOf(token, api.tokenProvider.sessionScope()) == owner }
+    val asOwner: (String?) -> Boolean = { token -> ownerOf(token, api.tokenProvider.sessionScope(), api.tokenProvider::personOf) == owner }
 
     private val local = LocalFileBytes(File(filesDir, "files"))
 
@@ -113,10 +113,6 @@ class DesktopOffline(
 
     /** Picks an earlier activation up (its database exists): this UI opens offline from its first screen. */
     fun resume(): Boolean = session.resume()
-
-    /** Is the answer an App that declares offline data? (cheap: no conversion of other answers) */
-    private fun declaresOffline(increment: JsonNode): Boolean =
-        increment.path("fragments").any { f -> f.path("component").path("metadata").let { it.path("type").asText() == "App" && it.path("offline").asBoolean(false) } }
 
     /** Where a request meets offline operation (MateuApiClient.runAction calls it). */
     override fun via(rq: OfflineSession.Request, send: () -> JsonNode): JsonNode {
@@ -180,26 +176,117 @@ class DesktopOffline(
     companion object {
         private val JSON = ObjectMapper()
 
-        /**
-         * The owner a database belongs to: a digest of iss + sub + tenant of the signed-in person, read
-         * off a JWT access token (never verified here — the server verifies it; this only partitions the
-         * device's data). No sign-in configured and no token → "anonymous"; a token all the same (sign-in was
-         * configured with the UI open) → null, nobody this copy knows. An opaque token → the session scope
-         * (issuer + client): one person per IdP and OS account on this computer — a documented gap.
-         */
-        fun ownerOf(token: String?, scope: String?): String? {
-            if (scope == null) return if (token.isNullOrBlank()) "anonymous" else null
+        /** Is the answer an App that declares offline data? (cheap: no conversion of other answers) */
+        fun declaresOffline(increment: JsonNode): Boolean =
+            increment.path("fragments").any { f -> f.path("component").path("metadata").let { it.path("type").asText() == "App" && it.path("offline").asBoolean(false) } }
+
+        /** The person a JWT names — a digest of its iss + sub + tenant; null for any other token. Never verified
+         *  here: the server verifies it, this only partitions the device's data. */
+        fun personOfJwt(token: String?): String? {
             val claims = token?.split('.')?.takeIf { it.size == 3 }?.let {
                 runCatching { JSON.readValue(Base64.getUrlDecoder().decode(it[1].trimEnd('=')), Map::class.java) }.getOrNull()
-            }
-            val sub = claims?.get("sub")?.toString()
-            if (sub != null) {
-                val tenant = (claims["tid"] ?: claims["tenant"] ?: claims["tenant_id"] ?: "").toString()
-                return OfflineDatabases.digest("${claims["iss"] ?: ""}|$sub|$tenant")
-            }
-            if (token != null) return OfflineDatabases.digest("scope|$scope")
-            return null
+            } ?: return null
+            val sub = claims["sub"]?.toString() ?: return null
+            val tenant = (claims["tid"] ?: claims["tenant"] ?: claims["tenant_id"] ?: "").toString()
+            return OfflineDatabases.digest("${claims["iss"] ?: ""}|$sub|$tenant")
         }
+
+        /**
+         * The owner a database belongs to: the person the access token names, else the one its sign-in's id
+         * token named ([personOf]). A token that names nobody → null: online only, as on the web (webOwner.ts),
+         * since a copy that can't be matched to a person could be shown or sent as somebody else. No sign-in
+         * configured and no token → "anonymous"; a token all the same (sign-in was configured with the UI
+         * open) → null, nobody this copy knows.
+         */
+        fun ownerOf(token: String?, scope: String?, personOf: (String) -> String? = { null }): String? {
+            if (scope == null) return if (token.isNullOrBlank()) ANONYMOUS else null
+            if (token.isNullOrBlank()) return null
+            return personOfJwt(token) ?: personOf(token)
+        }
+
+        /** A token typed in by hand that names nobody: it is a sign-in of its own, the same one when typed again. */
+        fun ownerOfTypedToken(token: String) = OfflineDatabases.digest("token|$token")
+
+        const val ANONYMOUS = "anonymous"
+
+        /** The copy everybody whose token names nobody shared up to 3.3.3: nobody's now ([NobodysChanges]). */
+        fun sharedOwner(scope: String) = OfflineDatabases.digest("scope|$scope")
+    }
+}
+
+/**
+ * Who is signed in to a UI with sign-in, by its token; and the last one seen, for when there is no token
+ * (offline it can't be renewed).
+ */
+class SignedInOwner(
+    private val tokens: io.mateu.ijp.api.TokenProvider,
+    private val scope: String,
+    private val isSignedIn: () -> Boolean,
+    private val read: () -> String?,
+    private val write: (String?) -> Unit,
+) {
+    /** everybody whose token this open UI has seen ("?" = a token that names nobody) */
+    private val seen = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    private fun ownerOf(token: String?): String? {
+        val owner = DesktopOffline.ownerOf(token, scope, tokens::personOf)
+        if (owner != null || token != null) seen += owner ?: "?"
+        // a token that names nobody: whoever was here before is not the one signed in now
+        if ((owner != null || token != null) && read() != owner) write(owner)
+        return owner
+    }
+
+    fun held(): String? = ownerOf(tokens.heldToken())
+
+    /** Whether the UI has only ever been [person]'s (null = somebody no token names): what it shows may stay. */
+    fun onlyOf(person: String?): Boolean = seen.all { it == person }
+
+    /** Whoever was seen last. */
+    fun last(): String? = read()
+
+    fun find(): String? {
+        // signed out: nobody — the database stays locked until the same person signs in
+        if (!isSignedIn()) return null
+        val token = runCatching { tokens.accessToken() }.getOrNull()
+        return if (token != null) ownerOf(token) else read()?.takeIf { it != DesktopOffline.sharedOwner(scope) }
+    }
+}
+
+/**
+ * The changes on this computer that can't be tied to anybody: made with no sign-in, before it was set up, or
+ * in the copy everybody whose token names nobody shared up to 3.3.3. Whoever signs in is told only how many
+ * there are and may discard them: nobody can check whose they are, so they are not shown, given or sent.
+ */
+class NobodysChanges(private val databases: OfflineDatabases, private val uiKey: String, scopes: Collection<String>, private val filesDirOf: (owner: String) -> File) {
+    private val owners = listOf(DesktopOffline.ANONYMOUS) + scopes.map(DesktopOffline::sharedOwner)
+    private var found: Map<String, List<String>>? = null
+
+    private fun <T> open(owner: String, use: (OfflineSession) -> T): T? {
+        if (!databases.fileOf(uiKey, owner).exists()) return null
+        val files = LocalFileBytes(File(filesDirOf(owner), "files"))
+        val session = OfflineSession(OfflineSession.Ports(
+            uiId = uiKey, owner = owner,
+            openStore = { databases.open(uiKey, owner, create = false) },
+            call = { _, _, _, _ -> throw TransportException(401, "HTTP 401: not the owner") },
+            currentOwner = { null }, online = { false },
+            files = object : OfflineFiles.Port {
+                override fun upload(localRef: String, ticket: UploadTicket): String = throw TransportException(401, "HTTP 401: not the owner")
+                override fun release(localRef: String) = files.remove(OfflineFiles.parseLocalFileRef(localRef)?.id)
+            },
+        ))
+        return try { session.resume(); use(session) } finally { session.close() }
+    }
+
+    /** How many, counted once: nobody adds to them while a UI with sign-in is open. Off the EDT. */
+    @Synchronized
+    fun count(): Int = (found ?: owners.associateWith { owner -> open(owner) { s -> s.entries().map { it.changeId } }.orEmpty() }
+        .also { found = it }).values.sumOf { it.size }
+
+    /** Discards the ones [count] told about, and only those. */
+    @Synchronized
+    fun discard() {
+        found.orEmpty().forEach { (owner, ids) -> if (ids.isNotEmpty()) open(owner) { s -> ids.forEach(s::discard) } }
+        found = null
     }
 }
 
@@ -253,11 +340,22 @@ class OwnerBoundOffline(
     val connectivity: Connectivity,
     /** Signing out: whoever [owner] remembers without a token is forgotten. */
     private val forgetOwner: () -> Unit = {},
+    /** What nobody can be tied to, told to whoever is signed in; null for a UI with no sign-in. */
+    val nobodys: NobodysChanges? = null,
+    /** Whether whoever is signed in now is the only one this open UI has been used by. */
+    val stillTheirs: () -> Boolean = { true },
+    /** Whether somebody is signed in whom no token names. */
+    private val namesNobody: () -> Boolean = { false },
+    private val onNameless: () -> Unit = {},
 ) : OfflineGate {
     @Volatile var current: DesktopOffline? = null
         private set
     private val listeners = CopyOnWriteArrayList<(DesktopOffline?) -> Unit>()
     @Volatile private var disposed = false
+
+    /** The UI has offline data and there is no copy, because the sign-in doesn't say who it is of. */
+    @Volatile var nameless = false
+        private set
 
     fun subscribe(listener: (DesktopOffline?) -> Unit): () -> Unit {
         listeners += listener
@@ -279,8 +377,9 @@ class OwnerBoundOffline(
     }
 
     override fun via(rq: OfflineSession.Request, send: () -> JsonNode): JsonNode {
-        val offline = refresh() ?: return send()
-        return offline.via(rq, send)
+        val offline = refresh()
+        if (offline != null) { nameless = false; return offline.via(rq, send) }
+        return send().also { if (DesktopOffline.declaresOffline(it) && namesNobody()) { nameless = true; onNameless() } }
     }
 
     /** Whether whoever is signed in now works offline (an `offline = QUEUE` action can be kept). */

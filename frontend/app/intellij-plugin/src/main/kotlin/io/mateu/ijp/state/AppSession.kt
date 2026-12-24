@@ -682,7 +682,13 @@ class AppSession(
     /** The idle-session watcher (Swing side), installed by renderApp; stopped on dispose. */
     var idleWatcher: AutoCloseable? = null
 
-    /** Fired when the idle warning signs out — the host resets the app to its root. */
+    /** Asks before signing out when something would be left unsent or lost; false = the user stays. */
+    var maySignOut: (() -> Boolean)? = null
+
+    /** A sign-out begins: the host closes what shows this person's data. */
+    var onSigningOut: (() -> Unit)? = null
+
+    /** Signed out — the host starts the app again. */
     var onSignedOut: (() -> Unit)? = null
 
     /** The signed-in user the app shell names (AppDto.user), published by renderApp; null = anonymous. */
@@ -695,12 +701,18 @@ class AppSession(
     var signOutHandler: (() -> Unit)? = null
 
     /** The user menu's Sign out: the host forgets the session, then the app restarts from its root. */
-    fun requestSignOut() {
+    fun requestSignOut(ask: Boolean = true) {
+        if (ask && maySignOut?.invoke() == false) return
         // the offline data is locked (closed, kept on disk) before the session goes
         val end = { signOutHandler?.invoke(); Unit }
         val copy = offline
-        if (copy != null) copy.signOut(end) else end()
-        onSignedOut?.invoke()
+        onSigningOut?.invoke()
+        // off the EDT: closing the copy waits for a sync that is running
+        Thread({
+            runCatching { if (copy != null) copy.signOut(end) else end() }
+                .onFailure { println("[Mateu] sign-out: ${it.javaClass.simpleName}") }
+            SwingUtilities.invokeLater { onSignedOut?.invoke() }
+        }, "mateu-sign-out").apply { isDaemon = true }.start()
     }
 
     /** Opens an app route (an app shortcut, quick launch) through the host's normal navigation. */

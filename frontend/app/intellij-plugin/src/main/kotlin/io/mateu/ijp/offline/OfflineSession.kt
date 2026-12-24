@@ -356,7 +356,11 @@ class OfflineSession(private val ports: Ports) {
 
     fun entries(): List<LogEntry> = store?.readLog()?.filter { it.status != "done" }.orEmpty()
 
+    /** A blocked change of a dataset the user can't hold has nothing that would send it: it stays blocked. */
+    fun canRetry(e: LogEntry) = e.status == "rejected" || (e.status == "blocked" && (e.kind == "action" || datasetOf(e.dataset) != null))
+
     fun retry(changeId: String) {
+        if (entries().any { it.changeId == changeId && it.status == "blocked" && !canRetry(it) }) return
         editLog { ChangeLog.retryEntry(it, changeId) }
         syncLater()
     }

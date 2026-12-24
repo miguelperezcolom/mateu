@@ -78,7 +78,19 @@
   "never": "never",
   "records": "{0} records",
   "actionQueued": "Pending — it will be sent when you are back online.",
-  "actionNotKept": "No connection, and this action could not be kept for later."
+  "actionNotKept": "No connection, and this action could not be kept for later.",
+  "nobodys.one": "{n} change on this computer belongs to nobody and will not be sent",
+  "nobodys.many": "{n} changes on this computer belong to nobody and will not be sent",
+  "nobodysConfirm.one": "Discard {n} change that belongs to nobody? It cannot be recovered.",
+  "nobodysConfirm.many": "Discard {n} changes that belong to nobody? They cannot be recovered.",
+  "leaveTitle": "Sign out?",
+  "leaveYes": "Sign out",
+  "leaveNo": "Stay signed in",
+  "leaveUnsent.one": "You have {n} change that hasn't been sent. It stays on this computer until you sign in again.",
+  "leaveUnsent.many": "You have {n} changes that haven't been sent. They stay on this computer until you sign in again.",
+  "leaveUnsaved.one": "{n} form has unsaved data, which will be lost.",
+  "leaveUnsaved.many": "{n} forms have unsaved data, which will be lost.",
+  "nameless": "This UI works only with a connection: the sign-in does not say who you are, so nothing can be kept on this computer for you."
  },
  "es": {
   "synced": "Sincronizado",
@@ -158,7 +170,19 @@
   "never": "nunca",
   "records": "{0} registros",
   "actionQueued": "Pendiente: se enviará cuando vuelvas a tener conexión.",
-  "actionNotKept": "Sin conexión, y esta acción no se ha podido guardar para más tarde."
+  "actionNotKept": "Sin conexión, y esta acción no se ha podido guardar para más tarde.",
+  "nobodys.one": "{n} cambio de este ordenador no es de nadie y no se enviará",
+  "nobodys.many": "{n} cambios de este ordenador no son de nadie y no se enviarán",
+  "nobodysConfirm.one": "¿Descartar {n} cambio que no es de nadie? No se podrá recuperar.",
+  "nobodysConfirm.many": "¿Descartar {n} cambios que no son de nadie? No se podrán recuperar.",
+  "leaveTitle": "¿Cerrar la sesión?",
+  "leaveYes": "Cerrar sesión",
+  "leaveNo": "Seguir en la sesión",
+  "leaveUnsent.one": "Tienes {n} cambio sin enviar. Se queda en este ordenador hasta que vuelvas a iniciar sesión.",
+  "leaveUnsent.many": "Tienes {n} cambios sin enviar. Se quedan en este ordenador hasta que vuelvas a iniciar sesión.",
+  "leaveUnsaved.one": "{n} formulario tiene datos sin guardar, que se perderán.",
+  "leaveUnsaved.many": "{n} formularios tienen datos sin guardar, que se perderán.",
+  "nameless": "Esta interfaz solo funciona con conexión: el inicio de sesión no dice quién eres, así que no se puede guardar nada tuyo en este ordenador."
  },
  "fr": {
   "synced": "Synchronisé",
@@ -238,7 +262,19 @@
   "never": "jamais",
   "records": "{0} enregistrements",
   "actionQueued": "En attente — elle sera envoyée dès que vous serez de nouveau en ligne.",
-  "actionNotKept": "Pas de connexion, et cette action n'a pas pu être conservée pour plus tard."
+  "actionNotKept": "Pas de connexion, et cette action n'a pas pu être conservée pour plus tard.",
+  "nobodys.one": "{n} modification sur cet ordinateur n'appartient à personne et ne sera pas envoyée",
+  "nobodys.many": "{n} modifications sur cet ordinateur n'appartiennent à personne et ne seront pas envoyées",
+  "nobodysConfirm.one": "Abandonner {n} modification qui n'appartient à personne ? Elle ne pourra pas être récupérée.",
+  "nobodysConfirm.many": "Abandonner {n} modifications qui n'appartiennent à personne ? Elles ne pourront pas être récupérées.",
+  "leaveTitle": "Se déconnecter ?",
+  "leaveYes": "Se déconnecter",
+  "leaveNo": "Rester connecté",
+  "leaveUnsent.one": "Vous avez {n} modification non envoyée. Elle reste sur cet ordinateur jusqu'à votre prochaine connexion.",
+  "leaveUnsent.many": "Vous avez {n} modifications non envoyées. Elles restent sur cet ordinateur jusqu'à votre prochaine connexion.",
+  "leaveUnsaved.one": "{n} formulaire contient des données non enregistrées, qui seront perdues.",
+  "leaveUnsaved.many": "{n} formulaires contiennent des données non enregistrées, qui seront perdues.",
+  "nameless": "Cette interface ne fonctionne qu'en ligne : la connexion n'indique pas qui vous êtes, rien ne peut donc être conservé pour vous sur cet ordinateur."
  },
  "de": {
   "synced": "Synchronisiert",
@@ -318,7 +354,19 @@
   "never": "nie",
   "records": "{0} Datensätze",
   "actionQueued": "Ausstehend — wird gesendet, sobald Sie wieder online sind.",
-  "actionNotKept": "Keine Verbindung, und diese Aktion konnte nicht für später aufbewahrt werden."
+  "actionNotKept": "Keine Verbindung, und diese Aktion konnte nicht für später aufbewahrt werden.",
+  "nobodys.one": "{n} Änderung auf diesem Computer gehört niemandem und wird nicht gesendet",
+  "nobodys.many": "{n} Änderungen auf diesem Computer gehören niemandem und werden nicht gesendet",
+  "nobodysConfirm.one": "{n} Änderung verwerfen, die niemandem gehört? Sie kann nicht wiederhergestellt werden.",
+  "nobodysConfirm.many": "{n} Änderungen verwerfen, die niemandem gehören? Sie können nicht wiederhergestellt werden.",
+  "leaveTitle": "Abmelden?",
+  "leaveYes": "Abmelden",
+  "leaveNo": "Angemeldet bleiben",
+  "leaveUnsent.one": "Sie haben {n} nicht gesendete Änderung. Sie bleibt auf diesem Computer, bis Sie sich wieder anmelden.",
+  "leaveUnsent.many": "Sie haben {n} nicht gesendete Änderungen. Sie bleiben auf diesem Computer, bis Sie sich wieder anmelden.",
+  "leaveUnsaved.one": "{n} Formular enthält nicht gespeicherte Daten, die verloren gehen.",
+  "leaveUnsaved.many": "{n} Formulare enthalten nicht gespeicherte Daten, die verloren gehen.",
+  "nameless": "Diese Oberfläche funktioniert nur mit Verbindung: Die Anmeldung sagt nicht, wer Sie sind, daher kann auf diesem Computer nichts für Sie gespeichert werden."
  },
  "pt": {
   "synced": "Sincronizado",
@@ -398,7 +446,19 @@
   "never": "nunca",
   "records": "{0} registros",
   "actionQueued": "Pendente — será enviada quando voltar a ter ligação.",
-  "actionNotKept": "Sem ligação, e esta ação não pôde ser guardada para mais tarde."
+  "actionNotKept": "Sem ligação, e esta ação não pôde ser guardada para mais tarde.",
+  "nobodys.one": "{n} alteração neste computador não é de ninguém e não será enviada",
+  "nobodys.many": "{n} alterações neste computador não são de ninguém e não serão enviadas",
+  "nobodysConfirm.one": "Descartar {n} alteração que não é de ninguém? Não poderá ser recuperada.",
+  "nobodysConfirm.many": "Descartar {n} alterações que não são de ninguém? Não poderão ser recuperadas.",
+  "leaveTitle": "Terminar sessão?",
+  "leaveYes": "Terminar sessão",
+  "leaveNo": "Continuar na sessão",
+  "leaveUnsent.one": "Tem {n} alteração por enviar. Fica neste computador até voltar a iniciar sessão.",
+  "leaveUnsent.many": "Tem {n} alterações por enviar. Ficam neste computador até voltar a iniciar sessão.",
+  "leaveUnsaved.one": "{n} formulário tem dados por guardar, que se perderão.",
+  "leaveUnsaved.many": "{n} formulários têm dados por guardar, que se perderão.",
+  "nameless": "Esta interface só funciona com ligação: o início de sessão não diz quem é, por isso nada seu pode ser guardado neste computador."
  },
  "it": {
   "synced": "Sincronizzato",
@@ -478,6 +538,18 @@
   "never": "mai",
   "records": "{0} record",
   "actionQueued": "In sospeso — verrà inviata quando tornerai online.",
-  "actionNotKept": "Nessuna connessione, e questa azione non è stata conservata per dopo."
+  "actionNotKept": "Nessuna connessione, e questa azione non è stata conservata per dopo.",
+  "nobodys.one": "{n} modifica su questo computer non è di nessuno e non verrà inviata",
+  "nobodys.many": "{n} modifiche su questo computer non sono di nessuno e non verranno inviate",
+  "nobodysConfirm.one": "Scartare {n} modifica che non è di nessuno? Non potrà essere recuperata.",
+  "nobodysConfirm.many": "Scartare {n} modifiche che non sono di nessuno? Non potranno essere recuperate.",
+  "leaveTitle": "Uscire?",
+  "leaveYes": "Esci",
+  "leaveNo": "Resta connesso",
+  "leaveUnsent.one": "Hai {n} modifica non inviata. Resta su questo computer finché non accedi di nuovo.",
+  "leaveUnsent.many": "Hai {n} modifiche non inviate. Restano su questo computer finché non accedi di nuovo.",
+  "leaveUnsaved.one": "{n} modulo ha dati non salvati, che andranno persi.",
+  "leaveUnsaved.many": "{n} moduli hanno dati non salvati, che andranno persi.",
+  "nameless": "Questa interfaccia funziona solo con la connessione: l'accesso non dice chi sei, quindi non si può conservare nulla di tuo su questo computer."
  }
 }

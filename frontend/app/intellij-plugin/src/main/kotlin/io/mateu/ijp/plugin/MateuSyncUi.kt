@@ -122,13 +122,18 @@ class MateuSyncPanel(private val project: Project) {
     private fun refresh() {
         ApplicationManager.getApplication().executeOnPooledThread {
             // of whoever is signed in now, not of whoever made the last request
-            val offline = runCatching { project.getUserData(MATEU_SESSION)?.offline?.refresh() }.getOrNull()
+            val gate = project.getUserData(MATEU_SESSION)?.offline
+            val offline = runCatching { gate?.refresh() }.getOrNull()
+            val nobodys = runCatching {
+                gate?.nobodys?.takeIf { it.count() > 0 && io.mateu.ijp.auth.MateuAuthService.getInstance(project).isSignedIn() }
+            }.getOrNull()
+            val orphans = nobodys?.count() ?: 0
             val entries = runCatching { offline?.session?.entries() }.getOrNull().orEmpty()
-            val sig = offline?.let { "${it.session.status}|${it.connectivity.online}|${entries.map { e -> e.changeId + e.status }}" } ?: "none"
+            val sig = (offline?.let { "${it.session.status}|${it.connectivity.online}|${entries.map { e -> e.changeId + e.status }}" } ?: "none") + "|$orphans|${gate?.nameless}"
             ApplicationManager.getApplication().invokeLater {
                 if (sig == signature) return@invokeLater
                 signature = sig
-                rebuild(offline, entries)
+                rebuild(offline, entries, nobodys, orphans, gate?.nameless == true)
             }
         }
     }
@@ -155,17 +160,25 @@ class MateuSyncPanel(private val project: Project) {
         addActionListener { ApplicationManager.getApplication().executeOnPooledThread { run(); ApplicationManager.getApplication().invokeLater { signature = null; refresh() } } }
     }
 
+    private fun confirmed(question: String, t: OfflineTexts): Boolean {
+        var ok = false
+        ApplicationManager.getApplication().invokeAndWait {
+            ok = Messages.showYesNoDialog(project, question, t["discard"], Messages.getQuestionIcon()) == Messages.YES
+        }
+        return ok
+    }
+
     private fun describe(e: LogEntry, t: OfflineTexts): String = when (e.kind) {
         "action" -> "${t["action"]} · ${e.action?.get("label") ?: e.action?.get("actionId") ?: ""}"
         else -> "${when (e.op) { "create" -> t["opCreate"]; "delete" -> t["opDelete"]; else -> t["opUpdate"] }} · ${e.dataset} · ${e.key}"
     }
 
-    private fun rebuild(offline: io.mateu.ijp.offline.DesktopOffline?, entries: List<LogEntry>) {
+    private fun rebuild(offline: io.mateu.ijp.offline.DesktopOffline?, entries: List<LogEntry>, nobodys: io.mateu.ijp.offline.NobodysChanges?, orphans: Int, nameless: Boolean) {
         body.removeAll()
         val t = SyncIndicator.texts()
         val session = offline?.session
         if (session == null || !session.active) {
-            body.add(line(if (offline == null) t["notOpen"] else if (session?.status?.storageProblem == true) t["storageProblem"] else t["noOfflineUi"], muted = true))
+            body.add(line(if (offline == null) t[if (nameless) "nameless" else "notOpen"] else if (session?.status?.storageProblem == true) t["storageProblem"] else t["noOfflineUi"], muted = true))
         } else {
             val status = session.status
             val indicator = SyncIndicator.text(status, offline.connectivity.online, session.offlineLine(), t).orEmpty()
@@ -191,13 +204,9 @@ class MateuSyncPanel(private val project: Project) {
                 body.add(line(why, muted = true))
                 val actions = ArrayList<JComponent>()
                 if (e.status == "conflict") actions += button(t["resolve"], what) { ApplicationManager.getApplication().invokeLater { openConflict(e) } }
-                if (e.status == "rejected" || e.status == "blocked") actions += button(t["tryAgain"], what) { session.retry(e.changeId) }
+                if (session.canRetry(e)) actions += button(t["tryAgain"], what) { session.retry(e.changeId) }
                 actions += button(t["discard"], what) {
-                    var ok = false
-                    ApplicationManager.getApplication().invokeAndWait {
-                        ok = Messages.showYesNoDialog(project, t["discardConfirm"], t["discard"], Messages.getQuestionIcon()) == Messages.YES
-                    }
-                    if (ok) session.discard(e.changeId)
+                    if (confirmed(t["discardConfirm"], t)) session.discard(e.changeId)
                 }
                 body.add(row(*actions.toTypedArray()))
             }
@@ -223,6 +232,12 @@ class MateuSyncPanel(private val project: Project) {
                 body.add(row(*parts.toTypedArray()))
             }
         }
+        // changes nobody can be tied to: only how many, and a way to be rid of them
+        if (nobodys != null) {
+            val what = t.count("nobodys", orphans)
+            body.add(heading(what))
+            body.add(row(button(t["discard"], what) { if (confirmed(t.count("nobodysConfirm", orphans), t)) nobodys.discard() }))
+        }
         body.revalidate()
         body.repaint()
     }
@@ -244,7 +259,8 @@ class MateuSyncPanel(private val project: Project) {
                 // once resolved (the entry is no longer a conflict) the dialog closes itself
                 val watch = Timer(500, null)
                 watch.addActionListener {
-                    if (offline.session.entries().none { it.changeId == e.changeId && it.status == "conflict" }) { watch.stop(); close(OK_EXIT_CODE) }
+                    // (or whoever it belongs to signed out)
+                    if (s.offline?.current !== offline || offline.session.entries().none { it.changeId == e.changeId && it.status == "conflict" }) { watch.stop(); close(OK_EXIT_CODE) }
                 }
                 watch.start()
                 return holder
