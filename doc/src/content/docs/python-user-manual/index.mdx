@@ -784,6 +784,11 @@ automatically and dispatch to the method of the same (camelCased) name.
   it; `@eyes_only(...)` on a **class** refuses that view (403) and hides the menu entries leading to it,
   but not the forms and lists inside it, which need their own; on a **method** hides the button / menu
   entry and refuses the call. All match the identity `add_mateu` resolves (see above).
+- **In an ordinary page, a read-only value comes back from the browser.** In a view of your own, a
+  `ReadOnly()` or `Hidden()` field comes back as the request sends it. The view's code must not trust
+  it: load it again before you decide anything with it. Mateu drops much of what is sent for a field that
+  `EyesOnly(...)`, `ReadOnlyUnless(...)`, `DisabledUnless(...)` or the role keys of a YAML file keep from the caller,
+  if the field declares its type. The fields a list hangs from are checked too (see below).
 
 ```python
 class UpperTranslator(Translator):

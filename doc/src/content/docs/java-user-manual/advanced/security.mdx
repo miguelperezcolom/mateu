@@ -338,7 +338,9 @@ what each person may do and return only what each person may see: see
   everybody, at the top of the page or inside an object of it, comes back as the request sends it. The code of the page
   must not trust it: load it again before you decide anything with it. Two exceptions: what is sent for a field that has a role or an access key of its own is mostly dropped, if
   the field declares its class, and the fields that say what the page's
-  lists are about are checked (see below).
+  lists are about are checked (see below). `readOnly: true` and
+  `hidden: true` in a YAML file are not locks by role: they hold for everybody, and a value they cover comes back from the
+  browser like any other.
 - **A subclass keeps what its parents keep.** What a class or its YAML files hide or lock is hidden
   or locked in its subclasses too, and an action they refuse is refused there. A subclass's own file can
   only add to it. Which routes may be opened is not inherited: write `access:` on the subclass's route.

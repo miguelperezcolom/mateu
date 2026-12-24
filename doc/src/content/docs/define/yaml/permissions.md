@@ -269,6 +269,10 @@ embedded island — it looks at the fields the caller may not see (`eyesOnly:`) 
 partial or business component it uses (followed through the partials they nest — a piece inside a
 section the caller may not see locks all of its fields), and in the annotations of a code view.
 
+This holds for the keys that go by role: `eyesOnly:` (or `access:`), `readOnlyUnless:` and `disabledUnless:`.
+`readOnly: true` and `hidden: true` are not such keys: they hold for everybody. In a page of your own, the value of such a
+field comes back as the request sends it, so your code must load it again before it decides anything with it.
+
 The check is **strict**: a view that can draw partials or business components — a code view that
 builds its own component tree (or holds components, or has a method returning them), an adapted
 model, a YAML layout — is checked against **every** partial and business component of the app that

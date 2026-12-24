@@ -797,6 +797,12 @@ has to check what each person may do and return only what each person may see: s
 - a **save** starts from the stored record and drops much of what is sent for a `[ReadOnly]`, hidden or create-only
   property. Don't count on it: the use case has to check what the caller may change; a crud *create* whose id names a stored record is an edit and
   needs `CanEdit`;
+- **in an ordinary page, a read-only value comes back from the browser.** The previous rule is about records
+  and rows that are saved. In a page of your own, a `[ReadOnly]` or `[Hidden]` property comes back as the
+  request sends it. The page's code must not trust it: load it again before you decide anything with it.
+  Mateu drops much of what is sent for a property that `[EyesOnly]`, `[ReadOnlyUnless]`, `[DisabledUnless]` or the
+  role keys of a YAML file keep from the caller, if the property declares its type. The properties a list hangs from are
+  checked too (see below);
 - a view model a `routes.yaml` entry binds keeps its entries' keys when a request names it under
   another route: allowed only when one of its own routes is reachable for the caller, and then
   with the union of their locked fields, refused actions and hidden fields; a field its layout

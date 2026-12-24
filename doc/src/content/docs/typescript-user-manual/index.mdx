@@ -151,6 +151,12 @@ against it; a caller with no identity is anonymous. A role on a page's class doe
 put it on their classes too. A `@readOnlyUnless` or `@disabledUnless` on a whole class, or on the field that holds a
 form or a list, isn't checked everywhere on the server: your use case has to refuse the change. See [Locks](/deploy/who-secures-what/#locks-read-only-for-some-people).
 
+**In an ordinary page, a read-only value comes back from the browser.** In a page of your own, a
+`@readOnly()` or `@hidden()` field comes back as the request sends it. The page's code must not trust
+it: load it again before you decide anything with it. Mateu drops much of what is sent for a field that
+`@eyesOnly`, `@readOnlyUnless`, `@disabledUnless` or the role keys of a YAML file keep from the caller, if the field declares
+its type. The fields a list hangs from are checked too (see below).
+
 :::caution[Before anybody else can reach it]
 This UI is open to anybody until your application [asks for a sign-in](/deploy/sign-in/#ask-for-a-sign-in).
 Mateu is the UI. It helps with security; [your application is responsible for it](/deploy/who-secures-what/).
