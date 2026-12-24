@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { interpolateUrl } from './interpolation.ts'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
     batchCallParameters, batchCellValue, batchIdsOf, cellCallParameters, cellKeyOf, CellQueue, cellValueOf, keyText, pathOf, resolveSource, columnSealOrigin, COLUMN_SEAL_ORIGIN,
     intoKeys, matchBatch, MAX_CONCURRENT_CELLS, mergeLoaded, placeholderOf, problemOfLoad, RELOAD_DEBOUNCE_MS, reloads,
-    requestKeyOf, ROW_SEAL, ROW_SEALS, readsOf, REQUEST_UNKNOWN, SAVE_NOT_AVAILABLE_TEXT, SAVE_REFUSED_TEXT, STALE_TEXT, sourceTemplateText, matchProxiedBatch, batchRowKeyOf, saveGate, Turns, type CellAnswer, type LoadDto,
+    requestKeyOf, ROW_SEAL, ROW_SEALS, readsOf, REQUEST_UNKNOWN, SAVE_NOT_AVAILABLE_TEXT, SAVE_REFUSED_TEXT, STALE_TEXT, sourceTemplateText, matchProxiedBatch, batchRowKeyOf, batchKeyOf, batchTemplateOf, countsAsStateChange, StaleGuard, unwrapProxied, saveGate, Turns, type CellAnswer, type LoadDto,
 } from './deferredParts.ts'
 
 // The corpora every renderer runs (React Native imports this module; Redwood and IntelliJ port it).
@@ -34,7 +35,7 @@ describe('deferred parts', () => {
     }
 
     for (const c of corpus.reloads) {
-        it('reload: ' + c.name, () => expect(reloads(c.load, c.previous, c.next, c.action, c.stateChanged === true)).toBe(c.expected))
+        it('reload: ' + c.name, () => expect(reloads(c.load, c.previous, c.next, c.action, c.stateChangedBy ? countsAsStateChange(c.stateChangedBy) : c.stateChanged === true)).toBe(c.expected))
     }
     for (const c of corpus.unknownKeys) {
         it('unknown key: ' + c.name, () => expect(requestKeyOf(c.load, (t) => t, c.scope)).toBe(c.expected))
@@ -113,7 +114,7 @@ describe('deferred parts', () => {
             const keyOf = (side: Json) => {
                 const table = { ...c.rendered, ...(side.rendered ?? {}) }
                 const render = (t: string) => (t in table ? table[t] : t)
-                return cellKeyOf('orders', side.columnId, side.load, side.load.source, j(side, 'row'), side.rowId, side.state, render)
+                return cellKeyOf('orders', side.columnId, side.load, side.load.source, j(side, 'row'), side.rowId, side.state, render, side.generation ?? 0)
             }
             expect(keyOf(c.a) === keyOf(c.b)).toBe(c.equal)
         })
@@ -130,6 +131,27 @@ describe('deferred parts', () => {
             if (c.expected.reads) expect(reads).toEqual(c.expected.reads)
             if (c.expected.cell) expect(cellCallParameters(c.listingId, c.columnId, c.row, reads)).toEqual(c.expected.cell)
             if (c.expected.batch) expect(batchCallParameters(c.listingId, c.columnId, c.rows, reads)).toEqual(c.expected.batch)
+        })
+    }
+    for (const c of corpus.stateChanges) it('state change: ' + c.origin, () => expect(countsAsStateChange(c.origin)).toBe(c.counts))
+    for (const c of corpus.proxiedAnswers) it('proxied answer: ' + JSON.stringify(c.answer), () => expect(unwrapProxied(c.answer)).toEqual(c.expected))
+    for (const c of corpus.staleGuard) {
+        it('stale guard: ' + c.name, () => {
+            const guard = new StaleGuard()
+            expect(c.ops.map((op: string) => (op === 'auto' ? guard.autoReload() : (guard.userReloaded(), null)))).toEqual(c.expected)
+        })
+    }
+    for (const c of corpus.batchUrls) {
+        it('batch url: ' + c.name, () => {
+            const ids = batchIdsOf(c.rows, c.rowKey)
+            expect(batchTemplateOf(c.template, ids, (t) => interpolateUrl(t, c.state) ?? t)).toBe(c.expected)
+        })
+    }
+    for (const c of corpus.batchKeys) {
+        it('batch key: ' + c.name, () => {
+            const keyOf = (side: Json) => batchKeyOf('orders', 'c', side.load, side.rows, side.state,
+                (t) => interpolateUrl(t, side.state) ?? t, side.generation ?? 0)
+            expect(keyOf(c.a) === keyOf(c.b)).toBe(c.equal)
         })
     }
     for (const c of corpus.sealOrigins) it('seal origin: ' + c.name, () => expect(columnSealOrigin(c.parts)).toBe(c.expected))

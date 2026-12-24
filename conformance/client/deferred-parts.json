@@ -229,7 +229,7 @@
           "proxy": true
         }
       },
-      "expected": "A proxied source reads ${row.<path>} or ${state.<path>} only."
+      "expected": "A proxied source reads ${row.<path>}, ${state.<path>}, ${secret.<name>} or a batch's ${ids} only."
     },
     {
       "name": "a proxied source with brackets",
@@ -240,7 +240,7 @@
           "proxy": true
         }
       },
-      "expected": "A proxied source reads ${row.<path>} or ${state.<path>} only."
+      "expected": "A proxied source reads ${row.<path>}, ${state.<path>}, ${secret.<name>} or a batch's ${ids} only."
     },
     {
       "name": "a proxied source mixing reads",
@@ -251,7 +251,7 @@
           "proxy": true
         }
       },
-      "expected": "A proxied source reads ${row.<path>} or ${state.<path>} only."
+      "expected": "A proxied source reads ${row.<path>}, ${state.<path>}, ${secret.<name>} or a batch's ${ids} only."
     },
     {
       "name": "a direct source may use expressions (the browser renders it)",
@@ -324,6 +324,59 @@
         "source": {
           "ref": "kpi",
           "proxy": true
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "a proxied source reading appState",
+      "where": "column",
+      "load": {
+        "source": {
+          "url": "/c/${row.id}?t=${appState.tenant}",
+          "proxy": true
+        }
+      },
+      "expected": "A proxied source reads ${row.<path>}, ${state.<path>}, ${secret.<name>} or a batch's ${ids} only."
+    },
+    {
+      "name": "a proxied source reading data",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/c?x=${data.x}",
+          "proxy": true
+        }
+      },
+      "expected": "A proxied source reads ${row.<path>}, ${state.<path>}, ${secret.<name>} or a batch's ${ids} only."
+    },
+    {
+      "name": "a proxied source with a server secret",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/c?k=${secret.API_KEY}&c=${state.cur}",
+          "proxy": true
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "ids outside a batch",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/c?ids=${ids}"
+        }
+      },
+      "expected": "Only a batch reads ${ids}."
+    },
+    {
+      "name": "a direct source may read appState (the browser renders it)",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/c?t=${appState.tenant}"
         }
       },
       "expected": null
@@ -626,6 +679,20 @@
       "action": null,
       "stateChanged": false,
       "expected": false
+    },
+    {
+      "name": "an unknown key: its own (or another part's) merge is not a state change",
+      "load": {
+        "source": {
+          "ref": "r",
+          "proxy": true
+        }
+      },
+      "previous": "?",
+      "next": "?",
+      "action": null,
+      "stateChangedBy": "load",
+      "expected": false
     }
   ],
   "merges": [
@@ -820,6 +887,270 @@
         "baseline": {},
         "written": [],
         "missing": true
+      }
+    },
+    {
+      "name": "proxied: the server applied resultPath; the envelope's value is taken as is",
+      "proxied": true,
+      "resultPath": "data",
+      "state": {},
+      "baseline": {},
+      "answer": {
+        "found": true,
+        "value": {
+          "open": 3
+        }
+      },
+      "into": [
+        "kpi"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {
+          "kpi": {
+            "open": 3
+          }
+        },
+        "baseline": {
+          "kpi": {
+            "open": 3
+          }
+        },
+        "written": [
+          "kpi"
+        ],
+        "missing": false
+      }
+    },
+    {
+      "name": "proxied: found with a null value writes null",
+      "proxied": true,
+      "state": {
+        "kpi": 1
+      },
+      "baseline": {
+        "kpi": 1
+      },
+      "answer": {
+        "found": true,
+        "value": null
+      },
+      "into": [
+        "kpi"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {
+          "kpi": null
+        },
+        "baseline": {
+          "kpi": null
+        },
+        "written": [
+          "kpi"
+        ],
+        "missing": false
+      }
+    },
+    {
+      "name": "proxied: not found writes nothing (failed)",
+      "proxied": true,
+      "state": {
+        "kpi": 1
+      },
+      "baseline": {
+        "kpi": 1
+      },
+      "answer": {
+        "found": false
+      },
+      "into": [
+        "kpi"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {
+          "kpi": 1
+        },
+        "baseline": {
+          "kpi": 1
+        },
+        "written": [],
+        "missing": true
+      }
+    },
+    {
+      "name": "proxied: not an envelope is a failure",
+      "proxied": true,
+      "state": {},
+      "baseline": {},
+      "answer": {
+        "open": 3
+      },
+      "into": [
+        "kpi"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {},
+        "baseline": {},
+        "written": [],
+        "missing": true
+      }
+    },
+    {
+      "name": "an editable part: an {error} object writes nothing (missing)",
+      "editable": true,
+      "state": {
+        "a": 1
+      },
+      "baseline": {
+        "a": 1
+      },
+      "answer": {
+        "error": "x"
+      },
+      "into": [
+        "a",
+        "b"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {
+          "a": 1
+        },
+        "baseline": {
+          "a": 1
+        },
+        "written": [],
+        "missing": true
+      }
+    },
+    {
+      "name": "an editable part: one key absent writes nothing (missing)",
+      "editable": true,
+      "state": {},
+      "baseline": {},
+      "answer": {
+        "a": 1
+      },
+      "into": [
+        "a",
+        "b"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {},
+        "baseline": {},
+        "written": [],
+        "missing": true
+      }
+    },
+    {
+      "name": "an editable action part: one key absent writes nothing (missing)",
+      "editable": true,
+      "fromAction": true,
+      "state": {},
+      "baseline": {},
+      "answer": {
+        "a": 1
+      },
+      "into": [
+        "a",
+        "b"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {},
+        "baseline": {},
+        "written": [],
+        "missing": true
+      }
+    },
+    {
+      "name": "a read-only part with none of its keys is missing",
+      "state": {},
+      "baseline": {},
+      "answer": {
+        "error": "x"
+      },
+      "into": [
+        "a",
+        "b"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {},
+        "baseline": {},
+        "written": [],
+        "missing": true
+      }
+    },
+    {
+      "name": "an editable part: a key the user is typing in is not expected",
+      "editable": true,
+      "state": {
+        "a": "typed"
+      },
+      "baseline": {
+        "a": ""
+      },
+      "answer": {
+        "b": 2
+      },
+      "into": [
+        "a",
+        "b"
+      ],
+      "editedSince": [
+        "a"
+      ],
+      "expected": {
+        "state": {
+          "a": "typed",
+          "b": 2
+        },
+        "baseline": {
+          "a": "",
+          "b": 2
+        },
+        "written": [
+          "b"
+        ],
+        "missing": false
+      }
+    },
+    {
+      "name": "an action's answer replaces the page seal",
+      "fromAction": true,
+      "state": {
+        "_pageSeal": "OLD"
+      },
+      "baseline": {
+        "_pageSeal": "OLD"
+      },
+      "answer": {
+        "total": 10,
+        "_pageSeal": "NEW"
+      },
+      "into": [
+        "total"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {
+          "_pageSeal": "NEW",
+          "total": 10
+        },
+        "baseline": {
+          "_pageSeal": "NEW",
+          "total": 10
+        },
+        "written": [
+          "total",
+          "_pageSeal"
+        ],
+        "missing": false
       }
     }
   ],
@@ -1570,7 +1901,7 @@
       ]
     },
     {
-      "name": "a stale answer is told and not cached",
+      "name": "a stale answer is cached until reset: a redraw does not ask again",
       "limit": 6,
       "ops": [
         {
@@ -1588,9 +1919,13 @@
           ]
         },
         {
+          "want": [
+            "a"
+          ]
+        },
+        {
           "expect": {
             "started": [
-              "a",
               "a"
             ],
             "told": [
@@ -1600,6 +1935,27 @@
                   "stale": "out of date"
                 }
               ]
+            ],
+            "known": {
+              "a": {
+                "stale": "out of date"
+              }
+            }
+          }
+        },
+        {
+          "reset": true
+        },
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "expect": {
+            "started": [
+              "a",
+              "a"
             ]
           }
         }
@@ -1681,6 +2037,78 @@
               [
                 "a",
                 1
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "requests running from before a reset still count against the limit",
+      "limit": 2,
+      "ops": [
+        {
+          "want": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "reset": true
+        },
+        {
+          "want": [
+            "c",
+            "d"
+          ]
+        },
+        {
+          "expect": {
+            "started": [
+              "a",
+              "b"
+            ]
+          }
+        },
+        {
+          "answer": "a",
+          "ok": 1
+        },
+        {
+          "expect": {
+            "started": [
+              "a",
+              "b",
+              "c"
+            ],
+            "told": []
+          }
+        },
+        {
+          "answer": "b",
+          "ok": 2
+        },
+        {
+          "expect": {
+            "started": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ],
+            "told": []
+          }
+        },
+        {
+          "answer": "c",
+          "ok": 3
+        },
+        {
+          "expect": {
+            "told": [
+              [
+                "c",
+                3
               ]
             ]
           }
@@ -2439,7 +2867,7 @@
       "equal": false
     },
     {
-      "name": "reads unknown, same row: one request",
+      "name": "reads unknown, same row, same generation: one request",
       "a": {
         "columnId": "name",
         "load": {
@@ -2513,6 +2941,107 @@
       },
       "rendered": {},
       "equal": false
+    },
+    {
+      "name": "solo: a counted state change (EUR → USD) is another request",
+      "a": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "c",
+            "proxy": true
+          }
+        },
+        "row": {
+          "id": 7
+        },
+        "rowId": "r1",
+        "generation": 1
+      },
+      "b": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "c",
+            "proxy": true
+          }
+        },
+        "row": {
+          "id": 7
+        },
+        "rowId": "r1",
+        "generation": 2
+      },
+      "rendered": {},
+      "equal": false
+    },
+    {
+      "name": "solo: row \"0\" of two pages never shares",
+      "a": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "c",
+            "proxy": true
+          }
+        },
+        "row": {
+          "id": 1
+        },
+        "rowId": "0",
+        "generation": 3
+      },
+      "b": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "c",
+            "proxy": true
+          }
+        },
+        "row": {
+          "id": 2
+        },
+        "rowId": "0",
+        "generation": 4
+      },
+      "rendered": {},
+      "equal": false
+    },
+    {
+      "name": "appState in a direct source is in the rendered key",
+      "a": {
+        "columnId": "c",
+        "load": {
+          "source": {
+            "url": "/c/${row.id}?t=${appState.t}"
+          }
+        },
+        "row": {
+          "id": 1
+        },
+        "rowId": "r",
+        "rendered": {
+          "/c/${row.id}?t=${appState.t}": "/c/1?t=A"
+        }
+      },
+      "b": {
+        "columnId": "c",
+        "load": {
+          "source": {
+            "url": "/c/${row.id}?t=${appState.t}"
+          }
+        },
+        "row": {
+          "id": 1
+        },
+        "rowId": "r",
+        "rendered": {
+          "/c/${row.id}?t=${appState.t}": "/c/1?t=B"
+        }
+      },
+      "rendered": {},
+      "equal": false
     }
   ],
   "cellValues": [
@@ -2545,8 +3074,11 @@
       ]
     },
     {
-      "name": "proxied: the answer is the value (the server applied the path)",
-      "answer": "Ana",
+      "name": "proxied: the envelope's value (the server applied the path)",
+      "answer": {
+        "found": true,
+        "value": "Ana"
+      },
       "sources": [
         {
           "proxy": true,
@@ -2555,6 +3087,20 @@
       ],
       "expected": [
         "Ana"
+      ]
+    },
+    {
+      "name": "proxied: not found is an empty cell",
+      "answer": {
+        "found": false
+      },
+      "sources": [
+        {
+          "proxy": true
+        }
+      ],
+      "expected": [
+        null
       ]
     }
   ],
@@ -2678,6 +3224,458 @@
         "url": "/payroll/${row.id}"
       },
       "expected": "GET\n/payroll/${row.id}\n"
+    }
+  ],
+  "stateChanges": [
+    {
+      "origin": "user",
+      "counts": true
+    },
+    {
+      "origin": "server",
+      "counts": true
+    },
+    {
+      "origin": "load",
+      "counts": false
+    }
+  ],
+  "proxiedAnswers": [
+    {
+      "answer": {
+        "found": true,
+        "value": 0
+      },
+      "expected": {
+        "ok": true,
+        "found": true,
+        "value": 0
+      }
+    },
+    {
+      "answer": {
+        "found": true,
+        "value": null
+      },
+      "expected": {
+        "ok": true,
+        "found": true,
+        "value": null
+      }
+    },
+    {
+      "answer": {
+        "found": false
+      },
+      "expected": {
+        "ok": true,
+        "found": false
+      }
+    },
+    {
+      "answer": {
+        "found": true
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "answer": [
+        1
+      ],
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "answer": "x",
+      "expected": {
+        "ok": false
+      }
+    }
+  ],
+  "staleGuard": [
+    {
+      "name": "one automatic reload, then only the user's",
+      "ops": [
+        "auto",
+        "auto",
+        "auto",
+        "user",
+        "auto",
+        "auto"
+      ],
+      "expected": [
+        true,
+        false,
+        false,
+        null,
+        true,
+        false
+      ]
+    }
+  ],
+  "batchUrls": [
+    {
+      "name": "ids go in raw (already encoded); the rest renders as usual",
+      "template": "/c?ids=${ids}&t=${state.t}",
+      "rows": [
+        {
+          "c": "a,b"
+        },
+        {
+          "c": "c"
+        }
+      ],
+      "rowKey": "c",
+      "state": {
+        "t": "x y"
+      },
+      "expected": "/c?ids=a%2Cb,c&t=x%20y"
+    },
+    {
+      "name": "ids in the path",
+      "template": "/c/${ ids }/names",
+      "rows": [
+        {
+          "c": 7
+        },
+        {
+          "c": 8
+        }
+      ],
+      "rowKey": "c",
+      "state": {},
+      "expected": "/c/7,8/names"
+    }
+  ],
+  "batchKeys": [
+    {
+      "name": "direct: by the final url",
+      "a": {
+        "load": {
+          "batch": {
+            "source": {
+              "url": "/c?ids=${ids}"
+            },
+            "key": "id",
+            "rowKey": "cid"
+          }
+        },
+        "rows": [
+          {
+            "cid": 1
+          },
+          {
+            "cid": 2
+          }
+        ],
+        "state": {}
+      },
+      "b": {
+        "load": {
+          "batch": {
+            "source": {
+              "url": "/c?ids=${ids}"
+            },
+            "key": "id",
+            "rowKey": "cid"
+          }
+        },
+        "rows": [
+          {
+            "cid": 1
+          },
+          {
+            "cid": 3
+          }
+        ],
+        "state": {}
+      },
+      "equal": false
+    },
+    {
+      "name": "proxied unsealed: by the ids, not one key for every page",
+      "a": {
+        "load": {
+          "batch": {
+            "source": {
+              "url": "/c?ids=${ids}&cur=${state.cur}",
+              "proxy": true
+            },
+            "key": "id",
+            "rowKey": "cid"
+          },
+          "reads": [
+            "row.cid",
+            "state.cur"
+          ]
+        },
+        "rows": [
+          {
+            "cid": 1
+          }
+        ],
+        "state": {
+          "cur": "EUR"
+        }
+      },
+      "b": {
+        "load": {
+          "batch": {
+            "source": {
+              "url": "/c?ids=${ids}&cur=${state.cur}",
+              "proxy": true
+            },
+            "key": "id",
+            "rowKey": "cid"
+          },
+          "reads": [
+            "row.cid",
+            "state.cur"
+          ]
+        },
+        "rows": [
+          {
+            "cid": 2
+          }
+        ],
+        "state": {
+          "cur": "EUR"
+        }
+      },
+      "equal": false
+    },
+    {
+      "name": "proxied: by the state it reads",
+      "a": {
+        "load": {
+          "batch": {
+            "source": {
+              "url": "/c?ids=${ids}&cur=${state.cur}",
+              "proxy": true
+            },
+            "key": "id",
+            "rowKey": "cid"
+          },
+          "reads": [
+            "row.cid",
+            "state.cur"
+          ]
+        },
+        "rows": [
+          {
+            "cid": 1
+          }
+        ],
+        "state": {
+          "cur": "EUR"
+        }
+      },
+      "b": {
+        "load": {
+          "batch": {
+            "source": {
+              "url": "/c?ids=${ids}&cur=${state.cur}",
+              "proxy": true
+            },
+            "key": "id",
+            "rowKey": "cid"
+          },
+          "reads": [
+            "row.cid",
+            "state.cur"
+          ]
+        },
+        "rows": [
+          {
+            "cid": 1
+          }
+        ],
+        "state": {
+          "cur": "USD"
+        }
+      },
+      "equal": false
+    },
+    {
+      "name": "proxied sealed: by the seals",
+      "a": {
+        "load": {
+          "batch": {
+            "source": {
+              "url": "/c?ids=${ids}&cur=${state.cur}",
+              "proxy": true
+            },
+            "key": "id",
+            "rowKey": "cid"
+          },
+          "reads": [
+            "row.cid",
+            "state.cur"
+          ]
+        },
+        "rows": [
+          {
+            "cid": 1,
+            "_seals": {
+              "c": "S1"
+            }
+          }
+        ],
+        "state": {
+          "cur": "EUR"
+        }
+      },
+      "b": {
+        "load": {
+          "batch": {
+            "source": {
+              "url": "/c?ids=${ids}&cur=${state.cur}",
+              "proxy": true
+            },
+            "key": "id",
+            "rowKey": "cid"
+          },
+          "reads": [
+            "row.cid",
+            "state.cur"
+          ]
+        },
+        "rows": [
+          {
+            "cid": 1,
+            "_seals": {
+              "c": "S2"
+            }
+          }
+        ],
+        "state": {
+          "cur": "EUR"
+        }
+      },
+      "equal": false
+    },
+    {
+      "name": "proxied: the same page and state is one",
+      "a": {
+        "load": {
+          "batch": {
+            "source": {
+              "url": "/c?ids=${ids}&cur=${state.cur}",
+              "proxy": true
+            },
+            "key": "id",
+            "rowKey": "cid"
+          },
+          "reads": [
+            "row.cid",
+            "state.cur"
+          ]
+        },
+        "rows": [
+          {
+            "cid": 1,
+            "_seals": {
+              "c": "S1"
+            }
+          }
+        ],
+        "state": {
+          "cur": "EUR",
+          "x": 1
+        }
+      },
+      "b": {
+        "load": {
+          "batch": {
+            "source": {
+              "url": "/c?ids=${ids}&cur=${state.cur}",
+              "proxy": true
+            },
+            "key": "id",
+            "rowKey": "cid"
+          },
+          "reads": [
+            "row.cid",
+            "state.cur"
+          ]
+        },
+        "rows": [
+          {
+            "cid": 1,
+            "_seals": {
+              "c": "S1"
+            }
+          }
+        ],
+        "state": {
+          "cur": "EUR",
+          "x": 2
+        }
+      },
+      "equal": true
+    },
+    {
+      "name": "proxied: mixed seals are solo, by generation",
+      "a": {
+        "load": {
+          "batch": {
+            "source": {
+              "url": "/c?ids=${ids}&cur=${state.cur}",
+              "proxy": true
+            },
+            "key": "id",
+            "rowKey": "cid"
+          },
+          "reads": [
+            "row.cid"
+          ]
+        },
+        "rows": [
+          {
+            "cid": 1,
+            "_seals": {
+              "c": "S1"
+            }
+          },
+          {
+            "cid": 2
+          }
+        ],
+        "state": {},
+        "generation": 1
+      },
+      "b": {
+        "load": {
+          "batch": {
+            "source": {
+              "url": "/c?ids=${ids}&cur=${state.cur}",
+              "proxy": true
+            },
+            "key": "id",
+            "rowKey": "cid"
+          },
+          "reads": [
+            "row.cid"
+          ]
+        },
+        "rows": [
+          {
+            "cid": 1,
+            "_seals": {
+              "c": "S1"
+            }
+          },
+          {
+            "cid": 2
+          }
+        ],
+        "state": {},
+        "generation": 2
+      },
+      "equal": false
     }
   ]
 }

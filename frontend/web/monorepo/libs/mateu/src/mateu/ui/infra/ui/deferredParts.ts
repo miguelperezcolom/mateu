@@ -102,6 +102,9 @@ export function problemOfLoad(load: unknown, where: 'part' | 'column'): string |
     const hasSource = !!l.source && typeof l.source === 'object'
     const hasAction = typeof l.action === 'string' && l.action.trim() !== ''
     if (hasSource && hasAction) return 'load takes a source or an action, not both.'
+    for (const [source, isBatch] of [[l.source, false], [l.batch?.source, true]] as const) {
+        if (source && typeof source === 'object' && !isBatch && templateRefsOf(source).includes('ids')) return 'Only a batch reads ${ids}.'
+    }
     if (where === 'column') {
         if (hasAction) return 'A column loads from a source, not an action.'
         if (l.into !== undefined && l.into !== null) return 'A column has no into: its value is the cell.'
@@ -132,7 +135,7 @@ export function problemOfLoad(load: unknown, where: 'part' | 'column'): string |
         // a ref-only source has no templates here; the server checks the resolved one the same way
         if (source && typeof source === 'object' && source.proxy && typeof source.url === 'string' && source.url
             && !templateReadsOf(source).exact) {
-            return 'A proxied source reads ${row.<path>} or ${state.<path>} only.'
+            return 'A proxied source reads ${row.<path>}, ${state.<path>}, ${secret.<name>} or a batch\'s ${ids} only.'
         }
     }
     if (l.on !== undefined && l.on !== null && l.on !== 'afterPaint' && l.on !== 'shown') return 'on is afterPaint or shown.'
@@ -182,6 +185,7 @@ export interface ReadScope {
     state?: Record<string, unknown> | null
 }
 
+const SECRET_REF = /^secret\.[A-Za-z_][A-Za-z0-9_]*$/
 const PLAIN_REF = /^(row|state)(\.(?:[A-Za-z_$][A-Za-z0-9_$]*|0|[1-9][0-9]*))+$/
 
 /**
@@ -197,15 +201,24 @@ export function templateReadsOf(source: LoadSource): { reads: string[], exact: b
     for (const t of templates) {
         for (const m of String(t).matchAll(/\$\{([^}]*)\}/g)) {
             const ref = m[1].trim()
-            if (ref === 'ids') continue
-            if (!PLAIN_REF.test(ref)) {
-                if (/\b(row|state)\b/.test(ref)) exact = false
-                continue
-            }
+            // `${ids}` (a batch's) and `${secret.X}` (the server's, never the browser's) are not reads
+            if (ref === 'ids' || SECRET_REF.test(ref)) continue
+            // anything else — another root (`appState`, `data`, `route`), brackets, operators,
+            // calls — cannot be keyed, checked or sealed for certain
+            if (!PLAIN_REF.test(ref)) { exact = false; continue }
             if (!reads.includes(ref)) reads.push(ref)
         }
     }
     return { reads, exact }
+}
+
+/** Every `${…}` expression of a source's templates, trimmed, in order. */
+function templateRefsOf(source: LoadSource): string[] {
+    const out: string[] = []
+    for (const t of [source.url ?? '', source.body ?? '', ...Object.values(source.headers ?? {})]) {
+        for (const m of String(t).matchAll(/\$\{([^}]*)\}/g)) out.push(m[1].trim())
+    }
+    return out
 }
 
 /** The reads of a load: the server's `reads` (exact by definition), else the source's own. */
@@ -263,6 +276,15 @@ export function sourceKey(source: LoadSource, render: RenderTemplate): string {
  * not the user's other writes, not a re-render. A reload keeps the old content (under a small
  * spinner); it never goes back to the placeholder.
  */
+/**
+ * Where a state change came from. Only `user` (the value-changed path) and `server` (an ordinary
+ * action's answer, a server push) count as `stateChanged` for a part with an unknown key: a
+ * change written by ANY load (its own or another part's merge) never does, or two such parts
+ * would reload each other forever.
+ */
+export type StateChangeOrigin = 'user' | 'server' | 'load'
+export const countsAsStateChange = (origin: StateChangeOrigin): boolean => origin !== 'load'
+
 export function reloads(load: LoadDto, previousKey: string | null, nextKey: string, succeededAction?: string | null,
     stateChanged = false): boolean {
     if (previousKey !== null && nextKey === REQUEST_UNKNOWN && stateChanged) return true
@@ -314,27 +336,53 @@ export function resolveSource(source: LoadSource, catalogue: Readonly<Record<str
  *   - a sealed row: `proxy|<listing>.<column>|seal:<seal>|` + the `state.` reads — the server
  *     gave the key (the seal binds the row's values);
  *   - an unsealed row (a REST rowsSource listing): `proxy|<listing>.<column>|<ref>|` + all reads;
- *   - reads not exact, or a read that is an object / list: `solo|<listing>.<column>|<rowId>`.
+ *   - reads not exact, or a read that is an object / list: `solo|<listing>.<column>|g<generation>|<rowId>`,
+ *     where `generation` is the listing view's {@link Generation}: it moves on every rows fetch
+ *     and every counted state change, so a solo answer never outlives the rows and state it was
+ *     asked for (and two pages' row "0" never share).
  */
 export function cellKeyOf(listingId: string, columnId: string, load: LoadDto, resolved: LoadSource,
     row: Record<string, unknown>, rowId: string, state: Record<string, unknown> | null | undefined,
-    render: RenderTemplate): string {
+    render: RenderTemplate, generation = 0): string {
     if (!resolved.proxy) return 'direct|' + sourceKey(resolved, render)
     const column = `${listingId}.${columnId}`
     const seal = rowSealOf(row, columnId)
     const scope = { row, state }
     const values = seal ? readsKeyOf(load, resolved, scope, 'state') : readsKeyOf(load, resolved, scope)
-    if (values === null) return ['solo', column, rowId].join('|')
+    if (values === null) return ['solo', column, 'g' + generation, rowId].join('|')
     return seal ? ['proxy', column, 'seal:' + seal, values].join('|') : ['proxy', column, resolved.ref ?? '', values].join('|')
 }
 
 /**
  * A cell's value from its request's answer: a direct one applies the column source's `valuePath`
- * to the raw answer; a proxied one IS the value (the server applied the paths). Missing = null.
+ * to the raw answer; a proxied one is the server's envelope with the value (the server applied the
+ * paths). Missing = null.
  */
 export function cellValueOf(answer: unknown, resolved: LoadSource): unknown {
-    const v = resolved.proxy ? answer : pathOf(answer, resolved.valuePath)
+    // proxied: the server's envelope ({@link ProxiedAnswer}); the cell's fetch has already turned
+    // an answer that is not one into a failed CellAnswer, so here not found is an empty cell
+    if (resolved.proxy) {
+        const un = unwrapProxied(answer)
+        return un.ok && un.found && un.value !== undefined ? un.value : null
+    }
+    const v = pathOf(answer, resolved.valuePath)
     return v === undefined ? null : v
+}
+
+/**
+ * A listing view's generation: +1 whenever its rows are fetched (a page, a search, a reload) and
+ * whenever the page state changes in a way that counts ({@link countsAsStateChange}). Solo keys
+ * carry it. A rows fetch also calls {@link CellQueue.reset} (fresh seals); a counted state change
+ * only moves the generation.
+ */
+export class Generation {
+    private n = 0
+    get value(): number {
+        return this.n
+    }
+    next(): number {
+        return ++this.n
+    }
 }
 
 // ── the merge: a late answer against what the user typed ────────────────────────────────────
@@ -353,7 +401,37 @@ export interface MergeInput {
     editedSince: ReadonlySet<string>
     /** True for an action's answer: `answer` is a state object, read key by key. */
     fromAction?: boolean
+    /**
+     * True for a proxied source: `answer` is the server's envelope ({@link ProxiedAnswer}); the
+     * server has applied `resultPath` already, so it is not applied again here.
+     */
+    proxied?: boolean
+    /**
+     * An editable part: every `into` key must be in the answer (an `{error}` object, or one missing
+     * a field, writes NOTHING and says `missing` — a save would send blanks). A read-only part
+     * writes the keys it finds and is `missing` only when it finds none.
+     */
+    editable?: boolean
 }
+
+/**
+ * What the server answers a proxied part or cell: the value at its path, or that there is none.
+ * `{ "found": true, "value": <v> }` (v may be null) | `{ "found": false }`. Anything else is a
+ * failure. (Java: never `Map.of` — it refuses a null value.)
+ */
+export type ProxiedAnswer = { found: true; value: unknown } | { found: false }
+
+/** The value of a proxied answer: `{found}` → its value; not found → undefined; not an envelope → a failure (null). */
+export function unwrapProxied(answer: unknown): { ok: true; found: boolean; value: unknown } | { ok: false } {
+    if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return { ok: false }
+    const a = answer as Record<string, unknown>
+    if (a.found === true && Object.prototype.hasOwnProperty.call(a, 'value')) return { ok: true, found: true, value: a.value }
+    if (a.found === false) return { ok: true, found: false, value: undefined }
+    return { ok: false }
+}
+
+/** The key of the page seal an action answer carries (PageScope). */
+export const PAGE_SEAL = '_pageSeal'
 
 export interface MergeResult {
     state: Record<string, unknown>
@@ -377,26 +455,39 @@ export interface MergeResult {
  * says `missing`: the renderer shows the part as failed.
  */
 export function mergeLoaded(input: MergeInput): MergeResult {
-    const value = input.fromAction ? input.answer : pathOf(input.answer, input.resultPath)
     const state = { ...input.state }
     const baseline = { ...input.baseline }
-    const written: string[] = []
+    const none = (): MergeResult => ({ state: { ...input.state }, baseline: { ...input.baseline }, written: [], missing: true })
+    let value: unknown
+    if (input.fromAction) value = input.answer
+    else if (input.proxied) {
+        const un = unwrapProxied(input.answer)
+        if (!un.ok || !un.found) return none()
+        value = un.value
+    } else value = pathOf(input.answer, input.resultPath)
     const single = input.into.length === 1 && !input.fromAction
-    const usable = single ? value !== undefined : !!value && typeof value === 'object' && !Array.isArray(value)
-    if (!usable) return { state, baseline, written, missing: true }
-    for (const key of input.into) {
-        if (input.editedSince.has(key)) continue
-        let next: unknown
-        if (single) {
-            next = value
-        } else {
-            if (!value || typeof value !== 'object' || Array.isArray(value)) continue
-            if (!Object.prototype.hasOwnProperty.call(value, key)) continue
-            next = (value as Record<string, unknown>)[key]
-        }
+    if (single) {
+        if (value === undefined) return none()
+    } else if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return none()
+    }
+    const has = (key: string) => single || Object.prototype.hasOwnProperty.call(value, key)
+    const expected = input.into.filter((k) => !input.editedSince.has(k))
+    if (input.editable && expected.some((k) => !has(k))) return none()
+    const written: string[] = []
+    for (const key of expected) {
+        if (!has(key)) continue
+        const next = single ? value : (value as Record<string, unknown>)[key]
         state[key] = next
         baseline[key] = next
         written.push(key)
+    }
+    if (!written.length && expected.length) return none()
+    // an action's answer carries the page seal that pins what it computed: it replaces the old one
+    if (input.fromAction && typeof (value as Record<string, unknown>)[PAGE_SEAL] === 'string') {
+        state[PAGE_SEAL] = (value as Record<string, unknown>)[PAGE_SEAL]
+        baseline[PAGE_SEAL] = state[PAGE_SEAL]
+        written.push(PAGE_SEAL)
     }
     return { state, baseline, written, missing: false }
 }
@@ -539,9 +630,11 @@ export function placeholderOf(componentType: string | null | undefined, load: Lo
 // ── columns: the cell queue ─────────────────────────────────────────────────────────────────
 
 /**
- * A cell's answer. `refused`: a 403 for the caller (not available, no Retry). `stale`: the seal
- * was bad or expired (one reason for all, nothing disclosed): not cached; the renderer shows
- * {@link STALE_TEXT} and fetches the listing's rows again, then calls {@link CellQueue.reset}.
+ * A cell's (or a batch's) answer. `refused`: a 403 for the caller (not available, no Retry).
+ * `stale`: the seal was bad or expired (one reason for all, nothing disclosed): cached like any
+ * answer until {@link CellQueue.reset}; the renderer shows {@link STALE_TEXT} with a Reload and
+ * refetches the rows itself at most ONCE per view ({@link StaleGuard}); after that only the
+ * user's Reload does.
  */
 export type CellAnswer = { ok: true; value: unknown } | { ok: false; refused: boolean; stale?: boolean; message: string }
 
@@ -565,6 +658,7 @@ export class CellQueue {
     private queue: string[] = []
     private disposed = false
     private generation = 0
+    private running = 0
 
     private readonly fetch: (key: string) => Promise<CellAnswer>
     private readonly onAnswer: (key: string, answer: CellAnswer) => void
@@ -605,8 +699,9 @@ export class CellQueue {
     }
 
     /**
-     * The page or search changed: the keys still waiting are dropped (not started). What is in
-     * flight finishes and is cached and told; the cache stays.
+     * The rows on screen changed WITHOUT a rows fetch (a jump in a long, already loaded list): the
+     * keys still waiting are dropped (not started); what is in flight lands; the cache stays. A
+     * page or search change fetches rows, so it is {@link reset}.
      */
     clearWaiting(): void {
         this.queue = []
@@ -614,7 +709,8 @@ export class CellQueue {
 
     /**
      * Everything known is forgotten and answers in flight are dropped: the listing's rows were
-     * fetched again (fresh seals), or an action in a column's `reloadAfter` succeeded.
+     * fetched again (a page or search change, a Reload: fresh seals), or an action in a column's
+     * `reloadAfter` succeeded. Requests still running count against the limit until they settle.
      */
     reset(): void {
         this.generation++
@@ -631,10 +727,11 @@ export class CellQueue {
     }
 
     private pump(): void {
-        while (!this.disposed && this.inFlight.size < this.limit && this.queue.length) {
+        while (!this.disposed && this.running < this.limit && this.queue.length) {
             const key = this.queue.shift()!
             const generation = this.generation
             this.inFlight.add(key)
+            this.running++
             let settled: Promise<CellAnswer>
             try {
                 settled = this.fetch(key)
@@ -644,9 +741,13 @@ export class CellQueue {
             settled
                 .catch((e): CellAnswer => ({ ok: false, refused: false, message: e instanceof Error ? e.message : String(e) }))
                 .then((answer) => {
-                    if (this.disposed || generation !== this.generation) return
+                    this.running-- // counted until it settles, whatever generation it belongs to
+                    if (this.disposed || generation !== this.generation) {
+                        this.pump()
+                        return
+                    }
                     this.inFlight.delete(key)
-                    if (!(!answer.ok && answer.stale)) this.cache.set(key, answer)
+                    this.cache.set(key, answer) // stale too, until reset(): never asked again by a redraw
                     try {
                         this.onAnswer(key, answer)
                     } catch {
@@ -678,6 +779,47 @@ export function batchIdsOf(rows: readonly Record<string, unknown>[], rowKey: str
         if (s !== null && !seen.includes(s)) seen.push(s)
     }
     return seen.map((id) => encodeURIComponent(id)).join(',')
+}
+
+const IDS_SENTINEL = '\u0000ids\u0000'
+
+/**
+ * The final url (or body) of a direct batch: `${ids}` goes in RAW — it is already encoded by
+ * {@link batchIdsOf}, and the template renderer (which encodes every value it substitutes) must not
+ * encode it again; the rest of the template is rendered as usual. `/c?ids=${ids}` for ids
+ * `a,b` and `c` is `/c?ids=a%2Cb,c`.
+ */
+export function batchTemplateOf(template: string, ids: string, render: RenderTemplate): string {
+    const marked = template.replace(/\$\{\s*ids\s*\}/g, IDS_SENTINEL)
+    return render(marked).split(IDS_SENTINEL).join(ids)
+}
+
+/**
+ * The key of a batch (one per listing page): a batch is ONE request in the {@link CellQueue}, with
+ * its own turn, its stale and refused answers cached like a cell's until `reset`, and Retry
+ * retrying the whole batch.
+ * - Direct: `batch|direct|<listing>.<column>|` + METHOD + the final url ({@link batchTemplateOf})
+ *   + rendered headers.
+ * - Proxied: `batch|proxy|<listing>.<column>|` + the rows' seals (all sealed) or ids (none sealed)
+ *   + the `state.` reads; mixed seals, or uncertain state reads: `batch|solo|<listing>.<column>|g<generation>`.
+ */
+export function batchKeyOf(listingId: string, columnId: string, load: LoadDto, rows: readonly Record<string, unknown>[],
+    state: Record<string, unknown> | null | undefined, render: RenderTemplate, generation = 0): string {
+    const batch = load.batch!
+    const column = `${listingId}.${columnId}`
+    const ids = batchIdsOf(rows, batchRowKeyOf(batch))
+    if (!batch.source.proxy) {
+        const headers = Object.keys(batch.source.headers ?? {}).sort()
+            .map((k) => k + ':' + batchTemplateOf(String(batch.source.headers![k]), ids, render)).join('\n')
+        return ['batch', 'direct', column, (batch.source.method ?? 'GET').toUpperCase(),
+            batchTemplateOf(batch.source.url ?? '', ids, render), headers].join('|')
+    }
+    const seals = rows.map((r) => rowSealOf(r, columnId))
+    const stateValues = readsKeyOf(load, batch.source, { state }, 'state')
+    const sealed = seals.every((x) => x !== undefined)
+    const unsealed = seals.every((x) => x === undefined)
+    if (stateValues === null || (!sealed && !unsealed)) return ['batch', 'solo', column, 'g' + generation].join('|')
+    return ['batch', 'proxy', column, sealed ? 'seals:' + seals.join(',') : 'ids:' + ids, stateValues].join('|')
 }
 
 /**
@@ -752,6 +894,23 @@ export function columnSealOrigin(parts: ColumnSealOriginParts): string {
 export function sourceTemplateText(source: LoadSource): string {
     const headers = Object.keys(source.headers ?? {}).sort().map((k) => k + ':' + String(source.headers![k]))
     return [(source.method ?? 'GET').toUpperCase(), source.url ?? '', ...headers, source.body ?? ''].join('\n')
+}
+
+/**
+ * The automatic reload after a stale answer: once per view, then only by the user's click (several
+ * instances without a shared secret would otherwise loop). A user's Reload re-arms it.
+ */
+export class StaleGuard {
+    private used = false
+    /** Whether this stale answer may refetch the rows by itself (true at most once until {@link userReloaded}). */
+    autoReload(): boolean {
+        if (this.used) return false
+        this.used = true
+        return true
+    }
+    userReloaded(): void {
+        this.used = false
+    }
 }
 
 /** The parameter a proxied cell call sends its seal in (the marker islands use). */
