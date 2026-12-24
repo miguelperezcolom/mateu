@@ -18,7 +18,11 @@ import type UICommand from '../../../shared/apiClients/dtos/UICommand.ts'
  * - a flow the host starts while it applies a command or runs an action of a run (an event that
  *   fires another flow, an action whose flow travels as plain commands) is started with
  *   `runFlow(..., { within })`, or synchronously inside that call, so it shares the run's chain
- *   against self-calls and its step budget.
+ *   against self-calls and its step budget (a flow started later without `within` is a new run:
+ *   each renderer tests that it passes `within` on). Whether the firing overlay closed is shared
+ *   only by flows of the same host; a host names its `owner`, which qualifies flow ids.
+ * - a step whose command can not be applied (apply throws or rejects) ends the run as an error,
+ *   with a warning.
  * - a step's `when:` is read when its turn comes, against the state as it is then (`state` with
  *   the action's parameters on top, `data`, `appState`, `appData`, `route`), and a Navigate's
  *   route is interpolated at that moment too. A shell (menu) flow has no page: its `state` is
@@ -84,7 +88,9 @@ export interface FlowRun {
 interface RunState extends FlowRun {
     chain: string[]
     counter: { executed: number }
+    /** The overlay holding the firing component: shared only by flows of the same host. */
     overlay: { closed: boolean }
+    host: FlowHost
 }
 
 /**
@@ -96,6 +102,10 @@ interface RunState extends FlowRun {
 export type FlowRunAnswer = FlowOutcome | { outcome: FlowOutcome; closed?: boolean }
 
 export interface FlowHost {
+    /** Who owns the flows this host runs (a component, an overlay, the shell): a flow's id is
+     *  qualified by it in the chain against self-calls, so a drawer's `save` firing the page's
+     *  own `save` is no cycle. Hosts of different owners answer different values. */
+    readonly owner?: string
     /** Applies a step's command (a renderer whose commands run asynchronously answers a promise,
      *  which is awaited). A CloseModal answers `closed` when it closed the overlay that holds the
      *  component that fired the flow. */
@@ -225,7 +235,7 @@ function problemOf(steps: unknown): { code: FlowFailure, message: string } | und
                     const problem = check(branch, depth + 1)
                     if (problem) return problem
                 }
-            } else if (s.onSuccess !== undefined || s.onError !== undefined) {
+            } else if ((s.onSuccess !== undefined && s.onSuccess !== null) || (s.onError !== undefined && s.onError !== null)) {
                 return { code: 'invalid', message: `A ${s.type} step with onSuccess or onError: nothing runs.` }
             }
         }
@@ -305,7 +315,14 @@ class Run {
             return this.stop('budget', `These steps ran more than ${MAX_FLOW_STEPS} steps: stopped.`)
         }
         if (type !== 'RunAction') {
-            const answer = await within(this.state, () => this.host.apply(stepCommand(step)!, this.state))
+            let answer: 'stay' | 'closed'
+            try {
+                answer = await within(this.state, () => this.host.apply(stepCommand(step)!, this.state))
+            } catch {
+                this.host.warn(`A ${type} step could not be applied: the steps end here.`)
+                this.failed = true
+                return 'error'
+            }
             if (type === 'Navigate') return 'left'
             if (type === 'CloseOverlay' && answer === 'closed') this.state.overlay.closed = true
             return 'ok'
@@ -351,8 +368,10 @@ class Run {
  */
 function enter(host: FlowHost, outer: RunState | null, id: string, flow: FlowData): RunState | 'stopped' {
     const chain = outer ? outer.chain : []
-    if (id && chain.includes(id)) {
-        host.fail('cycle', `These steps call themselves (${[...chain.filter(c => c !== ''), id].join(' → ')}): stopped.`)
+    const key = id ? (host.owner ?? '') + '\u0000' + id : ''
+    if (key && chain.includes(key)) {
+        const shown = [...chain, key].filter(c => c !== '').map(c => c.slice(c.indexOf('\u0000') + 1))
+        host.fail('cycle', `These steps call themselves (${shown.join(' → ')}): stopped.`)
         return 'stopped'
     }
     // chain[0] is the flow the run started from; the rest, the flows entered since
@@ -369,10 +388,12 @@ function enter(host: FlowHost, outer: RunState | null, id: string, flow: FlowDat
         host.fail(problem.code, problem.message)
         return 'stopped'
     }
+    // the chain and the budget are the run's; whether the firing overlay closed is the host's
     return {
-        chain: [...chain, id],
+        chain: [...chain, key],
         counter: outer ? outer.counter : { executed: 0 },
-        overlay: outer ? outer.overlay : { closed: false },
+        overlay: outer && outer.host === host ? outer.overlay : { closed: false },
+        host,
     }
 }
 

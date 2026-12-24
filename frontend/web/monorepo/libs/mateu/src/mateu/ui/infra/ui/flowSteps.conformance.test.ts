@@ -25,7 +25,12 @@ interface FlowCase {
     actions?: Record<string, Answer[]>
     flows?: Record<string, FlowStep[]>
     plainFlows?: Record<string, UICommand[]>
-    triggers?: Record<string, string>
+    /** An Emit that starts a flow: of this host (a flow id), or of another host ({flow, host}). */
+    triggers?: Record<string, string | { flow: string; host: string }>
+    /** Other hosts (another component, overlay or the shell), each with its own flows and overlay. */
+    hosts?: Record<string, { flows?: Record<string, FlowStep[]>; overlay?: boolean; closeKills?: boolean }>
+    asyncApply?: boolean
+    applyRejects?: string
     leavesAfter?: string
     leavesAfterCommand?: string
     overlay?: boolean
@@ -47,12 +52,20 @@ const decide = (expr: string, context: Context): unknown => {
     return result.ok ? !!result.value : { $unknown: true }
 }
 
-/** A scripted host: each command and action run becomes a trace token. */
+/** A scripted host: each command and action run becomes a trace token. Other hosts of the case
+ *  share its trace, state and answers, but own their flows and their overlay. */
 const scriptedHost = (c: FlowCase) => {
     const trace: string[] = []
     const state: Record<string, unknown> = { ...(c.state ?? {}) }
     const runs: Record<string, number> = {}
     const started: Promise<unknown>[] = []
+    const hosts: Record<string, FlowHost> = {}
+    const main = hostOf(c, 'main', c.flows, c.overlay, c.closeKills)
+    for (const [name, spec] of Object.entries(c.hosts ?? {})) hosts[name] = hostOf(c, name, spec.flows, spec.overlay, spec.closeKills)
+    return { host: main, trace, started }
+
+    function hostOf(c: FlowCase, owner: string, flows: Record<string, FlowStep[]> | undefined,
+                    overlay: boolean | undefined, closeKills: boolean | undefined): FlowHost {
     let alive = true
     // a menu flow belongs to no page: its state is empty, it reads the app's state and the route
     const scope = () => ({
@@ -73,21 +86,37 @@ const scriptedHost = (c: FlowCase) => {
         }
     }
     const flowOf = (actionId: string): FlowData | undefined =>
-        c.flows?.[actionId] ? { v: 1, steps: c.flows[actionId] } : flowOfCommands(c.plainFlows?.[actionId])
+        flows?.[actionId] ? { v: 1, steps: flows[actionId] } : flowOfCommands(c.plainFlows?.[actionId])
+    const applied = (command: UICommand): 'stay' | 'closed' => {
+        const t = token(command)
+        if (c.applyRejects === t) throw new Error('the command failed')
+        trace.push(t)
+        if (c.leavesAfterCommand === t) alive = false
+        const event = command.type === 'DispatchEvent' ? String((command.data as Record<string, unknown>).eventName) : ''
+        // an event that fires a flow (the renderer's event bus): started synchronously, it joins the run
+        const fired = c.triggers?.[event]
+        if (typeof fired === 'string') started.push(runFlow(flowOf(fired), host, { id: fired }))
+        else if (fired) {
+            const other = hosts[fired.host]
+            started.push(runFlow(other.flowOf!(fired.flow), other, { id: fired.flow }))
+        }
+        if (command.type === 'CloseModal' && overlay) {
+            if (closeKills) alive = false
+            return 'closed'
+        }
+        return 'stay'
+    }
     const host: FlowHost = {
+        owner,
         apply: (command) => {
-            const t = token(command)
-            trace.push(t)
-            if (c.leavesAfterCommand === t) alive = false
-            const event = command.type === 'DispatchEvent' ? String((command.data as Record<string, unknown>).eventName) : ''
-            // an event that fires a flow (the renderer's event bus): started synchronously, it joins the run
-            const fired = c.triggers?.[event]
-            if (fired) started.push(runFlow(flowOf(fired), host, { id: fired }))
-            if (command.type === 'CloseModal' && c.overlay) {
-                if (c.closeKills) alive = false
-                return 'closed'
+            if (!c.asyncApply) return applied(command)
+            // a renderer whose commands run asynchronously (Redwood's chains): the command is
+            // applied now, its answer comes later
+            try {
+                return Promise.resolve(applied(command))
+            } catch (error) {
+                return Promise.reject(error)
             }
-            return 'stay'
         },
         run: async (actionId, parameters, run: FlowRun) => {
             trace.push('run ' + actionId + (parameters ? ' ' + JSON.stringify(parameters) : ''))
@@ -109,7 +138,7 @@ const scriptedHost = (c: FlowCase) => {
             if (c.leavesAfter === actionId) alive = false
             if (answer.rejects) throw new Error('the network failed')
             if (answer.closes) {
-                if (c.closeKills) alive = false
+                if (closeKills) alive = false
                 return { outcome: answer.outcome as FlowOutcome, closed: true }
             }
             return answer.outcome as FlowOutcome
@@ -120,7 +149,8 @@ const scriptedHost = (c: FlowCase) => {
         warn: () => { trace.push('warn') },
         fail: (code) => { trace.push('fail ' + code) },
     }
-    return { host, trace, started }
+    return host
+    }
 }
 
 describe('client conformance corpus — flow steps (web, the reference)', () => {

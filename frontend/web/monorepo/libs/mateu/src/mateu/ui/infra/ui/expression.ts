@@ -715,6 +715,9 @@ const evaluateNode = (node: Node, scope: Scope): unknown => {
         case 'member': {
             const obj = evaluateNode(node.obj, scope)
             if (node.optional && (obj === null || obj === undefined)) throw SHORT_CIRCUIT
+            // in a step's `when:`, `?.` guards the whole rest of its chain: `state.a?.b.c` is the same
+            // for `a` missing and for `a = {}` (evaluate, for rules, keeps JavaScript's TypeError)
+            if (absentReads && (obj === null || obj === undefined) && absentReads.softened.has(node)) throw SHORT_CIRCUIT
             const key = typeof node.prop === 'string' ? node.prop : propertyKey(evaluateNode(node.prop, scope))
             const value = getMember(obj, key, node)
             // a step's `when:` counts the reads of a value the browser does not have (evaluateCondition)
@@ -775,15 +778,7 @@ const evaluateNode = (node: Node, scope: Scope): unknown => {
                 const vars: Record<string, unknown> = Object.create(null)
                 params.forEach((p, i) => { vars[p] = args[i] })
                 if (rest) vars[rest] = args.slice(params.length)
-                // a step's `when:` does not count the reads inside a callback (`lines.some(l =>
-                // l.error)`): a row without the key is the usual case there, not a hidden value
-                const outer = absentReads
-                absentReads = null
-                try {
-                    return evaluateNode(body, { vars, parent: scope })
-                } finally {
-                    absentReads = outer
-                }
+                return evaluateNode(body, { vars, parent: scope })
             }
         }
         case 'spread': throw new SyntaxError('Unexpected spread')
@@ -797,9 +792,9 @@ const evaluateNode = (node: Node, scope: Scope): unknown => {
  * (undefined: a key it was never sent) and were not guarded. Null when nothing is counting, so a
  * rule's evaluation only pays one null check per member read.
  */
-let absentReads: { count: number; guarded: Set<Node> } | null = null
+let absentReads: { count: number; guarded: Set<Node>; softened: Set<Node> } | null = null
 
-const guardedReadsByTree = new WeakMap<Node, Set<Node>>()
+const guardedReadsByTree = new WeakMap<Node, Guards>()
 
 /**
  * The member reads of a tree that the author guarded against a missing value: the left side of
@@ -807,10 +802,26 @@ const guardedReadsByTree = new WeakMap<Node, Set<Node>>()
  * null or undefined, a side of `===` or `!==` compared with undefined. Not `=== null` (a missing
  * value is not null) and not `typeof` (the native renderers do not have it).
  */
-const guardedReads = (root: Node): Set<Node> => {
+const guardedReads = (root: Node): Guards => {
     const known = guardedReadsByTree.get(root)
     if (known) return known
     const guarded = new Set<Node>()
+    const softened = new Set<Node>()
+    let callbacks = false
+    // the links of an optional chain above its first `?.`: read through it, so guarded too
+    const soften = (chain: Node) => {
+        const links: Node[] = []
+        for (let n: Node | undefined = chain; n && (n.k === 'member' || n.k === 'call');) {
+            links.push(n)
+            n = n.k === 'member' ? n.obj : n.callee
+        }
+        let optionalAt = -1
+        links.forEach((l, i) => { if ((l.k === 'member' || l.k === 'call') && l.optional) optionalAt = i })
+        for (let i = 0; i < optionalAt; i++) {
+            const l = links[i]
+            if (l.k === 'member') { softened.add(l); guarded.add(l) }
+        }
+    }
     const guard = (n: Node | undefined) => {
         if (!n) return
         if (n.k === 'chain') guard(n.expr)
@@ -823,6 +834,8 @@ const guardedReads = (root: Node): Set<Node> => {
         if (Array.isArray(n)) { n.forEach(visit); return }
         const node = n as Node
         if (typeof (node as { k?: unknown }).k === 'string') {
+            if (node.k === 'arrow') callbacks = true
+            if (node.k === 'chain') soften(node.expr)
             if (node.k === 'logic' && node.op === '??') guard(node.left)
             // `== null` / `!= null` (also `== undefined`) and `=== undefined` / `!== undefined`;
             // `=== null` is no guard: a missing value is not null, so `state.x !== null` is true
@@ -841,14 +854,19 @@ const guardedReads = (root: Node): Set<Node> => {
         for (const value of Object.values(node)) if (value && typeof value === 'object') visit(value)
     }
     visit(root)
-    guardedReadsByTree.set(root, guarded)
-    return guarded
+    const guards = { guarded, softened, callbacks }
+    guardedReadsByTree.set(root, guards)
+    return guards
 }
+
+/** What guardedReads finds in a tree: the guarded reads, the softened chain links, and whether
+ *  it has a callback (`lines.some(l => l.error)`), which a step's `when:` does not support. */
+interface Guards { guarded: Set<Node>; softened: Set<Node>; callbacks: boolean }
 
 /** What a flow step's `when:` decides: a value, or why there is none. */
 export type ConditionResult =
     | { ok: true; value: unknown }
-    | { ok: false; reason: 'absent' | 'error'; error?: unknown }
+    | { ok: false; reason: 'absent' | 'error' | 'unsupported'; error?: unknown }
 
 /**
  * Evaluates a flow step's `when:` — the rules' language, with ONE difference that is the safe side
@@ -856,7 +874,8 @@ export type ConditionResult =
  * missing key that nothing guards makes the condition unknown, and the step is skipped. Without it
  * `!(state.x > 0)` over a hidden `x` is true. A read counts only if it is evaluated: the side of
  * `&&`, `||`, `??` or `? :` that is not taken reads nothing. An expression that does not parse or
- * throws is unknown too. Rules do not use this: they keep {@link evaluate} and its values.
+ * throws is unknown too, and so is one with a callback (`lines.some(l => l.error)`): only the web
+ * has them. `?.` guards the whole rest of its chain. Rules do not use this: they keep {@link evaluate} and its values.
  * Pinned by conformance/client/flow-steps.json (`conditions`).
  */
 export const evaluateCondition = (source: string, context: Record<string, unknown> = {}): ConditionResult => {
@@ -870,8 +889,11 @@ export const evaluateCondition = (source: string, context: Record<string, unknow
     for (const key of Object.keys(context)) vars[key] = context[key]
     const outer = absentReads
     try {
-        const reads = { count: 0, guarded: guardedReads(node) }
-        absentReads = reads
+        const guards = guardedReads(node)
+        // callbacks over lists (some, filter…) work only on the web: no renderer supports them in
+        // a `when:` (rules keep them)
+        if (guards.callbacks) return { ok: false, reason: 'unsupported' }
+        absentReads = { count: 0, guarded: guards.guarded, softened: guards.softened }
         const value = evaluateNode(node, { vars })
         return absentReads!.count > 0 ? { ok: false, reason: 'absent' } : { ok: true, value }
     } catch (error) {
