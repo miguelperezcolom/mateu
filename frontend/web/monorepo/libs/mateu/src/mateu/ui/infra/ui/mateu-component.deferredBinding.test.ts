@@ -209,6 +209,20 @@ describe('the same view and record keep what was loaded', () => {
         expect(saved()).toEqual([expect.objectContaining({ name: 'A2', notes: null })])
     })
 
+    it('an action that empties a loaded field and answers with state only: the null is shown and saved', async () => {
+        const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
+        await tick(150); await answer('/notes', 200, { notes: 'notes of 1' }); await tick(20)
+        el.applyFragment({ targetComponentId: el.id, state: { id: '1', name: 'A', notes: null } } as any); await tick(50)
+        expect(el.state.notes).toBeNull()
+        // the parent re-binding its older copy does not bring the old value back
+        el.state = { id: '1', name: 'A', notes: 'notes of 1' }; await tick(50)
+        expect(el.state.notes).toBeNull()
+        expect(el.deferredPartView('notesPart')?.status).toBe('loaded')
+        expect(calls).toHaveLength(0)
+        save(el); await tick(5)
+        expect(saved()).toEqual([expect.objectContaining({ notes: null })])
+    })
+
     it('a redraw of the same record that carries the loaded value keeps the part loaded; one that carries null asks once', async () => {
         const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
         await tick(150); await answer('/notes', 200, { notes: 'notes of 1' }); await tick(20)
