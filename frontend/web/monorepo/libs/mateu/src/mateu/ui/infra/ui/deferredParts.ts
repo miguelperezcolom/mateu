@@ -63,18 +63,20 @@ export interface LoadDto {
     /** Columns only: ONE call per page; `${ids}` in its templates is the page's distinct key values. */
     batch?: LoadBatch | null
     /**
-     * Columns only, written by the server: the row fields the column's source reads (its
-     * `${row.x}` placeholders, after resolving a catalogue `ref`, plus a batch's key). A proxied
-     * catalogue source's url need not reach the browser, so the browser keys and sends cells by
-     * these, never by parsing a url it may not have. Absent: {@link rowReadsOf} of the source.
+     * Written by the server on every load whose (resolved) source is proxied: what its templates
+     * read, as full paths `row.<path>` and `state.<path>` (a batch's row key included). A proxied
+     * catalogue source's url need not reach the browser, so the browser keys and sends by these,
+     * never by parsing a url it may not have. Absent: {@link templateReadsOf} of the source.
      */
     reads?: string[] | null
 }
 
 export interface LoadBatch {
     source: LoadSource
-    /** The row field whose values go into `${ids}`, and the answer item field they are matched by. */
+    /** The answer item's field the rows are matched by. */
     key: string
+    /** The row's field (dot path) whose values go into `${ids}`; default `key`. */
+    rowKey?: string | null
     /** Where the answer's list is (dot path); none = the answer is the list. */
     itemsPath?: string | null
     /** The value of an item for the cell (dot path); none = the whole item. */
@@ -105,7 +107,14 @@ export function problemOfLoad(load: unknown, where: 'part' | 'column'): string |
         if (l.into !== undefined && l.into !== null) return 'A column has no into: its value is the cell.'
         if (l.resultPath !== undefined && l.resultPath !== null) return 'A column reads its value with source.valuePath, not resultPath.'
         if (!hasSource && !l.batch) return 'A column load needs a source or a batch.'
+        if (hasSource && l.batch) return 'A column takes a source or a batch, not both.'
         if (l.batch && (typeof l.batch.key !== 'string' || !l.batch.key || !l.batch.source)) return 'batch needs a source and a key.'
+        if (l.batch && templateReadsOf(l.batch.source).reads.some((r) => r.startsWith('row.'))) {
+            return 'A batch reads the page through ${ids}, not ${row.…}.'
+        }
+        const columnSource = hasSource ? l.source! : l.batch!.source
+        if ((columnSource.method ?? 'GET').toUpperCase() !== 'GET') return "A column's source is a GET."
+
     } else {
         if (!hasSource && !hasAction) return 'load needs a source or an action.'
         if (l.batch !== undefined && l.batch !== null) return 'Only a column takes batch.'
@@ -115,8 +124,16 @@ export function problemOfLoad(load: unknown, where: 'part' | 'column'): string |
         }
     }
     if (l.reads !== undefined && l.reads !== null) {
-        if (where !== 'column') return 'Only a column takes reads.'
-        if (!Array.isArray(l.reads) || l.reads.some((k) => typeof k !== 'string' || !k)) return 'reads is a list of row fields.'
+        if (!Array.isArray(l.reads) || l.reads.some((k) => typeof k !== 'string' || !PLAIN_REF.test(k))) {
+            return 'reads is a list of row.<path> and state.<path>.'
+        }
+    }
+    for (const source of [l.source, l.batch?.source]) {
+        // a ref-only source has no templates here; the server checks the resolved one the same way
+        if (source && typeof source === 'object' && source.proxy && typeof source.url === 'string' && source.url
+            && !templateReadsOf(source).exact) {
+            return 'A proxied source reads ${row.<path>} or ${state.<path>} only.'
+        }
     }
     if (l.on !== undefined && l.on !== null && l.on !== 'afterPaint' && l.on !== 'shown') return 'on is afterPaint or shown.'
     if (l.placeholder !== undefined && l.placeholder !== null
@@ -142,10 +159,88 @@ export type RenderTemplate = (template: string) => string
  * method, rendered url, rendered headers (sorted) and rendered body, plus its proxy flag and ref;
  * an action's is its id (its request is the page's state, which never reloads it by itself).
  */
-export function requestKeyOf(load: LoadDto, render: RenderTemplate): string {
+export function requestKeyOf(load: LoadDto, render: RenderTemplate, scope?: ReadScope): string {
     if (typeof load.action === 'string' && load.action) return 'action|' + load.action
     const source = load.source ?? load.batch?.source ?? {}
-    return sourceKey(source, render)
+    if (!source.proxy) return sourceKey(source, render)
+    // proxied: the url may not be here; the key is what the request reads, or unknown
+    const values = readsKeyOf(load, source, scope ?? {})
+    return values === null ? REQUEST_UNKNOWN : ['proxy', source.ref ?? '', (source.method ?? 'GET').toUpperCase(), values].join('|')
+}
+
+/**
+ * The key of a request the browser cannot work out for certain (a proxied source whose reads it
+ * does not know, or a read that is an object or a list). Such a request is never shared nor
+ * cached, and a part with it reloads whenever the page's state changes (after
+ * {@link RELOAD_DEBOUNCE_MS}). A wrong value is worse than one more request.
+ */
+export const REQUEST_UNKNOWN = '?'
+
+/** What a template can read: `row.<path>` / `state.<path>` (own keys, list indexes). */
+export interface ReadScope {
+    row?: Record<string, unknown> | null
+    state?: Record<string, unknown> | null
+}
+
+const PLAIN_REF = /^(row|state)(\.(?:[A-Za-z_$][A-Za-z0-9_$]*|0|[1-9][0-9]*))+$/
+
+/**
+ * What a source's templates read, by full path. `exact` only when it has a url (a proxied
+ * catalogue entry may not reach the browser) and every `${…}` in its url, body and headers is a
+ * plain `row.<path>` or `state.<path>`: anything else (`row['id']`, `state.x + row.id`, a call)
+ * cannot be keyed, checked or sealed for certain — for a proxied source that is an invalid load.
+ */
+export function templateReadsOf(source: LoadSource): { reads: string[], exact: boolean } {
+    const reads: string[] = []
+    let exact = typeof source.url === 'string' && source.url !== ''
+    const templates = [source.url ?? '', source.body ?? '', ...Object.values(source.headers ?? {})]
+    for (const t of templates) {
+        for (const m of String(t).matchAll(/\$\{([^}]*)\}/g)) {
+            const ref = m[1].trim()
+            if (ref === 'ids') continue
+            if (!PLAIN_REF.test(ref)) {
+                if (/\b(row|state)\b/.test(ref)) exact = false
+                continue
+            }
+            if (!reads.includes(ref)) reads.push(ref)
+        }
+    }
+    return { reads, exact }
+}
+
+/** The reads of a load: the server's `reads` (exact by definition), else the source's own. */
+export function readsOf(load: LoadDto, resolved: LoadSource): { reads: string[], exact: boolean } {
+    if (Array.isArray(load.reads)) return { reads: load.reads.filter((k) => typeof k === 'string' && PLAIN_REF.test(k)), exact: true }
+    return templateReadsOf(resolved)
+}
+
+/**
+ * One read's value as key text: missing `u`, null `n`, a value `v:` + {@link keyText} (an empty
+ * string is `v:`); an object or a list has no certain text: null.
+ */
+export function readText(scope: ReadScope, ref: string): string | null {
+    const dot = ref.indexOf('.')
+    const root = ref.slice(0, dot) === 'row' ? scope.row : scope.state
+    const v = pathOf(root ?? undefined, ref.slice(dot + 1))
+    if (v === undefined) return 'u'
+    if (v === null) return 'n'
+    if (v === '') return 'v:'
+    const t = keyText(v)
+    return t === null ? null : 'v:' + t
+}
+
+/** `<ref>=<text>` per read, in order, `\u0000`-joined; null when not exact or any read is uncertain. */
+function readsKeyOf(load: LoadDto, resolved: LoadSource, scope: ReadScope, only?: 'row' | 'state'): string | null {
+    const { reads, exact } = readsOf(load, resolved)
+    if (!exact) return null
+    const texts: string[] = []
+    for (const ref of reads) {
+        if (only && !ref.startsWith(only + '.')) continue
+        const t = readText(scope, ref)
+        if (t === null) return null
+        texts.push(ref + '=' + t)
+    }
+    return texts.join('\u0000')
 }
 
 export function sourceKey(source: LoadSource, render: RenderTemplate): string {
@@ -168,7 +263,9 @@ export function sourceKey(source: LoadSource, render: RenderTemplate): string {
  * not the user's other writes, not a re-render. A reload keeps the old content (under a small
  * spinner); it never goes back to the placeholder.
  */
-export function reloads(load: LoadDto, previousKey: string | null, nextKey: string, succeededAction?: string | null): boolean {
+export function reloads(load: LoadDto, previousKey: string | null, nextKey: string, succeededAction?: string | null,
+    stateChanged = false): boolean {
+    if (previousKey !== null && nextKey === REQUEST_UNKNOWN && stateChanged) return true
     if (previousKey !== null && previousKey !== nextKey) return true
     return !!succeededAction && Array.isArray(load.reloadAfter) && load.reloadAfter.includes(succeededAction)
 }
@@ -205,34 +302,38 @@ export function resolveSource(source: LoadSource, catalogue: Readonly<Record<str
     return out as LoadSource
 }
 
-/** The row fields a column's cell depends on: the server's `reads`, else the resolved source's. */
-export function cellReadsOf(load: LoadDto, resolved: LoadSource): string[] {
-    if (Array.isArray(load.reads)) return load.reads.filter((k) => typeof k === 'string' && k !== '')
-    return rowReadsOf(resolved)
+/**
+ * The key of one cell's request, which the {@link CellQueue} dedupes and caches by. When the
+ * browser cannot tell the request for certain, the cell does not share: it is asked once per row.
+ * - Direct: `direct|` + the resolved source's {@link sourceKey}, its templates rendered for the
+ *   row (exact by construction); shared by every column and row that renders the same request.
+ *   The queue holds the RAW answer and each column applies its own `valuePath` ({@link cellValueOf}).
+ * - Proxied, one column's only (its seal and check are its own), never by url; the server applies
+ *   the column's `itemsPath`/`valuePath` and answers the value alone (a sibling field the column
+ *   does not show never reaches the browser):
+ *   - a sealed row: `proxy|<listing>.<column>|seal:<seal>|` + the `state.` reads — the server
+ *     gave the key (the seal binds the row's values);
+ *   - an unsealed row (a REST rowsSource listing): `proxy|<listing>.<column>|<ref>|` + all reads;
+ *   - reads not exact, or a read that is an object / list: `solo|<listing>.<column>|<rowId>`.
+ */
+export function cellKeyOf(listingId: string, columnId: string, load: LoadDto, resolved: LoadSource,
+    row: Record<string, unknown>, rowId: string, state: Record<string, unknown> | null | undefined,
+    render: RenderTemplate): string {
+    if (!resolved.proxy) return 'direct|' + sourceKey(resolved, render)
+    const column = `${listingId}.${columnId}`
+    const seal = rowSealOf(row, columnId)
+    const scope = { row, state }
+    const values = seal ? readsKeyOf(load, resolved, scope, 'state') : readsKeyOf(load, resolved, scope)
+    if (values === null) return ['solo', column, rowId].join('|')
+    return seal ? ['proxy', column, 'seal:' + seal, values].join('|') : ['proxy', column, resolved.ref ?? '', values].join('|')
 }
 
 /**
- * The key of one cell's request, which the {@link CellQueue} dedupes and caches by. It holds the
- * request's RAW answer: each cell then applies its own column's `valuePath` ({@link cellValueOf}),
- * so two columns on one url share the request but not the value.
- * - Direct: `direct|` + the resolved source's {@link sourceKey}, its templates rendered for the
- *   row; shared by every column and row that renders the same request.
- * - Proxied: `proxy|<listingId>.<columnId>|<ref>|` + the row's read values (keyText, in
- *   `reads` order, `\u0000`-joined): one column's only, since the seal and `_sourceId` are that
- *   column's and sharing would skip the other column's check; and it never needs the url.
+ * A cell's value from its request's answer: a direct one applies the column source's `valuePath`
+ * to the raw answer; a proxied one IS the value (the server applied the paths). Missing = null.
  */
-export function cellKeyOf(listingId: string, columnId: string, load: LoadDto, resolved: LoadSource,
-    row: Record<string, unknown>, render: RenderTemplate): string {
-    if (resolved.proxy) {
-        const values = cellReadsOf(load, resolved).map((k) => keyText(row?.[k]) ?? '')
-        return ['proxy', `${listingId}.${columnId}`, resolved.ref ?? '', values.join('\u0000')].join('|')
-    }
-    return 'direct|' + sourceKey(resolved, render)
-}
-
-/** A cell's value from its request's raw answer: the column source's `valuePath`; missing = null. */
-export function cellValueOf(rawAnswer: unknown, resolved: LoadSource): unknown {
-    const v = pathOf(rawAnswer, resolved.valuePath)
+export function cellValueOf(answer: unknown, resolved: LoadSource): unknown {
+    const v = resolved.proxy ? answer : pathOf(answer, resolved.valuePath)
     return v === undefined ? null : v
 }
 
@@ -259,6 +360,12 @@ export interface MergeResult {
     baseline: Record<string, unknown>
     /** The keys written, in `into` order. */
     written: string[]
+    /**
+     * True when the answer held no value for the part (a missing `resultPath`; several keys from
+     * a value that is not an object): nothing was written, and the part is `failed` — writing
+     * nulls could, at the next save, blank what is stored.
+     */
+    missing: boolean
 }
 
 /**
@@ -266,7 +373,8 @@ export interface MergeResult {
  * the clean baseline for each key it writes, so a late answer never marks the page dirty nor reads
  * as a change at save time. A single `into` key takes the whole value (a source's) or that key of
  * the state (an action's); several keys take each one from the value, which must then be an object
- * (a missing key is left as it is). A single key whose value is missing is written as null.
+ * (a key it does not have is left as it is). An answer with no value at all writes nothing and
+ * says `missing`: the renderer shows the part as failed.
  */
 export function mergeLoaded(input: MergeInput): MergeResult {
     const value = input.fromAction ? input.answer : pathOf(input.answer, input.resultPath)
@@ -274,6 +382,8 @@ export function mergeLoaded(input: MergeInput): MergeResult {
     const baseline = { ...input.baseline }
     const written: string[] = []
     const single = input.into.length === 1 && !input.fromAction
+    const usable = single ? value !== undefined : !!value && typeof value === 'object' && !Array.isArray(value)
+    if (!usable) return { state, baseline, written, missing: true }
     for (const key of input.into) {
         if (input.editedSince.has(key)) continue
         let next: unknown
@@ -284,12 +394,11 @@ export function mergeLoaded(input: MergeInput): MergeResult {
             if (!Object.prototype.hasOwnProperty.call(value, key)) continue
             next = (value as Record<string, unknown>)[key]
         }
-        if (next === undefined) next = null
         state[key] = next
         baseline[key] = next
         written.push(key)
     }
-    return { state, baseline, written }
+    return { state, baseline, written, missing: false }
 }
 
 /**
@@ -337,7 +446,12 @@ export function keyText(value: unknown): string | null {
 // ── part status, the save gate ──────────────────────────────────────────────────────────────
 
 /** `refused`: a 403 or a part the caller may not load — shown as "not available", no Retry. */
-export type PartStatus = 'pending' | 'loaded' | 'failed' | 'refused'
+/**
+ * `idle`: not asked for yet (`on: shown`, never shown). `stale`: the page is out of date (a bad
+ * or expired seal, a restart): "This page is out of date. Reload it." — reloading the page (or the
+ * listing) clears it.
+ */
+export type PartStatus = 'idle' | 'pending' | 'loaded' | 'failed' | 'refused' | 'stale'
 
 export interface GatedPart {
     id: string
@@ -349,25 +463,41 @@ export interface GatedPart {
 
 export type SaveGate =
     | { kind: 'go' }
+    | { kind: 'load'; ids: string[] }
     | { kind: 'wait'; ids: string[] }
-    | { kind: 'refuse'; id: string; label: string }
+    | { kind: 'refuse'; id: string; label: string; reason: 'failed' | 'refused' | 'stale' }
 
 /**
- * Before a save: read-only parts never block it. An editable part that failed or was refused
- * refuses the save ("‹label› couldn't be loaded: retry it before saving" — empty values would
- * overwrite stored ones); one still loading makes the save wait (its busy button), up to the
- * part's timeout, after which it counts as failed.
+ * Before a save: read-only parts never block it. An editable part:
+ * - failed: the save is refused, "‹label› couldn't be loaded: retry it before saving." (its Retry
+ *   is on the part) — empty values would overwrite stored ones;
+ * - refused: refused, "‹label› isn't available to you, so this can't be saved. Cancel to leave
+ *   without saving." — the way out is the page's Cancel / back, which discards;
+ * - stale: refused, "This page is out of date. Reload it." (with the Reload);
+ * - idle (never shown, so never asked for): `load` — the renderer asks for it now, without
+ *   showing it, then the gate is asked again (waiting): saving without it would send its fields
+ *   empty;
+ * - pending: `wait` (its busy button), up to the part's timeout, after which it counts as failed.
  */
 export function saveGate(parts: readonly GatedPart[]): SaveGate {
     for (const p of parts) {
-        if (p.editable && (p.status === 'failed' || p.status === 'refused')) return { kind: 'refuse', id: p.id, label: p.label }
+        if (p.editable && (p.status === 'failed' || p.status === 'refused' || p.status === 'stale')) {
+            return { kind: 'refuse', id: p.id, label: p.label, reason: p.status }
+        }
     }
+    const idle = parts.filter((p) => p.editable && p.status === 'idle').map((p) => p.id)
+    if (idle.length) return { kind: 'load', ids: idle }
     const waiting = parts.filter((p) => p.editable && p.status === 'pending').map((p) => p.id)
     return waiting.length ? { kind: 'wait', ids: waiting } : { kind: 'go' }
 }
 
 /** What a refused save says (English; renderers translate it with their chrome texts). */
 export const SAVE_REFUSED_TEXT = (label: string): string => `${label} couldn't be loaded: retry it before saving.`
+/** What a save refused for a part the user may not load says (English). */
+export const SAVE_NOT_AVAILABLE_TEXT = (label: string): string =>
+    `${label} isn't available to you, so this can't be saved. Cancel to leave without saving.`
+/** What a stale part or cell says (English; PageScope's text). */
+export const STALE_TEXT = 'This page is out of date. Reload it.'
 
 // ── the placeholder ─────────────────────────────────────────────────────────────────────────
 
@@ -408,7 +538,12 @@ export function placeholderOf(componentType: string | null | undefined, load: Lo
 
 // ── columns: the cell queue ─────────────────────────────────────────────────────────────────
 
-export type CellAnswer = { ok: true; value: unknown } | { ok: false; refused: boolean; message: string }
+/**
+ * A cell's answer. `refused`: a 403 for the caller (not available, no Retry). `stale`: the seal
+ * was bad or expired (one reason for all, nothing disclosed): not cached; the renderer shows
+ * {@link STALE_TEXT} and fetches the listing's rows again, then calls {@link CellQueue.reset}.
+ */
+export type CellAnswer = { ok: true; value: unknown } | { ok: false; refused: boolean; stale?: boolean; message: string }
 
 /**
  * The cells of one listing (one per view). Each wanted key ({@link cellKeyOf}) is fetched once:
@@ -429,6 +564,7 @@ export class CellQueue {
     private readonly inFlight = new Set<string>()
     private queue: string[] = []
     private disposed = false
+    private generation = 0
 
     private readonly fetch: (key: string) => Promise<CellAnswer>
     private readonly onAnswer: (key: string, answer: CellAnswer) => void
@@ -476,6 +612,17 @@ export class CellQueue {
         this.queue = []
     }
 
+    /**
+     * Everything known is forgotten and answers in flight are dropped: the listing's rows were
+     * fetched again (fresh seals), or an action in a column's `reloadAfter` succeeded.
+     */
+    reset(): void {
+        this.generation++
+        this.queue = []
+        this.cache.clear()
+        this.inFlight.clear()
+    }
+
     /** The view went away: nothing more starts, answers in flight are dropped, nothing is told. */
     dispose(): void {
         this.disposed = true
@@ -486,6 +633,7 @@ export class CellQueue {
     private pump(): void {
         while (!this.disposed && this.inFlight.size < this.limit && this.queue.length) {
             const key = this.queue.shift()!
+            const generation = this.generation
             this.inFlight.add(key)
             let settled: Promise<CellAnswer>
             try {
@@ -496,10 +644,14 @@ export class CellQueue {
             settled
                 .catch((e): CellAnswer => ({ ok: false, refused: false, message: e instanceof Error ? e.message : String(e) }))
                 .then((answer) => {
+                    if (this.disposed || generation !== this.generation) return
                     this.inFlight.delete(key)
-                    if (this.disposed) return
-                    this.cache.set(key, answer)
-                    this.onAnswer(key, answer)
+                    if (!(!answer.ok && answer.stale)) this.cache.set(key, answer)
+                    try {
+                        this.onAnswer(key, answer)
+                    } catch {
+                        // the listener's own bug: the other cells still load
+                    }
                     this.pump()
                 })
         }
@@ -508,14 +660,24 @@ export class CellQueue {
 
 // ── columns: batch ──────────────────────────────────────────────────────────────────────────
 
-/** `${ids}` of a batch call: the page's distinct, non-empty key values, in row order, comma-joined. */
-export function batchIdsOf(rows: readonly Record<string, unknown>[], key: string): string {
+/** The row field (dot path) a batch puts into `${ids}`: `rowKey`, default `key`. */
+export function batchRowKeyOf(batch: LoadBatch): string {
+    return typeof batch.rowKey === 'string' && batch.rowKey ? batch.rowKey : batch.key
+}
+
+/**
+ * `${ids}` of a direct batch call: the page's distinct key values ({@link keyText} of each row's
+ * `rowKey` path), in row order, each URL-encoded (`encodeURIComponent`: a comma inside an id is
+ * `%2C`), comma-joined. Rows without a value are left out. (A proxied batch's ids come from the
+ * seals, on the server.)
+ */
+export function batchIdsOf(rows: readonly Record<string, unknown>[], rowKey: string): string {
     const seen: string[] = []
     for (const row of rows) {
-        const s = keyText(row?.[key])
+        const s = keyText(pathOf(row, rowKey))
         if (s !== null && !seen.includes(s)) seen.push(s)
     }
-    return seen.join(',')
+    return seen.map((id) => encodeURIComponent(id)).join(',')
 }
 
 /**
@@ -539,21 +701,57 @@ export function matchBatch(answer: unknown, batch: LoadBatch): Map<string, unkno
     return out
 }
 
+/**
+ * A proxied batch's answer: the server matched it already and answers `{ "<keyText>": value }`
+ * (the column's value only). Not an object = an error for the page's cells.
+ */
+export function matchProxiedBatch(answer: unknown): Map<string, unknown> | null {
+    if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return null
+    const out = new Map<string, unknown>()
+    for (const [k, v] of Object.entries(answer as Record<string, unknown>)) out.set(k, v === undefined ? null : v)
+    return out
+}
+
 /** The value of a batch-loaded cell for a row (null when the answer does not name it). */
-export function batchCellValue(matched: Map<string, unknown>, row: Record<string, unknown>, key: string): unknown {
-    const id = keyText(row?.[key])
+export function batchCellValue(matched: Map<string, unknown>, row: Record<string, unknown>, rowKey: string): unknown {
+    const id = keyText(pathOf(row, rowKey))
     return id !== null && matched.has(id) ? matched.get(id) : null
 }
 
 // ── columns: the proxied leg ────────────────────────────────────────────────────────────────
 
+/** What a column seal's origin binds (all of it the server's; the browser never builds one). */
+export interface ColumnSealOriginParts {
+    /** The host page's view type (its class / YAML page id). */
+    pageType: string
+    /** The host page's route pattern (`/orders/:id`), empty when it has none. */
+    route: string
+    listingId: string
+    columnId: string
+    /** The resolved source's ref, empty for an inline one. */
+    sourceRef: string
+    /** Lower-case hex SHA-256 of {@link sourceTemplateText} of the resolved source. */
+    sourceHash: string
+}
+
 /**
- * The seal origin of a server-backed listing's column: the seal the server puts on each row
- * (`_seals[columnId]`, UploadTickets' s1/s2 format, islandType = the listing's row type) is bound to this
- * user, this listing column and this source.
+ * The seal origin of a server-backed listing's column: `_column:` + the parts, each
+ * `encodeURIComponent`-ed, `|`-joined (so `a.b`+`c` never equals `a`+`b.c`). A seal minted for one
+ * page, route, listing, column or source never opens for another. The source is `batch.source`
+ * for a batch column, `source` otherwise (a column has one or the other).
  */
-export function columnSealOrigin(listingId: string, columnId: string, sourceRef: string | null | undefined): string {
-    return `${COLUMN_SEAL_ORIGIN}${listingId}.${columnId}|${sourceRef ?? ''}`
+export function columnSealOrigin(parts: ColumnSealOriginParts): string {
+    return COLUMN_SEAL_ORIGIN + [parts.pageType, parts.route, parts.listingId, parts.columnId, parts.sourceRef, parts.sourceHash]
+        .map((x) => encodeURIComponent(x ?? '')).join('|')
+}
+
+/**
+ * What a source's hash covers: its templates as written (before any rendering), one per line:
+ * METHOD, url, each header as `name:value` sorted by name, body. The same text in every backend.
+ */
+export function sourceTemplateText(source: LoadSource): string {
+    const headers = Object.keys(source.headers ?? {}).sort().map((k) => k + ':' + String(source.headers![k]))
+    return [(source.method ?? 'GET').toUpperCase(), source.url ?? '', ...headers, source.body ?? ''].join('\n')
 }
 
 /** The parameter a proxied cell call sends its seal in (the marker islands use). */
@@ -577,8 +775,14 @@ export function rowSealOf(row: Record<string, unknown>, columnId: string): strin
  */
 export function cellCallParameters(listingId: string, columnId: string, row: Record<string, unknown>,
     reads: readonly string[]): Record<string, unknown> {
+    // `_row`: the `row.` reads by full path (`customer.id`), as the row has them. The server never
+    // renders from them for a sealed row (the seal's values win) and never puts them in the scope.
     const sent: Record<string, unknown> = {}
-    for (const k of reads) if (Object.prototype.hasOwnProperty.call(row, k)) sent[k] = row[k]
+    for (const ref of reads) {
+        if (!ref.startsWith('row.')) continue
+        const v = pathOf(row, ref.slice(4))
+        if (v !== undefined) sent[ref.slice(4)] = v
+    }
     const params: Record<string, unknown> = { _sourceKind: LOAD_SOURCE_KIND.cell, _sourceId: `${listingId}.${columnId}`, _row: sent }
     const seal = rowSealOf(row, columnId)
     if (seal) params[ROW_SEAL] = seal
@@ -596,16 +800,4 @@ export function batchCallParameters(listingId: string, columnId: string, rows: r
             return ROW_SEAL in one ? { ...(one._row as object), [ROW_SEAL]: one[ROW_SEAL] } : one._row
         }),
     }
-}
-
-/** The row fields a column's source reads: the `row.<field>` placeholders of its templates. */
-export function rowReadsOf(source: LoadSource): string[] {
-    const reads: string[] = []
-    const templates = [source.url ?? '', source.body ?? '', ...Object.values(source.headers ?? {})]
-    for (const t of templates) {
-        for (const m of String(t).matchAll(/\$\{\s*row\.([A-Za-z_$][A-Za-z0-9_$]*)/g)) {
-            if (!reads.includes(m[1])) reads.push(m[1])
-        }
-    }
-    return reads
 }

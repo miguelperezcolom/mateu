@@ -32,11 +32,14 @@ public record LoadDto(
     List<String> reloadAfter,
     /* columns only: one call per page */
     LoadBatchDto batch,
-    /* columns only, written by the server: the row fields the resolved source reads (+ a batch's key) */
+    /* written by the server for a proxied source: its reads as row.<path> / state.<path> */
     List<String> reads) {
 
-  /** A column's batch call: {@code ${ids}} is the page's distinct values of {@code key}. */
+  /**
+   * A column's batch call: {@code ${ids}} is the page's distinct values of the row's {@code rowKey}
+   * (default {@code key}); answer items are matched by their {@code key}.
+   */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public record LoadBatchDto(
-      RestDataSourceDto source, String key, String itemsPath, String valuePath) {}
+      RestDataSourceDto source, String key, String rowKey, String itemsPath, String valuePath) {}
 }

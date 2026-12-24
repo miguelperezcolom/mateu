@@ -1214,6 +1214,7 @@ export interface ListingFilterDto {
 export interface LoadBatchDto {
   itemsPath?: string;
   key?: string;
+  rowKey?: string;
   source?: RestDataSourceDto;
   valuePath?: string;
 }

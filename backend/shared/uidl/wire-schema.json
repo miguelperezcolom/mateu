@@ -3715,6 +3715,9 @@
         "key" : {
           "type" : "string"
         },
+        "rowKey" : {
+          "type" : "string"
+        },
         "source" : {
           "$ref" : "#/$defs/RestDataSourceDto"
         },

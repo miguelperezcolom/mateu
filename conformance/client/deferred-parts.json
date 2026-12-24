@@ -180,31 +180,34 @@
       "expected": "load must be an object."
     },
     {
-      "name": "reads on a part",
+      "name": "reads on a proxied part, from the server",
       "where": "part",
       "load": {
         "source": {
-          "url": "/x"
+          "ref": "kpi",
+          "proxy": true
         },
         "reads": [
-          "a"
+          "state.cur"
         ]
       },
-      "expected": "Only a column takes reads."
+      "expected": null
     },
     {
-      "name": "reads not a list",
+      "name": "reads not plain paths",
       "where": "column",
       "load": {
         "source": {
           "url": "/x"
         },
-        "reads": "a"
+        "reads": [
+          "customerId"
+        ]
       },
-      "expected": "reads is a list of row fields."
+      "expected": "reads is a list of row.<path> and state.<path>."
     },
     {
-      "name": "a column with the server's reads",
+      "name": "a proxied ref column with the server's reads",
       "where": "column",
       "load": {
         "source": {
@@ -212,8 +215,116 @@
           "proxy": true
         },
         "reads": [
-          "customerId"
+          "row.customer.id"
         ]
+      },
+      "expected": null
+    },
+    {
+      "name": "a proxied source with an expression",
+      "where": "column",
+      "load": {
+        "source": {
+          "url": "/c/${encodeURIComponent(row.id)}",
+          "proxy": true
+        }
+      },
+      "expected": "A proxied source reads ${row.<path>} or ${state.<path>} only."
+    },
+    {
+      "name": "a proxied source with brackets",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/c/${row['id']}",
+          "proxy": true
+        }
+      },
+      "expected": "A proxied source reads ${row.<path>} or ${state.<path>} only."
+    },
+    {
+      "name": "a proxied source mixing reads",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/c?q=${state.x + row.id}",
+          "proxy": true
+        }
+      },
+      "expected": "A proxied source reads ${row.<path>} or ${state.<path>} only."
+    },
+    {
+      "name": "a direct source may use expressions (the browser renders it)",
+      "where": "column",
+      "load": {
+        "source": {
+          "url": "/c/${encodeURIComponent(row.id)}"
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "a column with both source and batch",
+      "where": "column",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "batch": {
+          "source": {
+            "url": "/y?ids=${ids}"
+          },
+          "key": "id"
+        }
+      },
+      "expected": "A column takes a source or a batch, not both."
+    },
+    {
+      "name": "a batch reading one row",
+      "where": "column",
+      "load": {
+        "batch": {
+          "source": {
+            "url": "/y?ids=${ids}&c=${row.cid}"
+          },
+          "key": "id"
+        }
+      },
+      "expected": "A batch reads the page through ${ids}, not ${row.…}."
+    },
+    {
+      "name": "a column POST",
+      "where": "column",
+      "load": {
+        "source": {
+          "url": "/x",
+          "method": "POST"
+        }
+      },
+      "expected": "A column's source is a GET."
+    },
+    {
+      "name": "a batch POST",
+      "where": "column",
+      "load": {
+        "batch": {
+          "source": {
+            "url": "/y",
+            "method": "post"
+          },
+          "key": "id"
+        }
+      },
+      "expected": "A column's source is a GET."
+    },
+    {
+      "name": "a proxied ref-only source without reads (the server writes them)",
+      "where": "part",
+      "load": {
+        "source": {
+          "ref": "kpi",
+          "proxy": true
+        }
       },
       "expected": null
     }
@@ -357,6 +468,68 @@
       },
       "rendered": {},
       "equal": true
+    },
+    {
+      "name": "a proxied part keys by its state reads (EUR vs USD)",
+      "a": {
+        "source": {
+          "ref": "rates",
+          "proxy": true
+        },
+        "reads": [
+          "state.cur"
+        ]
+      },
+      "b": {
+        "source": {
+          "ref": "rates",
+          "proxy": true
+        },
+        "reads": [
+          "state.cur"
+        ]
+      },
+      "scopeA": {
+        "state": {
+          "cur": "EUR"
+        }
+      },
+      "scopeB": {
+        "state": {
+          "cur": "USD"
+        }
+      },
+      "rendered": {},
+      "equal": false
+    },
+    {
+      "name": "a proxied part with equal reads is one",
+      "a": {
+        "source": {
+          "url": "/r?c=${state.cur}",
+          "proxy": true
+        }
+      },
+      "b": {
+        "source": {
+          "url": "/r?c=${state.cur}",
+          "proxy": true
+        }
+      },
+      "scopeA": {
+        "state": {
+          "cur": "EUR",
+          "other": 1
+        }
+      },
+      "scopeB": {
+        "state": {
+          "cur": "EUR",
+          "other": 2
+        }
+      },
+      "rendered": {},
+      "equal": true
     }
   ],
   "reloads": [
@@ -425,6 +598,34 @@
       "next": "k1",
       "action": null,
       "expected": false
+    },
+    {
+      "name": "an unknown key reloads when the state changed",
+      "load": {
+        "source": {
+          "ref": "r",
+          "proxy": true
+        }
+      },
+      "previous": "?",
+      "next": "?",
+      "action": null,
+      "stateChanged": true,
+      "expected": true
+    },
+    {
+      "name": "an unknown key does not reload otherwise",
+      "load": {
+        "source": {
+          "ref": "r",
+          "proxy": true
+        }
+      },
+      "previous": "?",
+      "next": "?",
+      "action": null,
+      "stateChanged": false,
+      "expected": false
     }
   ],
   "merges": [
@@ -461,7 +662,8 @@
         },
         "written": [
           "kpi"
-        ]
+        ],
+        "missing": false
       }
     },
     {
@@ -498,7 +700,8 @@
         "written": [
           "a",
           "c"
-        ]
+        ],
+        "missing": false
       }
     },
     {
@@ -533,7 +736,8 @@
         },
         "written": [
           "total"
-        ]
+        ],
+        "missing": false
       }
     },
     {
@@ -567,7 +771,8 @@
         },
         "written": [
           "incidents"
-        ]
+        ],
+        "missing": false
       }
     },
     {
@@ -594,11 +799,12 @@
         "baseline": {
           "a": 1
         },
-        "written": []
+        "written": [],
+        "missing": true
       }
     },
     {
-      "name": "a missing resultPath gives no value, written as such",
+      "name": "a missing resultPath writes nothing: the part failed",
       "state": {},
       "baseline": {},
       "answer": {
@@ -610,15 +816,10 @@
       ],
       "editedSince": [],
       "expected": {
-        "state": {
-          "items": null
-        },
-        "baseline": {
-          "items": null
-        },
-        "written": [
-          "items"
-        ]
+        "state": {},
+        "baseline": {},
+        "written": [],
+        "missing": true
       }
     }
   ],
@@ -685,7 +886,8 @@
       "expected": {
         "kind": "refuse",
         "id": "addr",
-        "label": "Address"
+        "label": "Address",
+        "reason": "failed"
       }
     },
     {
@@ -701,7 +903,8 @@
       "expected": {
         "kind": "refuse",
         "id": "x",
-        "label": "Billing"
+        "label": "Billing",
+        "reason": "refused"
       }
     },
     {
@@ -716,6 +919,60 @@
       ],
       "expected": {
         "kind": "go"
+      }
+    },
+    {
+      "name": "an editable part never shown is loaded first, not refused",
+      "parts": [
+        {
+          "id": "bank",
+          "label": "Bank",
+          "editable": true,
+          "status": "idle"
+        },
+        {
+          "id": "k",
+          "label": "K",
+          "editable": true,
+          "status": "pending"
+        }
+      ],
+      "expected": {
+        "kind": "load",
+        "ids": [
+          "bank"
+        ]
+      }
+    },
+    {
+      "name": "a read-only part never shown does not gate",
+      "parts": [
+        {
+          "id": "kpi",
+          "label": "K",
+          "editable": false,
+          "status": "idle"
+        }
+      ],
+      "expected": {
+        "kind": "go"
+      }
+    },
+    {
+      "name": "a stale editable part refuses with the reload text",
+      "parts": [
+        {
+          "id": "a",
+          "label": "Address",
+          "editable": true,
+          "status": "stale"
+        }
+      ],
+      "expected": {
+        "kind": "refuse",
+        "id": "a",
+        "label": "Address",
+        "reason": "stale"
       }
     }
   ],
@@ -743,20 +1000,72 @@
           "c": "x"
         }
       ],
-      "key": "c",
-      "expected": "3,1,x"
+      "expected": "3,1,x",
+      "rowKey": "c"
     },
     {
       "name": "no rows",
       "rows": [],
-      "key": "c",
-      "expected": ""
+      "expected": "",
+      "rowKey": "c"
     },
     {
       "name": "numbers as keys, 7.0 is 7, booleans, objects skipped",
       "rowsJson": "[{\"c\":7.0},{\"c\":7},{\"c\":1.5},{\"c\":true},{\"c\":{\"x\":1}},{\"c\":\"7\"}]",
-      "key": "c",
-      "expected": "7,1.5,true"
+      "expected": "7,1.5,true",
+      "rowKey": "c"
+    },
+    {
+      "name": "the row's own field, not the answer's (orders → customers)",
+      "rows": [
+        {
+          "id": 900,
+          "customerId": 7
+        },
+        {
+          "id": 901,
+          "customerId": 8
+        },
+        {
+          "id": 902,
+          "customerId": 7
+        }
+      ],
+      "rowKey": "customerId",
+      "expected": "7,8"
+    },
+    {
+      "name": "a nested row key",
+      "rows": [
+        {
+          "customer": {
+            "id": "a"
+          }
+        },
+        {
+          "customer": {
+            "id": "b"
+          }
+        }
+      ],
+      "rowKey": "customer.id",
+      "expected": "a,b"
+    },
+    {
+      "name": "commas and spaces inside an id are encoded",
+      "rows": [
+        {
+          "c": "a,b"
+        },
+        {
+          "c": "c"
+        },
+        {
+          "c": "d e"
+        }
+      ],
+      "rowKey": "c",
+      "expected": "a%2Cb,c,d%20e"
     }
   ],
   "batchMatches": [
@@ -768,7 +1077,8 @@
         },
         "key": "id",
         "itemsPath": "items",
-        "valuePath": "name"
+        "valuePath": "name",
+        "rowKey": "cid"
       },
       "answer": {
         "items": [
@@ -804,7 +1114,6 @@
           "cid": null
         }
       ],
-      "rowKey": "cid",
       "expected": [
         "Ana",
         "Bo",
@@ -818,7 +1127,8 @@
         "source": {
           "url": "/c"
         },
-        "key": "id"
+        "key": "id",
+        "rowKey": "cid"
       },
       "answer": {
         "items": []
@@ -828,7 +1138,6 @@
           "cid": 1
         }
       ],
-      "rowKey": "cid",
       "expected": null
     },
     {
@@ -837,7 +1146,8 @@
         "source": {
           "url": "/c"
         },
-        "key": "id"
+        "key": "id",
+        "rowKey": "k"
       },
       "answer": [
         {
@@ -850,7 +1160,6 @@
           "k": "a"
         }
       ],
-      "rowKey": "k",
       "expected": [
         {
           "id": "a",
@@ -865,16 +1174,47 @@
           "url": "/c"
         },
         "key": "id",
-        "valuePath": "name"
+        "valuePath": "name",
+        "rowKey": "k"
       },
       "answerJson": "[{\"id\":7.0,\"name\":\"Seven\"},{\"id\":\"8\"},{\"id\":true,\"name\":\"T\"}]",
       "rowsJson": "[{\"k\":7},{\"k\":\"7\"},{\"k\":8.0},{\"k\":true}]",
-      "rowKey": "k",
       "expected": [
         "Seven",
         "Seven",
         null,
         "T"
+      ]
+    },
+    {
+      "name": "rowKey and key differ",
+      "batch": {
+        "source": {
+          "url": "/c?ids=${ids}"
+        },
+        "key": "id",
+        "rowKey": "customerId",
+        "valuePath": "name"
+      },
+      "answer": [
+        {
+          "id": 7,
+          "name": "Ana"
+        }
+      ],
+      "rows": [
+        {
+          "id": 900,
+          "customerId": 7
+        },
+        {
+          "id": 7,
+          "customerId": 1
+        }
+      ],
+      "expected": [
+        "Ana",
+        null
       ]
     }
   ],
@@ -1228,20 +1568,143 @@
           }
         }
       ]
+    },
+    {
+      "name": "a stale answer is told and not cached",
+      "limit": 6,
+      "ops": [
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "answer": "a",
+          "stale": "out of date"
+        },
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "expect": {
+            "started": [
+              "a",
+              "a"
+            ],
+            "told": [
+              [
+                "a",
+                {
+                  "stale": "out of date"
+                }
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a listener that throws does not stop the others",
+      "limit": 1,
+      "throwOn": "a",
+      "ops": [
+        {
+          "want": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "answer": "a",
+          "ok": 1
+        },
+        {
+          "answer": "b",
+          "ok": 2
+        },
+        {
+          "expect": {
+            "started": [
+              "a",
+              "b"
+            ],
+            "told": [
+              [
+                "a",
+                1
+              ],
+              [
+                "b",
+                2
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "reset forgets what is known and drops what is in flight",
+      "limit": 6,
+      "ops": [
+        {
+          "want": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "answer": "a",
+          "ok": 1
+        },
+        {
+          "reset": true
+        },
+        {
+          "answer": "b",
+          "ok": 2
+        },
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "expect": {
+            "started": [
+              "a",
+              "b",
+              "a"
+            ],
+            "told": [
+              [
+                "a",
+                1
+              ]
+            ]
+          }
+        }
+      ]
     }
   ],
   "proxied": [
     {
-      "name": "a server-backed listing's cell sends what its source reads, and the seal",
+      "name": "a sealed row's cell sends its row reads by full path, and that column's seal",
       "listingId": "orders",
       "columnId": "customerName",
-      "source": {
-        "ref": "customer",
-        "url": "/customers/${row.customerId}?r=${ row.region }",
-        "proxy": true
+      "load": {
+        "source": {
+          "ref": "customer",
+          "url": "/customers/${row.customer.id}?r=${ row.region }&c=${state.cur}",
+          "proxy": true
+        }
       },
       "row": {
-        "customerId": 7,
+        "customer": {
+          "id": 7,
+          "taxId": "T"
+        },
         "region": "N",
         "total": 99,
         "_seals": {
@@ -1251,15 +1714,15 @@
       },
       "expected": {
         "reads": [
-          "customerId",
-          "region"
+          "row.customer.id",
+          "row.region",
+          "state.cur"
         ],
-        "origin": "_column:orders.customerName|customer",
         "cell": {
           "_sourceKind": "cell",
           "_sourceId": "orders.customerName",
           "_row": {
-            "customerId": 7,
+            "customer.id": 7,
             "region": "N"
           },
           "_seal": "SEAL"
@@ -1267,21 +1730,22 @@
       }
     },
     {
-      "name": "a REST rowsSource listing's cell carries no seal",
+      "name": "a REST rowsSource row's cell carries no seal",
       "listingId": "orders",
       "columnId": "c",
-      "source": {
-        "url": "/customers/${row.customerId}",
-        "proxy": true
+      "load": {
+        "source": {
+          "url": "/customers/${row.customerId}",
+          "proxy": true
+        }
       },
       "row": {
         "customerId": 7
       },
       "expected": {
         "reads": [
-          "customerId"
+          "row.customerId"
         ],
-        "origin": "_column:orders.c|",
         "cell": {
           "_sourceKind": "cell",
           "_sourceId": "orders.c",
@@ -1292,12 +1756,77 @@
       }
     },
     {
+      "name": "the server's reads win over the templates",
+      "listingId": "orders",
+      "columnId": "c",
+      "load": {
+        "source": {
+          "ref": "customer",
+          "proxy": true
+        },
+        "reads": [
+          "row.cid"
+        ]
+      },
+      "row": {
+        "cid": 3,
+        "x": 1
+      },
+      "expected": {
+        "reads": [
+          "row.cid"
+        ],
+        "cell": {
+          "_sourceKind": "cell",
+          "_sourceId": "orders.c",
+          "_row": {
+            "cid": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "a row's seal for another column is not sent",
+      "listingId": "orders",
+      "columnId": "c",
+      "load": {
+        "source": {
+          "url": "/x/${row.k}",
+          "proxy": true
+        }
+      },
+      "row": {
+        "k": 1,
+        "_seals": {
+          "other": "S"
+        }
+      },
+      "expected": {
+        "cell": {
+          "_sourceKind": "cell",
+          "_sourceId": "orders.c",
+          "_row": {
+            "k": 1
+          }
+        }
+      }
+    },
+    {
       "name": "a batch sends each row's values and seal",
       "listingId": "orders",
       "columnId": "c",
-      "source": {
-        "url": "/customers?ids=${ids}&x=${row.customerId}",
-        "proxy": true
+      "load": {
+        "batch": {
+          "source": {
+            "url": "/customers?ids=${ids}",
+            "proxy": true
+          },
+          "key": "id",
+          "rowKey": "customerId"
+        },
+        "reads": [
+          "row.customerId"
+        ]
       },
       "rows": [
         {
@@ -1325,30 +1854,6 @@
           ]
         }
       }
-    },
-    {
-      "name": "a row's seal for another column is not sent",
-      "listingId": "orders",
-      "columnId": "c",
-      "source": {
-        "url": "/x/${row.k}",
-        "proxy": true
-      },
-      "row": {
-        "k": 1,
-        "_seals": {
-          "other": "S"
-        }
-      },
-      "expected": {
-        "cell": {
-          "_sourceKind": "cell",
-          "_sourceId": "orders.c",
-          "_row": {
-            "k": 1
-          }
-        }
-      }
     }
   ],
   "constants": {
@@ -1356,7 +1861,8 @@
     "RELOAD_DEBOUNCE_MS": 300,
     "COLUMN_SEAL_ORIGIN": "_column:",
     "ROW_SEAL": "_seal",
-    "ROW_SEALS": "_seals"
+    "ROW_SEALS": "_seals",
+    "REQUEST_UNKNOWN": "?"
   },
   "paths": [
     {
@@ -1585,7 +2091,8 @@
         },
         "row": {
           "cid": 7
-        }
+        },
+        "rowId": "r1"
       },
       "b": {
         "columnId": "city",
@@ -1597,7 +2104,8 @@
         },
         "row": {
           "cid": 7
-        }
+        },
+        "rowId": "r1"
       },
       "rendered": {
         "/c/${row.cid}": "/c/7"
@@ -1618,7 +2126,8 @@
         },
         "rendered": {
           "/c/${row.cid}": "/c/7"
-        }
+        },
+        "rowId": "r1"
       },
       "b": {
         "columnId": "name",
@@ -1632,12 +2141,13 @@
         },
         "rendered": {
           "/c/${row.cid}": "/c/8"
-        }
+        },
+        "rowId": "r1"
       },
       "equal": false
     },
     {
-      "name": "a proxied ref with no url on the client keys by the server's reads, per row",
+      "name": "a nested read keys by the full path, not the object",
       "a": {
         "columnId": "name",
         "load": {
@@ -1646,11 +2156,15 @@
             "proxy": true
           },
           "reads": [
-            "cid"
+            "row.customer.id"
           ]
         },
+        "rowId": "r1",
         "row": {
-          "cid": 7
+          "customer": {
+            "id": 7,
+            "n": "x"
+          }
         }
       },
       "b": {
@@ -1661,18 +2175,22 @@
             "proxy": true
           },
           "reads": [
-            "cid"
+            "row.customer.id"
           ]
         },
+        "rowId": "r2",
         "row": {
-          "cid": 8
+          "customer": {
+            "id": 8,
+            "n": "x"
+          }
         }
       },
       "rendered": {},
       "equal": false
     },
     {
-      "name": "proxied: equal rows of one column share, 7.0 being 7",
+      "name": "a missing read and an empty one differ",
       "a": {
         "columnId": "name",
         "load": {
@@ -1681,10 +2199,13 @@
             "proxy": true
           },
           "reads": [
-            "cid"
+            "row.customer.id"
           ]
         },
-        "rowJson": "{\"cid\":7.0}"
+        "rowId": "r1",
+        "row": {
+          "customer": {}
+        }
       },
       "b": {
         "columnId": "name",
@@ -1694,11 +2215,51 @@
             "proxy": true
           },
           "reads": [
-            "cid"
+            "row.customer.id"
           ]
         },
+        "rowId": "r2",
         "row": {
-          "cid": 7,
+          "customer": {
+            "id": ""
+          }
+        }
+      },
+      "rendered": {},
+      "equal": false
+    },
+    {
+      "name": "unsealed rows with equal reads share, 7.0 being 7",
+      "a": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          },
+          "reads": [
+            "row.customer.id"
+          ]
+        },
+        "rowId": "r1",
+        "rowJson": "{\"customer\":{\"id\":7.0}}"
+      },
+      "b": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          },
+          "reads": [
+            "row.customer.id"
+          ]
+        },
+        "rowId": "r2",
+        "row": {
+          "customer": {
+            "id": 7
+          },
           "other": 1
         }
       },
@@ -1706,7 +2267,7 @@
       "equal": true
     },
     {
-      "name": "proxied: two columns never share (each has its own seal and check)",
+      "name": "two columns never share",
       "a": {
         "columnId": "name",
         "load": {
@@ -1715,11 +2276,14 @@
             "proxy": true
           },
           "reads": [
-            "cid"
+            "row.customer.id"
           ]
         },
+        "rowId": "r1",
         "row": {
-          "cid": 7
+          "customer": {
+            "id": 7
+          }
         }
       },
       "b": {
@@ -1730,51 +2294,230 @@
             "proxy": true
           },
           "reads": [
-            "cid"
+            "row.customer.id"
           ]
         },
+        "rowId": "r1",
         "row": {
-          "cid": 7
+          "customer": {
+            "id": 7
+          }
         }
       },
       "rendered": {},
       "equal": false
     },
     {
-      "name": "proxied without the server's reads falls back to the source's placeholders",
+      "name": "a sealed row keys by its seal: hidden values differ",
       "a": {
-        "columnId": "c",
+        "columnId": "name",
         "load": {
           "source": {
-            "url": "/c/${row.cid}",
+            "ref": "customer",
             "proxy": true
-          }
+          },
+          "reads": [
+            "row.customer.id"
+          ]
         },
+        "rowId": "r1",
         "row": {
-          "cid": 7,
-          "x": 1
+          "customer": {
+            "id": 7
+          },
+          "_seals": {
+            "name": "S1"
+          }
         }
       },
       "b": {
-        "columnId": "c",
+        "columnId": "name",
         "load": {
           "source": {
-            "url": "/c/${row.cid}",
+            "ref": "customer",
+            "proxy": true
+          },
+          "reads": [
+            "row.customer.id"
+          ]
+        },
+        "rowId": "r2",
+        "row": {
+          "customer": {
+            "id": 7
+          },
+          "_seals": {
+            "name": "S2"
+          }
+        }
+      },
+      "rendered": {},
+      "equal": false
+    },
+    {
+      "name": "a sealed row still keys by the state it reads",
+      "a": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          },
+          "reads": [
+            "row.customer.id",
+            "state.cur"
+          ]
+        },
+        "rowId": "r1",
+        "row": {
+          "_seals": {
+            "name": "S"
+          }
+        },
+        "state": {
+          "cur": "EUR"
+        }
+      },
+      "b": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          },
+          "reads": [
+            "row.customer.id",
+            "state.cur"
+          ]
+        },
+        "rowId": "r1",
+        "row": {
+          "_seals": {
+            "name": "S"
+          }
+        },
+        "state": {
+          "cur": "USD"
+        }
+      },
+      "rendered": {},
+      "equal": false
+    },
+    {
+      "name": "reads unknown: one request per row (never another row's value)",
+      "a": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
             "proxy": true
           }
         },
+        "rowId": "r1",
         "row": {
-          "cid": 7,
-          "x": 2
+          "customer": {
+            "id": 7
+          }
+        }
+      },
+      "b": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          }
+        },
+        "rowId": "r2",
+        "row": {
+          "customer": {
+            "id": 7
+          }
+        }
+      },
+      "rendered": {},
+      "equal": false
+    },
+    {
+      "name": "reads unknown, same row: one request",
+      "a": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          }
+        },
+        "rowId": "r1",
+        "row": {
+          "customer": {
+            "id": 7
+          }
+        }
+      },
+      "b": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          }
+        },
+        "rowId": "r1",
+        "row": {
+          "customer": {
+            "id": 7
+          }
         }
       },
       "rendered": {},
       "equal": true
+    },
+    {
+      "name": "a read that is an object: one request per row",
+      "a": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "c",
+            "proxy": true
+          },
+          "reads": [
+            "row.customer"
+          ]
+        },
+        "rowId": "r1",
+        "row": {
+          "customer": {
+            "id": 7
+          }
+        }
+      },
+      "b": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "c",
+            "proxy": true
+          },
+          "reads": [
+            "row.customer"
+          ]
+        },
+        "rowId": "r2",
+        "row": {
+          "customer": {
+            "id": 7
+          }
+        }
+      },
+      "rendered": {},
+      "equal": false
     }
   ],
   "cellValues": [
     {
-      "name": "each column applies its own path to the shared answer",
+      "name": "direct: each column applies its own path to the shared raw answer",
       "answer": {
         "name": "Ana",
         "city": "Oslo"
@@ -1800,6 +2543,141 @@
           "city": "Oslo"
         }
       ]
+    },
+    {
+      "name": "proxied: the answer is the value (the server applied the path)",
+      "answer": "Ana",
+      "sources": [
+        {
+          "proxy": true,
+          "valuePath": "name"
+        }
+      ],
+      "expected": [
+        "Ana"
+      ]
+    }
+  ],
+  "unknownKeys": [
+    {
+      "name": "a proxied ref part without the server's reads",
+      "load": {
+        "source": {
+          "ref": "rates",
+          "proxy": true
+        }
+      },
+      "scope": {
+        "state": {}
+      },
+      "expected": "?"
+    },
+    {
+      "name": "a proxied part reading an object",
+      "load": {
+        "source": {
+          "ref": "rates",
+          "proxy": true
+        },
+        "reads": [
+          "state.filter"
+        ]
+      },
+      "scope": {
+        "state": {
+          "filter": {
+            "a": 1
+          }
+        }
+      },
+      "expected": "?"
+    }
+  ],
+  "saveTexts": {
+    "failed": "Address couldn't be loaded: retry it before saving.",
+    "refused": "Address isn't available to you, so this can't be saved. Cancel to leave without saving.",
+    "stale": "This page is out of date. Reload it.",
+    "label": "Address"
+  },
+  "proxiedBatchMatches": [
+    {
+      "name": "the server's map",
+      "answer": {
+        "7": "Ana",
+        "8": null
+      },
+      "rows": [
+        {
+          "customerId": 7
+        },
+        {
+          "customerId": 8
+        },
+        {
+          "customerId": 9
+        }
+      ],
+      "rowKey": "customerId",
+      "expected": [
+        "Ana",
+        null,
+        null
+      ]
+    },
+    {
+      "name": "not an object fails the page",
+      "answer": [
+        1
+      ],
+      "expected": null
+    }
+  ],
+  "sealOrigins": [
+    {
+      "name": "every part bound and encoded",
+      "parts": {
+        "pageType": "app.Orders",
+        "route": "/orders/:id",
+        "listingId": "crud",
+        "columnId": "customer.name",
+        "sourceRef": "",
+        "sourceHash": "ab12"
+      },
+      "expected": "_column:app.Orders|%2Forders%2F%3Aid|crud|customer.name||ab12"
+    },
+    {
+      "name": "a | inside a part cannot shift the boundaries",
+      "parts": {
+        "pageType": "P",
+        "route": "",
+        "listingId": "a|b",
+        "columnId": "c",
+        "sourceRef": "r",
+        "sourceHash": "h"
+      },
+      "expected": "_column:P||a%7Cb|c|r|h"
+    }
+  ],
+  "sourceTemplateTexts": [
+    {
+      "name": "method, url, sorted headers, body, as written",
+      "source": {
+        "url": "/c/${row.id}",
+        "method": "get",
+        "headers": {
+          "B": "2",
+          "A": "${state.t}"
+        },
+        "body": ""
+      },
+      "expected": "GET\n/c/${row.id}\nA:${state.t}\nB:2\n"
+    },
+    {
+      "name": "two inline sources differ",
+      "source": {
+        "url": "/payroll/${row.id}"
+      },
+      "expected": "GET\n/payroll/${row.id}\n"
     }
   ]
 }
