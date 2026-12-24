@@ -97,6 +97,9 @@ An action with [step-up](/java-user-manual/advanced/step-up/) runs neither when 
 it did not run, and nothing failed. When every attempt is refused it failed, so `OnError` runs.
 A streamed action (`sse`, a `LongTask`) is judged once, at its end: any error message in it, or a task that ends
 failed, runs `OnError` and not `OnSuccess`; a task the user cancels runs neither.
+If the connection drops while the task is still running, the triggers
+[don't wait for its real end](/reference/known-issues/#what-follows-a-long-task-doesnt-wait-for-its-end-if-the-connection-drops):
+don't chain anything that can't be undone after a long task.
 
 ---
 

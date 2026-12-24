@@ -241,7 +241,7 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
     failed: its `OnSuccess` triggers no longer run and its `OnError` ones do, except in Redwood and the IntelliJ plugin,
     which do not run `OnError` triggers after a streamed action.
 
-  In every renderer. The server held the action before and holds it now; a confirmed action works as before.
+  The server held the action before and holds it now; a confirmed action works as before.
 - **A streamed action (`sse`, a `LongTask`) runs its `OnSuccess` triggers only when it ends well.** If you chain
   something after one, this is what changes:
   - Any error message in the stream, or a task that ends failed: `OnError` runs once, at the end, and `OnSuccess` does
@@ -249,12 +249,12 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   - The user cancels the task: neither runs. Until now `OnSuccess` ran.
   - The connection is cut in the middle of an answer: it counts as a broken connection, so `OnError` runs.
 
-  In the web renderers and React Native; in the IntelliJ plugin nothing follows in these cases. Redwood runs no
-  triggers after a streamed action.
+  In the IntelliJ plugin nothing follows in these cases, and Redwood runs no triggers after a streamed action.
 
   Not changed: the connection drops between two answers while the task is still running on the server. The task is
   resumed as before, but the triggers do not wait for its end: `OnError` runs at the drop if the connection broke, and
-  `OnSuccess` if it was closed cleanly.
+  `OnSuccess` if it was closed cleanly. See the
+  [known issues](https://mateu.io/reference/known-issues/#what-follows-a-long-task-doesnt-wait-for-its-end-if-the-connection-drops).
 
 ## [3.3.2] - 2026-12-24
 
