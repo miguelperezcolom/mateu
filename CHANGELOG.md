@@ -170,6 +170,9 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   Removing a row left it there, and editing one opened an empty dialog. In a crud with Java they already worked.
 - **Primer, SLDS and UI5, a list whose rows open in a form:** ticking a row that was added and not saved yet ticks that one
   alone. It ticked all the added ones, and removing or moving it took them all.
+- **Python, .NET and TypeScript, an app's own buttons on a list** (`@list_toolbar_button`, `[ListToolbarButton]`,
+  `@listToolbarButton`): pressing one in the browser runs its method. Nothing was sent. In TypeScript the list also comes back as
+  it is now when the method answers nothing or only messages, as in the other backends.
 
 ## [3.3.2] - 2026-12-24
 

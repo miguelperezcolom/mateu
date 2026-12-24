@@ -8,7 +8,7 @@ import { client, meta, newId, stripUndefined, type ComponentDto, type Json } fro
 import { NotFound, type Component } from "../uidl/components.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
-import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
+import { MateuForbiddenException, Message, UserFacingException } from "../uidl/messages.js";
 import { capabilities, crudElementType, CrudBase, ListingBase, ListingData, listingTypes, type Pageable, type SearchRequest } from "../uidl/crud.js";
 import { isTechnicalId, NESTED_ACTION_PREFIX, type Mapper } from "./mapper/mapper.js";
 import { pageTypeOf } from "./mapper/pageType.js";
@@ -381,8 +381,9 @@ export class CrudMapper {
     return out;
   }
 
-  /** The @listToolbarButton methods as toolbar buttons + their advertised actions. */
-  bulkToolbar(cls: Function, prefix: string, bubble: boolean, plain = false): [Json[], Json[]] {
+  /** The @listToolbarButton methods as toolbar buttons + their advertised actions, which the list itself
+   *  claims: no mediator above it takes them, as Java's does, so they must not bubble. */
+  bulkToolbar(cls: Function, prefix: string, plain = false): [Json[], Json[]] {
     const methods = methodsWith(cls, "listToolbarButton")
       .filter((m) => this.mapper.authorized(m.markers["eyesOnly"] as AccessGate))
       .sort((a, b) => (((a.markers["toolbar"] as Json)?.["order"] as number) ?? 0) - (((b.markers["toolbar"] as Json)?.["order"] as number) ?? 0));
@@ -410,7 +411,7 @@ export class CrudMapper {
       actions.push(
         asksWhatItWrites(
           withActionOptions(
-            stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined, rowsSelectedRequired: marker.rowsSelectedRequired || undefined, bubble: bubble || undefined }),
+            stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined, rowsSelectedRequired: marker.rowsSelectedRequired || undefined }),
             m.markers,
           ),
         ),
@@ -436,7 +437,7 @@ export class CrudMapper {
     let toolbar: Json[] = [];
     if (createShown) toolbar.push(stripUndefined({ type: "Button", label: "New", actionId: "new", disabled: display.create === "disabled" || undefined }));
     if (deleteShown) toolbar.push(stripUndefined({ type: "Button", label: "Delete", actionId: "delete", color: "error", disabled: display.delete === "disabled" || undefined }));
-    const [bulkButtons, bulkActions] = this.bulkToolbar(cls, "action-on-row-", true);
+    const [bulkButtons, bulkActions] = this.bulkToolbar(cls, "action-on-row-");
     toolbar = [...bulkButtons, ...toolbar];
     // Auditable: History, at the head of the toolbar (Java's ListRouteResolver; Crud.historyLabel)
     if (isAuditable(cls)) toolbar.unshift({ type: "Button", label: historyLabel(instance), actionId: HISTORY_ACTION });
@@ -511,7 +512,7 @@ export class CrudMapper {
     let toolbar: Json[] = [];
     if (caps.creatable) toolbar.push({ type: "Button", label: "New", actionId: "new" });
     if (caps.deletable) toolbar.push({ type: "Button", label: "Delete", actionId: "delete", color: "error" });
-    const [bulkButtons, bulkActions] = this.bulkToolbar(cls, bridged ? "action-on-row-" : "", bridged, !bridged);
+    const [bulkButtons, bulkActions] = this.bulkToolbar(cls, bridged ? "action-on-row-" : "", !bridged);
     toolbar = [...bulkButtons, ...toolbar];
     actions.splice(1, 0, ...bulkActions);
     const instance = new (cls as new () => ListingBase<unknown>)();
@@ -1113,7 +1114,7 @@ export class CrudHandler {
       this.handler.bindState(entity, withoutHiddenInputs(element, rq.componentState ?? {}, mode), { record: true });
       return withOverride({ crudMode: mode }, () => this.handler.runNestedAction(element, entity, rq));
     }
-    if (aid.startsWith("action-on-row-")) return this.actionOnRows(crud, crudType, element, rq, aid.slice("action-on-row-".length));
+    if (aid.startsWith("action-on-row-")) return this.actionOnRows(crud, crudType, element, rq, aid.slice("action-on-row-".length), () => this.crudSearch(crud, element, rq));
     if (aid.startsWith("action-on-view-")) return this.actionOnView(crud, crudType, element, id, rq, aid.slice("action-on-view-".length));
     throw new MateuForbiddenException(`no such action '${aid}' on ${crudType.name}`);
   }
@@ -1174,7 +1175,9 @@ export class CrudHandler {
       });
   }
 
-  private async actionOnRows(view: object, cls: Function, element: Function, rq: RunActionRq, name: string): Promise<Increment> {
+  /** A list's own button, run over its selected rows. A method that answers nothing, or only messages, changed the
+   *  rows all the same: the list is searched again and the messages ride along (as in the other backends). */
+  private async actionOnRows(view: object, cls: Function, element: Function, rq: RunActionRq, name: string, search: () => Promise<Increment>): Promise<Increment> {
     const m = methodsWith(cls, "listToolbarButton").find((x) => camelCase(x.name) === name);
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-row-${name}' on ${cls.name}`);
     this.handler.ensureMayInvoke(m.markers, `action-on-row-${name}`);
@@ -1185,7 +1188,10 @@ export class CrudHandler {
     idempotency.checkpoint();
     const rq2 = { ...this.handler.actionRequest(rq), selectedRows: this.selectedRows(element, rq) };
     const result = await m.fn.call(view, rq2);
-    return this.handler.mapResult(result, rq);
+    if (result === undefined || result === null) return search();
+    const told = await this.handler.mapResult(result, rq);
+    const messagesOnly = result instanceof Message || (Array.isArray(result) && result.length > 0 && result.every((r) => r instanceof Message));
+    return messagesOnly ? { ...(await search()), messages: told.messages } : told;
   }
 
   private async actionOnView(crud: CrudBase<unknown>, cls: Function, element: Function, id: string | undefined, rq: RunActionRq, name: string): Promise<Increment> {
@@ -1277,9 +1283,9 @@ export class CrudHandler {
     const caps = capabilities(cls);
     const aid = rq.actionId ?? "";
     if (aid === "search") return this.listingSearch(view, rq);
-    if (aid.startsWith("action-on-row-")) return this.actionOnRows(view, cls, lt.row, rq, aid.slice("action-on-row-".length));
+    if (aid.startsWith("action-on-row-")) return this.actionOnRows(view, cls, lt.row, rq, aid.slice("action-on-row-".length), () => this.listingSearch(view, rq));
     const bulk = methodsWith(cls, "listToolbarButton").find((m) => camelCase(m.name) === aid);
-    if (bulk) return this.actionOnRows(view, cls, lt.row, rq, aid);
+    if (bulk) return this.actionOnRows(view, cls, lt.row, rq, aid, () => this.listingSearch(view, rq));
     const base = trimTrailingSlashes(baseRoute);
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
     const find = caps.navigable ? view["view"] : caps.editable ? view["edit"] : undefined;

@@ -1121,8 +1121,7 @@ internal sealed partial class ReflectionMapper
     /// <para><paramref name="plain"/> (a listing with no interaction capability, Java's
     /// PageListingBuilder): an unlabelled button carries the bare (camelCased) method name, as
     /// Java's does there; a crud's or a bridged listing's is humanised and translated.</para>
-    private (List<ButtonDto> Buttons, List<ActionDto> Actions) BulkToolbar(Type type, string prefix, bool bubble,
-        bool plain = false)
+    private (List<ButtonDto> Buttons, List<ActionDto> Actions) BulkToolbar(Type type, string prefix, bool plain = false)
     {
         var buttons = new List<ButtonDto>();
         var actions = new List<ActionDto>();
@@ -1147,8 +1146,7 @@ internal sealed partial class ReflectionMapper
             buttons.Add(button);
             var action = new ActionDto(actionId, ValidationRequired: false,
                 ConfirmationRequired: bulk.ConfirmationRequired,
-                RowsSelectedRequired: button.RowsSelectedRequired,
-                Bubble: bubble);
+                RowsSelectedRequired: button.RowsSelectedRequired);
             actions.Add(AsksWhatItWrites(m.Find<ActionOptionsAttribute>() is { } options
                 ? ActionOptionsOf(action, options) : action));
         }

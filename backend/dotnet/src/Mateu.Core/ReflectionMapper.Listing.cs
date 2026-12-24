@@ -423,7 +423,7 @@ internal sealed partial class ReflectionMapper
         // [ListToolbarButton] methods: BULK list actions — listing toolbar buttons dispatching
         // action-on-row-<method> over the grid's selected rows, LEADING the toolbar (Java's
         // Crud.addButtonsToList + CrudActionsBuilder, run before the built-in buttons).
-        var (bulkButtons, bulkActions) = BulkToolbar(viewType, "action-on-row-", bubble: true);
+        var (bulkButtons, bulkActions) = BulkToolbar(viewType, "action-on-row-");
         toolbar.InsertRange(0, bulkButtons);
         actions.AddRange(bulkActions);
         // a sub-resource island's listing draws no title: the host draws it above the island
@@ -540,9 +540,9 @@ internal sealed partial class ReflectionMapper
         if (profile.CanView) actions.Add(new ActionDto("cancel-view", ValidationRequired: false));
         // [ListToolbarButton] bulk methods declared on the listing itself (the behaviour source),
         // LEADING the toolbar. A bridged listing (a CRUD) reaches them as action-on-row-<method>
-        // and lets them bubble (Java's CapabilityCrud → Crud.addButtonsToList); a plain one by
+        // (Java's CapabilityCrud → Crud.addButtonsToList); a plain one by
         // the method's own name, right after search (Java's Listing.actions + PageListingBuilder).
-        var (bulkButtons, bulkActions) = BulkToolbar(viewType, bridged ? "action-on-row-" : "", bubble: bridged, plain: !bridged);
+        var (bulkButtons, bulkActions) = BulkToolbar(viewType, bridged ? "action-on-row-" : "", plain: !bridged);
         toolbar.InsertRange(0, bulkButtons);
         actions.InsertRange(1, bulkActions);
         // IAuditable: the History button (Java's PageListingBuilder / CrudActionsBuilder) — on the

@@ -1,8 +1,23 @@
 using Mateu.Core;
 using Mateu.Dtos;
+using Mateu.Uidl;
 using Xunit;
 
 namespace Mateu.Tests;
+
+[UI("own-button-crud")]
+public class OwnButtonCrud : SecCrud
+{
+    [ListToolbarButton]
+    public Message Archive(List<StockItem> selection) => new("archived");
+}
+
+[UI("own-button-books")]
+public class OwnButtonBooks : EditableBooks
+{
+    [ListToolbarButton]
+    public Message Archive(List<CapBook> selection) => new("archived");
+}
 
 /// <summary>Every button the port draws is an action its component ADVERTISES. The web client only
 /// sends an action some component on the page claims — anything else bubbles out unclaimed and is
@@ -11,6 +26,17 @@ namespace Mateu.Tests;
 /// Save, Edit, Cancel, Next, Back and the FAB did nothing.</summary>
 public class AdvertisedActionsTests
 {
+    [Theory]
+    [InlineData("own-button-crud", typeof(OwnButtonCrud))]
+    [InlineData("own-button-books", typeof(OwnButtonBooks))]
+    public void A_lists_own_buttons_run_in_the_list_itself(string route, Type type)
+    {
+        // advertised to bubble, the press went past the list to nobody and nothing was sent
+        var own = Assert.Single(Component(route, type).Actions, a => a.Id == "action-on-row-archive");
+        Assert.False(own.Bubble);
+        Assert.True(own.RowsSelectedRequired);
+    }
+
     private static readonly MateuRegistry Registry = new(typeof(AdvertisedActionsTests).Assembly);
 
     private static ServerSideComponentDto Component(string route, Type type) =>

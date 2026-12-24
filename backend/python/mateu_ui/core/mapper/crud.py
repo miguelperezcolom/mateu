@@ -214,7 +214,7 @@ class CrudMapperMixin(MixinBase):
         # @list_toolbar_button methods: BULK list actions — listing toolbar buttons dispatching
         # action-on-row-<method> over the grid's selected rows, LEADING the toolbar (Java's
         # Crud.addButtonsToList + CrudActionsBuilder, run before the built-in buttons).
-        bulk_buttons, bulk_actions = self.bulk_toolbar(cls, "action-on-row-", bubble=True)
+        bulk_buttons, bulk_actions = self.bulk_toolbar(cls, "action-on-row-")
         toolbar = bulk_buttons + toolbar
         crud = self.client(
             CrudMetadata(
@@ -471,7 +471,7 @@ class CrudMapperMixin(MixinBase):
         return display
 
     def bulk_toolbar(
-        self, cls, prefix: str, bubble: bool, plain: bool = False
+        self, cls, prefix: str, plain: bool = False
     ) -> tuple[list[Button], list[Action]]:
         """The ``@list_toolbar_button`` methods of ``cls`` as listing toolbar buttons and their
         advertised actions (Java's ``ToolbarButtons.listToolbarButton`` / ``toolbarAction``):
@@ -520,7 +520,6 @@ class CrudMapperMixin(MixinBase):
                 validation_required=False,
                 confirmation_required=marker.confirmation_required,
                 rows_selected_required=marker.rows_selected_required,
-                bubble=bubble,
             ), cls, camel_case(name)))
             actions.append(action)
         return buttons, actions
@@ -593,10 +592,10 @@ class CrudMapperMixin(MixinBase):
             toolbar.append(Button(label="Delete", action_id="delete", color="error"))
         # @list_toolbar_button methods on the listing: BULK actions over the selected rows,
         # LEADING the toolbar. A bridged listing (a CRUD) reaches them as action-on-row-<method>
-        # and lets them bubble (Java's CapabilityCrud → Crud.addButtonsToList); a plain one by
+        # (Java's CapabilityCrud → Crud.addButtonsToList); a plain one by
         # the method's own name, right after search (Java's Listing.actions + PageListingBuilder).
         bulk_buttons, bulk_actions = self.bulk_toolbar(
-            cls, "action-on-row-" if bridged else "", bubble=bridged, plain=not bridged)
+            cls, "action-on-row-" if bridged else "", plain=not bridged)
         toolbar = bulk_buttons + toolbar
         actions[1:1] = bulk_actions
         if issubclass(cls, Auditable):
