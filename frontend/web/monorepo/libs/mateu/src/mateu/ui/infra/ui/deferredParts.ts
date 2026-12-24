@@ -85,6 +85,10 @@ export interface LoadBatch {
 
 /** The most cell requests in flight at once, per listing. */
 export const MAX_CONCURRENT_CELLS = 6
+/** Every load fetch (part, cell, batch) gives up after this long: a failure, its slot freed. */
+export const FETCH_TIMEOUT_MS = 30_000
+/** What a load that timed out says (English). */
+export const TIMEOUT_TEXT = 'This took too long. Retry.'
 /** A part's own request that changes is asked for again after this quiet time. */
 export const RELOAD_DEBOUNCE_MS = 300
 /** The prefix of a proxied column cell's seal origin (see {@link columnSealOrigin}). */
@@ -96,9 +100,16 @@ export const LOAD_SOURCE_KIND = { part: 'part', cell: 'cell', cellBatch: 'cellBa
  * What is wrong with a `load`, in one sentence; null when nothing is. Validators say it at
  * authoring time; a renderer that meets one shows the part's error (no request) and warns once.
  */
-export function problemOfLoad(load: unknown, where: 'part' | 'column'): string | null {
+export function problemOfLoad(load: unknown, where: 'part' | 'column', partId?: string): string | null {
     if (!load || typeof load !== 'object' || Array.isArray(load)) return 'load must be an object.'
     const l = load as LoadDto
+    if (where === 'part' && l.source && typeof l.source === 'object') {
+        // a source that reads what it fills would reload itself as long as the value changes
+        const filled = Array.isArray(l.into) && l.into.length ? l.into : partId ? [partId] : []
+        const reads = [...templateReadsOf(l.source).reads, ...(Array.isArray(l.reads) ? l.reads : [])]
+        const own = reads.find((r) => r.startsWith('state.') && filled.includes(r.slice(6).split('.')[0]))
+        if (own) return `A part's source cannot read what it fills (${own}).`
+    }
     const hasSource = !!l.source && typeof l.source === 'object'
     const hasAction = typeof l.action === 'string' && l.action.trim() !== ''
     if (hasSource && hasAction) return 'load takes a source or an action, not both.'
@@ -412,6 +423,14 @@ export interface MergeInput {
      * writes the keys it finds and is `missing` only when it finds none.
      */
     editable?: boolean
+    /**
+     * An action load: the page's `_pageSeal` as it was SENT with the request (null when none). If
+     * the page's seal changed since (an ordinary action, a save, answered in between), the answer
+     * is from before it: nothing is written (neither state nor seal) and `rerun` is true — the
+     * renderer asks for the load again. Without this a late answer would put an old seal back,
+     * and the server would take its locked values from before the save.
+     */
+    sentPageSeal?: string | null
 }
 
 /**
@@ -430,6 +449,42 @@ export function unwrapProxied(answer: unknown): { ok: true; found: boolean; valu
     return { ok: false }
 }
 
+/**
+ * How a load's answer travels. `__restfetch__` answers HTTP 200 with a UI increment whose
+ * `appData` holds EITHER
+ * - `_restfetch`: the envelope ({@link ProxiedAnswer}; a batch's value is its `{keyText: value}`
+ *   map), OR
+ * - `_restfetchError`: `{ status, message, reason? }`. `reason` is set only for Mateu's OWN
+ *   verdicts: `stale` (status 409: a missing, bad or expired seal, a restart — one text for all,
+ *   {@link STALE_TEXT}), `refused` (status 403: not shown to this caller now, no access), `invalid`
+ *   (status 400: an unknown `_sourceKind`, a `_rows` over the server's page size, an invalid load).
+ *   Without `reason` it is the UPSTREAM service's failure (its status, 0 for transport): `failed`,
+ *   whatever the status — an upstream 403 is never our refusal.
+ * An HTTP 401/403 on the call itself (the app's own security) is `refused`; any other non-2xx or a
+ * transport error is `failed`. An action load answers like any action (its 403 is `refused`).
+ */
+export function answerOfFetch(httpStatus: number, appData: Record<string, unknown> | null | undefined): CellAnswer {
+    if (httpStatus === 401 || httpStatus === 403) return { ok: false, refused: true, message: 'Not available.' }
+    if (httpStatus < 200 || httpStatus >= 300) return { ok: false, refused: false, message: 'HTTP ' + httpStatus }
+    const err = appData?.['_restfetchError'] as { status?: unknown, message?: unknown, reason?: unknown } | undefined
+    if (err && typeof err === 'object') {
+        const message = typeof err.message === 'string' ? err.message : ''
+        if (err.reason === 'stale') return { ok: false, refused: false, stale: true, message: STALE_TEXT }
+        if (err.reason === 'refused') return { ok: false, refused: true, message: message || 'Not available.' }
+        return { ok: false, refused: false, message: message || 'HTTP ' + String(err.status ?? 0) }
+    }
+    const body = appData?.['_restfetch']
+    if (!unwrapProxied(body).ok) return { ok: false, refused: false, message: 'Not a load answer.' }
+    return { ok: true, value: body }
+}
+
+/** A part's status from its fetch's answer (a loaded answer can still be `missing`: see mergeLoaded). */
+export function partStatusOf(answer: CellAnswer): PartStatus {
+    if (answer.ok) return 'loaded'
+    if (answer.stale) return 'stale'
+    return answer.refused ? 'refused' : 'failed'
+}
+
 /** The key of the page seal an action answer carries (PageScope). */
 export const PAGE_SEAL = '_pageSeal'
 
@@ -444,6 +499,8 @@ export interface MergeResult {
      * nulls could, at the next save, blank what is stored.
      */
     missing: boolean
+    /** An action load answered after the page's seal changed: dropped whole; ask again. */
+    rerun: boolean
 }
 
 /**
@@ -457,7 +514,12 @@ export interface MergeResult {
 export function mergeLoaded(input: MergeInput): MergeResult {
     const state = { ...input.state }
     const baseline = { ...input.baseline }
-    const none = (): MergeResult => ({ state: { ...input.state }, baseline: { ...input.baseline }, written: [], missing: true })
+    const none = (): MergeResult => ({ state: { ...input.state }, baseline: { ...input.baseline }, written: [], missing: true, rerun: false })
+    if (input.fromAction) {
+        const now = typeof input.state[PAGE_SEAL] === 'string' ? input.state[PAGE_SEAL] : null
+        const sent = input.sentPageSeal ?? null
+        if (now !== sent) return { state, baseline, written: [], missing: false, rerun: true }
+    }
     let value: unknown
     if (input.fromAction) value = input.answer
     else if (input.proxied) {
@@ -489,7 +551,7 @@ export function mergeLoaded(input: MergeInput): MergeResult {
         baseline[PAGE_SEAL] = state[PAGE_SEAL]
         written.push(PAGE_SEAL)
     }
-    return { state, baseline, written, missing: false }
+    return { state, baseline, written, missing: false, rerun: false }
 }
 
 /**
@@ -664,8 +726,11 @@ export class CellQueue {
     private readonly onAnswer: (key: string, answer: CellAnswer) => void
     private readonly limit: number
 
+    private readonly timeoutMs: number
+
     constructor(fetch: (key: string) => Promise<CellAnswer>, onAnswer: (key: string, answer: CellAnswer) => void,
-        limit: number = MAX_CONCURRENT_CELLS) {
+        limit: number = MAX_CONCURRENT_CELLS, timeoutMs: number = FETCH_TIMEOUT_MS) {
+        this.timeoutMs = timeoutMs
         this.fetch = fetch
         this.onAnswer = onAnswer
         this.limit = limit
@@ -738,6 +803,12 @@ export class CellQueue {
             } catch (e) {
                 settled = Promise.resolve({ ok: false, refused: false, message: String(e) })
             }
+            // a hung request gives up its slot: with every slot hung no cell would ever start
+            let timer: ReturnType<typeof setTimeout> | undefined
+            const timedOut = new Promise<CellAnswer>((resolve) => {
+                timer = setTimeout(() => resolve({ ok: false, refused: false, message: TIMEOUT_TEXT }), this.timeoutMs)
+            })
+            settled = Promise.race([settled, timedOut]).finally(() => clearTimeout(timer))
             settled
                 .catch((e): CellAnswer => ({ ok: false, refused: false, message: e instanceof Error ? e.message : String(e) }))
                 .then((answer) => {
@@ -803,9 +874,11 @@ export function batchTemplateOf(template: string, ids: string, render: RenderTem
  * - Proxied: `batch|proxy|<listing>.<column>|` + the rows' seals (all sealed) or ids (none sealed)
  *   + the `state.` reads; mixed seals, or uncertain state reads: `batch|solo|<listing>.<column>|g<generation>`.
  */
-export function batchKeyOf(listingId: string, columnId: string, load: LoadDto, rows: readonly Record<string, unknown>[],
-    state: Record<string, unknown> | null | undefined, render: RenderTemplate, generation = 0): string {
-    const batch = load.batch!
+export function batchKeyOf(listingId: string, columnId: string, load: LoadDto, resolved: LoadSource,
+    rows: readonly Record<string, unknown>[], state: Record<string, unknown> | null | undefined, render: RenderTemplate,
+    generation = 0): string {
+    // the batch with its source RESOLVED (resolveSource): an unresolved ref has no url to key by
+    const batch = { ...load.batch!, source: resolved }
     const column = `${listingId}.${columnId}`
     const ids = batchIdsOf(rows, batchRowKeyOf(batch))
     if (!batch.source.proxy) {
@@ -844,13 +917,18 @@ export function matchBatch(answer: unknown, batch: LoadBatch): Map<string, unkno
 }
 
 /**
- * A proxied batch's answer: the server matched it already and answers `{ "<keyText>": value }`
- * (the column's value only). Not an object = an error for the page's cells.
+ * A proxied batch's answer: the envelope `{"found": true, "value": { "<keyText>": value }}` — the
+ * server matched it already and sends the column's value only; a key it does not name is an empty
+ * cell. Anything else (not an envelope, not found, a value that is not an object) is an error for
+ * the page's cells.
  */
 export function matchProxiedBatch(answer: unknown): Map<string, unknown> | null {
-    if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return null
+    const un = unwrapProxied(answer)
+    if (!un.ok || !un.found) return null
+    const map = un.value
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return null
     const out = new Map<string, unknown>()
-    for (const [k, v] of Object.entries(answer as Record<string, unknown>)) out.set(k, v === undefined ? null : v)
+    for (const [k, v] of Object.entries(map as Record<string, unknown>)) out.set(k, v === undefined ? null : v)
     return out
 }
 

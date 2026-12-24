@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import {
     batchCallParameters, batchCellValue, batchIdsOf, cellCallParameters, cellKeyOf, CellQueue, cellValueOf, keyText, pathOf, resolveSource, columnSealOrigin, COLUMN_SEAL_ORIGIN,
     intoKeys, matchBatch, MAX_CONCURRENT_CELLS, mergeLoaded, placeholderOf, problemOfLoad, RELOAD_DEBOUNCE_MS, reloads,
-    requestKeyOf, ROW_SEAL, ROW_SEALS, readsOf, REQUEST_UNKNOWN, SAVE_NOT_AVAILABLE_TEXT, SAVE_REFUSED_TEXT, STALE_TEXT, sourceTemplateText, matchProxiedBatch, batchRowKeyOf, batchKeyOf, batchTemplateOf, countsAsStateChange, StaleGuard, unwrapProxied, saveGate, Turns, type CellAnswer, type LoadDto,
+    requestKeyOf, ROW_SEAL, ROW_SEALS, readsOf, REQUEST_UNKNOWN, SAVE_NOT_AVAILABLE_TEXT, SAVE_REFUSED_TEXT, STALE_TEXT, sourceTemplateText, matchProxiedBatch, batchRowKeyOf, batchKeyOf, batchTemplateOf, countsAsStateChange, StaleGuard, unwrapProxied, answerOfFetch, partStatusOf, FETCH_TIMEOUT_MS, saveGate, Turns, type CellAnswer, type LoadDto,
 } from './deferredParts.ts'
 
 // The corpora every renderer runs (React Native imports this module; Redwood and IntelliJ port it).
@@ -21,10 +21,10 @@ const normal = (v: unknown): unknown => JSON.parse(JSON.stringify(v, (_k, x) => 
 
 describe('deferred parts', () => {
     it('the constants', () => {
-        expect({ MAX_CONCURRENT_CELLS, RELOAD_DEBOUNCE_MS, COLUMN_SEAL_ORIGIN, ROW_SEAL, ROW_SEALS, REQUEST_UNKNOWN }).toEqual(corpus.constants)
+        expect({ MAX_CONCURRENT_CELLS, RELOAD_DEBOUNCE_MS, COLUMN_SEAL_ORIGIN, ROW_SEAL, ROW_SEALS, REQUEST_UNKNOWN, FETCH_TIMEOUT_MS }).toEqual(corpus.constants)
     })
 
-    for (const c of corpus.problems) it('problem: ' + c.name, () => expect(problemOfLoad(c.load, c.where)).toBe(c.expected))
+    for (const c of corpus.problems) it('problem: ' + c.name, () => expect(problemOfLoad(c.load, c.where, c.partId)).toBe(c.expected))
     for (const c of corpus.into) it('into: ' + c.name, () => expect(intoKeys(c.load, c.partId)).toEqual(c.expected))
 
     for (const c of corpus.requestKeys) {
@@ -82,7 +82,7 @@ describe('deferred parts', () => {
             }, (key, a) => {
                 told.push([key, toldOf(a)])
                 if (key === c.throwOn) throw new Error('listener bug')
-            }, c.limit)
+            }, c.limit, c.timeoutMs)
             const settle = () => new Promise((r) => setTimeout(r, 0))
             for (const op of c.ops) {
                 if (op.want) queue.want(op.want)
@@ -96,6 +96,8 @@ describe('deferred parts', () => {
                     resolve('ok' in op ? { ok: true, value: op.ok }
                         : { ok: false, refused: 'refuse' in op, stale: 'stale' in op, message: op.fail ?? op.refuse ?? op.stale })
                     await settle()
+                } else if (op.wait) {
+                    await new Promise((r) => setTimeout(r, op.wait))
                 } else if (op.expect) {
                     if (op.expect.started) expect(started).toEqual(op.expect.started)
                     if (op.expect.told) expect(told).toEqual(op.expect.told)
@@ -149,9 +151,16 @@ describe('deferred parts', () => {
     }
     for (const c of corpus.batchKeys) {
         it('batch key: ' + c.name, () => {
-            const keyOf = (side: Json) => batchKeyOf('orders', 'c', side.load, side.rows, side.state,
+            const keyOf = (side: Json) => batchKeyOf('orders', 'c', side.load, resolveSource(side.load.batch.source, c.catalogue), side.rows, side.state,
                 (t) => interpolateUrl(t, side.state) ?? t, side.generation ?? 0)
             expect(keyOf(c.a) === keyOf(c.b)).toBe(c.equal)
+        })
+    }
+    for (const c of corpus.fetchAnswers) {
+        it('fetch answer: ' + c.name, () => {
+            const answer = answerOfFetch(c.http, c.appData)
+            expect(answer).toEqual(c.expected)
+            expect(partStatusOf(answer)).toBe(c.status)
         })
     }
     for (const c of corpus.sealOrigins) it('seal origin: ' + c.name, () => expect(columnSealOrigin(c.parts)).toBe(c.expected))
