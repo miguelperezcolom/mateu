@@ -12,6 +12,25 @@ type Node = Json & { id?: string, type?: string, load?: LoadDto | null, metadata
 const CLIENT_SIDE = 'ClientSide'
 const SERVER_SIDE = 'ServerSide'
 
+/** What a part without an id shows (A16): it is never asked for. */
+export const MISSING_PART_ID_TEXT = 'A part that loads later needs an id.'
+
+/** Whether a node carries a load (present, not null, not empty). */
+export const hasLoad = (node: unknown): boolean => {
+    const load = (node as Node | null)?.load
+    return !!load && typeof load === 'object' && Object.keys(load).length > 0
+}
+
+/** A part's id: the node's own, trimmed; null when it has none or a blank one (A16: `invalid_load`). */
+export const partIdOf = (node: unknown): string | null => {
+    const id = (node as Node | null)?.id
+    return typeof id === 'string' && id.trim() ? id.trim() : null
+}
+
+/** A node with a load but no id: drawn as the part's error, never asked for (A16). */
+export const lacksPartId = (node: unknown): boolean =>
+    (node as Node | null)?.type === CLIENT_SIDE && hasLoad(node) && partIdOf(node) === null
+
 const labelOf = (node: Node): string => {
     const m = node.metadata ?? {}
     for (const k of ['title', 'label', 'header', 'caption']) {
@@ -40,8 +59,9 @@ export function partsOf(root: unknown): PartDef[] {
     const visit = (node: Node | undefined, top: boolean) => {
         if (!node || typeof node !== 'object') return
         if (!top && node.type !== CLIENT_SIDE) return
-        if (node.load && node.id && node.type === CLIENT_SIDE) {
-            out.push({ id: node.id, load: node.load, type: node.metadata?.['type'] as string | undefined,
+        const id = partIdOf(node)
+        if (node.type === CLIENT_SIDE && hasLoad(node) && id) {
+            out.push({ id, load: node.load!, type: node.metadata?.['type'] as string | undefined,
                 label: labelOf(node), editable: holdsEditableField(node) })
         }
         for (const child of node.children ?? []) visit(child as Node, false)

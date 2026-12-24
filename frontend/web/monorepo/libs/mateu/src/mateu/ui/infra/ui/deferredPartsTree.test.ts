@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { firstValueNode, shownKeys } from './deferredPartsTree.ts'
+import { firstValueNode, lacksPartId, partsOf, shownKeys } from './deferredPartsTree.ts'
 
 const cs = (metadata: Record<string, unknown>, children: unknown[] = [], extra: Record<string, unknown> = {}) =>
     ({ type: 'ClientSide', metadata, children, ...extra })
@@ -23,4 +23,19 @@ describe('deferredPartsTree', () => {
         expect(firstValueNode(part, keys)).toBe(shows)
         expect(firstValueNode(cs({ type: 'Text', text: 'nothing' }), keys)).toBeNull()
     })
+
+    it('A16: a part needs a non-blank id; without one it is never listed, and is marked as lacking it', () => {
+        const load = { action: 'x' }
+        const tree = cs({ type: 'VerticalLayout' }, [
+            cs({ type: 'Card' }, [], { load }),
+            cs({ type: 'Card' }, [], { id: '  ', load }),
+            cs({ type: 'Card' }, [], { id: 'ok', load }),
+            cs({ type: 'Card' }, [], { id: 'nullLoad', load: null }),
+            cs({ type: 'Card' }, [], { id: 'emptyLoad', load: {} }),
+        ])
+        expect(partsOf(tree).map((p) => p.id)).toEqual(['ok'])
+        const kids = (tree as { children: unknown[] }).children
+        expect(kids.map(lacksPartId)).toEqual([true, true, false, false, false])
+    })
 })
+

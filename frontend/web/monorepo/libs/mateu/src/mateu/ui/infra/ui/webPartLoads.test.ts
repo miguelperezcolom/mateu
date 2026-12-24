@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { partsOf, partsSignature } from './webPartLoads.ts'
 
@@ -57,5 +58,20 @@ describe('paintInPlace', () => {
     it('a child component in the metadata is not the node\'s own read', () => {
         const card = { type: 'ClientSide', metadata: { type: 'Card', content: value }, children: [] }
         expect(paintInPlace(['customerName'], 'loading', () => inPlaceOf(card as never), () => null as never).hits).toBe(0)
+    })
+})
+
+describe('a part without an id (A16)', () => {
+    it('is drawn as its error in its place, and nothing asks for it', async () => {
+        const { render } = await import('lit')
+        const { renderDeferredPart } = await import('./webPartLoads.ts')
+        const el = document.createElement('div')
+        const painted: string[] = []
+        const t = renderDeferredPart(el, node({ metadata: { type: 'Card' }, load: { action: 'x' } }) as never,
+            () => { painted.push('content'); return null as never })
+        render(t, el)
+        expect(el.textContent).toContain('A part that loads later needs an id.')
+        expect(el.querySelector('[data-part-status="invalid"]')).not.toBeNull()
+        expect(painted).toEqual([])
     })
 })

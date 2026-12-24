@@ -14,7 +14,7 @@ import { chromeText } from './chromeTexts.ts'
 import { intoKeys, LOAD_SOURCE_KIND, placeholderOf, type LoadDto, type LoadSource } from './deferredParts.ts'
 import { DeferredParts, type ActionLoadAnswer, type DeferredPartsOptions, type PartView } from './deferredPartsHost.ts'
 import './mateu-deferred-part.ts'
-import { showsAny } from './deferredPartsTree.ts'
+import { lacksPartId, MISSING_PART_ID_TEXT, partIdOf, showsAny } from './deferredPartsTree.ts'
 import type { PartViews } from './mateu-deferred-part.ts'
 
 type Node = Component & { load?: LoadDto | null, metadata?: Record<string, unknown> }
@@ -157,11 +157,17 @@ export function paintInPlace(keys: readonly string[], mode: Painting['mode'], pa
  */
 export function renderDeferredPart(container: Element, node: Component, paint: () => TemplateResult): TemplateResult | null {
     const load = (node as Node).load
-    if (!load || !node.id) return null
+    // A16: a part without an id can't be asked for; it says so in its place instead of drawing empty
+    if (lacksPartId(node)) {
+        return html`<div class="mateu-part-error" role="alert" data-part-status="invalid"
+            style="display: flex; align-items: center; gap: .5rem; padding: .5rem 0; color: var(--lumo-secondary-text-color, #666);"
+            >${MISSING_PART_ID_TEXT}</div>`
+    }
+    const id = partIdOf(node)
+    if (!load || !id) return null
     const host = partsHostOf(container)
-    const view = host?.deferredPartView(node.id)
+    const view = host?.deferredPartView(id)
     if (!host || !view) return null
-    const id = node.id
     return html`<mateu-deferred-part
         .view="${view}"
         .views="${host}"
