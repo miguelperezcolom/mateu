@@ -118,7 +118,7 @@ class PartialRegistry:
         registered in code or missing), so two spellings of one file are one link of a cycle."""
         if ref in self._registered:
             return ref
-        return next((c for c in self.candidate_paths(ref) if (self._dir / c).is_file()), ref)
+        return next((c for c in self.candidate_paths(ref) if os.path.isfile(self._dir / c)), ref)
 
     def _contained(self, relative: str) -> bool:
         """Whether ``relative`` names a file UNDER the specs directory — no ``..`` walking out of
@@ -131,7 +131,8 @@ class PartialRegistry:
             target = (self._dir / relative).resolve()
         except (OSError, RuntimeError):
             return False
-        return target != root and root in target.parents and target.is_file()
+        # not Path.is_file(): before Python 3.14 it raises for a folder the process may not enter
+        return target != root and root in target.parents and os.path.isfile(target)
 
     def _from_yaml(self, ref: str) -> list[Any]:
         relative = next((c for c in self.candidate_paths(ref) if self._contained(c)), None)

@@ -298,7 +298,7 @@ class YamlSpecLoader:
         path = self._dir / (declared if declared else f"{normalized_route}.yaml")
         if not declared and not _is_under(self._dir, path):
             return None  # by convention, never a file outside the specs directory (J1)
-        if not path.is_file():
+        if not os.path.isfile(path):
             if declared:
                 # routes.yaml names a layout file that is not there: say so, or the route answers
                 # "not found" with nothing to tell a typo in the file name from a missing route

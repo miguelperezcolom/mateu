@@ -174,11 +174,11 @@ def test_a_file_of_routes_is_one_however_its_type_is_written(app, head):
 
 
 @pytest.mark.skipif(not hasattr(os, "getuid") or os.getuid() == 0, reason="the user reads every file")
-@pytest.mark.parametrize(("folder", "page"), [("partials", "/p-part"), ("more", "/p-fine")])
-def test_a_folder_the_process_may_not_list_is_no_different(app, tmp_path, folder, page):
+@pytest.mark.parametrize(("folder", "page", "mode"), [("partials", "/p-part", 0), ("partials", "/p-part", 0o444), ("more", "/p-fine", 0)])
+def test_a_folder_the_process_may_not_list_or_enter_is_no_different(app, tmp_path, folder, page, mode):
     (tmp_path / folder).mkdir(exist_ok=True)
     ask = app()
-    (tmp_path / folder).chmod(0)
+    (tmp_path / folder).chmod(mode)
     try:
         assert "This page is not available." in ask(page)
     finally:

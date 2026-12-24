@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import os
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -216,7 +217,7 @@ def note_closing_locks(directory: Any) -> None:
 
     files = sorted(directory.rglob("*")) if directory.is_dir() else []
     for path in files:
-        if path.suffix not in (".yaml", ".yml") or not path.is_file():
+        if path.suffix not in (".yaml", ".yml") or not os.path.isfile(path):
             continue
         try:
             root = safe_load(path.read_text(encoding="utf-8"))
@@ -240,7 +241,7 @@ def note_ignored_pages(directory: Any) -> None:
 
     roots: dict[str, Any] = {}
     for path in sorted(directory.rglob("*")) if directory.is_dir() else []:
-        if path.suffix in (".yaml", ".yml") and path.is_file():
+        if path.suffix in (".yaml", ".yml") and os.path.isfile(path):
             try:
                 roots[path.relative_to(directory).as_posix()] = safe_load(path.read_text(encoding="utf-8"))
             except Exception:  # noqa: BLE001 - said where it is used

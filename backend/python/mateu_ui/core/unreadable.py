@@ -92,7 +92,7 @@ class UnreadableFiles:
                 found[name] = (None, f"{name}: {error.strerror}")
             listed: set[Path] = set()
             for path in files:
-                if path.suffix not in (".yaml", ".yml") or path.is_dir():
+                if path.suffix not in (".yaml", ".yml") or os.path.isdir(path):
                     continue
                 name = path.relative_to(self._dir).as_posix()
                 kind = _NAMED.get(path.stem)
@@ -160,7 +160,7 @@ class UnreadableFiles:
         declared = str((entry.definition if entry is not None else None) or "").strip()
         name = declared.lstrip("/") or f"{route}.yaml"
         path = self._dir / name
-        if not path.is_file():
+        if not os.path.isfile(path):
             return f"{name}: it does not exist, and the route '{entry.route}' names it" if declared and entry else None
         if (problem := self._at(path)) is not None:
             return problem
@@ -183,7 +183,7 @@ class UnreadableFiles:
 
     def _missing(self, ref: str, key: str) -> bool:
         try:
-            if (self._dir / key).is_file():
+            if os.path.isfile(self._dir / key):
                 return False
         except OSError:
             return True
@@ -203,7 +203,7 @@ class UnreadableFiles:
             if self._missing(str(ref), key):
                 return f"{self._partials.candidate_paths(str(ref))[0]}: it does not exist, and a definition names it"
             path = self._dir / key
-            if key not in chain and path.is_file():
+            if key not in chain and os.path.isfile(path):
                 why = self._at(path) or self._in(safe_load(path.read_text(encoding="utf-8")), [*chain, key])
         elif node.get("type") == "ComponentRef":
             # a business component may draw any of them
