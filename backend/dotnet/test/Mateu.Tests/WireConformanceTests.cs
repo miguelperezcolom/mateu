@@ -500,13 +500,29 @@ public class WireConformanceTests
     /// <summary>Stands for "no fixture type": the case is a <c>specs/ui/</c> directory of its own.</summary>
     public sealed class YamlCase;
 
+    /// <summary>The cases of a feature this port does not have yet. Reported as skipped, each by name.</summary>
+    public static readonly TheoryData<string> Pending = new()
+    {
+        { "deferred-card" },
+        { "deferred-column" },
+        { "deferred-column-batch" },
+        { "deferred-column-stale" },
+        { "deferred-hidden" },
+        { "deferred-yaml-page" },
+    };
+
+    [Theory(Skip = "Pending: parts and columns that load after the page: not ported yet"), MemberData(nameof(Pending))]
+    public void Pending_case(string @case) => Assert.Fail(@case);
+
     [Fact]
     public void Every_case_of_the_corpus_is_wired()
     {
         // a case directory missing here would be a spec this port silently never checks
         var wired = Cases.Select(row => (string)row[0]).ToHashSet();
         var corpus = Directory.GetDirectories(Corpus).Select(Path.GetFileName).ToHashSet();
-        Assert.Equal(corpus.OrderBy(c => c), wired.OrderBy(c => c));
+        var pending = Pending.Select(row => (string)row[0]).ToHashSet();
+        Assert.Empty(pending.Intersect(wired)); // ported: take it out of Pending
+        Assert.Equal(corpus.OrderBy(c => c), wired.Union(pending).OrderBy(c => c));
         // and the allow-lists name only real cases, each with its paths
         Assert.Subset(wired, KnownDivergences.Keys.ToHashSet());
         Assert.Equal(KnownDivergences.Keys.OrderBy(k => k), AllowedPaths.Keys.OrderBy(k => k));

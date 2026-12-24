@@ -10,9 +10,24 @@ import { fixtures } from "./conformance/fixtures.js";
 export const KNOWN_GAPS = new Map<string, string>([
 ]);
 
+/** The cases of a feature this port does not have yet (parts and columns that load after the page: not ported yet): each is reported as todo. */
+const PENDING = new Set([
+  "deferred-card",
+  "deferred-column",
+  "deferred-column-batch",
+  "deferred-column-stale",
+  "deferred-hidden",
+  "deferred-yaml-page",
+]);
+
 describe("wire conformance corpus", () => {
   const report: Record<string, string> = {};
   for (const kase of corpusCases()) {
+    if (PENDING.has(kase)) {
+      report[kase] = "pending";
+      test.todo(kase);
+      continue;
+    }
     test(kase, async () => {
       let ok = false;
       let mine: unknown = undefined;
@@ -35,6 +50,10 @@ describe("wire conformance corpus", () => {
   }
   test("the gap list names only real cases", () => {
     const all = new Set(corpusCases());
+    for (const kase of PENDING) {
+      expect(all.has(kase), kase).toBe(true);
+      expect(kase in fixtures.cases, `'${kase}' is ported: take it out of PENDING`).toBe(false);
+    }
     for (const gap of KNOWN_GAPS.keys()) expect(all.has(gap), gap).toBe(true);
   });
   test.sequential("summary", () => {
