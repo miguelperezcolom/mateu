@@ -73,11 +73,10 @@ final class ActionDtoMapper {
     if (steps.stream().anyMatch(ActionDtoMapper::waitsAnywhere)) {
       // a flow that waits travels as ONE Flow command, which a renderer that does not know it
       // ignores: it never runs a success step after a failure nor a conditional step regardless
-      io.mateu.core.infra.versioning.RendererCompatibility.noteFlowFor(
+      io.mateu.core.domain.out.FlowRenderers.noteFlowFor(
           httpRequest == null
               ? null
-              : httpRequest.getHeaderValue(
-                  io.mateu.core.infra.versioning.RendererCompatibility.HEADER));
+              : httpRequest.getHeaderValue(io.mateu.core.domain.out.FlowRenderers.HEADER));
       return List.of(
           new UICommandDto(
               null,
