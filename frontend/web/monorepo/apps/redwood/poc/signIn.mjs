@@ -250,10 +250,26 @@ const signInStoreSet = (kind, key, value) => {
 }
 const signInStoreJson = (kind, key) => { try { const v = JSON.parse(signInStoreGet(kind, key) || 'null'); return v && typeof v === 'object' ? v : null } catch (e) { return null } }
 
+/**
+ * The address the page was opened with. Visual Builder's runtime takes the query off while it starts,
+ * before the shell loads: the provider's `?code=&state=` was gone by then, so the sign-in never
+ * completed and asked the provider again, for ever. index.html keeps the query (__mateuInitialSearch)
+ * until loadMateuShell has opened the route.
+ */
+const openedHref = (win) => {
+  const url = new URL(win.location.href)
+  if (win.__mateuInitialSearch) url.search = win.__mateuInitialSearch
+  return url.href
+}
+
 const signInDefaultEnv = () => ({
-  href: () => window.location.href,
+  href: () => openedHref(window),
   assign: (url) => window.location.assign(url),
-  replaceUrl: (url) => window.history.replaceState(window.history.state, '', url),
+  replaceUrl: (url) => {
+    window.history.replaceState(window.history.state, '', url)
+    // loadMateuShell opens the route with it
+    if (window.__mateuInitialSearch) window.__mateuInitialSearch = new URL(url, window.location.href).search
+  },
   fetch: (...args) => fetch(...args),
   crypto: globalThis.crypto,
   now: () => Date.now(),

@@ -141,6 +141,46 @@ test('the callback: token stored where storedToken reads it, URL back on the rou
   assert.deepEqual(withSignOutAction([{ actionId: 'a' }]).map((a) => a.actionId), ['a', SIGN_OUT_ACTION])
 })
 
+test('the address the page was OPENED with counts: Visual Builder takes the query off before the shell loads', async () => {
+  reset()
+  const before = globalThis.window
+  const { doc } = makeDom()
+  const meta = doc.createElement('meta')
+  meta.setAttribute('name', 'mateu-auth')
+  meta.setAttribute('content', JSON.stringify({ providers: [acme] }))
+  doc.head.appendChild(meta)
+  let nonce = ''
+  const assigned = []
+  const open = (address) => {
+    const url = new URL(address)
+    const win = {
+      __mateuInitialSearch: url.search, // index.html, before the runtime starts
+      location: { href: url.origin + url.pathname, assign: (u) => assigned.push(u) },
+      history: { state: null, replaceState: (state, title, u) => { win.location.href = new URL(u, win.location.href).href } },
+    }
+    globalThis.window = win
+    setSignInEnv({ now: () => 1000000, fetch: async (u) => u === DISCOVERY.token_endpoint
+      ? json({ access_token: 'access-1', id_token: idToken({ nonce }) }) : json(DISCOVERY) })
+    return win
+  }
+  try {
+    open('https://app.example/orders?page=2')
+    assert.equal(await bootSignIn('', doc), false)
+    const pending = JSON.parse(sessionStorage.getItem('__mateu_sign_in_pending'))
+    assert.equal(pending.returnTo, 'https://app.example/orders?page=2')
+    nonce = pending.nonce
+    const win = open('https://app.example/?code=the-code&state=' + pending.state)
+    assert.equal(await bootSignIn('', doc), true)
+    assert.equal(assigned.length, 1, 'the provider is asked once')
+    assert.equal(win.location.href, 'https://app.example/orders?page=2')
+    // what loadMateuShell opens the route with: the filters, never the provider's code
+    assert.equal(win.__mateuInitialSearch, '?page=2')
+  } finally {
+    if (before === undefined) delete globalThis.window
+    else globalThis.window = before
+  }
+})
+
 test('a callback with another state is not ours; a forged nonce is refused', async () => {
   reset()
   localStorage.setItem('__mateu_auth_token', 'mine')

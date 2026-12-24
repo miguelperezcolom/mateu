@@ -209,6 +209,11 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 - **Python: in a save, a field cleared in an object the user has just picked from a list, or typed as the object there
   before had it, is saved.** It used to keep the picked object's value, with no message. A save now reads the fields of
   the form as a page's action already did.
+### Fixed
+
+- **Redwood, the built-in sign-in:** signing in with an `oidc` provider never finished: with one provider the
+  browser went back to it for ever, with several the chooser came up again. A `bff` sign-in that the provider
+  refused went round in the same way. The user now lands on the page they asked for, with its filters.
 
 ## [3.3.2] - 2026-12-24
 
