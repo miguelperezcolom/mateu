@@ -48,7 +48,22 @@ Then the runtime dependencies:
     <artifactId>jersey-media-json-jackson</artifactId>
     <scope>runtime</scope>
 </dependency>
+<!-- REQUIRED: Mateu logs through SLF4J. Without a provider every line is dropped, the warnings
+     that say why a request was refused included. These two write them to Helidon's log. -->
+<dependency>
+    <groupId>io.helidon.logging</groupId>
+    <artifactId>helidon-logging-jul</artifactId>
+    <scope>runtime</scope>
+</dependency>
+<dependency>
+    <groupId>org.slf4j</groupId>
+    <artifactId>slf4j-jdk14</artifactId>
+    <scope>runtime</scope>
+</dependency>
 ```
+
+If your application starts with `SLF4J(W): No SLF4J providers were found`, that provider is missing: Mateu works, but you
+see none of its log. Projects created from the Helidon starter before 3.3.4 need the `slf4j-jdk14` dependency added by hand.
 
 `mateu-helidon-mp` already contributes the `MateuService` CDI bean, a Jackson `ContextResolver<ObjectMapper>`, the request/bean-provider glue and the routes for CORS, asset caching, the client error log and MCP, so your application needs no Mateu wiring code. Its Helidon dependencies are `provided`: the Helidon version is the one of your application (it is built and tested against Helidon 4.5).
 

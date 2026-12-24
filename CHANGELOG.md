@@ -214,6 +214,13 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 - **Redwood, the built-in sign-in:** signing in with an `oidc` provider never finished: with one provider the
   browser went back to it for ever, with several the chooser came up again. A `bff` sign-in that the provider
   refused went round in the same way. The user now lands on the page they asked for, with its filters.
+### Fixed
+
+- **Helidon starter: Mateu's log lines were lost.** The starter had no SLF4J provider, so nothing Mateu logs came
+  out, the warnings about refused requests included. It now brings `slf4j-jdk14`, which writes to Helidon's own log.
+  **If you created a Helidon project from the starter, or followed the Helidon guide, add it yourself:**
+  `org.slf4j:slf4j-jdk14`, scope `runtime`; Helidon's parent sets the version. The other Java starters
+  already logged, and every Java starter is now tested for it.
 
 ## [3.3.2] - 2026-12-24
 
