@@ -164,9 +164,10 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   didn't apply to it. It now arrives as its class. If your code reads
   that `dict` (`page.pay["rate"]`), read the attribute instead (`page.pay.rate`).
 **Fixed:**
+### Fixed
 
-- **Redwood, a list on an ordinary page:** its row buttons work. Removing a row left it there, and editing one opened an
-  empty dialog. Lists in a crud already worked.
+- **Redwood, the row buttons of a list:** they work on an ordinary page, and in a crud with .NET, Python and TypeScript too.
+  Removing a row left it there, and editing one opened an empty dialog. In a crud with Java they already worked.
 - **Primer, SLDS and UI5, a list whose rows open in a form:** ticking a row that was added and not saved yet ticks that one
   alone. It ticked all the added ones, and removing or moving it took them all.
 
