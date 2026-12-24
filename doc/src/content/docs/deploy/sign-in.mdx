@@ -285,7 +285,9 @@ runs a button without its role. That is one more barrier, never the only one.
 Put the role on **every class a request can open**: each page, each form and list shown inside a page (in a
 field, a tab or a dialog), each crud and its record class, and also on the button that opens a dialog. A role on a page's
 class protects only that class, not the forms and lists inside it; the same goes for the UI (or app) class. A role on a
-menu entry does not protect the page it opens.
+menu entry does not protect the page it opens. `access:` on the route of a page that contains a list protects the
+page, not the list: put the role on the list's class (and on its record class), or give the list a route of its own in the
+routes file, with its own `access:`.
 
 So that no page is forgotten, write the role once, in an annotation of your own, and put that on every page:
 

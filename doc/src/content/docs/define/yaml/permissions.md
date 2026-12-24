@@ -89,6 +89,8 @@ shell's own file, not only on its route: a page beside it that is open still dra
 The title of a restricted shell can be read without the role: put nothing secret in a title.
 `access:` on a route does not keep its class out of other pages: if a page shows that class in a field, a dialog or a drawer, put the role on that field or button too. A key on
 a menu item does not protect the page it opens: put it on the route.
+`access:` on the route of a page that contains a list protects the page, not the list. Put the role on the list's
+class (and on its record class), or give the list a route of its own in the routes file, with its own `access:`.
 
 **What a closed page shows is not closed with it.** Closing a page, by its route or by a role on its class, does not close
 the forms and lists that it shows in its fields, its tabs and its dialogs. They can still be opened without the page's

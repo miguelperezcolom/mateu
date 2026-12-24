@@ -185,7 +185,10 @@ Where the lock is drawn, on a field or a plain page, keep it as well: it is what
 - **Puts a role on every class a request can open**: each page, each form and list shown inside a page (in a field,
   a tab or a dialog), each crud and its record class, and the button that opens a dialog. A role on a page's class
   protects only that class, not the forms and lists inside it; the same goes for the UI (or app) class. A role on a menu
-  entry does not protect the page it opens. [Give permissions](/deploy/sign-in/#give-permissions).
+  entry does not protect the page it opens. `access:` on the route of a page that contains a list protects the
+  page, not the list: put the role on the list's class (and on its record class), or give the list a route of its own in the
+  routes file, with its own `access:`.
+  [Give permissions](/deploy/sign-in/#give-permissions).
 - **Does not decide by the address**: a rule on the URL path does not say who may use a page or a UI.
 - **Loads again what matters.** The method of an ordinary button receives the fields as the browser sent them. Before
   acting on something important, load it from your store.
