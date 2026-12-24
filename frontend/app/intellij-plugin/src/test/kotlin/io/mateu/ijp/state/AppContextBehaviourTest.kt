@@ -168,6 +168,26 @@ class AppContextBehaviourTest : BasePlatformTestCase() {
         assertEquals(8.0, ctx.currentComponentState["total"])
     }
 
+    fun testARuleReadsANullAsZeroAndAMissingValueAsNoNumberLikeTheBrowser() {
+        // the screen arrives with its state, as the server answers it
+        fun shownWith(state: String): Boolean {
+            val ctx = context()
+            ctx.applyIncrement(json("""{"messages":[],"commands":[],"fragments":[{"targetComponentId":null,"state":$state,"component":
+                {"type":"ServerSide","id":"cmp1","serverSideType":"com.example.Offer","actions":[],
+                 "children":[{"type":"ClientSide","metadata":{"type":"FormField","fieldId":"email","label":"Email"}}],
+                 "rules":[{"filter":"!(state.discount >= 0)","action":"SetAttributeValue","fieldName":"email","fieldAttribute":"hidden","value":true,"result":"Continue"}]}}]}"""))
+            flush()
+            ctx.putState("other", 1)
+            flush()
+            assertTrue("the field is on the screen", all(ctx.contentPane!!).any { it is JLabel } || ctx.fieldAttributes.isNotEmpty())
+            return all(ctx.contentPane!!).any { it is JTextComponent }
+        }
+        assertTrue("a null discount is 0", shownWith("""{"discount":null}"""))
+        assertTrue(shownWith("""{"discount":5}"""))
+        assertFalse("a discount the screen does not have is no number", shownWith("{}"))
+        assertFalse(shownWith("""{"discount":-1}"""))
+    }
+
     fun testATrackedFormBecomesDirtyOnEditAndCleanOnCommand() {
         val ctx = context()
         val transitions = ArrayList<Boolean>()

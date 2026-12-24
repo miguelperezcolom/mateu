@@ -15,7 +15,7 @@ package io.mateu.ijp.state
  */
 object Expressions {
 
-    fun evaluate(expr: String, ctx: Map<String, Any?>): Any? = Parser(tokenize(expr), ctx).parse()
+    fun evaluate(expr: String, ctx: Map<String, Any?>): Any? = orNull(Parser(tokenize(expr), ctx).parse())
 
     /** `i18n.orders.title` — the translation scope the server resolves (TranslationRegistry). */
     private val I18N_KEY = Regex("^i18n\\.([A-Za-z0-9_][A-Za-z0-9_.\\-]*)$")
@@ -318,7 +318,7 @@ object Expressions {
             while (isOp("||") || isOp("??")) {
                 val op = eat().value
                 val right = and()
-                left = if (op == "||") (if (truthy(left)) left else right) else (left ?: right)
+                left = if (op == "||") (if (truthy(left)) left else right) else (orNull(left) ?: right)
             }
             return left
         }
@@ -392,7 +392,7 @@ object Expressions {
                 val optional = isOp("?.")
                 if (optional) {
                     eat("?.")
-                    if (value == null) short = true
+                    if (orNull(value) == null) short = true
                 }
                 when {
                     isOp(".") || (optional && peek()?.type == 'i') -> {
@@ -414,15 +414,15 @@ object Expressions {
                                 else -> throw IllegalArgumentException("'${prop.value}' is not callable in expressions")
                             }
                         } else {
-                            value = if (short) null else member(value, prop.value)
+                            value = if (short) ABSENT else member(value, prop.value)
                         }
                     }
                     isOp("[") -> {
                         eat("["); val key = ternary(); eat("]")
-                        value = if (short) null else member(value, display(key)) // rows[1]: the literal is 1.0, the index "1"
+                        value = if (short) ABSENT else member(value, display(key)) // rows[1]: the literal is 1.0, the index "1"
                     }
                     optional -> throw IllegalArgumentException("unexpected ?.")
-                    else -> return if (short) null else value
+                    else -> return if (short) ABSENT else value
                 }
             }
         }
@@ -438,7 +438,8 @@ object Expressions {
                     when {
                         t.value == "true" -> true
                         t.value == "false" -> false
-                        t.value == "null" || t.value == "undefined" -> null
+                        t.value == "null" -> null
+                        t.value == "undefined" -> ABSENT
                         t.value in FUNCTIONS && isOp("(") && !ctx.containsKey(t.value) -> {
                             val arg = arguments().firstOrNull()
                             when (t.value) {
@@ -451,7 +452,8 @@ object Expressions {
                         // `route`: the path parameters of every level of the route on screen, which
                         // the server sends in the view's data (`_routeParams`)
                         t.value == "route" && !ctx.containsKey("route") -> routeScopeOf(ctx)
-                        else -> normalize(ctx[t.value])
+                        ctx.containsKey(t.value) -> normalize(ctx[t.value])
+                        else -> ABSENT
                     }
                 }
                 t.value == "(" -> { eat("("); val v = ternary(); eat(")"); v }
@@ -465,9 +467,10 @@ object Expressions {
         }
 
         private fun memberOf(target: Any?, prop: String): Any? = normalize(when (target) {
-            null -> null
-            is Map<*, *> -> target[prop]
-            is List<*> -> if (prop == "length") target.size.toDouble() else prop.toIntOrNull()?.let { target.getOrNull(it) }
+            null, ABSENT -> ABSENT
+            is Map<*, *> -> if (target.containsKey(prop)) target[prop] else ABSENT
+            is List<*> -> if (prop == "length") target.size.toDouble()
+                else prop.toIntOrNull()?.takeIf { it in target.indices }.let { if (it == null) ABSENT else target[it] }
             is com.fasterxml.jackson.databind.JsonNode -> {
                 // An array is indexed by position (`state.rows[0]`): path(String) on an ArrayNode is
                 // always missing, so a numeric key has to go through path(Int).
@@ -477,15 +480,16 @@ object Expressions {
                     else -> target.path(prop)
                 }
                 when {
-                    n.isMissingNode || n.isNull -> null
+                    n.isMissingNode -> ABSENT
+                    n.isNull -> null
                     n.isNumber -> n.asDouble()
                     n.isBoolean -> n.asBoolean()
                     n.isTextual -> n.asText()
                     else -> n
                 }
             }
-            is String -> if (prop == "length") target.length.toDouble() else prop.toIntOrNull()?.let { i -> target.getOrNull(i)?.toString() }
-            else -> null
+            is String -> if (prop == "length") target.length.toDouble() else prop.toIntOrNull()?.let { i -> target.getOrNull(i)?.toString() } ?: ABSENT
+            else -> ABSENT
         })
     }
 
@@ -529,10 +533,10 @@ object Expressions {
     }
 
     private fun math(name: String, args: List<Any?>): Double = when (name) {
-        "round" -> num(args.firstOrNull()).let { if (it.isNaN() || it.isInfinite()) it else Math.floor(it + 0.5) }
-        "floor" -> Math.floor(num(args.firstOrNull()))
-        "ceil" -> Math.ceil(num(args.firstOrNull()))
-        "abs" -> Math.abs(num(args.firstOrNull()))
+        "round" -> num(args.getOrElse(0) { ABSENT }).let { if (it.isNaN() || it.isInfinite()) it else Math.floor(it + 0.5) }
+        "floor" -> Math.floor(num(args.getOrElse(0) { ABSENT }))
+        "ceil" -> Math.ceil(num(args.getOrElse(0) { ABSENT }))
+        "abs" -> Math.abs(num(args.getOrElse(0) { ABSENT }))
         "min", "max" -> {
             var acc = if (name == "min") Double.POSITIVE_INFINITY else Double.NEGATIVE_INFINITY
             var nan = false
@@ -575,7 +579,7 @@ object Expressions {
 
     /** `value.name(args)`, with JavaScript's meaning, for the METHODS only. */
     private fun callMethod(value: Any?, name: String, args: List<Any?>): Any? {
-        requireNotNull(value) { "cannot call '$name' of null" }
+        requireNotNull(orNull(value)) { "cannot call '$name' of null" }
         val a0 = args.getOrNull(0)
         val list = plainList(value)
         return when {
@@ -622,7 +626,7 @@ object Expressions {
 
     /** A value as JS would print it inside a string: whole doubles without ".0", null as "". */
     private fun display(v: Any?): String = when (v) {
-        null -> ""
+        null, ABSENT -> ""
         is Double -> if (v % 1.0 == 0.0 && !v.isInfinite()) v.toLong().toString() else v.toString()
         else -> v.toString()
     }
@@ -640,7 +644,7 @@ object Expressions {
     }
 
     fun truthy(v: Any?): Boolean = when (v) {
-        null -> false
+        null, ABSENT -> false
         is Boolean -> v
         is Number -> v.toDouble() != 0.0 && !v.toDouble().isNaN()
         is String -> v.isNotEmpty()
@@ -651,8 +655,19 @@ object Expressions {
     /** JavaScript's numeric literal grammar for a string (Kotlin's parser also takes "1d", "1f"). */
     private val JS_NUMBER = Regex("^[+-]?(\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?$")
 
-    /** A value as JavaScript's Number(): blank strings are 0, a non-numeric string NaN. */
+    /**
+     * What a read of something that is not there gives: JavaScript's `undefined`. Only a number tells
+     * it from a null (`Number(null)` is 0, `Number(undefined)` NaN); everywhere else both are "no
+     * value", and it never leaves [evaluate].
+     */
+    private val ABSENT = Any()
+
+    private fun orNull(v: Any?): Any? = if (v === ABSENT) null else v
+
+    /** A value as JavaScript's Number(): null and blank strings are 0, a non-numeric string and an
+     *  absent value NaN. */
     private fun num(v: Any?): Double = when (v) {
+        null -> 0.0
         is Number -> v.toDouble()
         is String -> v.trim().let { t ->
             when {
@@ -669,7 +684,8 @@ object Expressions {
 
     /** JavaScript's `==` on primitives: null only equals null; a boolean compares as a number;
      *  a number and a string compare as numbers; two strings as text. */
-    private fun looseEquals(a: Any?, b: Any?): Boolean {
+    private fun looseEquals(left: Any?, right: Any?): Boolean {
+        val a = orNull(left); val b = orNull(right)
         if (a == null || b == null) return a == null && b == null
         if (isPrimitive(a) && isPrimitive(b)) return if (a is String && b is String) a == b else num(a) == num(b)
         return a == b || a.toString() == b.toString()
@@ -677,7 +693,8 @@ object Expressions {
 
     /** JavaScript's `===`: same kind and same value (numbers compare numerically, whatever their
      *  boxed type). */
-    private fun strictEquals(a: Any?, b: Any?): Boolean {
+    private fun strictEquals(left: Any?, right: Any?): Boolean {
+        val a = orNull(left); val b = orNull(right)
         if (a == null || b == null) return a == null && b == null
         if (a is Number && b is Number) return a.toDouble() == b.toDouble()
         if (isPrimitive(a) || isPrimitive(b)) return a::class == b::class && a == b
