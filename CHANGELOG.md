@@ -188,6 +188,11 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   `/2`). Loading the page again there showed it empty, with a notice that the changes had not been sent.
 - **Working offline with .NET and Python:** Save pressed again in a New form that stayed open after "Saved on this device"
   changes the record it created. It created another one, and both were sent.
+### Fixed
+
+- **.NET: saving a record no longer drops a change to a `Queue<T>`, a `ReadOnlyDictionary<K,V>` or another collection that
+  takes its rows in its constructor**, when its rows hold a value the user may not see. The change is saved and the hidden
+  value is kept. A collection Mateu can't rebuild is refused with a message, and nothing of the record is saved.
 
 ## [3.3.2] - 2026-12-24
 
