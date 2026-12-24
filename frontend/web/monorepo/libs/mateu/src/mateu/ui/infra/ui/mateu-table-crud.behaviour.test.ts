@@ -791,3 +791,20 @@ describe('mateu-table-crud embedded in a record', () => {
         expect(root.querySelector('.breadcrumbs-bar')).toBeNull()
     })
 })
+
+describe('a loaded column answering stale asks for the rows again (small 10)', () => {
+    it('keeps the page, the size and the selection: it is not a new search', async () => {
+        const { LISTING_RELOAD_EVENT } = await import('./deferredColumns.ts')
+        const { el, actions } = await mount(crud(), rows)
+        el.state = { ...el.state, page: 2, size: 10, crud_selected_items: [rows[1]] }
+        await el.updateComplete
+        const before = actions().length
+        el.dispatchEvent(new CustomEvent(LISTING_RELOAD_EVENT, { bubbles: true, composed: true }))
+        const asked = actions().slice(before)
+        expect(asked).toHaveLength(1)
+        expect(asked[0].actionId).toBe('search')
+        expect(asked[0].parameters._searchState).toMatchObject({ page: 2, size: 10 })
+        expect(el.state.crud_selected_items).toEqual([rows[1]])
+        expect(el.state.page).toBe(2)
+    })
+})

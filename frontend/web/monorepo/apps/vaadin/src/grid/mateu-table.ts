@@ -118,7 +118,11 @@ export class MateuTable extends LitElement {
         this._deferred?.userReload()
     }
 
+    /** What the cells were last set up with: a table attached again (moved) sets them up again at once. */
+    private _deferredLastArgs?: [GridColumn[], unknown[] | undefined]
+
     private syncDeferredColumns(columns: GridColumn[], rows: unknown[] | undefined): void {
+        this._deferredLastArgs = [columns, rows]
         const loaded = loadedColumnsOf(columns)
         this._deferredColumns = loaded
         const signature = loaded.length ? JSON.stringify(loaded) : undefined
@@ -293,6 +297,11 @@ export class MateuTable extends LitElement {
         window.addEventListener(ACTION_SUCCEEDED_EVENT, this._onPageActionSucceeded)
         // Back on the listing finds its opened row through focusRow (collectionOpening.focusOpenedRow)
         this.setAttribute('data-mateu-focus-row', '')
+        // attached again (moved in the page): its loaded cells again now, not at its next update
+        if (this._deferredLastArgs && !this._deferred) {
+            this.syncDeferredColumns(...this._deferredLastArgs)
+            this.grid?.requestContentUpdate?.()
+        }
     }
 
     /** The row the user opened before coming Back: marked, scrolled to and focused. */
@@ -329,6 +338,7 @@ export class MateuTable extends LitElement {
         this._deferred?.dispose()
         this._deferred = undefined
         this._deferredSignature = undefined
+        this._deferredRows = undefined
         this._resizeObserver?.disconnect()
         this._resizeObserver = undefined
         this.overflowObserver?.disconnect()

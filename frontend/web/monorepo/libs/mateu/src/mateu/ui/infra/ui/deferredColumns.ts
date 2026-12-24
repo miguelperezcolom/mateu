@@ -110,7 +110,8 @@ export class DeferredColumns {
     constructor(options: DeferredColumnsOptions) {
         this.o = options
         this.queue = new CellQueue((key) => this.requests.get(key)?.() ?? Promise.resolve({ ok: false, refused: false, message: 'gone' }),
-            (key, answer) => this.answered(key, answer), options.limit, options.timeoutMs, options.slots)
+            (key, answer) => this.answered(key, answer), options.limit, options.timeoutMs, options.slots,
+            (key) => this.isCurrent(key))
     }
 
     /** Whether a column loads after the rows. */
@@ -218,6 +219,13 @@ export class DeferredColumns {
         })
         this.queue.want(wanted)
         this.changed()
+    }
+
+    /** Whether a key is one the rows on screen ask for now (a queued one the state moved past is not sent). */
+    private isCurrent(key: string): boolean {
+        for (const k of this.batchKeys.values()) if (k === key) return true
+        for (const byColumn of this.keys.values()) for (const k of byColumn.values()) if (k === key) return true
+        return false
     }
 
     private cellRequest(column: LoadedColumnDef, resolved: LoadSource, row: Record<string, unknown>): () => Promise<CellAnswer> {

@@ -126,3 +126,22 @@ describe('DeferredColumns', () => {
         expect(h.controller.cell(rows[0], 'customer')).toEqual({ kind: 'value', value: 'P' })
     })
 })
+
+describe('a queued cell the state moved past (should-fix 8)', () => {
+    it('is not sent with the new state under the old key: the cells end in the state they show', async () => {
+        const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
+        let state: Record<string, unknown> = { cur: 'EUR' }
+        const open: { url: string, ok: () => void }[] = []
+        const r = (t: string, row: any) => t.replace('${row.id}', String(row?.id)).replace('${state.cur}', String(state.cur))
+        const d = new DeferredColumns({ listingId: 'l', columns: [{ id: 'p', load: { source: { url: '/p/${row.id}/${state.cur}' } } }],
+            resolve: (x: any) => x, render: r, state: () => state, onChange: () => {}, reloadRows: () => {}, rowIdOf: (x: any) => String(x.id), limit: 1,
+            proxied: async () => ({ http: 200, appData: null }),
+            direct: (src: any, row: any) => { const url = r(src.url!, row); return new Promise((ok) => open.push({ url, ok: () => ok(url) })) } } as any)
+        const rows = [{ id: 1 }, { id: 2 }]
+        d.setRows(rows); state = { cur: 'USD' }; d.stateChanged('user')
+        for (let i = 0; i < 6; i++) { open.shift()?.ok(); await tick(2) }
+        state = { cur: 'EUR' }; d.stateChanged('user')
+        for (let i = 0; i < 6; i++) { open.shift()?.ok(); await tick(2) }
+        expect(rows.map((x) => (d.cell(x, 'p') as { value?: unknown }).value)).toEqual(['/p/1/EUR', '/p/2/EUR'])
+    })
+})

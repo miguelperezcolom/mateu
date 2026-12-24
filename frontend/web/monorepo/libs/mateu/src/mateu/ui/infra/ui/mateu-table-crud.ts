@@ -679,9 +679,27 @@ export class MateuTableCrud extends LitElement {
 
     columnPrefsChangedListener = () => { this._columnPrefsRevision++ }
 
+    /**
+     * A loaded column's cell answered stale (its row changed on the server): the rows of the page
+     * on screen are fetched again — the same page, size, sort and selection, the rows kept until
+     * the new ones come (a search would go to page 1 and drop the selection).
+     */
     private _onReloadRequested = (e: Event) => {
         e.stopPropagation()
-        this.search()
+        const metadata = (this.component as ClientSideComponent).metadata as Crud
+        if (metadata.rowsSource) {
+            this._fetchRowsFromRest(metadata, undefined)
+            return
+        }
+        this.dispatchEvent(new CustomEvent('action-requested', {
+            detail: {
+                actionId: 'search',
+                parameters: { crudId: this.id, _searchState: { ...this.state } },
+                background: this.ownLoadingBackground()
+            },
+            bubbles: true,
+            composed: true
+        }))
     }
 
     // the URL moved under this listing: updated() compares it with the one it applied

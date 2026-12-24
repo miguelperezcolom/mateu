@@ -806,8 +806,13 @@ export class CellQueue {
     private readonly slots: LoadSlots
     private readonly held = new Set<() => void>()
 
+    /** Whether a queued key is still one the listing shows when its slot comes (none: always). */
+    private readonly wanted: ((key: string) => boolean) | undefined
+
     constructor(fetch: (key: string) => Promise<CellAnswer>, onAnswer: (key: string, answer: CellAnswer) => void,
-        limit: number = MAX_CONCURRENT_CELLS, timeoutMs: number = FETCH_TIMEOUT_MS, slots: LoadSlots = unlimitedSlots()) {
+        limit: number = MAX_CONCURRENT_CELLS, timeoutMs: number = FETCH_TIMEOUT_MS, slots: LoadSlots = unlimitedSlots(),
+        wanted?: (key: string) => boolean) {
+        this.wanted = wanted
         this.slots = slots
         this.timeoutMs = timeoutMs
         this.fetch = fetch
@@ -886,6 +891,8 @@ export class CellQueue {
                 const done = () => { this.held.delete(release); release() }
                 // no longer wanted (a page change, the view gone): the slot goes at once, unsent
                 if (this.disposed || generation !== this.generation) { done(); resolveSettled(DROPPED); return }
+                // a key the state has moved past (it would be sent with the new state under the old key): unsent
+                if (this.wanted && !this.wanted(key)) { done(); resolveSettled(DROPPED); return }
                 let fetched: Promise<CellAnswer>
                 try {
                     fetched = this.fetch(key)
@@ -903,6 +910,11 @@ export class CellQueue {
                 .catch((e): CellAnswer => ({ ok: false, refused: false, message: e instanceof Error ? e.message : String(e) }))
                 .then((answer) => {
                     this.running-- // counted until it settles, whatever generation it belongs to
+                    if (answer === DROPPED && !this.disposed && generation === this.generation) {
+                        this.inFlight.delete(key)
+                        this.pump()
+                        return
+                    }
                     if (this.disposed || generation !== this.generation) {
                         this.pump()
                         return
