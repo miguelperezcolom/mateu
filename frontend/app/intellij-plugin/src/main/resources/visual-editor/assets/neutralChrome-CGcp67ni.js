@@ -1,4 +1,4 @@
-import{Ai as e,qr as t}from"./index-kYaGmVPN.js";var n=e`
+import{Ai as e,qr as t}from"./index-CzQfLBTT.js";var n=e`
     .nbtn {
         display: inline-flex;
         align-items: center;

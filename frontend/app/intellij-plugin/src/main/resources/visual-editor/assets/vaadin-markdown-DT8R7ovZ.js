@@ -1,4 +1,4 @@
-import{Ai as e,Hr as t,Kr as n}from"./index-kYaGmVPN.js";import{b as r,d as i,f as a,g as o,v as s}from"./vaadinCanvasRenderer-cfsxh0cb.js";import{renderMarkdownToElement as c}from"./markdown-helpers-LlexmRap.js";var l=e`
+import{Ai as e,Hr as t,Kr as n}from"./index-CzQfLBTT.js";import{b as r,d as i,f as a,g as o,v as s}from"./vaadinCanvasRenderer-lazoM2hp.js";import{renderMarkdownToElement as c}from"./markdown-helpers-rF7w87hA.js";var l=e`
   @layer vaadin.base {
     vaadin-markdown {
       line-height: 1.6;
