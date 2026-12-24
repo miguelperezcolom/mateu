@@ -5,7 +5,8 @@
  * expansion) — the native renderer imports them.
  *
  * Only a platform-neutral closure is reachable from here: http/bundleResolver.ts, the expander
- * (expander/*), the action / field-type / business-component catalogues and the i18n helpers. Those
+ * (expander/*), the action / field-type / business-component catalogues, the i18n helpers and the
+ * interpreter of flows that wait (ui/flowSteps.ts with ui/expression.ts's evaluateCondition). Those
  * files import each other relatively with a `.ts` extension, import types with `import type` and use
  * no TS `enum` at runtime, so Metro (metro.config.js watches the folder) and `node --test` (type
  * stripping) both load them as they are. Keep it that way when editing them: a Lit / DOM / alias
@@ -90,3 +91,16 @@ export {
   type BarGeometry,
   type BarTone,
 } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/barCell.ts';
+export {
+  FLOW_COMMAND,
+  flowOfCommands,
+  runFlow,
+  type FlowData,
+  type FlowHost,
+  type FlowOutcome,
+  type FlowRun,
+  type FlowStep,
+} from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/flowSteps.ts';
+// a step's `when:` (flows that wait, 3.4): the web's own evaluator, so a condition decides the same
+// on every renderer (conformance/client/flow-steps.json); rules keep core/expressions.ts
+export { evaluateCondition } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/expression.ts';

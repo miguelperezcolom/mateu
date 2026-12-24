@@ -1,8 +1,8 @@
 import type { MateuSession, NavTarget } from '@rn/core/MateuSession'
 import { isCurrentDestination } from '@rn/core/uxRules'
-import { isRuleLeaf, menuLeafEffects, type ShellAction } from '@rn/core/shellFlows'
+import { isRuleLeaf, menuLeafEffects, menuLeafWaitingFlow, runShellFlow, type ShellAction, type ShellEffect } from '@rn/core/shellFlows'
 import { safeNavigate } from '@infra/ui/safeNavigate.ts'
-import { runAndApply, type AppTarget } from './appLevel'
+import { contentRouteOf, runAndApply, runAndApplyOutcome, type AppTarget } from './appLevel'
 
 type Dict = Record<string, unknown>
 
@@ -57,7 +57,27 @@ export function useMenuActivation(session: MateuSession, app: Dict, target: AppT
   return (item: MenuItem) => {
     if (item.disabled) return
     if (isRuleLeaf(item)) {
-      for (const effect of menuLeafEffects(item, app['actions'] as ShellAction[] | undefined, (app['actionCatalogue'] as ShellAction[] | undefined) ?? [])) {
+      const actions = app['actions'] as ShellAction[] | undefined
+      const catalogue = (app['actionCatalogue'] as ShellAction[] | undefined) ?? []
+      const waiting = menuLeafWaitingFlow(item, actions, catalogue)
+      if (waiting) {
+        // a flow that WAITS (3.4): step by step, each app action awaited (state and data empty)
+        void runShellFlow(waiting.actionId, waiting.flow, {
+          actions,
+          catalogue,
+          effect: (effect) => runEffect(effect),
+          runAppAction: (id) => runAndApplyOutcome(session, target, id),
+          appState: () => session.appState,
+          route: () => contentRouteOf(session),
+          alive: () => true,
+          notify: (text) => session.notify(null, text, 'error'),
+        })
+        return
+      }
+      for (const effect of menuLeafEffects(item, actions, catalogue)) runEffect(effect)
+      return
+    }
+    function runEffect(effect: ShellEffect): void {
         switch (effect.kind) {
           case 'navigate': {
             const root = (target.rootRoute ?? '').replace(/\/+$/, '')
@@ -79,8 +99,6 @@ export function useMenuActivation(session: MateuSession, app: Dict, target: AppT
             if (effect.eventName) session.dispatchEvent(effect.eventName, effect.payload ?? null)
             break
         }
-      }
-      return
     }
     if (item.actionId && !item.route) {
       void runAndApply(session, target, item.actionId)

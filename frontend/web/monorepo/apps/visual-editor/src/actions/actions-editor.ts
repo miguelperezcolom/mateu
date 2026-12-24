@@ -4,7 +4,7 @@ import {
     ActionsDoc, parseActionsDoc, serializeActionsDoc, catalogueIds, catalogueSteps, setCatalogueSteps,
     addCatalogueFlow, removeCatalogueAction, renameCatalogueAction, setCatalogueDescription,
 } from '../model/actionsModel'
-import { STEP_TYPES, stepParam, type FlowStep, type RawAction } from '../model/flowEditor'
+import { STEP_TYPES, stepParam, typeLocked, waitingNote, type FlowStep, type RawAction } from '../model/flowEditor'
 import type { ProjectIndex } from '../model/projectIndex'
 import '../widgets/ve-combo'
 import type { ComboOption } from '../widgets/comboModel'
@@ -19,6 +19,7 @@ import '../widgets/ve-select'
 @customElement('actions-editor')
 export class ActionsEditor extends LitElement {
     static styles = css`
+        .step-waits { font-size: 11px; color: var(--ve-tertiary, #8b93a1); }
         :host { display: block; height: 100%; overflow: auto; background: var(--ve-base, #fff); font: 13px var(--ve-font, system-ui); color: var(--ve-text, #1f2937); }
         .head { display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 1rem 0.4rem; }
         .head h2 { margin: 0; font-size: 15px; }
@@ -105,8 +106,9 @@ export class ActionsEditor extends LitElement {
         const others: ComboOption[] = catalogueIds(this.doc).filter((x) => x !== id).map((x) => ({ value: x, hint: 'catalog' }))
         return html`<div class="step">
             <ve-select @change=${(e: Event) => this.setStep(id, steps, i, 'type', (e.target as HTMLSelectElement).value)}>
-                ${STEP_TYPES.map((t) => html`<option value=${t} ?selected=${t === s.type}>${t}</option>`)}
+                ${STEP_TYPES.map((t) => html`<option value=${t} ?selected=${t === s.type} ?disabled=${typeLocked(s) && t !== s.type}>${t}</option>`)}
             </ve-select>
+            ${waitingNote(s) ? html`<span class="hint step-waits">${waitingNote(s)}</span>` : ''}
             ${!p ? html`<span class="sep"></span>`
                 : p.key === 'event'
                     ? html`<input placeholder=${p.label} .value=${(s[p.key] as string) ?? ''}

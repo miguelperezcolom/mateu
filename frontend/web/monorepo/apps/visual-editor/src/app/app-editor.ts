@@ -6,7 +6,7 @@ import {
     WIDGET_KINDS, widgetProp, addWidget, setWidgetProp, moveWidget, removeWidget, appExtra, withAppExtra,
     menuItemLook, isCardsGroup, withMenuItemLook, type MenuItemLook,
 } from '../model/appModel'
-import { STEP_TYPES, stepParam, type FlowStep } from '../model/flowEditor'
+import { STEP_TYPES, stepParam, typeLocked, waitingNote, type FlowStep } from '../model/flowEditor'
 import { enumValues } from '../model/schemaCatalog'
 import { catalogueActionOptions, type ProjectIndex } from '../model/projectIndex'
 import '../widgets/ve-combo'
@@ -48,6 +48,7 @@ export class AppEditor extends LitElement {
         .del { border: 1px solid var(--ve-error-border); color: var(--ve-error, #b00020); background: var(--ve-base, #fff); color: inherit; border-radius: 6px; height: 30px; min-width: 30px; cursor: pointer; }
         .sub { margin: 0.4rem 0 0 1rem; padding-left: 0.5rem; border-left: 2px solid var(--ve-border, #e9ebef); }
         .sep { height: 1px; background: var(--ve-input-border, #d7dade); flex: 1; }
+        .step-waits { font-size: 11px; color: var(--ve-tertiary, #8b93a1); }
         .raw { color: var(--ve-tertiary, #8b93a1); font-size: 12px; }
         .adds { display: flex; gap: 0.4rem; margin-top: 0.5rem; flex-wrap: wrap; }
         .adds button { padding: 0.35rem 0.7rem; font: 12px var(--ve-font, system-ui); background: var(--ve-base, #fff); color: inherit; border: 1px solid var(--ve-input-border, #d7dade); border-radius: 6px; cursor: pointer; }
@@ -207,8 +208,9 @@ export class AppEditor extends LitElement {
         const p = stepParam(s.type)
         return html`<div class="menu-row step">
             <ve-select @change=${(e: Event) => this.setStep(id, steps, i, 'type', (e.target as HTMLSelectElement).value)}>
-                ${STEP_TYPES.map((t) => html`<option value=${t} ?selected=${t === s.type}>${t}</option>`)}
+                ${STEP_TYPES.map((t) => html`<option value=${t} ?selected=${t === s.type} ?disabled=${typeLocked(s) && t !== s.type}>${t}</option>`)}
             </ve-select>
+            ${waitingNote(s) ? html`<span class="hint step-waits">${waitingNote(s)}</span>` : ''}
             ${p ? (p.key === 'event'
                     ? html`<input placeholder=${p.label} .value=${(s[p.key] as string) ?? ''}
                         @change=${(e: Event) => this.setStep(id, steps, i, p.key, (e.target as HTMLInputElement).value)} />`

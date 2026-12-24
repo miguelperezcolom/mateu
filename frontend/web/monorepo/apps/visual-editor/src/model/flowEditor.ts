@@ -8,7 +8,8 @@ import { pageActions, withPageActions, PageAction } from './pageActions'
  * Authorable classless in YAML now that the runtime registers the verbs (see YamlDeclaredFlowSyncTest).
  *
  * Pure read/write over `PageDoc.rest.actions` (the preserved envelope); `extra` keeps any unmodelled
- * field so a round trip is lossless. Deep logic still lives in a `@Action`; a step delegates via RunAction.
+ * field so a round trip is lossless — a step's `when:` and a RunAction's `onSuccess` / `onError`
+ * (flows that wait, 3.4) included: shown read-only ({@link waitingNote}), written back as they were. Deep logic still lives in a `@Action`; a step delegates via RunAction.
  */
 export const STEP_TYPES = ['Navigate', 'Emit', 'CloseOverlay', 'RunAction', 'MarkClean', 'MarkDirty'] as const
 export type StepType = (typeof STEP_TYPES)[number]
@@ -33,6 +34,29 @@ export function stepParam(type: string): { key: 'route' | 'event' | 'actionId'; 
 }
 
 const STEP_KNOWN = ['type', 'route', 'event', 'actionId']
+
+/**
+ * What a step that WAITS (3.4) carries beyond its verb, said in words: its `when:` and its
+ * `onSuccess` / `onError` branches. The editor shows it read-only and keeps it as written (it sits
+ * in `extra`, so a save writes it back untouched); editing them here comes in 3.5.
+ */
+export function waitingNote(s: FlowStep): string | null {
+    const parts: string[] = []
+    const when = s.extra['when']
+    if (typeof when === 'string' && when.trim()) parts.push(`only when ${when.trim()}`)
+    else if (when !== undefined && when !== null && when !== '') parts.push(`only when ${JSON.stringify(when)}`)
+    for (const [key, label] of [['onSuccess', 'on success'], ['onError', 'on error']] as const) {
+        const branch = s.extra[key]
+        if (Array.isArray(branch)) parts.push(`${label}: ${branch.length === 1 ? '1 step' : `${branch.length} steps`}`)
+        else if (branch !== undefined && branch !== null) parts.push(`${label}: kept as written`)
+    }
+    return parts.length ? `${parts.join(' · ')} (edit in the YAML)` : null
+}
+
+/** A step whose type the editor must not change: its branches belong to a RunAction only. */
+export function typeLocked(s: FlowStep): boolean {
+    return (s.extra['onSuccess'] ?? null) !== null || (s.extra['onError'] ?? null) !== null
+}
 
 export interface RawAction {
     id?: string

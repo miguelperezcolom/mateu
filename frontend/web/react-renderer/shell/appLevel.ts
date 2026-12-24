@@ -3,6 +3,9 @@ import type { MateuViewController } from '@rn/core/MateuViewController'
 import { toastOf } from '@rn/core/componentContext'
 import { describeFailure } from '@rn/core/requestPolicy'
 import { connectivity } from '@rn/core/connectivity'
+import { stepUpWasCancelled } from '@rn/core/stepUp'
+import { isErrorAnswer } from '@rn/core/viewWire'
+import type { FlowOutcome } from '@rn/shared/mateuLib'
 
 type Dict = Record<string, unknown>
 
@@ -86,11 +89,31 @@ export function applyAppAnswer(session: MateuSession, increment: unknown): void 
 
 /** Runs an app action and applies its answer; a failure is a toast. */
 export async function runAndApply(session: MateuSession, app: AppTarget, actionId: string, parameters: Dict = {}): Promise<void> {
+  await runAndApplyOutcome(session, app, actionId, parameters)
+}
+
+/**
+ * {@link runAndApply}, saying how it ended once the answer was applied, for a menu flow that
+ * waits (3.4): `cancelled` when the user cancelled its step-up, `error` for a failed request or an
+ * answer carrying any error message, else `ok`.
+ */
+export async function runAndApplyOutcome(session: MateuSession, app: AppTarget, actionId: string, parameters: Dict = {}): Promise<FlowOutcome> {
   try {
-    applyAppAnswer(session, await runAppLevel(session, app, actionId, parameters))
+    const answer = await runAppLevel(session, app, actionId, parameters)
+    applyAppAnswer(session, answer)
+    if (stepUpWasCancelled(answer)) return 'cancelled'
+    return isErrorAnswer(answer) ? 'error' : 'ok'
   } catch (e) {
     session.notify(null, describeFailure(e, connectivity.isOnline), 'error')
+    return 'error'
   }
+}
+
+/** The route parameters of the screen on view (a menu flow's `route`). */
+export function contentRouteOf(session: MateuSession): Dict {
+  const data = (contentControllerOf(session)?.rendered as { data?: unknown } | undefined)?.data as Dict | undefined
+  const params = data?.['_routeParams']
+  return params && typeof params === 'object' ? params as Dict : {}
 }
 
 // ---- @AppContext persistence (the web renderer's keys) -----------------------------------------

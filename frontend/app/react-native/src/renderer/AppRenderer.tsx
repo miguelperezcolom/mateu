@@ -31,7 +31,9 @@ import { cardsOf, isCardsGroup } from './menuCards';
 import { canSignOut, signOut } from '../core/auth';
 import { headerAccountControl, signedInUserOf } from '../core/userMenu';
 import { UserMenu } from './UserMenu';
-import { isRuleLeaf, menuLeafEffects, navigableMenuLeaves, type ShellAction } from '../core/shellFlows';
+import { isRuleLeaf, menuLeafEffects, menuLeafWaitingFlow, navigableMenuLeaves, runShellFlow, type ShellAction, type ShellEffect } from '../core/shellFlows';
+import { unconfirmedStepUpOf } from '../core/stepUp';
+import type { FlowOutcome } from '../shared/mateuLib';
 import { fetchExternalJson } from '../core/restFetch';
 import { contextOptionsOf, markReadVars, notificationsOf, runAppSource, searchHitsOf, type AppSourceHost } from '../core/appSources';
 import { interpolate } from '../core/expressions';
@@ -993,8 +995,9 @@ function DensitySwitch() {
  *  App fab actions run against the app's home route (the class that declared them). */
 function useRunAppAction(appMeta: AppMeta) {
   const { session } = useAppContext();
-  return async (actionId: string) => {
-    if (!actionId) return;
+  // says how it ended, for a menu flow that waits (core/shellFlows.ts runShellFlow)
+  return async (actionId: string): Promise<FlowOutcome> => {
+    if (!actionId) return 'error';
     try {
       const inc = (await session.api.runFormAction(
         appMeta.homeRoute ?? '',
@@ -1008,8 +1011,12 @@ function useRunAppAction(appMeta: AppMeta) {
       for (const m of inc.messages ?? []) {
         if (m.text) session.notify(m.title ?? null, m.text, (m.variant as 'info' | 'warning' | 'error') ?? 'info');
       }
+      const unconfirmed = unconfirmedStepUpOf(inc);
+      if (unconfirmed === 'cancelled') return 'cancelled';
+      return unconfirmed || (inc.messages ?? []).some((m) => m.variant === 'error') ? 'error' : 'ok';
     } catch (e) {
       session.notify(null, e instanceof Error ? e.message : String(e), 'error');
+      return 'error';
     }
   };
 }
@@ -1258,8 +1265,7 @@ function AppShellRenderer({ component, appMeta }: { component: Record<string, un
     </IdleSessionGuard>
   );
 
-  const runMenuLeaf = (item: MenuItem) => {
-    for (const effect of menuLeafEffects(item, appMeta.actions, appMeta.actionCatalogue ?? [])) {
+  const runMenuEffect = (effect: ShellEffect) => {
       switch (effect.kind) {
         case 'navigate': {
           // mount-relative, like routes.yaml: under the app's root route, like a menu route click
@@ -1299,7 +1305,26 @@ function AppShellRenderer({ component, appMeta }: { component: Record<string, un
           if (effect.eventName) session.dispatchEvent(effect.eventName, effect.payload ?? null);
           break;
       }
+  };
+
+  const runMenuLeaf = (item: MenuItem) => {
+    // a flow that WAITS (3.4): step by step, each server action awaited
+    const waiting = menuLeafWaitingFlow(item, appMeta.actions, appMeta.actionCatalogue ?? []);
+    if (waiting) {
+      void runShellFlow(waiting.actionId, waiting.flow, {
+        actions: appMeta.actions,
+        catalogue: appMeta.actionCatalogue ?? [],
+        effect: runMenuEffect,
+        runAppAction,
+        appState: () => session.appState,
+        // the native shell keeps no route parameters of the screen on view: a menu flow's `route` is empty
+        route: () => ({}),
+        alive: () => true,
+        notify: (text) => session.notify(null, text, 'error'),
+      });
+      return;
     }
+    for (const effect of menuLeafEffects(item, appMeta.actions, appMeta.actionCatalogue ?? [])) runMenuEffect(effect);
   };
 
   const handleMenuNav = async (item: MenuItem) => {

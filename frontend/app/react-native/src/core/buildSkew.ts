@@ -37,10 +37,17 @@ export function setRendererVersion(version: string | null | undefined): void {
   rendererVersion = version && version.trim() ? version.trim() : 'unknown';
 }
 
-/** `<renderer>/<version> wire/<major>.<minor>` — the wire this build was made for. */
+/**
+ * `<renderer>/<version> wire/<major>.<minor> flows/1` — the wire this build was made for, and that
+ * it runs flows that wait (3.4: a `Flow` command; a server that serves one to a renderer without
+ * the token says, once, which version to upgrade to).
+ */
 export function rendererHeaderValue(version: string = rendererVersion, wire: string = MIN_WIRE_VERSION): string {
-  return `${rendererName}/${version} wire/${wire}`;
+  return `${rendererName}/${version} wire/${wire} ${FLOWS_TOKEN}`;
 }
+
+/** The token of a renderer that runs flows that wait. */
+export const FLOWS_TOKEN = 'flows/1';
 
 /** The backend a request url belongs to: the url up to (excluding) its `/mateu/` segment. */
 export function backendKeyOf(url: string): string {

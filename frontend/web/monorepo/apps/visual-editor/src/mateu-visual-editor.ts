@@ -32,7 +32,7 @@ import { bindDataSource, modelViewOptions, scaffoldFieldsFromContract, turnIntoL
 import { diffAgainstContract, isInSync } from './model/viewModelSync'
 import { buildScaffoldPrompt, validateScaffoldYaml, stripFences } from './model/aiScaffold'
 import { buildAgentInstruction, decodeShared, encodeShareLink, type SharedDesign } from './model/shareLink'
-import { STEP_TYPES, stepParam, actionSteps, setActionSteps, removeAction, FlowStep } from './model/flowEditor'
+import { STEP_TYPES, stepParam, typeLocked, waitingNote, actionSteps, setActionSteps, removeAction, FlowStep } from './model/flowEditor'
 import { buildBundleManifest, clientRenderableRouteCount, renderedEntries } from './model/exportBundle'
 import { buildPlayManifest } from './model/playManifest'
 import { loadBundleManifest, resolveBundledLoad } from '@infra/http/bundleStore.ts'
@@ -1814,8 +1814,9 @@ export class MateuVisualEditor extends LitElement {
         return html`
             <div class="fl-step">
                 <ve-select @change=${(e: Event) => this.flowSet(actionId, steps, i, 'type', (e.target as HTMLSelectElement).value)}>
-                    ${STEP_TYPES.map((t) => html`<option value=${t} ?selected=${s.type === t}>${t}</option>`)}
+                    ${STEP_TYPES.map((t) => html`<option value=${t} ?selected=${s.type === t} ?disabled=${typeLocked(s) && t !== s.type}>${t}</option>`)}
                 </ve-select>
+                ${waitingNote(s) ? html`<span class="qs-hint step-waits">${waitingNote(s)}</span>` : ''}
                 ${!p
                     ? html`<span class="qs-hint">no params</span>`
                     : p.key === 'event'
