@@ -16,17 +16,20 @@ description: Mateu is the UI. It helps with security, and your application is re
 
 ## Locks: read-only for some people
 
-A lock (`ReadOnlyUnless`, `DisabledUnless`) is for showing something read-only to whoever doesn't have the role. What the
-page shows, and what the server does with a value sent anyway, depend on where the role is written:
+A lock (`ReadOnlyUnless`, `DisabledUnless`) on a field, or on the class of a plain page, shows it read-only to whoever
+doesn't have the role. What the page shows, and what the server does with a value sent anyway, depend on where the role
+is written:
 
 | Where the role is written | What the page shows | What the server does with a value sent for it |
 |---|---|---|
 | A lock on a field with a plain value | The field, read-only | Drops the value, with no error, and keeps its own |
 | `EyesOnly` on a field with a plain value | Nothing: the field is hidden | Drops the value, with no error, and keeps its own |
-| A lock on a whole class, or on the field that holds a form or a list | Only some are shown read-only: a plain page is, a form or a list with its own save usually isn't | Doesn't drop it everywhere |
+| A lock on the class of a plain page | The page, read-only | Doesn't drop it everywhere. On the page itself, C# and Python drop it and Java doesn't |
+| A lock on the class of a form or a list with its own save, or on the field that holds one | Usually the form or the list as if there were no lock | Doesn't check it everywhere |
 
-A lock on a whole class, or on the field that holds a form or a list, isn't checked everywhere on the server. So your
-use case has to refuse the change. If only a manager may change a customer, the use case that saves a customer says so.
+A lock on a whole class, or on the field that holds a form or a list, isn't checked everywhere on the server, and neither
+is a role on a field that holds a form or a list. So your use case has to refuse the change. If only a manager may change
+a customer, the use case that saves a customer says so.
 
 In Java, that is the `@PreAuthorize` of [the example above](#check-the-permission-in-the-use-case):
 
@@ -74,7 +77,7 @@ export function saveCustomer(customer: Customer, caller: { roles?: string[] } | 
 }
 ```
 
-Keep the lock as well: it is what the user is shown.
+Where the lock is drawn, on a field or a plain page, keep it as well: it is what the user is shown.
 
 ## What your application does
 
