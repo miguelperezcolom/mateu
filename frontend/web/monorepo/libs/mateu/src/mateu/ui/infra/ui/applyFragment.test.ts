@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import ComponentElement from './ComponentElement'
-import { carrying, sentText } from './echo'
+import { carrying, heldBy, sentStates } from './echo'
 import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
 import { UIFragmentAction } from '@mateu/shared/apiClients/dtos/UIFragmentAction.ts'
 import UIFragment from '@mateu/shared/apiClients/dtos/UIFragment'
@@ -445,14 +445,15 @@ describe('an island keeps what its own server said when its host re-renders', ()
 describe('an answer that comes when the user has gone on editing', () => {
     const editing = (state: Record<string, any>, edited: string[], over: Record<string, any> = {}) =>
         componentElement({ component: serverSide('Page'), state, _lastOwnState: state, _locallyEdited: new Set(edited), ...over })
-    const answer = (sent: object, state: Record<string, any>, component?: ServerSideComponent): UIFragment =>
-        carrying({ targetComponentId: 'target', action: UIFragmentAction.Replace, component, state } as unknown as UIFragment, sentText(sent))
+    const answer = (el: object, sent: object, state: Record<string, any>, component?: ServerSideComponent): UIFragment =>
+        carrying({ targetComponentId: 'target', action: UIFragmentAction.Replace, component, state } as unknown as UIFragment,
+            sentStates(el, sent, undefined))
 
     it('does not put back what the request carried over what was typed since', () => {
         const rows = [{ name: 'a', nights: 5 }]
         const el = editing({ rows, title: 'newer' }, ['rows', 'title'])
         // the server writes the same rows its own way: another order, a number as text, what is empty
-        el.applyFragment(answer({ rows: [{ name: 'a', nights: 2, note: null }], title: 'sent' },
+        el.applyFragment(answer(el, { rows: [{ name: 'a', nights: 2, note: null }], title: 'sent' },
             { rows: [{ nights: '2', name: 'a', note: '', _rowNumber: 0 }], title: 'sent', _selected: 0 }))
         expect(el.state).toEqual({ rows, title: 'newer', _selected: 0 })
         expect(el._lastOwnState).toEqual(el.state)
@@ -462,7 +463,7 @@ describe('an answer that comes when the user has gone on editing', () => {
 
     it('takes a value the server did change, and one nobody has edited since', () => {
         const el = editing({ total: 'typed', code: 'x', city: 'old' }, ['total', 'code'])
-        el.applyFragment(answer({ total: 'sent', code: 'x' }, { total: 'worked out', code: 'x', city: 'new' }))
+        el.applyFragment(answer(el, { total: 'sent', code: 'x' }, { total: 'worked out', code: 'x', city: 'new' }))
         expect(el.state).toEqual({ total: 'worked out', code: 'x', city: 'new' })
         expect([...el._locallyEdited]).toEqual([])
     })
@@ -470,12 +471,41 @@ describe('an answer that comes when the user has gone on editing', () => {
     it('keeps it also when the whole view comes again, and gives it up to another view', () => {
         const again = { ...serverSide('Page'), initialData: { title: 'sent', other: 1 } } as ServerSideComponent
         const el = editing({ title: 'newer', other: 2 }, ['title', 'other'])
-        el.applyFragment(answer({ title: 'sent', other: 2 }, { title: 'sent', other: 1 }, again))
+        el.applyFragment(answer(el, { title: 'sent', other: 2 }, { title: 'sent', other: 1 }, again))
         expect(el.state).toEqual({ title: 'newer', other: 1 })
         expect([...el._locallyEdited]).toEqual(['title'])
         expect((el as any)._lastSeed).toBe(again.initialData)
         const left = editing({ title: 'newer' }, ['title'])
-        left.applyFragment(answer({ title: 'sent' }, { title: 'sent' }, serverSide('Another')))
+        left.applyFragment(answer(left, { title: 'sent' }, { title: 'sent' }, serverSide('Another')))
         expect(left.state).toEqual({ title: 'sent' })
+    })
+
+    it('empties the editor of a new row for the next one: what the form that has the list sent is not the editor\'s', () => {
+        const row = { concept: 'Breakfast', name: 'typed', qty: 2 }
+        const editor = editing(row, ['concept', 'name', 'qty'])
+        const holder = { state: { name: '', extras: [], extras_rowClass: 'Line' } }
+        const sent = sentStates(holder, holder.state, { initiatorState: heldBy(editor, row) })
+        const fragment = { targetComponentId: 'target', action: UIFragmentAction.Replace, component: serverSide('Page'), state: { concept: '', name: '', qty: 0 } }
+        editor.applyFragment(carrying(fragment as unknown as UIFragment, sent))
+        expect(editor.state).toEqual({ concept: '', name: '', qty: 0 })
+        expect([...editor._locallyEdited]).toEqual([])
+    })
+
+    it('shows the row that is opened over what was typed in the one before, though the form has a field called the same', () => {
+        const editor = editing({ concept: 'typed', name: 'typed' }, ['concept', 'name'])
+        const sent = sentStates({ }, { name: 'Same' }, { _rowNumber: 1 })
+        const fragment = { targetComponentId: 'target', action: UIFragmentAction.Replace, component: serverSide('Page'), state: { concept: '', name: 'Same' } }
+        editor.applyFragment(carrying(fragment as unknown as UIFragment, sent))
+        expect(editor.state).toEqual({ concept: '', name: 'Same' })
+    })
+
+    it('keeps in a form what was typed since its button sent it through the page that has it', () => {
+        const state = { title: 'sent', note: '' }
+        const form = editing(state, ['title', 'note'])
+        const sent = sentStates({ state: { page: 1 } }, state, { initiatorState: heldBy(form, state) })
+        form.state = { title: 'newer', note: 'typed' }
+        const fragment = { targetComponentId: 'target', action: UIFragmentAction.Replace, state: { title: 'sent', note: null } }
+        form.applyFragment(carrying(fragment as unknown as UIFragment, sent))
+        expect(form.state).toEqual({ title: 'newer', note: 'typed' })
     })
 })

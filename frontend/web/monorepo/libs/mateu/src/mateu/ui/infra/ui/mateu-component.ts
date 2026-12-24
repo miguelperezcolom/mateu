@@ -1,3 +1,4 @@
+import { heldBy } from "@infra/ui/echo";
 import {customElement, property} from "lit/decorators.js";
 import { readsRouteScope } from '@infra/http/routeScope.ts'
 import { standInForOnLoad } from "@infra/ui/onLoadTimes.ts";
@@ -737,7 +738,7 @@ export class MateuComponent extends ComponentElement {
             } else {
                 const parameters = {...detail.parameters}
                 if (!parameters['initiatorState']) {
-                    parameters['initiatorState'] = this.state
+                    parameters['initiatorState'] = heldBy(this, this.state)
                 }
                 // The initiator is remembered only WHILE the action bubbles (the dispatch is
                 // synchronous, re-dispatches by an event interceptor included). It used to stay
@@ -1088,7 +1089,7 @@ export class MateuComponent extends ComponentElement {
         if (action && action.bubble) {
             const parameters = {...detail.parameters}
             if (!parameters['initiatorState']) {
-                parameters['initiatorState'] = this.state
+                parameters['initiatorState'] = heldBy(this, this.state)
             }
             this.dispatchEvent(new CustomEvent('action-requested', {
                 detail: {

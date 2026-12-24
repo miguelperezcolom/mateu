@@ -255,7 +255,7 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
                 // server just sent, and a server-computed field could never change on screen.
                 // Except what it only says back of the request while the user went on editing it: what is
                 // here is newer (echo.ts).
-                const newer = echoed(fragment.state, sentWith(fragment), this.state, this._locallyEdited)
+                const newer = echoed(fragment.state, sentWith(fragment, this), this.state, this._locallyEdited)
                 const said = newer.length === 0 ? fragment.state
                     : Object.fromEntries(Object.entries(fragment.state).filter(([key]) => !newer.includes(key)))
                 Object.keys(said).forEach(key => this._locallyEdited.delete(key))

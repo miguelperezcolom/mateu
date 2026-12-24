@@ -1,4 +1,4 @@
-import { carrying, sentText } from "@infra/ui/echo";
+import { carrying, sentStates, type SentStates } from "@infra/ui/echo";
 import { Service } from "@application/service.ts";
 import { addReferencedRestSources } from "@infra/http/restSourceCatalogue.ts";
 import { AxiosMateuApiClient } from "../infra/http/AxiosMateuApiClient";
@@ -32,7 +32,7 @@ import { isFinished } from '@infra/progress/taskStore.ts'
 export class SSEService implements Service {
 
     async runAction(mateuApiClient: AxiosMateuApiClient, baseUrl: string, route: string, consumedRoute: string, actionId: string, initiatorComponentId: string, _appState: ComponentState, serverSideType: string, componentState: ComponentState, parameters: Record<string, unknown>, initiator: HTMLElement, background: boolean, callback: ((result?: unknown) => void) | undefined, callbackonly: boolean, callbackToken: string, options: RunActionOptions = {}): Promise<void> {
-        const sent = sentText(componentState)
+        const sent = sentStates(initiator, componentState, parameters)
         // Same contract as HttpService: "Retry" re-runs the whole streamed action.
         const rerun = (changes: RunActionOptions = {}) => {
             void this.runAction(mateuApiClient, baseUrl, route, consumedRoute, actionId,
@@ -321,7 +321,7 @@ export class SSEService implements Service {
     }
 
     handleUIIncrement = (uiIncrement: UIIncrement | undefined, initiator: HTMLElement, callbackToken: string,
-                         origin?: TaskOrigin, pageLevelOnly = false, sent?: string) => {
+                         origin?: TaskOrigin, pageLevelOnly = false, sent?: SentStates) => {
         // first: the components about to render may fetch from the sources they name right away
         addReferencedRestSources(uiIncrement?.restSources)
         uiIncrement?.messages?.forEach(message => {

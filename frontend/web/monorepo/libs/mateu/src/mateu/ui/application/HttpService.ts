@@ -1,4 +1,4 @@
-import { carrying, sentText } from "@infra/ui/echo";
+import { carrying, sentStates, type SentStates } from "@infra/ui/echo";
 import {AxiosMateuApiClient} from "@infra/http/AxiosMateuApiClient";
 import { addReferencedRestSources } from "@infra/http/restSourceCatalogue.ts";
 import {appData, appState, upstream} from "@domain/state";
@@ -16,7 +16,7 @@ import {isStaleResponse} from "@infra/ui/staleViewGuard.ts";
 
 export class HttpService implements Service {
 
-    handleUIIncrement = (uiIncrement: UIIncrement | undefined, initiator: HTMLElement, callbackToken: string, sent?: string) => {
+    handleUIIncrement = (uiIncrement: UIIncrement | undefined, initiator: HTMLElement, callbackToken: string, sent?: SentStates) => {
         // first: the components about to render may fetch from the sources they name right away
         addReferencedRestSources(uiIncrement?.restSources)
 
@@ -92,7 +92,7 @@ export class HttpService implements Service {
                 initiatorComponentId, _appState, serverSideType, componentState, parameters,
                 initiator, background, callback, callbackonly, callbackToken, options)
         }
-        const sent = sentText(componentState)
+        const sent = sentStates(initiator, componentState, parameters)
         try {
             const uiIncrement = await runActionCommandHandler.handle(mateuApiClient, {
                 baseUrl,
