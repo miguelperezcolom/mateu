@@ -89,6 +89,7 @@ application -> infra: io/mateu/core/application/runaction/SameRecord.java
 application -> infra: io/mateu/core/application/runaction/SampleSources.java
 application -> infra: io/mateu/core/application/runaction/SavedForm.java
 application -> infra: io/mateu/core/application/runaction/SpecsIndex.java
+application -> infra: io/mateu/core/application/runaction/StaleLoads.java
 application -> infra: io/mateu/core/application/runaction/YamlAppLoader.java
 application -> infra: io/mateu/core/application/runaction/YamlPartials.java
 application -> infra: io/mateu/core/application/runaction/YamlUidlLoader.java

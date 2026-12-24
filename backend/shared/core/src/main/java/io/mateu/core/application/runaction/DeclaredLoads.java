@@ -89,6 +89,7 @@ enum DeclaredLoads {
   static void inItsFiles(Collection<io.mateu.uidl.data.Load> loads, HttpRequest httpRequest) {
     if (!loads.isEmpty()) {
       httpRequest.setAttribute(ANY_IN_ITS_FILES, true);
+      StaleLoads.inItsFiles(loads, httpRequest);
     }
     var sources = loads.stream().filter(load -> load.source() != null).toList();
     if (sources.isEmpty()) {
