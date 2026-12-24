@@ -84,7 +84,14 @@ class OverlayLoadsTest {
           .columns(
               List.of(
                   GridColumn.builder().id("product").label("Product").build(),
-                  GridColumn.builder().id("stock").label("Stock").load(fills("stock")).build()))
+                  GridColumn.builder().id("stock").label("Stock").load(fills("stock")).build(),
+                  new io.mateu.uidl.data.GridGroupColumn(
+                      "prices",
+                      "Prices",
+                      "",
+                      "",
+                      List.of(
+                          GridColumn.builder().id("net").label("Net").load(fills("net")).build()))))
           .build();
     }
   }
@@ -136,6 +143,8 @@ class OverlayLoadsTest {
 
   @Test
   void aColumnOfAGridFieldIsDrawnWithoutItsLoad() {
-    assertThat(run("", Map.of())).contains("\"id\":\"stock\"").doesNotContain("/filled");
+    assertThat(run("", Map.of()))
+        .contains("\"id\":\"stock\"", "\"id\":\"net\"")
+        .doesNotContain("/filled");
   }
 }
