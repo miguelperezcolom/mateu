@@ -163,6 +163,10 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   a class, held by a page or a record, reached your code as a `dict` instead of its class, so what the class declares
   didn't apply to it. It now arrives as its class. If your code reads
   that `dict` (`page.pay["rate"]`), read the attribute instead (`page.pay.rate`).
+**Fixed:**
+
+- **Redwood, a list on an ordinary page:** its row buttons work. Removing a row left it there, and editing one opened an
+  empty dialog. Lists in a crud already worked.
 
 ## [3.3.2] - 2026-12-24
 

@@ -3876,6 +3876,21 @@ test('rowedit (edición): Quitar una fila la manda en <campo>_selected_items, ta
   assert.equal(rq.parameters._rowNumber, undefined)
 })
 
+test('rowedit: the row buttons work on rows the page brought without a number (an ordinary page, not a crud)', () => {
+  const crud = editForm()
+  const host = crud.contexts[HOST_ID]
+  const bare = [{ product: 'nut' }, { product: 'nail' }, { product: 'bolt' }]
+  const reg = { ...crud, contexts: { ...crud.contexts, [HOST_ID]: { ...host, state: { ...host.state, rooms: bare } } } }
+  const numbered = bare.map((row, i) => ({ ...row, _rowNumber: i }))
+  const removed = listActionRequestOf(reg, 'rooms_remove', { parameters: { _rowNumber: '1' } })
+  assert.deepEqual(removed.componentState.rooms_selected_items, [numbered[1]], 'the row of the button, not none')
+  assert.deepEqual(removed.componentState.rooms, numbered, 'the server finds it among rows numbered the same')
+  const selected = listActionRequestOf(reg, 'rooms_select', { parameters: { _rowNumber: '1' } })
+  assert.strictEqual(selected.parameters._rowNumber, 1)
+  assert.deepEqual(selected.componentState.rooms, numbered)
+  assert.deepEqual(reg.contexts[HOST_ID].state.rooms, bare, 'what the page holds is not touched')
+})
+
 test('rowedit (edición): los otros editores — New guest (select de opciones, fecha) y New payment (lookup)', () => {
   const guest = rowEditorOf(reduceContexts(editForm(), fx('rowedit-guests-add')))
   // guests is not modal in the seeded tree (the wizard's only carries rooms): the row is used

@@ -165,13 +165,6 @@ mixes its own sections with an island's, or embeds two islands, indexes only its
 **Workaround:** give the host page the sections, or open the island's screen on its own route when
 it needs its index.
 
-### Redwood: the row buttons of a list on an ordinary page don't work
-
-With the Redwood renderer, the row buttons of a list on an ordinary page don't work: removing leaves the row, and
-editing opens an empty dialog. Lists in a crud work. A fix is planned for a later version.
-
-**Workaround:** edit those rows in a crud, or use the Vaadin renderer for that page.
-
 ### Redwood: signing in with an `oidc` provider never finishes
 
 With the Redwood renderer, the built-in sign-in doesn't complete with an `oidc` provider. With one provider the browser keeps going

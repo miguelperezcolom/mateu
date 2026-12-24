@@ -16602,6 +16602,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const hit = listActionOf(componentState, actionId, holder.tree)
     if (!hit) return null
     const { fieldId, verb } = hit
+    // the rows an ordinary page is opened with come without a number, and the table drew them by their
+    // position: they go with it, as the web renderer sends them, so that the server finds the one meant
+    if (Array.isArray(componentState[fieldId])) componentState[fieldId] = keyedRows(componentState[fieldId])
     const parameters = { ...(opts.parameters || {}) }
     const rowCtx = reg.contexts[fieldId + '-container']
     if (ROW_EDITOR_VERBS[verb] && rowCtx) {
