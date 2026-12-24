@@ -166,6 +166,10 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 **Fixed:**
 ### Fixed
 
+- **Working offline, changes that stayed pending:** the network could come back and nothing was sent until the user went back
+  to the tab or opened the app again. It happened with a single tab, when a page was left while it was still loading and the
+  network came back in the next seconds, and when the tab that sends was killed. Now they are sent on their own, within about
+  15 seconds. Nothing was lost: they stayed on the device. With every backend.
 - **Redwood, the row buttons of a list:** they work on an ordinary page, and in a crud with .NET, Python and TypeScript too.
   Removing a row left it there, and editing one opened an empty dialog. In a crud with Java they already worked.
 - **Primer, SLDS and UI5, a list whose rows open in a form:** ticking a row that was added and not saved yet ticks that one
@@ -180,9 +184,6 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   ticked, so the next Delete or list button acts only on the rows the user chose. After a delete it happened with .NET, Python
   and TypeScript; after a sort or a search, with Java too. A cancelled or refused delete keeps the ticks.
 - **Redwood, lists with Undo** (`Restorable`): every delete shows its own Undo. Only the first one after loading the page did.
-- **Working offline, several tabs:** when the tab that sends the changes dies (killed, crashed) and the network comes back
-  before another one replaces it, the one that takes over sends what is pending. The changes stayed on the device until the
-  user came back to the tab. With every backend.
 - **Working offline with Java:** after Save, Edit or Cancel in a record, the address is the one of the record (`/rooms/2`, not
   `/2`). Loading the page again there showed it empty, with a notice that the changes had not been sent.
 - **Working offline with .NET and Python:** Save pressed again in a New form that stayed open after "Saved on this device"
