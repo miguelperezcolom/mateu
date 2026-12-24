@@ -543,8 +543,10 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 - **The authoring validators check a step's `when:`** (Java, .NET, Python, TypeScript): a call the
   browser does not allow (`unsupported_condition`), and a menu flow that reads `state` or `data`, which
   are empty there (`menu_condition_reads_page`). The schemas carry `when`, `onSuccess` and `onError`.
-- **The visual editor shows a step's `when:` and a `RunAction`'s branches** read-only, and keeps them as
-  written when it saves. It won't change the type of a step that has branches.
+- **The visual editor edits flows that wait**: a step's `when:` and a `RunAction`'s `onSuccess` and `onError`,
+  at any depth, in a page, the app shell and the action catalogue. Steps are added, moved, taken in and out
+  of a branch and removed with the mouse or the keyboard. A condition that no renderer would run says so
+  while it is typed. What the editor does not know in a hand-written flow stays as written.
 
 ### Changed
 

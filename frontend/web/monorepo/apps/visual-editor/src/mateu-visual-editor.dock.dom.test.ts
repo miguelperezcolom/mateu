@@ -143,28 +143,29 @@ describe('the Actions tab', () => {
         vi.spyOn(window, 'prompt').mockReturnValue('goHome')
         const body = await openDock(el, 'Actions')
         button(body, '+ Flow').click()
-        await el.updateComplete
-        const add = () => button(root(el).querySelector('.fl-steps')!, '+ Step').click()
-        add(); await el.updateComplete
-        add(); await el.updateComplete
-        expect(root(el).querySelectorAll('.fl-step')).toHaveLength(2)
+        await settle()
+        const tree = () => root(el).querySelector('step-tree')!.shadowRoot as ShadowRoot
+        const add = () => button(tree(), '+ Step').click()
+        add(); await settle()
+        add(); await settle()
+        expect(tree().querySelectorAll('.step')).toHaveLength(2)
         // the second becomes an Emit with an event name
-        const second = root(el).querySelectorAll('.fl-step')[1] as HTMLElement
+        const second = tree().querySelectorAll('.step')[1] as HTMLElement
         const type = second.querySelector('ve-select') as any
         change(type, 'Emit')
-        await el.updateComplete
-        const event = root(el).querySelectorAll('.fl-step')[1].querySelector('input') as HTMLInputElement
+        await settle()
+        const event = tree().querySelectorAll('.step')[1].querySelector('input') as HTMLInputElement
         change(event, 'refresh')
-        await el.updateComplete
+        await settle()
         expect(parse(lastYaml()).actions[0].steps).toEqual([{ type: 'Navigate' }, { type: 'Emit', event: 'refresh' }])
         // move it up: now first
-        button(root(el).querySelectorAll('.fl-step')[1] as HTMLElement, '↑').click()
-        await el.updateComplete
+        button(tree().querySelectorAll('.step')[1] as HTMLElement, '↑').click()
+        await settle()
         expect(parse(lastYaml()).actions[0].steps.map((x: any) => x.type)).toEqual(['Emit', 'Navigate'])
-        button(root(el).querySelectorAll('.fl-step')[0] as HTMLElement, '✕').click()
-        await el.updateComplete
+        button(tree().querySelectorAll('.step')[0] as HTMLElement, '✕').click()
+        await settle()
         expect(parse(lastYaml()).actions[0].steps).toEqual([{ type: 'Navigate' }])
-        expect(root(el).querySelectorAll('.fl-step')).toHaveLength(1)
+        expect(tree().querySelectorAll('.step')).toHaveLength(1)
     })
 })
 

@@ -6,7 +6,7 @@ import {
     WIDGET_KINDS, widgetProp, addWidget, setWidgetProp, moveWidget, removeWidget, appExtra, withAppExtra,
     menuItemLook, isCardsGroup, withMenuItemLook, type MenuItemLook,
 } from '../model/appModel'
-import { STEP_TYPES, stepParam, typeLocked, waitingNote, type FlowStep } from '../model/flowEditor'
+import '../flow/step-tree'
 import { enumValues } from '../model/schemaCatalog'
 import { catalogueActionOptions, type ProjectIndex } from '../model/projectIndex'
 import '../widgets/ve-combo'
@@ -48,7 +48,6 @@ export class AppEditor extends LitElement {
         .del { border: 1px solid var(--ve-error-border); color: var(--ve-error, #b00020); background: var(--ve-base, #fff); color: inherit; border-radius: 6px; height: 30px; min-width: 30px; cursor: pointer; }
         .sub { margin: 0.4rem 0 0 1rem; padding-left: 0.5rem; border-left: 2px solid var(--ve-border, #e9ebef); }
         .sep { height: 1px; background: var(--ve-input-border, #d7dade); flex: 1; }
-        .step-waits { font-size: 11px; color: var(--ve-tertiary, #8b93a1); }
         .raw { color: var(--ve-tertiary, #8b93a1); font-size: 12px; }
         .adds { display: flex; gap: 0.4rem; margin-top: 0.5rem; flex-wrap: wrap; }
         .adds button { padding: 0.35rem 0.7rem; font: 12px var(--ve-font, system-ui); background: var(--ve-base, #fff); color: inherit; border: 1px solid var(--ve-input-border, #d7dade); border-radius: 6px; cursor: pointer; }
@@ -57,8 +56,7 @@ export class AppEditor extends LitElement {
         .accent input[type=color] { width: 2.4rem; padding: 0.1rem; height: 2rem; flex: none; }
         .note { color: var(--ve-tertiary, #9ca3af); font-size: 12px; margin-top: 0.4rem; }
         .checks { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
-        .steps { display: flex; flex-direction: column; gap: 0.25rem; padding-left: 0.5rem; border-left: 2px solid var(--ve-border, #e9ebef); margin-top: 0.35rem; }
-        .step ve-select { width: 9rem; flex: none; }
+        step-tree { margin-top: 0.35rem; }
         .mini { height: 30px; min-width: 30px; border: 1px solid var(--ve-input-border, #d7dade); background: var(--ve-base, #fff); color: inherit; border-radius: 6px; cursor: pointer; }
         .mini:disabled { opacity: .4; cursor: default; }
         .menu-row input.access { flex: 0 1 11rem; font-size: 12px; }
@@ -193,52 +191,13 @@ export class AppEditor extends LitElement {
     // --- actions: the shell's flows, with the page flow model ---
 
     private renderFlow(id: string): TemplateResult {
-        const steps = appActionSteps(this.doc, id)
         return html`<div class="menu-item">
             <div class="menu-row"><span class="kind">Flow</span><strong>${id}</strong><span class="sep"></span>
                 <button class="del" title="Remove action" @click=${() => this.update_(removeAppAction(this.doc, id))}>✕</button></div>
-            <div class="steps">
-                ${steps.map((s, i) => this.renderStep(id, steps, s, i))}
-                <div class="adds"><button @click=${() => this.setSteps(id, [...steps, { type: 'Navigate', extra: {} }])}>+ Step</button></div>
-            </div>
+            <step-tree label=${`Steps of ${id}`} .steps=${appActionSteps(this.doc, id)} .routeOptions=${this.routeOptions}
+                .actionOptions=${this.actionOptions.filter((o) => o.value !== id)}
+                @steps-changed=${(e: CustomEvent) => this.update_(setAppActionSteps(this.doc, id, e.detail.steps))}></step-tree>
         </div>`
-    }
-
-    private renderStep(id: string, steps: FlowStep[], s: FlowStep, i: number): TemplateResult {
-        const p = stepParam(s.type)
-        return html`<div class="menu-row step">
-            <ve-select @change=${(e: Event) => this.setStep(id, steps, i, 'type', (e.target as HTMLSelectElement).value)}>
-                ${s.type && (STEP_TYPES as readonly string[]).includes(s.type) ? '' : html`<option value=${s.type} selected>${s.type || 'kept as written'}</option>`}
-                ${STEP_TYPES.map((t) => html`<option value=${t} ?selected=${t === s.type} ?disabled=${typeLocked(s) && t !== s.type}>${t}</option>`)}
-            </ve-select>
-            ${waitingNote(s) ? html`<span class="hint step-waits">${waitingNote(s)}</span>` : ''}
-            ${p ? (p.key === 'event'
-                    ? html`<input placeholder=${p.label} .value=${(s[p.key] as string) ?? ''}
-                        @change=${(e: Event) => this.setStep(id, steps, i, p.key, (e.target as HTMLInputElement).value)} />`
-                    : html`<ve-combo placeholder=${p.label} .value=${(s[p.key] as string) ?? ''}
-                        .options=${p.key === 'route' ? this.routeOptions : this.actionOptions.filter((o) => o.value !== id)}
-                        @change=${(e: Event) => this.setStep(id, steps, i, p.key, (e.target as HTMLInputElement).value)}></ve-combo>`)
-                : html`<span class="sep"></span>`}
-            <button class="mini" @click=${() => this.moveStep(id, steps, i, -1)} ?disabled=${i === 0}>↑</button>
-            <button class="mini" @click=${() => this.moveStep(id, steps, i, 1)} ?disabled=${i === steps.length - 1}>↓</button>
-            <button class="del" @click=${() => this.setSteps(id, steps.filter((_, j) => j !== i))}>✕</button>
-        </div>`
-    }
-
-    private setStep(id: string, steps: FlowStep[], i: number, key: 'type' | 'route' | 'event' | 'actionId', value: string) {
-        this.setSteps(id, steps.map((s, j) => (j === i ? { ...s, [key]: value } : s)))
-    }
-
-    private moveStep(id: string, steps: FlowStep[], i: number, delta: number) {
-        const j = i + delta
-        if (j < 0 || j >= steps.length) return
-        const next = [...steps]
-        ;[next[i], next[j]] = [next[j], next[i]]
-        this.setSteps(id, next)
-    }
-
-    private setSteps(id: string, steps: FlowStep[]) {
-        this.update_(setAppActionSteps(this.doc, id, steps))
     }
 
     private addFlow() {

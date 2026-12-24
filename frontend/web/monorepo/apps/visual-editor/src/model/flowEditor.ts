@@ -7,24 +7,16 @@ import { pageActions, withPageActions, PageAction } from './pageActions'
  * Navigate / Emit / CloseOverlay / RunAction / MarkClean / MarkDirty (each lowers 1:1 to a wire command).
  * Authorable classless in YAML now that the runtime registers the verbs (see YamlDeclaredFlowSyncTest).
  *
- * Pure read/write over `PageDoc.rest.actions` (the preserved envelope); `extra` keeps any unmodelled
- * field so a round trip is lossless — a step's `when:` and a RunAction's `onSuccess` / `onError`
- * (flows that wait, 3.4) included: shown read-only ({@link waitingNote}), written back as they were. Deep logic still lives in a `@Action`; a step delegates via RunAction.
+ * Pure read/write over `PageDoc.rest.actions` (the preserved envelope). Steps are the file's own data,
+ * never a model of it, so a round trip loses nothing; what is inside one (its verb's param, `when:`, a
+ * RunAction's branches) is edited by stepTree. Deep logic still lives in a `@Action`; a step delegates
+ * via RunAction.
  */
 export const STEP_TYPES = ['Navigate', 'Emit', 'CloseOverlay', 'RunAction', 'MarkClean', 'MarkDirty'] as const
 export type StepType = (typeof STEP_TYPES)[number]
 
-export interface FlowStep {
-    /** The verb; '' when the file does not say one. */
-    type: string
-    route?: string // Navigate
-    event?: string // Emit / CloseOverlay
-    actionId?: string // RunAction
-    /** Every key its verb does not take, as written (all of them for a verb the editor does not know). */
-    extra: Record<string, unknown>
-    /** An entry that is not a mapping at all (`- refresh`): written back as it is. */
-    raw?: unknown
-}
+/** One entry of a `steps:` list, exactly as the file has it (normally a mapping with a `type`). */
+export type RawStep = unknown
 
 /** The param field a verb takes (or null for the no-arg MarkClean/MarkDirty). */
 export function stepParam(type: string): { key: 'route' | 'event' | 'actionId'; label: string } | null {
@@ -35,29 +27,6 @@ export function stepParam(type: string): { key: 'route' | 'event' | 'actionId'; 
         case 'RunAction': return { key: 'actionId', label: 'action id (a @Action)' }
         default: return null
     }
-}
-
-/**
- * What a step that WAITS (3.4) carries beyond its verb, said in words: its `when:` and its
- * `onSuccess` / `onError` branches. The editor shows it read-only and keeps it as written (it sits
- * in `extra`, so a save writes it back untouched); editing them here comes in 3.5.
- */
-export function waitingNote(s: FlowStep): string | null {
-    const parts: string[] = []
-    const when = s.extra['when']
-    if (typeof when === 'string' && when.trim()) parts.push(`only when ${when.trim()}`)
-    else if (when !== undefined && when !== null && when !== '') parts.push(`only when ${JSON.stringify(when)}`)
-    for (const [key, label] of [['onSuccess', 'on success'], ['onError', 'on error']] as const) {
-        const branch = s.extra[key]
-        if (Array.isArray(branch)) parts.push(`${label}: ${branch.length === 1 ? '1 step' : `${branch.length} steps`}`)
-        else if (branch !== undefined && branch !== null) parts.push(`${label}: kept as written`)
-    }
-    return parts.length ? `${parts.join(' · ')} (edit in the YAML)` : null
-}
-
-/** A step whose type the editor must not change: its branches belong to a RunAction only. */
-export function typeLocked(s: FlowStep): boolean {
-    return (s.extra['onSuccess'] ?? null) !== null || (s.extra['onError'] ?? null) !== null
 }
 
 export interface RawAction {
@@ -71,12 +40,12 @@ export function pageActionIds(doc: PageDoc): string[] {
     return actionIdsIn(rawActions(doc))
 }
 
-export function actionSteps(doc: PageDoc, actionId: string): FlowStep[] {
+export function actionSteps(doc: PageDoc, actionId: string): RawStep[] {
     return stepsIn(rawActions(doc), actionId)
 }
 
 /** Set (replacing) the steps of an action, creating the action if it isn't declared yet. Switches to a flow. */
-export function setActionSteps(doc: PageDoc, actionId: string, steps: FlowStep[]): PageDoc {
+export function setActionSteps(doc: PageDoc, actionId: string, steps: RawStep[]): PageDoc {
     return withActions(doc, withStepsIn(rawActions(doc), actionId, steps))
 }
 
@@ -100,17 +69,16 @@ export function actionIdsIn(actions: RawAction[]): string[] {
 }
 
 /** The steps of one action of a raw list (none when it is not a flow). */
-export function stepsIn(actions: RawAction[], actionId: string): FlowStep[] {
+export function stepsIn(actions: RawAction[], actionId: string): RawStep[] {
     const a = actions.find((x) => x.id === actionId)
-    return Array.isArray(a?.steps) ? (a!.steps as unknown[]).map(toStep) : []
+    return Array.isArray(a?.steps) ? (a!.steps as RawStep[]) : []
 }
 
 /** The list with that action's steps replaced (the action is appended when it is not declared). */
-export function withStepsIn(actions: RawAction[], actionId: string, steps: FlowStep[]): RawAction[] {
-    const raw = steps.map(stepToRaw)
+export function withStepsIn(actions: RawAction[], actionId: string, steps: RawStep[]): RawAction[] {
     return actions.some((a) => a.id === actionId)
-        ? actions.map((a) => (a.id === actionId ? withSteps(a, raw) : a))
-        : [...actions, { id: actionId, steps: raw }]
+        ? actions.map((a) => (a.id === actionId ? withSteps(a, steps) : a))
+        : [...actions, { id: actionId, steps }]
 }
 
 /** The list with an (empty) flow action of that id - the SAME list when it is already declared. */
@@ -135,39 +103,10 @@ function withActions(doc: PageDoc, actions: RawAction[]): PageDoc {
     return withPageActions(doc, actions as PageAction[])
 }
 
-/** Replace an action's steps, dropping the key when the flow is emptied (keeps a restAction-only action clean). */
-function withSteps(a: RawAction, steps: unknown[]): RawAction {
+/** Replace an action's steps. An emptied flow is still a flow; only a REST action drops the key. */
+function withSteps(a: RawAction, steps: RawStep[]): RawAction {
     const next = { ...a }
-    if (steps.length) next.steps = steps
+    if (steps.length || !a.restAction) next.steps = steps
     else delete next.steps
     return next
-}
-
-function toStep(raw: unknown): FlowStep {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { type: '', extra: {}, raw }
-    const r = raw as Record<string, unknown>
-    const type = typeof r.type === 'string' ? r.type : ''
-    // only what the verb takes is modelled; the rest stays in `extra`, so a verb the editor does not
-    // know keeps its route / event / actionId too
-    const p = stepParam(type)
-    return {
-        type,
-        ...(p && r[p.key] !== undefined ? { [p.key]: r[p.key] } : {}),
-        extra: omit(r, [...(type ? ['type'] : []), ...(p ? [p.key] : [])]),
-    }
-}
-
-function stepToRaw(s: FlowStep): unknown {
-    if (s.raw !== undefined && !s.type) return s.raw
-    const p = stepParam(s.type)
-    const own: Record<string, unknown> = s.type ? { type: s.type } : {}
-    if (p && s[p.key]) own[p.key] = s[p.key]
-    // what the step says now wins over a key of the same name its old verb did not take
-    return { ...own, ...s.extra, ...own }
-}
-
-function omit(obj: Record<string, unknown>, keys: string[]): Record<string, unknown> {
-    const out: Record<string, unknown> = {}
-    for (const k of Object.keys(obj)) if (!keys.includes(k)) out[k] = obj[k]
-    return out
 }

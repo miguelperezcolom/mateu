@@ -49,10 +49,10 @@ describe('action catalogue model', () => {
     it('adds, edits steps of, renames, describes and removes entries', () => {
         let doc = parseActionsDoc(CATALOGUE)
         expect(catalogueIds(doc)).toEqual(['newOrder', 'refreshCustomers', 'serverOnly'])
-        expect(catalogueSteps(doc, 'newOrder').map((s) => s.type)).toEqual(['MarkClean', 'Navigate'])
+        expect(catalogueSteps(doc, 'newOrder').map((s: any) => s.type)).toEqual(['MarkClean', 'Navigate'])
 
         doc = addCatalogueFlow(doc, 'announce')
-        doc = setCatalogueSteps(doc, 'announce', [{ type: 'Emit', event: 'hello', extra: {} }])
+        doc = setCatalogueSteps(doc, 'announce', [{ type: 'Emit', event: 'hello' }])
         expect(catalogueSteps(doc, 'announce')[0]).toMatchObject({ type: 'Emit', event: 'hello' })
 
         doc = renameCatalogueAction(doc, 'newOrder', 'startOrder')

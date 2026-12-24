@@ -107,11 +107,12 @@ describe('<app-editor> the shell\'s flows', () => {
         btn('+ Flow').click()
         await settle(el)
         expect(last().actions).toEqual([{ id: 'signOut', steps: [] }])
-        btn('+ Step').click()
+        const tree = () => root.querySelector('step-tree')!.shadowRoot as unknown as HTMLElement
+        btn('+ Step', tree()).click()
         await settle(el)
-        btn('+ Step').click()
+        btn('+ Step', tree()).click()
         await settle(el)
-        const steps = () => [...root.querySelectorAll('.menu-row.step')] as HTMLElement[]
+        const steps = () => [...tree().querySelectorAll('.step')] as HTMLElement[]
         fire(steps()[1].querySelector('ve-select'), 'MarkClean')
         await settle(el)
         fire(steps()[0].querySelector('ve-combo'), 'orders')

@@ -1,4 +1,4 @@
-import { LitElement, html, css, TemplateResult } from 'lit'
+import { LitElement, html, css } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
 import { parseSpec } from './model/specYaml'
 import {
@@ -32,7 +32,8 @@ import { bindDataSource, modelViewOptions, scaffoldFieldsFromContract, turnIntoL
 import { diffAgainstContract, isInSync } from './model/viewModelSync'
 import { buildScaffoldPrompt, validateScaffoldYaml, stripFences } from './model/aiScaffold'
 import { buildAgentInstruction, decodeShared, encodeShareLink, type SharedDesign } from './model/shareLink'
-import { STEP_TYPES, stepParam, typeLocked, waitingNote, actionSteps, setActionSteps, removeAction, FlowStep } from './model/flowEditor'
+import { actionSteps, setActionSteps, removeAction } from './model/flowEditor'
+import './flow/step-tree'
 import { buildBundleManifest, clientRenderableRouteCount, renderedEntries } from './model/exportBundle'
 import { buildPlayManifest } from './model/playManifest'
 import { loadBundleManifest, resolveBundledLoad } from '@infra/http/bundleStore.ts'
@@ -244,8 +245,8 @@ export class MateuVisualEditor extends LitElement {
                      border-top: 1px solid var(--ve-border); display: flex; flex-direction: column; gap: 0.45rem; font-size: 12px; }
         .tp-head { font-weight: 600; }
         .qs-hint, .tp-empty { color: var(--ve-tertiary); }
-        .tp-row, .qs-row, .ai-row, .fl-step, .fl-row, .sync-row, .act-row { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
-        .tp-row input, .fl-step input { flex: 1; min-width: 8rem; }
+        .tp-row, .qs-row, .ai-row, .sync-row, .act-row { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+        .tp-row input { flex: 1; min-width: 8rem; }
         .qs-row button { min-width: 12rem; text-align: left; }
         .qs-row .modelview-picker { min-width: 14rem; max-width: 22rem; }
         .tg-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -266,9 +267,8 @@ export class MateuVisualEditor extends LitElement {
         .ai-msg { color: var(--ve-secondary); background: var(--ve-primary-10); border-radius: 4px; padding: 0.3rem 0.5rem; }
         .chips { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
         .chips button.active { background: var(--ve-primary); color: #fff; border-color: var(--ve-primary); }
-        .fl-steps { display: flex; flex-direction: column; gap: 0.25rem; padding-left: 0.5rem; border-left: 2px solid var(--ve-border); }
-        .fl-row .sep { flex: 1; }
         .act-form { display: grid; grid-template-columns: 9rem minmax(0, 30rem); gap: 0.35rem 0.6rem; align-items: center; }
+        .act-form.flow { grid-template-columns: 9rem minmax(0, 60rem); }
         .act-form label { color: var(--ve-secondary); }
         .act-form .full { grid-column: 1 / -1; }
         .act-form input[type=checkbox] { justify-self: start; }
@@ -1720,7 +1720,7 @@ export class MateuVisualEditor extends LitElement {
         const src = a.restAction?.source ?? {}
         const sources = this.project?.sources ?? []
         return html`
-            <div class="act-form">
+            <div class=${isFlow ? 'act-form flow' : 'act-form'}>
                 <label>id</label><span>${id} <span class="qs-hint">· ${usedBy ? `used by ${usedBy} button${usedBy === 1 ? '' : 's'}` : 'no button runs it yet'}</span>
                     ${usedBy ? '' : html` <button @click=${() => this.addButtonFor(id)}>Add a button</button>`}</span>
                 ${isFlow ? html`<div class="full">${this.renderFlowSteps(id)}</div>` : html`
@@ -1756,11 +1756,15 @@ export class MateuVisualEditor extends LitElement {
     }
 
     private renderFlowSteps(actionId: string) {
-        const steps = actionSteps(this.doc!, actionId)
-        return html`<div class="fl-steps">
-            ${steps.map((s, i) => this.renderFlowStep(actionId, steps, s, i))}
-            <div class="fl-row"><button @click=${() => this.commitFlow(actionId, [...steps, { type: 'Navigate', extra: {} }])}>+ Step</button></div>
-        </div>`
+        const own = pageActions(this.doc!).map((a) => a.id)
+        return html`<step-tree label=${`Steps of ${actionId}`} .steps=${actionSteps(this.doc!, actionId)}
+            .routeOptions=${(this.project?.routes ?? []).filter((r) => r.route).map((r) => ({ value: r.route, hint: r.definition ?? r.viewModel }))}
+            .actionOptions=${[
+                ...own.filter((id): id is string => !!id && id !== actionId).map((id) => ({ value: id, hint: 'this page' })),
+                ...(this.contract?.actions ?? []).map((a) => ({ value: a, hint: 'view model' })),
+                ...catalogueActionOptions(this.project, own),
+            ]}
+            @steps-changed=${(e: CustomEvent) => { this.doc = setActionSteps(this.doc!, actionId, e.detail.steps); this.notifyChanged() }}></step-tree>`
     }
 
     /** How many buttons on the page run this action id (layout + slots). */
@@ -1809,55 +1813,9 @@ export class MateuVisualEditor extends LitElement {
         this.notifyChanged()
     }
 
-    private renderFlowStep(actionId: string, steps: FlowStep[], s: FlowStep, i: number): TemplateResult {
-        const p = stepParam(s.type)
-        return html`
-            <div class="fl-step">
-                <ve-select @change=${(e: Event) => this.flowSet(actionId, steps, i, 'type', (e.target as HTMLSelectElement).value)}>
-                    ${s.type && (STEP_TYPES as readonly string[]).includes(s.type) ? '' : html`<option value=${s.type} selected>${s.type || 'kept as written'}</option>`}
-                    ${STEP_TYPES.map((t) => html`<option value=${t} ?selected=${s.type === t} ?disabled=${typeLocked(s) && t !== s.type}>${t}</option>`)}
-                </ve-select>
-                ${waitingNote(s) ? html`<span class="qs-hint step-waits">${waitingNote(s)}</span>` : ''}
-                ${!p
-                    ? html`<span class="qs-hint">no params</span>`
-                    : p.key === 'event'
-                        ? html`<input placeholder=${p.label} .value=${(s[p.key] as string) ?? ''}
-                                  @change=${(e: Event) => this.flowSet(actionId, steps, i, p.key, (e.target as HTMLInputElement).value)} />`
-                        : html`<ve-combo placeholder=${p.label} .value=${(s[p.key] as string) ?? ''}
-                                  .options=${p.key === 'route'
-                                      ? (this.project?.routes ?? []).filter((r) => r.route).map((r) => ({ value: r.route, hint: r.definition ?? r.viewModel }))
-                                      : [
-                                          ...(this.doc ? pageActions(this.doc).map((a) => a.id).filter((id) => id !== actionId) : []).map((id) => ({ value: id, hint: 'this page' })),
-                                          ...(this.contract?.actions ?? []).map((a) => ({ value: a, hint: 'view model' })),
-                                          ...catalogueActionOptions(this.project, this.doc ? pageActions(this.doc).map((a) => a.id) : []),
-                                      ]}
-                                  @change=${(e: Event) => this.flowSet(actionId, steps, i, p.key, (e.target as HTMLInputElement).value)}></ve-combo>`}
-                <button @click=${() => this.flowMove(actionId, steps, i, -1)} ?disabled=${i === 0}>↑</button>
-                <button @click=${() => this.flowMove(actionId, steps, i, 1)} ?disabled=${i === steps.length - 1}>↓</button>
-                <button class="danger" @click=${() => this.commitFlow(actionId, steps.filter((_, j) => j !== i))}>✕</button>
-            </div>`
-    }
-
-    private flowSet(actionId: string, steps: FlowStep[], i: number, key: 'type' | 'route' | 'event' | 'actionId', value: string) {
-        this.commitFlow(actionId, steps.map((s, j) => (j === i ? { ...s, [key]: value } : s)))
-    }
-
-    private flowMove(actionId: string, steps: FlowStep[], i: number, delta: number) {
-        const j = i + delta
-        if (j < 0 || j >= steps.length) return
-        const next = [...steps]
-        ;[next[i], next[j]] = [next[j], next[i]]
-        this.commitFlow(actionId, next)
-    }
-
     private flowRemoveAction(actionId: string) {
         this.doc = removeAction(this.doc!, actionId)
         if (this.flowActionId === actionId) this.flowActionId = undefined
-        this.notifyChanged()
-    }
-
-    private commitFlow(actionId: string, steps: FlowStep[]) {
-        this.doc = setActionSteps(this.doc!, actionId, steps)
         this.notifyChanged()
     }
 

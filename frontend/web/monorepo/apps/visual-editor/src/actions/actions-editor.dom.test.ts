@@ -35,16 +35,19 @@ async function editor(yaml = CATALOGUE) {
 }
 const card = (root: ShadowRoot, id: string) => root.querySelector(`.card[data-action="${id}"]`) as HTMLElement
 const btn = (scope: ParentNode, text: string) => [...scope.querySelectorAll('button')].find((b) => b.textContent!.trim() === text) as HTMLButtonElement
+const settle = async (el: any) => { for (let i = 0; i < 4; i++) { await el.updateComplete; await Promise.resolve() } }
+/** The steps inside a card's tree. */
+const stepsIn = (scope: Element) => scope.querySelector('step-tree')!.shadowRoot!
 const change = (input: HTMLElement, value: string) => { (input as HTMLInputElement).value = value; input.dispatchEvent(new Event('change', { bubbles: true, composed: true })) }
 
 describe('<actions-editor>', () => {
     it('shows one card per action: a flow with its steps, a REST call with what it keeps as written', async () => {
         const { root } = await editor()
         expect(root.querySelector('.head .sub')?.textContent).toContain('2 actions')
-        expect(card(root, 'newOrder').querySelectorAll('.step')).toHaveLength(2)
+        expect(stepsIn(card(root, 'newOrder')).querySelectorAll('.step')).toHaveLength(2)
         const rest = card(root, 'refreshCustomers')
         expect(rest.querySelector('.kind')?.textContent).toBe('REST call')
-        expect(rest.querySelector('.steps')).toBeNull()
+        expect(rest.querySelector('step-tree')).toBeNull()
         expect(rest.textContent).toContain('restAction, confirmationRequired kept as written')
     })
 
@@ -85,26 +88,26 @@ describe('<actions-editor>', () => {
         const { el, root, last } = await editor()
         const c = () => card(root, 'newOrder')
         change(c().querySelectorAll('.grid input')[1] as HTMLElement, 'Open the order form')
-        await el.updateComplete
+        await settle(el)
         expect(last().actions[0].description).toBe('Open the order form')
-        btn(c(), '+ Step').click()
-        await el.updateComplete
+        btn(stepsIn(c()), '+ Step').click()
+        await settle(el)
         expect(last().actions[0].steps).toHaveLength(3)
         // the new third step becomes an Emit with an event
-        change(c().querySelectorAll('.step')[2].querySelector('ve-select') as HTMLElement, 'Emit')
-        await el.updateComplete
-        change(c().querySelectorAll('.step')[2].querySelector('input') as HTMLElement, 'order-opened')
-        await el.updateComplete
+        change(stepsIn(c()).querySelectorAll('.step')[2].querySelector('ve-select') as HTMLElement, 'Emit')
+        await settle(el)
+        change(stepsIn(c()).querySelectorAll('.step')[2].querySelector('input') as HTMLElement, 'order-opened')
+        await settle(el)
         expect(last().actions[0].steps[2]).toEqual({ type: 'Emit', event: 'order-opened' })
         // the route of the Navigate step, through its combo
-        change(c().querySelectorAll('.step')[1].querySelector('ve-combo') as HTMLElement, 'orders')
-        await el.updateComplete
+        change(stepsIn(c()).querySelectorAll('.step')[1].querySelector('ve-combo') as HTMLElement, 'orders')
+        await settle(el)
         expect(last().actions[0].steps[1]).toEqual({ type: 'Navigate', route: 'orders' })
-        btn(c().querySelectorAll('.step')[0] as HTMLElement, '↓').click()
-        await el.updateComplete
+        btn(stepsIn(c()).querySelectorAll('.step')[0] as HTMLElement, '↓').click()
+        await settle(el)
         expect(last().actions[0].steps.map((s: any) => s.type)).toEqual(['Navigate', 'MarkClean', 'Emit'])
-        btn(c().querySelectorAll('.step')[2] as HTMLElement, '✕').click()
-        await el.updateComplete
+        btn(stepsIn(c()).querySelectorAll('.step')[2] as HTMLElement, '✕').click()
+        await settle(el)
         expect(last().actions[0].steps).toHaveLength(2)
     })
 
