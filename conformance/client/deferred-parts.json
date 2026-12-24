@@ -4095,6 +4095,39 @@
       "status": "failed"
     },
     {
+      "name": "an upstream error with only detail: the text is the detail",
+      "http": 200,
+      "appData": {
+        "_restfetchError": {
+          "status": 422,
+          "detail": "Name is taken"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "refused": false,
+        "message": "Name is taken"
+      },
+      "status": "failed"
+    },
+    {
+      "name": "message wins over detail",
+      "http": 200,
+      "appData": {
+        "_restfetchError": {
+          "status": 422,
+          "message": "Request failed (HTTP 422)",
+          "detail": "Name is taken"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "refused": false,
+        "message": "Request failed (HTTP 422)"
+      },
+      "status": "failed"
+    },
+    {
       "name": "an upstream transport error",
       "http": 200,
       "appData": {

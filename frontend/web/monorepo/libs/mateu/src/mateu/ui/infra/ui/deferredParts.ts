@@ -461,7 +461,7 @@ export function unwrapProxied(answer: unknown): { ok: true; found: boolean; valu
  * `appData` holds EITHER
  * - `_restfetch`: the envelope ({@link ProxiedAnswer}; a batch's value is its `{keyText: value}`
  *   map), OR
- * - `_restfetchError`: `{ status, message, reason? }`. `reason` is set only for Mateu's OWN
+ * - `_restfetchError`: `{ status, message?, detail?, reason? }` (the text: `message`, else `detail`). `reason` is set only for Mateu's OWN
  *   verdicts: `stale` (status 409: a missing, bad or expired seal, a restart — one text for all,
  *   {@link STALE_TEXT}), `refused` (status 403: not shown to this caller now, no access), `invalid`
  *   (status 400: an unknown `_sourceKind`, a `_rows` over the server's page size, an invalid load).
@@ -473,9 +473,10 @@ export function unwrapProxied(answer: unknown): { ok: true; found: boolean; valu
 export function answerOfFetch(httpStatus: number, appData: Record<string, unknown> | null | undefined): CellAnswer {
     if (httpStatus === 401 || httpStatus === 403) return { ok: false, refused: true, message: 'Not available.' }
     if (httpStatus < 200 || httpStatus >= 300) return { ok: false, refused: false, message: 'HTTP ' + httpStatus }
-    const err = appData?.['_restfetchError'] as { status?: unknown, message?: unknown, reason?: unknown } | undefined
+    const err = appData?.['_restfetchError'] as { status?: unknown, message?: unknown, detail?: unknown, reason?: unknown } | undefined
     if (err && typeof err === 'object') {
-        const message = typeof err.message === 'string' ? err.message : ''
+        // `message`, else `detail`: today's servers write the service's words as `detail`
+        const message = typeof err.message === 'string' ? err.message : typeof err.detail === 'string' ? err.detail : ''
         if (err.reason === 'stale') return { ok: false, refused: false, stale: true, message: STALE_TEXT }
         if (err.reason === 'refused') return { ok: false, refused: true, message: message || 'Not available.' }
         return { ok: false, refused: false, message: message || 'HTTP ' + String(err.status ?? 0) }
