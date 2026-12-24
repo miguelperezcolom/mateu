@@ -775,7 +775,15 @@ const evaluateNode = (node: Node, scope: Scope): unknown => {
                 const vars: Record<string, unknown> = Object.create(null)
                 params.forEach((p, i) => { vars[p] = args[i] })
                 if (rest) vars[rest] = args.slice(params.length)
-                return evaluateNode(body, { vars, parent: scope })
+                // a step's `when:` does not count the reads inside a callback (`lines.some(l =>
+                // l.error)`): a row without the key is the usual case there, not a hidden value
+                const outer = absentReads
+                absentReads = null
+                try {
+                    return evaluateNode(body, { vars, parent: scope })
+                } finally {
+                    absentReads = outer
+                }
             }
         }
         case 'spread': throw new SyntaxError('Unexpected spread')
@@ -795,8 +803,9 @@ const guardedReadsByTree = new WeakMap<Node, Set<Node>>()
 
 /**
  * The member reads of a tree that the author guarded against a missing value: the left side of
- * `??`, the read on the left of `?.`, a side of `==`, `!=`, `===` or `!==` compared with null or
- * undefined. Not `typeof`: the native renderers do not have it.
+ * `??`, a read through `?.` (the object and the member), a side of `==` or `!=` compared with
+ * null or undefined, a side of `===` or `!==` compared with undefined. Not `=== null` (a missing
+ * value is not null) and not `typeof` (the native renderers do not have it).
  */
 const guardedReads = (root: Node): Set<Node> => {
     const known = guardedReadsByTree.get(root)
@@ -807,19 +816,26 @@ const guardedReads = (root: Node): Set<Node> => {
         if (n.k === 'chain') guard(n.expr)
         else if (n.k === 'member') guarded.add(n)
     }
-    const nullish = (n: Node) => (n.k === 'lit' && (n.v === null || n.v === undefined))
-        || (n.k === 'unary' && n.op === 'void')
+    const undef = (n: Node) => (n.k === 'lit' && n.v === undefined) || (n.k === 'unary' && n.op === 'void')
+    const nullish = (n: Node) => undef(n) || (n.k === 'lit' && n.v === null)
     const visit = (n: unknown): void => {
         if (!n || typeof n !== 'object') return
         if (Array.isArray(n)) { n.forEach(visit); return }
         const node = n as Node
         if (typeof (node as { k?: unknown }).k === 'string') {
             if (node.k === 'logic' && node.op === '??') guard(node.left)
-            if (node.k === 'bin' && ['==', '!=', '===', '!=='].includes(node.op)) {
+            // `== null` / `!= null` (also `== undefined`) and `=== undefined` / `!== undefined`;
+            // `=== null` is no guard: a missing value is not null, so `state.x !== null` is true
+            if (node.k === 'bin' && (node.op === '==' || node.op === '!=')) {
                 if (nullish(node.right)) guard(node.left)
                 if (nullish(node.left)) guard(node.right)
             }
-            if (node.k === 'member' && node.optional) guard(node.obj)
+            if (node.k === 'bin' && (node.op === '===' || node.op === '!==')) {
+                if (undef(node.right)) guard(node.left)
+                if (undef(node.left)) guard(node.right)
+            }
+            // `?.` guards the whole read: `state.a?.b` is the same for `a` missing and for `a = {}`
+            if (node.k === 'member' && node.optional) { guard(node.obj); guarded.add(node) }
             if (node.k === 'call' && node.optional) guard(node.callee)
         }
         for (const value of Object.values(node)) if (value && typeof value === 'object') visit(value)
@@ -853,11 +869,11 @@ export const evaluateCondition = (source: string, context: Record<string, unknow
     const vars: Record<string, unknown> = Object.create(null)
     for (const key of Object.keys(context)) vars[key] = context[key]
     const outer = absentReads
-    const reads = { count: 0, guarded: guardedReads(node) }
-    absentReads = reads
     try {
+        const reads = { count: 0, guarded: guardedReads(node) }
+        absentReads = reads
         const value = evaluateNode(node, { vars })
-        return reads.count > 0 ? { ok: false, reason: 'absent' } : { ok: true, value }
+        return absentReads!.count > 0 ? { ok: false, reason: 'absent' } : { ok: true, value }
     } catch (error) {
         return { ok: false, reason: 'error', error }
     } finally {
