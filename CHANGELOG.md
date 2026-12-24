@@ -173,6 +173,9 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 - **Python, .NET and TypeScript, an app's own buttons on a list** (`@list_toolbar_button`, `[ListToolbarButton]`,
   `@listToolbarButton`): pressing one in the browser runs its method. Nothing was sent. In TypeScript the list also comes back as
   it is now when the method answers nothing or only messages, as in the other backends.
+- **UI5, SLDS, Primer and React Native:** what the user types while an answer is on its way stays, on the screen and in the
+  next save, unless the server changed that field; and the field keeps the focus. The answer put back the value from before.
+  Tried in a browser with UI5, SLDS and Primer; in React Native with unit tests only.
 
 ## [3.3.2] - 2026-12-24
 

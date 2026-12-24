@@ -527,13 +527,6 @@ It was the same in Java in 3.3.1.
 **Workaround:** send all the fields of the related record. In Java, an option supplier on the field that offers that record
 is enough too. In .NET, Python and TypeScript, you can also store only the `id` of the related object.
 
-### React Native: what is typed while an answer is on its way can be lost
-
-If the user types in a field while the server is still answering an earlier action, the answer can put back the
-value that was there. The Vaadin and Redwood renderers keep what was typed. It will be looked at in a later version.
-
-**Workaround:** none in the application; the user has to type it again once the answer is there.
-
 ### React Native: push to a closed phone needs your FCM and APNs credentials
 
 A suspended or closed Mateu app is reached by a remote push
