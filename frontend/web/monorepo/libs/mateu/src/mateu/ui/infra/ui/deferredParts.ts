@@ -431,6 +431,13 @@ export interface MergeInput {
      * and the server would take its locked values from before the save.
      */
     sentPageSeal?: string | null
+    /**
+     * An action load: true while an ordinary action of the page (anything whose answer can bring a
+     * `_pageSeal`, background ones included; not the loads themselves) has been sent and has not
+     * settled. Its answer will replace the seal with one that never saw this load's values, so the
+     * answer is dropped: nothing written, `rerun` — and the rerun waits for it ({@link rerunMayStart}).
+     */
+    actionInFlight?: boolean
 }
 
 /**
@@ -485,6 +492,19 @@ export function partStatusOf(answer: CellAnswer): PartStatus {
     return answer.refused ? 'refused' : 'failed'
 }
 
+/** How many reruns in a row an action load gets before it is `failed` (with Retry). */
+export const MAX_LOAD_RERUNS = 3
+
+/** A rerun starts only when no ordinary action of the page is in flight. */
+export const rerunMayStart = (actionInFlight: boolean): boolean => !actionInFlight
+
+/**
+ * After a `rerun` answer: given the reruns already made in a row, whether to ask again or give up
+ * (`failed`, with Retry; Retry starts the count again at 0). Without a limit a page that polls
+ * faster than the load answers would never stop asking.
+ */
+export const rerunVerdict = (rerunsSoFar: number): 'rerun' | 'failed' => (rerunsSoFar < MAX_LOAD_RERUNS ? 'rerun' : 'failed')
+
 /** The key of the page seal an action answer carries (PageScope). */
 export const PAGE_SEAL = '_pageSeal'
 
@@ -518,7 +538,7 @@ export function mergeLoaded(input: MergeInput): MergeResult {
     if (input.fromAction) {
         const now = typeof input.state[PAGE_SEAL] === 'string' ? input.state[PAGE_SEAL] : null
         const sent = input.sentPageSeal ?? null
-        if (now !== sent) return { state, baseline, written: [], missing: false, rerun: true }
+        if (now !== sent || input.actionInFlight) return { state, baseline, written: [], missing: false, rerun: true }
     }
     let value: unknown
     if (input.fromAction) value = input.answer

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import {
     batchCallParameters, batchCellValue, batchIdsOf, cellCallParameters, cellKeyOf, CellQueue, cellValueOf, keyText, pathOf, resolveSource, columnSealOrigin, COLUMN_SEAL_ORIGIN,
     intoKeys, matchBatch, MAX_CONCURRENT_CELLS, mergeLoaded, placeholderOf, problemOfLoad, RELOAD_DEBOUNCE_MS, reloads,
-    requestKeyOf, ROW_SEAL, ROW_SEALS, readsOf, REQUEST_UNKNOWN, SAVE_NOT_AVAILABLE_TEXT, SAVE_REFUSED_TEXT, STALE_TEXT, sourceTemplateText, matchProxiedBatch, batchRowKeyOf, batchKeyOf, batchTemplateOf, countsAsStateChange, StaleGuard, unwrapProxied, answerOfFetch, partStatusOf, FETCH_TIMEOUT_MS, saveGate, Turns, type CellAnswer, type LoadDto,
+    requestKeyOf, ROW_SEAL, ROW_SEALS, readsOf, REQUEST_UNKNOWN, SAVE_NOT_AVAILABLE_TEXT, SAVE_REFUSED_TEXT, STALE_TEXT, sourceTemplateText, matchProxiedBatch, batchRowKeyOf, batchKeyOf, batchTemplateOf, countsAsStateChange, StaleGuard, unwrapProxied, answerOfFetch, partStatusOf, FETCH_TIMEOUT_MS, MAX_LOAD_RERUNS, rerunMayStart, rerunVerdict, saveGate, Turns, type CellAnswer, type LoadDto,
 } from './deferredParts.ts'
 
 // The corpora every renderer runs (React Native imports this module; Redwood and IntelliJ port it).
@@ -21,7 +21,7 @@ const normal = (v: unknown): unknown => JSON.parse(JSON.stringify(v, (_k, x) => 
 
 describe('deferred parts', () => {
     it('the constants', () => {
-        expect({ MAX_CONCURRENT_CELLS, RELOAD_DEBOUNCE_MS, COLUMN_SEAL_ORIGIN, ROW_SEAL, ROW_SEALS, REQUEST_UNKNOWN, FETCH_TIMEOUT_MS }).toEqual(corpus.constants)
+        expect({ MAX_CONCURRENT_CELLS, RELOAD_DEBOUNCE_MS, COLUMN_SEAL_ORIGIN, ROW_SEAL, ROW_SEALS, REQUEST_UNKNOWN, FETCH_TIMEOUT_MS, MAX_LOAD_RERUNS }).toEqual(corpus.constants)
     })
 
     for (const c of corpus.problems) it('problem: ' + c.name, () => expect(problemOfLoad(c.load, c.where, c.partId)).toBe(c.expected))
@@ -156,6 +156,8 @@ describe('deferred parts', () => {
             expect(keyOf(c.a) === keyOf(c.b)).toBe(c.equal)
         })
     }
+    for (const c of corpus.reruns.mayStart) it('rerun may start: ' + c.actionInFlight, () => expect(rerunMayStart(c.actionInFlight)).toBe(c.expected))
+    for (const c of corpus.reruns.verdicts) it('rerun verdict: ' + c.rerunsSoFar, () => expect(rerunVerdict(c.rerunsSoFar)).toBe(c.expected))
     for (const c of corpus.fetchAnswers) {
         it('fetch answer: ' + c.name, () => {
             const answer = answerOfFetch(c.http, c.appData)

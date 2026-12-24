@@ -1273,6 +1273,79 @@
         "missing": false,
         "rerun": true
       }
+    },
+    {
+      "name": "an action load lands while a save is in flight: nothing written, rerun",
+      "fromAction": true,
+      "sentPageSeal": "S0",
+      "actionInFlight": true,
+      "state": {
+        "_pageSeal": "S0",
+        "total": 20
+      },
+      "baseline": {
+        "_pageSeal": "S0",
+        "total": 20
+      },
+      "answer": {
+        "_pageSeal": "S1",
+        "total": 10
+      },
+      "into": [
+        "total"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {
+          "_pageSeal": "S0",
+          "total": 20
+        },
+        "baseline": {
+          "_pageSeal": "S0",
+          "total": 20
+        },
+        "written": [],
+        "missing": false,
+        "rerun": true
+      }
+    },
+    {
+      "name": "the rerun after the save settled is written",
+      "fromAction": true,
+      "sentPageSeal": "S2",
+      "actionInFlight": false,
+      "state": {
+        "_pageSeal": "S2",
+        "total": 20
+      },
+      "baseline": {
+        "_pageSeal": "S2",
+        "total": 20
+      },
+      "answer": {
+        "_pageSeal": "S3",
+        "total": 10
+      },
+      "into": [
+        "total"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {
+          "_pageSeal": "S3",
+          "total": 10
+        },
+        "baseline": {
+          "_pageSeal": "S3",
+          "total": 10
+        },
+        "written": [
+          "total",
+          "_pageSeal"
+        ],
+        "missing": false,
+        "rerun": false
+      }
     }
   ],
   "saveGates": [
@@ -2444,7 +2517,8 @@
     "ROW_SEAL": "_seal",
     "ROW_SEALS": "_seals",
     "REQUEST_UNKNOWN": "?",
-    "FETCH_TIMEOUT_MS": 30000
+    "FETCH_TIMEOUT_MS": 30000,
+    "MAX_LOAD_RERUNS": 3
   },
   "paths": [
     {
@@ -4068,5 +4142,39 @@
       },
       "status": "failed"
     }
-  ]
+  ],
+  "reruns": {
+    "mayStart": [
+      {
+        "actionInFlight": true,
+        "expected": false
+      },
+      {
+        "actionInFlight": false,
+        "expected": true
+      }
+    ],
+    "verdicts": [
+      {
+        "rerunsSoFar": 0,
+        "expected": "rerun"
+      },
+      {
+        "rerunsSoFar": 1,
+        "expected": "rerun"
+      },
+      {
+        "rerunsSoFar": 2,
+        "expected": "rerun"
+      },
+      {
+        "rerunsSoFar": 3,
+        "expected": "failed"
+      },
+      {
+        "rerunsSoFar": 4,
+        "expected": "failed"
+      }
+    ]
+  }
 }
