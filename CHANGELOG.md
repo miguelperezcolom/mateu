@@ -180,6 +180,9 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   ticked, so the next Delete or list button acts only on the rows the user chose. After a delete it happened with .NET, Python
   and TypeScript; after a sort or a search, with Java too. A cancelled or refused delete keeps the ticks.
 - **Redwood, lists with Undo** (`Restorable`): every delete shows its own Undo. Only the first one after loading the page did.
+- **Working offline, several tabs:** when the tab that sends the changes dies (killed, crashed) and the network comes back
+  before another one replaces it, the one that takes over sends what is pending. The changes stayed on the device until the
+  user came back to the tab. With every backend.
 
 ## [3.3.2] - 2026-12-24
 

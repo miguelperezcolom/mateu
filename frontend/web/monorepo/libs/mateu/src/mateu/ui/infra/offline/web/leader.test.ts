@@ -24,6 +24,23 @@ describe('the offline leader tab', () => {
         expect(a.tick()).toBe(true)
     })
 
+    it('tells when the heartbeat takes over from a tab that died, once, and only the tab that took over', () => {
+        const s = storage()
+        let now = 1000
+        s.map.set('k', JSON.stringify({ tab: 'killed', at: now })) // killed: nothing removed its record
+        const beats: (() => void)[] = []
+        const timers = { every: (work: () => void) => { beats.push(work); return 0 }, stopEvery: () => undefined, now: () => now }
+        const took: string[] = []
+        for (const tab of ['a', 'b']) createLeader({ key: 'k', storage: s, tabId: tab, ...timers }).onLead(() => took.push(tab))
+        const beat = () => beats.forEach((work) => work())
+        beat()
+        expect(took).toEqual([]) // it may still be alive
+        now += STALE_MS + 1
+        beat()
+        beat()
+        expect(took).toEqual(['a'])
+    })
+
     it('no storage: every tab on its own; a broken record is no leader', () => {
         expect(createLeader({ key: 'k', storage: null, tabId: 'a', every: () => 0, stopEvery: () => undefined }).isLeader()).toBe(true)
         const s = storage()
