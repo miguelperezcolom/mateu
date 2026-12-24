@@ -781,6 +781,7 @@ public class RunActionUseCase {
         .flatMap(increment -> RowSeals.apply(increment, command, uiIncrementMapperProvider))
         // ...a renderer that does not load parts after the page gets none
         .map(increment -> LoadFallback.apply(increment, command))
+        .map(increment -> SameRecord.apply(increment, command))
         // ...and no source that would fill what is locked for the caller
         .map(increment -> LoadLocks.apply(increment, command.httpRequest()))
         .map(

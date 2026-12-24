@@ -78,6 +78,10 @@ final class DrawnLoads {
 
   private DrawnLoads() {}
 
+  boolean hasParts() {
+    return !parts.isEmpty();
+  }
+
   List<Column> columns() {
     return columns;
   }

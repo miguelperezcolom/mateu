@@ -8,6 +8,7 @@ import static io.mateu.core.infra.reflection.read.ValueProvider.getValueOrNewIns
 import static io.mateu.uidl.reflection.GenericClassProvider.getGenericClass;
 
 import io.mateu.core.application.runaction.RunActionCommand;
+import io.mateu.core.application.runaction.SameRecord;
 import io.mateu.core.application.security.ActionMethods;
 import io.mateu.core.application.security.MateuForbiddenException;
 import io.mateu.core.application.security.WireTypes;
@@ -140,7 +141,11 @@ public class RunMethodActionRunner implements ActionRunner {
         io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.saveIslands(
             view, command.httpRequest());
       }
+      var identity = instance == view ? SameRecord.identityOf(view) : null;
       Object result = invoke(m, instance, command);
+      if (instance == view) {
+        SameRecord.ran(view, identity, result, command.httpRequest());
+      }
       if (result == null) {
         var state = ComponentState.getState(instance, command.httpRequest());
         return Flux.just(
