@@ -71,6 +71,23 @@ And the annotation processor, on the processor path (appended to the Micronaut o
 </plugin>
 ```
 
+If you package the application as a single jar, as `micronaut-maven-plugin` does by default, keep
+`Multi-Release` in its manifest. Without it, saving a record from a drawer fails:
+
+```xml
+<plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-jar-plugin</artifactId>
+    <configuration>
+        <archive>
+            <manifestEntries>
+                <Multi-Release>true</Multi-Release>
+            </manifestEntries>
+        </archive>
+    </configuration>
+</plugin>
+```
+
 > The annotation processor (`mateu-annotation-processor-micronaut`) goes on the **annotation processor path only** — never as a
 > regular `<dependency>`: it is a compile-time code generator, and as a dependency it would ship its
 > own libraries (FreeMarker, Guava) inside your application. Its jar declares itself to Gradle as an

@@ -111,6 +111,11 @@ jobs:
       - name: Boot every Java starter and load its CRUD (and check the static bundle)
         run: starters/smoke-test.sh
 
+      # A save from a drawer goes through the server-side validator, which needs what the packaging of
+      # each runtime may lose (Micronaut's single jar lost Multi-Release until 3.3.4).
+      - name: Save from a drawer in every Java starter, packaged
+        run: MATEU_VERSION=0.0.1-MATEU starters/drawer-save-test.sh
+
       # The New Project generator (IntelliJ wizard, VS Code command, CLI) turns the starters into
       # projects. The starters themselves are checked above; this packages what only the generator
       # produces — the code + YAML flavour, the template gallery, page templates, renamed packages — so a

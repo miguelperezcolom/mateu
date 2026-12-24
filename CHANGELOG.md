@@ -221,6 +221,12 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   **If you created a Helidon project from the starter, or followed the Helidon guide, add it yourself:**
   `org.slf4j:slf4j-jdk14`, scope `runtime`; Helidon's parent sets the version. The other Java starters
   already logged, and every Java starter is now tested for it.
+- **Micronaut starter: saving from a drawer failed.** Run from its single jar, an app with a CRUD that edits in a
+  drawer (`editInDrawer()`) answered "An unexpected error occurred" to every save: the jar's manifest had lost
+  `Multi-Release: true`, so the validator did not find its classes for the newer Java versions. **If you created a
+  Micronaut project from the starter, add it yourself:** the `maven-jar-plugin` block of the
+  [Micronaut guide](https://mateu.io/java-create-your-project/micronaut/). The other Java starters were not
+  affected, and all of them are now tested for it.
 
 ## [3.3.2] - 2026-12-24
 
