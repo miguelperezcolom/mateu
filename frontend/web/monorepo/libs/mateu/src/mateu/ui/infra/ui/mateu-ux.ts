@@ -364,6 +364,7 @@ export class MateuUx extends ConnectedElement {
         callbackToken: string
         origin?: import("./actionOrigin.ts").ActionOriginWire
         superseded?: () => boolean
+        flowSettle?: (outcome: 'ok' | 'error' | 'cancelled', answer?: { closesOverlay?: boolean }) => void
     } | undefined = undefined
 
     manageActionEvent = (e: CustomEvent) => {
@@ -388,6 +389,8 @@ export class MateuUx extends ConnectedElement {
             callbackToken: string
             origin?: import("./actionOrigin.ts").ActionOriginWire
             superseded?: () => boolean
+            /** a flow waiting for this action (flowSteps.ts): told how it ended */
+            flowSettle?: (outcome: 'ok' | 'error' | 'cancelled', answer?: { closesOverlay?: boolean }) => void
         };
         const detail = this.detail1
         if (e.type == 'server-side-action-requested'
@@ -402,6 +405,7 @@ export class MateuUx extends ConnectedElement {
             detail.initiator?.dispatchEvent?.(new CustomEvent('backend-cancelled-event', {
                 detail: { actionId: detail.actionId },
             }))
+            detail.flowSettle?.('cancelled')
             return
         }
         if (e.type == 'server-side-action-requested') {
@@ -451,6 +455,7 @@ export class MateuUx extends ConnectedElement {
                         embeddedChrome: embedded,
                         // where the action came from (click, shortcut, trigger…) — actionOrigin.ts
                         origin: detail.origin,
+                        flowSettle: detail.flowSettle,
                         cachedLayout,
                         // its answer dies silently if this ux has moved on to another view by then
                         // (a route load: also if a newer route load superseded it)

@@ -48,6 +48,9 @@ import { notify } from '@application/Notifier.ts'
 import { onActivate } from '@infra/a11y/activate.ts'
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts'
 import { inAppRoute, shellActionFor, shellActionTarget } from '@infra/ui/shellFlows.ts'
+import { waitingFlowOf, webFlowHost, type FlowToken } from '@infra/ui/flowHost.ts'
+import { pendingActions, pendingKey } from "@infra/ui/pendingActions.ts"
+import { runFlow, type FlowData, type FlowOutcome } from '@infra/ui/flowSteps.ts'
 import { setActionCatalogue } from '@infra/ui/actionCatalogue.ts'
 import { drawsHeader, forgetShell, noteShell } from '@infra/auth/signOutPlacement.ts'
 import type UICommand from '@mateu/shared/apiClients/dtos/UICommand.ts'
@@ -355,6 +358,9 @@ export class MateuApp extends ComponentElement {
 
     disconnectedCallback() {
         super.disconnectedCallback()
+        // the shell went away: the flows it was running end cancelled
+        const waiting = Array.from(this._shellFlowWaits)
+        if (waiting.length) setTimeout(() => waiting.forEach((cancel) => cancel()))
         if (this._commandPaletteHandler) {
             document.removeEventListener('keydown', this._commandPaletteHandler)
         }
@@ -452,7 +458,7 @@ export class MateuApp extends ComponentElement {
         }
     }
 
-    runAction = (actionId: string, ownedByShell = false) => {
+    runAction = (actionId: string, ownedByShell = false, flow?: FlowToken, parameters?: Record<string, unknown>) => {
         // the on-screen component lives inside the content mateu-ux's own shadow root: a plain
         // querySelector from here never reached it, and the action was dropped without a word.
         // With no content on screen (an app whose home is empty) the app itself — the event
@@ -462,7 +468,11 @@ export class MateuApp extends ComponentElement {
             comp.dispatchEvent(new CustomEvent('action-requested', {
                 // an id the SHELL declares (a server action of its own) must not be answered by the
                 // action catalogue on the way: owner first
-                detail: ownedByShell ? { actionId, skipCatalogue: true } : { actionId },
+                detail: {
+                    ...(ownedByShell ? { actionId, skipCatalogue: true } : { actionId }),
+                    // a menu flow waiting for it (flowHost.ts)
+                    ...(flow ? { _flow: flow, parameters: parameters ?? {} } : {}),
+                },
                 bubbles: true,
                 composed: true
             }))
@@ -501,26 +511,79 @@ export class MateuApp extends ComponentElement {
      * declares) goes to the on-screen component, which runs a catalogue REST call itself and sends
      * the rest to the server, as before.
      */
-    runShellAction = (actionId: string) => {
+    runShellAction = (actionId: string, flow?: FlowToken, parameters?: Record<string, unknown>) => {
         const app = (this.component as ClientSideComponent | undefined)?.metadata as App | undefined
         const resolved = shellActionFor(app, actionId)
-        if (runDeclaredFlow(resolved, this.applyShellCommand)) return
+        // a flow that WAITS (3.4): step by step, on the shell (flowSteps.ts)
+        const waiting = waitingFlowOf(resolved)
+        if (waiting) {
+            void this.runShellFlow(actionId, waiting).then((outcome) => flow?.settle(outcome))
+            return
+        }
+        if (runDeclaredFlow(resolved, this.applyShellCommand)) {
+            flow?.settle('ok')
+            return
+        }
         if (shellActionTarget(app, actionId) === 'component') {
             // an action-catalogue entry (a REST call): the on-screen component runs it
-            this.runAction(actionId, false)
+            this.runAction(actionId, false, flow, parameters)
             return
         }
         // The APP's own action: it lives on the shell whatever screen is below, so it goes on the
         // app-level rail, exactly like a header action (see shellActionTarget).
-        this.runAppAction(actionId)
+        this.runAppAction(actionId, flow)
     }
 
     /** Runs one of the APP's own actions on the app-level rail (the header actions' one). */
-    runAppAction = (actionId: string) => {
+    runAppAction = (actionId: string, flow?: FlowToken) => {
         const app = (this.component as ClientSideComponent | undefined)?.metadata as App | undefined
-        if (!app) return
-        void dispatchAppHeaderAction(app, this, actionId).catch((e) =>
-            notify({ text: chromeTextf('actionFailed', { error: e }), position: 'bottomStart', duration: 6000, variant: 'error' }, this))
+        if (!app) { flow?.settle('error'); return }
+        const sent = flow
+            ? dispatchAppHeaderAction(app, this, actionId, {}, undefined, { flowSettle: flow.settle })
+            : dispatchAppHeaderAction(app, this, actionId)
+        void sent.catch((e) => {
+            notify({ text: chromeTextf('actionFailed', { error: e }), position: 'bottomStart', duration: 6000, variant: 'error' }, this)
+            flow?.settle('error')
+        })
+    }
+
+    /** How to cancel the actions the shell's flows wait for (when the shell goes away). */
+    private _shellFlowWaits = new Set<() => void>()
+
+    /**
+     * Runs a shell (menu) flow that waits. It belongs to no page: its conditions read the app's
+     * state and data and the current route; `state` and `data` are empty.
+     */
+    runShellFlow = async (actionId: string, flow: FlowData): Promise<FlowOutcome> => {
+        const key = pendingKey('shell', 'flow:' + actionId)
+        if (!pendingActions.begin(key)) return 'cancelled'
+        const host = webFlowHost({
+            owner: 'shell',
+            scope: () => {
+                const onScreen = findComponent(this.renderRoot as Element | ShadowRoot) as { data?: Record<string, unknown> } | undefined
+                return {
+                    state: {}, data: {},
+                    appState: (this.appState ?? {}) as Record<string, unknown>,
+                    appData: { ...((appData.value ?? {}) as Record<string, unknown>), ...((this.appData ?? {}) as Record<string, unknown>) },
+                    route: (onScreen?.data?.['_routeParams'] ?? {}) as Record<string, unknown>,
+                }
+            },
+            apply: (command) => this.applyShellCommand(command),
+            request: (id, parameters, token) => {
+                token.claimed = true
+                this.runShellAction(id, token, parameters)
+            },
+            declared: (id) => shellActionFor((this.component as ClientSideComponent | undefined)?.metadata as App | undefined, id),
+            alive: () => this.isConnected,
+            inOverlay: () => false,
+            notify: (text) => notify({ text, position: 'bottomStart', duration: 6000, variant: 'error' }, this),
+            stoppedText: chromeText('flowStopped'),
+        }, undefined, this._shellFlowWaits)
+        try {
+            return await runFlow(flow, host, { id: actionId })
+        } finally {
+            pendingActions.end(key)
+        }
     }
 
     // A menu leaf is either a route or a rule. When it carries rules, clicking it RUNS them instead

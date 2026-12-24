@@ -263,6 +263,7 @@ export class SSEService implements Service {
                 bubbles: true,
                 composed: true
             }))
+            options.flowSettle?.(screenGone ? 'cancelled' : outcome === 'failed' ? 'error' : outcome)
         })
             .catch(reason => {
             if (streamTasks.size > 0) {
@@ -280,8 +281,10 @@ export class SSEService implements Service {
                 initiator.dispatchEvent(new CustomEvent('backend-cancelled-event', {
                     bubbles: true, composed: true, detail: { actionId },
                 }))
+                options.flowSettle?.('cancelled')
                 return
             }
+            options.flowSettle?.('error')
             initiator.dispatchEvent(new CustomEvent('backend-failed-event', {
                 bubbles: true,
                 composed: true,

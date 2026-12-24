@@ -26,9 +26,10 @@ export function setRendererIdentity(identity: { name?: string, version?: string 
     if (identity.version !== undefined) version = token(identity.version)
 }
 
-/** The header value, e.g. `vaadin/0.0.15 wire/3.0`. */
+/** The header value, e.g. `vaadin/0.0.15 wire/3.0 flows/1`: `flows/1` says it runs flows that
+ *  wait (the `Flow` command, flowSteps.ts), which a renderer version does not tell the server. */
 export function rendererHeaderValue(): string {
-    return `${name}/${version} wire/${SUPPORTED_WIRE_VERSION}`
+    return `${name}/${version} wire/${SUPPORTED_WIRE_VERSION} flows/1`
 }
 
 /** The header as a map, to spread into a request's headers. */

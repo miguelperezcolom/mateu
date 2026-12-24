@@ -75,6 +75,8 @@ import {isLocalRequest} from "@infra/http/localRequests.ts";
 import {announceBusy, clearPending, decorable, markPending, originOf} from "@infra/ui/pendingIndicator.ts";
 import {announceLocalFeedback} from "@infra/ui/waitIndicator.ts";
 import {runDeclaredFlow} from "@infra/ui/flowRunner.ts";
+import { flowTokenOf, waitingFlowOf, webFlowHost, type FlowToken } from "@infra/ui/flowHost.ts";
+import { runFlow, type FlowOutcome } from "@infra/ui/flowSteps.ts";
 import {getCatalogueAction} from "@infra/ui/actionCatalogue.ts";
 import {inAppRoute} from "@infra/ui/shellFlows.ts";
 import type UICommand from "@mateu/shared/apiClients/dtos/UICommand.ts";
@@ -728,7 +730,10 @@ export class MateuComponent extends ComponentElement {
                     ? { id: detail.actionId } as Action
                     : undefined)
 
+            // a flow waiting for this action (flowHost.ts): settled once, however the run ends
+            const flow = flowTokenOf(detail)
             if (action) {
+                if (flow) flow.claimed = true
 
                 // A leave action (Cancel, back to the list…) on a screen with unsaved changes asks
                 // first, like a menu click or the browser's back button; "stay" sends nothing.
@@ -742,6 +747,7 @@ export class MateuComponent extends ComponentElement {
                     && !isConflictDialogAnswer(detail.parameters)) {
                     const overlay = enclosingOverlay(origin)
                     if (!(overlay ? dirtyGuard.confirmDiscard(overlay) : dirtyGuard.confirmLeave())) {
+                        flow?.settle('cancelled')
                         return
                     }
                     // a bubbling leave action must not be asked about again by the ancestor
@@ -763,6 +769,7 @@ export class MateuComponent extends ComponentElement {
                 if (action && action.rowsSelectedRequired) {
                     if (!this.state['crud_selected_items'] || this.state['crud_selected_items'].length == 0) {
                         this.notify(chromeText('selectRowsFirst'))
+                        flow?.settle('error')
                         return
                     }
                 }
@@ -784,6 +791,7 @@ export class MateuComponent extends ComponentElement {
                     initiatorComponent.checkValidations(action.fieldsToValidate)
                     if (!initiatorComponent.data._valid) {
                         initiatorComponent.notifyValidationErrors()
+                        flow?.settle('error')
                         return
                     }
                     // what the last refusal said has been corrected
@@ -797,7 +805,7 @@ export class MateuComponent extends ComponentElement {
                 // an action-tree item that declared its own `confirm` already asked (actionBar.ts)
                 if (action && action.confirmationRequired && !detail._confirmed) {
                     this.callAfterConfirmation(action, () => this.requestActionCallToServerOrBubble(finalDetail, serverSideComponent, action, origin),
-                        detail.actionId, detail.parameters)
+                        detail.actionId, detail.parameters, flow ? () => flow.settle('cancelled') : undefined)
                 } else {
                     this.requestActionCallToServerOrBubble(finalDetail, serverSideComponent, action, origin)
                 }
@@ -913,7 +921,7 @@ export class MateuComponent extends ComponentElement {
     // from the live state), then merges the object at resultPath into the form state (so bound
     // fields refresh) and shows a success toast; an error shows a failure toast. No Mateu round-trip.
     handleRestAction = (rest: RestActionDto, actionId?: string,
-                        call: { parameters?: Record<string, unknown>, settled?: (ok: boolean) => void } = {}) => {
+                        call: { parameters?: Record<string, unknown>, settled?: (ok: boolean, why?: UnconfirmedStepUp) => void } = {}) => {
         // The call's own parameters (a kanban move's `_cardId`/`_toColumnId` and the moved card's
         // row) sit over the state its templates read — on the proxied leg the server does the same
         // (RestProxyCalls.callState). `settled` tells the caller how it went (a move puts its card
@@ -958,7 +966,7 @@ export class MateuComponent extends ComponentElement {
         // Its source asked for a step-up nobody confirmed: the call was not made. After a "no" there is
         // nothing to say; when every attempt was refused it failed, and says so.
         const notConfirmed = (why: UnconfirmedStepUp) => {
-            call.settled?.(false)
+            call.settled?.(false, why)
             if (why === 'failed') showToast({ text: chromeTextf('requestFailed', { status: '' }), variant: 'error', position: 'bottomEnd', duration: 3000 }, this)
         }
         const onError = (e: unknown) => {
@@ -1130,12 +1138,13 @@ export class MateuComponent extends ComponentElement {
         crud?.search?.()
     }
 
-    callAfterConfirmation = (action: Action, callback: Function, actionId: string = action.id, parameters?: Record<string, unknown>) => {
+    callAfterConfirmation = (action: Action, callback: Function, actionId: string = action.id, parameters?: Record<string, unknown>,
+                             onCancel?: () => void) => {
         // The modal lives in <body>: it goes away with this component (a navigation while it is
         // open), and so do its listeners.
         // The id asked for, not the declared one: a wildcard (`action-on-row-*`) names no action.
         const asked = confirmationAskedOf(action, actionId, this.component, this.state, parameters)
-        openConfirmDialog(confirmationDialogTexts({ ...action, id: actionId }, asked), () => callback(), this.connection.signal)
+        openConfirmDialog(confirmationDialogTexts({ ...action, id: actionId }, asked), () => callback(), this.connection.signal, onCancel)
     }
 
     /**
@@ -1153,6 +1162,54 @@ export class MateuComponent extends ComponentElement {
             }
         }
         this.applyCommand(command)
+    }
+
+    /** How to cancel the actions flows of this component are waiting for (see disconnectedCallback). */
+    private _flowWaits = new Set<() => void>()
+
+    /**
+     * Runs a declared flow that waits (a `Flow` command, flowSteps.ts) on this component: its
+     * pressed control stays busy for the whole flow, and a second click while it runs is ignored.
+     */
+    runWaitingFlow = async (action: Action, flow: import('@infra/ui/flowSteps.ts').FlowData,
+                            parameters: Record<string, unknown> | undefined, origin?: Element,
+                            busyLabel?: string): Promise<FlowOutcome> => {
+        const key = pendingKey(this.id, 'flow:' + action.id)
+        if (!pendingActions.begin(key)) return 'cancelled'
+        const control = decorable(origin)
+        const busy = () => markPending(control, { busyLabel: busyLabel ?? action.busyLabel })
+        busy()
+        const view = viewKeyOf(this.component as ServerSideComponent | undefined)
+        let running = true
+        const host = webFlowHost({
+            owner: 'component:' + this.id,
+            scope: () => ({
+                state: (this.state ?? {}) as Record<string, unknown>,
+                data: (this.data ?? {}) as Record<string, unknown>,
+                appState: (this.appState ?? {}) as Record<string, unknown>,
+                appData: (this.appData ?? {}) as Record<string, unknown>,
+                route: ((this.data as Record<string, unknown> | undefined)?.['_routeParams'] ?? {}) as Record<string, unknown>,
+            }),
+            apply: (command) => this.applyFlowCommand(command),
+            request: (actionId, actionParameters, token: FlowToken) => this.manageActionRequestedEvent(new CustomEvent('action-requested', {
+                detail: { actionId, parameters: actionParameters, _originElement: origin, _flow: token },
+                bubbles: true, composed: true,
+            })),
+            declared: (actionId) => (this.component as ServerSideComponent | undefined)?.actions?.find(a => a.id === actionId)
+                ?? (this.ancestorClaims(actionId) ? undefined : getCatalogueAction(actionId)),
+            alive: () => this.isConnected && viewKeyOf(this.component as ServerSideComponent | undefined) === view,
+            inOverlay: () => !!enclosingOverlay(this),
+            notify: (text) => this.notify(text),
+            stoppedText: chromeText('flowStopped'),
+            stillRunning: () => { if (running) busy() },
+        }, parameters, this._flowWaits)
+        try {
+            return await runFlow(flow, host, { id: action.id })
+        } finally {
+            running = false
+            pendingActions.end(key)
+            clearPending(control)
+        }
     }
 
     requestActionCallToServerOrBubble = (detail: {
@@ -1199,8 +1256,10 @@ export class MateuComponent extends ComponentElement {
         _busyLabel?: string
     }, serverSideComponent: ServerSideComponent, action: Action | undefined, origin?: Element) => {
 
+        const flow = flowTokenOf(detail)
         if (action && action.href) {
             safeNavigate(action.href)
+            flow?.settle('ok')
             return
         }
 
@@ -1228,6 +1287,16 @@ export class MateuComponent extends ComponentElement {
         }
 
         if (action && (action.js || action.customEvent)) {
+            flow?.settle('ok')
+            return
+        }
+
+        // A declared flow that WAITS (3.4): one `Flow` command, run step by step (flowSteps.ts);
+        // each of its RunAction steps comes back through this component's ordinary path
+        const waiting = waitingFlowOf(action)
+        if (action && waiting) {
+            void this.runWaitingFlow(action, waiting, detail.parameters, origin, detail._busyLabel)
+                .then((outcome) => flow?.settle(outcome))
             return
         }
 
@@ -1241,6 +1310,7 @@ export class MateuComponent extends ComponentElement {
             state: this.state, data: this.data, parameters: detail.parameters,
             appState: this.appState, appData: this.appData,
         })) {
+            flow?.settle('ok')
             return
         }
 
@@ -1255,24 +1325,28 @@ export class MateuComponent extends ComponentElement {
                 this._restDataWaitingForRoute = () => this.handleRestAction(action.restAction!, action.id, { parameters })
                 return
             }
-            const outerSettled = (detail as { settled?: (ok: boolean) => void }).settled
+            const outerSettled = (detail as { settled?: (ok: boolean, why?: UnconfirmedStepUp) => void }).settled
             // A REST action is how a definition-only page or a static bundle WRITES: it gets the
             // double-submit guard and the pressed control's busy state of a server action (W-1) —
             // a double click on Save sent two POSTs, and nothing showed the press was heard.
             // A read (the route's __restdata__ load, an idempotent action) is not exclusive.
             const exclusive = action.id !== '__restdata__' && !isIdempotentAction(action.id, action.idempotent)
-            let settled = outerSettled
+            let settled = (ok: boolean, why?: UnconfirmedStepUp) => {
+                outerSettled?.(ok, why)
+                flow?.settle(ok ? 'ok' : why === 'cancelled' ? 'cancelled' : 'error')
+            }
             if (exclusive) {
                 const key = pendingKey(this.id, action.id)
-                if (!pendingActions.begin(key)) return
+                if (!pendingActions.begin(key)) { flow?.settle('cancelled'); return }
                 const control = decorable(origin)
                 const busyLabel = detail._busyLabel ?? action.busyLabel
                 markPending(control, { busyLabel })
                 announceBusy({ ...action, busyLabel }, control)
                 this._pendingRestWrites.set(key, control)
-                settled = (ok: boolean) => {
+                settled = (ok: boolean, why?: UnconfirmedStepUp) => {
                     this._releaseRestWrite(key)
-                    outerSettled?.(ok)
+                    outerSettled?.(ok, why)
+                    flow?.settle(ok ? 'ok' : why === 'cancelled' ? 'cancelled' : 'error')
                 }
             }
             this.handleRestAction(action.restAction, action.id,
@@ -1326,6 +1400,8 @@ export class MateuComponent extends ComponentElement {
             // results. Latest-wins is the correct semantics for a read, first-wins for a write.
             const exclusive = !isIdempotentAction(detail.actionId, action?.idempotent)
             if (exclusive && !pendingActions.begin(pendingKey(this.id, detail.actionId))) {
+                // refused by its own double-submit guard: a flow waiting for it ends cancelled
+                flow?.settle('cancelled')
                 return
             }
             // The busy affordance applies either way — a slow read should still show that the
@@ -1387,7 +1463,9 @@ export class MateuComponent extends ComponentElement {
                 superseded,
                 // where it came from: the detail's own _origin (triggers, events), an agent scope or
                 // the user's last click/key, with the control and its field (actionOrigin.ts)
-                origin: actionOriginOf(detail as never, origin)
+                origin: actionOriginOf(detail as never, origin),
+                // a flow waiting for it is told how it ended, once its answer was applied
+                flowSettle: flow?.settle
             },
             bubbles: true,
             composed: true
@@ -1668,6 +1746,11 @@ export class MateuComponent extends ComponentElement {
         // now, or the same action would stay blocked if the component is mounted again.
         this._releasePending()
         this._releaseRestWrite()
+        // the actions flows were waiting for: their view is gone, the flows end cancelled — after
+        // the current task, so an answer that closes this component's own drawer is applied first
+        // (it settles them `ok` and the cancel is then a no-op)
+        const waiting = Array.from(this._flowWaits)
+        if (waiting.length) setTimeout(() => waiting.forEach((cancel) => cancel()))
         if (this._validationToast !== undefined) dismissKeyedToast(VALIDATION_TOAST, this._validationToast)
         this._validationToast = undefined
     }
