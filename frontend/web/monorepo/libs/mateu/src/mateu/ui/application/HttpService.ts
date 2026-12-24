@@ -181,7 +181,7 @@ export class HttpService implements Service {
                 options.flowSettle?.('cancelled')
                 return
             }
-            options.flowSettle?.('error')
+            options.flowSettle?.('error', { status: (reason as { response?: { status?: number } } | undefined)?.response?.status })
             console.warn('Action request failed', reason)
                 // The transport already announced (and toasted) a failure it saw itself; raising
                 // a second `backend-failed-event` here would show the user two toasts for one

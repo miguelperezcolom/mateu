@@ -12,7 +12,7 @@ import { fetchExternalJson } from '../http/externalOptions'
 import { resolveRestSource } from '../http/restSourceCatalogue'
 import { templateResolver } from './interpolation'
 import { chromeText } from './chromeTexts.ts'
-import { LOAD_SOURCE_KIND, placeholderOf, type LoadDto, type LoadSource } from './deferredParts.ts'
+import { intoKeys, LOAD_SOURCE_KIND, placeholderOf, type LoadDto, type LoadSource } from './deferredParts.ts'
 import { DeferredParts, type ActionLoadAnswer, type DeferredPartsOptions, type PartDef, type PartView } from './deferredPartsHost.ts'
 import './mateu-deferred-part.ts'
 import type { PartViews } from './mateu-deferred-part.ts'
@@ -105,8 +105,11 @@ export function webPartLoads(host: WebPartLoadsHost): DeferredParts {
                 background: true,
                 _load: partId,
                 // how the run ended, when it ended without an answer (a transport error, a refusal)
-                _loadSettle: (outcome: string) => {
-                    if (!answered) resolve({ ok: false, refused: false, message: outcome })
+                _loadSettle: (outcome: string, answer?: { status?: number }) => {
+                    if (answered) return
+                    // the app's own 401/403 on the call (as for the REST legs): refused, "Not available."
+                    const refused = answer?.status === 401 || answer?.status === 403
+                    resolve({ ok: false, refused, message: refused ? chromeText('partNotAvailable') : outcome })
                 },
             })
         }),
@@ -138,6 +141,66 @@ export function partsHostOf(from: Element | null | undefined): DeferredPartsHost
     return undefined
 }
 
+// ── drawing a part that has not loaded: what is known stays, the values are skeletons ──────
+
+/**
+ * While a part's content is painted before its values came (loading, failed), the nodes that show
+ * one of its `into` keys are drawn as a skeleton line (loading) or, the first of them, as the error
+ * with Retry (failed); everything else — the title, the labels that do not depend on the load — is
+ * drawn as it is. Set only for the synchronous paint of a part's content (a stack: parts nest).
+ */
+interface Painting {
+    keys: ReadonlySet<string>
+    mode: 'loading' | 'failed'
+    /** How many value nodes it met (none: the content told nothing, the whole-part placeholder is drawn). */
+    hits: number
+    error: () => TemplateResult
+    errorDrawn: boolean
+}
+const painting: Painting[] = []
+
+/** The keys a node shows, read off its OWN metadata (not its child components'). */
+const shownKeys = (node: Node): string[] => {
+    const m = node.metadata ?? {}
+    const out: string[] = []
+    if (m['type'] === 'FormField' && typeof m['fieldId'] === 'string') out.push(m['fieldId'])
+    const own = JSON.stringify(m, (k, v) => (k !== '' && v && typeof v === 'object' && 'type' in v
+        && ((v as { type?: unknown }).type === ComponentType.ClientSide || (v as { type?: unknown }).type === ComponentType.ServerSide) ? undefined : v))
+    for (const match of own.matchAll(/\$\{\s*state\.([A-Za-z_$][A-Za-z0-9_$]*)/g)) out.push(match[1])
+    return out
+}
+
+/**
+ * Inside a part's in-place paint: what this node is drawn as instead of itself, when it shows one
+ * of the part's values; null to draw it as usual. Called by renderComponent for every node.
+ */
+export function inPlaceOf(node: Component): TemplateResult | null {
+    const p = painting[painting.length - 1]
+    if (!p || (node as Node).load) return null
+    if (!shownKeys(node as Node).some((k) => p.keys.has(k))) return null
+    p.hits++
+    if (p.mode === 'loading') {
+        const field = (node as Node).metadata?.['type'] === 'FormField'
+        return html`<div class="mateu-part-wait" aria-hidden="true" style="min-width: 6rem; width: 100%;"><mateu-skeleton
+            variant="${field ? 'form' : 'text'}" count="1"></mateu-skeleton></div>`
+    }
+    if (p.errorDrawn) return html``
+    p.errorDrawn = true
+    return p.error()
+}
+
+/** Paints a part's content in place (see {@link inPlaceOf}); `hits` says whether it told anything. */
+export function paintInPlace(keys: readonly string[], mode: Painting['mode'], paint: () => unknown,
+    error: () => TemplateResult): { template: unknown, hits: number } {
+    const p: Painting = { keys: new Set(keys), mode, hits: 0, error, errorDrawn: false }
+    painting.push(p)
+    try {
+        return { template: paint(), hits: p.hits }
+    } finally {
+        painting.pop()
+    }
+}
+
 /**
  * A node with a `load`, drawn by its page's parts: the placeholder, the error, or its content
  * (`paint`). Null when no page holds it (an older host, a node drawn outside a page): drawn as is.
@@ -155,6 +218,8 @@ export function renderDeferredPart(container: Element, node: Component, paint: (
         .partId="${id}"
         .partStyle="${(node as { style?: string }).style}"
         .plan="${placeholderOf((node as Node).metadata?.['type'] as string | undefined, load)}"
+        .keys="${intoKeys(load, id)}"
+        .inPlace="${load.placeholder !== 'spinner' && load.placeholder !== 'none' && typeof load.placeholderCount !== 'number'}"
         .content="${paint}"
         .retry="${() => host.retryDeferredPart(id)}"
         .reload="${() => host.reloadStalePage()}"

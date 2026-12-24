@@ -4,6 +4,7 @@ import './mateu-skeleton.ts'
 import { chromeText } from './chromeTexts.ts'
 import type { PlaceholderPlan } from './deferredParts.ts'
 import type { PartView } from './deferredPartsHost.ts'
+import { paintInPlace } from './webPartLoads.ts'
 
 /** Where a part's view lives: it tells its parts when some view changed. */
 export interface PartViews {
@@ -29,6 +30,14 @@ export class MateuDeferredPart extends LitElement {
     @property({ attribute: false }) partId: string | undefined
     /** The part's own style: its placeholder and its error keep the part's size and frame. */
     @property({ attribute: false }) partStyle: string | undefined
+    /** The state keys it fills: the nodes showing them are what waits (see paintInPlace). */
+    @property({ attribute: false }) keys: string[] | undefined
+    /**
+     * Draw what is known in place — the title, the labels — with a skeleton only where the values
+     * go, and the error under the title. Off when the author chose the placeholder (a spinner,
+     * none, a skeleton of a given count): then the whole part is that placeholder.
+     */
+    @property({ attribute: false }) inPlace = false
     @property({ attribute: false }) plan: PlaceholderPlan | undefined
     @property({ attribute: false }) content: (() => unknown) | undefined
     @property({ attribute: false }) retry: (() => void) | undefined
@@ -93,6 +102,12 @@ export class MateuDeferredPart extends LitElement {
             return html`${view?.reloading ? html`<span class="mateu-part-reloading" role="status"
                 aria-label="${chromeText('cellLoading')}" style="${RELOADING}"><span style="${SPIN}"></span></span>` : nothing}${this.content?.()}${STYLE}`
         }
+        if (this.inPlace && this.content && view.status !== 'refused') {
+            const mode = view.status === 'idle' || view.status === 'pending' ? 'loading' : 'failed'
+            const drawn = paintInPlace(this.keys ?? [], mode, this.content, () => this.errorRow(view, true))
+            // the content told what waits: drawn in place; else the whole-part placeholder below
+            if (drawn.hits > 0) return html`${STYLE}${drawn.template}`
+        }
         if (view.status === 'idle' || view.status === 'pending') {
             const plan = this.plan ?? { kind: 'skeleton', shape: 'text', count: 1 }
             if (plan.kind === 'none') return html`<div style="min-height: 1.5rem; ${this.partStyle ?? ''}"></div>`
@@ -103,8 +118,14 @@ export class MateuDeferredPart extends LitElement {
         if (view.status === 'refused') {
             return html`<div class="mateu-part-missing" style="${MISSING}${this.partStyle ?? ''}">${chromeText('partNotAvailable')}</div>`
         }
+        return html`<div style="${this.partStyle ?? nothing}">${this.errorRow(view)}</div>`
+    }
+
+    /** The part's error with Retry (failed) or Reload (stale). */
+    private errorRow(view: PartView, inPlace = false) {
         const stale = view.status === 'stale'
-        return html`<div class="mateu-part-error" role="alert" style="${MISSING}${this.partStyle ?? ''}" title="${view.message ?? nothing}">
+        // in place, where the values go: the message, and Retry under it
+        return html`<div class="mateu-part-error" role="alert" style="${inPlace ? IN_PLACE_ERROR : MISSING}" title="${view.message ?? nothing}">
             <span>${stale ? chromeText('partStale') : chromeText('partFailed')}</span>
             <button type="button" data-testid="${stale ? 'part-reload' : 'part-retry'}" style="${BUTTON}"
                 @click="${(e: Event) => { e.stopPropagation(); if (stale) this.reload?.(); else this.retry?.() }}"
@@ -113,6 +134,7 @@ export class MateuDeferredPart extends LitElement {
 }
 
 const MISSING = 'display: flex; align-items: center; gap: .5rem; padding: .5rem 0; color: var(--lumo-secondary-text-color, #666);'
+const IN_PLACE_ERROR = 'display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; color: var(--lumo-secondary-text-color, #666);'
 const BUTTON = 'border: 1px solid var(--lumo-contrast-20pct, #ccc); background: none; border-radius: var(--lumo-border-radius-m, 6px); padding: .15rem .6rem; cursor: pointer; color: var(--lumo-primary-text-color, #0b5cad); font: inherit;'
 const RELOADING = 'position: absolute; inset-inline-end: .25rem; inset-block-start: .25rem;'
 const SPIN = 'display: inline-block; width: .9rem; height: .9rem; border-radius: 50%; border: 2px solid var(--lumo-contrast-20pct, #ccc); border-top-color: var(--lumo-primary-color, #0b5cad); animation: mateu-part-spin .8s linear infinite;'

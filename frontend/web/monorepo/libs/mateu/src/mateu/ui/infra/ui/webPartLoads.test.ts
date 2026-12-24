@@ -30,3 +30,32 @@ describe('partsOf', () => {
         expect(partsOf(page as never)[0]?.editable).toBe(false)
     })
 })
+
+import { inPlaceOf, paintInPlace } from './webPartLoads.ts'
+
+describe('paintInPlace', () => {
+    const title = { type: 'ClientSide', metadata: { type: 'Text', text: 'Profile' }, children: [] }
+    const value = { type: 'ClientSide', metadata: { type: 'Text', text: '${state.customerName}' }, children: [] }
+    const field = { type: 'ClientSide', metadata: { type: 'FormField', fieldId: 'city' }, children: [] }
+    it('what is known is drawn; the nodes showing the part\'s values wait', () => {
+        const drawn = paintInPlace(['customerName', 'city'], 'loading', () =>
+            [inPlaceOf(title as never), inPlaceOf(value as never), inPlaceOf(field as never)], () => null as never)
+        const [t, v, f] = drawn.template as unknown[]
+        expect(t).toBeNull()
+        expect(v).not.toBeNull()
+        expect(f).not.toBeNull()
+        expect(drawn.hits).toBe(2)
+        expect(inPlaceOf(value as never)).toBeNull() // outside a part's paint: drawn as usual
+    })
+    it('failed: the error once, where the first value goes', () => {
+        let errors = 0
+        const drawn = paintInPlace(['customerName', 'city'], 'failed', () =>
+            [inPlaceOf(value as never), inPlaceOf(field as never)], () => { errors++; return 'E' as never })
+        expect(errors).toBe(1)
+        expect((drawn.template as unknown[])[0]).toBe('E')
+    })
+    it('a child component in the metadata is not the node\'s own read', () => {
+        const card = { type: 'ClientSide', metadata: { type: 'Card', content: value }, children: [] }
+        expect(paintInPlace(['customerName'], 'loading', () => inPlaceOf(card as never), () => null as never).hits).toBe(0)
+    })
+})

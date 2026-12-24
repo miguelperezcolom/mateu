@@ -38,7 +38,7 @@ import './mateu-debug-overlay'
 import { shortcutMatchesEvent } from './shortcuts'
 import { isCharacterKeyShortcut, singleKeyShortcutsOn } from './appShortcuts'
 import { resolveComponentState } from './common'
-import { collectHostSaveIslands, withIslands } from './hostSaveIslands'
+import { collectHostSaveIslands, hostSaveIslandComponents, withIslands } from './hostSaveIslands'
 import { dismissKeyedToast, notify as showToast, toastMark, VALIDATION_TOAST } from "@application/Notifier.ts";
 import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
 import { needsComposedHeading } from "@infra/ui/composedHeading.ts";
@@ -90,6 +90,12 @@ import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { partsOf, partsSignature, webPartLoads, type DeferredPartsHostElement } from '@infra/ui/webPartLoads.ts'
 import type { DeferredParts, PartView } from '@infra/ui/deferredPartsHost.ts'
 import { ACTION_SUCCEEDED_EVENT } from '@infra/ui/deferredColumns.ts'
+
+/** Several pages' save gates as one: the first refusal, else waiting if any waits, else go. */
+const gateOfAll = (parts: readonly DeferredParts[]): SaveGate => {
+    const gates = parts.map((p) => p.gate())
+    return gates.find((g) => g.kind === 'refuse') ?? gates.find((g) => g.kind !== 'go') ?? { kind: 'go' }
+}
 import { FETCH_TIMEOUT_MS, type SaveGate, type StateChangeOrigin } from '@infra/ui/deferredParts.ts'
 import { rowColumnsOf, rowErrors, rowGridsOf, rowValidationsOf, type RowErrors } from '@infra/ui/gridRows.ts'
 import { unreadableInputsOf } from '@infra/ui/unreadableInputs.ts'
@@ -473,8 +479,9 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         this._deferredParts?.shown(id)
     }
 
-    /** A stale part's Reload: the page is out of date, so it is opened again. */
+    /** A stale part's Reload: the page is out of date, so it is opened again — asking first when it has unsaved edits. */
     reloadStalePage() {
+        if (!dirtyGuard.confirmLeave()) return
         window.location.reload()
     }
 
@@ -483,10 +490,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
      * waits for it), and a load's own run tells its part. Counted for at most the fetch timeout, so
      * a run that never settles cannot hold reruns forever.
      */
-    private _settleOf(detail: { actionId?: string, _load?: string, _loadSettle?: (outcome: string) => void },
+    private _settleOf(detail: { actionId?: string, _load?: string, _loadSettle?: (outcome: string, answer?: { status?: number }) => void },
         settle: ((outcome: any, answer?: any) => void) | undefined) {
         if (detail._load) {
-            return (outcome: any, answer?: any) => { settle?.(outcome, answer); detail._loadSettle?.(outcome) }
+            return (outcome: any, answer?: any) => { settle?.(outcome, answer); detail._loadSettle?.(outcome, answer) }
         }
         if (!this._deferredParts || detail.actionId === '__restfetch__') return settle
         const seq = ++this._actionSeq
@@ -495,6 +502,13 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             settle?.(outcome, answer)
             if (this._actionsInFlight.delete(seq)) this._deferredParts?.actionsSettled()
         }
+    }
+
+    /** The parts that gate this component's save: its own, and those of the islands it posts. */
+    private _gatedParts(): DeferredParts[] {
+        const islands = hostSaveIslandComponents(this)
+            .map((c) => (c as unknown as { _deferredParts?: DeferredParts })._deferredParts)
+        return [this._deferredParts, ...islands].filter((p): p is DeferredParts => !!p)
     }
 
     /** What a refused save says. */
@@ -906,9 +920,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     dismissKeyedToast(VALIDATION_TOAST)
                     // the parts that load after the page: a save never sends what one of them
                     // could not load (an idle one is asked for now, a pending one waited for)
-                    const parts = this._deferredParts
-                    if (parts && !(detail as { _partsGated?: boolean })._partsGated) {
-                        const gate = parts.gate()
+                    // …its own and those of the islands this save posts (A9: the same walk)
+                    const gated = this._gatedParts()
+                    if (gated.length && !(detail as { _partsGated?: boolean })._partsGated) {
+                        const gate = gateOfAll(gated)
                         if (gate.kind === 'refuse') {
                             this.notify(this._partGateText(gate))
                             flow?.settle('error')
@@ -917,7 +932,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                         if (gate.kind !== 'go') {
                             const control = decorable(origin)
                             markPending(control)
-                            void parts.gateSave().then((g) => {
+                            void Promise.all(gated.map((p) => p.gateSave())).then((all) => {
+                                const g = all.find((one) => one.kind === 'refuse') ?? all[0]
                                 clearPending(control)
                                 if (g.kind === 'refuse') {
                                     this.notify(this._partGateText(g))

@@ -69,7 +69,8 @@ export interface RunActionOptions {
      * was applied — `ok`, `error` (a failed request, or an answer carrying any error message) or
      * `cancelled` (the view went away, the step-up was cancelled).
      */
-    flowSettle?: (outcome: 'ok' | 'error' | 'cancelled', answer?: { closesOverlay?: boolean }) => void
+    // `status`: the HTTP status of a run that failed in transport (a part's action load tells a 403 apart)
+    flowSettle?: (outcome: 'ok' | 'error' | 'cancelled', answer?: { closesOverlay?: boolean, status?: number }) => void
     /**
      * Streams only: a `_progress-resume` stream, and the tasks it follows. They count as reported
      * from the first byte, and it is the last try: what it leaves running ends failed.

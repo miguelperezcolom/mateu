@@ -284,7 +284,8 @@ export class SSEService implements Service {
                 options.flowSettle?.('cancelled')
                 return
             }
-            options.flowSettle?.('error')
+            const failed = reason as { status?: unknown, response?: { status?: number } } | undefined
+            options.flowSettle?.('error', { status: failed?.response?.status ?? (typeof failed?.status === 'number' ? failed.status : undefined) })
             initiator.dispatchEvent(new CustomEvent('backend-failed-event', {
                 bubbles: true,
                 composed: true,
