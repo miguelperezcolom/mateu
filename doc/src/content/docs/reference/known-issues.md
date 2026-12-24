@@ -207,14 +207,6 @@ this with Python and .NET backends; the others may be affected too. Lists in the
 
 **Workaround:** put each list on a page of its own, or use the Vaadin renderer for that page.
 
-### Primer, SLDS and UI5: ticking one added row ticks all the added ones
-
-With the Primer, SLDS and UI5 renderers, in an editable list whose rows open in a form, ticking a row that was added and not
-saved yet ticks all the added ones. Removing or moving it then removes or moves them all. It was the same in 3.3.1. A fix is
-planned for a later version.
-
-**Workaround:** save after adding the rows, and remove or move them afterwards.
-
 ### .NET with Redwood: a list row's form has no Save button
 
 With a .NET application and the Redwood renderer, the form of a list's row (`[DetailForm]`) opens without its

@@ -5,6 +5,7 @@ import type { MateuViewController } from '@rn/core/MateuViewController'
 import { useController, ViewHost } from '@mr/render/ViewHost'
 import { GridCellValue, type GridColumn } from './grid'
 import { tx } from '@mr/i18n/texts'
+import { tickOf, tickedRows, withTick } from './rowTicks.ts'
 import { emptyGridText } from '@infra/ui/emptyGridText.ts'
 
 type Dict = Record<string, unknown>
@@ -41,7 +42,7 @@ export function RowEditorGrid({ fieldId, label, columns, rows, state, formPositi
   const [, setTick] = useState(0)
   const delivered = editorsOf(controller)[fieldId]
   const editor = delivered?.node ?? null
-  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [selected, setSelected] = useState<Set<string>>(new Set())
 
   // the server matches rows by `_rowNumber` (the web grid stamps it on rows that arrive without one)
   rows.forEach((r, i) => { if (r && typeof r === 'object' && r['_rowNumber'] === undefined) r['_rowNumber'] = i })
@@ -62,9 +63,9 @@ export function RowEditorGrid({ fieldId, label, columns, rows, state, formPositi
   const showDetail = state[`${fieldId}_show_detail`] === true
     || ((state['_show_detail'] as Dict | undefined)?.[fieldId] === true)
 
-  const select = (next: Set<number>) => {
+  const select = (next: Set<string>) => {
     setSelected(next)
-    controller.currentComponentState[`${fieldId}_selected_items`] = rows.filter((r) => next.has(Number(r['_rowNumber'])))
+    controller.currentComponentState[`${fieldId}_selected_items`] = tickedRows(rows, next)
   }
   const run = (suffix: string, parameters?: Dict) => void controller.runAction(`${fieldId}_${suffix}`, parameters)
 
@@ -83,16 +84,12 @@ export function RowEditorGrid({ fieldId, label, columns, rows, state, formPositi
             <tr><td colSpan={columns.length + 2}><Text style={{ color: 'var(--fgColor-muted)' }}>{emptyGridText(label)}</Text></td></tr>
           )}
           {rows.map((row, i) => {
-            const n = Number(row['_rowNumber'])
+            const tick = tickOf(row)
             const name = cellText(row[columns[0]?.id ?? '']) || `row ${i + 1}`
             return (
-              <tr key={`${n}-${i}`} aria-selected={selected.has(n)}>
+              <tr key={`${tick}-${i}`} aria-selected={selected.has(tick)}>
                 <td>
-                  <Checkbox aria-label={tx('selectNamed', { name })} checked={selected.has(n)} onChange={(e) => {
-                    const next = new Set(selected)
-                    if (e.target.checked) next.add(n); else next.delete(n)
-                    select(next)
-                  }} />
+                  <Checkbox aria-label={tx('selectNamed', { name })} checked={selected.has(tick)} onChange={(e) => select(withTick(selected, row, e.target.checked))} />
                 </td>
                 {columns.map((c) => <td key={c.id}><GridCellValue value={row[c.id]} column={c} row={row} /></td>)}
                 <td><Button size="small" variant="invisible" aria-label={tx('editNamed', { name })} onClick={() => run('select', { ...row })}>{tx('edit')}</Button></td>

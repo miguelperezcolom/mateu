@@ -167,6 +167,8 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 
 - **Redwood, a list on an ordinary page:** its row buttons work. Removing a row left it there, and editing one opened an
   empty dialog. Lists in a crud already worked.
+- **Primer, SLDS and UI5, a list whose rows open in a form:** ticking a row that was added and not saved yet ticks that one
+  alone. It ticked all the added ones, and removing or moving it took them all.
 
 ## [3.3.2] - 2026-12-24
 
