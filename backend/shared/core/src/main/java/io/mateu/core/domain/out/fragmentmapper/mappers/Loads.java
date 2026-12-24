@@ -6,6 +6,8 @@ import io.mateu.dtos.ClientSideComponentDto;
 import io.mateu.dtos.ComponentDto;
 import io.mateu.dtos.DivDto;
 import io.mateu.dtos.LoadDto;
+import io.mateu.uidl.data.GridColumn;
+import io.mateu.uidl.data.GridContent;
 import io.mateu.uidl.data.Load;
 import io.mateu.uidl.data.LoadedPart;
 import io.mateu.uidl.data.RestDataSource;
@@ -120,6 +122,25 @@ public final class Loads {
         written.labelPath(),
         true,
         written.sample());
+  }
+
+  /** A column of a form's grid field, which does not load after the page: it shows blank. */
+  static GridContent notInAGridField(GridContent content, String fieldId) {
+    if (!(content instanceof GridColumn column) || column.load() == null) {
+      return content;
+    }
+    warnOfAGridField(fieldId, column.id());
+    return column.toBuilder().load(null).build();
+  }
+
+  public static void warnOfAGridField(String fieldId, String columnId) {
+    if (WARNED.add(fieldId + "." + columnId + "|grid field")) {
+      log.warn(
+          "load_not_drawn: '{}.{}': This column's load is not drawn inside a form's grid field: it"
+              + " shows blank.",
+          fieldId,
+          columnId);
+    }
   }
 
   /** {@code mapped} with how it loads after the page; itself when {@code load} is null. */

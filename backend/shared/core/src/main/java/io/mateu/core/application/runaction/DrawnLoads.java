@@ -125,14 +125,14 @@ final class DrawnLoads {
   static Mono<DrawnLoads> of(
       Object instance, RunActionCommand command, UiIncrementMapperProvider mappers) {
     return page(instance, command, mappers)
-        .map(one -> LoadLocks.apply(one, command.httpRequest()))
-        .map(
-            one -> {
-              var drawn = new DrawnLoads();
-              drawn.collect(one, command.httpRequest());
-              return drawn;
-            })
+        .map(one -> in(one, command.httpRequest()))
         .defaultIfEmpty(new DrawnLoads());
+  }
+
+  static DrawnLoads in(UIIncrementDto increment, HttpRequest httpRequest) {
+    var drawn = new DrawnLoads();
+    drawn.collect(LoadLocks.apply(increment, httpRequest), httpRequest);
+    return drawn;
   }
 
   private void collect(UIIncrementDto increment, HttpRequest httpRequest) {

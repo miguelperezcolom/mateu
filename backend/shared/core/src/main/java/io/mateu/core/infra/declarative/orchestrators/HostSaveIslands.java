@@ -118,6 +118,7 @@ public final class HostSaveIslands {
     if (state == null || !(state.get(ISLANDS) instanceof Map<?, ?> islands)) {
       return;
     }
+    var saves = new ArrayList<Runnable>();
     for (var entry : islands.entrySet()) {
       if (!(entry.getKey() instanceof String key)
           || !(entry.getValue() instanceof Map<?, ?> posted)) {
@@ -143,19 +144,22 @@ public final class HostSaveIslands {
       // what the host fixed for the island comes from its seal, as in the island's own requests
       var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
       guard = guard == null ? null : guard.forState(islandState);
-      var island =
-          (EditableView<?, ?>)
-              MateuInstanceFactory.newInstance(
-                  field.getType(),
-                  guard == null
-                      ? islandState
-                      : guard.stateFor(field.getType().getName(), islandState),
-                  islandRequest);
-      if (guard != null) {
-        guard.enforce(island, field.getType());
-      }
-      island.handleAction("save", islandRequest);
+      var itsGuard = guard;
+      // one that is refused, or whose page is too old, stops the others too: none is saved
+      var its =
+          guard == null ? islandState : guard.stateFor(field.getType().getName(), islandState);
+      saves.add(
+          () -> {
+            var island =
+                (EditableView<?, ?>)
+                    MateuInstanceFactory.newInstance(field.getType(), its, islandRequest);
+            if (itsGuard != null) {
+              itsGuard.enforce(island, field.getType());
+            }
+            island.handleAction("save", islandRequest);
+          });
     }
+    saves.forEach(Runnable::run);
   }
 
   /**
@@ -206,7 +210,7 @@ public final class HostSaveIslands {
   }
 
   /** What an editable view edits, as it declares it. */
-  private static Class<?> editorOf(Class<?> view) {
+  public static Class<?> editorOf(Class<?> view) {
     try {
       return view.getMethod("editor", HttpRequest.class).getReturnType();
     } catch (NoSuchMethodException e) {

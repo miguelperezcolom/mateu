@@ -1,18 +1,28 @@
 package io.mateu.core.application.runaction;
 
+import io.mateu.core.application.security.MateuForbiddenException;
+import io.mateu.core.domain.RequestOverride;
 import io.mateu.core.domain.out.UiIncrementMapperProvider;
 import io.mateu.core.infra.declarative.orchestrators.HostSaveIslands;
+import io.mateu.core.infra.security.PageScope;
 import io.mateu.uidl.UserFacingException;
+import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
- * No save of a page one of whose parts the caller got without its load though they can edit some of
- * it: what they would save there is a blank nobody typed ({@link LoadLocks}). The same for the
- * islands posted with it, looked at before any of them is saved. Decided again now: who may edit
- * what may have changed since the page was drawn.
+ * No save of a form one of whose parts the caller got without its load though they can edit some of
+ * it: what they would save there is a blank nobody typed ({@link LoadLocks}). It is looked at on
+ * the form that is saved ({@link SavedForm}) and on those of the islands posted with it, before any
+ * of them is saved. Decided again now: who may edit what may have changed since the page was drawn.
+ *
+ * <p>A form that declares no such load is neither drawn nor refused ({@link DeclaredLoads}).
  */
+@Slf4j
 final class BlankSaves {
+
+  static final String UNCHECKED =
+      "This couldn't be saved: a part of the form couldn't be checked. Try again.";
 
   private BlankSaves() {}
 
@@ -27,52 +37,105 @@ final class BlankSaves {
         || httpRequest == null) {
       return Mono.just(instance);
     }
-    var own =
-        LoadLocks.mayMix(instance.getClass(), httpRequest)
-            ? leftBlank(instance, command, mappers)
-            : Mono.<String>empty();
+    var form = SavedForm.of(instance, actionId, mappers);
+    var own = form == null ? Mono.<String>empty() : whyNot(form, command);
     var islands =
         Flux.fromIterable(HostSaveIslands.postedWith(instance, httpRequest))
             // one the caller may not change says nothing: the request's values for it are dropped
             .filter(
+                island -> !LoadLocks.lockedByRole(instance.getClass(), island.key(), httpRequest))
+            .concatMap(
                 island ->
-                    !LoadLocks.lockedByRole(instance.getClass(), island.key(), httpRequest)
-                        && (island.type() == Object.class
-                            || LoadLocks.mayMix(island.type(), island.request())))
-            .concatMap(island -> leftBlank(island.edited().get(), of(island, command), mappers));
-    return own.switchIfEmpty(islands.next())
-        .filterWhen(
-            part ->
-                DrawnLoads.page(instance, command, mappers)
-                    .map(drawn -> LoadLocks.isSave(drawn, actionId)))
-        .flatMap(
-            part ->
-                Mono.<Object>error(
-                    new UserFacingException(
-                        part
-                            + " isn't available to you, so this can't be saved. Cancel to leave"
-                            + " without saving.")))
+                    whyNot(
+                        new SavedForm(
+                            island.type(),
+                            apart -> DrawnLoads.page(island.edited().get(), apart, mappers),
+                            true),
+                        of(island, command)))
+            .next()
+            // posted with something else than a save: nothing of them is stored
+            .filterWhen(
+                why ->
+                    form != null && form.saves()
+                        ? Mono.just(true)
+                        : Mono.defer(() -> DrawnLoads.page(instance, apart(command), mappers))
+                            .map(drawn -> LoadLocks.isSave(drawn, actionId))
+                            .onErrorReturn(true));
+    return own.switchIfEmpty(islands)
+        .flatMap(why -> Mono.<Object>error(new UserFacingException(why)))
         .defaultIfEmpty(instance);
   }
 
-  private static Mono<String> leftBlank(
-      Object view, RunActionCommand command, UiIncrementMapperProvider mappers) {
-    return DrawnLoads.page(view, command, mappers)
-        .mapNotNull(drawn -> LoadLocks.leftBlank(drawn, command.httpRequest()));
+  /** Why {@code form} is not saved; empty when it is. */
+  private static Mono<String> whyNot(SavedForm form, RunActionCommand command) {
+    var declared = DeclaredLoads.of(form.type(), command.httpRequest());
+    if (declared == DeclaredLoads.NO
+        || (form.type() != Object.class && !LoadLocks.mayMix(form.type(), command.httpRequest()))) {
+      return Mono.empty();
+    }
+    var apart = apart(command);
+    return Mono.defer(() -> form.drawn().apply(apart))
+        .filter(drawn -> form.saves() || LoadLocks.isSave(drawn, command.actionId()))
+        .mapNotNull(drawn -> LoadLocks.leftBlank(drawn, apart.httpRequest()))
+        .map(
+            part ->
+                part
+                    + " isn't available to you, so this can't be saved. Cancel to leave without"
+                    + " saving.")
+        .onErrorResume(error -> unchecked(error, form, declared, command));
+  }
+
+  private static Mono<String> unchecked(
+      Throwable error, SavedForm form, DeclaredLoads declared, RunActionCommand command) {
+    var forbidden = MateuForbiddenException.find(error);
+    if (forbidden != null) {
+      return Mono.error(forbidden);
+    }
+    if (error instanceof UserFacingException said
+        && (declared == DeclaredLoads.YES || PageScope.RELOAD.equals(said.getMessage()))) {
+      return Mono.error(said);
+    }
+    if (declared == DeclaredLoads.YES) {
+      log.error(
+          "The form {} of {} could not be drawn to check its parts: not saved",
+          form.type().getName(),
+          command.route(),
+          error);
+      return Mono.just(UNCHECKED);
+    }
+    log.warn(
+        "The form {} of {} could not be drawn to check whether its parts loaded: saved without"
+            + " checking",
+        form.type().getName(),
+        command.route(),
+        error);
+    return Mono.empty();
+  }
+
+  /** {@code command} on a request of its own: what drawing leaves in it, the action never sees. */
+  private static RunActionCommand apart(RunActionCommand command) {
+    return with(command, RequestOverride.apart(command.httpRequest()), command.serverSideType());
   }
 
   private static RunActionCommand of(HostSaveIslands.Posted island, RunActionCommand host) {
+    return with(host, island.request(), island.type().getName());
+  }
+
+  private static RunActionCommand with(
+      RunActionCommand command, io.mateu.uidl.interfaces.HttpRequest request, String type) {
     return new RunActionCommand(
-        host.baseUrl(),
-        host.uiId(),
-        host.route(),
-        host.consumedRoute(),
-        "",
-        island.request().runActionRq().componentState(),
-        host.appState(),
-        host.initiatorComponentId(),
-        island.request(),
-        island.type().getName(),
-        null);
+        command.baseUrl(),
+        command.uiId(),
+        command.route(),
+        command.consumedRoute(),
+        command.actionId(),
+        request.runActionRq() == null
+            ? command.componentState()
+            : request.runActionRq().componentState(),
+        command.appState(),
+        command.initiatorComponentId(),
+        request,
+        type,
+        command.serverSideComponentRoute());
   }
 }

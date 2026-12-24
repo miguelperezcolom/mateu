@@ -83,6 +83,7 @@ application -> infra: io/mateu/core/application/runaction/RouteRegistry.java
 application -> infra: io/mateu/core/application/runaction/RowSeals.java
 application -> infra: io/mateu/core/application/runaction/RunActionUseCase.java
 application -> infra: io/mateu/core/application/runaction/SampleSources.java
+application -> infra: io/mateu/core/application/runaction/SavedForm.java
 application -> infra: io/mateu/core/application/runaction/SpecsIndex.java
 application -> infra: io/mateu/core/application/runaction/YamlAppLoader.java
 application -> infra: io/mateu/core/application/runaction/YamlPartials.java

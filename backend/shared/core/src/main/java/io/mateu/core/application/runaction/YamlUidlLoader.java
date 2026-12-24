@@ -2315,6 +2315,10 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       narrowed = withoutLocked(narrowed, ofPieces.locked());
       locked.addAll(ofPieces.locked());
       hidden.addAll(ofPieces.hidden());
+      if (httpRequest != null && actionId != null && !actionId.isBlank()) {
+        // a save is checked against what its form loads after the page (BlankSaves)
+        DeclaredLoads.inItsFiles(LayoutLoads.of(spec.layout(), httpRequest), httpRequest);
+      }
       if (!spec.dependsOnRequest()) {
         continue;
       }

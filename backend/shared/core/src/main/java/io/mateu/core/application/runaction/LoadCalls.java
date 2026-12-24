@@ -60,7 +60,7 @@ final class LoadCalls {
     return RestProxyCalls.loadError(403, "refused", REFUSED);
   }
 
-  private static UIIncrementDto stale() {
+  static UIIncrementDto stale() {
     return RestProxyCalls.loadError(409, "stale", STALE);
   }
 
@@ -74,7 +74,14 @@ final class LoadCalls {
     try {
       var drawn = DrawnLoads.of(instance, command, mappers).block(); // off the request's own thread
       return switch (String.valueOf(params.get("_sourceKind"))) {
-        case "part" -> part(drawn.part(id), instance, command, params);
+        case "part" ->
+            part(
+                drawn.part(id) != null
+                    ? drawn.part(id)
+                    : SavedForm.partOf(instance, id, command, mappers),
+                instance,
+                command,
+                params);
         case "cell" -> cell(drawn.column(id), instance, command, params);
         default -> batch(drawn.column(id), instance, command, params);
       };

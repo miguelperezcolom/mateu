@@ -100,6 +100,13 @@ public final class UidlValidator {
 
   // ── one validation ─────────────────────────────────────────────────────────────────────────
 
+  private static final String NOT_IN_A_GRID_FIELD =
+      "This column's load is not drawn inside a form's grid field: it shows blank.";
+
+  private static final String NOT_IN_AN_OVERLAY =
+      "Loads in a dialog or drawer an action returns do not load in 3.4: this part shows 'Not"
+          + " available.'";
+
   private final class Run {
 
     private final ValidationContext context;
@@ -112,6 +119,9 @@ public final class UidlValidator {
     private boolean shell;
 
     private final Map<String, PageField> fields = new HashMap<>();
+
+    /** Why a load is not drawn where the walk is; null when it is. */
+    private String notDrawn;
 
     private int visited;
     private boolean aborted;
@@ -433,7 +443,16 @@ public final class UidlValidator {
           } else if ("groupBy".equals(key) && defName != null) {
             checkGroupBy(mapping, value, childPath);
           }
+          var wasIn = notDrawn;
+          if ("FormField".equals(defName) && "columns".equals(key)) {
+            notDrawn = NOT_IN_A_GRID_FIELD;
+          } else if ("Dialog".equals(defName)
+              || "Drawer".equals(defName)
+              || "ConfirmDialog".equals(defName)) {
+            notDrawn = NOT_IN_AN_OVERLAY;
+          }
           validateNode(value, propertySchema, childPath, key);
+          notDrawn = wasIn;
         } else if (additional != null && additional.isObject()) {
           validateNode(value, additional, childPath, key);
         } else if (schema.has("properties")) {
@@ -474,6 +493,14 @@ public final class UidlValidator {
         issue(errors, "invalid_load", problem, path + ".load", value.getStartMark());
       } else if (!column && load.source() != null) {
         checkMixedAccess(LoadRules.intoOf(load, id), path + ".load", value);
+      }
+      if (NOT_IN_A_GRID_FIELD.equals(notDrawn)
+          ? column
+          // what the browser fetches itself does load there
+          : NOT_IN_AN_OVERLAY.equals(notDrawn)
+              && !column
+              && (load.source() == null || load.source().proxy())) {
+        issue(warnings, "load_not_drawn", notDrawn, path + ".load", value.getStartMark());
       }
       if (!column) {
         return;

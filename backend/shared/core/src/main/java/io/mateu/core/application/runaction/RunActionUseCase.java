@@ -657,6 +657,13 @@ public class RunActionUseCase {
                 LoadCalls.isLoad(command)
                     ? Mono.just(LoadCalls.refused())
                     : Mono.<UIIncrementDto>error(e))
+        .onErrorResume(
+            io.mateu.uidl.UserFacingException.class,
+            e ->
+                LoadCalls.isLoad(command)
+                        && io.mateu.core.infra.security.PageScope.RELOAD.equals(e.getMessage())
+                    ? Mono.just(LoadCalls.stale())
+                    : Mono.<UIIncrementDto>error(e))
         .flux();
   }
 

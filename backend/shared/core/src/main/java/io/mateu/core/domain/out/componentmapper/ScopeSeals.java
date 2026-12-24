@@ -740,6 +740,18 @@ public final class ScopeSeals {
         return null; // nothing any page fixes: a seal of another view has nothing to say
       }
       if (embedded || !(hasOwnRoute(type) || declared(type, hostNames).inMenu())) {
+        if ((island || asksForALoad())
+            && tokens.stream()
+                .map(token -> UploadTickets.expiredSeal(token, httpRequest))
+                .anyMatch(
+                    seal ->
+                        seal != null
+                            && type.getName().equals(seal.islandType())
+                            && (origin == null || origin.equals(seal.origin())))) {
+          // it was this island's, for this caller: the page is old, not somebody else's
+          throw new io.mateu.uidl.UserFacingException(
+              io.mateu.core.infra.security.PageScope.RELOAD);
+        }
         throw new MateuForbiddenException(
             "Forbidden: "
                 + type.getName()
@@ -750,6 +762,16 @@ public final class ScopeSeals {
       var values = new LinkedHashMap<String, Object>();
       names.forEach(n -> values.put(n, null));
       return new Fixed(values, null, OWN_ORIGIN + type.getSimpleName(), Map.of());
+    }
+
+    /** Whether the request is for what loads after the page: a part, a cell or a page of them. */
+    private boolean asksForALoad() {
+      var rq = httpRequest == null ? null : httpRequest.runActionRq();
+      return rq != null
+          && "__restfetch__".equals(rq.actionId())
+          && rq.parameters() != null
+          && Set.of("part", "cell", "cellBatch")
+              .contains(String.valueOf(rq.parameters().get("_sourceKind")));
     }
 
     /** Whether the request wants anything of the list but to be drawn. */

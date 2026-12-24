@@ -5,6 +5,7 @@ import io.mateu.core.domain.Records;
 import io.mateu.core.domain.load.LoadRules;
 import io.mateu.core.domain.out.fragmentmapper.mappers.Loads;
 import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
+import io.mateu.core.infra.declarative.orchestrators.crud.actionhandlers.PersistActionHandler;
 import io.mateu.core.infra.reflection.ClassLoaders;
 import io.mateu.core.infra.reflection.read.AllFieldsProvider;
 import io.mateu.core.infra.security.ClientLockedFields;
@@ -12,6 +13,9 @@ import io.mateu.core.infra.security.PageScope;
 import io.mateu.dtos.ActionDto;
 import io.mateu.dtos.ClientSideComponentDto;
 import io.mateu.dtos.ComponentDto;
+import io.mateu.dtos.ConfirmDialogDto;
+import io.mateu.dtos.DialogDto;
+import io.mateu.dtos.DrawerDto;
 import io.mateu.dtos.FormFieldDto;
 import io.mateu.dtos.ServerSideComponentDto;
 import io.mateu.dtos.UIIncrementDto;
@@ -126,7 +130,7 @@ final class LoadLocks {
     walk(
         increment.fragments(),
         null,
-        new IdentityHashMap<>(),
+        opened(increment, httpRequest),
         (view, node) -> {
           if (view == null || !(node instanceof ClientSideComponentDto client)) {
             return;
@@ -178,6 +182,51 @@ final class LoadLocks {
       }
     }
     return cuts;
+  }
+
+  /**
+   * The dialogs and drawers an action opened, which are left as they are: they are not in the page
+   * when it is drawn again, so what loads in them through the server is refused, the browser shows
+   * it, and does not save the form. Not the drawer of a crud's own form, which is found again.
+   */
+  private static Map<Object, Boolean> opened(UIIncrementDto increment, HttpRequest httpRequest) {
+    var overlays = new IdentityHashMap<Object, Boolean>();
+    walk(
+        increment.fragments(),
+        null,
+        new IdentityHashMap<>(),
+        (view, node) -> {
+          if (node instanceof ClientSideComponentDto client && isOpened(client)) {
+            overlays.put(client, Boolean.TRUE);
+          }
+        });
+    for (var overlay : overlays.keySet()) {
+      walk(
+          overlay,
+          null,
+          new IdentityHashMap<>(),
+          (view, node) -> {
+            if (node instanceof ClientSideComponentDto part) {
+              var load = Loads.behind(part.load(), httpRequest);
+              if (load != null
+                  && (load.source() == null || Loads.proxied(load))
+                  && WARNED.add("overlay|" + part.id())) {
+                log.warn(
+                    "load_not_drawn: '{}' is in a dialog or drawer an action returned, where what"
+                        + " the server loads is not available",
+                    part.id());
+              }
+            }
+          });
+    }
+    return overlays;
+  }
+
+  private static boolean isOpened(ClientSideComponentDto component) {
+    return component.metadata() instanceof DialogDto
+        || component.metadata() instanceof ConfirmDialogDto
+        || (component.metadata() instanceof DrawerDto drawer
+            && !PersistActionHandler.DRAWER_ID.equals(drawer.id()));
   }
 
   /**

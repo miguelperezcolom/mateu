@@ -25,6 +25,9 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
    */
   public static final String SAVE_AND_NEXT = "save-and-next";
 
+  /** The id of the drawer with the crud's own create or edit form. */
+  public static final String DRAWER_ID = CrudDrawerBuilder.DRAWER_ID;
+
   @Override
   public boolean supports(String actionId, HttpRequest httpRequest) {
     return "save".equals(actionId) || "create".equals(actionId) || SAVE_AND_NEXT.equals(actionId);
@@ -181,6 +184,20 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
         false, orchestrator.editLabel(), editor, orchestrator, httpRequest);
   }
 
+  /** What the form the request saves was made of: a new record, or the stored one it names. */
+  @SuppressWarnings("unchecked")
+  public static Object formOf(boolean creation, HttpRequest httpRequest, Crud orchestrator) {
+    return creation
+        ? io.mateu.core.infra.security.PageScope.notStored(
+            orchestrator.creationForm(httpRequest), httpRequest)
+        : io.mateu.core.infra.security.PageScope.fromServer(
+            io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.editForm(
+                orchestrator,
+                CrudIdExtractor.extractId(orchestrator, httpRequest),
+                httpRequest),
+            httpRequest);
+  }
+
   /**
    * The open drawer re-sent with an error banner over the form and the values the user typed, or
    * null when the form cannot be rebuilt (the failure then surfaces as usual).
@@ -190,16 +207,7 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
       String persistAction, RuntimeException failure, HttpRequest httpRequest, Crud orchestrator) {
     try {
       var creation = "create".equals(persistAction);
-      var editor =
-          creation
-              ? io.mateu.core.infra.security.PageScope.notStored(
-                  orchestrator.creationForm(httpRequest), httpRequest)
-              : io.mateu.core.infra.security.PageScope.fromServer(
-                  io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.editForm(
-                      orchestrator,
-                      CrudIdExtractor.extractId(orchestrator, httpRequest),
-                      httpRequest),
-                  httpRequest);
+      var editor = formOf(creation, httpRequest, orchestrator);
       Map<String, Object> typed =
           new LinkedHashMap<>(io.mateu.core.infra.declarative.FormViewModel.toMap(editor));
       // what the user typed: the drawer's form bubbles its save with it as initiatorState
