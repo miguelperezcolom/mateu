@@ -790,6 +790,8 @@ class AppContext(val session: AppSession) {
         // @Action(offline = QUEUE) on a UI that works offline: the first attempt already carries the
         // key a queued retry sends, and a failure to reach the server keeps it in the offline log
         val queue = (apiClient.offline as? io.mateu.ijp.offline.OwnerBoundOffline)?.takeIf { screen.isQueued(actionId) && it.canQueue() }
+        // kept in the copy of whoever ran it, or nowhere: somebody else may be signed in by then
+        val copy = queue?.current
         val idempotencyKey = queue?.let { java.util.UUID.randomUUID().toString() }
         val rqAppState = HashMap(appState)
         background(
@@ -830,7 +832,7 @@ class AppContext(val session: AppSession) {
                         "componentState" to rqState, "appState" to rqAppState, "parameters" to (parameters ?: emptyMap<String, Any?>()),
                     )
                     val label = listOfNotNull(lastWindowTitle?.takeIf { t -> t.isNotBlank() }, screen.labelOf(actionId)).joinToString(" · ").ifBlank { actionId }
-                    val kept = runCatching { queue.enqueueAction(request, idempotencyKey, label) }.getOrDefault(false)
+                    val kept = runCatching { queue.refresh() === copy && copy?.enqueueAction(request, idempotencyKey, label) == true }.getOrDefault(false)
                     val texts = queue.current?.session?.texts ?: io.mateu.ijp.offline.OfflineTexts(io.mateu.ijp.ui.MoneyValues.uiLocale())
                     if (kept) showMessage(texts["actionQueued"], "warning") else showError(texts["actionNotKept"])
                     contentPane?.let { pane -> if (kept) io.mateu.ijp.ui.announce(pane, texts["actionQueued"]) }

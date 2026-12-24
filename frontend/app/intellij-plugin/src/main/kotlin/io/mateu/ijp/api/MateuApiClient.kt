@@ -165,6 +165,10 @@ class MateuApiClient(
     /**
      * A Mateu action with extra request headers (the offline sync's `Idempotency-Key`), straight to the
      * server: never answered on this computer, never through the static bundle.
+     *
+     * [mayGoWith] decides by the token the request would carry (null = none), each time it is sent, the
+     * repeat after a 401 included: false = it isn't sent, and fails as a 401. That is how a change made
+     * offline goes out only as whoever made it.
      */
     fun runActionWithHeaders(
         route: String?,
@@ -176,7 +180,8 @@ class MateuApiClient(
         appState: Map<String, Any?>,
         parameters: Map<String, Any?>,
         headers: Map<String, String>,
-    ): JsonNode = post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, null, headers)
+        mayGoWith: ((token: String?) -> Boolean)? = null,
+    ): JsonNode = post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, null, headers, mayGoWith = mayGoWith)
 
     /** The UI's static bundle, when it ships one ([StaticBundle]): route loads are answered from it. */
     @Volatile var bundle: StaticBundle? = null
@@ -198,6 +203,7 @@ class MateuApiClient(
         embeddedChrome: String?,
         extraHeaders: Map<String, String> = emptyMap(),
         origin: ActionOrigin? = null,
+        mayGoWith: ((token: String?) -> Boolean)? = null,
     ): JsonNode {
         val routeStripped = when {
             route == null -> ""
@@ -240,6 +246,7 @@ class MateuApiClient(
 
         val trusted = carriesCredentials(url)
         val token = if (trusted) tokenProvider.accessToken() else null
+        if (mayGoWith?.invoke(token) == false) throw UnauthorizedException(url)
         // no answer at all (offline, the server down) is a connection failure as it is — a hybrid
         // site (bundle + /mateu proxied to a backend) HAS a server; only a host that answers with
         // nothing at /mateu is "no server" (GA-5.9)
@@ -251,7 +258,10 @@ class MateuApiClient(
         if (response.statusCode() == 401 && trusted &&
             (tokenProvider.onUnauthorized(token) || SessionGuard.handleSessionExpired())
         ) {
-            response = ServerActivity.track(ServerActivity.labelOf(url)) { http.send(request(tokenProvider.accessToken()), HttpResponse.BodyHandlers.ofString()) }
+            val renewed = tokenProvider.accessToken()
+            // somebody else may have signed in meanwhile
+            if (mayGoWith?.invoke(renewed) == false) throw UnauthorizedException(url)
+            response = ServerActivity.track(ServerActivity.labelOf(url)) { http.send(request(renewed), HttpResponse.BodyHandlers.ofString()) }
         }
         if (response.statusCode() == 401) throw UnauthorizedException(url)
         val responseBody = response.body()

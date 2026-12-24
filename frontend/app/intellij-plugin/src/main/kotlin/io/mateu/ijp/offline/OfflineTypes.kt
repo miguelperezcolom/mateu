@@ -72,12 +72,18 @@ data class OfflineDataset(
     }
 }
 
-data class OfflineManifest(val datasets: List<OfflineDataset>, val routes: List<Pair<String, String>>) {
+data class OfflineManifest(
+    val datasets: List<OfflineDataset>,
+    val routes: List<Pair<String, String>>,
+    /** nobody is signed in and something was left out for it: what isn't listed waits, it isn't revoked */
+    val signedOut: Boolean = false,
+) {
     companion object {
         /** From `data._offline_manifest` (routes as route → dataset). */
         fun of(m: Row): OfflineManifest = OfflineManifest(
             m["datasets"].asRows().map(OfflineDataset::of),
             m["routes"].asRows().map { (it.str("route").orEmpty()) to (it.str("dataset").orEmpty()) },
+            m["signedOut"] == true,
         )
     }
 }

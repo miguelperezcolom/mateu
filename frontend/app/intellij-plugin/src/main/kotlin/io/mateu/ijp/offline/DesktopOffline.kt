@@ -69,18 +69,21 @@ class DesktopOffline(
     filesDir: File,
     val connectivity: Connectivity = Connectivity(api.baseUrl),
 ) : OfflineGate {
+    /** Only ever with a token of the person this copy belongs to (see [MateuApiClient.runActionWithHeaders]). */
+    private val asOwner: (String?) -> Boolean = { token -> ownerOf(token, api.tokenProvider.sessionScope()) == owner }
+
     private val local = LocalFileBytes(File(filesDir, "files"))
 
     val session = OfflineSession(OfflineSession.Ports(
         uiId = uiKey, owner = owner,
         openStore = { create -> databases.open(uiKey, owner, create) },
-        call = { app, actionId, parameters, headers -> toMap(api.runActionWithHeaders(app.route, "", actionId, app.serverSideType, "mateu-offline", emptyMap(), emptyMap(), parameters, headers)) },
+        call = { app, actionId, parameters, headers -> toMap(api.runActionWithHeaders(app.route, "", actionId, app.serverSideType, "mateu-offline", emptyMap(), emptyMap(), parameters, headers, asOwner)) },
         sendAction = { action, headers -> sendQueued(action, headers) },
         currentOwner = currentOwner,
         online = { connectivity.online },
         locale = locale,
         notify = notify,
-        files = DesktopFilesPort(api, local),
+        files = DesktopFilesPort(api, local, asOwner),
         keepFilesLocally = local::keep,
     ))
 
@@ -95,7 +98,7 @@ class DesktopOffline(
 
     private fun sendQueued(action: Row, headers: Map<String, String>): Row = toMap(api.runActionWithHeaders(
         action.str("route"), action.str("consumedRoute") ?: "", action.str("actionId"), action.str("serverSideType"),
-        action.str("initiatorComponentId"), action["componentState"].asRow().orEmpty(), emptyMap(), action["parameters"].asRow().orEmpty(), headers,
+        action.str("initiatorComponentId"), action["componentState"].asRow().orEmpty(), emptyMap(), action["parameters"].asRow().orEmpty(), headers, asOwner,
     ))
 
     /** A catalogue REST source call (a YAML page): answered here when a dataset binds it and the connection is down. */
@@ -137,6 +140,8 @@ class DesktopOffline(
         }
         if (!session.active && !declaresOffline(increment)) return increment
         if (session.active && !covered) return increment
+        // somebody else signed in while it was on its way: their answer isn't for this person's copy
+        if (runCatching(currentOwner).getOrNull() != session.owner) return increment
         return runCatching { toNode(session.observe(rq, toMap(increment))) }
             .onFailure { println("[Mateu] offline: an answer could not be observed (${it.javaClass.simpleName}: ${it.message?.take(200)})") }
             .getOrDefault(increment)
@@ -194,6 +199,27 @@ class DesktopOffline(
             if (token != null) return OfflineDatabases.digest("scope|$scope")
             return null
         }
+    }
+}
+
+/**
+ * Who is signed in, read on every request. A token at hand says it at once, so another person's sign-in
+ * and a sign-out count from the next request. Only the answer without a token is kept for a few seconds:
+ * finding it asks the provider for a new one.
+ */
+class OwnerCache(
+    private val held: () -> String?,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val compute: () -> String?,
+) {
+    @Volatile private var at: Long? = null
+    @Volatile private var value: String? = null
+
+    fun get(): String? {
+        runCatching(held).getOrNull()?.let { at = null; return it }
+        val time = now()
+        if (at.let { it == null || time - it > 5_000 }) { value = runCatching(compute).getOrNull(); at = time }
+        return value
     }
 }
 
@@ -297,19 +323,29 @@ class LocalFileBytes(private val dir: File) {
 }
 
 /** The engine's upload port on the desktop: the plugin's own [io.mateu.ijp.ui.FileUploader]. */
-class DesktopFilesPort(private val api: MateuApiClient, private val bytes: LocalFileBytes) : OfflineFiles.Port {
+class DesktopFilesPort(
+    private val api: MateuApiClient,
+    private val bytes: LocalFileBytes,
+    private val mayGoWith: (token: String?) -> Boolean = { true },
+) : OfflineFiles.Port {
     override fun upload(localRef: String, ticket: UploadTicket): String {
         val ref = OfflineFiles.parseLocalFileRef(localRef) ?: throw TransportException(400, OfflineFiles.FILE_NOT_UPLOADED, OfflineFiles.FILE_NOT_UPLOADED)
         val file = bytes.file(ref.id) ?: throw TransportException(400, OfflineFiles.FILE_NOT_UPLOADED, OfflineFiles.FILE_NOT_UPLOADED)
         val config = io.mateu.ijp.ui.FileUploads.Config(uploadUrl = ticket.uploadUrl, uploadTicket = ticket.ticket, uploadDirect = ticket.direct, maxBytes = ticket.maxBytes)
         try {
-            return io.mateu.ijp.ui.FileUploader(api.baseUrl, { api.credentialHeaders(it) })
+            return io.mateu.ijp.ui.FileUploader(api.baseUrl, ::credentials)
                 .upload(config, file.toPath(), ref.name ?: ref.id, ref.type, ref.size ?: file.length())
         } catch (e: io.mateu.ijp.ui.UploadException) {
             // never reached the server: a connection failure (the run waits), else the server's refusal
             if (e.status == 0) throw java.io.IOException("upload: no answer", e)
             throw TransportException(e.status, e.message ?: OfflineFiles.FILE_NOT_UPLOADED, e.message)
         }
+    }
+
+    private fun credentials(url: String): Map<String, String> {
+        val token = api.tokenProvider.accessToken()
+        if (!mayGoWith(token)) throw TransportException(401, "HTTP 401: not the owner")
+        return api.credentialHeaders(url, token)
     }
 
     override fun release(localRef: String) = bytes.remove(OfflineFiles.parseLocalFileRef(localRef)?.id)

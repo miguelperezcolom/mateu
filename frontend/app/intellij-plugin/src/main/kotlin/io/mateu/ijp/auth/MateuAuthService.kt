@@ -42,6 +42,8 @@ class MateuAuthService(private val project: Project) : TokenProvider {
 
     override fun accessToken(): String? = tokenOf(backend)
 
+    override fun heldToken(): String? = heldTokenOf(backend)
+
     override fun onUnauthorized(rejected: String?): Boolean = reauthenticate(backend, rejected)
 
     override fun sessionScope(): String? {
@@ -60,7 +62,7 @@ class MateuAuthService(private val project: Project) : TokenProvider {
      * UI's token. This one stays with its UI and answers nothing once the project has moved on.
      */
     fun forCurrentUi(): TokenProvider =
-        SessionBoundTokens(backend, { backend }, sessionScope(), ::tokenOf, ::reauthenticate)
+        SessionBoundTokens(backend, { backend }, sessionScope(), ::tokenOf, ::reauthenticate, ::heldTokenOf)
 
     private fun tokenOf(backend: String): String? {
         System.getProperty("mateu.token")?.ifBlank { null }?.let { return it }
@@ -70,6 +72,11 @@ class MateuAuthService(private val project: Project) : TokenProvider {
             AuthMode.OIDC -> keyOf(backend).let { key -> sessions.accessToken(key) ?: refreshSilently(key) }
         }
     }
+
+    /** [tokenOf] without the refresh. */
+    private fun heldTokenOf(backend: String): String? =
+        if (settings.authMode == AuthMode.OIDC && System.getProperty("mateu.token").isNullOrBlank()) sessions.accessToken(keyOf(backend))
+        else tokenOf(backend)
 
     private fun reauthenticate(backend: String, rejected: String?): Boolean {
         if (settings.authMode == AuthMode.OIDC) {
@@ -268,10 +275,13 @@ internal class SessionBoundTokens(
     private val scope: String?,
     private val tokenFor: (String) -> String?,
     private val reauthenticateFor: (String, String?) -> Boolean,
+    private val heldTokenFor: (String) -> String? = tokenFor,
 ) : TokenProvider {
     private fun stillCurrent() = currentBackend() == boundBackend
 
     override fun accessToken(): String? = if (stillCurrent()) tokenFor(boundBackend) else null
+
+    override fun heldToken(): String? = if (stillCurrent()) heldTokenFor(boundBackend) else null
 
     override fun onUnauthorized(rejected: String?): Boolean =
         stillCurrent() && reauthenticateFor(boundBackend, rejected)

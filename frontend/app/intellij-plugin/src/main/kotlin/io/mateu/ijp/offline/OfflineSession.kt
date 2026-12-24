@@ -282,8 +282,13 @@ class OfflineSession(private val ports: Ports) {
     }
 
     private fun refreshManifest(s: OfflineStore) {
-        val fresh = transport.manifest()
+        val answered = transport.manifest()
         val before = manifest
+        val listed = answered.datasets.map { it.name }.toSet()
+        val waiting = if (answered.signedOut) before?.datasets.orEmpty().filter { it.name !in listed } else emptyList()
+        val waitingNames = waiting.map { it.name }.toSet()
+        val waitingRoutes = before?.routes.orEmpty().filter { it.second in waitingNames }
+        val fresh = OfflineManifest(answered.datasets + waiting, answered.routes + waitingRoutes)
         val names = fresh.datasets.map { it.name }.toSet()
         for (old in before?.datasets.orEmpty()) {
             if (old.name in names) continue
@@ -299,7 +304,7 @@ class OfflineSession(private val ports: Ports) {
         ))
         // the version field comes with the manifest (the pull says it again)
         for (d in fresh.datasets) if (d.versionField != null) s.setMeta(SyncEngine.versionFieldKey(d.name), d.versionField)
-        for ((route, _) in fresh.routes) {
+        for ((route, _) in answered.routes) {
             try {
                 val pack = transport.pack(route)
                 packs[route] = pack

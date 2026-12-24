@@ -11,6 +11,12 @@ interface TokenProvider {
     fun accessToken(): String?
 
     /**
+     * The token there is now, without asking the provider for a new one: null when it would have to be
+     * refreshed. Cheap enough to be read on every request.
+     */
+    fun heldToken(): String? = accessToken()
+
+    /**
      * The backend answered 401 with [rejected] (the token we sent, possibly null). Return true when a
      * NEW token is now available (refreshed, or the user signed in) and the call should be retried
      * once; false to fail the call. Called off the EDT.

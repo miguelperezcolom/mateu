@@ -14,6 +14,7 @@ import io.mateu.ijp.offline.Connectivity
 import io.mateu.ijp.offline.DesktopOffline
 import io.mateu.ijp.offline.OfflineDatabases
 import io.mateu.ijp.offline.OwnerBoundOffline
+import io.mateu.ijp.offline.OwnerCache
 import io.mateu.ijp.state.AppSession
 import java.io.File
 
@@ -27,37 +28,22 @@ object MateuOffline {
 
     private val FOCUS_HOOK = Key.create<Disposable>("mateu.offline.focus")
 
-    /** The owner is read per request: cached a few seconds (PasswordSafe / token claims). */
-    private class OwnerCache(private val compute: () -> String?) {
-        @Volatile private var at = 0L
-        @Volatile private var value: String? = null
-        fun get(): String? {
-            val now = System.currentTimeMillis()
-            if (now - at > 5_000) { value = runCatching(compute).getOrNull(); at = now }
-            return value
-        }
-    }
-
     fun install(project: Project, s: AppSession, hubEntryId: String?, auth: io.mateu.ijp.auth.MateuAuthService): OwnerBoundOffline {
         val uiKey = OfflineDatabases.uiKeyOf(hubEntryId, s.baseUrl)
         val databases = OfflineDatabases(OfflineDatabases.ideRoot(), OfflineDatabases.PASSWORD_SAFE)
         val tokens = s.apiClient.tokenProvider
         val properties = PropertiesComponent.getInstance()
-        val owner = OwnerCache {
-            val scope = tokens.sessionScope()
-            val rememberedKey = "mateu.offline.owner.$uiKey.${OfflineDatabases.digest(scope ?: "-")}"
-            when {
-                scope == null -> "anonymous"
-                // signed out: nobody — the database stays locked until the same person signs in
-                !auth.isSignedIn() -> null
-                else -> {
-                    // offline the token cannot be refreshed: the person last seen with this sign-in
-                    val token = runCatching { tokens.accessToken() }.getOrNull()
-                    val seen = DesktopOffline.ownerOf(token, scope)
-                    if (seen != null) properties.setValue(rememberedKey, seen)
-                    seen ?: properties.getValue(rememberedKey)
-                }
-            }
+        val scope = tokens.sessionScope()
+        val rememberedKey = "mateu.offline.owner.$uiKey.${OfflineDatabases.digest(scope ?: "-")}"
+        // the person of a token, remembered for when there is none (offline it can't be refreshed)
+        fun personOf(token: String?): String? = DesktopOffline.ownerOf(token, scope)?.also {
+            if (properties.getValue(rememberedKey) != it) properties.setValue(rememberedKey, it)
+        }
+        val owner = if (scope == null) OwnerCache(held = { "anonymous" }) { "anonymous" }
+        else OwnerCache(held = { personOf(tokens.heldToken()) }) {
+            // signed out: nobody — the database stays locked until the same person signs in
+            if (!auth.isSignedIn()) null
+            else personOf(runCatching { tokens.accessToken() }.getOrNull()) ?: properties.getValue(rememberedKey)
         }
         val notify: (String, String) -> Unit = { text, tone ->
             ApplicationManager.getApplication().invokeLater {

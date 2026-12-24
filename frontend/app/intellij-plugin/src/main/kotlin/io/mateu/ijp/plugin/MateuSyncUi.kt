@@ -120,8 +120,9 @@ class MateuSyncPanel(private val project: Project) {
     fun dispose() = timer.stop()
 
     private fun refresh() {
-        val offline = SyncIndicator.offlineOf(project)
         ApplicationManager.getApplication().executeOnPooledThread {
+            // of whoever is signed in now, not of whoever made the last request
+            val offline = runCatching { project.getUserData(MATEU_SESSION)?.offline?.refresh() }.getOrNull()
             val entries = runCatching { offline?.session?.entries() }.getOrNull().orEmpty()
             val sig = offline?.let { "${it.session.status}|${it.connectivity.online}|${entries.map { e -> e.changeId + e.status }}" } ?: "none"
             ApplicationManager.getApplication().invokeLater {
