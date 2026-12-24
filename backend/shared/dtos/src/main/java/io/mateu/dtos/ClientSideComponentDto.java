@@ -62,23 +62,27 @@ public record ClientSideComponentDto(
 
   @Override
   public ComponentDto setStyle(String style) {
-    return new ClientSideComponentDto(metadata, id, children, style, cssClasses, slot, sizing);
+    return new ClientSideComponentDto(
+        metadata, id, children, style, cssClasses, slot, sizing, load);
   }
 
   @Override
   public ComponentDto addStyle(String style) {
     var newStyle = this.style == null ? "" : this.style;
     newStyle += ";" + style;
-    return new ClientSideComponentDto(metadata, id, children, newStyle, cssClasses, slot, sizing);
+    return new ClientSideComponentDto(
+        metadata, id, children, newStyle, cssClasses, slot, sizing, load);
   }
 
   @Override
   public ComponentDto setSlot(String slot) {
-    return new ClientSideComponentDto(metadata, id, children, style, cssClasses, slot, sizing);
+    return new ClientSideComponentDto(
+        metadata, id, children, style, cssClasses, slot, sizing, load);
   }
 
   @Override
   public ComponentDto withChildren(List<ComponentDto> children) {
-    return new ClientSideComponentDto(metadata, id, children, style, cssClasses, slot, sizing);
+    return new ClientSideComponentDto(
+        metadata, id, children, style, cssClasses, slot, sizing, load);
   }
 }
