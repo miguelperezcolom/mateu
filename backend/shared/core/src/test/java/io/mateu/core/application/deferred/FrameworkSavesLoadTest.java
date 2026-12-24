@@ -222,6 +222,7 @@ class FrameworkSavesLoadTest {
   private void boot(boolean routeResolvers) {
     Class<?>[] uis = {Guests.class, GuestsInADrawer.class, GuestView.class, GuestListing.class};
     mateu = routeResolvers ? TestMateu.withCompiledRouteResolvers(uis) : TestMateu.withUis(uis);
+    mateu.renderer(TestMateu.LOADS_LATER);
   }
 
   private String run(
@@ -321,6 +322,47 @@ class FrameworkSavesLoadTest {
     save(page, path, prefix + "look");
     save(page, path, prefix + "approve", "editor");
     assertThat(SAVED).containsExactly("look", "approve");
+  }
+
+  private static final String NOTICE = "This part isn't available in this version of the app yet.";
+
+  @ParameterizedTest
+  @MethodSource("forms")
+  void aRendererThatDoesNotLoadLaterGetsANoticeInsteadOfTheForm(
+      boolean resolvers, Class<?> page, String path, String open, String save) {
+    boot(resolvers);
+    Map<String, Object> state = Map.of("id", "G-1");
+    for (var renderer : new String[] {null, "other/1 wire/3.0 flows/1"}) {
+      mateu.renderer(renderer);
+      for (var roles : List.of(new String[0], new String[] {"editor"})) {
+        assertThat(run(page, path, open, state, Map.of(), roles))
+            .contains(NOTICE)
+            .doesNotContain("/filled", "\"load\":{", "\"fieldId\":\"notes\"", "\"Save\"");
+      }
+    }
+    mateu.renderer(TestMateu.LOADS_LATER);
+    assertThat(run(page, path, open, state, Map.of(), "editor"))
+        .contains("\"fieldId\":\"notes\"")
+        .doesNotContain(NOTICE);
+  }
+
+  @ParameterizedTest
+  @MethodSource("forms")
+  void whatSuchARendererSendsOfTheFormIsNotSaved(
+      boolean resolvers, Class<?> page, String path, String open, String save) {
+    boot(resolvers);
+    Map<String, Object> part = Map.of("_sourceKind", "part", "_sourceId", "person");
+    for (var renderer : new String[] {null, "other/1 wire/3.0 flows/1"}) {
+      mateu.renderer(renderer);
+      assertThat(save(page, path, save, "editor")).contains(NOTICE);
+      assertThat(run(page, path, save, TYPED, Map.of(), "editor")).contains(NOTICE);
+      assertThat(run(page, path, "__restfetch__", Map.of("id", "G-1"), part, "editor"))
+          .contains("\"reason\":\"refused\"");
+    }
+    assertThat(SAVED).isEmpty();
+    mateu.renderer(TestMateu.LOADS_LATER);
+    save(page, path, save, "editor");
+    assertThat(SAVED).containsExactly("store");
   }
 
   @ParameterizedTest

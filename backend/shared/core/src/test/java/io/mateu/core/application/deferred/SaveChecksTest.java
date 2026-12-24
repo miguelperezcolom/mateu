@@ -225,14 +225,15 @@ class SaveChecksTest {
     broken = false;
     mateu =
         TestMateu.withUis(
-            PlainCrud.class,
-            PlainDrawer.class,
-            LoadingCrud.class,
-            LoadingDrawer.class,
-            PlainView.class,
-            PlainWizard.class,
-            LoadingWizard.class,
-            PlainPage.class);
+                PlainCrud.class,
+                PlainDrawer.class,
+                LoadingCrud.class,
+                LoadingDrawer.class,
+                PlainView.class,
+                PlainWizard.class,
+                LoadingWizard.class,
+                PlainPage.class)
+            .renderer(TestMateu.LOADS_LATER);
   }
 
   @AfterEach
@@ -316,5 +317,32 @@ class SaveChecksTest {
     run(PlainWizard.class, "", "next", first);
     run(PlainWizard.class, "", "finish", last);
     assertThat(SAVED).containsExactly("finished", "finished");
+  }
+
+  /** The same bytes, and the same saves, whatever the renderer says of itself. */
+  @Test
+  void anAppWithNothingThatLoadsDoesNotDependOnTheRenderer() {
+    var answers = new java.util.TreeMap<String, List<String>>();
+    for (var renderer : new String[] {null, "other/1 wire/3.0 flows/1", TestMateu.LOADS_LATER}) {
+      mateu.renderer(renderer);
+      SAVED.clear();
+      var said = new ArrayList<String>();
+      said.add(run(PlainCrud.class, "/G-1/edit", "", Map.of("id", "G-1")));
+      said.add(run(PlainCrud.class, "/G-1/edit", "save", TYPED));
+      said.add(run(PlainCrud.class, "/new", "create", Map.of("id", "G-9", "notes", "typed")));
+      said.add(run(PlainView.class, "/edit", "save", TYPED));
+      said.add(run(PlainPage.class, "", "store", TYPED));
+      said.add(SAVED.toString());
+      answers.put(String.valueOf(renderer), said);
+    }
+    var all = List.copyOf(answers.values());
+    var seal = "\"_(page|root)?[sS]eal\":\"[^\"]*\"";
+    for (var other : all) {
+      for (var i = 0; i < other.size(); i++) {
+        assertThat(other.get(i).replaceAll(seal, ""))
+            .isEqualTo(all.get(0).get(i).replaceAll(seal, ""));
+      }
+    }
+    assertThat(all.get(0).get(5)).contains("typed");
   }
 }

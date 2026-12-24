@@ -94,9 +94,13 @@ final class LoadLocks {
         .orElse(null);
   }
 
-  /** Whether {@code actionId} is a save: an action the page validates first. */
-  static boolean isSave(UIIncrementDto increment, String actionId) {
+  /**
+   * Whether {@code actionId} is a save: an action the page validates first, and not one that a part
+   * of the page loads with.
+   */
+  static boolean isSave(UIIncrementDto increment, String actionId, HttpRequest httpRequest) {
     var found = new boolean[1];
+    var loads = new boolean[1];
     walk(
         increment.fragments(),
         null,
@@ -108,8 +112,12 @@ final class LoadLocks {
               && action.id().equals(actionId)) {
             found[0] = true;
           }
+          if (node instanceof ClientSideComponentDto part) {
+            var load = Loads.behind(part.load(), httpRequest);
+            loads[0] |= load != null && actionId.equals(load.action());
+          }
         });
-    return found[0];
+    return found[0] && !loads[0];
   }
 
   private static String labelOf(ClientSideComponentDto part) {

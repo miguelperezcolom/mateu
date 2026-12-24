@@ -73,6 +73,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -3929,6 +3930,12 @@ class WireConformanceTest {
 
   static TestMateu mateu;
 
+  /**
+   * Who asks: a renderer that loads parts after the page. Each {@code deferred-*} case has a {@code
+   * fallback.json} too, what one gets that does not say it does.
+   */
+  private static String renderer = TestMateu.LOADS_LATER;
+
   @BeforeAll
   static void boot() {
     // The YAML cases first, each on a Mateu of its own: booting (and closing) one re-points the
@@ -3939,6 +3946,11 @@ class WireConformanceTest {
         YAML_ANSWERS.put(name, new Object[] {answer, lastRawBytes});
         for (var also : alsoOf(name).entrySet()) {
           ALSO.put(name + "/" + also.getKey(), actualYaml(name, also.getValue()));
+        }
+        if (name.startsWith("deferred-")) {
+          renderer = null;
+          ALSO.put(name + "/fallback", actualYaml(name, null));
+          renderer = TestMateu.LOADS_LATER;
         }
       }
     }
@@ -4096,6 +4108,11 @@ class WireConformanceTest {
     } catch (ReflectiveOperationException e) {
       throw new IllegalStateException(e);
     }
+  }
+
+  @BeforeEach
+  void whoAsks() {
+    mateu.renderer(renderer);
   }
 
   @AfterAll
@@ -4343,7 +4360,7 @@ class WireConformanceTest {
       // the Mateu booted for it alone, as the deployment would (-Dmateu.environment)
       var environment = request.path("environment").asText(null);
       if (environment != null) System.setProperty("mateu.environment", environment);
-      try (var yaml = TestMateu.withUis().withoutSelfBaseUrl()) {
+      try (var yaml = TestMateu.withUis().withoutSelfBaseUrl().renderer(renderer)) {
         return roundTrip(
             yaml.run(
                 io.mateu.dtos.RunActionRqDto.builder()
@@ -4705,6 +4722,28 @@ class WireConformanceTest {
           .isTrue();
       assertThat(actual)
           .as("case '%s' — the reference no longer produces what the corpus pins", name)
+          .isEqualTo(MAPPER.readTree(Files.readString(file)));
+    }
+  }
+
+  @Test
+  void aRendererThatDoesNotLoadLaterGetsTheFallback() throws IOException {
+    mateu.renderer(null);
+    var cases =
+        CASES.stream()
+            .filter(name -> name.startsWith("deferred-") && !YAML_ANSWERS.containsKey(name))
+            .toList();
+    assertThat(cases).isNotEmpty();
+    for (var name : cases) {
+      var actual = actual(name);
+      var file = corpus().resolve(name).resolve("fallback.json");
+      if (Boolean.getBoolean("conformance.write")) {
+        Files.writeString(
+            file, MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(actual) + "\n");
+        continue;
+      }
+      assertThat(actual)
+          .as("the fallback of '%s'", name)
           .isEqualTo(MAPPER.readTree(Files.readString(file)));
     }
   }

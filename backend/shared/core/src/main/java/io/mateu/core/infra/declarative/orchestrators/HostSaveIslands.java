@@ -177,13 +177,20 @@ public final class HostSaveIslands {
         || !(httpRequest.getAttribute(POSTED) instanceof Map<?, ?> islands)) {
       return List.of();
     }
+    return postedWith(host.getClass(), islands, httpRequest);
+  }
+
+  /** Those of {@code islands} a host of {@code hostType} holds. */
+  @SuppressWarnings("unchecked")
+  public static List<Posted> postedWith(
+      Class<?> hostType, Map<?, ?> islands, HttpRequest httpRequest) {
     var out = new ArrayList<Posted>();
     for (var entry : islands.entrySet()) {
       if (!(entry.getKey() instanceof String key)
           || !(entry.getValue() instanceof Map<?, ?> posted)) {
         continue;
       }
-      var field = fieldAt(host.getClass(), key);
+      var field = fieldAt(hostType, key);
       if (field == null) {
         continue;
       }

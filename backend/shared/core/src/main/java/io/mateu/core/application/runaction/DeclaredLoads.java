@@ -1,6 +1,7 @@
 package io.mateu.core.application.runaction;
 
 import io.mateu.core.domain.load.LoadRules;
+import io.mateu.core.domain.out.fragmentmapper.mappers.Loads;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.core.infra.reflection.read.AllFieldsProvider;
 import io.mateu.uidl.annotations.Load;
@@ -29,7 +30,42 @@ enum DeclaredLoads {
   /** The request attribute saying what the definition of the page declares. */
   private static final String IN_ITS_FILES = "_mateuLoadsInItsFiles";
 
+  private static final String ANY_IN_ITS_FILES = "_mateuAnyLoadInItsFiles";
+
+  private static final Map<Class<?>, Boolean> ANY_BY_CLASS = new ConcurrentHashMap<>();
+
   private static final Map<Class<?>, DeclaredLoads> BY_CLASS = new ConcurrentHashMap<>();
+
+  /**
+   * Whether a form of {@code type} may have anything that loads after the page. Of what is made in
+   * code it cannot be told, but by what this server has drawn.
+   */
+  static boolean any(Class<?> type, HttpRequest httpRequest) {
+    if (httpRequest.getAttribute(ANY_IN_ITS_FILES) != null) {
+      return true;
+    }
+    if (type != null && type != Object.class) {
+      var known = ANY_BY_CLASS.get(type);
+      if (known == null) {
+        known = anyIn(type, new HashSet<>());
+        ANY_BY_CLASS.put(type, known);
+      }
+      if (known) {
+        return true;
+      }
+    }
+    return of(type, httpRequest) == UNKNOWN && Loads.everDrew();
+  }
+
+  private static boolean anyIn(Class<?> type, Set<Class<?>> seen) {
+    return seen.add(type)
+        && AllFieldsProvider.getAllFields(type).stream()
+            .filter(field -> !Modifier.isStatic(field.getModifiers()))
+            .anyMatch(
+                field ->
+                    MetaAnnotations.isPresent(field, Load.class)
+                        || (isASection(field.getType()) && anyIn(field.getType(), seen)));
+  }
 
   static DeclaredLoads of(Class<?> type, HttpRequest httpRequest) {
     var inItsFiles = httpRequest.getAttribute(IN_ITS_FILES);
@@ -51,6 +87,9 @@ enum DeclaredLoads {
 
   /** Remembers what {@code loads}, those of the page's definition, say of it. */
   static void inItsFiles(Collection<io.mateu.uidl.data.Load> loads, HttpRequest httpRequest) {
+    if (!loads.isEmpty()) {
+      httpRequest.setAttribute(ANY_IN_ITS_FILES, true);
+    }
     var sources = loads.stream().filter(load -> load.source() != null).toList();
     if (sources.isEmpty()) {
       return;

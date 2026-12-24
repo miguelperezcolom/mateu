@@ -38,6 +38,14 @@ final class BlankSaves {
       return Mono.just(instance);
     }
     var form = SavedForm.of(instance, actionId, mappers);
+    if (!LoadFallback.loadsLater(httpRequest)) {
+      // it was never given the form: whatever it sends of it, nobody saw what was there
+      return form == null
+          ? Mono.just(instance)
+          : LoadFallback.whyNot(form, command)
+              .flatMap(why -> Mono.<Object>error(new UserFacingException(why)))
+              .defaultIfEmpty(instance);
+    }
     var own = form == null ? Mono.<String>empty() : whyNot(form, command);
     var islands =
         Flux.fromIterable(HostSaveIslands.postedWith(instance, httpRequest))
@@ -58,12 +66,16 @@ final class BlankSaves {
                 why ->
                     form != null && form.saves()
                         ? Mono.just(true)
-                        : Mono.defer(() -> DrawnLoads.page(instance, apart(command), mappers))
-                            .map(drawn -> LoadLocks.isSave(drawn, actionId))
-                            .onErrorReturn(true));
+                        : isSave(instance, apart(command), mappers).onErrorReturn(true));
     return own.switchIfEmpty(islands)
         .flatMap(why -> Mono.<Object>error(new UserFacingException(why)))
         .defaultIfEmpty(instance);
+  }
+
+  private static Mono<Boolean> isSave(
+      Object instance, RunActionCommand apart, UiIncrementMapperProvider mappers) {
+    return Mono.defer(() -> DrawnLoads.page(instance, apart, mappers))
+        .map(drawn -> LoadLocks.isSave(drawn, apart.actionId(), apart.httpRequest()));
   }
 
   /** Why {@code form} is not saved; empty when it is. */
@@ -75,7 +87,9 @@ final class BlankSaves {
     }
     var apart = apart(command);
     return Mono.defer(() -> form.drawn().apply(apart))
-        .filter(drawn -> form.saves() || LoadLocks.isSave(drawn, command.actionId()))
+        .filter(
+            drawn ->
+                form.saves() || LoadLocks.isSave(drawn, command.actionId(), apart.httpRequest()))
         .mapNotNull(drawn -> LoadLocks.leftBlank(drawn, apart.httpRequest()))
         .map(
             part ->
@@ -113,11 +127,11 @@ final class BlankSaves {
   }
 
   /** {@code command} on a request of its own: what drawing leaves in it, the action never sees. */
-  private static RunActionCommand apart(RunActionCommand command) {
+  static RunActionCommand apart(RunActionCommand command) {
     return with(command, RequestOverride.apart(command.httpRequest()), command.serverSideType());
   }
 
-  private static RunActionCommand of(HostSaveIslands.Posted island, RunActionCommand host) {
+  static RunActionCommand of(HostSaveIslands.Posted island, RunActionCommand host) {
     return with(host, island.request(), island.type().getName());
   }
 

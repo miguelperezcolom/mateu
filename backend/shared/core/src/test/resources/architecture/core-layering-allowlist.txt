@@ -70,6 +70,7 @@ application -> infra: io/mateu/core/application/runaction/Environments.java
 application -> infra: io/mateu/core/application/runaction/ErrorBoundary.java
 application -> infra: io/mateu/core/application/runaction/FieldTypeRegistry.java
 application -> infra: io/mateu/core/application/runaction/LoadCalls.java
+application -> infra: io/mateu/core/application/runaction/LoadFallback.java
 application -> infra: io/mateu/core/application/runaction/LoadLocks.java
 application -> infra: io/mateu/core/application/runaction/MountRegistry.java
 application -> infra: io/mateu/core/application/runaction/NotFoundPage.java

@@ -31,7 +31,14 @@ public final class Loads {
 
   private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 
+  private static volatile boolean everDrew;
+
   private Loads() {}
+
+  /** Whether this server has drawn anything that loads after the page since it started. */
+  public static boolean everDrew() {
+    return everDrew;
+  }
 
   /** The source with its catalogue entry applied; null when there is none. */
   public static RestDataSource resolved(RestDataSource source) {
@@ -219,6 +226,7 @@ public final class Loads {
   }
 
   private static void remember(LoadDto dto, Load load, HttpRequest httpRequest) {
+    everDrew = true;
     drawn(httpRequest).put(dto, load);
   }
 

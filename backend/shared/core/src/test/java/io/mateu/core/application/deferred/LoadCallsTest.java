@@ -221,6 +221,7 @@ class LoadCallsTest {
         pages == Pages.ROUTED_CLASSES
             ? TestMateu.withUis(uis)
             : TestMateu.withCompiledRouteResolvers(uis);
+    mateu.renderer(TestMateu.LOADS_LATER);
   }
 
   // ── the requests ──────────────────────────────────────────────────────────────────────────

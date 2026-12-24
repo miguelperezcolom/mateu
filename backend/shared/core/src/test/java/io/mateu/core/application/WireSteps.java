@@ -103,6 +103,10 @@ final class WireSteps {
                           .path("_seals")
                           .path(column)
                           .asText();
+                  if (seal.isEmpty() && rows.path(0).has(column) && !rows.path(0).has("_seals")) {
+                    return "none"; // to a renderer that does not load later there is nothing to
+                    // seal
+                  }
                   if (seal.isEmpty()) {
                     throw new IllegalStateException("no seal for " + sourceId + " in " + rows);
                   }

@@ -94,7 +94,7 @@ class OverlayLoadsTest {
 
   @BeforeEach
   void boot() {
-    mateu = TestMateu.withUis(Opener.class);
+    mateu = TestMateu.withUis(Opener.class).renderer(TestMateu.LOADS_LATER);
   }
 
   @AfterEach
@@ -124,6 +124,14 @@ class OverlayLoadsTest {
       assertThat(run("open", Map.of(), roles)).contains("\"id\":\"person\"").contains("/filled");
       assertThat(run("__restfetch__", part, roles)).contains("\"message\":\"Not available.\"");
     }
+  }
+
+  @Test
+  void aRendererThatDoesNotLoadLaterGetsANoticeInsteadOfTheDialogsForm() {
+    mateu.renderer(null);
+    assertThat(run("open", Map.of(), "editor"))
+        .contains("This part isn't available in this version of the app yet.")
+        .doesNotContain("/filled", "\"load\":{", "\"fieldId\":\"notes\"");
   }
 
   @Test

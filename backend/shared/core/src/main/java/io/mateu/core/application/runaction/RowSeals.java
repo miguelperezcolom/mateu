@@ -56,7 +56,10 @@ final class RowSeals {
       Object view,
       List<DrawnLoads.Column> columns,
       HttpRequest httpRequest) {
-    var sealed = columns.stream().filter(DrawnLoads.Column::sealed).toList();
+    var sealed =
+        LoadFallback.loadsLater(httpRequest)
+            ? columns.stream().filter(DrawnLoads.Column::sealed).toList()
+            : columns; // it gets no cell of them at all
     if (sealed.isEmpty()) {
       return increment;
     }
@@ -110,6 +113,9 @@ final class RowSeals {
 
   static Map<Object, Object> withSeals(
       Map<?, ?> row, Object view, List<DrawnLoads.Column> columns, HttpRequest httpRequest) {
+    if (!LoadFallback.loadsLater(httpRequest)) {
+      return LoadFallback.withoutCells(row, columns);
+    }
     var seals = new LinkedHashMap<String, Object>();
     for (var column : columns) {
       seals.put(

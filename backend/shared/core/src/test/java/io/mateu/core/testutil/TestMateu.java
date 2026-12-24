@@ -163,8 +163,20 @@ public final class TestMateu implements AutoCloseable {
     return this;
   }
 
+  /** What a renderer that loads parts after the page says of itself. */
+  public static final String LOADS_LATER = "test/1 loads/1";
+
+  private String renderer;
+
+  /** Requests from now on come from {@code renderer} (null: from one that does not say). */
+  public TestMateu renderer(String renderer) {
+    this.renderer = renderer;
+    return this;
+  }
+
   private FakeHttpRequest request(RunActionRqDto rq) {
-    return new FakeHttpRequest(rq).withSelfBaseUrl(selfBaseUrl);
+    var httpRequest = new FakeHttpRequest(rq).withSelfBaseUrl(selfBaseUrl);
+    return renderer == null ? httpRequest : httpRequest.withHeader("X-Mateu-Renderer", renderer);
   }
 
   /** Initial page load for a route — what the browser does when navigating to it. */
