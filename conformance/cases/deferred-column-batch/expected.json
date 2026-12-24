@@ -1,0 +1,143 @@
+{
+  "page" : {
+    "commands" : [ {
+      "data" : "Orders",
+      "type" : "SetWindowTitle"
+    } ],
+    "fragments" : [ {
+      "action" : "Replace",
+      "component" : {
+        "actions" : [ {
+          "id" : "search"
+        }, {
+          "id" : "action-on-row-*"
+        }, {
+          "id" : "action-on-view-*"
+        }, {
+          "id" : "__restfetch__"
+        } ],
+        "children" : [ {
+          "children" : [ {
+            "metadata" : {
+              "autoFocusOnSearchText" : true,
+              "columns" : [ {
+                "metadata" : {
+                  "autoWidth" : true,
+                  "dataType" : "string",
+                  "label" : "Id",
+                  "resizable" : true,
+                  "sortable" : true,
+                  "stereotype" : "regular",
+                  "type" : "GridColumn",
+                  "weight" : 3.0
+                },
+                "type" : "ClientSide"
+              }, {
+                "metadata" : {
+                  "autoWidth" : true,
+                  "dataType" : "string",
+                  "label" : "Customer",
+                  "resizable" : true,
+                  "stereotype" : "regular",
+                  "type" : "GridColumn",
+                  "weight" : 3.0
+                },
+                "type" : "ClientSide"
+              }, {
+                "metadata" : {
+                  "autoWidth" : true,
+                  "dataType" : "string",
+                  "label" : "Customer name",
+                  "load" : {
+                    "batch" : {
+                      "key" : "id",
+                      "rowKey" : "customer.id",
+                      "source" : {
+                        "proxy" : true,
+                        "url" : "/customers?ids=${ids}"
+                      },
+                      "valuePath" : "name"
+                    },
+                    "reads" : [ "row.customer.id" ]
+                  },
+                  "resizable" : true,
+                  "stereotype" : "regular",
+                  "type" : "GridColumn",
+                  "weight" : 3.0
+                },
+                "type" : "ClientSide"
+              } ],
+              "crudlType" : "table",
+              "filtersLayout" : "inline",
+              "gridLayout" : "auto",
+              "pageSize" : 10,
+              "searchOnEnter" : true,
+              "searchable" : false,
+              "type" : "Crud"
+            },
+            "sizing" : "fill",
+            "style" : "min-width: min(30rem, 100%); display: block;",
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "pageTitle" : "Batch orders listing",
+            "pageType" : "collection",
+            "title" : "Orders",
+            "type" : "Page"
+          },
+          "type" : "ClientSide"
+        } ],
+        "pageType" : "collection",
+        "route" : "_empty",
+        "triggers" : [ {
+          "actionId" : "search",
+          "times" : 1,
+          "type" : "OnLoad"
+        } ],
+        "type" : "ServerSide"
+      }
+    } ],
+    "wireVersion" : "3.0"
+  },
+  "rows" : {
+    "fragments" : [ {
+      "action" : "Replace",
+      "data" : {
+        "crud" : {
+          "page" : {
+            "content" : [ {
+              "_seals" : {
+                "customerName" : "<seal>"
+              }
+            }, {
+              "_rowNumber" : 1,
+              "_seals" : {
+                "customerName" : "<seal>"
+              }
+            }, {
+              "_rowNumber" : 2,
+              "_seals" : {
+                "customerName" : "<seal>"
+              }
+            } ],
+            "pageSize" : 3,
+            "totalElements" : 3
+          }
+        }
+      }
+    } ],
+    "wireVersion" : "3.0"
+  },
+  "batch" : {
+    "appData" : {
+      "_restfetch" : {
+        "found" : true,
+        "value" : {
+          "C-7" : "Ann",
+          "C-9" : "Bob"
+        }
+      }
+    },
+    "wireVersion" : "3.0"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "commands" : [ {
+    "data" : "Operations",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "loadKpis"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "load" : {
+            "into" : [ "incidents" ],
+            "placeholder" : "spinner",
+            "source" : {
+              "ref" : "incidents-of-today"
+            }
+          },
+          "metadata" : {
+            "content" : {
+              "metadata" : {
+                "container" : "div",
+                "text" : "${state.incidents}",
+                "type" : "Text"
+              },
+              "type" : "ClientSide"
+            },
+            "title" : {
+              "metadata" : {
+                "container" : "div",
+                "text" : "Incidents",
+                "type" : "Text"
+              },
+              "type" : "ClientSide"
+            },
+            "type" : "Card"
+          },
+          "type" : "ClientSide"
+        }, {
+          "load" : {
+            "action" : "loadKpis",
+            "into" : [ "open", "closed" ]
+          },
+          "metadata" : {
+            "title" : "Tickets",
+            "type" : "MetricCard",
+            "value" : "${state.open}"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "type" : "VerticalLayout"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

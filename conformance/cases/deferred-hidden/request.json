@@ -1,0 +1,44 @@
+{
+  "upstream": {
+    "/salaries/total": {
+      "total": 90000
+    },
+    "/taxpayers/T-1": {
+      "name": "Ann"
+    }
+  },
+  "steps": [
+    {
+      "name": "page"
+    },
+    {
+      "name": "part",
+      "actionId": "__restfetch__",
+      "parameters": {
+        "_sourceKind": "part",
+        "_sourceId": "salaries"
+      }
+    },
+    {
+      "name": "listing",
+      "route": "/conformance/deferred-hidden-listing"
+    },
+    {
+      "name": "rows",
+      "route": "/conformance/deferred-hidden-listing",
+      "actionId": "search"
+    },
+    {
+      "name": "cell",
+      "route": "/conformance/deferred-hidden-listing",
+      "actionId": "__restfetch__",
+      "parameters": {
+        "_sourceKind": "cell",
+        "_sourceId": "crud.taxpayer",
+        "_row": {
+          "taxId": "T-1"
+        }
+      }
+    }
+  ]
+}
