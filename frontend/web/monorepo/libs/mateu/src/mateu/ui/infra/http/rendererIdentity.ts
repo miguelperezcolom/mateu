@@ -26,10 +26,14 @@ export function setRendererIdentity(identity: { name?: string, version?: string 
     if (identity.version !== undefined) version = token(identity.version)
 }
 
-/** The header value, e.g. `vaadin/0.0.15 wire/3.0 flows/1`: `flows/1` says it runs flows that
- *  wait (the `Flow` command, flowSteps.ts), which a renderer version does not tell the server. */
+/** The header value, e.g. `vaadin/0.0.15 wire/3.0 flows/1 loads/1`, saying what a renderer version
+ *  does not tell the server: `flows/1`, it runs flows that wait (the `Flow` command, flowSteps.ts);
+ *  `loads/1`, it loads parts and columns after the page (`load`, mateu-component's DeferredParts and
+ *  the listings' DeferredColumns). A renderer without `loads/1` never gets a `load`: the server serves those parts
+ *  a notice in their place instead (CONTRACT A14). Only renderers built on this web core send it: React Native and
+ *  the React renderers build their own header (RN core buildSkew.ts). */
 export function rendererHeaderValue(): string {
-    return `${name}/${version} wire/${SUPPORTED_WIRE_VERSION} flows/1`
+    return `${name}/${version} wire/${SUPPORTED_WIRE_VERSION} flows/1 loads/1`
 }
 
 /** The header as a map, to spread into a request's headers. */
