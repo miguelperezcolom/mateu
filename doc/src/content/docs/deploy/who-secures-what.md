@@ -25,8 +25,8 @@ does with a value sent anyway depends on where the lock is written:
 | `EyesOnly` on a field | Nothing: the field is hidden | Drops the value, with no error, and keeps its own |
 | A lock on a whole class, or on the field that holds a form or a list | The form or the list, read-only | Doesn't drop it everywhere |
 
-A lock on a whole class, or on the field that holds a form or a list, isn't checked everywhere on the server. So the
-use case refuses the change. If only a manager may change a customer, the use case that saves a customer says so.
+A lock on a whole class, or on the field that holds a form or a list, isn't checked everywhere on the server. So your
+use case has to refuse the change. If only a manager may change a customer, the use case that saves a customer says so.
 
 In Java, that is the `@PreAuthorize` of [the example above](#check-the-permission-in-the-use-case):
 

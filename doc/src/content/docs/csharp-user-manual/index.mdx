@@ -777,7 +777,7 @@ the host configures (JWT bearer, cookies, Windows) applies as is:
 | permissions | `permissions`, `permission` |
 
 A `[ReadOnlyUnless]` or `[DisabledUnless]` on a whole class, or on the property that holds a form or a list, isn't
-checked everywhere on the server: the use case refuses the change. See [Locks](/deploy/who-secures-what/#locks-read-only-for-some-people).
+checked everywhere on the server: your use case has to refuse the change. See [Locks](/deploy/who-secures-what/#locks-read-only-for-some-people).
 
 The gates hold on every path a request can take, not only on what is drawn:
 
