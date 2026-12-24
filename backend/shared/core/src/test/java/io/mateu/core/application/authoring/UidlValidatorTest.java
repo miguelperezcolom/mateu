@@ -64,6 +64,63 @@ class UidlValidatorTest {
   }
 
   @Test
+  void aStepConditionTheBrowserCannotEvaluateIsFlagged() {
+    var page =
+        "viewModel: com.acme.Orders\ntype: VerticalLayout\ncontent: []\nactions:\n  - id: go\n    steps:\n"
+            + "      - type: RunAction\n        actionId: save\n        onSuccess:\n"
+            + "          - type: Navigate\n            route: /x\n"
+            + "            when: state.items.filter(i => i.open).length > 0\n"
+            + "      - type: Emit\n        event: done\n"
+            + "        when: \"state.name.trim().toLowerCase().includes('a(b)') && Math.max(state.a, 1) > 0\"\n"
+            + "      - type: MarkClean\n        when: state.total.toFixed(2) > 0\n";
+    var report = validate(page);
+    assertThat(codes(report, "errors")).isEmpty();
+    var warnings = report.get("warnings");
+    assertThat(codes(report, "warnings"))
+        .containsExactly("unsupported_condition", "unsupported_condition");
+    assertThat(warnings.get(0).get("path").asText())
+        .isEqualTo("$.actions[0].steps[0].onSuccess[0].when");
+    assertThat(warnings.get(0).get("message").asText()).contains("uses a function (=>)");
+    assertThat(warnings.get(1).get("message").asText()).contains("uses .toFixed()");
+    assertThat(UidlValidator.unsupportedConditionCall("x => 1")).isEqualTo("a function (=>)");
+    assertThat(UidlValidator.unsupportedConditionCall("parseInt(state.a) > 0"))
+        .isEqualTo("parseInt()");
+    assertThat(UidlValidator.unsupportedConditionCall("Math.random() > 0"))
+        .isEqualTo("Math.random()");
+    assertThat(UidlValidator.unsupportedConditionCall("state?.a?.startsWith('x')")).isNull();
+  }
+
+  @Test
+  void aMenuFlowConditionReadingThePageIsFlagged() {
+    var shell =
+        "type: AppShell\ntitle: Shop\nactions:\n  - id: go\n    steps:\n"
+            + "      - type: Navigate\n        route: /a\n        when: state.total > 0\n"
+            + "      - type: Navigate\n        route: /b\n"
+            + "        when: \"appState.tenant == 'state.x' && route.id != null\"\n";
+    var report = validate(shell);
+    assertThat(codes(report, "warnings")).containsExactly("menu_condition_reads_page");
+    assertThat(report.get("warnings").get(0).get("path").asText())
+        .isEqualTo("$.actions[0].steps[0].when");
+    // a page's own flow reads its state: no warning
+    assertThat(
+            codes(
+                validate(
+                    "type: VerticalLayout\ncontent: []\nactions:\n  - id: go\n    steps:\n"
+                        + "      - type: MarkClean\n        when: state.total > 0\n"),
+                "warnings"))
+        .isEmpty();
+  }
+
+  @Test
+  void aConditionThatIsNotTextIsAWrongType() {
+    var report =
+        validate(
+            "type: VerticalLayout\ncontent: []\nactions:\n  - id: go\n    steps:\n"
+                + "      - type: MarkClean\n        when: [1, 2]\n");
+    assertThat(codes(report, "errors")).isNotEmpty();
+  }
+
+  @Test
   void theLimitsAreEnforced() {
     var big = "type: Text\ntext: " + "x".repeat(UidlValidator.MAX_YAML_BYTES) + "\n";
     assertThat(codes(validate(big), "errors")).containsExactly("too_large");

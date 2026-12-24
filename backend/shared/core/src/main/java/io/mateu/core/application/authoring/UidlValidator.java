@@ -102,6 +102,10 @@ public final class UidlValidator {
     private final ArrayNode warnings = om.createArrayNode();
     private String kind;
     private Set<String> declaredActions;
+
+    /** An app shell: its flows run from the menu, with no page. */
+    private boolean shell;
+
     private int visited;
     private boolean aborted;
 
@@ -182,7 +186,8 @@ public final class UidlValidator {
         kind = "component";
         var pageBranch = branch(b -> b.has("allOf"));
         var pageKeys = pageBranch.get("allOf").get(1).path("properties");
-        prepareActionCheck(mapping, !"AppShell".equals(type));
+        shell = "AppShell".equals(type);
+        prepareActionCheck(mapping, !shell);
         validateDiscriminated(mapping, defs.get("Component"), "Component", "$", pageKeys);
         return;
       }
@@ -445,6 +450,10 @@ public final class UidlValidator {
       if (blank(text)) {
         return;
       }
+      if ("when".equals(key) && STEP_DEFS.contains(defName)) {
+        condition(text, path, value);
+        return;
+      }
       if ("ref".equals(key) && "RestDataSource".equals(defName)) {
         resolves(
             context.source(),
@@ -497,6 +506,42 @@ public final class UidlValidator {
                 + " runs if the view model bound to the page has an action of that name.",
             path,
             value.getStartMark());
+      }
+    }
+
+    /**
+     * A step's {@code when:} (flows that wait): a call the browser's evaluator does not allow makes
+     * the condition unknown, so the step never runs; in an app shell's flow (a menu) there is no
+     * page, so {@code state} and {@code data} are empty. Both are warnings: the flow still runs.
+     */
+    private void condition(String expr, String path, Node at) {
+      var unsupported = unsupportedConditionCall(expr);
+      if (unsupported != null) {
+        issue(
+            warnings,
+            "unsupported_condition",
+            "Condition "
+                + quote(expr)
+                + " uses "
+                + unsupported
+                + ": a step's when: may call only "
+                + String.join(", ", CONDITION_METHODS)
+                + " and Math."
+                + String.join("/", CONDITION_MATH)
+                + ". Anything else makes the condition unknown, and the step is skipped.",
+            path,
+            at.getStartMark());
+      }
+      if (shell && PAGE_READ.matcher(stripStrings(expr)).find()) {
+        issue(
+            warnings,
+            "menu_condition_reads_page",
+            "Condition "
+                + quote(expr)
+                + " reads state or data, but a menu flow has no page: both are empty here. Read"
+                + " appState, appData or route instead.",
+            path,
+            at.getStartMark());
       }
     }
 
@@ -607,6 +652,54 @@ public final class UidlValidator {
   }
 
   // ── scalar typing (normative, see the class javadoc) ───────────────────────────────────────
+
+  // ── a step's when: (the browser's evaluateCondition, libs/mateu expression.ts) ────────────
+
+  private static final Set<String> STEP_DEFS =
+      Set.of("Navigate", "Emit", "CloseOverlay", "RunAction", "MarkClean", "MarkDirty");
+
+  /** The calls a condition may make (expression.ts CONDITION_METHODS / CONDITION_MATH). */
+  static final List<String> CONDITION_METHODS =
+      List.of("includes", "startsWith", "endsWith", "toLowerCase", "toUpperCase", "trim");
+
+  static final List<String> CONDITION_MATH = List.of("abs", "min", "max", "round", "floor", "ceil");
+
+  private static final Pattern CALL =
+      Pattern.compile("(Math\\s*\\.\\s*)?(\\.\\s*|\\?\\.\\s*)?([A-Za-z_$][A-Za-z0-9_$]*)\\s*\\(");
+
+  private static final Pattern PAGE_READ =
+      Pattern.compile("(?<![A-Za-z0-9_$.])(state|data)\\s*(\\?\\.|\\.|\\[)");
+
+  private static final Pattern STRING_LITERAL =
+      Pattern.compile("'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"|`(?:[^`\\\\]|\\\\.)*`");
+
+  private static String stripStrings(String expr) {
+    return STRING_LITERAL.matcher(expr).replaceAll("''");
+  }
+
+  /** The first call or arrow a condition may not use, in words; null when there is none. */
+  static String unsupportedConditionCall(String expr) {
+    var code = stripStrings(expr);
+    if (code.contains("=>")) {
+      return "a function (=>)";
+    }
+    var calls = CALL.matcher(code);
+    while (calls.find()) {
+      var name = calls.group(3);
+      if (calls.group(1) != null) {
+        if (!CONDITION_MATH.contains(name)) {
+          return "Math." + name + "()";
+        }
+      } else if (calls.group(2) != null) {
+        if (!CONDITION_METHODS.contains(name)) {
+          return "." + name + "()";
+        }
+      } else if (!"Math".equals(name)) {
+        return name + "()";
+      }
+    }
+    return null;
+  }
 
   private static boolean isNull(Node node) {
     if (!(node instanceof ScalarNode scalar) || !isPlain(scalar)) {
