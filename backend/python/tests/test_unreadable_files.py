@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -71,8 +72,6 @@ PAGES = ["/p-layout", "/p-only", "/p-part", "/p-act", "/p-src", "/p-ui", "/p-fin
 @pytest.fixture
 def app(tmp_path, monkeypatch):
     def make(file: str | None = None, how: str = "syntax", **changed: str):
-        import sys
-
         for name, text in {**FILES, **changed}.items():
             if name == file and how == "missing":
                 continue
@@ -191,6 +190,24 @@ def test_a_folder_the_process_may_not_list_or_enter_is_no_different(app, tmp_pat
         assert "This page is not available." in ask(page)
     finally:
         (tmp_path / folder).chmod(0o755)
+
+
+@pytest.mark.skipif(sys.version_info >= (3, 14), reason="runs on Python 3.11 to 3.13")
+@pytest.mark.skipif(not hasattr(os, "getuid") or os.getuid() == 0, reason="the user reads every file")
+@pytest.mark.parametrize("mode", [0, 0o444])
+def test_a_routes_file_that_a_mount_lists_beside_the_specs(app, tmp_path, mode):
+    folder = tmp_path.parent / f"{tmp_path.name}-beside"
+    folder.mkdir()
+    (folder / "shop.yaml").write_text(
+        "type: Routes\nroutes:\n  - {route: un-shown, access: {roles: [boss]}}\n  - {route: fine, access: {roles: [boss]}}\n"
+    )
+    ask = app(**{"app.yaml": f"type: UI\nbasePath: /\nroutes: [../{folder.name}/shop.yaml]\n"})
+    folder.chmod(mode)
+    try:
+        answers = [ask("/un-shown"), ask("/un-shown", f"{__name__}.UnShown", "act"), ask("/fine")]
+    finally:
+        folder.chmod(0o755)
+    assert not [a for a in answers if "ACTED" in a or "FINE" in a or "UnShown" in a]
 
 
 def test_a_file_known_by_its_name_not_to_be_one_of_routes_closes_nothing(app):

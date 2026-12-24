@@ -711,7 +711,7 @@ class RouteRegistry:
         where a DSL app's shell lives — a route with a definition and no class."""
         for route_file in route_files:
             path = self._dir / route_file
-            if not os.path.isfile(path):
+            if not path.is_file():  # as in _entries_of
                 continue
             try:
                 root = _yaml_safe_load(path.read_text())
@@ -766,7 +766,9 @@ class RouteRegistry:
         return isinstance(root, dict) and root.get("type") == "Routes"
 
     def _entries_of(self, path: Path, mount_base: str | None, gates: tuple = ()) -> list[RouteEntry]:
-        if not os.path.isfile(path):
+        # not os.path.isfile(): before Python 3.14 this raises for a folder the process may not enter,
+        # and that keeps its routes closed
+        if not path.is_file():
             return []
         try:
             root = _yaml_safe_load(path.read_text())
