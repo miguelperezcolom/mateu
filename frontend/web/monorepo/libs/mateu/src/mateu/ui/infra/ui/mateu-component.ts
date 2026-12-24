@@ -87,6 +87,10 @@ import { fabStyles } from '@infra/ui/layout/fabRail.ts'
 import { safeNavigate } from '@infra/ui/safeNavigate.ts'
 import { runJs } from '@infra/ui/runJs.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
+import { partsOf, partsSignature, webPartLoads, type DeferredPartsHostElement } from '@infra/ui/webPartLoads.ts'
+import type { DeferredParts, PartView } from '@infra/ui/deferredPartsHost.ts'
+import { ACTION_SUCCEEDED_EVENT } from '@infra/ui/deferredColumns.ts'
+import { FETCH_TIMEOUT_MS, type SaveGate, type StateChangeOrigin } from '@infra/ui/deferredParts.ts'
 import { rowColumnsOf, rowErrors, rowGridsOf, rowValidationsOf, type RowErrors } from '@infra/ui/gridRows.ts'
 import { unreadableInputsOf } from '@infra/ui/unreadableInputs.ts'
 import { dirtyGuard, enclosingOverlay } from '@infra/ui/dirtyGuard.ts'
@@ -114,7 +118,7 @@ export const isListEditorField = (fieldId: string, state: Record<string, unknown
 }
 
 @customElement('mateu-component')
-export class MateuComponent extends ComponentElement {
+export class MateuComponent extends ComponentElement implements DeferredPartsHostElement {
 
 
 
@@ -412,8 +416,97 @@ export class MateuComponent extends ComponentElement {
     }
 
 
+    // ── parts that load after the page (`load`, 3.4) ─────────────────────────────────────────
+
+    private _deferredParts: DeferredParts | undefined
+    private _partsSignature = ''
+    private readonly _partWatchers = new Set<() => void>()
+    /** Where the state's latest change came from (a load's merge never reloads an unknown key). */
+    private _stateOrigin: StateChangeOrigin | undefined
+    /** Ordinary actions of the page sent and not settled (a load's rerun waits for them). */
+    private readonly _actionsInFlight = new Map<number, number>()
+    private _actionSeq = 0
+
+    /** The page's parts, made again only when the tree's parts changed. */
+    private _syncDeferredParts() {
+        const defs = partsOf(this.component)
+        const signature = partsSignature(defs)
+        if (signature === this._partsSignature && (this._deferredParts || !defs.length)) return
+        this._partsSignature = signature
+        this._deferredParts?.dispose()
+        this._deferredParts = undefined
+        if (!defs.length) return
+        this._deferredParts = webPartLoads({
+            element: this,
+            state: () => this.state ?? {},
+            baseline: () => this.formerState ?? {},
+            data: () => this.data ?? {},
+            apply: (state, baseline) => {
+                this._stateOrigin = this._stateOrigin === 'user' || this._stateOrigin === 'server' ? this._stateOrigin : 'load'
+                this.formerState = baseline
+                this.state = state
+            },
+            actionInFlight: () => {
+                const now = Date.now()
+                for (const [k, until] of this._actionsInFlight) if (until < now) this._actionsInFlight.delete(k)
+                return this._actionsInFlight.size > 0
+            },
+            onChange: () => this._partWatchers.forEach((w) => w()),
+        })
+        this._deferredParts.sync(defs)
+    }
+
+    deferredPartView(id: string): PartView | undefined {
+        return this._deferredParts?.view(id)
+    }
+
+    watchDeferredParts(changed: () => void): () => void {
+        this._partWatchers.add(changed)
+        return () => this._partWatchers.delete(changed)
+    }
+
+    retryDeferredPart(id: string) {
+        this._deferredParts?.retry(id)
+    }
+
+    shownDeferredPart(id: string) {
+        this._deferredParts?.shown(id)
+    }
+
+    /** A stale part's Reload: the page is out of date, so it is opened again. */
+    reloadStalePage() {
+        window.location.reload()
+    }
+
+    /**
+     * How an ordinary action's run is told it ended: counted in flight until then (a load's rerun
+     * waits for it), and a load's own run tells its part. Counted for at most the fetch timeout, so
+     * a run that never settles cannot hold reruns forever.
+     */
+    private _settleOf(detail: { actionId?: string, _load?: string, _loadSettle?: (outcome: string) => void },
+        settle: ((outcome: any, answer?: any) => void) | undefined) {
+        if (detail._load) {
+            return (outcome: any, answer?: any) => { settle?.(outcome, answer); detail._loadSettle?.(outcome) }
+        }
+        if (!this._deferredParts || detail.actionId === '__restfetch__') return settle
+        const seq = ++this._actionSeq
+        this._actionsInFlight.set(seq, Date.now() + FETCH_TIMEOUT_MS)
+        return (outcome: any, answer?: any) => {
+            settle?.(outcome, answer)
+            if (this._actionsInFlight.delete(seq)) this._deferredParts?.actionsSettled()
+        }
+    }
+
+    /** What a refused save says. */
+    private _partGateText(gate: Extract<SaveGate, { kind: 'refuse' }>): string {
+        if (gate.reason === 'stale') return chromeText('partStale')
+        return chromeTextf(gate.reason === 'refused' ? 'partSaveNotAvailable' : 'partSaveRefused', { label: gate.label })
+    }
+
     protected willUpdate(changed: PropertyValues) {
         super.willUpdate(changed)
+        // the parts are known before the tree is drawn, so each is drawn as a part from the start
+        if (changed.has('component')) this._syncDeferredParts()
         // The value rules settle BEFORE the render: whatever they write to state/data joins this
         // same update instead of scheduling another one (it used to be done in updated()).
         if (changed.has('state') && hasEntries(this.state)) {
@@ -452,6 +545,18 @@ export class MateuComponent extends ComponentElement {
                 }))
             }
             setTimeout(() => this.triggerOnLoad())
+            // after the page is painted: the parts that load then (two frames: painted, not just laid out)
+            const parts = this._deferredParts
+            if (parts) {
+                const later = typeof requestAnimationFrame === 'function'
+                    ? (run: () => void) => requestAnimationFrame(() => requestAnimationFrame(run))
+                    : (run: () => void) => setTimeout(run)
+                later(() => { if (this._deferredParts === parts && this.isConnected) parts.afterPaint() })
+            }
+        } else if (_changedProperties.has('state') && this._deferredParts) {
+            const origin = this._stateOrigin ?? 'server'
+            this._stateOrigin = undefined
+            this._deferredParts.stateChanged(origin)
         }
     }
 
@@ -515,6 +620,9 @@ export class MateuComponent extends ComponentElement {
                 return
             }
             if (e.type == 'value-changed') {
+                // the user's own edit: a part's late answer never overwrites it
+                this._deferredParts?.userEdited([detail.fieldId])
+                this._stateOrigin = 'user'
                 const newState = {...this.state}
                 newState[detail.fieldId] = detail.value
                 // Through the base class, so it can tell this edit apart from the parent re-binding
@@ -796,6 +904,33 @@ export class MateuComponent extends ComponentElement {
                     }
                     // what the last refusal said has been corrected
                     dismissKeyedToast(VALIDATION_TOAST)
+                    // the parts that load after the page: a save never sends what one of them
+                    // could not load (an idle one is asked for now, a pending one waited for)
+                    const parts = this._deferredParts
+                    if (parts && !(detail as { _partsGated?: boolean })._partsGated) {
+                        const gate = parts.gate()
+                        if (gate.kind === 'refuse') {
+                            this.notify(this._partGateText(gate))
+                            flow?.settle('error')
+                            return
+                        }
+                        if (gate.kind !== 'go') {
+                            const control = decorable(origin)
+                            markPending(control)
+                            void parts.gateSave().then((g) => {
+                                clearPending(control)
+                                if (g.kind === 'refuse') {
+                                    this.notify(this._partGateText(g))
+                                    flow?.settle('error')
+                                    return
+                                }
+                                this.manageActionRequestedEvent(new CustomEvent('action-requested', {
+                                    detail: { ...detail, _partsGated: true, _originElement: origin },
+                                }))
+                            })
+                            return
+                        }
+                    }
                 }
                 _pendingInitiatorComponent = null
                 const finalDetail = {
@@ -1465,7 +1600,7 @@ export class MateuComponent extends ComponentElement {
                 // the user's last click/key, with the control and its field (actionOrigin.ts)
                 origin: actionOriginOf(detail as never, origin),
                 // a flow waiting for it is told how it ended, once its answer was applied
-                flowSettle: flow?.settle
+                flowSettle: this._settleOf(detail as never, flow?.settle)
             },
             bubbles: true,
             composed: true
@@ -1475,6 +1610,12 @@ export class MateuComponent extends ComponentElement {
 
     handleBackendSucceeded = (e: Event) => {
         const customEvent = e as CustomEvent
+        // a part with this action in `reloadAfter` loads again
+        if (customEvent.detail?.actionId) {
+            this._deferredParts?.actionSucceeded(customEvent.detail.actionId)
+            // …and a listing's loaded column (they live in the listing, below this page)
+            window.dispatchEvent(new CustomEvent(ACTION_SUCCEEDED_EVENT, { detail: { actionId: customEvent.detail.actionId } }))
+        }
         if (customEvent.detail.actionId) {
             const serverSideComponent = this.component as ServerSideComponent
             serverSideComponent.triggers?.filter(trigger => trigger.type == TriggerType.OnSuccess)
@@ -1753,6 +1894,9 @@ export class MateuComponent extends ComponentElement {
         if (waiting.length) setTimeout(() => waiting.forEach((cancel) => cancel()))
         if (this._validationToast !== undefined) dismissKeyedToast(VALIDATION_TOAST, this._validationToast)
         this._validationToast = undefined
+        this._deferredParts?.dispose()
+        this._deferredParts = undefined
+        this._partsSignature = ''
     }
 
     render() {

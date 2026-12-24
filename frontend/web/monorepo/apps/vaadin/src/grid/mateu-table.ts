@@ -44,7 +44,7 @@ import type { GridDataProviderParams, GridDataProviderCallback } from "@vaadin/g
 import { columnBodyRenderer, gridRowDetailsRenderer } from "@vaadin/grid/lit";
 import { detailIndicatorColumn } from "./detailIndicatorColumn.ts";
 import { webColumnLoads, loadedColumnsOf } from "@infra/ui/webColumnLoads.ts";
-import { LISTING_RELOAD_EVENT, type CellView, type DeferredColumns } from "@infra/ui/deferredColumns.ts";
+import { ACTION_SUCCEEDED_EVENT, columnsReadState, LISTING_RELOAD_EVENT, type CellView, type DeferredColumns, type LoadedColumnDef } from "@infra/ui/deferredColumns.ts";
 import { badge } from "@infra/ui/badgeStyles.ts";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import { columnRenderer, renderColumnOrGroup, sorterChanged } from "./renderColumn.ts";
@@ -103,6 +103,7 @@ export class MateuTable extends LitElement {
     private _deferredSignature?: string
     private _deferredRows?: unknown
     private _deferredPending?: [GridColumn[], unknown[] | undefined]
+    private _deferredColumns: LoadedColumnDef[] = []
 
     /** What a loaded column's cell shows now (undefined: the column is not loaded). */
     deferredCell(row: Record<string, unknown>, columnId: string): CellView | undefined {
@@ -119,6 +120,7 @@ export class MateuTable extends LitElement {
 
     private syncDeferredColumns(columns: GridColumn[], rows: unknown[] | undefined): void {
         const loaded = loadedColumnsOf(columns)
+        this._deferredColumns = loaded
         const signature = loaded.length ? JSON.stringify(loaded) : undefined
         if (signature !== this._deferredSignature) {
             this._deferred?.dispose()
@@ -288,6 +290,7 @@ export class MateuTable extends LitElement {
         super.connectedCallback()
         document.addEventListener(DENSITY_CHANGED_EVENT, this._onDensityChanged)
         this.addEventListener('action-requested', this._onActionRequested)
+        window.addEventListener(ACTION_SUCCEEDED_EVENT, this._onPageActionSucceeded)
         // Back on the listing finds its opened row through focusRow (collectionOpening.focusOpenedRow)
         this.setAttribute('data-mateu-focus-row', '')
     }
@@ -322,6 +325,7 @@ export class MateuTable extends LitElement {
         super.disconnectedCallback()
         document.removeEventListener(DENSITY_CHANGED_EVENT, this._onDensityChanged)
         this.removeEventListener('action-requested', this._onActionRequested)
+        window.removeEventListener(ACTION_SUCCEEDED_EVENT, this._onPageActionSucceeded)
         this._deferred?.dispose()
         this._deferred = undefined
         this._deferredSignature = undefined
@@ -366,8 +370,19 @@ export class MateuTable extends LitElement {
         this.grid?.requestContentUpdate()
     }
 
+    /** An action of the page succeeded: the loaded columns naming it in `reloadAfter` load again. */
+    private _onPageActionSucceeded = (e: Event) => {
+        const actionId = (e as CustomEvent<{ actionId?: string }>).detail?.actionId
+        if (actionId) this._deferred?.actionSucceeded(actionId)
+    }
+
     protected updated(_changedProperties: PropertyValues) {
         super.updated(_changedProperties);
+        // a loaded column whose request reads the state: a state change asks for its cells again
+        if (_changedProperties.has('state') && _changedProperties.get('state') !== undefined && this._deferred
+            && columnsReadState(this._deferredColumns)) {
+            this._deferred.stateChanged('server')
+        }
         if (this._deferredPending) {
             const [columns, rows] = this._deferredPending
             this._deferredPending = undefined

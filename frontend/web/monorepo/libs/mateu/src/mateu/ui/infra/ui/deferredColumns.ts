@@ -19,6 +19,16 @@ import {
 /** Dispatched (bubbling) by a listing's table to ask its listing to fetch the rows again. */
 export const LISTING_RELOAD_EVENT = 'mateu-listing-reload'
 
+/**
+ * Dispatched on `window` by a page when one of its actions succeeded (`detail.actionId`): the
+ * listings whose columns name it in `reloadAfter` load those cells again.
+ */
+export const ACTION_SUCCEEDED_EVENT = 'mateu-action-succeeded'
+
+/** Whether any column's request reads the page's state (`${state.…}`): a state change rekeys it. */
+export const columnsReadState = (columns: readonly LoadedColumnDef[]): boolean =>
+    columns.some((c) => JSON.stringify([c.load.source ?? null, c.load.batch ?? null, c.load.reads ?? null]).includes('state.'))
+
 /** A column with a `load`, as the renderer knows it. */
 export interface LoadedColumnDef {
     id: string
