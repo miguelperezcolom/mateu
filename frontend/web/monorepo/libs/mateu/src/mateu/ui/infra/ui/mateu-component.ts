@@ -95,6 +95,9 @@ import { ACTION_SUCCEEDED_EVENT } from '@infra/ui/deferredColumns.ts'
 import type UIFragment from "@mateu/shared/apiClients/dtos/UIFragment";
 import { UIFragmentAction } from "@mateu/shared/apiClients/dtos/UIFragmentAction.ts";
 
+import { sameValue, sentInDrawing, sentWith } from "@infra/ui/echo";
+import { isDefaultValue, keySays, partAfter, relationOf } from "@infra/ui/answerKeys.ts";
+
 /** The record a page shows (its `id`), if it has one yet: part of what its parts were loaded for. */
 const recordKeyOf = (state: Record<string, unknown> | undefined): string | undefined => {
     const id = state?.id
@@ -454,6 +457,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
      * save waiting for parts is cancelled when the binding it waited on is gone.
      */
     private _binding = 0
+    /** The number of the drawing on screen (a request remembers the one it left from: echo.ts). */
+    drawingNumber = () => this._binding
     private _bindingViewId: string | undefined
     private _bindingRecord: unknown = undefined
     /** A server fragment redrew this view (applyFragment changes the component in place). */
@@ -461,11 +466,94 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     /** The parts loaded in this binding when the element was detached (kept when it is attached again). */
     private _loadedWhenDetached: string[] | undefined
 
+    /** A drawing an answer started (A19): the parts it keeps loaded and the keys their first load doesn't write. */
+    private _nextDrawing: { keep: string[], hold: string[] } | undefined
+
     applyFragment(fragment: UIFragment) {
-        if (this.id == fragment.targetComponentId && fragment.component && fragment.action !== UIFragmentAction.Add) {
-            this._redrawn = true
+        if (this.id != fragment.targetComponentId) return super.applyFragment(fragment)
+        const redraw = !!fragment.component && fragment.action !== UIFragmentAction.Add
+        const answered = fragment.state as Record<string, unknown> | undefined
+        const defs = this._partDefs
+        // a state answer to a request that left from an older drawing (another record drawn since): not this view's
+        // values any more — they would put the old record back over the one on screen
+        const bornIn = sentInDrawing(fragment, this)
+        if (!redraw && answered && this._deferredParts && bornIn !== undefined && bornIn !== this._binding) {
+            const { state: _old, ...rest } = fragment as UIFragment & Record<string, unknown>
+            return super.applyFragment(rest as unknown as UIFragment)
         }
+        if (!this._deferredParts || !defs.length || (!redraw && !answered)) {
+            if (redraw) { this._redrawn = true; this._nextDrawing = undefined }
+            return super.applyFragment(fragment)
+        }
+        // what an answer says about the keys the parts load, against what its request sent (A19)
+        const before = { ...(this.state ?? {}) }
+        const sentText = sentWith(fragment, this)
+        let sent: Record<string, unknown> = before
+        try { if (sentText) sent = (JSON.parse(sentText) ?? before) as Record<string, unknown> } catch { /* the state now */ }
+        const state = answered ?? {}
+        // a redraw answering a request from an older drawing: what is here belongs to another drawing (maybe another
+        // record) than the one that request left from, so nothing here is trusted over it
+        const stale = bornIn !== undefined && bornIn !== this._binding
+        const relation = stale ? 'different'
+            : relationOf((fragment as { sameRecord?: boolean }).sameRecord, sent.id, 'id' in state ? state.id : sent.id)
+        const edited = new Set(this.locallyEditedKeys)
+        const parts = this._deferredParts
+        const verdicts = defs.map((d) => {
+            const keys = intoKeys(d.load, d.id)
+            const says = keys.map((k) => keySays(relation, k in state, state[k], sent[k]))
+            const view = parts.view(d.id)
+            return { id: d.id, keys, says, after: partAfter(relation, redraw, says, view?.status === 'loaded') }
+        })
         super.applyFragment(fragment)
+        const allKeys = verdicts.flatMap((v) => v.keys)
+        if (relation === 'different') {
+            // another record: nothing of the old one stays, typed or loaded
+            const next = { ...this.state }
+            allKeys.forEach((k) => { delete next[k] })
+            this.forgetOwnKeys(allKeys)
+            this.adoptOwnState(next)
+            this._redrawn = true
+            this._nextDrawing = { keep: [], hold: [] }
+            return
+        }
+        // an echo says nothing: what is here now (a load that landed, an edit) is newer than what was sent —
+        // unless it is a redraw of a record not known to be the same, which may be another record
+        const trustHere = relation === 'same' || !redraw
+        let restored: Record<string, unknown> | undefined
+        verdicts.forEach((v) => v.keys.forEach((k, i) => {
+            if (trustHere && v.says[i] === 'nothing' && k in state && !sameValue(before[k], sent[k]) && !sameValue(this.state?.[k], before[k])) {
+                restored = restored ?? { ...this.state }
+                restored[k] = before[k]
+            }
+        }))
+        if (restored) this.adoptOwnState(restored)
+        const setKeys = verdicts.flatMap((v) => v.keys.filter((_, i) => v.says[i] === 'set'))
+        if (redraw) {
+            // the first load of the new drawing doesn't write what the answer set, nor an edit it said back
+            // (not known to be the same record: only an edit the answer itself carries back, as sent)
+            const heldEdits = verdicts.flatMap((v) => v.keys.filter((k, i) => v.says[i] === 'nothing' && edited.has(k)
+                && (relation === 'same' || (k in state && !isDefaultValue(state[k]) && sameValue(state[k], before[k])))))
+            if (relation !== 'same') {
+                // maybe another record: an edit the answer didn't carry back is not defended over it
+                const dropped = verdicts.flatMap((v) => v.keys).filter((k) => edited.has(k) && !heldEdits.includes(k))
+                if (dropped.length) {
+                    const next = { ...this.state }
+                    dropped.forEach((k) => { if (k in state) next[k] = state[k]; else delete next[k] })
+                    this.forgetOwnKeys(dropped)
+                    this.adoptOwnState(next)
+                }
+            }
+            this._redrawn = true
+            this._nextDrawing = {
+                keep: verdicts.filter((v) => v.after === 'keep' || v.after === 'settle').map((v) => v.id),
+                hold: [...setKeys, ...heldEdits],
+            }
+            return
+        }
+        // a state answer: the same drawing goes on
+        parts.setByAnswer(setKeys)
+        parts.settledByAnswer(verdicts.filter((v) => v.after === 'settle').map((v) => v.id))
+        parts.askAgain(verdicts.filter((v) => v.after === 'askAgain').map((v) => v.id))
     }
 
     /** Whether the parts start again: a redraw, another component, or another record (see `_binding`). */
@@ -473,16 +561,18 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const record = recordKeyOf(this.state)
         const viewId = (this.component as { id?: string } | undefined)?.id
         // a record that gets its id when it is saved is the same record
-        const otherRecord = this._bindingRecord != null && record !== this._bindingRecord
+        const otherRecord = this._bindingRecord != null && record != null && record !== this._bindingRecord
         const redrawn = this._redrawn || (changed.has('component') && viewId !== this._bindingViewId)
         this._redrawn = false
-        if (record != null || otherRecord) this._bindingRecord = record
+        // the parent binding another component has no sent state: the same non-empty id keeps what was loaded
+        const sameRecord = record != null && record === this._bindingRecord
+        if (record != null) this._bindingRecord = record
         this._bindingViewId = viewId
-        return { changed: redrawn || otherRecord, sameRecord: !otherRecord }
+        return { changed: redrawn || otherRecord, sameRecord }
     }
 
     /** The page's parts, made again when the tree's parts changed or the binding did. */
-    private _syncDeferredParts(rebind = false, keep: readonly string[] = []) {
+    private _syncDeferredParts(rebind = false, keep: readonly string[] = [], hold: readonly string[] = []) {
         // A16: parts that can't be asked for (no id, a duplicate id) are drawn as their error and
         // block a save they would leave blank
         this._invalidParts = invalidPartsOf(this.component)
@@ -518,6 +608,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         })
         this._partDefs = defs
         this._deferredParts.sync(defs)
+        if (hold.length) this._deferredParts.holdForFirstLoad(hold)
         const keptIds = keep.filter((id) => defs.some((d) => d.id === id))
         if (keptIds.length) this._deferredParts.keepLoaded(keptIds)
         // after the page is painted: the parts that load then (two frames: painted, not just laid out)
@@ -640,7 +731,9 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const binding = this._bindingChanged(changed)
         if (binding.changed) {
             this._binding++
-            this._syncDeferredParts(true, this._stillLoaded(binding.sameRecord))
+            const drawing = this._nextDrawing
+            this._nextDrawing = undefined
+            this._syncDeferredParts(true, drawing ? drawing.keep : this._stillLoaded(binding.sameRecord), drawing?.hold ?? [])
         } else if (changed.has('component')) this._syncDeferredParts()
         // The value rules settle BEFORE the render: whatever they write to state/data joins this
         // same update instead of scheduling another one (it used to be done in updated()).

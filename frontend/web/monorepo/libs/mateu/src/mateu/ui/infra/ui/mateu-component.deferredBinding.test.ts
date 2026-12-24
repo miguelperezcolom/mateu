@@ -9,6 +9,7 @@ import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
 import { componentRenderer } from './renderers/ComponentRenderer.ts'
 import { renderComponent } from './renderers/renderComponent.ts'
 import { resetPageLoadSlots } from './deferredParts.ts'
+import { carrying, sentStates } from './echo.ts'
 
 /**
  * A part's loaded value belongs to the view and the record it was loaded for (A18). A server
@@ -209,10 +210,11 @@ describe('the same view and record keep what was loaded', () => {
         expect(saved()).toEqual([expect.objectContaining({ name: 'A2', notes: null })])
     })
 
-    it('an action that empties a loaded field and answers with state only: the null is shown and saved', async () => {
+    it('an action on the same record (sameRecord) that empties a loaded field, state only: the null is shown and saved', async () => {
         const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
         await tick(150); await answer('/notes', 200, { notes: 'notes of 1' }); await tick(20)
-        el.applyFragment({ targetComponentId: el.id, state: { id: '1', name: 'A', notes: null } } as any); await tick(50)
+        const sentThen = sentStates(el, el.state, {})
+        el.applyFragment(carrying({ targetComponentId: el.id, state: { id: '1', name: 'A', notes: null }, sameRecord: true } as any, sentThen)); await tick(50)
         expect(el.state.notes).toBeNull()
         // the parent re-binding its older copy does not bring the old value back
         el.state = { id: '1', name: 'A', notes: 'notes of 1' }; await tick(50)
@@ -223,18 +225,31 @@ describe('the same view and record keep what was loaded', () => {
         expect(saved()).toEqual([expect.objectContaining({ notes: null })])
     })
 
-    it('a redraw of the same record that carries the loaded value keeps the part loaded; one that carries null asks once', async () => {
+    it('the record not known to be the same (no sameRecord): an emptied loaded value is asked again, never taken as cleared', async () => {
+        const el = await mount(page('g'), { name: 'A' }, document.body)
+        await tick(150); await answer('/notes', 200, { notes: 'notes of 1' }); await tick(20)
+        const sentThen = sentStates(el, el.state, {})
+        el.applyFragment(carrying({ targetComponentId: el.id, state: { name: 'A', notes: null } } as any, sentThen)); await tick(50)
+        expect(el.deferredPartView('notesPart')?.status).toBe('pending')
+        save(el); await tick(5)
+        expect(saved()).toEqual([])
+        await answer('/notes', 200, { notes: 'notes of 1' }); await tick(10)
+        expect(saved()).toEqual([expect.objectContaining({ notes: 'notes of 1' })])
+    })
+
+    it('a redraw of the same record (sameRecord) keeps a loaded part and a cleared key; without the key it asks again', async () => {
         const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
         await tick(150); await answer('/notes', 200, { notes: 'notes of 1' }); await tick(20)
-        frag(el, page('g2'), { id: '1', name: 'A', notes: 'notes of 1' }); await tick(400)
+        el.applyFragment(carrying({ targetComponentId: el.id, component: page('g2'), state: { id: '1', name: 'A', notes: 'notes of 1' }, action: 'Replace', sameRecord: true } as any, sentStates(el, el.state, {}))); await tick(400)
         expect(el.deferredPartView('notesPart')?.status).toBe('loaded')
         expect(calls).toHaveLength(0)
-        // Java sends null for a key nobody filled: that is not a loaded value
-        frag(el, page('g3'), { id: '1', name: 'A', notes: null }); await tick(400)
+        el.applyFragment(carrying({ targetComponentId: el.id, component: page('g3'), state: { id: '1', name: 'A', notes: null }, action: 'Replace', sameRecord: true } as any, sentStates(el, el.state, {}))); await tick(400)
+        expect(el.deferredPartView('notesPart')?.status).toBe('loaded')
+        expect(el.state.notes).toBeNull()
+        expect(calls).toHaveLength(0)
+        // no key: a redraw may be another record, the part is asked again
+        el.applyFragment(carrying({ targetComponentId: el.id, component: page('g4'), state: { id: '1', name: 'A', notes: null }, action: 'Replace' } as any, sentStates(el, el.state, {}))); await tick(400)
         expect(calls).toHaveLength(1)
-        await answer('/notes', 200, { notes: 'notes of 1' }); await tick(400)
-        expect(calls).toHaveLength(0)
-        expect(el.deferredPartView('notesPart')?.status).toBe('loaded')
     })
 
     it('a new record that gets its id when it is saved keeps its binding and what was typed', async () => {
@@ -314,3 +329,105 @@ describe('a save declared on the outer component, pressed in an inner form (shou
     })
 })
 
+
+describe('what an answer says about a loaded key, read against its request (A19; the reviewer\'s T30–T38)', () => {
+    const start = async (state: Record<string, unknown> = { id: '1', name: 'A', notes: null }, load: Record<string, unknown> = {}) => {
+        const el = await mount(page('g', load), state, document.body); await tick(150); return el
+    }
+    const press = (el: El) => sentStates(el, el.state, {})
+    const reply = async (el: El, sentThen: ReturnType<typeof sentStates>, state: any, extra: Record<string, unknown> = {}) => {
+        el.applyFragment(carrying({ targetComponentId: el.id, state, action: 'Replace', ...extra } as any, sentThen)); await tick(150)
+    }
+
+    it('T31: an action sent while the part loads, answered with state only after the load landed: the loaded value stays', async () => {
+        const el = await start()
+        const sentThen = press(el)
+        await answer('/notes', 200, { notes: 'stored' })
+        await reply(el, sentThen, { id: '1', name: 'A', notes: null }, { sameRecord: true })
+        expect(el.state.notes).toBe('stored')
+        save(el); await tick(20)
+        expect(saved().every((b) => b.notes === 'stored')).toBe(true)
+    })
+
+    it.each([[true], [false]])('T33: a button empties the loaded notes and redraws (sameRecord: %s)', async (known) => {
+        const el = await start(); await answer('/notes', 200, { notes: 'old' })
+        await reply(el, press(el), { id: '1', name: 'A', notes: null }, { component: page('g2'), ...(known ? { sameRecord: true } : {}) })
+        if (known) {
+            expect(calls).toHaveLength(0)
+            save(el); await tick(20)
+            expect(saved()[0]?.notes).toBeNull()
+        } else {
+            // not known to be the same record: asked again, the stored value comes back (visible), never a blank
+            expect(calls).toHaveLength(1)
+            save(el); await tick(20)
+            expect(saved()).toEqual([])
+            await answer('/notes', 200, { notes: 'old' }); await tick(20)
+            expect(saved()[0]?.notes).toBe('old')
+        }
+    })
+
+    it('T34 (known limit): no identity, a state answer that moves to another record and leaves the key out keeps the old value', async () => {
+        const el = await start({ code: 'A1', notes: null }); await answer('/notes', 200, { notes: 'of A1' })
+        await reply(el, press(el), { code: 'B2' })
+        save(el); await tick(20)
+        // A19 says so: such a button must redraw with a new object, name itself in `reloadAfter`, or the page needs an id
+        expect(saved()[0]).toMatchObject({ code: 'B2', notes: 'of A1' })
+    })
+
+    it('T34 with sameRecord: false the same move asks again', async () => {
+        const el = await start({ code: 'A1', notes: null }); await answer('/notes', 200, { notes: 'of A1' })
+        await reply(el, press(el), { code: 'B2' }, { sameRecord: false })
+        save(el); await tick(20)
+        expect(saved()).toEqual([])
+        await answer('/notes', 200, { notes: 'of B2' }); await tick(20)
+        expect(saved()[0]).toMatchObject({ code: 'B2', notes: 'of B2' })
+    })
+
+    it('T35: a redraw brings another record without id and leaves the key out: asked again, nothing carried over', async () => {
+        const el = await start({ code: 'A1' }); await answer('/notes', 200, { notes: 'of A1' })
+        await reply(el, press(el), { code: 'B2' }, { component: page('g2') })
+        save(el); await tick(20)
+        expect(saved().some((b) => b.code === 'B2' && b.notes === 'of A1')).toBe(false)
+    })
+
+    it.each([['echoed', { name: 'B', notes: 'notes of 1' }], ['left out', { name: 'B' }], ['emptied', { name: 'B', notes: null }]])(
+        'T36: no identity, void next(), notes %s: never a blank, and an emptied one is asked again', async (how, ans) => {
+            const el = await start({ name: 'A', notes: null }); await answer('/notes', 200, { notes: 'notes of 1' })
+            await reply(el, press(el), ans)
+            save(el); await tick(20)
+            if (how === 'emptied') {
+                expect(saved()).toEqual([])
+                expect(calls).toHaveLength(1)
+            } else {
+                // echoed or left out: A19's known limit (T34) — what A loaded goes with B
+                expect(saved().every((b) => b.notes === 'notes of 1')).toBe(true)
+            }
+        })
+
+    it('T37: the move changes what the source reads: the reload is due and the save waits for it', async () => {
+        const el = await start({ name: 'A', notes: null }, { source: { url: `http://svc/notes/\${state.name}?n=${n}` } })
+        await answer('/notes/A', 200, { notes: 'notes of 1' })
+        await reply(el, press(el), { name: 'B', notes: 'notes of 1' })
+        save(el); await tick(20)
+        expect(saved()).toEqual([])
+    })
+
+    it('T38: the button named in reloadAfter asks for the part again', async () => {
+        const el = await start({ name: 'A', notes: null }, { reloadAfter: ['next'] })
+        await answer('/notes', 200, { notes: 'notes of 1' })
+        await reply(el, press(el), { name: 'B', notes: 'notes of 1' })
+        el.handleBackendSucceeded(new CustomEvent('backend-call-succeeded', { detail: { actionId: 'next' } })); await tick(20)
+        save(el); await tick(20)
+        expect(saved()).toEqual([])
+        await answer('/notes', 200, { notes: 'notes of 2' }); await tick(30)
+        expect(saved()[0]).toMatchObject({ name: 'B', notes: 'notes of 2' })
+    })
+
+    it('T19: a required field in a part never shown is loaded for the save, not reported empty', async () => {
+        vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+        const el = await mount(page('g', { on: 'shown' }, { validations: [{ fieldId: 'notes', condition: 'state.notes', message: 'required' }] }), { id: '1' }, document.body); await tick(100)
+        save(el); await tick(20)
+        expect(calls).toHaveLength(1)
+        expect(toasts).toEqual([])
+    })
+})

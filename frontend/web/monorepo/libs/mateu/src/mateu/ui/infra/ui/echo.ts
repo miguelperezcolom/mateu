@@ -43,8 +43,12 @@ export const sentStates = (
 ): SentStates => {
     const sent: SentStates = new Map()
     const departure = ++departed
+    const at = new Map<object, number>()
+    drawnAt.set(sent, at)
     const note = (holder: object | undefined, state: unknown) => {
         const text = holder && sentText(state)
+        const drawing = (holder as Drawn | undefined)?.drawingNumber?.()
+        if (holder && typeof drawing === 'number') at.set(holder, drawing)
         if (!text) return
         sent.set(holder, text)
         Object.values(state as object).forEach(v => { if (v && typeof v === 'object') departures.set(v, departure) })
@@ -61,6 +65,16 @@ export const sentStates = (
 }
 
 const carried = new WeakMap<object, SentStates>()
+
+/** A holder that numbers the drawings of its view (deferred parts, A19): a request remembers the one it left from. */
+type Drawn = { drawingNumber?: () => number }
+const drawnAt = new WeakMap<SentStates, Map<object, number>>()
+
+/** The drawing of `holder` this fragment's request left from, when the holder numbers them. */
+export const sentInDrawing = (fragment: object, holder: object): number | undefined => {
+    const sent = carried.get(fragment)
+    return sent ? drawnAt.get(sent)?.get(holder) : undefined
+}
 
 /** The fragment, noted with the states its request was sent with. */
 export const carrying = <T extends object>(fragment: T, sent: SentStates | undefined): T => {
@@ -95,3 +109,6 @@ export const echoed = (
         return plain(answered[key]) === was && plain(now[key]) !== was
     })
 }
+
+/** Whether two values are the same as the server writes them back (see `plain`). */
+export const sameValue = (a: unknown, b: unknown): boolean => plain(a) === plain(b)

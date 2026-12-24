@@ -78,6 +78,8 @@ interface Part {
     reruns: number
     /** A rerun waits for the page's actions to settle. */
     rerunWaiting: boolean
+    /** How many times it was asked for by this controller. */
+    asked: number
     debounce?: ReturnType<typeof setTimeout>
     settled: (() => void)[]
 }
@@ -106,6 +108,8 @@ export class DeferredParts {
 
     private readonly slots: LoadSlots
     private readonly held = new Set<() => void>()
+    /** See {@link holdForFirstLoad}. */
+    private readonly heldFirst = new Set<string>()
 
     constructor(options: DeferredPartsOptions) {
         this.o = options
@@ -123,7 +127,7 @@ export class DeferredParts {
             const known = this.parts.get(def.id)
             if (known) { known.def = def; continue }
             this.parts.set(def.id, { def, status: 'idle', reloading: false, hasValue: false, turns: new Turns(), key: null,
-                reruns: 0, rerunWaiting: false, settled: [] })
+                reruns: 0, rerunWaiting: false, asked: 0, settled: [] })
         }
     }
 
@@ -141,6 +145,52 @@ export class DeferredParts {
             p.key = this.keyOf(p)
         }
         this.changed()
+    }
+
+    /**
+     * Keys an answer set (or the user typed and the answer said back) when this controller was made for a new
+     * drawing (A19): the FIRST load of each part, asked because of the redraw, does not write them; a later one (the
+     * key it reads changed, `reloadAfter`, Retry) does.
+     */
+    holdForFirstLoad(keys: readonly string[]): void {
+        keys.forEach((k) => this.heldFirst.add(k))
+    }
+
+    /** Keys an answer set: a load asked before it never writes them (a later one may). */
+    setByAnswer(keys: readonly string[]): void {
+        if (keys.length) this.userEdited(keys)
+    }
+
+    /**
+     * Parts an answer settled (A19: all their keys set by it): loaded with what the state holds; a load of theirs
+     * still on its way is dropped.
+     */
+    settledByAnswer(ids: readonly string[]): void {
+        for (const id of ids) {
+            const p = this.parts.get(id)
+            if (!p) continue
+            p.turns.next()
+            clearTimeout(p.debounce)
+            p.debounce = undefined
+            p.status = 'loaded'
+            p.message = undefined
+            p.reloading = false
+            p.rerunWaiting = false
+            p.hasValue = true
+            p.key = this.keyOf(p)
+            this.settle(p)
+        }
+    }
+
+    /** Parts an answer made doubtful (A19: a default where a value was sent, the record unknown): asked again. */
+    askAgain(ids: readonly string[]): void {
+        for (const id of ids) {
+            const p = this.parts.get(id)
+            if (!p) continue
+            p.reruns = 0
+            p.hasValue = false
+            this.request(p)
+        }
     }
 
     /** The parts loaded now (what a controller made again for the same view and record keeps). */
@@ -289,6 +339,7 @@ export class DeferredParts {
         p.debounce = undefined
         const load = p.def.load
         const turn = p.turns.next()
+        p.asked++
         p.key = this.keyOf(p)
         if (p.hasValue) p.reloading = true
         else { p.status = 'pending'; p.message = undefined }
@@ -328,6 +379,8 @@ export class DeferredParts {
             return this.settle(p)
         }
         const editedSince = new Set([...this.lastEdit].filter(([, seq]) => seq > sentSeq).map(([k]) => k))
+        // the first load after a redraw doesn't write what the redraw's answer settled (A19)
+        if (p.asked === 1) this.heldFirst.forEach((k) => editedSince.add(k))
         const merged = mergeLoaded({
             state: this.o.state(), baseline: this.o.baseline(), answer: answer.value, resultPath: p.def.load.resultPath,
             into: intoKeys(p.def.load, p.def.id), editedSince, fromAction, proxied, editable: p.def.editable,

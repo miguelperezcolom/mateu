@@ -1,0 +1,235 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { html } from 'lit'
+import './mateu-component'
+import type { MateuComponent } from './mateu-component'
+import { setNotifier } from '@application/Notifier.ts'
+import { pendingActions } from './pendingActions'
+import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
+import { componentRenderer } from './renderers/ComponentRenderer.ts'
+import { renderComponent } from './renderers/renderComponent.ts'
+import { resetPageLoadSlots } from './deferredParts.ts'
+import { carrying, sentStates } from './echo.ts'
+
+/**
+ * Generated sequences (A19): a page with a part that loads an editable key, driven through random orders of loads
+ * (late, out of order, failed), answers to actions (state only or redraws; the same record, another one, the record
+ * moved in place; with `sameRecord` as Java sends it, or an older server without it), user edits (typed, emptied;
+ * before a press and while it waits), parent re-binds, detach/attach and saves. Records are found by `id`, by a key
+ * not called `id`, or not at all; the key is a string, an `int` or a `boolean` (Java's unfilled 0 and false).
+ *
+ * One check, at every save that goes out: for the record on screen, the key is what its source answered, what the
+ * user typed on that record, or what an action on that same record (said so by `sameRecord`) set — never another
+ * record's value, never a blank (a default) nobody gave; and the record posted is the record on screen.
+ */
+
+type El = MateuComponent & Record<string, any>
+type Kind = 'id' | 'code' | 'none'
+type VType = 'string' | 'int' | 'boolean'
+
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
+
+// a small seeded generator: a failing sequence is replayed from its number
+const rng = (seed: number) => {
+    let x = (seed * 2654435761) >>> 0 || 1
+    return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296 }
+}
+
+componentRenderer.set({ renderClientSideComponent: (c: any, n: any, b: any, st: any, d: any, a: any, ad: any) => html`<span>${n.metadata?.fieldId ? String(st?.[n.metadata.fieldId]) : ''}</span>${(n.children ?? []).map((k: any) => renderComponent(c, k, b, st, d, a, ad))}` } as any)
+
+const calls: { url: string, answer: (status: number, body: unknown) => void }[] = []
+const sent: CustomEvent[] = []
+const recordSent = (e: Event) => sent.push(e as CustomEvent)
+
+beforeEach(() => {
+    resetPageLoadSlots()
+    calls.length = 0
+    sent.length = 0
+    vi.stubGlobal('fetch', vi.fn((url: string) => new Promise<Response>((resolve) => {
+        calls.push({ url: String(url), answer: (status, body) => resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })) })
+    })))
+    setNotifier({ show: () => {} })
+    document.addEventListener('server-side-action-requested', recordSent)
+})
+
+afterEach(() => {
+    document.removeEventListener('server-side-action-requested', recordSent)
+    document.body.innerHTML = ''
+    pendingActions.reset()
+    vi.unstubAllGlobals()
+})
+
+let drawings = 0
+const field = (id: string) => ({ type: ComponentType.ClientSide, metadata: { type: 'FormField', fieldId: id, label: id }, children: [] })
+
+async function runSequence(seed: number, length: number): Promise<string[]> {
+    const r = rng(seed)
+    const pick = <T>(xs: readonly T[]): T => xs[Math.floor(r() * xs.length)]
+    const kind: Kind = pick(['id', 'code', 'none'] as const)
+    const vtype: VType = pick(['string', 'int', 'boolean'] as const)
+    const oldServer = r() < 0.3
+    // a part with one key, or with two (a clear may set only one of them)
+    const K = r() < 0.35 ? ['v', 'w'] : ['v']
+    const idKey = kind === 'none' ? undefined : kind
+    const blank = vtype === 'string' ? null : vtype === 'int' ? 0 : false
+    const storedOf = (rec: number, k: string): unknown => kind === 'none'
+        ? (vtype === 'string' ? `stored ${k}` : vtype === 'int' ? (k === 'v' ? 4 : 6) : true)
+        : (vtype === 'string' ? `stored ${k} ${rec}` : vtype === 'int' ? rec * 2 + (k === 'v' ? 1 : 11) : true)
+    const stored = (rec: number) => (K.length === 1 ? storedOf(rec, 'v') : Object.fromEntries(K.map((k) => [k, storedOf(rec, k)])))
+    const typed = () => (vtype === 'string' ? pick(['typed a', 'typed b', null]) : vtype === 'int' ? pick([9, 0]) : pick([true, false]))
+    const url = kind === 'none' ? 'http://svc/v' : `http://svc/v/\${state.${kind}}`
+    const page = () => ({
+        id: `p${++drawings}`, type: ComponentType.ServerSide, serverSideType: 'x.Guest', route: '/guest', triggers: [],
+        actions: [{ id: 'save', validationRequired: true }],
+        children: [{ id: 'vPart', type: ComponentType.ClientSide, load: { source: { url }, into: K },
+            metadata: { type: 'FormSection', title: 'V' }, children: K.map(field) }, field('name')],
+    })
+    const recordState = (rec: number): Record<string, unknown> => ({ ...(idKey ? { [idKey]: String(rec) } : {}), name: `name ${rec}`,
+        ...Object.fromEntries(K.map((k) => [k, blank])) })
+
+    // the model: the record on screen, and what may be saved for it
+    let R = 1
+    // the drawings, as the client numbers them: a state answer to a request from an older one is dropped
+    let drawing = 0
+    const fresh = (rec: number) => Object.fromEntries(K.map((k) => [k, new Set<string>([JSON.stringify(storedOf(rec, k))])]))
+    let allowed: Record<string, Set<string>> = fresh(1)
+    const moveTo = (rec: number) => { R = rec; allowed = fresh(rec) }
+    const log: string[] = [`seed ${seed}: kind=${kind} ${K.join('+')}:${vtype} ${oldServer ? 'old server' : 'sameRecord'}`]
+    const replies: { label: string, apply: () => void }[] = []
+    let snapshots: Record<string, unknown>[] = []
+
+    const el = document.createElement('mateu-component') as El
+    el.id = 'guest'; el.route = '/guest'; el.consumedRoute = '_empty'
+    el.component = page() as any; el.state = recordState(1); el.data = {}
+    document.body.appendChild(el)
+    await el.updateComplete
+    await tick(60)
+    let checked = 0
+    const check = () => {
+        const saves = sent.filter((e) => e.detail.actionId === 'save').map((e) => e.detail.componentState as Record<string, unknown>)
+        for (; checked < saves.length; checked++) {
+            const body = saves[checked]
+            log.push(`  SAVE ${JSON.stringify(body)}  (record ${R}, allowed ${K.map((k) => k + ': ' + [...allowed[k]].join(' | ')).join('; ')})`)
+            if (idKey && body[idKey] !== String(R)) throw new Error(`saved record ${String(body[idKey])}, the screen shows ${R}`)
+            for (const k of K) if (!allowed[k].has(JSON.stringify(body[k] ?? null))) throw new Error(`saved ${k}=${JSON.stringify(body[k])} for record ${R}`)
+        }
+    }
+
+    for (let step = 0; step < length; step++) {
+        const roll = r()
+        const view = el.deferredPartView('vPart')
+        if (roll < 0.3 && calls.length) {
+            const c = calls.splice(Math.floor(r() * calls.length), 1)[0]
+            const rec = Number(c.url.match(/\/v\/(\d+)/)?.[1] ?? R)
+            if (r() < 0.12) { log.push(`land FAIL ${c.url}`); c.answer(500, { error: 'down' }) }
+            else { log.push(`land ${c.url} → ${JSON.stringify(stored(rec))}`); c.answer(200, stored(rec)) }
+            await tick(8)
+        } else if (roll < 0.4 && view?.status === 'loaded') {
+            const value = typed()
+            const k = pick(K)
+            log.push(`edit ${k}=${JSON.stringify(value)}`)
+            ;(el.valueChangedListener as EventListener)(new CustomEvent('value-changed', { detail: { fieldId: k, value } }))
+            allowed[k].add(JSON.stringify(value ?? null))
+            await tick(5)
+        } else if (roll < 0.43 && view?.status === 'failed') {
+            log.push('retry'); el.retryDeferredPart('vPart'); await tick(5)
+        } else if (roll < 0.6) {
+            // a button: Java builds the answer from what the request sent
+            const what = pick(['clearVoid', 'clearThis', 'touchVoid', 'touchThis', 'other', 'nextVoid', 'nextThis'] as const)
+            const sentState = JSON.parse(JSON.stringify(el.state ?? {})) as Record<string, unknown>
+            const carried = sentStates(el, el.state, {})
+            const sentRecord = R
+            const sentDrawing = drawing
+            const target = pick([1, 2, 3].filter((x) => x !== sentRecord))
+            const identityBefore = idKey ? sentState[idKey] : undefined
+            let state: Record<string, unknown>
+            let redraw = what.endsWith('This') || what === 'other'
+            let sameRecord: boolean | undefined
+            const cleared = pick(K)
+            if (what === 'clearVoid' || what === 'clearThis') { state = { ...sentState, [cleared]: blank }; sameRecord = identityBefore ? true : undefined }
+            else if (what === 'touchVoid' || what === 'touchThis') { state = { ...sentState }; sameRecord = identityBefore ? true : undefined }
+            else if (what === 'other') { state = recordState(target); sameRecord = false }
+            else {
+                // the record moved in place, in the same object
+                state = { ...sentState, ...recordState(target) }
+                // a state-only move the client can't see (no identity, or one not called `id` from a server without
+                // `sameRecord`) that echoes the key is A19's known limit (T34): not generated
+                if (kind === 'none' || (oldServer && kind !== 'id')) redraw = true
+                sameRecord = identityBefore ? false : undefined
+            }
+            if (oldServer) sameRecord = undefined
+            const moves = what === 'other' || what.startsWith('next')
+            const clears = what.startsWith('clear')
+            const label = `${what}${moves ? '→' + target : ''}${what.startsWith('clear') ? ' ' + cleared : ''} (sent ${K.map((k) => k + '=' + JSON.stringify(sentState[k])).join(' ')}, record ${sentRecord})`
+            log.push(`press ${label}`)
+            replies.push({ label, apply: () => {
+                if (!redraw && sentDrawing !== drawing) {
+                    el.applyFragment(carrying({ targetComponentId: el.id, state, action: 'Replace', ...(sameRecord === undefined ? {} : { sameRecord }) } as any, carried))
+                    log.push('    (from an older drawing: dropped)')
+                    return
+                }
+                const anotherRecord = moves && (redraw || sameRecord === false || kind !== 'none')
+                if (redraw || anotherRecord) drawing++
+                // the record the answer draws (a late redraw draws its own request's record again)
+                const drawn = moves ? target : sentRecord
+                if (drawn !== R) { moveTo(drawn); snapshots = [] }
+                el.applyFragment(carrying({ targetComponentId: el.id, state, component: redraw ? page() : undefined, action: 'Replace',
+                    ...(sameRecord === undefined ? {} : { sameRecord }) } as any, carried))
+                if (clears && sameRecord === true) allowed[cleared].add(JSON.stringify(blank))
+            } })
+            await tick(2)
+        } else if (roll < 0.75 && replies.length) {
+            const reply = replies.splice(Math.floor(r() * replies.length), 1)[0]
+            log.push(`answer ${reply.label}`)
+            reply.apply()
+            await tick(60)
+        } else if (roll < 0.8 && snapshots.length) {
+            log.push('parent re-binds an older state')
+            el.state = { ...pick(snapshots) }
+            await tick(10)
+        } else if (roll < 0.83) {
+            log.push('moved in the page')
+            const box = document.createElement('div'); document.body.appendChild(box); box.appendChild(el)
+            await tick(60)
+        } else {
+            log.push('save')
+            el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'save' }, bubbles: true, composed: true }))
+            await tick(5)
+        }
+        if (r() < 0.3) snapshots.push({ ...(el.state ?? {}) })
+        try { check() } catch (e) { log.push(`  ✗ ${(e as Error).message}`); return log }
+    }
+    // the end: a last save, everything lands, every waiting save goes or ends
+    log.push('save (the end)')
+    el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'save' }, bubbles: true, composed: true }))
+    await tick(5)
+    for (let i = 0; i < 8 && calls.length; i++) {
+        const c = calls.shift()!
+        const rec = Number(c.url.match(/\/v\/(\d+)/)?.[1] ?? R)
+        log.push(`land ${c.url} → ${JSON.stringify(stored(rec))}`)
+        c.answer(200, stored(rec)); await tick(10)
+    }
+    try { check() } catch (e) { log.push(`  ✗ ${(e as Error).message}`); return log }
+    return []
+}
+
+describe('generated sequences: what is saved is what the record on screen holds (A19)', () => {
+    const count = Number(process.env.MATEU_SEQUENCES ?? 80)
+    const length = Number(process.env.MATEU_SEQUENCE_LENGTH ?? 16)
+    const from = Number(process.env.MATEU_SEQUENCE_FROM ?? 1)
+    it(`${count} sequences of ${length} steps`, async () => {
+        const failures: string[][] = []
+        for (let seed = from; seed < from + count; seed++) {
+            const failed = await runSequence(seed, length)
+            if (failed.length) failures.push(failed)
+            document.body.innerHTML = ''
+            pendingActions.reset()
+            resetPageLoadSlots()
+            calls.length = 0
+            sent.length = 0
+            if (failures.length >= 3) break
+        }
+        if (failures.length) console.error(failures.map((f) => f.join('\n')).join('\n\n'))
+        expect(failures.map((f) => f[0])).toEqual([])
+    }, 600_000)
+})
