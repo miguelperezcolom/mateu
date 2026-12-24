@@ -22,7 +22,9 @@ fi
 count=$(printf '%s\n' "$files" | grep -c . || true)
 [ "$count" -ge 3000 ] && answer true "$count files, at the listing cap"
 
-if printf '%s\n' "$files" | grep -Eq -- "$PATTERN"; then
-  answer true "matched: $(printf '%s\n' "$files" | grep -E -- "$PATTERN" | head -3 | tr '\n' ' ')"
+# not through a pipe: grep -q stops at its first match, and with a long list the one writing to it then fails,
+# which `pipefail` turned into "nothing matches"
+if grep -Eq -- "$PATTERN" <<<"$files"; then
+  answer true "matched: $(grep -m 3 -E -- "$PATTERN" <<<"$files" | tr '\n' ' ')"
 fi
 answer false "none of the $count changed files matches $PATTERN"
