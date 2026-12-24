@@ -81,7 +81,7 @@ From 3.0 and from 3.1:
 
 - The *Before you upgrade* and *Changed* sections of every release between yours and the latest 3.3 in the
   [CHANGELOG](https://github.com/miguelperezcolom/mateu/blob/master/CHANGELOG.md): 3.1.0, 3.1.1, 3.1.2,
-  3.2.0, 3.3.0, 3.3.1 and 3.3.2 from 3.0; 3.2.0, 3.3.0, 3.3.1 and 3.3.2 from 3.1. Don't skip *Before you upgrade* of 3.3.2: your
+  3.2.0, 3.3.0, 3.3.1, 3.3.2 and 3.3.3 from 3.0; 3.2.0, 3.3.0, 3.3.1, 3.3.2 and 3.3.3 from 3.1. Don't skip *Before you upgrade* of 3.3.2: your
   own access rules count in more places since then, so try the application with a user of each role.
 - The fixes of the latest 3.3 release that 3.0.29 and 3.1.3 do not have are listed in its release notes
   and in [Security](/security/).
