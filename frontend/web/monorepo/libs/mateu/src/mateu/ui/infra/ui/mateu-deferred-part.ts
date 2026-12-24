@@ -40,6 +40,8 @@ export class MateuDeferredPart extends LitElement {
     @property({ attribute: false }) inPlace = false
     @property({ attribute: false }) plan: PlaceholderPlan | undefined
     @property({ attribute: false }) content: (() => unknown) | undefined
+    /** A20: the line saying the form's changes aren't being saved because of this part (refused), when so. */
+    @property({ attribute: false }) notSaving: (() => string | undefined) | undefined
     @property({ attribute: false }) retry: (() => void) | undefined
     @property({ attribute: false }) reload: (() => void) | undefined
     @property({ attribute: false }) shown: (() => void) | undefined
@@ -116,7 +118,10 @@ export class MateuDeferredPart extends LitElement {
                 : html`<mateu-skeleton variant="${plan.shape}" count="${plan.count}"></mateu-skeleton>`}</div>`
         }
         if (view.status === 'refused') {
-            return html`<div class="mateu-part-missing" style="${MISSING}${this.partStyle ?? ''}">${chromeText('partNotAvailable')}</div>`
+            const notSaving = this.notSaving?.()
+            return html`<div class="mateu-part-missing" style="${MISSING}${this.partStyle ?? ''}">${chromeText('partNotAvailable')}</div>${notSaving
+                ? html`<div class="mateu-part-not-saving" role="status" data-testid="part-not-saving" style="${NOT_SAVING}">${notSaving}</div>`
+                : nothing}`
         }
         return html`<div style="${this.partStyle ?? nothing}">${this.errorRow(view)}</div>`
     }
@@ -133,6 +138,7 @@ export class MateuDeferredPart extends LitElement {
     }
 }
 
+const NOT_SAVING = 'padding: .25rem 0; color: var(--lumo-error-text-color, #b3261e);'
 const MISSING = 'display: flex; align-items: center; gap: .5rem; padding: .5rem 0; color: var(--lumo-secondary-text-color, #666);'
 const IN_PLACE_ERROR = 'display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; color: var(--lumo-secondary-text-color, #666);'
 const BUTTON = 'border: 1px solid var(--lumo-contrast-20pct, #ccc); background: none; border-radius: var(--lumo-border-radius-m, 6px); padding: .15rem .6rem; cursor: pointer; color: var(--lumo-primary-text-color, #0b5cad); font: inherit;'

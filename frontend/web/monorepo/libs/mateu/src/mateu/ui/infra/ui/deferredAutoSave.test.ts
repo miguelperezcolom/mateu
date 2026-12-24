@@ -69,6 +69,7 @@ const type = (el: El, value: string) =>
     el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'name', value }, bubbles: true, composed: true }))
 const saves = () => sent.filter((e) => e.detail.actionId === 'save').map((e) => e.detail.componentState as Record<string, unknown>)
 const toastTexts = () => toasts.map((t: any) => String(t.text ?? t))
+const roomsNotices = () => toastTexts().filter((t) => t.includes('Rooms')).length
 
 beforeEach(() => {
     n++
@@ -110,13 +111,15 @@ describe('an AutoSave waits for the parts still loading (A20)', () => {
         })
 
         for (const [outcome, status] of [['failed', 500], ['refused', 403]] as const) {
-            it(`${row}: a ${outcome} part refuses it, naming the part, and nothing is sent`, async () => {
+            it(`${row}: a ${outcome} part refuses it, naming the part once however many ticks, and nothing is sent`, async () => {
                 const el = await mount(page(actions), { id: '42', name: 'Ann' })
                 await answer('/rooms', status, {})
-                type(el, 'Bob')
-                await tick(200)
+                for (const text of ['Bob', 'Bobby', 'Bobby Lee']) {
+                    type(el, text)
+                    await tick(120)
+                }
                 expect(saves()).toEqual([])
-                expect(toastTexts().some((t) => t.includes('Rooms'))).toBe(true)
+                expect(roomsNotices()).toBe(1)
             })
         }
     }
@@ -176,5 +179,190 @@ describe('an AutoSave waits for the parts still loading (A20)', () => {
         await tick(80)
         expect(saves()).toEqual([])
         expect(toastTexts().length).toBeGreaterThan(0)
+    })
+
+    describe('a refused AutoSave is not forgotten: it runs again by itself when the part loads (A20)', () => {
+        for (const [row, actions] of ROWS)
+        it(`${row}: failed, typed, Retry: one save with the last text, and no second notice`, async () => {
+            const el = await mount(page(actions), { id: '42', name: 'Ann' })
+            await answer('/rooms', 500, {})
+            type(el, 'Bob')
+            await tick(120)
+            type(el, 'Carl')
+            await tick(120)
+            expect(saves()).toEqual([])
+            el.retryDeferredPart('roomsPart')
+            await answer('/rooms', 200, { rooms: 7 })
+            await tick(80)
+            expect(saves()).toHaveLength(1)
+            expect(saves()[0]).toMatchObject({ id: '42', name: 'Carl', rooms: 7 })
+            expect(roomsNotices()).toBe(1)
+        })
+
+        it('failed while it waited, then Retry: the same, one save with the last text', async () => {
+            const el = await mount(page([{ id: '*' }]), { id: '42', name: 'Ann' })
+            type(el, 'Bob')
+            await tick(120) // waits for the pending part
+            await answer('/rooms', 500, {})
+            await tick(20)
+            expect(saves()).toEqual([])
+            expect(roomsNotices()).toBe(1)
+            type(el, 'Carl')
+            await tick(120)
+            expect(roomsNotices()).toBe(1)
+            el.retryDeferredPart('roomsPart')
+            await answer('/rooms', 200, { rooms: 7 })
+            await tick(80)
+            expect(saves()).toHaveLength(1)
+            expect(saves()[0]).toMatchObject({ id: '42', name: 'Carl', rooms: 7 })
+        })
+
+        it('a Retry that fails again: nothing sent, the notice said again; the next Retry that loads sends it', async () => {
+            const el = await mount(page([{ id: '*' }]), { id: '42', name: 'Ann' })
+            await answer('/rooms', 500, {})
+            type(el, 'Bob')
+            await tick(120)
+            el.retryDeferredPart('roomsPart')
+            await answer('/rooms', 500, {})
+            await tick(80)
+            expect(saves()).toEqual([])
+            expect(roomsNotices()).toBe(2)
+            el.retryDeferredPart('roomsPart')
+            await answer('/rooms', 200, { rooms: 7 })
+            await tick(80)
+            expect(saves()).toHaveLength(1)
+            expect(saves()[0]).toMatchObject({ id: '42', name: 'Bob', rooms: 7 })
+        })
+
+        it('another record before the Retry: nothing is sent because of it, for either record', async () => {
+            const el = await mount(page([{ id: '*' }]), { id: '42', name: 'Ann' })
+            await answer('/rooms', 500, {})
+            type(el, 'Bob')
+            await tick(120)
+            el.component = page([{ id: '*' }]) as any
+            el.state = { id: '43', name: 'Zed' }
+            await el.updateComplete
+            await tick(150)
+            for (const c of [...calls]) await answer(c.url, 200, { rooms: 9 })
+            await tick(120)
+            expect(saves()).toEqual([])
+        })
+
+        it('another record that fails too: its own refusal is said, not taken for the old one', async () => {
+            const el = await mount(page([{ id: '*' }]), { id: '42', name: 'Ann' })
+            await answer('/rooms', 500, {})
+            type(el, 'Bob')
+            await tick(120)
+            el.component = page([{ id: '*' }]) as any
+            el.state = { id: '43', name: 'Zed' }
+            await el.updateComplete
+            await tick(150)
+            for (const c of [...calls]) await answer(c.url, 500, {})
+            type(el, 'Zoe')
+            await tick(120)
+            expect(saves()).toEqual([])
+            expect(roomsNotices()).toBe(2)
+        })
+
+        it('a Save the user presses is always told why it is refused', async () => {
+            const el = await mount(page([{ id: '*' }, { id: 'save', validationRequired: true }]), { id: '42', name: 'Ann' })
+            await answer('/rooms', 500, {})
+            type(el, 'Bob')
+            await tick(120)
+            el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'save' }, bubbles: true, composed: true }))
+            await tick(20)
+            expect(saves()).toEqual([])
+            expect(roomsNotices()).toBe(2)
+        })
+    })
+
+    describe('a part the user may not see (403) says in its place that nothing is being saved (A20)', () => {
+        const line = (el: El) => (el.shadowRoot ?? el).querySelector('[data-testid="part-not-saving"]')?.textContent?.trim()
+
+        it('refused: the line names the part, stays while auto-saves are refused, and the toast is said once', async () => {
+            const el = await mount(page([{ id: '*' }]), { id: '42', name: 'Ann' })
+            await answer('/rooms', 403, {})
+            expect(line(el)).toBeUndefined() // nothing refused yet: only "Not available."
+            type(el, 'Bob')
+            await tick(120)
+            await el.updateComplete
+            expect(line(el)).toBe("Rooms isn't available to you, so your changes aren't being saved.")
+            type(el, 'Bobby')
+            await tick(120)
+            await el.updateComplete
+            expect(line(el)).toBe("Rooms isn't available to you, so your changes aren't being saved.")
+            expect(saves()).toEqual([])
+            expect(roomsNotices()).toBe(1)
+        })
+
+        it('another record: the line goes with the old one', async () => {
+            const el = await mount(page([{ id: '*' }]), { id: '42', name: 'Ann' })
+            await answer('/rooms', 403, {})
+            type(el, 'Bob')
+            await tick(120)
+            el.component = page([{ id: '*' }]) as any
+            el.state = { id: '43', name: 'Zed' }
+            await el.updateComplete
+            await tick(150)
+            for (const c of [...calls]) await answer(c.url, 403, {})
+            await el.updateComplete
+            expect(line(el)).toBeUndefined()
+        })
+
+        it('a failed part (500) keeps its error and Retry, without that line', async () => {
+            const el = await mount(page([{ id: '*' }]), { id: '42', name: 'Ann' })
+            await answer('/rooms', 500, {})
+            type(el, 'Bob')
+            await tick(120)
+            await el.updateComplete
+            expect(line(el)).toBeUndefined()
+            expect((el.shadowRoot ?? el).querySelector('[data-testid="part-retry"]')).not.toBeNull()
+        })
+    })
+
+    describe('two forms that auto-save through an action of their page', () => {
+        const form = (id: string, part: string) => ({
+            id, type: ComponentType.ServerSide, serverSideType: 'x.' + id, route: '/' + id, actions: [],
+            triggers: [{ type: 'AutoSave', actionId: 'save', debounceMillis: 20 }],
+            children: [{
+                id: part, type: ComponentType.ClientSide, load: { source: { url: `http://svc/${part}?n=${n}` }, resultPath: 'v', into: [part] },
+                metadata: { type: 'FormSection', title: part },
+                children: [{ type: ComponentType.ClientSide, metadata: { type: 'FormField', fieldId: part, label: part }, children: [] }],
+            }],
+        })
+        const mountIn = async (component: Record<string, unknown>, state: Record<string, unknown>, parent: Node) => {
+            const el = document.createElement('mateu-component') as El
+            el.id = component.id as string
+            el.route = '/form'
+            el.consumedRoute = '_empty'
+            el.component = component as any
+            el.state = state
+            el.data = {}
+            parent.appendChild(el)
+            await el.updateComplete
+            return el
+        }
+
+        // Neither waits behind the other in the gate (it is keyed by action AND form), and what is sent is the form's
+        // own state with its own part. The second form's save then meets the page's double-submit guard while the
+        // first is in flight — as it does on a page without load parts (not an A20 matter; reported).
+        it('neither is held by the other in the parts gate: each waits for its own part, and sends its own state', async () => {
+            const outer = await mountIn({ id: 'outer', type: ComponentType.ServerSide, serverSideType: 'x.Outer', route: '/outer',
+                actions: [{ id: '*' }], triggers: [], children: [] }, { id: '42' }, document.body)
+            // where the page's own children are drawn: an action they don't declare bubbles to the page there
+            const root = outer.shadowRoot!.querySelector('mateu-api-caller')!
+            const a = await mountIn(form('formA', 'partA'), { id: 'A1', name: 'Ann' }, root)
+            const b = await mountIn(form('formB', 'partB'), { id: 'B1', name: 'Ben' }, root)
+            await tick(150)
+            a.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'name', value: 'Anna' }, bubbles: true, composed: true }))
+            b.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'name', value: 'Benny' }, bubbles: true, composed: true }))
+            await tick(120)
+            expect(sent).toHaveLength(0) // both wait, each for its own part
+            // B's part first: B goes, carrying B's state only — A's wait did not hold it back
+            await answer('/partB', 200, { v: 'b' })
+            await tick(60)
+            const first = sent.map((e) => (e.detail.parameters as any)?.initiatorState)
+            expect(first).toEqual([{ id: 'B1', name: 'Benny', partB: 'b' }])
+        })
     })
 })

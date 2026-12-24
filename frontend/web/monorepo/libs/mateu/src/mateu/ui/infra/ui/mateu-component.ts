@@ -113,6 +113,20 @@ const NO_ID_WAIT_CEILING_MS = 60_000
 /** How many times one save goes back to its parts' gate (each pass waits) before it is refused. */
 const SAVE_GATE_PASSES = 3
 
+/** An AutoSave the parts gate refused, kept to run again when the parts are there (A20). */
+interface AutoSaveRetry {
+    actionId: string
+    form: MateuComponent
+    holders: MateuComponent[]
+    bindings: number[]
+    retries: number
+    last: string
+    text?: string
+    notSaving?: string
+    again?: () => void
+    unwatch: () => void
+}
+
 /** Several pages' save gates as one: the first refusal, else waiting if any waits, else go. */
 const gateOfAll = (parts: readonly DeferredParts[]): SaveGate => {
     const gates = parts.map((p) => p.gate())
@@ -438,8 +452,16 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     }
 
     private _autoSaveTimers: Map<string, ReturnType<typeof setTimeout>> = new Map()
-    /** AutoSave actions waiting for this view's parts (A20): a later tick doesn't queue a second one. */
-    private _autoSaveGated: Set<string> = new Set()
+    /** AutoSaves (action and form) waiting for the parts (A20): a later tick doesn't queue a second one. */
+    private _autoSaveGated: { actionId: string, form: MateuComponent }[] = []
+    /**
+     * AutoSaves the parts gate refused (A20): what they said (said once per failure) and how to run them again,
+     * once, when the parts are there — or when a Retry fails, to say it again. Dropped on another record or view,
+     * or when a save of the form went through.
+     */
+    private _autoSaveRetries: AutoSaveRetry[] = []
+    /** The refused AutoSaves (here or of a page above) that this view's parts hold back. */
+    private _autoSaveRefusals: Set<AutoSaveRetry> = new Set()
 
     onChange = () => {
         this.applyRules()
@@ -708,7 +730,109 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         return () => this._partWatchers.delete(changed)
     }
 
+    /** How many Retries were pressed on this view's parts (A20: a failure after one is said again). */
+    private _partRetries = 0
+
+    private _autoSaveIsGated(key: { actionId: string, form: MateuComponent }): boolean {
+        return this._autoSaveGated.some((k) => k.actionId === key.actionId && k.form === key.form)
+    }
+
+    /**
+     * An AutoSave the parts gate refused (A20). It is not sent — a record without some of its values could lose
+     * data — but it is not forgotten either: the notice is shown once per failure (the part keeps its error and
+     * Retry), and the save runs again by itself, with what the form holds then, once the parts are there. A
+     * Retry that fails again runs it too, so that the notice is said again.
+     */
+    private _autoSaveRefused(key: { actionId: string, form: MateuComponent }, text: string,
+                             detail: Record<string, unknown> & { actionId: string, parameters?: Record<string, unknown> }, holders: MateuComponent[],
+                             gate?: Extract<SaveGate, { kind: 'refuse' }>) {
+        const bindings = holders.map((h) => h._binding)
+        let entry = this._autoSaveRetries.find((r) => r.actionId === key.actionId && r.form === key.form)
+        // one left by another record or view is not this one's: its notice was about that record
+        if (entry && entry.bindings.join() !== bindings.join()) { this._dropAutoSaveRetry(entry); entry = undefined }
+        if (!entry || entry.text !== text) this.notify(text)
+        const view = viewKeyOf(this.component as ServerSideComponent | undefined)
+        const gateNow = () => gateOfAll(holders.flatMap((h) => h._gatedParts())).kind
+        // the Retries pressed on these forms' parts: a failure after one is a new failure
+        const retriesNow = () => holders.reduce((sum, h) => sum + h._partRetries, 0)
+        const again = () => {
+            const gone = holders.some((h, i) => bindings[i] !== h._binding || !h.isConnected)
+                || viewKeyOf(this.component as ServerSideComponent | undefined) !== view
+            if (gone) { this._dropAutoSaveRetry(entry!); return }
+            const form = key.form
+            const parameters = form !== this && detail.parameters?.initiatorState
+                ? { ...detail.parameters, initiatorState: heldBy(form, form.state) }
+                : detail.parameters
+            const { _partsGated: _p, ...rest } = detail as Record<string, unknown>
+            void _p
+            this.manageActionRequestedEvent(new CustomEvent('action-requested', {
+                detail: { ...rest, parameters, _initiatorElement: form, _originElement: this, _autoSave: true },
+                bubbles: true, composed: true,
+            }))
+        }
+        if (!entry) {
+            const watch = () => {
+                const e = entry!
+                const now = gateNow()
+                const was = e.last
+                const retries = retriesNow()
+                const retried = retries !== e.retries
+                e.last = now
+                if (now === was && !(now === 'refuse' && retried)) return
+                // out of the error, or a Retry since (its pending may not have been seen): a new failure is said again
+                if (now !== 'refuse' || retried) e.text = undefined
+                // the parts are there, or a Retry failed again: run it (once per change, after this tick)
+                if (now === 'go' || (now === 'refuse' && (was !== 'refuse' || retried))) {
+                    e.retries = retries
+                    const run = e.again
+                    if (run) queueMicrotask(() => { if (this._autoSaveRetries.includes(e)) run() })
+                }
+            }
+            const unwatchers = holders.map((h) => h.watchDeferredParts(watch))
+            entry = { actionId: key.actionId, form: key.form, bindings, retries: retriesNow(), unwatch: () => unwatchers.forEach((u) => u()), last: 'refuse', holders }
+            this._autoSaveRetries.push(entry)
+            holders.forEach((h) => h._autoSaveRefusals.add(entry!))
+        }
+        // a part the user may not see (403): the form says in its place that nothing is being saved, while that holds
+        const notSaving = gate?.reason === 'refused' ? gate.id : undefined
+        if (entry.notSaving !== notSaving) {
+            entry.notSaving = notSaving
+            holders.forEach((h) => h.requestUpdate())
+        }
+        entry.text = text
+        entry.last = gateNow()
+        entry.retries = retriesNow()
+        entry.again = again
+    }
+
+    private _dropAutoSaveRetry(entry: AutoSaveRetry) {
+        entry.unwatch()
+        this._autoSaveRetries = this._autoSaveRetries.filter((r) => r !== entry)
+        entry.holders.forEach((h) => { h._autoSaveRefusals.delete(entry); if (entry.notSaving) h.requestUpdate() })
+    }
+
+    /**
+     * What a part says in its place while an AutoSave of its form is refused because of it (A20: a part the user
+     * may not see) — "… so your changes aren't being saved." — else undefined. Only for the record it was refused on.
+     */
+    deferredPartNotSaving(id: string): string | undefined {
+        for (const r of this._autoSaveRefusals) {
+            if (r.notSaving !== id) continue
+            if (r.holders.some((h, i) => r.bindings[i] !== h._binding || !h.isConnected)) continue
+            return chromeTextf('partNotSaving', { label: this._partLabel(id) || id })
+        }
+        return undefined
+    }
+
+    /** A save of `form` passed the parts gate: its refused AutoSaves (all, or only `actionId`'s) are done. */
+    private _autoSaveSettled(form: MateuComponent, actionId?: string) {
+        this._autoSaveRetries
+            .filter((r) => r.form === form && (actionId === undefined || r.actionId === actionId))
+            .forEach((r) => this._dropAutoSaveRetry(r))
+    }
+
     retryDeferredPart(id: string) {
+        this._partRetries++
         this._deferredParts?.retry(id)
     }
 
@@ -1203,12 +1327,6 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 // only what its action asks to (A20)
                 const autoSave = !!(detail as { _autoSave?: boolean })._autoSave
                 if (action && (action.validationRequired || autoSave) && !(detail as { _load?: string })._load) {
-                    // one AutoSave waiting for the parts is enough: it sends what the form holds
-                    // when the parts are there, so a later tick adds nothing
-                    if (autoSave && !(detail as { _partsGated?: number })._partsGated && this._autoSaveGated.has(detail.actionId)) {
-                        flow?.settle('cancelled')
-                        return
-                    }
                     // the form the button lives on: remembered while the action bubbles, and carried
                     // by a save that waited for parts (the bubble is over when it is sent again)
                     const carried = (detail as { _initiatorElement?: MateuComponent })._initiatorElement
@@ -1219,10 +1337,24 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     // …its own and those of the islands this save posts (A9: the same walk)
                     // …and those of the form the button lives on, when the action bubbled up here
                     const holders: MateuComponent[] = initiatorComponent === this ? [this] : [initiatorComponent, this]
+                    // one AutoSave of a form waiting for the parts is enough: it sends what the form
+                    // holds when the parts are there, so a later tick adds nothing (per action AND form:
+                    // two inner forms auto-saving an action of their page each wait for their own)
+                    const gatedKey = { actionId: detail.actionId, form: initiatorComponent }
+                    if (autoSave && !(detail as { _partsGated?: number })._partsGated && this._autoSaveIsGated(gatedKey)) {
+                        flow?.settle('cancelled')
+                        return
+                    }
+                    // what refuses a save: an AutoSave says it once per failure and runs again by itself
+                    // when its parts are there (A20); a Save the user pressed always says it
+                    const refuse = (text: string, gate?: Extract<SaveGate, { kind: 'refuse' }>) => {
+                        if (autoSave) this._autoSaveRefused(gatedKey, text, detail, holders, gate)
+                        else this.notify(text)
+                        flow?.settle('error')
+                    }
                     const invalid = holders.map((h) => h._invalidEditablePart()).find((i) => !!i)
                     if (invalid) {
-                        this.notify(invalid.label ? `${invalid.label}: ${invalid.message}` : invalid.message)
-                        flow?.settle('error')
+                        refuse(invalid.label ? `${invalid.label}: ${invalid.message}` : invalid.message)
                         return
                     }
                     // checked again on every pass: a reload can start while the save waited
@@ -1231,15 +1363,13 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     if (gated.length) {
                         const gate = gateOfAll(gated)
                         if (gate.kind === 'refuse') {
-                            this.notify(this._partGateText(gate))
-                            flow?.settle('error')
+                            refuse(this._partGateText(gate), gate)
                             return
                         }
                         if (gate.kind !== 'go') {
                             if (passes >= SAVE_GATE_PASSES) {
                                 const id = gate.ids[0]
-                                this.notify(this._partGateText({ kind: 'refuse', id, label: this._partLabel(id), reason: 'failed' }))
-                                flow?.settle('error')
+                                refuse(this._partGateText({ kind: 'refuse', id, label: this._partLabel(id), reason: 'failed' }))
                                 return
                             }
                             const control = decorable(origin)
@@ -1247,18 +1377,17 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                             // the save is for this view and record: if either changes while it
                             // waits (A18), or the parts go away, it ends without being sent
                             const bindings = holders.map((h) => h._binding)
-                            if (autoSave) this._autoSaveGated.add(detail.actionId)
+                            if (autoSave) this._autoSaveGated.push(gatedKey)
                             void Promise.all(gated.map((p) => p.gateSave())).then((all) => {
                                 clearPending(control)
-                                if (autoSave) this._autoSaveGated.delete(detail.actionId)
+                                if (autoSave) this._autoSaveGated = this._autoSaveGated.filter((k) => k !== gatedKey)
                                 if (holders.some((h, i) => bindings[i] !== h._binding || !h.isConnected) || all.some((one) => one.kind === 'cancelled')) {
                                     flow?.settle('cancelled')
                                     return
                                 }
                                 const g = all.find((one) => one.kind === 'refuse') ?? all[0]
                                 if (g.kind === 'refuse') {
-                                    this.notify(this._partGateText(g))
-                                    flow?.settle('error')
+                                    refuse(this._partGateText(g), g)
                                     return
                                 }
                                 // what the form holds NOW: the user may have typed while it waited
@@ -1272,6 +1401,9 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                             return
                         }
                     }
+                    // the parts are there: a refused AutoSave of this form waiting for them is no longer
+                    // needed (this save sends what the form holds), and the next refusal is said again
+                    this._autoSaveSettled(initiatorComponent, autoSave ? detail.actionId : undefined)
                     // validated once the parts are there: a required field in a part not loaded
                     // yet (on: shown, never shown) is loaded for the save, not reported empty
                     if (action.validationRequired) {
@@ -2330,7 +2462,9 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
 
     disconnectedCallback() {
         super.disconnectedCallback();
-        this._autoSaveGated.clear()
+        this._autoSaveGated = []
+        this._autoSaveRetries.forEach((r) => r.unwatch())
+        this._autoSaveRetries = []
         // the listeners registered in connectedCallback go with this.connection (ConnectedElement)
         // A component torn down mid-request will never see its outcome event: release its slots
         // now, or the same action would stay blocked if the component is mounted again.

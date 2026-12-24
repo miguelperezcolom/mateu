@@ -98,6 +98,8 @@ export interface DeferredPartsHostElement extends PartViews {
     /** The error a part that can't be asked for shows (A16: a duplicate id), else undefined. */
     invalidDeferredPart?(id: string): string | undefined
     retryDeferredPart(id: string): void
+    /** A20: while an AutoSave is refused because of this part (a 403), the line saying nothing is being saved. */
+    deferredPartNotSaving?(id: string): string | undefined
     shownDeferredPart(id: string): void
     reloadStalePage(): void
     /** Whether a part that has not answered yet fills this field (it shows that it's loading). */
@@ -217,6 +219,7 @@ export function renderDeferredPart(container: Element, node: Component, paint: (
         .keys="${intoKeys(load, id)}"
         .inPlace="${load.placeholder !== 'spinner' && load.placeholder !== 'none' && typeof load.placeholderCount !== 'number'}"
         .content="${paint}"
+        .notSaving="${() => host.deferredPartNotSaving?.(id)}"
         .retry="${() => host.retryDeferredPart(id)}"
         .reload="${() => host.reloadStalePage()}"
         .shown="${() => host.shownDeferredPart(id)}"
