@@ -113,6 +113,11 @@ const NO_ID_WAIT_CEILING_MS = 60_000
 /** How many times one save goes back to its parts' gate (each pass waits) before it is refused. */
 const SAVE_GATE_PASSES = 3
 
+/** What a form holds, as compared between two of its saves (an AutoSave whose turn comes goes only if it changed). */
+const autoSaveText = (form: { state?: unknown }): string => {
+    try { return JSON.stringify(form.state ?? {}) } catch { return String(Math.random()) }
+}
+
 /** An AutoSave the parts gate refused, kept to run again when the parts are there (A20). */
 interface AutoSaveRetry {
     actionId: string
@@ -732,6 +737,77 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
 
     /** How many Retries were pressed on this view's parts (A20: a failure after one is said again). */
     private _partRetries = 0
+
+    /** AutoSaves in flight, per action: the form each was sent from, and when it is given up without an outcome. */
+    private _autoSaveInFlight = new Map<string, { form: MateuComponent, until: number }>()
+    /** AutoSaves waiting for the run in flight of their action: one per form, in the order they came. */
+    private _autoSaveQueue: { actionId: string, form: MateuComponent, holders: MateuComponent[], bindings: number[], view: string,
+                              detail: Record<string, unknown> & { actionId: string, parameters?: Record<string, unknown> } }[] = []
+    /** What the last save of each form left with (`autoSaveText`). */
+    private _autoSaveLastSent = new WeakMap<MateuComponent, string>()
+
+    /** Whether a run of this action is in flight here: an AutoSave (until its outcome, or its ceiling) or a pressed Save. */
+    private _autoSaveBusy(actionId: string): boolean {
+        const run = this._autoSaveInFlight.get(actionId)
+        if (run && run.until < Date.now()) {
+            // no outcome past its ceiling: given up (not repeated — what waited for it is dropped)
+            this._autoSaveInFlight.delete(actionId)
+            this._autoSaveQueue = this._autoSaveQueue.filter((q) => !(q.actionId === actionId && q.form === run.form))
+        }
+        return this._autoSaveInFlight.has(actionId) || pendingActions.isPending(pendingKey(this.id, actionId))
+    }
+
+    private _autoSaveEnqueue(actionId: string, form: MateuComponent, holders: MateuComponent[],
+                             detail: Record<string, unknown> & { actionId: string, parameters?: Record<string, unknown> }) {
+        const entry = {
+            actionId, form, holders, detail,
+            bindings: holders.map((h) => h._binding),
+            view: viewKeyOf(this.component as ServerSideComponent | undefined),
+        }
+        // one waiting per form: a later tick takes the place of the earlier (both send what the form holds then)
+        const i = this._autoSaveQueue.findIndex((q) => q.actionId === actionId && q.form === form)
+        if (i >= 0) this._autoSaveQueue[i] = entry
+        else this._autoSaveQueue.push(entry)
+    }
+
+    /**
+     * A run of `actionId` ended here. Failed (or cancelled), an AutoSave is not repeated: what waited behind it for
+     * the same form is dropped — its error was said once; the next edit or a pressed Save tries again. Otherwise the
+     * next AutoSave waiting goes: still for the record and view it was made on, and only if its form changed since
+     * its last save was sent.
+     */
+    private _autoSaveRunEnded(actionId: string, succeeded: boolean) {
+        const run = this._autoSaveInFlight.get(actionId)
+        this._autoSaveInFlight.delete(actionId)
+        if (!succeeded) {
+            this._autoSaveQueue = this._autoSaveQueue.filter((q) => !(q.actionId === actionId && (!run || q.form === run.form)))
+            return
+        }
+        queueMicrotask(() => this._autoSaveNext(actionId))
+    }
+
+    private _autoSaveNext(actionId: string) {
+        while (!this._autoSaveBusy(actionId)) {
+            const i = this._autoSaveQueue.findIndex((q) => q.actionId === actionId)
+            if (i < 0) return
+            const [q] = this._autoSaveQueue.splice(i, 1)
+            const gone = !this.isConnected || q.holders.some((h, k) => q.bindings[k] !== h._binding || !h.isConnected)
+                || viewKeyOf(this.component as ServerSideComponent | undefined) !== q.view
+            if (gone) continue
+            if (this._autoSaveLastSent.get(q.form) === autoSaveText(q.form)) continue
+            const form = q.form
+            const parameters = form !== this && q.detail.parameters?.initiatorState
+                ? { ...q.detail.parameters, initiatorState: heldBy(form, form.state) }
+                : q.detail.parameters
+            const { _partsGated: _p, ...rest } = q.detail as Record<string, unknown>
+            void _p
+            this.manageActionRequestedEvent(new CustomEvent('action-requested', {
+                detail: { ...rest, parameters, _initiatorElement: form, _originElement: this, _autoSave: true },
+                bubbles: true, composed: true,
+            }))
+            return
+        }
+    }
 
     private _autoSaveIsGated(key: { actionId: string, form: MateuComponent }): boolean {
         return this._autoSaveGated.some((k) => k.actionId === key.actionId && k.form === key.form)
@@ -1416,6 +1492,20 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                         // what the last refusal said has been corrected
                         dismissKeyedToast(VALIDATION_TOAST)
                     }
+                    // An AutoSave behind a run of the same action still in flight (an AutoSave, or the Save the user
+                    // pressed — the double-submit guard dropped it, and the newer text waited for the next edit) waits
+                    // its turn: one per form, sent with what the form holds then, if it changed (the queue below)
+                    if (autoSave && this._autoSaveBusy(detail.actionId)) {
+                        this._autoSaveEnqueue(detail.actionId, initiatorComponent, holders, detail)
+                        flow?.settle('cancelled')
+                        return
+                    }
+                    // what this save of the form leaves with (an AutoSave whose turn comes is sent only if it changed)
+                    this._autoSaveLastSent.set(initiatorComponent, autoSaveText(initiatorComponent))
+                    if (autoSave) this._autoSaveInFlight.set(detail.actionId, {
+                        form: initiatorComponent,
+                        until: Date.now() + Math.min((action as { timeoutMillis?: number }).timeoutMillis ?? NO_ID_WAIT_CEILING_MS, NO_ID_WAIT_CEILING_MS) + 5_000,
+                    })
                 }
                 _pendingInitiatorComponent = null
                 const finalDetail = {
@@ -2270,6 +2360,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         if (e.type === 'backend-succeeded-event' && started !== undefined) dismissKeyedToast(VALIDATION_TOAST, started)
         this._releasePending(actionId)
         this._noIdentityRunEnded(actionId, e.type)
+        if (typeof actionId === 'string') this._autoSaveRunEnded(actionId, e.type === 'backend-succeeded-event')
         // the proxied leg of a REST write (`__restfetch__`) that failed in transport never reaches
         // its callback: what it held is given back here (an answer reaches it — no harm twice)
         if (actionId === '__restfetch__' && e.type !== 'backend-succeeded-event') this._releaseRestWrite()
@@ -2449,6 +2540,11 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         this.addEventListener('backend-succeeded-event', this._backendSettledListener, { signal })
         this.addEventListener('backend-failed-event', this._backendSettledListener, { signal })
         this.addEventListener('backend-cancelled-event', this._backendSettledListener, { signal })
+        // AutoSaves that waited behind a run abandoned when the view was taken off the page
+        if (this._autoSaveQueue.length) {
+            const actions = [...new Set(this._autoSaveQueue.map((q) => q.actionId))]
+            queueMicrotask(() => actions.forEach((a) => this._autoSaveNext(a)))
+        }
         document.addEventListener('keydown', this._keydownListener, { signal })
         // a selection changes what the action tree enables (enabledWhen: selectionCount…)
         this.addEventListener(SELECTION_CHANGED_EVENT, this._selectionChangedListener, { signal })
@@ -2463,6 +2559,9 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     disconnectedCallback() {
         super.disconnectedCallback();
         this._autoSaveGated = []
+        // (runs in flight are abandoned with the element — _releasePending below; what waited behind them is kept and
+        // goes when the view is back, if still for its record and view)
+        this._autoSaveInFlight.clear()
         // (a refused AutoSave is kept, like what was loaded: put back on the page with the same binding, it runs
         // when its parts load again; another binding drops it — see _autoSaveRefused's `again`)
         // the listeners registered in connectedCallback go with this.connection (ConnectedElement)
