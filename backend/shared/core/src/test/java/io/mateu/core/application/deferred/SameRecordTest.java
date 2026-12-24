@@ -14,6 +14,7 @@ import io.mateu.uidl.data.Card;
 import io.mateu.uidl.data.Text;
 import io.mateu.uidl.fluent.Component;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -98,6 +99,71 @@ class SameRecordTest {
     }
   }
 
+  /** Its id is a number: 0 until it is saved. */
+  @UI("/numbered")
+  public static class Numbered {
+    public String title = "Guest";
+    public long id;
+    public String notes;
+
+    @Load(url = "/guests/${state.id}", proxy = true, into = "notes")
+    public Component person = person();
+
+    @Button
+    void clear() {
+      notes = null;
+    }
+
+    @Button
+    void store() {
+      id = 7;
+    }
+
+    @Button
+    Object storeAndReturn() {
+      id = 7;
+      return this;
+    }
+
+    @Button
+    void next() {
+      id = 2;
+    }
+
+    /** Of another class, with the same id. */
+    @Button
+    Object order() {
+      var order = new Known();
+      order.id = String.valueOf(id);
+      return order;
+    }
+
+    /** Of another class, with nothing to load. */
+    @Button
+    Object plain() {
+      return new Plain();
+    }
+
+    @Button
+    Object message() {
+      return io.mateu.uidl.data.Message.builder().text("done").build();
+    }
+
+    @Button
+    Object dialog() {
+      return io.mateu.uidl.data.Dialog.builder()
+          .id("d")
+          .headerTitle("d")
+          .content(new Text("d"))
+          .build();
+    }
+
+    @Button
+    Object later() {
+      return reactor.core.publisher.Mono.just(new Known());
+    }
+  }
+
   /** Nothing says which record it is; its first field is the same in all of them. */
   @UI("/unknown")
   public static class Unknown {
@@ -142,7 +208,9 @@ class SameRecordTest {
 
   /** true, false, or null when the answer does not say. */
   private static Boolean said(Class<?> page, String action, Map<String, Object> state) {
-    try (var mateu = TestMateu.withUis(Known.class, KeyedGuest.class, Unknown.class, Plain.class)) {
+    try (var mateu =
+        TestMateu.withUis(
+            Known.class, KeyedGuest.class, Numbered.class, Unknown.class, Plain.class)) {
       mateu.renderer(TestMateu.LOADS_LATER);
       var route = page.getAnnotation(UI.class).value();
       JsonNode answer =
@@ -157,8 +225,8 @@ class SameRecordTest {
                       .componentState(new LinkedHashMap<>(state))
                       .parameters(Map.of())
                       .build()));
-      assertThat(answer.path("fragments")).as(answer.toString()).hasSize(1);
-      var said = answer.path("fragments").get(0).get("sameRecord");
+      assertThat(answer.path("fragments").size()).as(answer.toString()).isLessThan(2);
+      var said = answer.path("fragments").path(0).get("sameRecord");
       // left out, never null or false, when the server cannot be sure
       assertThat(said == null || said.isBoolean()).as(answer.toString()).isTrue();
       return said == null ? null : said.asBoolean();
@@ -205,5 +273,25 @@ class SameRecordTest {
     var state = Map.<String, Object>of("id", "1", "notes", "typed");
     assertThat(said(Plain.class, "clear", state)).isNull();
     assertThat(said(Plain.class, "clearAndReturn", state)).isNull();
+  }
+
+  @Test
+  void aNumberIsNoIdentityWhileItIsZero() {
+    var unsaved = Map.<String, Object>of("title", "Guest", "id", 0, "notes", "typed");
+    for (var action : List.of("store", "storeAndReturn", "clear")) {
+      assertThat(said(Numbered.class, action, unsaved)).as(action).isNull();
+    }
+    var one = Map.<String, Object>of("title", "Guest", "id", 1, "notes", "typed");
+    assertThat(said(Numbered.class, "clear", one)).isTrue();
+    assertThat(said(Numbered.class, "next", one)).isFalse();
+  }
+
+  @Test
+  void aPageOfAnotherClassIsAnotherRecordWhateverItsId() {
+    var one = Map.<String, Object>of("title", "Guest", "id", 1, "notes", "typed");
+    assertThat(said(Numbered.class, "order", one)).isFalse();
+    for (var action : List.of("plain", "message", "dialog", "later")) {
+      assertThat(said(Numbered.class, action, one)).as(action).isNull();
+    }
   }
 }

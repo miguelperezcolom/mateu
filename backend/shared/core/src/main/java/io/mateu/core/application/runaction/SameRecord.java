@@ -41,7 +41,10 @@ public final class SameRecord {
     } catch (ReflectiveOperationException | RuntimeException unreadable) {
       return null; // whoever cannot say does not vouch
     }
-    return id == null || String.valueOf(id).isBlank() ? null : String.valueOf(id);
+    if (id == null || (id instanceof Number number && number.doubleValue() == 0)) {
+      return null; // a number is 0 until the record is saved
+    }
+    return String.valueOf(id).isBlank() ? null : String.valueOf(id);
   }
 
   /**
@@ -53,11 +56,11 @@ public final class SameRecord {
     if (answered == null || answered == page) {
       var after = identityOf(page);
       same = before == null || after == null ? null : before.equals(after);
-    } else if (answered.getClass().equals(page.getClass())) {
-      same = false;
+    } else {
+      same = false; // when it is what gets drawn: a message or a dialog says nothing of the page
     }
     if (same != null && httpRequest != null) {
-      httpRequest.setAttribute(ATTRIBUTE, new Said(page, same));
+      httpRequest.setAttribute(ATTRIBUTE, new Said(answered == null ? page : answered, same));
     }
   }
 
@@ -80,16 +83,25 @@ public final class SameRecord {
     if (ofThePage.size() != 1) {
       return increment; // nobody says which one is the page's
     }
+    var component = ofThePage.get(0).component();
+    if (!said.same() && component != null && !isThePageOf(component, said.page())) {
+      return increment;
+    }
     var loads =
-        ofThePage.get(0).component() == null
+        component == null
             ? DeclaredLoads.any(said.page().getClass(), httpRequest) == DeclaredLoads.YES
-            : hasPart(ofThePage.get(0).component(), command);
+            : hasPart(component, command);
     return !loads
         ? increment
         : increment.withFragments(
             increment.fragments().stream()
                 .map(one -> one == ofThePage.get(0) ? one.withSameRecord(said.same()) : one)
                 .toList());
+  }
+
+  private static boolean isThePageOf(ComponentDto component, Object page) {
+    return component instanceof io.mateu.dtos.ServerSideComponentDto view
+        && page.getClass().getName().equals(view.serverSideType());
   }
 
   private static boolean hasPart(ComponentDto component, RunActionCommand command) {
