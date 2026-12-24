@@ -818,6 +818,26 @@ class BackofficeApp:
         return [(h.id, h.name) for h in hotels]
 ```
 
+An action reads the value from `request.app_state` (an `ActionRequest` parameter). The value comes
+from the browser, like any other parameter of a request, and Mateu does not check that it is one of
+the selector's options or that this user may use it. The options are a help for picking, not a
+permission. Check the value on the server before you use it to choose data, and read "nothing
+picked" as "show nothing", never as "no filter":
+
+```python
+@ui("rooms")
+class Rooms:
+    @button()
+    def greet(self, request: ActionRequest) -> Message:
+        hotel = request.app_state.get("hotel")
+        if not hotel or not hotels.may_use(hotel):
+            return Message("Pick one of your hotels first.")  # show nothing
+        return Message(f"Hello from hotel {hotel}")
+```
+
+`hotels.may_use(...)` is your application's own check. More in
+[Application context selector](/ux-patterns/app-context/#check-the-value-before-you-use-it).
+
 ## Capture fields & tree selects
 
 `Annotated[str, Signature()]` renders a drawing pad (the accepted strokes land in the value as a

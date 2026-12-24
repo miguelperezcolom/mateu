@@ -220,7 +220,10 @@ still scope by that parent the records a request names (route ids, bulk selectio
 
 `@ui("") @app("My app", { variant, accentColor, … })` with `@menuItem({ label, view })` methods, or
 implement `getApp()` (an `AppSupplier`) to build the whole shell in code. `@appContext(...)`
-selectors and `appActions()` header buttons are supported.
+selectors and `appActions()` header buttons are supported. An action reads a selector's value from
+`rq.appState` (its `ActionRequest`); the value comes from the browser, so check that this user may use
+it before you use it to choose data, and read "nothing picked" as "show nothing" (see
+[Application context selector](/ux-patterns/app-context/#check-the-value-before-you-use-it)).
 
 ## Routes, YAML and REST sources
 
