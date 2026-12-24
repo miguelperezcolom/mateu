@@ -711,6 +711,8 @@ jobs:
         run: cd backend/typescript && npm test
       - name: Build
         run: cd backend/typescript && npm run build
+      - name: The built package loads, whichever entry comes first, and answers a page
+        run: cd backend/typescript && npm run check:entries
       - name: The starter builds and answers
         run: cd starters/typescript && npm ci --ignore-scripts --no-audit --no-fund && npm test
 

@@ -453,12 +453,13 @@ export function bindList(cls: Function, list: object, state: Json | null | undef
   }
 }
 
-/** The framework's pages whose content their own methods build. */
-const TREE_BUILDERS: Function[] = [Dashboard, Welcome, CollectionDetail, Foldout, ItemOverview, GeneralOverview, TodoList, CalendarPage, GanttPage, DataManagement];
+/** The framework's pages whose content their own methods build. Asked when a page is drawn and not read while this
+ *  module loads: those classes import it too, and with the package's index first they aren't there yet. */
+const treeBuilders = (): Function[] => [Dashboard, Welcome, CollectionDetail, Foldout, ItemOverview, GeneralOverview, TodoList, CalendarPage, GanttPage, DataManagement];
 
 /** Whether a page's code builds what it shows: the list it embeds may be about any of its fields. */
 export function buildsItsTree(cls: Function): boolean {
-  return typeof (cls.prototype as { component?: unknown } | undefined)?.component === "function" || TREE_BUILDERS.some((b) => cls === b || cls.prototype instanceof b);
+  return typeof (cls.prototype as { component?: unknown } | undefined)?.component === "function" || treeBuilders().some((b) => cls === b || cls.prototype instanceof b);
 }
 
 const embedding = new WeakMap<Function, boolean>();

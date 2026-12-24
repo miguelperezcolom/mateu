@@ -74,6 +74,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "check:entries": "node scripts/check-entries.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "lint": "eslint src test samples",
