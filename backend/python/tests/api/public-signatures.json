@@ -187,10 +187,16 @@
      "assertive",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "when",
+     "KEYWORD_ONLY",
+     true
     ]
    ],
    "members": {
-    "to_command": []
+    "to_command": [],
+    "waits": []
    }
   },
   "AppActionsSupplier": {
@@ -1094,10 +1100,16 @@
      "event",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "when",
+     "KEYWORD_ONLY",
+     true
     ]
    ],
    "members": {
-    "to_command": []
+    "to_command": [],
+    "waits": []
    }
   },
   "CollectionDetail": {
@@ -1916,10 +1928,16 @@
      "payload",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "when",
+     "KEYWORD_ONLY",
+     true
     ]
    ],
    "members": {
-    "to_command": []
+    "to_command": [],
+    "waits": []
    }
   },
   "Environment": {
@@ -2293,9 +2311,16 @@
    }
   },
   "FlowStep": {
-   "class": [],
+   "class": [
+    [
+     "when",
+     "KEYWORD_ONLY",
+     true
+    ]
+   ],
    "members": {
-    "to_command": []
+    "to_command": [],
+    "waits": []
    }
   },
   "Foldout": {
@@ -3751,15 +3776,29 @@
    ]
   },
   "MarkClean": {
-   "class": [],
+   "class": [
+    [
+     "when",
+     "KEYWORD_ONLY",
+     true
+    ]
+   ],
    "members": {
-    "to_command": []
+    "to_command": [],
+    "waits": []
    }
   },
   "MarkDirty": {
-   "class": [],
+   "class": [
+    [
+     "when",
+     "KEYWORD_ONLY",
+     true
+    ]
+   ],
    "members": {
-    "to_command": []
+    "to_command": [],
+    "waits": []
    }
   },
   "MasterDetailView": {
@@ -4214,10 +4253,16 @@
      "route",
      "POSITIONAL_OR_KEYWORD",
      false
+    ],
+    [
+     "when",
+     "KEYWORD_ONLY",
+     true
     ]
    ],
    "members": {
-    "to_command": []
+    "to_command": [],
+    "waits": []
    }
   },
   "NoSelection": {
@@ -5762,10 +5807,26 @@
      "action_id",
      "POSITIONAL_OR_KEYWORD",
      false
+    ],
+    [
+     "when",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "on_success",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "on_error",
+     "KEYWORD_ONLY",
+     true
     ]
    ],
    "members": {
-    "to_command": []
+    "to_command": [],
+    "waits": []
    }
   },
   "SavedListingView": {

@@ -29,6 +29,7 @@ from mateu_ui.uidl import (
 
 from .. import action_guard, documents, field_actions, multilingual, nested_forms
 from ..validation import editable
+from mateu_ui.uidl.flow import returned_step
 from ..naming import camel_case
 from ..reflection import view_fields
 from ..request_context import current_request
@@ -454,11 +455,11 @@ class ActionHandlerMixin(MixinBase):
         # A flow Step (coherence-plan #3) is behavior: lower it to its wire command. v0 verbs are
         # 1:1 with a UICommand, so a returned Step (or a list of Steps/commands) becomes commands.
         if isinstance(result, FlowStep):
-            return self.map_result(result.to_command(), rq)
+            return self.map_result(returned_step(result).to_command(), rq)
         if isinstance(result, list) and result and all(isinstance(s, (FlowStep, UICommand)) for s in result):
             commands = []
             for s in result:
-                cmd = s.to_command() if isinstance(s, FlowStep) else s
+                cmd = returned_step(s).to_command() if isinstance(s, FlowStep) else s
                 if cmd.target_component_id == "ux_main" and rq is not None:
                     cmd = cmd.model_copy(update={"target_component_id": self.target(rq)})
                 commands.append(cmd)

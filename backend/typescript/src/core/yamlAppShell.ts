@@ -14,6 +14,7 @@ import type { RestDataSource, RestSourceRegistry } from "./restSources.js";
 import { increment, type Increment } from "./sync.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { colorSchemeWireValue } from "./colorSchemes.js";
+import { flowCommands } from "./flowSteps.js";
 import { forTheClient } from "./restSources.js";
 
 const text = (v: unknown): string | undefined => (v === null || v === undefined ? undefined : String(v));
@@ -259,7 +260,7 @@ export class YamlAppShell {
     for (const a of (Array.isArray(raw) ? raw : []) as Json[]) {
       const id = a && typeof a === "object" ? blank(a["id"]) : undefined;
       if (!id) continue;
-      const commands = ((a["steps"] as Json[]) ?? []).map(lowerStep).filter((c): c is Json => !!c);
+      const commands = flowCommands((a["steps"] as Json[]) ?? [], lowerStep);
       out.push(stripUndefined({ id, validationRequired: false, commands: commands.length ? commands : undefined }));
     }
     return out;

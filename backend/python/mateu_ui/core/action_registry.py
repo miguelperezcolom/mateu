@@ -253,19 +253,49 @@ def _step(node: Any) -> FlowStep | None:
         return None
     kind = node.get("type")
     if kind == "Navigate":
-        return Navigate(str(node.get("route") or ""))
+        return Navigate(str(node.get("route") or ""), when=_when(node))
     if kind == "Emit":
-        return Emit(str(node.get("event") or ""), node.get("payload"))
+        return Emit(str(node.get("event") or ""), node.get("payload"), when=_when(node))
     if kind == "CloseOverlay":
-        return CloseOverlay(node.get("event"))
+        return CloseOverlay(node.get("event"), when=_when(node))
     if kind == "RunAction":
-        return RunAction(str(node.get("actionId") or ""))
+        return RunAction(
+            str(node.get("actionId") or ""),
+            on_success=_branch(node, "onSuccess"),
+            on_error=_branch(node, "onError"),
+            when=_when(node),
+        )
     if kind == "MarkClean":
-        return MarkClean()
+        return MarkClean(when=_when(node))
     if kind == "MarkDirty":
-        return MarkDirty()
+        return MarkDirty(when=_when(node))
     log.warning("Ignoring a flow step of unknown type '%s'", kind)
     return None
+
+
+def _when(node: dict) -> str | None:
+    """A step's condition as text (a YAML boolean as its text, which the browser reads the same); a
+    list or a map is no condition: the step is skipped (the browser warns)."""
+    value = node.get("when")
+    if value is None or isinstance(value, str):
+        return value
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    log.warning("A step's when: is not text: the browser skips that step")
+    return "false"
+
+
+def _branch(node: dict, key: str):
+    """A RunAction's branch as authored: a list of steps (an empty list waits and runs nothing)."""
+    from mateu_ui.uidl.flow import UnreadableStep
+
+    if key not in node or node[key] is None:
+        return None
+    value = node[key]
+    if not isinstance(value, list):
+        log.warning("A RunAction's %s is not a list of steps: the browser runs none of that flow", key)
+        return (UnreadableStep(),)
+    return tuple(s for s in (_step(n) for n in value) if s is not None)
 
 
 def _rest_action(node: Any) -> CatalogRestAction | None:
@@ -280,6 +310,13 @@ def _rest_action(node: Any) -> CatalogRestAction | None:
         success_message=node.get("successMessage"),
         result_path=node.get("resultPath"),
     )
+
+
+def _commands(steps) -> list[UICommand] | None:
+    """A flow's commands: plain, or one ``Flow`` command when it waits (uidl.flow.flow_commands)."""
+    from mateu_ui.uidl.flow import flow_commands
+
+    return flow_commands(steps, lower)
 
 
 def lower(step: FlowStep) -> UICommand:
@@ -303,7 +340,7 @@ def to_dto(action: CatalogAction) -> Action:
             if rest is not None
             else None
         ),
-        commands=[lower(s) for s in action.steps] or None,
+        commands=_commands(action.steps),
     )
 
 
