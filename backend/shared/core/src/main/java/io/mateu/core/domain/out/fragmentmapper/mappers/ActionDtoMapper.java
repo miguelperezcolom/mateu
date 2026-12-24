@@ -70,6 +70,20 @@ final class ActionDtoMapper {
     if (steps == null || steps.isEmpty()) {
       return null;
     }
+    if (steps.stream().anyMatch(ActionDtoMapper::waitsAnywhere)) {
+      // a flow that waits travels as ONE Flow command, which a renderer that does not know it
+      // ignores: it never runs a success step after a failure nor a conditional step regardless
+      io.mateu.core.infra.versioning.RendererCompatibility.noteFlowFor(
+          httpRequest == null
+              ? null
+              : httpRequest.getHeaderValue(
+                  io.mateu.core.infra.versioning.RendererCompatibility.HEADER));
+      return List.of(
+          new UICommandDto(
+              null,
+              UICommandTypeDto.Flow,
+              java.util.Map.of("v", 1, "steps", flowSteps(steps, httpRequest))));
+    }
     return steps.stream()
         .map(Step::toCommand)
         .map(
@@ -79,6 +93,63 @@ final class ActionDtoMapper {
                     UICommandTypeDto.valueOf(command.type().name()),
                     DataMapper.readableData(command, httpRequest)))
         .toList();
+  }
+
+  /** Whether a step, or one in its branches, waits or carries a condition. */
+  private static boolean waitsAnywhere(Step step) {
+    return step != null && step.waits();
+  }
+
+  /** A flow's steps as the {@code Flow} command carries them: the authored shape. */
+  private static List<java.util.Map<String, Object>> flowSteps(
+      List<Step> steps, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (steps == null) {
+      return List.of();
+    }
+    return steps.stream()
+        .filter(java.util.Objects::nonNull)
+        .map(step -> flowStep(step, httpRequest))
+        .toList();
+  }
+
+  private static java.util.Map<String, Object> flowStep(
+      Step step, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var out = new java.util.LinkedHashMap<String, Object>();
+    switch (step) {
+      case Step.Navigate navigate -> {
+        out.put("type", "Navigate");
+        out.put("route", navigate.route());
+      }
+      case Step.Emit emit -> {
+        out.put("type", "Emit");
+        out.put("event", emit.event());
+        if (emit.payload() != null) {
+          out.put("payload", DataMapper.readableValue(emit.payload(), httpRequest));
+        }
+      }
+      case Step.CloseOverlay close -> {
+        out.put("type", "CloseOverlay");
+        if (close.event() != null) {
+          out.put("event", close.event());
+        }
+      }
+      case Step.RunAction run -> {
+        out.put("type", "RunAction");
+        out.put("actionId", run.actionId());
+        if (run.onSuccess() != null) {
+          out.put("onSuccess", flowSteps(run.onSuccess(), httpRequest));
+        }
+        if (run.onError() != null) {
+          out.put("onError", flowSteps(run.onError(), httpRequest));
+        }
+      }
+      case Step.MarkClean ignored -> out.put("type", "MarkClean");
+      case Step.MarkDirty ignored -> out.put("type", "MarkDirty");
+    }
+    if (step.when() != null && !step.when().isBlank()) {
+      out.put("when", step.when());
+    }
+    return out;
   }
 
   private static io.mateu.dtos.RestActionDto mapRestAction(
