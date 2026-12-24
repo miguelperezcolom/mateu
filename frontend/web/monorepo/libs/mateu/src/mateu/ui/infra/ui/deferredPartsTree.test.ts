@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { firstValueNode, lacksPartId, partsOf, shownKeys } from './deferredPartsTree.ts'
+import { firstValueNode, invalidPartsOf, lacksPartId, partsOf, shownKeys } from './deferredPartsTree.ts'
 
 const cs = (metadata: Record<string, unknown>, children: unknown[] = [], extra: Record<string, unknown> = {}) =>
     ({ type: 'ClientSide', metadata, children, ...extra })
@@ -36,6 +36,18 @@ describe('deferredPartsTree', () => {
         expect(partsOf(tree).map((p) => p.id)).toEqual(['ok'])
         const kids = (tree as { children: unknown[] }).children
         expect(kids.map(lacksPartId)).toEqual([true, true, false, false, false])
+    })
+
+    it('A16: a duplicate id in one view: neither is listed, both are invalid; another view may reuse it', () => {
+        const load = { action: 'x' }
+        const tree = cs({ type: 'VerticalLayout' }, [
+            cs({ type: 'Card', title: 'A' }, [], { id: 'p', load }),
+            cs({ type: 'Card', title: 'B' }, [], { id: 'p', load }),
+            { type: 'ServerSide', children: [cs({ type: 'Card' }, [], { id: 'p', load })] },
+        ])
+        expect(partsOf(tree)).toEqual([])
+        expect(invalidPartsOf(tree).map((p) => [p.id, p.label, p.message]))
+            .toEqual([['p', 'A', 'Two parts have the id p.'], ['p', 'B', 'Two parts have the id p.']])
     })
 })
 

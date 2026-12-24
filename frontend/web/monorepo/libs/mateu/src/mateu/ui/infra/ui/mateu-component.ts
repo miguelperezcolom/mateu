@@ -87,7 +87,8 @@ import { fabStyles } from '@infra/ui/layout/fabRail.ts'
 import { safeNavigate } from '@infra/ui/safeNavigate.ts'
 import { runJs } from '@infra/ui/runJs.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
-import { partsOf, partsSignature, webPartLoads, type DeferredPartsHostElement } from '@infra/ui/webPartLoads.ts'
+import { invalidPartsOf, partsOf, partsSignature, webPartLoads, type DeferredPartsHostElement } from '@infra/ui/webPartLoads.ts'
+import type { InvalidPart } from '@infra/ui/deferredPartsTree.ts'
 import type { DeferredParts, PartView } from '@infra/ui/deferredPartsHost.ts'
 import { ACTION_SUCCEEDED_EVENT } from '@infra/ui/deferredColumns.ts'
 
@@ -426,6 +427,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
 
     private _deferredParts: DeferredParts | undefined
     private _partsSignature = ''
+    private _invalidParts: InvalidPart[] = []
     private readonly _partWatchers = new Set<() => void>()
     /** Where the state's latest change came from (a load's merge never reloads an unknown key). */
     private _stateOrigin: StateChangeOrigin | undefined
@@ -435,6 +437,9 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
 
     /** The page's parts, made again only when the tree's parts changed. */
     private _syncDeferredParts() {
+        // A16: parts that can't be asked for (no id, a duplicate id) are drawn as their error and
+        // block a save they would leave blank
+        this._invalidParts = invalidPartsOf(this.component)
         const defs = partsOf(this.component)
         const signature = partsSignature(defs)
         if (signature === this._partsSignature && (this._deferredParts || !defs.length)) return
@@ -460,6 +465,20 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             onChange: () => this._partWatchers.forEach((w) => w()),
         })
         this._deferredParts.sync(defs)
+    }
+
+    invalidDeferredPart(id: string): string | undefined {
+        return this._invalidParts.find((p) => p.id === id)?.message
+    }
+
+    /** The first editable part, here or in an island this save posts, that can't be asked for (A16). */
+    private _invalidEditablePart(): InvalidPart | undefined {
+        const views = [this, ...hostSaveIslandComponents(this)] as unknown as { _invalidParts?: InvalidPart[] }[]
+        for (const v of views) {
+            const hit = v._invalidParts?.find((p) => p.editable)
+            if (hit) return hit
+        }
+        return undefined
     }
 
     deferredPartView(id: string): PartView | undefined {
@@ -921,6 +940,12 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     // the parts that load after the page: a save never sends what one of them
                     // could not load (an idle one is asked for now, a pending one waited for)
                     // …its own and those of the islands this save posts (A9: the same walk)
+                    const invalid = this._invalidEditablePart()
+                    if (invalid) {
+                        this.notify(invalid.label ? `${invalid.label}: ${invalid.message}` : invalid.message)
+                        flow?.settle('error')
+                        return
+                    }
                     const gated = this._gatedParts()
                     if (gated.length && !(detail as { _partsGated?: boolean })._partsGated) {
                         const gate = gateOfAll(gated)

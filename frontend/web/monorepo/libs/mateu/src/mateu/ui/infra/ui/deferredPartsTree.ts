@@ -50,24 +50,63 @@ const holdsEditableField = (node: unknown, seen = new Set<unknown>()): boolean =
     return Object.values(o).some((v) => v && typeof v === 'object' && holdsEditableField(v, seen))
 }
 
-/**
- * The parts with a `load` in a page's tree, down to (not into) the server-side components inside
- * it: those are pages of their own, with their own parts.
- */
-export function partsOf(root: unknown): PartDef[] {
-    const out: PartDef[] = []
+/** What a part with two of its id in one view shows (A16): neither is asked for. */
+export const duplicatePartIdText = (id: string): string => `Two parts have the id ${id}.`
+
+/** A part that can't be asked for (A16): no id, or an id two parts of the view share. */
+export interface InvalidPart {
+    /** null: it has none. */
+    id: string | null
+    label: string
+    editable: boolean
+    message: string
+}
+
+/** Every node with a load in a view's tree, down to (not into) the server-side components inside it. */
+const loadNodesOf = (root: unknown): Node[] => {
+    const out: Node[] = []
     const visit = (node: Node | undefined, top: boolean) => {
         if (!node || typeof node !== 'object') return
         if (!top && node.type !== CLIENT_SIDE) return
-        const id = partIdOf(node)
-        if (node.type === CLIENT_SIDE && hasLoad(node) && id) {
-            out.push({ id, load: node.load!, type: node.metadata?.['type'] as string | undefined,
-                label: labelOf(node), editable: holdsEditableField(node) })
-        }
+        if (node.type === CLIENT_SIDE && hasLoad(node)) out.push(node)
         for (const child of node.children ?? []) visit(child as Node, false)
     }
     visit(root as Node, true)
     return out
+}
+
+const idCounts = (nodes: readonly Node[]): Map<string, number> => {
+    const counts = new Map<string, number>()
+    for (const n of nodes) { const id = partIdOf(n); if (id) counts.set(id, (counts.get(id) ?? 0) + 1) }
+    return counts
+}
+
+/**
+ * The parts with a `load` in a view's tree, down to (not into) the server-side components inside
+ * it: those are views of their own, with their own parts. A part without an id, or whose id another
+ * part of the view has too, is not one of them (A16): see {@link invalidPartsOf}.
+ */
+export function partsOf(root: unknown): PartDef[] {
+    const nodes = loadNodesOf(root)
+    const counts = idCounts(nodes)
+    return nodes.flatMap((node) => {
+        const id = partIdOf(node)
+        if (!id || counts.get(id)! > 1) return []
+        return [{ id, load: node.load!, type: node.metadata?.['type'] as string | undefined,
+            label: labelOf(node), editable: holdsEditableField(node) }]
+    })
+}
+
+/** The parts of a view that can't be asked for (A16), each with the error it shows in its place. */
+export function invalidPartsOf(root: unknown): InvalidPart[] {
+    const nodes = loadNodesOf(root)
+    const counts = idCounts(nodes)
+    return nodes.flatMap((node) => {
+        const id = partIdOf(node)
+        if (id && counts.get(id)! === 1) return []
+        return [{ id, label: labelOf(node), editable: holdsEditableField(node),
+            message: id ? duplicatePartIdText(id) : MISSING_PART_ID_TEXT }]
+    })
 }
 
 /** A signature of a tree's parts: the controller is made again only when it changes. */

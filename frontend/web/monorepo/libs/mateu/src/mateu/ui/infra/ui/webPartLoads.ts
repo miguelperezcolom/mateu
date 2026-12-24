@@ -19,7 +19,7 @@ import type { PartViews } from './mateu-deferred-part.ts'
 
 type Node = Component & { load?: LoadDto | null, metadata?: Record<string, unknown> }
 
-export { partsOf, partsSignature } from './deferredPartsTree.ts'
+export { invalidPartsOf, partsOf, partsSignature } from './deferredPartsTree.ts'
 
 export interface WebPartLoadsHost {
     /** The element the proxied calls and action loads are dispatched from (the page). */
@@ -84,6 +84,8 @@ export function webPartLoads(host: WebPartLoadsHost): DeferredParts {
 /** What a page that holds parts offers the renderer drawing them. */
 export interface DeferredPartsHostElement extends PartViews {
     deferredPartView(id: string): PartView | undefined
+    /** The error a part that can't be asked for shows (A16: a duplicate id), else undefined. */
+    invalidDeferredPart?(id: string): string | undefined
     retryDeferredPart(id: string): void
     shownDeferredPart(id: string): void
     reloadStalePage(): void
@@ -155,17 +157,21 @@ export function paintInPlace(keys: readonly string[], mode: Painting['mode'], pa
  * A node with a `load`, drawn by its page's parts: the placeholder, the error, or its content
  * (`paint`). Null when no page holds it (an older host, a node drawn outside a page): drawn as is.
  */
+const invalidPart = (text: string): TemplateResult => html`<div class="mateu-part-error" role="alert"
+    data-part-status="invalid"
+    style="display: flex; align-items: center; gap: .5rem; padding: .5rem 0; color: var(--lumo-secondary-text-color, #666);"
+    >${text}</div>`
+
 export function renderDeferredPart(container: Element, node: Component, paint: () => TemplateResult): TemplateResult | null {
     const load = (node as Node).load
-    // A16: a part without an id can't be asked for; it says so in its place instead of drawing empty
-    if (lacksPartId(node)) {
-        return html`<div class="mateu-part-error" role="alert" data-part-status="invalid"
-            style="display: flex; align-items: center; gap: .5rem; padding: .5rem 0; color: var(--lumo-secondary-text-color, #666);"
-            >${MISSING_PART_ID_TEXT}</div>`
-    }
+    // A16: a part without an id, or with an id another part of its view has too, can't be asked
+    // for; it says so in its place instead of drawing empty
+    if (lacksPartId(node)) return invalidPart(MISSING_PART_ID_TEXT)
     const id = partIdOf(node)
     if (!load || !id) return null
     const host = partsHostOf(container)
+    const invalid = host?.invalidDeferredPart?.(id)
+    if (invalid) return invalidPart(invalid)
     const view = host?.deferredPartView(id)
     if (!host || !view) return null
     return html`<mateu-deferred-part
