@@ -52,7 +52,7 @@ final class ListingColumnBuilder {
                 field -> MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.GroupBy.class));
     var shown =
         getAllFields(rowClass).stream()
-            .filter(field -> filterColumn(field, instance, httpRequest))
+            .filter(field -> filterColumn(rowClass, field, instance, httpRequest))
             .toList();
     // A row's action columns (ColumnAction / ColumnActionGroup) that come after every data column
     // are frozen to the END: a row with many fields is a wide grid, and its "Run" / "Edit" button
@@ -101,14 +101,15 @@ final class ListingColumnBuilder {
         .orElse(null);
   }
 
-  private static boolean filterColumn(Field field, Object instance, HttpRequest httpRequest) {
+  private static boolean filterColumn(
+      Class<?> rowClass, Field field, Object instance, HttpRequest httpRequest) {
     if (instance instanceof VisibilitySupplier visibilitySupplier
         && visibilitySupplier.isHidden(field.getName(), httpRequest)) return false;
     if (MetaAnnotations.isPresent(field, Hidden.class)) return false;
     if (MetaAnnotations.isPresent(field, HiddenInList.class)) return false;
     // @EyesOnly + @Audience: the same rule as a form field (its value is not sent either, see
     // DataMapper)
-    if (!io.mateu.core.domain.FieldAccess.isShown(field, httpRequest)) return false;
+    if (!io.mateu.core.domain.FieldAccess.isShown(rowClass, field, httpRequest)) return false;
     if (MetaAnnotations.isPresent(field, Menu.class)) return false;
     // the row detail is not a column: it is what opens under the row (see detailPath)
     if (MetaAnnotations.isPresent(field, Details.class)) return false;

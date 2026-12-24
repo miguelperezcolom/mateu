@@ -52,7 +52,7 @@ final class WizardStateSerializer {
     // a field the caller may not read travels in no spelling: neither under its own name nor, for
     // a nested object, as the nested map or the flattened keys built from it below
     getAllFields(instance.getClass()).stream()
-        .filter(field -> !FieldAccess.mayRead(field, httpRequest))
+        .filter(field -> !FieldAccess.mayRead(instance, field, httpRequest))
         .forEach(field -> map.remove(field.getName()));
     // Callable/Supplier/Component holder fields are UI, not data — drop the entries Jackson
     // produced for them (a lambda serializes as {}) so they never reach the component state.
@@ -77,8 +77,8 @@ final class WizardStateSerializer {
                     // transient = framework wiring (e.g. the current request), never state: Jackson
                     // already skips it, and so must this nested-object pass
                     && !Modifier.isTransient(field.getModifiers())
-                    && !Modifier.isFinal(field.getModifiers())
-                    && FieldAccess.mayRead(field, httpRequest))
+                    && (instance.getClass().isRecord() || !Modifier.isFinal(field.getModifiers()))
+                    && FieldAccess.mayRead(instance, field, httpRequest))
         .forEach(
             field -> {
               var value = getValue(field, instance);
@@ -106,6 +106,11 @@ final class WizardStateSerializer {
                       (key, nestedValue) -> {
                         if (!ownFieldNames.contains(key)) {
                           map.put(key, nestedValue);
+                        }
+                        // and by the name its input has, for an object of a step: a step is no
+                        // object of the wizard's form, its fields go by their own names
+                        if (!(instance instanceof Wizard)) {
+                          map.put(field.getName() + "-" + key, nestedValue);
                         }
                       });
                 }

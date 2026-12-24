@@ -130,6 +130,7 @@ internal sealed partial class ReflectionMapper
                 initialData[ScopeSeals.SealMarker] = seal;
             }
         }
+        foreach (var name in ReadableValues.Unreadable(type)) initialData.Remove(name);
         // the island claims its own actions, so a toolbar click goes to the view, not the host
         var actions = value is IEditableView editable
             ? EditableViewActions(type, editable)

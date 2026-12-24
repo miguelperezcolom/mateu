@@ -406,6 +406,15 @@ class ViewMapperMixin(MixinBase):
         if rest_data_desc is not None:
             triggers = list(triggers) + [Trigger(type="OnLoad", action_id="__restdata__")]
         initial_data: dict = {}
+        if tree is not None and self.components is not None:
+            # what a business component it draws keeps from the caller is not in its state either
+            from ..component_registry import component_refs_in
+            from ..yaml_access import hide
+
+            unseen = self.components.hidden_for(component_refs_in(tree), self.authorized)
+            for f in view_fields(type(instance)) if unseen else ():
+                if f.owner is not None and camel_case(f.name) in unseen:
+                    hide(f.owner, {camel_case(f.name)})
         if tree is not None:
             # Tree-supplier views (archetypes): scalar attributes are the view's state — seed
             # them into initialData so they round-trip through componentState (search text,
@@ -416,6 +425,8 @@ class ViewMapperMixin(MixinBase):
                 for name in getattr(c, "__annotations__", {})
                 if not name.startswith("_")
             }
+            # the caller may not read every one: those are not in the state either
+            declared -= {f.name for f in view_fields(type(instance)) if not self._permitted(f)}
             for name in declared:
                 value = getattr(instance, name, None)
                 if value is None or isinstance(value, (str, int, float, bool)):

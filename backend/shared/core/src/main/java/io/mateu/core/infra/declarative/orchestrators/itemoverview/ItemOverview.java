@@ -53,6 +53,9 @@ public abstract class ItemOverview implements ComponentTreeSupplier {
       if (Modifier.isStatic(field.getModifiers())) {
         continue;
       }
+      if (!io.mateu.core.domain.FieldAccess.mayRead(this, field, httpRequest)) {
+        continue; // drawn as a tile, it is still a field the caller may not read
+      }
       field.setAccessible(true);
       Object value;
       try {

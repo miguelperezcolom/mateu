@@ -39,6 +39,10 @@ public class ReflectionInstanceFactory implements InstanceFactory {
     var newData = new HashMap<>(data != null ? data : Map.of());
     // what the page a list is embedded in fixes is not the query string's to say either
     var fixed = io.mateu.core.domain.out.componentmapper.ScopeSeals.fixedNames(type, httpRequest);
+    // nor what a file locks for the caller
+    var locked =
+        io.mateu.core.infra.security.PageScope.notFromTheAddress(
+            type, java.util.Set.of(), httpRequest);
     httpRequest
         .getParameterNames()
         .forEach(
@@ -46,7 +50,9 @@ public class ReflectionInstanceFactory implements InstanceFactory {
               try {
                 // newData, not data: data may be null, and the NPE was swallowed below — so a
                 // request with no state silently lost every query parameter
-                if (!newData.containsKey(paramName) && !fixed.contains(paramName)) {
+                if (!newData.containsKey(paramName)
+                    && !fixed.contains(paramName)
+                    && !locked.contains(paramName)) {
                   newData.put(paramName, httpRequest.getParameterValue(paramName));
                 }
               } catch (Exception ignored) {
@@ -81,7 +87,8 @@ public class ReflectionInstanceFactory implements InstanceFactory {
    * whose hooks are the page's to run.
    */
   @SuppressWarnings("unchecked")
-  public static <T> T part(Class<T> type, HttpRequest httpRequest) {
+  public static <T> T part(java.lang.reflect.Field field, Object page, HttpRequest httpRequest) {
+    var type = (Class<T>) field.getType();
     var factory =
         io.mateu.uidl.di.MateuBeanProvider.getSingletonBean(
             io.mateu.uidl.interfaces.InstanceFactory.class);
@@ -93,8 +100,74 @@ public class ReflectionInstanceFactory implements InstanceFactory {
             httpRequest,
             new io.mateu.core.infra.security.PageScope.Writer(
                 ReflectionInstanceFactory::unflatten,
-                values -> factory.newInstance(type, values, httpRequest),
+                values -> partOver(field, page, values, factory, httpRequest),
                 (part, rq) -> part));
+  }
+
+  /**
+   * The part with {@code values}, over what the page has there: what they do not name is as the
+   * page has it, and so is what is not the user's to say.
+   */
+  @SuppressWarnings("unchecked")
+  private static Object partOver(
+      java.lang.reflect.Field field,
+      Object page,
+      Map<String, Object> values,
+      io.mateu.uidl.interfaces.InstanceFactory factory,
+      HttpRequest httpRequest) {
+    var held = io.mateu.core.domain.FieldAccess.valueIn(field, page);
+    // of the class it has, which is the one its form is of
+    var type =
+        held == null ? field.getType() : io.mateu.core.domain.MadeClasses.real(held.getClass());
+    var unsaid =
+        held == null
+            ? List.<java.lang.reflect.Field>of()
+            : io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(held.getClass())
+                .stream()
+                .filter(one -> !java.lang.reflect.Modifier.isStatic(one.getModifiers()))
+                .filter(
+                    one ->
+                        values.keySet().stream()
+                            .noneMatch(
+                                key ->
+                                    key.equals(one.getName())
+                                        || key.startsWith(one.getName() + "-")))
+                .toList();
+    if (type.isRecord() && !unsaid.isEmpty()) {
+      var all = new java.util.LinkedHashMap<>(values);
+      unsaid.forEach(
+          one -> all.put(one.getName(), io.mateu.core.domain.FieldAccess.valueIn(one, held)));
+      return madeOver(type, held, all, factory, httpRequest);
+    }
+    var part = madeOver(type, held, values, factory, httpRequest);
+    for (var one : unsaid) {
+      if (!java.lang.reflect.Modifier.isFinal(one.getModifiers())
+          && one.getDeclaringClass().isInstance(part)) {
+        try {
+          one.setAccessible(true);
+          one.set(part, one.get(held));
+        } catch (ReflectiveOperationException | RuntimeException unreachable) {
+          // stays as the class makes it
+        }
+      }
+    }
+    return part;
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Object madeOver(
+      Class<?> type,
+      Object held,
+      Map<String, Object> values,
+      io.mateu.uidl.interfaces.InstanceFactory factory,
+      HttpRequest httpRequest) {
+    var kept =
+        io.mateu.core.infra.declarative.orchestrators.crud.HeldObjects.ofPage(
+            type, values, held, httpRequest);
+    return kept == values
+        ? factory.newInstance(type, values, httpRequest)
+        : io.mateu.core.domain.FieldAccess.asServer(
+            () -> factory.newInstance(type, (Map<String, Object>) kept, httpRequest));
   }
 
   private Class<?> loadClass(String className) {

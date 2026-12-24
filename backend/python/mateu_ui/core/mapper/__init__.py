@@ -4,7 +4,7 @@ The Python port of C#'s ReflectionMapper.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from ._common import (  # noqa: F401 - the public import path of every helper
     AccordionLayoutMetadata,
@@ -418,15 +418,50 @@ class ReflectionMapper(
         """Whether a field is permitted for the current caller/audience — the SECURITY gate only
         (EyesOnly + Audience). A field that fails this must never reach the wire, not even in
         initialData/state; the header-hoist exclusions (KPI/Timestamp/Aside) are separate."""
-        return self.authorized(f.marker(EyesOnly)) and for_current_audience(f.marker(Audience))
+        from .. import action_guard
 
-    def readable(self, value: Any, _depth: int = 0) -> Any:
+        return action_guard.may_read(self, f) and for_current_audience(f.marker(Audience))
+
+    def permitted_in(self, real: type, f) -> bool:
+        """``f`` of an object that is really a ``real``: its own class counts too, not only the one the list says."""
+        from .. import held_values
+
+        if not self._permitted(f):
+            return False
+        return f.owner is real or all(self._permitted(own) for own in held_values.fields_of(real) if own.name == f.name)
+
+    def unreadable(self, cls) -> set[str]:
+        """The wire names of a class's own fields the caller may not read: what a page gives the list
+        it embeds travels in its seal, which only the server opens, and these not in its state."""
+        return {camel_case(f.name) for f in view_fields(cls) if not self._permitted(f)}
+
+    def grid_rows(self, f, row_type, instance) -> list[dict]:
+        """The rows of a list of a form, each as the caller may read it: an EyesOnly cell, or one inside a cell's
+        object, is not sent (GA review 2, Y5). In a list that keeps something from the caller, or has rows of a
+        subclass, each says the place it has, so that it is known again when it comes back."""
+        from .. import held_values
+        from ..naming import camel_case
+        from ..reflection import view_fields
+
+        items = getattr(instance, f.name, None) or []
+        numbered = held_values.keeps(self, f.type, items) or held_values.of_other_class(f.type, items)
+        return [
+            {
+                camel_case(c.name): self.readable(getattr(item, c.name, None), hint=c.type)
+                for c in view_fields(row_type)
+                if self.permitted_in(type(item), c)
+            } | ({"_rowNumber": at} if numbered else {})
+            for at, item in enumerate(items)
+        ]
+
+    def readable(self, value: Any, _depth: int = 0, hint: Any = None) -> Any:
         """``value`` as the caller may READ it, at any depth: an application data object (a nested
         form type) becomes a camelCase map of the fields the caller is permitted, and lists, tuples,
         sets and dict values are walked the same way — Java's ``FieldAccess`` read walk. Scalars
         pass through unchanged. One rule for every row and state map that carries objects (GA
-        review 2, Y5: one level down, an ``EyesOnly`` value still travelled)."""
-        from .. import nested_forms
+        review 2, Y5: one level down, an ``EyesOnly`` value still travelled). With ``hint``, the declared
+        type, it is the state of a form: see ``grid_rows``."""
+        from .. import held_values, nested_forms
         from ..naming import camel_case
         from ..reflection import view_fields
 
@@ -435,15 +470,25 @@ class ReflectionMapper(
         if _depth > 32:
             return None  # a cycle, or a structure no screen draws
         if isinstance(value, (list, tuple, set, frozenset)):
-            return [self.readable(v, _depth + 1) for v in value]
-        if isinstance(value, dict):
-            return {k: self.readable(v, _depth + 1) for k, v in value.items()}
-        if nested_forms.is_nested_form_type(type(value)):
+            rows = [self.readable(v, _depth + 1, hint) for v in value]
+            if hint is not None and (held_values.keeps(self, hint, value) or held_values.of_other_class(hint, value)):
+                for at, row in enumerate(rows):
+                    if isinstance(row, dict):
+                        row["_rowNumber"] = at
+            return rows
+        if isinstance(value, Mapping):
             return {
-                camel_case(f.name): self.readable(getattr(value, f.name, None), _depth + 1)
+                k: self.readable(v, _depth + 1, hint) for k, v in value.items() if held_values.said(self, k) is not None or k is None
+            }
+        # a routed view held as data (a row, a value of a map) is one more object: it has no other form on the wire
+        if nested_forms.is_nested_form_type(type(value)) or getattr(type(value), "__mateu_ui__", None) is not None:
+            return {
+                camel_case(f.name): self.readable(getattr(value, f.name, None), _depth + 1, hint and f.type)
                 for f in view_fields(type(value))
                 if self._permitted(f)
             }
+        if held_values.of_many(value):
+            return [self.readable(v, _depth + 1, hint) for v in value]
         from ._common import _row_cell
 
         return _row_cell(value)  # dates ISO, enums by name, anything else as it is

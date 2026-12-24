@@ -363,16 +363,22 @@ public class ActionInstanceCreator {
   }
 
   /**
-   * The data-authored app shell ({@code type: AppShell}) of the route's mount, as declared — or
-   * null when the mount has none. What the shell's {@code _appsource} proxy may call is decided by
-   * what THIS declares, never by the request.
+   * The data-authored app shell ({@code type: AppShell}) of the route's mount, with what the caller
+   * may see of it — or null when the mount has none. What the shell's {@code _appsource} proxy may
+   * call is decided by what THIS declares, never by the request. A shell the caller may not see is
+   * refused, on whatever page of it they are.
    */
-  public io.mateu.uidl.fluent.AppShell declaredShellFor(String route) {
-    var path = route == null ? "" : route;
+  io.mateu.uidl.fluent.AppShell declaredShellFor(
+      String route, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var path = stripQuery(route == null ? "" : route);
     // mountHomeFor first: it makes sure the mounts have been scanned (rootDefinitionFor does not),
     // so a header asking before any page load of this server still finds its shell
     var home = routeRegistry.mountHomeFor(path);
-    return yamlAppLoader.load(routeRegistry.rootDefinitionFor(path), home);
+    return yamlAppLoader.load(
+        routeRegistry.rootDefinitionFor(path),
+        home,
+        httpRequest,
+        to -> routeRegistry.isReachable(to, httpRequest));
   }
 
   /**

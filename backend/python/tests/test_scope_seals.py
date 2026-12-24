@@ -4,6 +4,10 @@ takes no scope from the request."""
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -133,3 +137,96 @@ def test_a_list_with_no_route_is_reached_only_through_its_page():
             component_state={"bookingId": "8"},
         ))
     assert tabs.STORE == []
+
+
+# -- what the caller may not read of a seal --------------------------------------------------------
+
+
+def _parts(seal: str) -> list[str]:
+    body = seal.split(".")[0]
+    return base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)).decode().split("|")
+
+
+def _signed(parts: list[str], secret: bytes = b"s") -> str:
+    body = base64.urlsafe_b64encode("|".join(parts).encode()).decode().rstrip("=")
+    mac = hmac.new(secret, ("seal|" + body).encode(), hashlib.sha256).digest()
+    return body + "." + base64.urlsafe_b64encode(mac).decode().rstrip("=")
+
+
+SCOPE = {"bookingId": "7", "tenant": "HUSH-tenant"}
+
+
+def _hiding(u: Uploads, island="app.Notes", origin="BookingPage.notes", scope=SCOPE, identity=None, now=1000):
+    return u.issue_seal(island, origin, scope, identity, now=now, unreadable={"tenant"})
+
+
+def test_a_seal_with_nothing_to_hide_is_the_one_it_was():
+    u = Uploads(secret="s")
+    parts = _parts(u.issue_seal("app.Notes", "BookingPage.notes", {"bookingId": "7"}, None, unreadable={"tenant"}))
+    assert (len(parts), parts[0]) == (6, "s1")
+    # one a page open since before the update carries
+    before = _signed(["s1", "app.Notes", "BookingPage.notes", "%7B%22tenant%22%3A%22x%22%7D", parts[4], "2000"])
+    assert u.open_seal(before, None, now=1001).scope == {"tenant": "x"}
+
+
+def test_what_the_caller_may_not_read_travels_encrypted():
+    pytest.importorskip("cryptography")
+    u = Uploads(secret="s")
+    seal = _hiding(u)
+    assert _parts(seal)[0] == "s2"
+    assert "HUSH" not in "|".join(_parts(seal)) and "HUSH" not in str(base64.urlsafe_b64decode(_parts(seal)[6] + "=="))
+    assert _parts(seal)[6] != _parts(_hiding(u))[6]  # a nonce of its own
+    opened = u.open_seal(seal, None, now=1001)
+    assert {k: opened.scope[k] for k in SCOPE} == SCOPE
+    # issued again with what it opened with, it still hides it
+    again = u.issue_seal("app.Notes", "BookingPage.notes", opened.scope, None, now=1000)
+    assert "HUSH" not in "|".join(_parts(again))
+    assert {k: u.open_seal(again, None, now=1001).scope[k] for k in SCOPE} == SCOPE
+
+
+def test_its_length_does_not_tell_the_value():
+    pytest.importorskip("cryptography")
+    u = Uploads(secret="s")
+    values = (True, False, None, 5, 50000, "", "GOLD", "SILVER", "x" * 200)
+    seals = [_hiding(u, scope={"bookingId": "7", "tenant": v}) for v in values]
+    assert len({len(s) for s in seals}) == 1
+    assert [u.open_seal(s, None, now=1001).scope["tenant"] for s in seals] == list(values)
+    # one that takes more than a block opens too
+    assert u.open_seal(_hiding(u, scope={"tenant": "ñ" * 900}), None, now=1001).scope["tenant"] == "ñ" * 900
+
+
+def test_an_encrypted_value_opens_with_its_own_seal_only():
+    pytest.importorskip("cryptography")
+    u = Uploads(secret="s")
+    ana = SimpleNamespace(name="ana", roles=["agent"])
+    taken = _parts(_hiding(u))
+    assert u.open_seal(_signed(taken), None, now=1001) is not None
+    for other, reader in (
+        (_hiding(u, island="app.Calls"), None),
+        (_hiding(u, origin="OtherPage.notes"), None),
+        (_hiding(u, scope={**SCOPE, "bookingId": "8"}), None),
+        (_hiding(u, identity=ana), ana),
+        (_hiding(u, now=1005), None),
+    ):
+        assert u.open_seal(other, reader, now=1006) is not None
+        assert u.open_seal(_signed([*_parts(other)[:6], taken[6]]), reader, now=1006) is None
+    assert u.open_seal(_signed([*taken[:6], "x" + taken[6][1:] if taken[6][0] != "x" else "y" + taken[6][1:]]), None, now=1001) is None
+    assert u.open_seal(_signed([*taken[:6], ""]), None, now=1001) is None
+
+
+def test_without_a_configured_secret_one_instance_opens_its_seals_and_no_other(monkeypatch):
+    pytest.importorskip("cryptography")
+    monkeypatch.delenv("MATEU_UPLOADS_SECRET", raising=False)
+    one, two = Uploads(), Uploads()
+    assert one.open_seal(_hiding(one), None, now=1001) is not None
+    assert two.open_seal(_hiding(one), None, now=1001) is None
+    monkeypatch.setenv("MATEU_UPLOADS_SECRET", "shared")
+    assert Uploads().open_seal(_hiding(Uploads()), None, now=1001) is not None
+
+
+def test_without_the_library_the_list_is_refused_and_the_log_says_what_to_install(monkeypatch, caplog):
+    monkeypatch.setitem(sys.modules, "cryptography.hazmat.primitives.ciphers.aead", None)
+    u = Uploads(secret="s")
+    assert _hiding(u) is None
+    assert "mateu-ui[seals]" in caplog.text and "app.Notes" in caplog.text and "HUSH" not in caplog.text
+    assert u.issue_seal("app.Notes", "BookingPage.notes", {"bookingId": "7"}, None, unreadable={"tenant"}) is not None

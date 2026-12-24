@@ -42,6 +42,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Union, get_args, get_origin, get_type_hints
 
+from mateu_ui.uidl.messages import UserFacingException
 from mateu_ui.uidl.offline import (
     Accepted,
     ChangeOp,
@@ -109,6 +110,8 @@ from contextvars import ContextVar  # noqa: E402
 _template: ContextVar[bool] = ContextVar("mateu_offline_template", default=False)
 #: The handler of the offline request in flight (CrudSyncSource binds values with it).
 _handler: ContextVar[Any] = ContextVar("mateu_offline_handler", default=None)
+#: The changed fields the source in flight was given, and the same as the device sent them (:func:`_as_sent`).
+_sent: ContextVar[tuple[dict, dict] | None] = ContextVar("mateu_offline_sent", default=None)
 
 
 def is_offline_action(action_id: str | None) -> bool:
@@ -736,7 +739,8 @@ class CrudSyncSource(SyncSource):
         stored = crud.get(change.key) if change.key is not None else None
         version = _version_field_of(self.record_type)
         if change.op == ChangeOp.CREATE:
-            if stored is not None:
+            own = _attr(change.record, "id")
+            if stored is not None or (own not in (None, "", change.key) and crud.get(str(own)) is not None):
                 return PushOutcome.rejected(EXISTS)
             crud.save(change.record)
             return PushOutcome.accepted(_attr(change.record, version), change.record)
@@ -752,8 +756,11 @@ class CrudSyncSource(SyncSource):
         if _stale(stored, version, change.base_version):
             return PushOutcome.conflict(stored, _attr(stored, version))
         entity = copy.deepcopy(stored)
-        changed = dict(change.changed_fields or {})
-        _bind(entity, changed)
+        try:
+            _bind(entity, _as_sent(dict(change.changed_fields or {})), crud)
+        except UserFacingException as refused:
+            # as an online save says it: what came can't be laid over what is stored
+            return PushOutcome.rejected(str(refused))
         if version is not None:
             current = _attr(stored, version)
             setattr(entity, version, (current if isinstance(current, int) else 0) + 1)
@@ -761,10 +768,11 @@ class CrudSyncSource(SyncSource):
         return PushOutcome.accepted(_attr(entity, version) if version else None, entity)
 
     def _content_hash(self, records) -> str:
+        # of what the caller is sent and nothing else: the cursor is theirs to look at
         handler = _handler.get()
         lines = []
         for record in records:
-            row = row_of(handler, record, everything=True) if handler is not None else vars(record)
+            row = row_of(handler, record) if handler is not None else vars(record)
             lines.append(repr(sorted(row.items(), key=lambda e: e[0])))
         return sha256("\n".join(lines))
 
@@ -788,11 +796,27 @@ def _stale(stored, version, base_version) -> bool:
     return str(current) != str(base_version)
 
 
-def _bind(entity, values: dict) -> None:
-    """Writes ``values`` (wire keys) into ``entity`` the way a form's state binds."""
+def _as_sent(changed: dict) -> dict:
+    """The changed fields as the device sent them, which is what a save lays over the stored record (its rows say
+    which one each is); one that the application's source changed on its way here, as it left it."""
+    given, sent = _sent.get() or ({}, {})
+    out = {}
+    for name, value in changed.items():
+        if name in given and given[name] == value:
+            out.update({k: v for k, v in sent.items() if k.split("-", 1)[0] == name})
+        else:
+            out[name] = value
+    return out
+
+
+def _bind(entity, values: dict, crud=None) -> None:
+    """Writes ``values`` (wire keys) into ``entity``, a copy of the stored record, the way an online save binds."""
+    if isinstance(entity, dict):
+        entity.update(values)
+        return
     handler = _handler.get()
     if handler is not None:
-        handler.bind_state(entity, values, record=True)
+        handler.bind_state(entity, values, record=True, creating=False, by=crud)
         return
     for key, value in values.items():
         f = _field_named(type(entity), key)
@@ -803,7 +827,7 @@ def _bind(entity, values: dict) -> None:
 # ------------------------------------------------------------------------------------------ rows
 
 
-def row_of(handler, record, everything: bool = False):
+def row_of(handler, record):
     """A record as a listing row: the fields the caller may read, keys sorted."""
     if record is None:
         return None
@@ -814,7 +838,7 @@ def row_of(handler, record, everything: bool = False):
         return {k: v for k, v in sorted(vars(record).items()) if not k.startswith("_")}
     row = {}
     for f in fields:
-        if not everything and not handler.mapper._permitted(f):
+        if not handler.mapper._permitted(f):
             continue
         row[_camel(f.name)] = handler.cell_value(handler.mapper.readable(getattr(record, f.name, None)))
     return {k: row[k] for k in sorted(row)}
@@ -1003,17 +1027,74 @@ def _crud_may(handler, crud_type):
 
 def _writable(handler, type_, values: dict, creating: bool) -> dict:
     """What the device may write of ``values``: the fields the caller could have written in the
-    editor (not read-only, hidden or locked for them; Java's ClientWritableFields)."""
+    editor (not read-only, hidden or locked for them; Java's ClientWritableFields). A field of an
+    object may come by its own name, ``<field>-<key>``."""
     from .action_guard import may_write
     from .mapper.crud_modes import without_hidden_inputs
+    from .nested_forms import is_nested_form_field
 
-    kept = without_hidden_inputs(type_, dict(values), creating)
     out = {}
-    for key, value in kept.items():
-        f = _field_named(type_, key)
-        if f is not None and may_write(handler.mapper, f, type_):
-            out[_camel(f.name)] = value
+    for key, value in without_hidden_inputs(type_, dict(values), creating).items():
+        name, dash, inner = str(key).partition("-")
+        f = _field_named(type_, name)
+        if f is None or not may_write(handler.mapper, f, type_) or (dash and not (inner and is_nested_form_field(f))):
+            continue
+        out[_camel(f.name) + dash + inner] = value
     return out
+
+
+def _changes(handler, type_, sent: dict, creating: bool) -> dict:
+    """The changed fields a source is given: ``sent`` (:func:`_writable`) by the fields of the record, an object with
+    what was said of it, and without what the caller may not write inside objects and rows."""
+    from mateu_ui.uidl import Lookup
+
+    from .nested_forms import nested_state_of
+
+    out: dict = {}
+    for key in sent:
+        name = key.split("-", 1)[0]
+        if name not in out:
+            f = _field_named(type_, name)
+            said = nested_state_of(sent, name)
+            out[name] = copy.deepcopy(_inside(
+                handler.mapper, f.type, sent.get(name) if said is None else said, creating, chosen=f.has(Lookup)))
+    return out
+
+
+def _inside(mapper, hint, value, creating: bool, row: bool = False, chosen: bool = False):
+    """``value`` without what the caller may not write inside. ``row``: one of many, and whether it is new is for who
+    has the others to say, so it loses only what neither a new one nor an old one takes. ``chosen``: an object
+    picked among others comes whole."""
+    from mateu_ui.uidl import Lookup
+
+    from . import held_values
+    from .mapper.crud_modes import fixed
+    from .nested_forms import is_nested_form_type, nested_state_of
+
+    if isinstance(value, list):
+        inner = get_args(hint)
+        return [_inside(mapper, inner[0] if inner else None, v, creating, True, chosen) for v in value]
+    if not isinstance(value, dict):
+        return value
+    if get_origin(hint) is dict:
+        return {k: _inside(mapper, get_args(hint)[1], v, creating, True, chosen) for k, v in value.items()}
+    classes = [cls for cls in held_values._types_in(hint) if is_nested_form_type(cls)]
+    if not classes:
+        return value
+    out: dict = {}
+    shut: set = set()
+    for cls in classes:
+        for f in held_values.fields_of(cls):
+            name = _camel(f.name)
+            kept = not chosen and fixed(f, cls, creating) and (not row or creating or fixed(f, cls, True))
+            if kept or not held_values.theirs(mapper, f, cls):
+                shut.add(name)
+                continue
+            said = nested_state_of(value, name) if is_nested_form_type(f.type) else None
+            if said is not None or name in value:
+                out[name] = _inside(
+                    mapper, f.type, value[name] if said is None else said, creating, row, chosen or f.has(Lookup))
+    return {k: v for k, v in out.items() if k not in shut}
 
 
 def _field_errors(handler, candidate, type_, creating: bool) -> dict:
@@ -1075,6 +1156,9 @@ def push(handler, resolved: Resolved, parameters: dict) -> dict:
     type_ = dataset.type_
     record: Any = None
     writable_changed: dict = {}
+    sent: dict = {}
+    # which record it is, the key says: neither it nor the record's id is ever one of the changes
+    own = {dataset.key_field, _camel(dataset.key_field), "id"}
     if op != ChangeOp.DELETE:
         # a file field holds a stored file: never the device's own reference, which the server
         # cannot read (the device uploads it at sync time, protocol.md §6)
@@ -1086,12 +1170,9 @@ def push(handler, resolved: Resolved, parameters: dict) -> dict:
         if isinstance(type_, type) and not issubclass(type_, dict) and _new(type_) is not None:
             writable = _writable(handler, type_, posted, creating)
             writable[_camel(dataset.key_field)] = key
-            if not changed:
-                writable_changed = {k: v for k, v in writable.items() if k != _camel(dataset.key_field)}
-            else:
-                writable_changed = {
-                    k: v for k, v in _writable(handler, type_, changed, creating).items() if k in changed
-                }
+            sent = {k: v for k, v in (_writable(handler, type_, changed, creating) if changed else writable).items()
+                    if k not in own}
+            writable_changed = _changes(handler, type_, sent, creating)
             # bean validation, as an online save: refused with the field errors, the source never
             # called (and never remembered: no checkpoint reached)
             candidate = _new(type_)
@@ -1102,11 +1183,12 @@ def push(handler, resolved: Resolved, parameters: dict) -> dict:
                          dataset.name, key, len(errors))
                 return {"result": "rejected", "message": VALIDATION_TITLE, "fieldErrors": errors}
             record = _new(type_)
-            handler.bind_state(record, writable, record=True)
+            handler.bind_state(
+                record, writable, record=True, creating=creating, by=dataset.bound_crud() if dataset.bound_crud is not None else None)
         else:
             posted[dataset.key_field] = key
             record = posted
-            writable_changed = changed or {}
+            sent = writable_changed = {k: v for k, v in (changed or {}).items() if k not in own}
     record_change: RecordChange[Any] = RecordChange(
         key=key,
         op=op,
@@ -1118,7 +1200,11 @@ def push(handler, resolved: Resolved, parameters: dict) -> dict:
     )
     # every check passed: a repeat of this change id answers the first run's result
     idempotency_keys.checkpoint()
-    outcome = dataset.source.push(record_change)
+    token = _sent.set((copy.deepcopy(writable_changed), sent))
+    try:
+        outcome = dataset.source.push(record_change)
+    finally:
+        _sent.reset(token)
     if isinstance(outcome, Accepted):
         out = {"result": "accepted", "newVersion": outcome.new_version, "stored": row_of(handler, outcome.stored)}
     elif isinstance(outcome, Rejected):

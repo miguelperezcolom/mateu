@@ -117,6 +117,9 @@ A REST source in `sources.yaml` can require it for every call:
 `stepUp: true` takes the defaults. A source declaring `stepUp` is **always proxied**: a call the
 browser made by itself could not be held by the server.
 
+The TypeScript backend cannot ask the user to confirm who they are yet: it refuses the calls of such a source (403) and
+its log says why.
+
 </TabItem>
 </Tabs>
 

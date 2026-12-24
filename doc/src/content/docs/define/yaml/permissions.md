@@ -65,32 +65,57 @@ authenticated — Mateu does not authenticate, and never reads a Bearer token it
 
 | Annotation (Java) | YAML key | Where | Unauthorized caller |
 |---|---|---|---|
-| `@EyesOnly` on every page class | `access:` | a route entry in `routes.yaml` | **403** for the route and every route nested under it (its `children`, a crud's `/new`, `/:id/edit`) |
+| `@EyesOnly` on every page class | `access:` | a route entry in `routes.yaml` | **403** for the route and every route nested under its entry (its `children`, a crud's `/new`, `/:id/edit`) |
 | `@EyesOnly` on a menu field | `access:` | an app-shell menu item | the item is not sent. A `RouteLink` with no `access:` of its own **inherits its route's**, so a link to a page you cannot open is not offered. A `Menu` group left empty disappears too |
 | `@EyesOnly` / `@DisabledUnless` on an action method | `access:` | an entry of a definition's `actions:` | the action is **not advertised**, every `Button` naming it is **disabled**, and a call that reaches the server anyway (dispatched, or proxied through `__restfetch__`) answers **403** |
 | `@EyesOnly` on a field | `eyesOnly:` | any component of a definition | the component (and everything inside it) is removed |
 | `@EyesOnly` on a page class | `eyesOnly:` / `access:` | the ROOT of a definition (its `layout:`, or a bare layout) | nothing of the page is left for the caller: **403**, before any state is hydrated or any action of its view model runs |
 | `@ReadOnlyUnless` | `readOnlyUnless:` | any component | `readOnly: true` on it and on every `FormField` inside it |
-| `@DisabledUnless` | `disabledUnless:` | any component | `disabled: true` (a `Button`, a `RouteLink`, a `Menu`…); a `FormField`, which has no disabled state, becomes **read-only** |
+| `@DisabledUnless` | `disabledUnless:` | any component | `disabled: true` (a `Button`, a `RouteLink`, a `Menu`…); a `FormField`, which has no disabled state, becomes **read-only**, also inside a disabled container |
 
-`access:` on a route covers the routes nested under it. It does not cover a class that a dialog shows and that is not
-one of those routes: put the role on that class and on the button. A key on a menu item does not protect the page it
-opens: put it on the route.
+On a route, a route file, a `type: UI` file or an action, `eyesOnly:` means the same as `access:`, and so do
+`readOnlyUnless:` and `disabledUnless:`: there is nothing there to show read-only. If it has several, all must hold.
+Write `access:` there; the log says at startup which files have one of those two.
+
+`access:` on a route closes that route and the ones nested under its entry. A page declared beside it, as an entry of
+its own, stays open even if its path is longer. To restrict an application shell, put `access:` at the root of the
+shell's own file, not only on its route: a page beside it that is open still draws the shell and can ask its sources.
+The title of a restricted shell can be read without the role: put nothing secret in a title.
+`access:` on a route does not keep its class out of other pages: if a page shows that class in a field, a dialog or a drawer, put the role on that field or button too. A key on
+a menu item does not protect the page it opens: put it on the route.
+
+**A file with access keys must name its class with `viewModel:`**, unless the class has a route of its own:
+
+```yaml nocheck
+# specs/ui/shop/orders.yaml, the page of the menu entry "orders" of /shop
+viewModel: com.example.OrdersPage
+layout: …
+```
+
+The log names each file that needs the line. What a file hides or locks of a class is hidden or locked in its
+subclasses too; a subclass's own file can only add to it. The `access:` of the whole class is not inherited: if a page
+shows a subclass, put the role on the field or button that shows it.
+
+If the class is the row of a list, give it a visible `id`: see
+[lists whose rows hide something](/java-user-manual/advanced/security/#lists-whose-rows-hide-something).
 
 If a page or an action has a class or a method behind it, declare the role there: it then holds whatever address is
 used to open it. If another page shows that class inside it, in a field, a dialog or a drawer, put the role on that
 field or button too. Use the keys in the file for pages that are only YAML.
 
-:::caution[TypeScript backend]
-It applies `access:` only to a route that has a `layout` of its own. It does not apply it yet to a route bound to a
-`viewModel`, nor to the routes nested under a restricted one. There, put the role on each class (`@eyesOnly`), and
-`access:` on every route with a `layout`.
+:::caution[TypeScript backend, up to 3.3.1]
+From 3.3.2, `access:` on a route also closes the class that its `viewModel` names and the routes nested under it, with a
+`layout` of their own or not, as in the other backends. Up to 3.3.1 it only applied to a route with a `layout` of its own:
+there, upgrade, or put the role on each class (`@eyesOnly`) and `access:` on every route with a `layout`.
 :::
 
 A field that ends up hidden or read-only for the caller is also **locked on the way in**: its value
 is dropped from the state the client sends, so the server keeps its own value. A read-only field
 whose value the server accepted from the browser would be a suggestion, not a rule — the same
 reason the `Hydrater` ignores such fields for the annotations.
+
+Mateu applies the rules of the class that a field declares. In a field without its own class (`Object`, `Any`, `object`,
+`dynamic`, and lists or maps of them), it can't check what a caller adds: declare the class, or check it in your application.
 
 ### Why `access` here and `eyesOnly` there
 
@@ -137,7 +162,7 @@ it likes. So the server enforces the same keys on the way **in**: before the inc
 written into the view model — the routed view, a nested form, a crud editor, a wizard step, an
 embedded island — every field the caller may not see (`eyesOnly:`) or may not edit
 (`readOnlyUnless:`, `disabledUnless:`) is **dropped** from it, and the view model keeps its
-server-side value. This holds wherever the field is declared: in the page's own definition, in a
+server-side value. For a field that declares its class, this holds wherever it is declared: in the page's own definition, in a
 partial or business component it uses (followed through the partials they nest — a piece inside a
 section the caller may not see locks all of its fields), and in the annotations of a code view.
 The value is never echoed back either.
@@ -163,6 +188,12 @@ that locks it (then at DEBUG).
 
 Hiding is UX, not authorization. As with the annotations, the REST endpoints your screens call must
 still check who is calling.
+
+## Name page files `.yaml`
+
+A page is read from `specs/ui/<route>.yaml`. A page file that ends in `.yml` is **not read**, and
+neither are the rules in it: rename it to `.yaml`. At startup the log names each one, in a line that
+says `is not read`. Partials, files another file names and files with a `type:` can end in either.
 
 ## Static bundles and Play
 

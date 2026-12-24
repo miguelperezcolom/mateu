@@ -74,9 +74,10 @@ public interface CrudStore<T extends Identifiable> {
    */
   default Page<T> find(
       String searchText, T filters, List<FilterCriterion> criteria, Pageable pageable) {
+    var restricted = new java.util.HashMap<Class<?>, RowRestrictions>();
     var all =
         findAll().stream()
-            .filter(item -> matchesSearchText(item, searchText))
+            .filter(item -> matchesSearchText(item, searchText, restricted))
             .filter(matchesFilters(filters))
             .filter(item -> matchesCriteria(item, criteria))
             .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
@@ -109,9 +110,10 @@ public interface CrudStore<T extends Identifiable> {
       List<FilterCriterion> criteria,
       Map<String, io.mateu.uidl.data.AggregateFunction> aggregates,
       String groupByField) {
+    var restricted = new java.util.HashMap<Class<?>, RowRestrictions>();
     var all =
         findAll().stream()
-            .filter(item -> matchesSearchText(item, searchText))
+            .filter(item -> matchesSearchText(item, searchText, restricted))
             .filter(matchesFilters(filters))
             .filter(item -> matchesCriteria(item, criteria))
             .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
@@ -186,7 +188,8 @@ public interface CrudStore<T extends Identifiable> {
    * word, case-insensitively and in any order — "13 producto" finds "Producto 13", while requiring
    * the literal whole phrase would not.
    */
-  private static boolean matchesSearchText(Object item, String searchText) {
+  private static boolean matchesSearchText(
+      Object item, String searchText, Map<Class<?>, RowRestrictions> known) {
     if (searchText == null || searchText.isBlank()) {
       return true;
     }
@@ -195,8 +198,7 @@ public interface CrudStore<T extends Identifiable> {
                 ? searchable.searchableText()
                 // toString() is searched only when no field of the row is restricted: a generated
                 // one (a record's, Lombok's) prints every field, the restricted ones included
-                : (hasRestrictedField(item.getClass()) ? "" : item.toString() + " ")
-                    + plainValuesOf(item))
+                : textOf(item, known.computeIfAbsent(item.getClass(), CrudStore::restrictionsOf)))
             .toLowerCase();
     for (String word : searchText.trim().split("\\s+")) {
       if (!haystack.contains(word.toLowerCase())) {
@@ -206,6 +208,18 @@ public interface CrudStore<T extends Identifiable> {
     return true;
   }
 
+  /** What is only for some callers of a row's class: asked once per search. */
+  private static RowRestrictions restrictionsOf(Class<?> type) {
+    var files = io.mateu.uidl.reflection.RestrictedByFile.files();
+    return new RowRestrictions(
+        files.hiddenOf(type), hasRestrictedField(type) || files.restricts(type));
+  }
+
+  private static String textOf(Object item, RowRestrictions restricted) {
+    return (restricted.any() ? "" : item.toString() + " ")
+        + plainValuesOf(item, restricted.fields());
+  }
+
   /**
    * The row's plain values (text, numbers, enums, dates) — what the listing SHOWS. Without them the
    * search box searched only {@code toString()} (usually the name), so typing a value the user
@@ -213,12 +227,13 @@ public interface CrudStore<T extends Identifiable> {
    * not search what the screen showed (UX review W-V-SEARCH). A row that implements {@link
    * SearchableText} still decides for itself.
    */
-  private static String plainValuesOf(Object item) {
+  private static String plainValuesOf(Object item, java.util.Set<String> restricted) {
     var out = new StringBuilder();
     for (Class<?> c = item.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
       for (var f : c.getDeclaredFields()) {
         if (java.lang.reflect.Modifier.isStatic(f.getModifiers())
             || f.isSynthetic()
+            || restricted.contains(f.getName())
             || isEyesOnly(f)) {
           continue;
         }
@@ -265,20 +280,25 @@ public interface CrudStore<T extends Identifiable> {
 
   /**
    * Whether {@code field} is restricted to some callers ({@code @EyesOnly}, directly or through a
-   * composed annotation). Its value is never searched by the default text match: the store does not
-   * know the caller, and matching it let anyone test guesses against a column they may not read —
-   * rows came back or not (GA round 2, J6). A row that must be found by such a value for the
-   * callers allowed to see it implements {@link SearchableText}, or the store overrides {@code
-   * find}.
+   * composed annotation; what a YAML file says of it counts the same, {@link
+   * io.mateu.uidl.reflection.RestrictedByFile}). Its value is never searched by the default text
+   * match: the store does not know the caller, and matching it let anyone test guesses against a
+   * column they may not read — rows came back or not (GA round 2, J6). A row that must be found by
+   * such a value for the callers allowed to see it implements {@link SearchableText}, or the store
+   * overrides {@code find}.
    */
   private static boolean isEyesOnly(java.lang.reflect.Field field) {
-    if (field.isAnnotationPresent(io.mateu.uidl.annotations.EyesOnly.class)) {
+    return carriesEyesOnly(field, new java.util.HashSet<>());
+  }
+
+  private static boolean carriesEyesOnly(
+      java.lang.reflect.AnnotatedElement element, java.util.Set<Class<?>> seen) {
+    if (element.isAnnotationPresent(io.mateu.uidl.annotations.EyesOnly.class)) {
       return true;
     }
-    for (var annotation : field.getAnnotations()) {
-      if (annotation
-          .annotationType()
-          .isAnnotationPresent(io.mateu.uidl.annotations.EyesOnly.class)) {
+    for (var annotation : element.getAnnotations()) {
+      var type = annotation.annotationType();
+      if (seen.add(type) && carriesEyesOnly(type, seen)) {
         return true;
       }
     }
@@ -561,3 +581,6 @@ public interface CrudStore<T extends Identifiable> {
     return null;
   }
 }
+
+/** The fields of a row that are only for some callers, and whether something in it is. */
+record RowRestrictions(java.util.Set<String> fields, boolean any) {}

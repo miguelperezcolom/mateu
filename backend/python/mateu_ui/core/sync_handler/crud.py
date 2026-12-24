@@ -42,6 +42,7 @@ from ..awaiting import awaited
 from ._base import MixinBase
 from mateu_ui.uidl import Restorable, UserFacingError
 from . import island_lists
+from ..validation import editable
 from .record_not_found import RecordNotFound
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
 from ._common import (
@@ -98,6 +99,12 @@ class CrudHandlerMixin(MixinBase):
             )
             answer = answer.model_copy(update={"commands": [close, *answer.commands]})
         return answer
+
+    def _edits_list(self, element, list_action, may_save: bool) -> bool:
+        field, _, suffix = list_action
+        if not self.mapper.visible(field):
+            return False
+        return suffix == "_selected" or (may_save and editable(self.mapper, element, field))
 
     def or_not_found(self, draw, base_route: str, rq: RunActionRq) -> UIIncrement:
         """``draw()``, or the not-found page when it opens a record that does not exist."""
@@ -179,6 +186,14 @@ class CrudHandlerMixin(MixinBase):
             from ..action_guard import MateuForbiddenException
 
             raise MateuForbiddenException(f"Forbidden: {aid or mode} on {crud_type.__name__}")
+        # the row editing of a list field of the record's form, as in any other page's: it changes the rows in the form's
+        # state and stores nothing, and is only for a list the form lets this caller edit (a click on a row writes nothing)
+        list_action = self.list_field_action(element, aid)
+        if list_action is not None:
+            creates = mode == "new" or (id_ is None and self._row_id(rq) is None)
+            with crud_form_mode("new" if creates else "edit"):
+                if self._edits_list(element, list_action, may_create if creates else may_edit):
+                    return self.handle_list_field_action(element, *list_action, rq)
         # a BUILT-IN write passed the crud's write gates: a repeated Idempotency-Key may now be
         # answered from memory (a custom action claims it later, in ensure_may_invoke)
         if persists or aid in ("update-row", "delete", Restorable.RESTORE_ACTION):
@@ -309,7 +324,7 @@ class CrudHandlerMixin(MixinBase):
                 page_scope.of_record(lambda: stored)
             page_scope.on_screen(entity, unsaved=id_ is None)
             self.bind_state(
-                entity, without_hidden_inputs(element, rq.component_state or {}, id_ is None), record=True
+                entity, without_hidden_inputs(element, rq.component_state or {}, id_ is None), record=True, by=crud
             )
             with crud_form_mode("new" if id_ is None else "edit"):
                 return self._run_nested_action(element, entity, rq)
@@ -339,7 +354,7 @@ class CrudHandlerMixin(MixinBase):
             )
         action_guard.ensure_may_invoke(self.mapper, crud_type, fn, rq.action_id)
         record = element()
-        self.bind_state(record, rq.component_state or {}, record=True)
+        self.bind_state(record, rq.component_state or {}, record=True, by=crud)
         page_scope.on_screen(record)
         if id_ is not None and page_scope.feeding(element):
             # whose lists the record page embeds: the stored record's to say, not the request's
@@ -715,7 +730,7 @@ class CrudHandlerMixin(MixinBase):
                     )
         # a field the form does not render (HiddenInCreate / HiddenInEditor) takes no value from
         # the client either — Java's ClientWritableFields
-        self.bind_state(entity, without_hidden_inputs(element, rq.component_state, id_ is None), record=True)
+        self.bind_state(entity, without_hidden_inputs(element, rq.component_state, id_ is None), record=True, creating=id_ is None, by=crud)
         if id_ is not None:
             setattr(entity, "id", id_)
         else:
@@ -751,7 +766,7 @@ class CrudHandlerMixin(MixinBase):
             setattr(entity, version.name, self._version_of(entity, version) + 1)
         in_drawer = getattr(type(crud), "__mateu_edit_in_drawer__", False)
         try:
-            self.under_parent(crud, entity, rq)
+            self.under_parent(crud, entity, rq, stored=id_ is not None)
             awaited(crud.save(entity))
             if id_ is None and _saved_without_id(crud, entity):
                 # a create the store keyed by no id: every new record lands on the same empty key,
@@ -932,7 +947,8 @@ class CrudHandlerMixin(MixinBase):
         # ...nor a HiddenInEditor() field: the row is the EDIT form's record, and what that form
         # does not render is not the user's to write (the editor save's without_hidden_inputs)
         self.bind_state(
-            entity, without_hidden_inputs(element, {k: v for k, v in row.items() if k not in locked}, False)
+            entity, without_hidden_inputs(element, {k: v for k, v in row.items() if k not in locked}, False),
+            record=True, creating=False, by=crud,
         )
         entity.id = stored.id if hasattr(stored, "id") else raw_id
         # the row is the EDIT form's record: a HiddenInEditor() field is not the user's to fill,
@@ -970,7 +986,7 @@ class CrudHandlerMixin(MixinBase):
                 # one (999) used to be saved and bumped to 1000 (the editor save's rule)
                 setattr(entity, version.name, stored_version)
             setattr(entity, version.name, self._version_of(entity, version) + 1)
-        self.under_parent(crud, entity, rq)
+        self.under_parent(crud, entity, rq, stored=True)
         awaited(crud.save(entity))
         observability.record_id(getattr(entity, "id", None))
         return UIIncrement.of(

@@ -4,9 +4,9 @@
 // plus any `type: Sources` file, merged on top — authored wins, replacing an entry outright. Names
 // are global. The active deployment environment (`environments/<name>.yaml`, `type: Environment`)
 // re-points named sources on top of everything, so the wire and the proxy both see it.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
-import { parse } from "yaml";
+import { kindOfUnreadable, readSpec } from "./unreadable.js";
 import type { Json } from "../dtos/build.js";
 
 /** A REST call: where it goes and where the values are in its answer. */
@@ -22,6 +22,11 @@ export interface RestDataSource {
   proxy?: boolean;
   sample?: unknown;
   forEachSelectedRow?: boolean;
+  /** Set from the catalogue entry it names, never read from a page: its calls wait for the user to confirm who
+   *  they are (`RestSourceEntry.stepUp`). */
+  stepUp?: boolean;
+  /** Set when the file that declares the sources cannot be read: none is called. */
+  unreadable?: string;
 }
 
 export type RestSourceProvenance = "generate" | "existing" | "auto";
@@ -35,7 +40,16 @@ export interface RestSourceEntry {
   totalPath?: string;
   description?: string;
   sample?: unknown;
+  /**
+   * Every call of this source waits for the user to confirm who they are (`stepUp:`). This backend cannot ask
+   * for it yet, so it refuses the call and logs why. Such a source is always proxied: a call the browser made
+   * itself could not be held.
+   */
+  stepUp?: unknown;
 }
+
+/** Whether an entry declares step-up: `true`, or `{maxAge, method}`. */
+const stepsUp = (e: RestSourceEntry): boolean => e.stepUp !== undefined && e.stepUp !== null && e.stepUp !== false;
 
 /** What a deployment environment changes about one source (never a secret). */
 export interface SourceOverride {
@@ -56,14 +70,8 @@ const yamlFiles = (dir: string): string[] => {
   return out;
 };
 
-const read = (file: string): unknown => {
-  try {
-    // `<<:` merge keys over anchors resolve as on every other backend
-    return parse(readFileSync(file, "utf8"), { merge: true });
-  } catch {
-    return undefined;
-  }
-};
+// `<<:` merge keys over anchors resolve as on every other backend
+const read = (file: string): unknown => readSpec(file, null, { merge: true }).data;
 
 const text = (v: unknown): string => (v === null || v === undefined ? "" : String(v));
 const strMap = (v: unknown): Record<string, string> =>
@@ -103,6 +111,7 @@ export function entryOf(node: unknown): RestSourceEntry | undefined {
     totalPath: text(n["totalPath"]) || undefined,
     description: text(n["description"]) || undefined,
     sample: n["sample"],
+    stepUp: n["stepUp"] ?? n["step_up"],
   };
 }
 
@@ -165,6 +174,13 @@ export function environments(directory: string | null): Map<string, Record<strin
 
 export class RestSourceRegistry {
   private loaded?: RestSourceEntry[];
+  private unread?: string;
+
+  /** Why the sources cannot be known: a file that declares them cannot be read. */
+  get problem(): string | undefined {
+    this.catalog();
+    return this.unread;
+  }
 
   constructor(
     readonly directory: string | null,
@@ -185,7 +201,7 @@ export class RestSourceRegistry {
         if (!env) console.warn("[mateu]", `Environment '${name}' is active but no environment file declares it — the REST sources stay as authored`);
         else entries = entries.map((e) => (env[e.name] ? overlayEntry(e, env[e.name]!) : e));
       }
-      this.loaded = entries;
+      this.loaded = entries.map((e) => (stepsUp(e) ? { ...e, source: { ...e.source, proxy: true } } : e));
     }
     return this.loaded;
   }
@@ -196,13 +212,16 @@ export class RestSourceRegistry {
     const files = existsSync(conventional) ? [conventional] : [];
     for (const file of yamlFiles(this.directory)) {
       if (file === conventional) continue;
-      const head = read(file) as Json | undefined;
+      const { data, problem, text } = readSpec(file, this.directory, { merge: true });
+      if (problem && kindOfUnreadable(file, text) === "Sources") this.unread ??= problem;
+      const head = data as Json | undefined;
       if (head && typeof head === "object" && head["type"] === "Sources") files.push(file);
     }
     const out: RestSourceEntry[] = [];
     const fileOf = new Map<string, string>();
     for (const file of files) {
-      const root = read(file);
+      const { data: root, problem } = readSpec(file, this.directory, { merge: true });
+      if (problem) this.unread ??= problem;
       const nodes = root && typeof root === "object" && !Array.isArray(root) ? (root as Json)["sources"] : root;
       if (!Array.isArray(nodes)) continue;
       for (const node of nodes) {
@@ -227,7 +246,10 @@ export class RestSourceRegistry {
   resolve(declared: RestDataSource | undefined): RestDataSource | undefined {
     if (!declared || !(declared.ref ?? "").trim()) return declared;
     const entry = this.get(declared.ref);
+    // the file that cannot be read may say more of it
+    if (this.unread) declared = { ...declared, unreadable: this.unread };
     if (!entry) return declared;
+    const stepUp = stepsUp(entry) || undefined;
     const src = entry.source;
     const pick = <T>(mine: T | undefined, theirs: T | undefined) => (mine === undefined || mine === null || (typeof mine === "string" && !mine.trim()) ? theirs : mine);
     return {
@@ -241,6 +263,7 @@ export class RestSourceRegistry {
       labelPath: pick(declared.labelPath, src.labelPath),
       proxy: Boolean(declared.proxy || src.proxy),
       sample: declared.sample !== undefined ? declared.sample : (entry.sample ?? src.sample),
+      ...(stepUp && { stepUp }),
     };
   }
 

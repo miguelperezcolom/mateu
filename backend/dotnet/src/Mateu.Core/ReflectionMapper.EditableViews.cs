@@ -37,7 +37,7 @@ internal sealed partial class ReflectionMapper
         var context = new Dictionary<string, object?>();
         foreach (var p in owner.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            if (!p.CanRead || !p.CanWrite || p.GetIndexParameters().Length > 0) continue;
+            if (!p.CanRead || !p.CanWrite || p.GetIndexParameters().Length > 0 || !ReadableValues.MayRead(p)) continue;
             var t = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
             if (t != typeof(string) && !t.IsPrimitive && !t.IsEnum && t != typeof(decimal)) continue;
             if (p.GetValue(owner) is { } value) context[Naming.CamelCase(p.Name)] = t.IsEnum ? value.ToString() : value;
@@ -159,7 +159,7 @@ internal sealed partial class ReflectionMapper
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .OrderBy(p => p.MetadataToken)
             .Select(p => (p, part: p.Find<DetailPartAttribute>()))
-            .Where(x => x.part is not null)
+            .Where(x => x.part is not null && ReadableValues.MayRead(x.p)) // one the caller may not see has no button either
             .GroupBy(x => string.IsNullOrWhiteSpace(x.part!.Key) ? Naming.CamelCase(x.p.Name) : x.part.Key)
             .Select(g =>
             {

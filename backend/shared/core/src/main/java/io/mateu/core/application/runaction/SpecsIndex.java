@@ -62,6 +62,13 @@ public final class SpecsIndex {
     this.files = files;
   }
 
+  /** The class loader a request's specs are read from: in development mode, their sources. */
+  static ClassLoader classLoader() {
+    var context = Thread.currentThread().getContextClassLoader();
+    return io.mateu.core.infra.dev.DevSpecs.classLoader(
+        context != null ? context : SpecsIndex.class.getClassLoader());
+  }
+
   /** The index of {@code classLoader}'s {@code specs/ui/**}, built on first use. */
   public static SpecsIndex of(ClassLoader classLoader) {
     var cl = classLoader != null ? classLoader : SpecsIndex.class.getClassLoader();
@@ -165,14 +172,57 @@ public final class SpecsIndex {
     for (var path : scan(cl)) {
       files.put(path, read(cl, path));
     }
+    warnOfIgnored(files);
     return new SpecsIndex(Collections.unmodifiableMap(files));
   }
 
+  /**
+   * A page is looked for in the {@code .yaml} file of its route's name: one called {@code .yml} is
+   * not read, and neither are the rules in it. The files a kind is read by ({@code type: Routes}),
+   * the partials and the ones another file names are read with either ending.
+   */
+  private static void warnOfIgnored(Map<String, Entry> files) {
+    var named = new java.util.HashSet<String>();
+    files
+        .values()
+        .forEach(
+            entry -> {
+              if (entry.tree() != null) {
+                namedIn(entry.tree(), named);
+              }
+            });
+    files.forEach(
+        (path, entry) -> {
+          if (!path.endsWith(".yml")
+              || path.startsWith(ROOT + "/partials/")
+              || (entry.tree() != null && entry.tree().hasNonNull("type"))
+              || named.contains(path.substring(ROOT.length() + 1))
+              || named.contains("/" + path)) {
+            return;
+          }
+          log.warn(
+              "{} is not read, so the page and the rules in it do not count: page files end in"
+                  + " .yaml. Rename it to {}.yaml",
+              path,
+              path.substring(0, path.length() - ".yml".length()));
+        });
+  }
+
+  private static void namedIn(JsonNode node, Set<String> out) {
+    if (node.isTextual() && node.asText().endsWith(".yml")) {
+      out.add(node.asText().trim());
+    }
+    node.forEach(child -> namedIn(child, out));
+  }
+
   private static Entry read(ClassLoader cl, String path) {
+    if (path.endsWith("/")) {
+      return new Entry(null, new IOException("the process may not list it"));
+    }
     PARSES.incrementAndGet();
     try (InputStream is = cl.getResourceAsStream(path)) {
       if (is == null) {
-        return new Entry(null, null);
+        return new Entry(null, new IOException("the process may not read it"));
       }
       return new Entry(YAML.readTree(is), null);
     } catch (IOException e) {
@@ -207,6 +257,7 @@ public final class SpecsIndex {
   private static void scanDir(File dir, String resourcePrefix, Set<String> out) {
     var children = dir.listFiles();
     if (children == null) {
+      out.add(resourcePrefix + "/"); // what it holds cannot be known: said when it is read
       return;
     }
     for (var child : children) {

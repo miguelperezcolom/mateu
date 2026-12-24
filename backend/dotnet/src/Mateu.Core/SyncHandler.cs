@@ -20,6 +20,13 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// DefaultTranslator.locale). AsyncLocal because the handler is a singleton.</summary>
     private static readonly AsyncLocal<string?> RequestLocale = new();
 
+    // the archetypes live below the core and compose their component properties themselves
+    static SyncHandler()
+    {
+        Archetypes.MayRead = ReadableValues.MayRead;
+        Archetypes.MayWrite = Theirs;
+    }
+
     /// <summary>The translation catalogue (type: Translations files over ITranslationsSupplier).</summary>
     private readonly TranslationRegistry _translations = translations ??= new TranslationRegistry(registry, specsDir);
 
@@ -143,7 +150,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     {
         try
         {
-            return HandleUnresolvedCore(rq, requestBaseUrl);
+            return ReadableValues.Of(HandleUnresolvedCore(rq, requestBaseUrl));
         }
         catch (Exception e) when (StepUpRequiredException.Find(e) is { } stepUp)
         {
@@ -450,12 +457,84 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// fields hidden or made read-only for the caller are dropped from the incoming state.</summary>
     private RunActionRqDto GuardYamlAccess(RunActionRqDto rq)
     {
+        var guarded = GuardRequested(rq);
+        // the classes the request itself runs are judged above; the ones their pages show, as they come
+        var known = new HashSet<string?>
+        {
+            rq.ServerSideType, _routes.Match(rq.Route)?.Entry.ViewModel, _yaml.LoadSpec(rq.Route)?.ModelView,
+            registry.Resolve(rq.ServerSideType, rq.Route)?.FullName,
+        };
+        var seen = new HashSet<Type>();
+        ReadableValues.Elsewhere.Value = type =>
+        {
+            if (!seen.Add(type)) return;
+            if (known.Add(type.FullName)) OpenedElsewhere(type, rq.Route);
+            // what a class inherits is still kept from the caller: its own files only add to it
+            if (type.BaseType is { } inherited && inherited != typeof(object)) ReadableValues.Inherit(type, inherited);
+        };
+        return guarded;
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> SaidElsewhere = new();
+
+    /// <summary>Hides what the layouts of the routes that open <paramref name="type"/> hide from the caller, where
+    /// ANOTHER page shows it: at one of its own routes, that one's; anywhere else, all of them.</summary>
+    private void OpenedElsewhere(Type type, string? route)
+    {
+        if (type.FullName is not { } name) return;
+        var (every, inline) = BindingsOf(name);
+        if (every.Count == 0) return;
+        var own = HasDotSegments(route) ? null
+            : _routes.Match(route)?.Entry is { } entry && entry.ViewModel == name ? entry.Route
+            : InlineOwnerOf(route, inline);
+        var (hidden, locked) = (new HashSet<string>(), new HashSet<string>());
+        var files = new List<string>();
+        foreach (var each in own is not null ? [own] : every)
+        {
+            RefuseUnreadable(each);
+            if (_yaml.LoadSpec(each) is not { } spec) continue;
+            if ((spec.DependsOnRequest ? _yaml.LoadSpec(each, ActionGuard.Authorized, _i18n.Locale) : spec) is not { } personal) continue;
+            // its own keys, and what the business components it is made of keep from the caller
+            var pieces = MateuCatalogs.OfLayout(spec.Layout, personal.Layout);
+            HashSet<string> here = [.. personal.HiddenFields, .. pieces.Hidden];
+            locked.UnionWith(personal.LockedFields.Concat(pieces.Locked.Keys));
+            if (here.Count == 0) continue;
+            hidden.UnionWith(here);
+            files.Add(each);
+        }
+        ReadableValues.Shut(type, hidden, locked);
+        if (hidden.Count == 0) return;
+        if (SaidElsewhere.TryAdd(name, true))
+            ActionGuard.Warn($"{name}: another page shows it, without {string.Join(", ", hidden.Order())}: the file of "
+                + $"{string.Join(", ", files.Select(f => $"'{f}'"))} hides it from this caller. (Said once per class.)");
+    }
+
+    /// <summary>Every route that opens the class; and, of those, the ones a definition file of their name binds.</summary>
+    private (List<string> Every, List<string> Inline) BindingsOf(string type)
+    {
+        var binding = _routes.Authored().Routes.Where(e => e.ViewModel == type).Select(e => e.Route).ToList();
+        // a definition file declaring viewModel: itself binds the type at its convention route
+        // (GA round 2, D2; Java's computeBindings, Python's inline bindings)
+        List<string> inline = [.. _yaml.InlineBindings().TryGetValue(type, out var declaredIn) ? declaredIn : []];
+        // and so do the class's own routes, with the definition of their name or closed to the caller
+        inline.AddRange(registry.RoutesOf(type).Where(r => !inline.Contains(r)
+            && (DefinedAt(r) == r || !_routes.IsReachable(r, ActionGuard.Authorized))));
+        foreach (var route in inline) if (!binding.Contains(route)) binding.Add(route);
+        return (binding, inline);
+    }
+
+    private RunActionRqDto GuardRequested(RunActionRqDto rq)
+    {
         HiddenForRequest.Value = null;
+        ReadableValues.Begin();
         // a dot segment or a backslash names another file than the route says: refused before any
         // lookup, or /hello/../admin served admin.yaml without admin's access: (GA round 2, J1)
         if (RouteRegistry.HasUnsafeSegments(rq.Route))
             ActionGuard.Deny($"route '{rq.Route}' carries a dot segment or a backslash");
+        if (Unreadable.Routes() is { } unknown) UnreadableFiles.Refuse(unknown);
+        RefuseUnreadable(DefinedAt(rq.Route));
         rq = GuardBoundType(rq);
+        rq = WithKeysOfAbove(rq);
         if (_routes.RefusingEntry(rq.Route, ActionGuard.Authorized) is { } refusing)
             ActionGuard.Deny($"route '{refusing.Route}' denied by access:");
         // ...and a route's access: holds for its DEFINITION FILE, whatever spelling reaches it (the
@@ -467,7 +546,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // tree is mapped, after the view model is bound. STRICT, like a code view: every restricted
         // component of the app is checked, not only the ones this layout names
         var byPieces = MateuCatalogs.AppWideLockedBy();
-        if (!spec.DependsOnRequest) return WithoutLockedByPieces(rq, byPieces);
+        if (!spec.DependsOnRequest) return WithoutLockedByPieces(rq, ByPiecesOf(rq, spec, spec, byPieces));
         if (_yaml.LoadSpec(rq.Route, ActionGuard.Authorized, _i18n.Locale) is not { } personal)
             return WithoutLockedByPieces(rq, byPieces);
         if (rq.ActionId is { } actionId && personal.RefusedActions.Contains(actionId))
@@ -475,18 +554,21 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         if (rq.ActionId == "__restfetch__" && StateString(GetState(rq.Parameters, "_sourceId")) is { } sourceId
             && personal.RefusedActions.Contains(sourceId))
             ActionGuard.Deny($"action '{sourceId}' denied by access:");
-        // a business component the layout draws only under a section the caller may not see
-        // locks every field it holds, even with no access keys of its own (fail closed)
-        var hidden = AuthoredSources.RefsInTree(spec.Layout);
-        hidden.ExceptWith(AuthoredSources.RefsInTree(personal.Layout));
-        if (hidden.Count > 0)
-        {
-            var merged = new Dictionary<string, string>(MateuCatalogs.AllFieldsOf(hidden));
-            foreach (var (key, component) in byPieces) merged.TryAdd(key, component);
-            byPieces = merged;
-        }
-        HideInAnswer(personal.HiddenFields);
+        byPieces = ByPiecesOf(rq, spec, personal, byPieces);
+        HideInAnswer(rq.ServerSideType is { Length: > 0 } named ? named : _routes.Match(rq.Route)?.Entry.ViewModel ?? personal.ModelView, personal.HiddenFields, personal.LockedFields);
         return WithoutLockedByPieces(WithoutLocked(rq, personal.LockedFields.ToHashSet()), byPieces);
+    }
+
+    /// <summary><paramref name="byPieces"/> and what the business components of the layout itself keep from the
+    /// caller; what they may not see is not in the answer either.</summary>
+    private IReadOnlyDictionary<string, string> ByPiecesOf(RunActionRqDto rq, YamlSpecLoader.Spec spec, YamlSpecLoader.Spec personal,
+        IReadOnlyDictionary<string, string> byPieces)
+    {
+        var (locked, hidden) = MateuCatalogs.OfLayout(spec.Layout, personal.Layout);
+        HideInAnswer(rq.ServerSideType is { Length: > 0 } named ? named : _routes.Match(rq.Route)?.Entry.ViewModel ?? personal.ModelView, hidden, locked.Keys);
+        if (locked.Count == 0) return byPieces;
+        foreach (var (key, component) in byPieces) locked.TryAdd(key, component);
+        return locked;
     }
 
     /// <summary>The route's <c>access:</c> and the locks of its layout are keyed on the request's
@@ -496,40 +578,70 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// <item>the route IS an entry binding the type: that entry's keys apply (below, as for any route);</item>
     /// <item>the route is UNDER an entry binding it (a record master's tab, a crud's <c>/new</c>):
     /// that entry's locks apply too — its layout's, not the sub-path's (which has none);</item>
-    /// <item>the route is the type's own declared ([UI]/[App]) route: the author's public declaration;</item>
+    /// <item>the route is the type's own declared ([UI]/[App]) route: its definition's keys or, when it has
+    /// none, those of the entries that bind the type;</item>
     /// <item>anywhere else (another route, no route, a route with dot segments): the union of every
     /// binding entry — any <c>access:</c> refusing the caller answers 403, any action one of them
     /// refuses is refused, every field one of their layouts locks is dropped from the posted state.</item>
     /// </list></summary>
     private RunActionRqDto GuardBoundType(RunActionRqDto rq)
     {
-        if (string.IsNullOrEmpty(rq.ServerSideType)) return rq;
-        var binding = _routes.Authored().Routes.Where(e => e.ViewModel == rq.ServerSideType)
-            .Select(e => e.Route).ToList();
-        // a definition file declaring viewModel: itself binds the type at its convention route
-        // (GA round 2, D2; Java's computeBindings, Python's inline bindings)
-        var inline = _yaml.InlineBindings().TryGetValue(rq.ServerSideType, out var declaredIn) ? declaredIn : [];
-        foreach (var route in inline) if (!binding.Contains(route)) binding.Add(route);
-        if (binding.Count == 0) return rq;
         var plain = !HasDotSegments(rq.Route);
-        if (plain && _routes.Match(rq.Route)?.Entry.ViewModel == rq.ServerSideType) return rq;
+        // the type that runs: the one the request names, else the one whose own route it is
+        var name = rq.ServerSideType is { Length: > 0 } named ? named
+            : plain && _routes.Match(rq.Route) is null ? registry.ResolveByPrefix(rq.Route)?.Type.FullName : null;
+        if (name is null) return rq;
+        var (binding, inline) = BindingsOf(name);
+        if (binding.Count == 0) return rq;
+        if (plain && _routes.Match(rq.Route)?.Entry.ViewModel == name) return rq;
         // at (or under) a definition that declares the type: THAT definition's keys
-        if (plain && InlineOwnerOf(rq.Route, inline) is { } owner) return WithRouteKeys(rq, owner);
-        if (plain && RoutedTabs.MountOf(_routes, rq.Route, rq.ServerSideType) is { } mount)
+        if (plain && InlineOwnerOf(rq.Route, inline) is { } owner) return Under(owner);
+        if (plain && RoutedTabs.MountOf(_routes, rq.Route, name) is { } mount)
         {
             var under = _routes.Match(mount)!.Entry;
-            return WithRouteKeys(rq, under.Route);
+            return Under(under.Route);
         }
-        if (plain && registry.Registered(rq.ServerSideType) is { } declared
+        // at another of its own routes, one without a definition: only the ones that name the type say something
+        if (plain && registry.Registered(name) is { } declared
             && (registry.ResolveByPrefix(rq.Route)?.Type == declared
                 || (MateuRegistry.Normalize(rq.Route) == "" && registry.AppType == declared)))
-            return rq;
+        {
+            binding = [.. binding.Except(registry.RoutesOf(name))];
+            if (binding.Count == 0) return rq;
+        }
         // allowed only when one of the type's OWN routes is reachable for the caller (Java's rule);
         // then the union of every binding entry's keys applies
         if (!binding.Any(route => _routes.IsReachable(route, ActionGuard.Authorized)))
-            ActionGuard.Deny($"view {rq.ServerSideType} denied by access: of its routes");
-        foreach (var route in binding) rq = WithRouteKeys(rq, route);
-        return rq;
+            ActionGuard.Deny($"view {name} denied by access: of its routes");
+        var narrowed = rq with { ServerSideType = name };
+        foreach (var route in binding) narrowed = WithRouteKeys(narrowed, route);
+        return narrowed with { ServerSideType = rq.ServerSideType };
+
+        // the screen of that route, whatever is said of the path below it: who may not open it, neither this
+        RunActionRqDto Under(string route)
+        {
+            if (!_routes.IsReachable(route, ActionGuard.Authorized))
+                ActionGuard.Deny($"view {name} denied by access: of route '{route}'");
+            return WithRouteKeys(rq with { ServerSideType = name }, route) with { ServerSideType = rq.ServerSideType };
+        }
+    }
+
+    /// <summary>What is said of a class is said of the ones that extend it, at any route: the keys of every file that
+    /// binds a class above the one that runs. Whose routes may be opened is not (Java's filesOf).</summary>
+    private RunActionRqDto WithKeysOfAbove(RunActionRqDto rq)
+    {
+        string?[] running =
+        [
+            rq.ServerSideType, _routes.Match(rq.Route)?.Entry.ViewModel, _yaml.LoadSpec(rq.Route)?.ModelView,
+            registry.Resolve(rq.ServerSideType, rq.Route)?.FullName, registry.ResolveByPrefix(rq.Route)?.Type.FullName,
+        ];
+        var asked = rq.ServerSideType;
+        foreach (var name in running.Where(n => !string.IsNullOrEmpty(n)).Distinct())
+            for (var above = registry.TypeByName(name)?.BaseType; above is not null && above != typeof(object); above = above.BaseType)
+                if (above.FullName is { } of)
+                    foreach (var route in BindingsOf(of).Every)
+                        rq = WithRouteKeys(rq with { ServerSideType = name }, route);
+        return rq with { ServerSideType = asked };
     }
 
     /// <summary>The convention route among <paramref name="inline"/> that <paramref name="route"/>
@@ -543,29 +655,65 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             .FirstOrDefault();
     }
 
+    private UnreadableFiles? _unreadable;
+
+    /// <summary>The files that cannot be read: what depends on one is refused.</summary>
+    private UnreadableFiles Unreadable =>
+        _unreadable ??= new UnreadableFiles(SpecsDir(specsDir), _routes, _yaml.Partials);
+
+    private static string SpecsDir(string? dir) =>
+        dir ?? Environment.GetEnvironmentVariable("MATEU_SPECS_DIR") ?? Path.Combine("specs", "ui");
+
+    private void RefuseUnreadable(string? route)
+    {
+        if (route is not null && (Unreadable.OfRoute(route) ?? _yaml.NotBuilt(route)) is { } problem) UnreadableFiles.Refuse(problem);
+    }
+
+    /// <summary>The route whose definition <paramref name="route"/> is drawn with: itself, or the deepest
+    /// authored one it is under.</summary>
+    private string? DefinedAt(string? route)
+    {
+        if (route is null || RouteRegistry.HasUnsafeSegments(route)) return null;
+        var path = MateuRegistry.Normalize(route);
+        for (var at = path; ; at = at[..at.LastIndexOf('/')])
+        {
+            if ((at == path || _routes.Match(at) is not null)
+                && (_yaml.LoadSpec(at) is not null || Unreadable.OfRoute(at) is not null || _yaml.NotBuilt(at) is not null)) return at;
+            if (!at.Contains('/')) return null;
+        }
+    }
+
     /// <summary><paramref name="rq"/> under the keys of <paramref name="route"/>'s layout: an action it
     /// refuses the caller is refused (403), the fields it locks for the caller are dropped.</summary>
     private RunActionRqDto WithRouteKeys(RunActionRqDto rq, string route)
     {
-        if (_yaml.LoadSpec(route) is not { DependsOnRequest: true }) return rq;
+        RefuseUnreadable(route);
+        if (_yaml.LoadSpec(route) is not { } spec) return rq;
+        var none = new Dictionary<string, string>();
+        if (!spec.DependsOnRequest) return WithoutLockedByPieces(rq, ByPiecesOf(rq, spec, spec, none));
         if (_yaml.LoadSpec(route, ActionGuard.Authorized, _i18n.Locale) is not { } personal) return rq;
         if (rq.ActionId is { Length: > 0 } actionId && personal.RefusedActions.Contains(actionId))
             ActionGuard.Deny($"action '{actionId}' denied by access: of route '{route}'");
-        HideInAnswer(personal.HiddenFields);
-        return WithoutLocked(rq, personal.LockedFields.ToHashSet());
+        if (rq.ActionId == "__restfetch__" && StateString(GetState(rq.Parameters, "_sourceId")) is { } sourceId
+            && personal.RefusedActions.Contains(sourceId))
+            ActionGuard.Deny($"action '{sourceId}' denied by access: of route '{route}'");
+        HideInAnswer(rq.ServerSideType, personal.HiddenFields, personal.LockedFields);
+        return WithoutLockedByPieces(WithoutLocked(rq, personal.LockedFields.ToHashSet()), ByPiecesOf(rq, spec, personal, none));
     }
 
     /// <summary>The fields a YAML layout bound to the request REMOVES for the caller (eyesOnly:,
     /// access:): the view model's outgoing state must not carry them either — the layout hides the
     /// field, the class still has the property (GA review S1, Java's FieldAccess).</summary>
-    private static readonly AsyncLocal<HashSet<string>?> HiddenForRequest = new();
+    internal static readonly AsyncLocal<HashSet<string>?> HiddenForRequest = new();
 
     /// <summary>The fields a YAML layout bound to the request, or a business component it draws, hides or locks
     /// for the caller: what the page says of them is not the request's to say (<see cref="PageScope"/>).</summary>
     private static readonly AsyncLocal<HashSet<string>?> LockedForRequest = new();
 
-    private static void HideInAnswer(IEnumerable<string> fields)
+    private void HideInAnswer(string? viewModel, IReadOnlyCollection<string> fields, IEnumerable<string> locked)
     {
+        // of the view the layout is of, wherever the answer draws it: the page, a drawer, what a task streams
+        if (!string.IsNullOrEmpty(viewModel) && registry.TypeByName(viewModel) is { } type) ReadableValues.Shut(type, fields, locked);
         foreach (var field in fields)
         {
             (HiddenForRequest.Value ??= []).Add(field);
@@ -582,6 +730,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             Fragments = increment.Fragments.Select(f => f with
             {
                 State = Without(f.State, hidden),
+                // neither its value nor its label
+                Data = Without(f.Data, [.. hidden, .. hidden.Select(h => h + "-label"), .. hidden.Select(h => h + "-labels")]),
                 Component = f.Component is ServerSideComponentDto server
                     ? server with { InitialData = Without(server.InitialData, hidden)! }
                     : f.Component,
@@ -1256,7 +1406,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         {
             var property = NestedFormProperty(current.GetType(), segments[consumed]);
             // a prefixed id naming no nested form of the view is a crafted request
-            if (property is null || !ActionGuard.Authorized(property.Find<EyesOnlyAttribute>()))
+            if (property is null || !ReadableValues.MayRead(property))
                 throw ActionGuard.NoSuchAction(actionId);
             var nested = property.GetValue(current) ?? Activator.CreateInstance(property.PropertyType)!;
             if (property.CanWrite) property.SetValue(current, nested);
@@ -1650,6 +1800,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         Dictionary<string, object?>? data = null;
         foreach (var p in ReflectionMapper.EditableProperties(type))
         {
+            // what the caller may not read has neither a value nor a label here, as in the state
+            if (!ReadableValues.MayRead(p)) continue;
             if (p.GetValue(instance)?.ToString() is not { Length: > 0 } id) continue;
             var fieldId = Naming.CamelCase(p.Name);
             string? label = null;

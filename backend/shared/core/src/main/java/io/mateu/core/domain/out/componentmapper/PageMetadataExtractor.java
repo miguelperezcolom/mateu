@@ -29,12 +29,20 @@ final class PageMetadataExtractor {
   }
 
   static String getTitle(Object instance) {
+    return getTitle(instance, null);
+  }
+
+  /** The title for a caller: a record's own name is a field, and they may not read every one. */
+  static String getTitle(Object instance, HttpRequest httpRequest) {
     if (instance instanceof TitleSupplier titleSupplier) {
       return TranslatorContext.translate(titleSupplier.title());
     }
     if (MetaAnnotations.isPresent(instance.getClass(), Title.class)) {
       return TranslatorContext.translate(
           MetaAnnotations.find(instance.getClass(), Title.class).value());
+    }
+    if (instance instanceof Named && !mayReadName(instance, httpRequest)) {
+      return getPageTitle(instance);
     }
     if (instance instanceof Named named) {
       // a Named entity's name() is a record FIELD: data, so neither a template nor markup — it
@@ -60,7 +68,7 @@ final class PageMetadataExtractor {
       // A record's GENERATED toString is a field dump too ("Note[id=null, text=]"), and records
       // are what a capability listing's rows, details and forms usually are — the detail and the
       // New drawer were titled with it. Only a toString the record declares itself names it.
-      if (instance.getClass().isRecord() && isGeneratedRecordToString(instance)) {
+      if (io.mateu.core.domain.SaidText.isGenerated(instance)) {
         return getPageTitle(instance);
       }
       // toString() is DATA (a record's values), not a template: it must not be evaluated — and
@@ -75,7 +83,7 @@ final class PageMetadataExtractor {
    * name()} or its own {@code toString()} — rather than a string the developer declared ({@code
    * TitleSupplier}, {@code @Title}) or the class name.
    */
-  static boolean titledByData(Object instance) {
+  static boolean titledByData(Object instance, HttpRequest httpRequest) {
     if (instance == null
         || instance instanceof TitleSupplier
         || MetaAnnotations.isPresent(instance.getClass(), Title.class)
@@ -83,7 +91,7 @@ final class PageMetadataExtractor {
       return false;
     }
     if (instance instanceof Named named) {
-      return named.name() != null && !named.name().isBlank();
+      return mayReadName(instance, httpRequest) && named.name() != null && !named.name().isBlank();
     }
     try {
       if (instance.getClass().getMethod("toString").getDeclaringClass().equals(Object.class)) {
@@ -92,21 +100,14 @@ final class PageMetadataExtractor {
     } catch (NoSuchMethodException ignored) {
       return false;
     }
-    return !(instance.getClass().isRecord() && isGeneratedRecordToString(instance));
+    return !io.mateu.core.domain.SaidText.isGenerated(instance);
   }
 
-  /** Whether a record's toString is the one the compiler generates: {@code Name[a=1, b=2]}. */
-  private static boolean isGeneratedRecordToString(Object record) {
-    var text = String.valueOf(record);
-    var prefix = record.getClass().getSimpleName() + "[";
-    if (!text.startsWith(prefix) || !text.endsWith("]")) {
-      return false;
-    }
-    var components = io.mateu.core.domain.Records.components(record.getClass());
-    if (components == null || components.length == 0) {
-      return text.equals(prefix + "]");
-    }
-    return text.startsWith(prefix + components[0].getName() + "=");
+  private static boolean mayReadName(Object named, HttpRequest httpRequest) {
+    return io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(named.getClass())
+        .stream()
+        .filter(field -> "name".equals(field.getName()))
+        .allMatch(field -> io.mateu.core.domain.FieldAccess.mayRead(named, field, httpRequest));
   }
 
   static String getSubtitle(Object instance) {
@@ -234,7 +235,7 @@ final class PageMetadataExtractor {
     getAllFields(instance.getClass()).stream()
         .filter(field -> io.mateu.uidl.data.Status.class.equals(field.getType()))
         .filter(field -> !MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Hidden.class))
-        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest))
+        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(instance, field, httpRequest))
         .filter(
             field ->
                 io.mateu.core.infra.reflection.read.ValueProvider.getValue(field, instance) != null)
@@ -254,7 +255,7 @@ final class PageMetadataExtractor {
             field ->
                 MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.BadgeInHeader.class))
         // bound to the state, which leaves out what the caller may not read: no badge either
-        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest))
+        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(instance, field, httpRequest))
         .map(
             field -> {
               var ann = MetaAnnotations.find(field, io.mateu.uidl.annotations.BadgeInHeader.class);
@@ -291,7 +292,7 @@ final class PageMetadataExtractor {
   static List<KPI> getKpis(Object instance, HttpRequest httpRequest) {
     return getAllFields(instance.getClass()).stream()
         .filter(field -> MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.KPI.class))
-        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest))
+        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(instance, field, httpRequest))
         .map(
             field -> {
               field.setAccessible(true);
@@ -301,7 +302,11 @@ final class PageMetadataExtractor {
                 Object value = field.get(instance);
                 locale = KeyFigures.localeOf(value);
                 // the value is data, shown as is (never evaluated as a template)
-                text = io.mateu.uidl.Templates.literal(KeyFigures.textOf(value));
+                text =
+                    io.mateu.uidl.Templates.literal(
+                        io.mateu.core.domain.SaidText.of(value, httpRequest) == null
+                            ? ""
+                            : KeyFigures.textOf(value));
               } catch (Exception e) {
                 text = "${state." + field.getName() + "}";
               }
@@ -322,6 +327,7 @@ final class PageMetadataExtractor {
     }
     return getAllMethods(instance.getClass()).stream()
         .filter(method -> MetaAnnotations.isPresent(method, Banner.class))
+        .filter(method -> io.mateu.core.domain.Authorizer.isVisible(method, httpRequest))
         .map(
             method -> {
               var ann = MetaAnnotations.find(method, Banner.class);
@@ -379,7 +385,7 @@ final class PageMetadataExtractor {
       if (!MetaAnnotations.isPresent(field, Timestamp.class)) {
         continue;
       }
-      if (!io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest)) {
+      if (!io.mateu.core.domain.FieldAccess.mayRead(instance, field, httpRequest)) {
         return null;
       }
       field.setAccessible(true);
@@ -393,8 +399,12 @@ final class PageMetadataExtractor {
       if (value == null) {
         return null;
       }
+      var said = io.mateu.core.domain.SaidText.of(value, httpRequest);
+      if (said == null) {
+        return null;
+      }
       String prefix = MetaAnnotations.find(field, Timestamp.class).value();
-      var text = io.mateu.uidl.Templates.literal(value.toString()); // data, not a template
+      var text = io.mateu.uidl.Templates.literal(said); // data, not a template
       return prefix.isBlank() ? text : prefix + " " + text;
     }
     return null;

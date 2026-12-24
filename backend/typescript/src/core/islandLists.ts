@@ -100,13 +100,14 @@ export async function insideIsland(
   }
   const carried: Json = { [EMBEDDED_MARKER]: true };
   if (hidesTitle) carried[HIDE_TITLE_MARKER] = true;
-  if (Object.keys(scope).length) carried[SCOPE_KEY] = scope;
+  const shown = scopeSeals.readable(cls, scope);
+  if (Object.keys(shown).length) carried[SCOPE_KEY] = shown;
   if (seal) carried[scopeSeals.SEAL_MARKER] = seal;
   // back on the list: the client keeps one state for the tab, and the record's values left in it
   // would be read as the list's filters
   if (cameFrom && !innerRoute) Object.assign(carried, forgotten(state, recordTypes, scope));
   carried[INNER_ROUTE_KEY] = innerRoute;
-  return keptInside(cls, answer, carried, scope);
+  return keptInside(cls, answer, carried, shown);
 }
 
 /** The answer of a list with no parent (its seal says so, whatever else the request carries: a record still

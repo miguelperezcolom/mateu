@@ -28,7 +28,7 @@ def _declared(mapper: Any, cls: type, f: Any) -> bool:
     """Whether what is DECLARED of the field, for this caller, leaves it without an input."""
     from mateu_ui.uidl import BulletedList, Disabled, Hidden, Notice, Status, Stereotype, Text, Version
 
-    from .mapper.crud_modes import current_mode, is_technical_id, server_owned
+    from .mapper.crud_modes import current_mode, in_creation_form, is_technical_id, server_owned
     from .validation import editable
 
     mode = current_mode()
@@ -41,7 +41,7 @@ def _declared(mapper: Any, cls: type, f: Any) -> bool:
         or _is_shown(getattr(f.marker(Stereotype), "value", None))
         # hidden always; one hidden while an expression holds is an input when it does not
         or (hidden is not None and not getattr(hidden, "value", None))
-        or server_owned(f, mode == "new")
+        or server_owned(f, in_creation_form())
         or (mode in ("edit", "new") and is_technical_id(f))
         or (mapper is not None and not mapper.visible(f))
     )

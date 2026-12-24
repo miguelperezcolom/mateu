@@ -516,7 +516,7 @@ internal sealed partial class SyncHandler
         // persist NOTHING.
         var entity = stored is null ? New(element) : CopyOf(stored, element);
         // a field the form did not render ([HiddenInEditor] / [HiddenInCreate]) keeps its value
-        BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null), record: true);
+        BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null), record: true, creating: id is null);
         if (id is not null) EntityIds.SetId(entity, id);
         // the id is the user's to choose on a creation form: one that names a STORED record would
         // overwrite it, which is an edit — gated as one (Java's FilteredAutoCrud.create →
@@ -558,7 +558,7 @@ internal sealed partial class SyncHandler
             return UIIncrementDto.Of();
         try
         {
-            UnderParent(crudType, entity, rq);
+            UnderParent(crudType, entity, rq, stored: id is not null);
         crudType.GetMethod("Save")!.Invoke(crud, [entity]);
             // a create the store keyed by no id: every new record lands on the same empty key,
             // each create replacing the last — said, never answered "Saved" (GA review 2, B-1;
@@ -684,7 +684,7 @@ internal sealed partial class SyncHandler
             .Where(ReflectionMapper.HiddenInList).Select(p => Naming.CamelCase(p.Name)).ToHashSet();
         BindState(entity, ReflectionMapper.WritableOnSave(element, row, creating: false)
             .Where(e => !hiddenInGrid.Contains(e.Key.Split('-', 2)[0]))
-            .ToDictionary(e => e.Key, e => e.Value), record: true);
+            .ToDictionary(e => e.Key, e => e.Value), record: true, creating: false);
         EntityIds.SetId(entity, id!);
         // the row is the EDIT form's record: a [HiddenInEditor] field is not the user's to fill, and
         // the constraints the editor checks are checked here too (Java's FilteredAutoCrud.updateRow
@@ -709,7 +709,7 @@ internal sealed partial class SyncHandler
                 rq);
         BumpVersion(entity);
 
-        UnderParent(crudType, entity, rq);
+        UnderParent(crudType, entity, rq, stored: true);
         crudType.GetMethod("Save")!.Invoke(crud, [entity]);
         Observability.RequestObservation.RecordId(id);
         return UIIncrementDto.Of(messages: [new MessageDto("success", "middle", "", "Saved", 3000)]);
@@ -777,8 +777,11 @@ internal sealed partial class SyncHandler
     /// never mutates the live stored instance.</summary>
     private static object CopyOf(object source, Type element)
     {
-        var copy = New(element);
-        foreach (var p in element.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        // of the class the store gave, which may be a subclass of the crud's: what is only of it is stored too
+        var type = element.IsInstanceOfType(source) ? ClassOf(source) : element;
+        if (type != element && type.GetConstructor(Type.EmptyTypes) is null) return Copy(source);
+        var copy = New(type);
+        foreach (var p in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             if (p.CanRead && p.CanWrite) p.SetValue(copy, p.GetValue(source));
         return copy;
     }

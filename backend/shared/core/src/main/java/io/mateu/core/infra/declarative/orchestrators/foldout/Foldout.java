@@ -95,6 +95,9 @@ public abstract class Foldout implements ComponentTreeSupplier, ActionSupplier, 
     return actions;
   }
 
+  /** The request the page is being drawn for: {@link #headerBadges} is asked without it. */
+  private transient HttpRequest drawnFor;
+
   /**
    * Big heading shown in the header band above the columns (the RDS "overview title"). Defaults to
    * the class {@code @Title}; override to compute it. Return {@code null}/blank to hide the header.
@@ -120,6 +123,9 @@ public abstract class Foldout implements ComponentTreeSupplier, ActionSupplier, 
     for (Field field : getAllFields(getClass())) {
       if (Modifier.isStatic(field.getModifiers())) {
         continue;
+      }
+      if (!io.mateu.core.domain.FieldAccess.mayRead(this, field, drawnFor)) {
+        continue; // drawn as chips, it is still a field the caller may not read
       }
       if (List.class.isAssignableFrom(field.getType())
           && field.getGenericType() instanceof ParameterizedType pt
@@ -168,11 +174,15 @@ public abstract class Foldout implements ComponentTreeSupplier, ActionSupplier, 
 
   @Override
   public Component component(HttpRequest httpRequest) {
+    drawnFor = httpRequest;
     Component overview = null;
     List<FoldoutPanel> panels = new ArrayList<>();
     for (Field field : getAllFields(getClass())) {
       if (Modifier.isStatic(field.getModifiers())) {
         continue;
+      }
+      if (!io.mateu.core.domain.FieldAccess.mayRead(this, field, httpRequest)) {
+        continue; // drawn as a tile, it is still a field the caller may not read
       }
       field.setAccessible(true);
       Object value;

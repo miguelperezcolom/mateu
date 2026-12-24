@@ -1,6 +1,7 @@
 package io.mateu.core.infra.reflection.read;
 
 import static io.mateu.core.domain.BasicTypeChecker.isBasic;
+import static io.mateu.core.infra.JsonSerializer.listFromJson;
 import static io.mateu.core.infra.JsonSerializer.pojoFromJson;
 import static io.mateu.core.infra.JsonSerializer.toJson;
 import static io.mateu.uidl.reflection.GenericClassProvider.getGenericClass;
@@ -15,11 +16,14 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-final class CollectionValueConverter {
+public final class CollectionValueConverter {
 
   static Object convertListValue(
       Field f, Object rawValue, InstanceFactory instanceFactory, HttpRequest httpRequest)
       throws Exception {
+    if (holdsLists(f)) {
+      return elementsOf(f.getGenericType(), rawValue);
+    }
     if (FileChecker.isFile(f)) {
       List t = new ArrayList();
       List<Map<String, Object>> files = (List) rawValue;
@@ -81,12 +85,15 @@ final class CollectionValueConverter {
     }
     if (!isBasic(getGenericClass(f.getGenericType()))) {
       List value = new ArrayList();
-      ((List<Map<String, Object>>) rawValue)
+      ((List<Object>) rawValue)
           .stream()
               .map(
                   m -> {
                     try {
-                      return pojoFromJson(toJson(m), getGenericClass(f.getGenericType()));
+                      if (getGenericClass(f.getGenericType()).isInstance(m)) {
+                        return m; // made already, of its own class
+                      }
+                      return objectOf(m, getGenericClass(f.getGenericType()), httpRequest);
                     } catch (Exception e) {
                       log.error("Failed to convert pojo for field {}", f.getName(), e);
                     }
@@ -97,6 +104,84 @@ final class CollectionValueConverter {
       return value;
     }
     return rawValue;
+  }
+
+  /** {@code raw} as {@code type} says, but for what is made already, of its own class. */
+  private static Object elementsOf(java.lang.reflect.Type type, Object raw) {
+    if (raw instanceof java.util.Collection<?> all
+        && type instanceof java.lang.reflect.ParameterizedType of
+        && of.getActualTypeArguments().length == 1
+        && holdsMade(all)) {
+      var element = of.getActualTypeArguments()[0];
+      var out = new ArrayList<Object>();
+      all.forEach(one -> out.add(elementsOf(element, one)));
+      return java.util.Set.class.isAssignableFrom((Class<?>) of.getRawType())
+          ? new java.util.LinkedHashSet<>(out)
+          : out;
+    }
+    if (raw == null || type instanceof Class<?> declared && declared.isInstance(raw)) {
+      return raw;
+    }
+    return listFromJson(toJson(raw), type);
+  }
+
+  /**
+   * {@code raw} with each value of the class a map of {@code type} declares ({@code Map<String,
+   * Line>}): read as plain maps, nothing knew any more of what class they were. As it is when the
+   * map declares no class of the application.
+   */
+  public static Object typedMap(java.lang.reflect.Type type, Object raw, HttpRequest httpRequest) {
+    if (!(raw instanceof Map<?, ?> map)
+        || !(type instanceof java.lang.reflect.ParameterizedType of)
+        || !(of.getRawType() instanceof Class<?> declared)
+        || !Map.class.isAssignableFrom(declared)
+        || of.getActualTypeArguments().length != 2
+        || of.getActualTypeArguments()[0] != String.class
+        || !(of.getActualTypeArguments()[1] instanceof Class<?> element)
+        || !io.mateu.core.domain.FieldAccess.isApplicationType(element)
+        || java.lang.reflect.Modifier.isAbstract(element.getModifiers())) {
+      return raw;
+    }
+    var out = new java.util.LinkedHashMap<Object, Object>();
+    map.forEach(
+        (key, value) ->
+            out.put(
+                key, value instanceof Map<?, ?> ? objectOf(value, element, httpRequest) : value));
+    return out;
+  }
+
+  private static boolean holdsMade(Object value) {
+    if (value instanceof java.util.Collection<?> all) {
+      return all.stream().anyMatch(CollectionValueConverter::holdsMade);
+    }
+    if (value instanceof Map<?, ?> map) {
+      return map.values().stream().anyMatch(CollectionValueConverter::holdsMade);
+    }
+    if (value instanceof java.util.Optional<?> optional) {
+      return optional.map(CollectionValueConverter::holdsMade).orElse(false);
+    }
+    return value != null && io.mateu.core.domain.FieldAccess.isApplicationType(value.getClass());
+  }
+
+  /**
+   * {@code state} as a {@code type}. Written and read again as JSON, what is made already would be
+   * of the class its field declares, or a plain map: with one inside, it is made as a page is.
+   */
+  @SuppressWarnings("unchecked")
+  static <T> T objectOf(Object state, Class<T> type, HttpRequest httpRequest) {
+    return state instanceof Map<?, ?> map && holdsMade(map)
+        ? io.mateu.uidl.interfaces.MateuInstanceFactory.newInstance(
+            type, (Map<String, Object>) map, httpRequest)
+        : pojoFromJson(toJson(state), type);
+  }
+
+  /** A list of lists (or of anything else that says of what): each element as it is declared. */
+  private static boolean holdsLists(Field f) {
+    return f.getGenericType() instanceof java.lang.reflect.ParameterizedType list
+        && list.getActualTypeArguments().length == 1
+        && list.getActualTypeArguments()[0] instanceof java.lang.reflect.ParameterizedType element
+        && element.getRawType() instanceof Class<?> raw
+        && java.util.Collection.class.isAssignableFrom(raw);
   }
 
   static Object convertArrayValue(

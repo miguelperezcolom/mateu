@@ -25,7 +25,7 @@ internal static class EditableNow
         || p.Find<BulletedListAttribute>() is not null || p.Find<NoticeAttribute>() is not null
         || p.Find<StatusAttribute>() is not null || p.Find<TextAttribute>() is not null || p.Find<VersionAttribute>() is not null
         || IsShown(p.Find<StereotypeAttribute>()?.Value?.ToString())
-        || !ActionGuard.Authorized(p.Find<EyesOnlyAttribute>()) || !ReflectionMapper.IsField(p);
+        || !ReadableValues.MayRead(p) || !ReflectionMapper.IsField(p);
 
     private static bool IsShown(string? stereotype) => stereotype is not null && Shown.Contains(stereotype, StringComparer.OrdinalIgnoreCase);
 
@@ -133,7 +133,7 @@ internal static class EditableNow
         foreach (var p in ReflectionMapper.EditableProperties(type))
         {
             var key = prefix + Naming.CamelCase(p.Name);
-            if (!ActionGuard.Authorized(p.Find<EyesOnlyAttribute>())) yield return key;
+            if (!ReadableValues.MayRead(p)) yield return key;
             else if (IsSection(p) && p.PropertyType != type && within?.Contains(p.PropertyType) != true)
                 foreach (var inner in Unseen(p.PropertyType, key + "-", [.. within ?? [], type])) yield return inner;
         }

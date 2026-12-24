@@ -124,7 +124,8 @@ from ..agent_push import (
 from .. import action_guard, host_save_islands, islands, progress
 from ..action_guard import _for_log
 from ..route_registry import has_unsafe_segments
-from ..yaml_access import yaml_hidden, yaml_locked
+from ..unreadable import refuse as refuse_unreadable
+from ..yaml_access import elsewhere, hidden_of, note_closing_locks, note_ignored_pages, shut, shut_in, shut_of, yaml_hidden, yaml_locked
 from ._base import MixinBase
 from .dispatch import DispatchMixin
 from .audit import AuditHandlerMixin
@@ -286,6 +287,8 @@ class SyncHandler(
         field_types: FieldTypeRegistry | None = None,
     ):
         self.registry = registry
+        #: The classes the log already said are shown elsewhere without some of their fields.
+        self._said_elsewhere: set[str] = set()
         #: Where the ``inbox`` messages of authenticated callers are stored (EXPERIMENTAL):
         #: ``add_mateu(inbox_store=…)`` replaces Mateu's bounded in-memory default.
         from mateu_ui.uidl.inbox_store import InMemoryInboxStore
@@ -375,6 +378,8 @@ class SyncHandler(
             registry=self.routes, translations=self.translations, field_types=self.field_types
         )
         self.yaml_specs.action_catalog = self.action_catalog
+        note_closing_locks(self.yaml_specs._dir)
+        note_ignored_pages(self.yaml_specs._dir)
         #: The live UI sessions an MCP caller may push UI to; None = live UI push is off.
         self.agent_push: AgentSessions | None = None
         #: Whether the reserved __content_slots__ action answers the content slot descriptor.
@@ -484,13 +489,28 @@ class SyncHandler(
             # step-up authentication's confirmation: answers for the action that asked for it
             return step_up.verify(rq)
         try:
-            return self._handle_guarded(rq, request_base_url)
+            return self._as_the_caller_reads(self._handle_guarded(rq, request_base_url))
         except Exception as error:  # noqa: BLE001 - only a held @step_up action is answered here
             required = step_up.find_required(error)
             if required is None:
                 raise
             # a @step_up action without its proof: it did not run, the renderer asks the user
             return step_up.answer(required, rq)
+
+    def _as_the_caller_reads(self, increment: UIIncrement) -> UIIncrement:
+        """What the application's own code answers to be sent as it is (the data of a command, of a fragment, of the
+        app), without what is not for the caller to read."""
+        from .. import held_values
+
+        def shown(node, *names: str):
+            changed = {n: new for n in names if (new := held_values.shown(self.mapper, old := getattr(node, n))) is not old}
+            return node.model_copy(update=changed) if changed else node
+
+        if increment is None:
+            return increment
+        commands = [shown(c, "data") for c in increment.commands or []]
+        fragments = [shown(f, "state", "data") if f is not None else f for f in increment.fragments or []]
+        return shown(increment, "app_data", "app_state").model_copy(update={"commands": commands, "fragments": fragments})
 
     #: The step-up providers (``add_mateu(step_up_providers=…, totp_secrets=…)``).
     step_up_providers: list = []
@@ -674,9 +694,27 @@ class SyncHandler(
         # The YAML access keys (the data twin of @eyes_only & co.): a refused route / declared
         # action answers 403, and fields locked for the caller lose their client-sent values.
         hidden_token = yaml_hidden.set(frozenset())
+        taken_token = hidden_of.set({})
+        shut_token = shut_of.set({})
         locked_token = yaml_locked.set(frozenset())
+        elsewhere_token = elsewhere.set(None)
         try:
             asked, rq = rq, self._guard_yaml_access(rq)
+            known = set(self._view_model_names(rq))
+            seen: set[type] = set()
+
+            def opened(cls: type) -> None:
+                if cls in seen:
+                    return
+                seen.add(cls)
+                if type_name(cls) not in known:
+                    self._opened_elsewhere(cls, rq.route or "")
+                # what a class inherits is still kept from the caller: its own files only add to it
+                for base in cls.__bases__:
+                    if base is not object and (kept := shut_in(base)):
+                        shut(cls, [k for k, hides in kept.items() if hides], [k for k, hides in kept.items() if not hides])
+
+            elsewhere.set(opened)
             flags_token = islands.set_flags(markers)
             try:
                 from .. import page_scope
@@ -692,7 +730,10 @@ class SyncHandler(
                 islands.reset_flags(flags_token)
         finally:
             yaml_hidden.reset(hidden_token)
+            hidden_of.reset(taken_token)
+            shut_of.reset(shut_token)
             yaml_locked.reset(locked_token)
+            elsewhere.reset(elsewhere_token)
 
     def _locked_elsewhere(self, cls: type, asked: RunActionRq, narrowed: RunActionRq) -> set[str]:
         """The fields of ``cls`` the page's YAML layout, or a business component its own tree may draw, locks
@@ -732,6 +773,8 @@ class SyncHandler(
         them apply (GA review S1). A sub-path of a bound route (``/payroll/7``) keeps THAT entry's
         rules."""
         route = rq.route if rq.route is not None else ""
+        if (problem := self.yaml_specs.unreadable.routes()) is not None:
+            refuse_unreadable(problem)
         if rq.route is not None:
             # a dot segment or a backslash names another file than the route says: refused before
             # any lookup, or /hello/../admin served admin.yaml without admin's access: (J1)
@@ -760,14 +803,18 @@ class SyncHandler(
             foreign = (foreign or []) + [b for b in bound if b not in (foreign or [])]
         own = None
         if rq.route is not None:
-            own = route if self.yaml_specs.load_spec(route) is not None else self._deepest_spec_prefix(route)
+            own = route if self._has_definition(route) else self._deepest_spec_prefix(route)
         if foreign is not None:
             # the route's own definition still applies: its entry may bind the type that runs
             spec_routes = list(foreign) + ([own] if own is not None and own not in foreign else [])
-        elif rq.route is None:
-            return rq
         else:
             spec_routes = [own] if own is not None else []
+        spec_routes += [r for r in self._files_above(rq) if r not in spec_routes]
+        if rq.route is None and not spec_routes:
+            return rq
+        for spec_route in spec_routes:
+            if (problem := self.yaml_specs.problem_of(spec_route)) is not None:
+                refuse_unreadable(problem)
         # the business components (components.yaml) lock fields too: they are resolved while the
         # tree is mapped, after the view model is bound. STRICT, like a code view: every restricted
         # component of the app is checked, not only the ones this layout names
@@ -778,15 +825,25 @@ class SyncHandler(
         any_spec = False
         locked: set[str] = set()
         hidden_fields: set[str] = set()
+        pieces: set[str] = set()
         for spec_route in spec_routes:
             spec = self.yaml_specs.load_spec(spec_route)
             if spec is None:
                 continue
             any_spec = True
-            if not spec.depends_on_request():
-                continue
-            personal = self.yaml_specs.load_spec_for(spec_route, self.mapper.authorized, locale_of(self.mapper))
+            personal = (
+                self.yaml_specs.load_spec_for(spec_route, self.mapper.authorized, locale_of(self.mapper))
+                if spec.depends_on_request()
+                else spec
+            )
             if personal is None:
+                continue
+            if components is not None:
+                kept, unseen = components.of_layout(spec.layout, personal.layout, self.mapper.authorized)
+                by_pieces = {**by_pieces, **kept}
+                pieces |= set(kept)
+                hidden_fields |= unseen
+            if personal is spec:
                 continue
             if rq.action_id and rq.action_id in personal.refused_actions:
                 action_guard.deny(f"action '{_for_log(rq.action_id)}' declares access: not satisfied")
@@ -794,20 +851,21 @@ class SyncHandler(
                 source_id = (rq.parameters or {}).get("_sourceId")
                 if source_id is not None and str(source_id) in personal.refused_actions:
                     action_guard.deny(f"action '{_for_log(str(source_id))}' declares access: not satisfied")
-            # a business component the layout draws only under a section the caller may not see
-            # locks every field it holds, even with no access keys of its own (fail closed)
-            if components is not None:
-                from ..component_registry import component_refs_in
-
-                pieces_hidden = component_refs_in(spec.layout) - component_refs_in(personal.layout)
-                if pieces_hidden:
-                    by_pieces = {**by_pieces, **components.all_fields_of(sorted(pieces_hidden))}
             locked |= set(personal.locked_fields)
             hidden_fields |= set(personal.hidden_fields)
         if hidden_fields:
             # ...and what the layout hides from the caller is not SENT in the view model's state
             # either: the layout leaves the field out, its value travelled in the state all the same
             yaml_hidden.set(frozenset(hidden_fields))
+        if hidden_fields or locked or pieces:
+            # of the class that runs, wherever the request or the answer has one of it
+            for name in self._view_model_names(rq):
+                running = self.registry.known_type(name)
+                if running is None and self._bindings_of(name)[0]:
+                    # an authored file binds it: only such a name is ever imported, never one of the request alone
+                    running = self.registry.authored_type(name)
+                if running is not None:
+                    shut(running, hidden_fields, locked | pieces)
         yaml_locked.set(frozenset({*locked, *hidden_fields, *(by_pieces if any_spec else ())}))
         narrowed = self._without_locked(rq, locked)
         return self._without_locked_by_pieces(narrowed, by_pieces) if any_spec else narrowed
@@ -828,6 +886,46 @@ class SyncHandler(
         if not name or not name.strip():
             return None
         name = name.strip()
+        bound, own, declared = self._bindings_of(name)
+        if not bound:
+            return None
+        path = str(route or "").split("?", 1)[0]
+        segments = [x for x in path.split("/") if x]
+        if any(x in (".", "..") for x in path.split("/")):
+            return bound  # a ./.. spelling is no route of the type
+        for n in range(len(segments), -1, -1):
+            prefix = "/".join(segments[:n])
+            if prefix in own and (prefix or not segments):
+                # it is (under) one of them: that one's
+                return None if n == len(segments) else [prefix]
+            if prefix and prefix in declared:
+                # another of its routes: only the ones that name it say something
+                bound = [b for b in bound if b not in own]
+            match = self.routes.match(prefix)
+            if match is not None and (match.entry.view_model or "").strip() == name:
+                return None
+            spec = self.yaml_specs.load_spec(prefix) if n == len(segments) else None
+            if spec is not None and (spec.model_view or "").strip() == name:
+                return None
+            if match is not None:
+                break  # the deepest entry answering a prefix is another type's: foreign
+        return bound or None
+
+    def _files_above(self, rq: RunActionRq) -> list[str]:
+        """The routes whose files say something of the classes that what runs extends: what is said of a class is
+        said of the ones below it, at any route. Whose routes may be opened is not (Java's filesOf)."""
+        out: list[str] = []
+        for name in self._view_model_names(rq):
+            running = self.registry.known_type(name)
+            if running is None and self._bindings_of(name)[0]:
+                running = self.registry.authored_type(name)
+            for above in running.__mro__[1:] if running is not None else ():
+                out += [r for r in self._bindings_of(type_name(above))[0] if r not in out]
+        return out
+
+    def _bindings_of(self, name: str) -> tuple[list[str], list[str], list[str]]:
+        """Every route that opens view model ``name``: all of them; of those, its own that say what
+        holds; and all the ones it declares."""
         bound = []
         for entry in self.routes.authored().routes:
             view_model = entry.view_model
@@ -841,23 +939,64 @@ class SyncHandler(
         for conv_route in (inline().get(name, ()) if inline is not None else ()):
             if conv_route not in bound:
                 bound.append(conv_route)
-        if not bound:
-            return None
-        path = str(route or "").split("?", 1)[0]
-        segments = [x for x in path.split("/") if x]
-        if any(x in (".", "..") for x in path.split("/")):
-            return bound  # a ./.. spelling is no route of the type
-        for n in range(len(segments), -1, -1):
-            prefix = "/".join(segments[:n])
-            match = self.routes.match(prefix)
-            if match is not None and (match.entry.view_model or "").strip() == name:
-                return None
-            spec = self.yaml_specs.load_spec(prefix) if n == len(segments) else None
-            if spec is not None and (spec.model_view or "").strip() == name:
-                return None
-            if match is not None:
-                break  # the deepest entry answering a prefix is another type's: foreign
-        return bound
+        # the class's own routes open it too: those with a definition of their name, or closed to the
+        # caller, say what holds
+        declared = self.registry.routes_of(name)
+        own = [
+            r
+            for r in declared
+            if self._has_definition(r) or not self.routes.is_reachable(r, self.mapper.authorized)
+        ]
+        bound.extend(r for r in own if r not in bound)
+        return bound, own, declared
+
+    def _opened_elsewhere(self, cls: type, route: str) -> None:
+        """Hides what the layouts of the routes that open ``cls`` hide from the caller, where ANOTHER
+        page shows it: at one of its own routes, that one's; anywhere else, all of them."""
+        from ..translations import locale_of
+
+        name = type_name(cls)
+        every, _, _ = self._bindings_of(name)
+        if not every:
+            return
+        foreign = self._foreign_bindings_of(name, route)
+        at = route if self._has_definition(route) else self._deepest_spec_prefix(route)
+        components = getattr(self, "components", None)
+        hidden: set[str] = set()
+        locked: set[str] = set()
+        files = []
+        for each in foreign if foreign is not None else [at] if at in every else every:
+            if (problem := self.yaml_specs.problem_of(each)) is not None:
+                refuse_unreadable(problem)
+            spec = self.yaml_specs.load_spec(each)
+            if spec is None:
+                continue
+            personal = (
+                self.yaml_specs.load_spec_for(each, self.mapper.authorized, locale_of(self.mapper))
+                if spec.depends_on_request()
+                else spec
+            )
+            if personal is None:
+                continue
+            here = set(personal.hidden_fields)
+            locked |= set(personal.locked_fields)
+            if components is not None:
+                # what the business components it is made of keep from the caller
+                kept, unseen = components.of_layout(spec.layout, personal.layout, self.mapper.authorized)
+                here |= unseen
+                locked |= set(kept)
+            if here:
+                hidden |= here
+                files.append(each)
+        shut(cls, hidden, locked)
+        if not hidden:
+            return
+        if name not in self._said_elsewhere:
+            self._said_elsewhere.add(name)
+            action_guard.log.warning(
+                "%s: another page shows it, without %s: the file of %s hides it from this caller. "
+                "(Said once per class.)", name, ", ".join(sorted(hidden)), ", ".join(f"'{f}'" for f in files),
+            )
 
     def _view_model_names(self, rq: RunActionRq) -> list[str]:
         """The view models a request may run, by type name: the one it NAMES (as before), and the
@@ -905,13 +1044,20 @@ class SyncHandler(
             add(spec.model_view)
         return names
 
+    def _has_definition(self, route: str) -> bool:
+        """Whether a definition says what ``route`` draws, readable or not."""
+        return (
+            self.yaml_specs.load_spec(route) is not None
+            or self.yaml_specs.problem_of(route) is not None
+        )
+
     def _deepest_spec_prefix(self, route: str) -> str:
         """The longest proper prefix of ``route`` an authored entry answers with a definition (the
         route a sub-path belongs to), else ``route`` itself."""
         segments = [x for x in str(route or "").split("?", 1)[0].split("/") if x]
         for n in range(len(segments) - 1, 0, -1):
             prefix = "/".join(segments[:n])
-            if self.routes.match(prefix) is not None and self.yaml_specs.load_spec(prefix) is not None:
+            if self.routes.match(prefix) is not None and self._has_definition(prefix):
                 return prefix
         return route
 

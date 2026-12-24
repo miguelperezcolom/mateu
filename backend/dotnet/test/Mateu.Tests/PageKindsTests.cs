@@ -676,8 +676,9 @@ public sealed class PageKindsTests
     {
         var core = Path.Combine(Repo.FullName, "backend", "dotnet", "src", "Mateu.Core");
         foreach (var file in Directory.GetFiles(core, "*.cs"))
-            if (Path.GetFileName(file) != "SyncHandler.State.cs")
-                Assert.DoesNotMatch(@"\b(BindStateValues|BindInner)\(", File.ReadAllText(file));
+            // the binder, and what it lays over the values the server has
+            if (Path.GetFileName(file) is not ("SyncHandler.State.cs" or "SyncHandler.Held.cs"))
+                Assert.DoesNotMatch(@"\b(BindStateValues|BindInner|LaidRows|Laid)\(", File.ReadAllText(file));
     }
 
     [Fact]

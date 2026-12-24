@@ -48,8 +48,10 @@ final class CrudDrawerBuilder {
       Object editor,
       Crud orchestrator,
       HttpRequest rq,
-      Map<String, Object> initialData,
+      Map<String, Object> values,
       String errorMessage) {
+    // the drawer's values are the record's state: nothing in them the caller may not read
+    var initialData = io.mateu.core.domain.FieldAccess.readable(editor, values, rq);
     // the drawer opens OVER the listing: the address bar stays on the listing. The navigation
     // adjuster had already set it to the record (/{id}, /{id}/edit, /new) for the routed pages,
     // so the url was left on a record after the drawer closed and a reload opened its view page.

@@ -63,6 +63,20 @@ The four steps:
 Only the valid rows reach `importRows`, already **typed** (`List<Product>`, coerced basics:
 strings, numbers, booleans, enums, ISO `LocalDate`/`LocalDateTime`/`LocalTime`).
 
+### Fields with roles
+
+A field that the user may not see or change (`@EyesOnly`, `@ReadOnlyUnless`, `@DisabledUnless`, or the same rules in a
+YAML file of the row class) takes no column: it isn't offered in the mapping, and a value for it in the CSV never
+reaches `importRows`.
+
+- The validation step says how many columns were left out, whatever the reason.
+- If a constraint needs a value there, the row isn't imported.
+
+A field the user may not write has the class's default in the rows that `importRows` receives. If your `importRows` updates
+existing records, keep the stored value of those fields yourself.
+
+A read-only or a hidden field with no role is imported, as any other.
+
 - `rowClass()` defaults to the `Row` generic argument; override it when generics can't tell.
 - Override `title()` for a custom heading (default: *Import Product*).
 - Everything is standard wizard machinery — the progress indicator, Back/Next, cross-step state —

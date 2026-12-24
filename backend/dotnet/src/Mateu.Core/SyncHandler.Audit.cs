@@ -10,9 +10,15 @@ internal sealed class AuditHistory : IListing<AuditEntry>, ISearchable, IFiltera
 {
     public IAuditable? Audited { get; set; }
 
+    /// <summary>The fields the caller may not see: the entries about them are not theirs either.</summary>
+    internal AuditedFields.KeptFields Kept { get; init; } = new();
+
     public ListingData<AuditEntry> Search(SearchRequest request) =>
-        Audited?.History(request.SearchText, request.Filters<AuditFilters>() ?? new AuditFilters(), request.Pageable)
-        ?? ListingData<AuditEntry>.From([]);
+        Audited is not { } audited
+            ? ListingData<AuditEntry>.From([])
+            : AuditedFields.Visible(
+                page => audited.History(request.SearchText, request.Filters<AuditFilters>() ?? new AuditFilters(), page),
+                Kept, request.Pageable, audited.GetType());
 }
 
 // An IAuditable view's History: the dialog listing its audit trail and that dialog's own search
@@ -39,7 +45,11 @@ internal sealed partial class SyncHandler
     private UIIncrementDto HandleAudit(Type audited, RunActionRqDto rq)
     {
         ActionGuard.EnsureViewVisible(audited);
-        var listing = new AuditHistory { Audited = (IAuditable)Activator.CreateInstance(audited)! };
+        var listing = new AuditHistory 
+        {
+            Audited = (IAuditable)Activator.CreateInstance(audited)!,
+            Kept = AuditedFields.KeptFields.From(AuditedFields.RecordTypes(audited), HiddenForRequest.Value, _i18n.InEveryLanguage),
+        };
         if (rq.ActionId != IAuditable.HistoryAction)
             // the dialog's listing searching: the history's rows
             return CapabilitySearch(AuditHistoryProfile, listing, rq);

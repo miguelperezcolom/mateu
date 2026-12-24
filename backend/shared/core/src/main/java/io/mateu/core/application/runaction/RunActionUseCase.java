@@ -456,6 +456,13 @@ public class RunActionUseCase {
                 navigation.mark(instance, command);
               }
               return instance;
+            })
+        .flatMap(
+            instance -> {
+              // access is judged on the view that finally opened, whatever the request said
+              var again =
+                  yamlUidlLoader == null ? null : yamlUidlLoader.guardOpened(command, instance);
+              return again == null ? Mono.just(instance) : resolveInstance(again);
             });
   }
 
@@ -673,6 +680,10 @@ public class RunActionUseCase {
             command.consumedRoute(),
             command.initiatorComponentId(),
             command.httpRequest())
+        .map(
+            increment ->
+                io.mateu.core.domain.out.fragmentmapper.mappers.LastLook.at(
+                    increment, command.httpRequest()))
         // Stamp each routed component with a structure hash (ETag) and, when the client echoed a
         // still-matching hash, omit the structure so only state/data travel (phase b of the client
         // structure cache). This is the single chokepoint every increment mapper flows through.

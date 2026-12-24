@@ -237,6 +237,14 @@ class TranslationRegistry:
 
         return EXPRESSION.sub(replace, text)
 
+    def in_every_language(self, text: str) -> set[str]:
+        """``text`` as each locale of the catalogue says it."""
+        out = set()
+        for locale in self.catalogue():
+            said = EXPRESSION.sub(lambda m: self.message(m.group(1), locale) or m.group(1), text)  # noqa: B023
+            out.add(self.message(said, locale) or said)
+        return out
+
     def translate_tree(self, node: Any, locale: str | None) -> Any:
         """``node`` (mutated in place) with every ``${i18n.…}`` resolved for ``locale``."""
         if isinstance(node, dict):

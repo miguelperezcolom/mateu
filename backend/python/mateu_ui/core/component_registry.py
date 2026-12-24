@@ -29,6 +29,12 @@ log = logging.getLogger("mateu.components")
 FILE = "components.yaml"
 
 
+@dataclasses.dataclass(frozen=True)
+class ReadOnlyRef(fluent.ComponentRef):
+    """A reference under a key that keeps the caller from changing it: what it stands for is drawn
+    read-only."""
+
+
 class ComponentRegistry:
     def __init__(
         self,
@@ -114,13 +120,16 @@ class ComponentRegistry:
         for node in nodes:
             if not isinstance(node, dict) or not str(node.get("name") or "").strip():
                 continue
-            component = build_node(node.get("component"))
+            # the entry's own access keys guard the composition it names
+            named = node.get("component")
+            source = yaml_access.guarded(node, [named])[0] if named else named
+            component = build_node(source)
             if component is None:
                 log.warning("components.yaml: could not parse component '%s'", node.get("name"))
                 continue
             name = str(node["name"]).strip()
-            if yaml_access.declares_access(node.get("component")):
-                self._sources[name] = copy.deepcopy(node.get("component"))
+            if yaml_access.declares_access(source):
+                self._sources[name] = copy.deepcopy(source)
             out.append(ComponentEntry(name, component))
         return out
 
@@ -197,6 +206,16 @@ class ComponentRegistry:
             self._locked(str(name).strip(), None, (), out, lock_all=True)
         return out
 
+    def of_layout(self, whole: Any, drawn: Any, authorized) -> tuple[dict[str, str], set[str]]:
+        """What the business components of a layout keep from the caller — ``whole``, and as they get
+        it, ``drawn`` —: the fields they may not change and, of those, the ones they may not see
+        (field id → component; ids). One that is not drawn for them keeps every field it holds, one
+        under a key that makes it read-only keeps them from being changed."""
+        gone = component_refs_in(whole) - component_refs_in(drawn)
+        hidden = self.all_fields_of(sorted(gone))
+        locked = {**self.all_fields_of(sorted(component_refs_in(drawn, read_only=True))), **hidden}
+        return locked, {*hidden, *self.hidden_for(component_refs_in(drawn), authorized)}
+
     def _locked(
         self,
         name,
@@ -222,6 +241,7 @@ class ComponentRegistry:
             return
         nested = _refs_in_yaml(source)
         visible = nested
+        fixed: set[str] = set()
         if lock_all:
             out.update(_field_ids_in(source))
             visible = set()
@@ -234,13 +254,19 @@ class ComponentRegistry:
                     visible = set()
                 else:
                     visible = _refs_in_yaml(applied.tree)
+                    fixed = set() if hidden_only else _refs_in_yaml(applied.tree, read_only=True)
             except Exception:  # noqa: BLE001 - fail closed
                 log.exception("Could not apply the access keys of business component '%s'", name)
                 out.update(_field_ids_in(source))
                 visible = set()
         for child in nested:
             self._locked(
-                child, authorized, chain, out_by, lock_all=child not in visible, hidden_only=hidden_only
+                child,
+                authorized,
+                chain,
+                out_by,
+                lock_all=child not in visible or child in fixed,
+                hidden_only=hidden_only,
             )
 
 
@@ -289,16 +315,20 @@ def _nobody(gate) -> bool:
     return gate is None
 
 
-def _refs_in_yaml(node: Any) -> set[str]:
+def _refs_in_yaml(node: Any, read_only: bool = False) -> set[str]:
     out: set[str] = set()
     if isinstance(node, dict):
-        if node.get("type") == "ComponentRef" and str(node.get("ref") or "").strip():
+        if (
+            node.get("type") == "ComponentRef"
+            and str(node.get("ref") or "").strip()
+            and (not read_only or node.get("readOnly") is True)
+        ):
             out.add(str(node["ref"]).strip())
         for v in node.values():
-            out |= _refs_in_yaml(v)
+            out |= _refs_in_yaml(v, read_only)
     elif isinstance(node, list):
         for v in node:
-            out |= _refs_in_yaml(v)
+            out |= _refs_in_yaml(v, read_only)
     return out
 
 
@@ -315,27 +345,48 @@ def _field_ids_in(node: Any) -> set[str]:
     return out
 
 
-def component_refs_in(tree: Any, _depth: int = 0) -> set[str]:
-    """The business components a fluent tree (built in code or by the YAML builder) references."""
+def component_refs_in(tree: Any, _depth: int = 0, read_only: bool = False) -> set[str]:
+    """The business components a fluent tree (built in code or by the YAML builder) references
+    (``read_only``: only the ones it draws read-only)."""
     out: set[str] = set()
     if tree is None or _depth > 64:
         return out
     if isinstance(tree, fluent.ComponentRef):
-        if tree.ref:
+        if tree.ref and (isinstance(tree, ReadOnlyRef) or not read_only):
             out.add(tree.ref.strip())
         return out
     if isinstance(tree, (list, tuple)):
         for v in tree:
-            out |= component_refs_in(v, _depth + 1)
+            out |= component_refs_in(v, _depth + 1, read_only)
     elif isinstance(tree, dict):
         for v in tree.values():
-            out |= component_refs_in(v, _depth + 1)
+            out |= component_refs_in(v, _depth + 1, read_only)
     elif dataclasses.is_dataclass(tree) and not isinstance(tree, type):
         for f in dataclasses.fields(tree):
             v = getattr(tree, f.name, None)
             if isinstance(v, (fluent.Component, list, tuple, dict)) or dataclasses.is_dataclass(v):
-                out |= component_refs_in(v, _depth + 1)
+                out |= component_refs_in(v, _depth + 1, read_only)
     return out
+
+
+def as_read_only(tree: Any, _depth: int = 0) -> Any:
+    """A fluent tree with every form field, and every business component it references, read-only."""
+    if tree is None or _depth > 64:
+        return tree
+    if isinstance(tree, (list, tuple)):
+        return type(tree)([as_read_only(v, _depth + 1) for v in tree])
+    if not isinstance(tree, fluent.Component) or not dataclasses.is_dataclass(tree):
+        return tree
+    changed = {
+        f.name: as_read_only(v, _depth + 1)
+        for f in dataclasses.fields(tree)
+        if f.init and isinstance(v := getattr(tree, f.name, None), (fluent.Component, list, tuple))
+    }
+    if isinstance(tree, fluent.ComponentRef):
+        return ReadOnlyRef(ref=tree.ref)
+    if isinstance(tree, fluent.FormField):
+        changed["read_only"] = True
+    return dataclasses.replace(tree, **changed) if changed else tree
 
 
 def component_field_ids_in(tree: Any, _depth: int = 0) -> set[str]:

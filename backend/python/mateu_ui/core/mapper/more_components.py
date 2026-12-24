@@ -44,6 +44,7 @@ from mateu_ui.dtos import (
 )
 from mateu_ui.uidl import more_components as mc
 
+from .. import held_values
 from ._base import MixinBase
 
 
@@ -118,7 +119,7 @@ class MoreComponentsMapperMixin(MixinBase):
             page = None
             if c.page is not None:
                 page = DataPageRecord(
-                    content=[_jsonable(r) for r in (c.page.content or [])],
+                    content=[_jsonable(self.readable(r)) for r in (c.page.content or [])],
                     total_elements=c.page.total_elements,
                 )
             return _client(
@@ -200,7 +201,7 @@ class MoreComponentsMapperMixin(MixinBase):
                 disabled=e.disabled,
                 disabled_on_click=e.disabled_on_click,
                 class_name=e.class_name,
-                item_data=e.item_data,
+                item_data=held_values.shown(self, e.item_data),
                 submenus=self._menu(e.submenu),
                 separator=e.separator,
                 # a leaf says what picking it does: a MethodLink its action, a RouteLink its route
@@ -226,7 +227,7 @@ class MoreComponentsMapperMixin(MixinBase):
                 align = "center"
         options = None
         if c.editor_options is not None:
-            options = [Option(value=str(o.value), label=str(o.label)) for o in c.editor_options]
+            options = [Option(value=self._option_text(o.value), label=self._option_text(o.label)) for o in c.editor_options]
         return GridColumnMetadata(
             id=c.id, label=c.label, data_type=data_type, stereotype=stereotype, style=c.style,
             css_classes=c.css_classes, align=align, sortable=c.sortable,

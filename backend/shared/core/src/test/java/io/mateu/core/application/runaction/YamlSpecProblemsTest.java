@@ -77,7 +77,9 @@ class YamlSpecProblemsTest {
     var yaml = "type: Form\ncontent:\n  - {type: Text, text: a\n  - {type: Text, text: b}\n";
     var problem = YamlSpecProblems.describe("specs/ui/s.yaml", yaml, mappingErrorOf(yaml));
 
-    assertThat(problem).startsWith("specs/ui/s.yaml, line ").contains("Page not found");
+    assertThat(problem)
+        .startsWith("specs/ui/s.yaml, line ")
+        .contains("not served until this is fixed");
   }
 
   @Test

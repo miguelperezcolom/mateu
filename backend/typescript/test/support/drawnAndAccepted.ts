@@ -1,6 +1,7 @@
 // Every page any test draws, against `editableNow`: a field that goes out with no input is locked, and one that goes
 // out with an input is not. So the next way to draw one without it is caught by whoever draws it first.
 import { afterEach, beforeEach, expect } from "vitest";
+import { mayWriteField } from "../../src/core/fieldAccess.js";
 import { byCode, locks, unseen } from "../../src/core/editableNow.js";
 import { viewFields, type FieldInfo } from "../../src/core/reflection.js";
 import { currentRequest } from "../../src/core/request.js";
@@ -46,6 +47,8 @@ function look(handler: SyncHandler, answer: unknown): void {
     const given = key in (binding.given ?? {});
     const shown = Boolean(field["readOnly"] || field["propertyRow"] || field["propertyCell"] || ["plainText", "badge", "bulletedList"].includes(field["stereotype"]));
     if (shown === (all.get(key) || given)) continue;
+    // the object there may be of a class of its own, that a file locks: the binder asks that one
+    if (shown && key.includes("-") && step?.owner && handler.registry.classes().some((c) => c.prototype instanceof step.owner! && viewFields(c).some((f) => f.name === step.name && !mayWriteField(f, c)))) continue;
     if (!shown && (given || unseen(handler.mapper, cls).includes(key) || ["disabled", "disabledUnless", "hidden"].some((m) => step?.has(m)))) continue;
     wrong.add(`${name}.${key} is ${shown ? "not " : ""}locked`);
   }

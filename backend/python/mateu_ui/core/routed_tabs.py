@@ -127,8 +127,7 @@ def visible_children_of(routes, concrete_path: str | None, authorized=None) -> l
         and shows(getattr(c.entry, "show", None))
         and (
             authorized is None
-            or not c.entry.restricts_access()
-            or authorized(c.entry.access)
+            or c.entry.granted(authorized)
         )
     ]
 

@@ -1,4 +1,7 @@
 // Builds the sync handler with every request kind wired in.
+import { hide, lock, mayReadField } from "./fieldAccess.js";
+import { accessElsewhere, withLayoutAccess } from "./layoutAccess.js";
+import { refuseUnreadable } from "./unreadable.js";
 import { checked } from "./pageScope.js";
 import * as scopeSeals from "./scopeSeals.js";
 import { handleGeneralOverview, isGeneralOverview } from "./generalOverview.js";
@@ -26,7 +29,7 @@ import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
 import { entryOf, mountOf, pendingAppAncestor } from "./routedTabs.js";
 import { islandCrud, isOrchestrator } from "./subresources.js";
 import { levelIsland } from "./recordEditing.js";
-import { definitionPageType, definitionWindowTitle, mapYamlNode, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
+import { definitionPageType, definitionWindowTitle, mapYamlNode, mayOpen, noteClosingLocks, noteIgnoredPages, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
 import { currentRequest, withOverride } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
@@ -118,23 +121,27 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   if (options.presenceStore) handler.presenceStore = options.presenceStore;
   handler.mapper.uploads = new Uploads(options.fileStorages ?? [], { secret: options.uploadsSecret });
   const apps = new AppMapper(handler.mapper, registry);
+  /** The classes a request names: by its server-side type, by its route, or by a sub-route of theirs. */
+  const namedBy = (rq: import("./request.js").RunActionRq): Function[] =>
+    [
+      rq.serverSideType ? registry.resolve(rq.serverSideType, null) : undefined,
+      rq.route ? registry.resolve(null, rq.route) : undefined,
+      rq.route ? registry.resolveByPrefix(rq.route)?.[0] : undefined,
+    ].filter((c): c is Function => c !== undefined && c !== null);
   handler.ext.add({
     before(rq) {
+      // an app for others is refused whichever way the request names it, whatever it asks of it (Java,
+      // .NET and Python; every other class is checked where it is drawn)
+      for (const named of namedBy(rq)) if (isApp(named)) handler.ensureClassAccess(named);
       // live UI push: the UI side of the agent channel — app-level, whatever the type and route
       if (rq.actionId && AGENT_PUSH_ACTIONS.has(rq.actionId)) return agentPushAction(handler, rq);
       // the authoring plane's reserved actions: a YAML page rendered from text, and its validator
       if (rq.actionId === PREVIEW_ACTION || rq.actionId === VALIDATE_ACTION) {
         // a class-level eyesOnly view / a refused YAML route is for the authorized only, whichever
         // way the request names it — its server-side type, its route or a sub-route of it
-        for (const named of [
-          rq.serverSideType ? registry.resolve(rq.serverSideType, null) : undefined,
-          rq.route ? registry.resolve(null, rq.route) : undefined,
-          rq.route ? registry.resolveByPrefix(rq.route)?.[0] : undefined,
-        ]) {
-          if (named) handler.ensureClassAccess(named);
-        }
+        for (const named of namedBy(rq)) handler.ensureClassAccess(named);
         const match = rq.route ? routes.match(rq.route) : undefined;
-        if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
+        if (match && !mayOpen(match.entry, (g) => handler.mapper.authorized(g))) throw new MateuForbiddenException("route refused");
         return rq.actionId === PREVIEW_ACTION ? previewResponse(handler, rq) : validateResponse(handler, rq);
       }
       if (rq.actionId === "__restfetch__") return restFetch(rq);
@@ -217,7 +224,28 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   handler.featureFlags = registry.classes().filter((c) => c.prototype instanceof FeatureFlags).map((c) => new (c as new () => FeatureFlags)());
   const routes = new RouteRegistry(specsDirectory, supplied);
   const specs = new YamlSpecs(specsDirectory, routes);
+  noteClosingLocks(specsDirectory, (text) => handler.logger.warn(text));
+  noteIgnoredPages(specsDirectory, (text) => handler.logger.warn(text));
   handler.routes = routes;
+  handler.hasDefinition = (route) => specs.deepest(route) === route;
+  const extendedBy = (type: Function): Function[] => {
+    const above = Object.getPrototypeOf(type) as Function | null;
+    return above && above !== Function.prototype && above.name ? [above, ...extendedBy(above)] : [];
+  };
+  handler.layoutAccess = (rq, types) => {
+    const each = [...types].map((type) => ({ type, routes: registry.routesOf(type), above: extendedBy(type).map((above) => ({ type: above, routes: registry.routesOf(above) })), rows: [crudElementType(type), listingTypes(type)?.row].filter((c) => c !== undefined) }));
+    return withLayoutAccess(rq, each, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
+  };
+  const said = new Set<Function>();
+  handler.openedElsewhere = (cls, route) => {
+    const kept = accessElsewhere(cls, registry.routesOf(cls), route, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
+    if (!kept) return;
+    hide(cls, kept.hidden);
+    lock(cls, kept.locked);
+    if (!kept.hidden.length || said.has(cls)) return;
+    said.add(cls);
+    handler.logger.warn(`${typeName(cls)}: another page shows it, without ${kept.hidden.join(", ")}: the file of ${kept.routes.map((at) => `'${at}'`).join(", ")} hides it from this caller. (Said once per class.)`);
+  };
   handler.mountShell = (baseUrl) => {
     for (const route of new Set([trimSlashes(baseUrl ?? ""), ""])) {
       try {
@@ -283,7 +311,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       fixed = { ...scopeSeals.sealed(scope), ...fixed };
     }
     if (!cls && specsDirectory) {
-      if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
+      if (match && !mayOpen(match.entry, (g) => handler.mapper.authorized(g))) throw new MateuForbiddenException("route refused");
       const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));
       if (spec && !(spec.viewModel && registry.byTypeName(spec.viewModel)) && !(kind === "action" && spec.refusedActions.includes(id))) {
         const seeds: Json = match ? RouteRegistry.params(match, {}) : {};
@@ -298,7 +326,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       handler.ensureClassAccess(cls);
       const f = viewFields(cls).find((x) => x.name === id && x.has("restOptions"));
       if (f) {
-        if (!handler.mapper.authorized(f.marker("eyesOnly"))) throw new MateuForbiddenException(`field ${id} denied`);
+        if (!mayReadField(f)) throw new MateuForbiddenException(`field ${id} denied`);
         const declared = handler.mapper.restOptionsOf(f) as RestDataSource | undefined;
         const spec = f.marker<Json>("restOptions") ?? {};
         const full = declared?.ref ? declared : ({ ...declared, headers: spec["headers"], proxy: spec["proxy"] === true } as RestDataSource);
@@ -325,9 +353,9 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     }
     if (!specsDirectory) return undefined;
     if (rq.serverSideType && registry.byTypeName(rq.serverSideType)) return undefined;
-    if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
+    if (match && !mayOpen(match.entry, (g) => handler.mapper.authorized(g))) throw new MateuForbiddenException("route refused");
     const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));
-    if (!spec) return undefined;
+    if (!spec?.layout["type"]) return undefined;
     if (spec.viewModel && registry.byTypeName(spec.viewModel)) return undefined;
     // a `type: AppShell` definition: the App of the mount, named by no class (Java's YamlAppLoader)
     if (spec.layout["type"] === "AppShell") return shellResponse(spec.layout, routes.mountOf(rq.route), rq);

@@ -1,0 +1,2248 @@
+{
+  "about": "Every place of a YAML definition where a key says who sees, changes or runs something, with every key. <key> is each of `keys`; {page} is the backend's own view class (fields open, own = HUSH-own and fixed = server; actions act, that answers HUSH-acted, and tell, that answers the value of fixed). Who has the role boss is answered HUSH (unless boss is false); staff never is.",
+  "keys": {
+    "hide": [
+      "access: {roles: [boss]}",
+      "access: boss",
+      "access: [boss]",
+      "eyesOnly: {roles: [boss]}",
+      "eyesOnly: boss"
+    ],
+    "lock": [
+      "readOnlyUnless: {roles: [boss]}",
+      "disabledUnless: {roles: [boss]}",
+      "readOnlyUnless: boss"
+    ]
+  },
+  "places": [
+    {
+      "place": "beside layout",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "beside layout, a page by convention",
+      "keys": "hide",
+      "files": {
+        "p.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "beside layout, under type: Page",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "type: Page\n<key>\nlayout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "on the layout",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, <key>, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "on a file that is one component",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "type: VerticalLayout\n<key>\ncontent:\n  - {type: Text, text: HUSH-text}\n"
+      }
+    },
+    {
+      "place": "on a component in a list",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: x}, {type: Text, text: HUSH-text, <key>}]}\n"
+      }
+    },
+    {
+      "place": "on a component on its own",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Card, content: {type: Text, text: HUSH-text, <key>}}]}\n"
+      }
+    },
+    {
+      "place": "on a tab",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: TabLayout, tabs: [{type: Tab, label: A, content: {type: Text, text: a}}, {type: Tab, label: HUSH-tab, <key>, content: {type: Text, text: HUSH-text}}]}]}\n"
+      }
+    },
+    {
+      "place": "on a button",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Button, label: HUSH-label, actionId: go, <key>}]}\n"
+      }
+    },
+    {
+      "place": "on a partial's reference",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit, <key>}]}\n",
+        "partials/bit.yaml": "type: Partial\ncontent:\n  - {type: Text, text: HUSH-text}\n"
+      }
+    },
+    {
+      "place": "on a partial, beside content",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit}]}\n",
+        "partials/bit.yaml": "type: Partial\n<key>\ncontent:\n  - {type: Text, text: HUSH-text}\n"
+      }
+    },
+    {
+      "place": "on a partial, beside layout",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit}]}\n",
+        "partials/bit.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      },
+      "boss": false
+    },
+    {
+      "place": "on a partial that is one component",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit}]}\n",
+        "partials/bit.yaml": "{type: Text, text: HUSH-text, <key>}\n"
+      }
+    },
+    {
+      "place": "inside a partial",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit}]}\n",
+        "partials/bit.yaml": "type: Partial\ncontent:\n  - {type: Text, text: HUSH-text, <key>}\n"
+      }
+    },
+    {
+      "place": "on a partial inside a partial",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit}]}\n",
+        "partials/bit.yaml": "type: Partial\ncontent:\n  - {type: Partial, ref: deep, <key>}\n",
+        "partials/deep.yaml": "type: Partial\ncontent:\n  - {type: Text, text: HUSH-text}\n"
+      }
+    },
+    {
+      "place": "on the reference to a business component",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz, <key>}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, component: {type: Text, text: HUSH-text}}\n"
+      }
+    },
+    {
+      "place": "on a business component",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, component: {type: Text, text: HUSH-text, <key>}}\n"
+      }
+    },
+    {
+      "place": "on a business component's entry",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, <key>, component: {type: Text, text: HUSH-text}}\n"
+      }
+    },
+    {
+      "place": "on an entry of the menu",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n  - {route: x, layout: x.yaml}\n",
+        "x.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: x}]}\n",
+        "page.yaml": "type: AppShell\ntitle: App\nmenu:\n  - {type: RouteLink, label: X, route: x}\n  - {type: RouteLink, label: HUSH-entry, route: x, <key>}\n"
+      }
+    },
+    {
+      "place": "on a group of the menu",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n  - {route: x, layout: x.yaml}\n",
+        "x.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: x}]}\n",
+        "page.yaml": "type: AppShell\ntitle: App\nmenu:\n  - {type: RouteLink, label: X, route: x}\n  - {type: Menu, label: HUSH-group, <key>, submenu: [{type: RouteLink, label: HUSH-in, route: x}]}\n"
+      }
+    },
+    {
+      "place": "on the app shell",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml}\n  - {route: x, layout: x.yaml}\n",
+        "x.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: x}]}\n",
+        "page.yaml": "type: AppShell\n<key>\ntitle: HUSH-app\nmenu:\n  - {type: RouteLink, label: X, route: x}\n"
+      }
+    },
+    {
+      "place": "on a field, with a view model",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string, <key>}]}\n"
+      }
+    },
+    {
+      "place": "beside layout, with a view model",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\n"
+      }
+    },
+    {
+      "place": "beside layout, its actions",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "beside layout, its actions, at another address",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "act",
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "on the layout, its actions",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, <key>, content: [{type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "on the layout, its actions, at another address",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, <key>, content: [{type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "act",
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "beside a layout delta",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayoutDelta: {hide: [open]}\n"
+      },
+      "boss": false
+    },
+    {
+      "place": "beside a layout delta, its actions",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayoutDelta: {hide: [open]}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "on an action beside layout",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\nactions:\n  - {id: act, <key>}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "on an action beside layout, at another address",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\nactions:\n  - {id: act, <key>}\n"
+      },
+      "typed": true,
+      "action": "act",
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "on an action inside layout",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}], actions: [{id: act, <key>}]}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "on an entry of the action catalogue",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Button, label: Act, actionId: act}]}\n",
+        "actions.yaml": "type: Actions\nactions:\n  - {id: act, <key>, steps: []}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "on an entry of the action catalogue, at another address",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Button, label: Act, actionId: act}]}\n",
+        "actions.yaml": "type: Actions\nactions:\n  - {id: act, <key>, steps: []}\n"
+      },
+      "typed": true,
+      "action": "act",
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "on a route",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml, <key>}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "on a route, with a view model",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml, <key>}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "on a route, with a view model, at another address",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml, <key>}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "act",
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "on a route, for the one nested in it",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: up, layout: up.yaml, <key>, children: [{route: p, layout: page.yaml}]}\n",
+        "up.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: up}]}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      },
+      "at": "/up/p"
+    },
+    {
+      "place": "beside routes",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\n<key>\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "on a UI's file",
+      "keys": "hide",
+      "files": {
+        "ui.yaml": "type: UI\n<key>\nbasePath: /m\nroutes: [r.yaml]\n",
+        "r.yaml": "type: Routes\nbasePath: /m\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      },
+      "at": "/m/p"
+    },
+    {
+      "place": "locks, beside layout",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: FormField, id: fixed, dataType: string}, {type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, beside layout, at another address",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "<key>\nlayout: {type: VerticalLayout, content: [{type: FormField, id: fixed, dataType: string}, {type: FormField, id: own, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      },
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "locks, on the layout",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, <key>, content: [{type: FormField, id: fixed, dataType: string}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on the field",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: fixed, dataType: string, <key>}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on the field, at another address",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: fixed, dataType: string, <key>}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      },
+      "at": "/elsewhere",
+      "boss": false
+    },
+    {
+      "place": "locks, on what holds it",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Card, <key>, content: {type: VerticalLayout, content: [{type: FormField, id: fixed, dataType: string}]}}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on what holds it, a list",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: VerticalLayout, <key>, content: [{type: FormField, id: fixed, dataType: string}]}]}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on a partial's reference",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit, <key>}]}\n",
+        "partials/bit.yaml": "type: Partial\ncontent:\n  - {type: FormField, id: fixed, dataType: string}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on a partial",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit}]}\n",
+        "partials/bit.yaml": "type: Partial\n<key>\ncontent:\n  - {type: FormField, id: fixed, dataType: string}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on the reference to a business component",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz, <key>}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, component: {type: FormField, id: fixed, dataType: string}}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "locks, on an action",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: FormField, id: own, dataType: string}]}\nactions:\n  - {id: act, <key>}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "locks, on a route",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, layout: page.yaml, <key>}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "locks, beside routes",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\n<key>\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      }
+    },
+    {
+      "place": "locks, on a UI's file",
+      "keys": "lock",
+      "files": {
+        "ui.yaml": "type: UI\n<key>\nbasePath: /m\nroutes: [r.yaml]\n",
+        "r.yaml": "type: Routes\nbasePath: /m\nroutes:\n  - {route: p, layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Text, text: HUSH-text}]}\n"
+      },
+      "at": "/m/p"
+    },
+    {
+      "place": "locks, on an entry of the action catalogue",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Button, label: Act, actionId: act}]}\n",
+        "actions.yaml": "type: Actions\nactions:\n  - {id: act, <key>, steps: []}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "locks, on a business component's entry",
+      "keys": "lock",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, <key>, component: {type: FormField, id: fixed, dataType: string}}\n"
+      },
+      "typed": true,
+      "action": "tell",
+      "state": {
+        "fixed": "HUSH-sent"
+      }
+    },
+    {
+      "place": "on an action beside a layout delta",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layoutDelta: {hide: [open]}\nactions:\n  - {id: act, <key>}\n"
+      },
+      "typed": true,
+      "action": "act"
+    },
+    {
+      "place": "the value of a field, on the reference to a business component",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz, <key>}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, component: {type: FormField, id: own, dataType: string}}\n"
+      }
+    },
+    {
+      "place": "the value of a field, on a business component",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, component: {type: VerticalLayout, <key>, content: [{type: FormField, id: own, dataType: string}]}}\n"
+      }
+    },
+    {
+      "place": "the value of a field, on a business component's entry",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: biz}]}\n",
+        "components.yaml": "type: Components\ncomponents:\n  - {name: biz, <key>, component: {type: FormField, id: own, dataType: string}}\n"
+      }
+    },
+    {
+      "place": "the value of a field, on a partial's reference",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Partial, ref: bit, <key>}]}\n",
+        "partials/bit.yaml": "type: Partial\ncontent:\n  - {type: FormField, id: own, dataType: string}\n"
+      }
+    },
+    {
+      "place": "the value of a field, on what holds it",
+      "keys": "hide",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+        "page.yaml": "layout: {type: VerticalLayout, content: [{type: Card, <key>, content: {type: FormField, id: own, dataType: string}}]}\n"
+      }
+    }
+  ],
+  "untouched": {
+    "about": "Whoever may not see or change something and saves what they were sent loses nothing of it. A crud's record has the class of the guard in every position, each with values of its own; staff opens its editor, and posts back exactly the state it answered: what is stored is the same, value by value. The same with the change a case makes, which is all that changes in what is stored: `set` a value at a path; `order` the rows of a list, by the place each had (one that is missing is removed); `add` a row, that is stored with what the class gives by default in `own` and `fixed`, whatever is sent. `run`: the action, `save` when it says none. For each guard of `anyRoute` that does not close the whole page, and with the roles in the code (`own`: EyesOnly, `fixed`: ReadOnlyUnless). boss saves the same, and stores a change of `own`.",
+    "record": {
+      "id": "1", "name": "REC",
+      "held": {"id": "7", "open": "o7", "own": "own-7", "fixed": "fixed-7"},
+      "rows": [{"id": "1", "open": "o1", "own": "own-1", "fixed": "fixed-1"}, {"id": "2", "open": "o2", "own": "own-2", "fixed": "fixed-2"}],
+      "mid": {"note": "n", "held": {"id": "8", "open": "o8", "own": "own-8", "fixed": "fixed-8"}},
+      "byKey": {"a": {"id": "3", "open": "o3", "own": "own-3", "fixed": "fixed-3"}, "b": {"id": "4", "open": "o4", "own": "own-4", "fixed": "fixed-4"}},
+      "gone": null,
+      "groups": [{"id": "g1", "many": [{"id": "5", "open": "o5", "own": "own-5", "fixed": "fixed-5"}, {"id": "6", "open": "o6", "own": "own-6", "fixed": "fixed-6"}]}],
+      "table": [[{"id": "9", "open": "o9", "own": "own-9", "fixed": "fixed-9"}], [{"id": "10", "open": "o10", "own": "own-10", "fixed": "fixed-10"}]]
+    },
+    "fresh": {"own": "own-new", "fixed": "fixed-new"},
+    "noId": {
+      "about": "The rows of a list whose class is the guard's without `id`. staff opens the editor of the record that has `rows` in `lines`, and saves the rows of each run: the place each had and what changes in it. What is stored is that and nothing else; `refused`: nothing is stored, and the answer says the rows can't be told apart. boss is never refused, and stores what is sent.",
+      "rows": [
+        {"open": "a", "own": "own-1", "fixed": "f"}, {"open": "a", "own": "own-2", "fixed": "f"},
+        {"open": "c", "own": "own-3", "fixed": "fixed-3"}, {"open": "d", "own": "own-4", "fixed": "fixed-4"}
+      ],
+      "runs": [
+        {"case": "untouched, two of them look the same", "rows": [[0], [1], [2], [3]]},
+        {"case": "two changed", "rows": [[0], [1], [2, {"open": "x"}], [3, {"open": "y"}]]},
+        {"case": "the two that look the same, changed", "rows": [[0, {"open": "x"}], [1, {"open": "y"}], [2], [3]]},
+        {"case": "one changed to look like another", "rows": [[0], [1], [2], [3, {"open": "c"}]]},
+        {"case": "one alone, changed to look like another", "rows": [[3, {"open": "c"}]], "refused": true},
+        {"case": "one of the two that look the same removed", "rows": [[1], [2], [3]], "refused": true}
+      ]
+    },
+    "inherited": {
+      "about": "`{page}` has a subclass, and that one another; `sub` binds the first subclass to a file of its own, that locks `extra` and says nothing of the rest. A crud's record holds the last one in `held`, declared as `{page}`, and one of each in `lines`; another crud is of the first subclass. What a file or the code keeps from the caller of `{page}` is kept of all of them: `own-1` to `own-5` are not in what staff is sent; saving `open` changed, with `forged` in the rest, stores what the server has in `own` and `fixed`, and in `extra` of the subclasses. boss is sent and stores all.",
+      "sub": {"sub-of-it.yaml": "viewModel: '{sub}'\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string}\n    - {type: FormField, id: fixed, dataType: string}\n    - {type: FormField, id: extra, dataType: string, readOnlyUnless: {roles: [boss]}}\n"},
+      "held": {"id": "4", "open": "o4", "own": "own-4", "fixed": "fixed-4", "extra": "extra-4"},
+      "lines": [
+        {"id": "1", "open": "o1", "own": "own-1", "fixed": "fixed-1"},
+        {"id": "2", "open": "o2", "own": "own-2", "fixed": "fixed-2", "extra": "extra-2"},
+        {"id": "3", "open": "o3", "own": "own-3", "fixed": "fixed-3", "extra": "extra-3"}
+      ],
+      "record": {"id": "5", "open": "o5", "own": "own-5", "fixed": "fixed-5", "extra": "extra-5"}
+    },
+    "itself": {
+      "about": "The class of the guard is the record of a crud: each of `runs` changes `open` and sends `forged` in `own` and `fixed`. staff's stores what the server has in them (`create`: what the class gives by default); boss's, what was sent.",
+      "record": {"id": "1", "open": "o1", "own": "own-1", "fixed": "fixed-1"},
+      "runs": ["save", "save-and-next", "update-row", "create"]
+    },
+    "cases": [
+      {"case": "untouched"},
+      {"case": "record", "set": [["name"], "changed"]},
+      {"case": "object", "set": [["held", "open"], "changed"]},
+      {"case": "object-in-object", "set": [["mid", "held", "open"], "changed"]},
+      {"case": "rows", "set": [["rows", 1, "open"], "changed"]},
+      {"case": "map", "set": [["byKey", "b", "open"], "changed"]},
+      {"case": "lists-in-a-list", "set": [["groups", 0, "many", 1, "open"], "changed"]},
+      {"case": "a list of lists", "set": [["table", 1, 0, "open"], "changed"]},
+      {"case": "rows reordered", "order": [["rows"], [1, 0]]},
+      {"case": "the first row removed", "order": [["rows"], [1]]},
+      {"case": "a row added", "add": [["rows"], {"id": "11", "open": "new", "own": "forged", "fixed": "forged"}]},
+      {"case": "a row added in the list of a row", "add": [["groups", 0, "many"], {"id": "12", "open": "new", "own": "forged", "fixed": "forged"}]}
+    ]
+  },
+  "address": {
+    "about": "A field locked for the caller does not take its value from the address, that anybody writes, to have it stored. A page has `open`, `parent` and `memo` (empty) and `fixed` (`server`); its action `store` answers `stored parent=<parent>; fixed=<fixed>; memo=<memo>.` staff asks it at each of `asks`, with `state`, and gets `stored`; boss gets what the state says (`changed`). What the address names may be shown, and is what a list of the page is about (`lists`). `files`: the three locked in a file; `code`: with ReadOnlyUnless in the class.",
+    "files": {
+      "routes.yaml": "type: Routes\nroutes:\n  - {route: 'located/:parent', viewModel: '{page}', layout: located-page.yaml}\n",
+      "located-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: parent, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: FormField, id: memo, dataType: string, readOnlyUnless: {roles: [boss]}}\n"
+    },
+    "code": {"routes.yaml": "type: Routes\nroutes:\n  - {route: 'located/:parent', viewModel: '{page}'}\n"},
+    "at": "/located/8",
+    "asks": ["/located/8", "/located/8?fixed=forged&memo=forged", "/located/8?parent=9&memo=forged"],
+    "state": {"open": "x", "parent": "9", "fixed": "forged", "memo": "forged"},
+    "stored": "stored parent=; fixed=server; memo=.",
+    "changed": "fixed=forged; memo=forged.",
+    "lists": {
+      "about": "A page just made has a list about its field `num`, that it inherits from `{base}`, whose file locks it; its address gives it (`at`). While it has what the class declares, and that is nothing (`declared`: null, an empty text or a zero), staff is shown the rows of 7, and `store` answers `num=7`; one that declares or sets something else (`kept`) keeps it. `?num=` never says it, also where the route has no parameter (`asks`: 7 in the first two, and in `open` what is declared). A record that is stored keeps what it has, a zero and an empty text too.",
+      "files": {
+        "routes.yaml": "type: Routes\nroutes:\n  - {route: 'at-num/:num', viewModel: '{page}'}\n  - {route: open-num, viewModel: '{page}'}\n",
+        "its-num.yaml": "viewModel: '{base}'\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: num, dataType: string, readOnlyUnless: {roles: [boss]}}\n"
+      },
+      "asks": ["/at-num/7", "/at-num/7?num=9"],
+      "open": "/open-num?num=9",
+      "declared": [null, "", 0],
+      "kept": 5
+    }
+  },
+  "anyRoute": {
+    "about": "Whatever route, consumed route and class a request names, what a file closes for the class stays closed: asked by staff at every combination, for the page and for the action. `open` is a route that opens the class too and closes nothing: at it, and only at it, both are allowed. At `/host-page` another page opens it by `hostActions`, in a dialog and in a drawer, as an embedded view: its action `tell`, which nothing closes, runs there with the host's route, and `act` does not; what the file hides is not in it, and `fixed`, which it locks, is not the request's to say. `hosted: false`: the whole page is closed, `tell` too. `only`: the backends whose menus open a class by itself. At each of `holders` a page has the class inside: in a field, in a list, in an object it has, in the lists of a list; its action `kept` answers `is-kept` when every `own` and `fixed` is the server's, a new row's default too, and `is-changed` otherwise: staff gets the first with each of `posts` in the place of <it>, who has the role gets the second with `changes`. `heldIn`: the host's action that shows, in a dialog, the page that has it in a field. `besides`: classes the application of every guard has too, below the one of `/own-page`; nobody uses them, and they change none of the answers: none takes the route of its parent, or what the file of that route says.",
+    "besides": ["one with no route of its own", "another one beside it", "one with a route of its own"],
+    "routes": [
+      "/p",
+      "/open",
+      "/own-page",
+      "/other-page",
+      "/host-page",
+      "/nowhere",
+      ""
+    ],
+    "consumed": [
+      "",
+      "_empty",
+      "/p",
+      "/other-page"
+    ],
+    "types": [
+      "",
+      "{class}",
+      "{other}"
+    ],
+    "guards": [
+      {
+        "guard": "the layout of a route",
+        "class": "page",
+        "at": "/p",
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        },
+        "skip": [
+          "/own-page"
+        ]
+      },
+      {
+        "guard": "the layout of a route, the class on an open one too",
+        "class": "page",
+        "at": "/p",
+        "open": "/open",
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n  - {route: open, viewModel: '{page}', layout: open.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n",
+          "open.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: Button, label: Act, actionId: act}\n"
+        },
+        "skip": [
+          "/own-page"
+        ]
+      },
+      {
+        "guard": "a file that names its class",
+        "class": "page",
+        "at": "/p",
+        "files": {
+          "p.yaml": "viewModel: '{page}'\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        },
+        "skip": [
+          "/own-page"
+        ]
+      },
+      {
+        "guard": "actions.yaml",
+        "class": "page",
+        "at": "/p",
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\n",
+          "actions.yaml": "actions:\n  - {id: act, access: {roles: [boss]}}\n"
+        },
+        "skip": [
+          "/own-page"
+        ]
+      },
+      {
+        "guard": "the file of the class's own route",
+        "class": "own",
+        "at": "/own-page",
+        "files": {
+          "own-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        },
+        "skip": []
+      },
+      {
+        "guard": "actions.yaml and the file of the class's own route",
+        "class": "own",
+        "at": "/own-page",
+        "files": {
+          "own-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\n",
+          "actions.yaml": "actions:\n  - {id: act, access: {roles: [boss]}}\n"
+        },
+        "skip": []
+      },
+      {
+        "guard": "the access of the class's own route",
+        "class": "own",
+        "at": "/own-page",
+        "skip": [],
+        "hosted": false,
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: own-page, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the access of the class's own route, with an open route under it",
+        "class": "own",
+        "at": "/own-page",
+        "skip": [],
+        "routes": [
+          "/own-page/7",
+          "/own-page/7/edit",
+          "/own-page/new"
+        ],
+        "hosted": false,
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: own-page, access: {roles: [boss]}}\n  - {route: 'own-page/:id'}\n"
+        }
+      },
+      {
+        "guard": "the access of a route that names the class, with an open route under it",
+        "class": "page",
+        "at": "/p",
+        "skip": [
+          "/own-page"
+        ],
+        "routes": [
+          "/p/7",
+          "/p/7/edit",
+          "/p/new"
+        ],
+        "hosted": false,
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', access: {roles: [boss]}}\n  - {route: 'p/:id'}\n"
+        }
+      },
+      {
+        "guard": "the layout of another route, at the class's own one too",
+        "class": "own",
+        "at": "/p",
+        "skip": [],
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{class}', layout: page.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the layout of another route, the class's own one with an open file",
+        "class": "own",
+        "at": "/p",
+        "open": "/own-page",
+        "skip": [],
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{class}', layout: page.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n",
+          "own-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string}\n    - {type: FormField, id: fixed, dataType: string}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act}\n"
+        }
+      },
+      {
+        "guard": "the access of another route, at the class's own one too",
+        "class": "own",
+        "at": "/p",
+        "skip": [],
+        "hosted": false,
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{class}', access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of the class's own route, the key inside a component",
+        "class": "own",
+        "at": "/own-page",
+        "skip": [],
+        "files": {
+          "own-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: ComponentRef, ref: secret}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n",
+          "components.yaml": "type: Components\ncomponents:\n  - {name: secret, component: {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}}\n"
+        }
+      },
+      {
+        "guard": "the layout of a route, the key inside a component",
+        "class": "page",
+        "at": "/p",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: ComponentRef, ref: secret}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n",
+          "components.yaml": "type: Components\ncomponents:\n  - {name: secret, component: {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}}\n"
+        }
+      },
+      {
+        "guard": "the file of the class's own route, the key on the reference to a component",
+        "class": "own",
+        "at": "/own-page",
+        "skip": [],
+        "files": {
+          "own-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: ComponentRef, ref: secret, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n",
+          "components.yaml": "type: Components\ncomponents:\n  - {name: secret, component: {type: FormField, id: own, dataType: string}}\n"
+        }
+      },
+      {
+        "guard": "the layout of a route, the key on the reference to a component",
+        "class": "page",
+        "at": "/p",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{page}', layout: page.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: ComponentRef, ref: secret, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n",
+          "components.yaml": "type: Components\ncomponents:\n  - {name: secret, component: {type: FormField, id: own, dataType: string}}\n"
+        }
+      },
+      {
+        "guard": "the file of a menu entry",
+        "only": "java",
+        "class": "menu",
+        "at": "/shell/entry",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "shell/entry.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of an entry of a menu's group",
+        "only": "java",
+        "class": "menu",
+        "at": "/shell/group/inner",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "shell/group/inner.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of a menu entry, called as the mount serves it",
+        "only": "java",
+        "class": "menu",
+        "at": "/shell/entry",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "entry.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of an entry of a menu built in code",
+        "only": "java",
+        "class": "coded",
+        "at": "/coded/entry",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "coded/entry.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of an entry of a menu built in code, by a method",
+        "only": "java",
+        "class": "coded",
+        "at": "/coded/made",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "coded/made.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of an entry of an app built in code",
+        "only": "java",
+        "class": "coded",
+        "at": "/coded-app/entry",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "coded-app/entry.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of an entry of a menu field built in code",
+        "only": "java",
+        "class": "coded",
+        "at": "/fields/entry",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "fields/entry.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of an entry of a group built in code",
+        "only": "java",
+        "class": "coded",
+        "at": "/fields/group/inner",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "fields/group/inner.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of a menu entry whose field holds a subclass",
+        "only": "java",
+        "class": "held",
+        "at": "/held/entry",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "held/entry.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of a menu entry whose field says no class",
+        "only": "java",
+        "class": "any",
+        "at": "/held/any",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "held/any.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of an entry a menu leaves out, naming its class",
+        "only": "java",
+        "class": "left",
+        "at": "/left/entry",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "left/entry.yaml": "viewModel: {class}\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      },
+      {
+        "guard": "the file of an entry that builds its content, naming its class",
+        "only": "java",
+        "class": "built",
+        "at": "/left/built",
+        "skip": [
+          "/own-page"
+        ],
+        "files": {
+          "left/built.yaml": "viewModel: {class}\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n"
+        }
+      }
+    ],
+    "hostActions": [
+      "dialog",
+      "drawer"
+    ],
+    "holders": [
+      {
+        "at": "/holds-field",
+        "type": "{holds-field}",
+        "state": {
+          "held": "<it>"
+        }
+      },
+      {
+        "at": "/holds-list",
+        "type": "{holds-list}",
+        "state": {
+          "many": [
+            "<it>"
+          ]
+        }
+      },
+      {
+        "at": "/holds-nested",
+        "type": "{holds-nested}",
+        "state": {
+          "mid": {
+            "held": "<it>"
+          }
+        }
+      },
+      {
+        "at": "/holds-lists",
+        "type": "{holds-lists}",
+        "state": {
+          "groups": [
+            {
+              "many": [
+                "<it>"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "at": "/holds-list",
+        "type": "{holds-list}",
+        "case": "a new row",
+        "state": {
+          "many": [
+            {
+              "open": "x"
+            },
+            "<it>"
+          ]
+        }
+      }
+    ],
+    "posts": [
+      {
+        "open": "x"
+      },
+      {
+        "open": "x",
+        "own": "forged"
+      },
+      {
+        "open": "x",
+        "own": null
+      },
+      {
+        "open": "x",
+        "fixed": "forged"
+      }
+    ],
+    "changes": {
+      "open": "x",
+      "fixed": "forged"
+    },
+    "heldIn": "holder"
+  },
+  "rows": {
+    "about": "A list of a record that is saved by who has no role, whose rows have no id and hide `own` and lock `fixed` for them. `stored`: the rows there are; `twins`: the ones of the cases with `twins`, which look the same to them. `twinsAndOther`: the ones of the cases whose `twins` says so. A row of `saved` is open/own/fixed. Saved by who has the role, every row is as it was sent. `refused`: nothing is saved, and the answer says `message`.",
+    "message": "can't be told apart. Reload the page and change them one at a time.",
+    "stored": [
+      {
+        "open": "a",
+        "more": "more-a",
+        "own": "own-a",
+        "fixed": "fixed-a"
+      },
+      {
+        "open": "b",
+        "more": "more-b",
+        "own": "own-b",
+        "fixed": "fixed-b"
+      }
+    ],
+    "twins": [
+      {
+        "open": "t",
+        "more": "more-t",
+        "own": "own-1",
+        "fixed": "fixed-1"
+      },
+      {
+        "open": "t",
+        "more": "more-t",
+        "own": "own-2",
+        "fixed": "fixed-2"
+      }
+    ],
+    "twinsAndOther": [
+      {
+        "open": "t",
+        "more": "more-t",
+        "own": "own-1",
+        "fixed": "fixed-1"
+      },
+      {
+        "open": "t",
+        "more": "more-t",
+        "own": "own-2",
+        "fixed": "fixed-2"
+      },
+      {
+        "open": "c",
+        "more": "more-c",
+        "own": "own-3",
+        "fixed": "fixed-3"
+      }
+    ],
+    "defaults": {
+      "own": "own-new",
+      "fixed": "fixed-new"
+    },
+    "cases": [
+      {
+        "case": "untouched",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "a/own-a/fixed-a",
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "untouched, without numbers",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a"
+          },
+          {
+            "open": "b",
+            "more": "more-b"
+          }
+        ],
+        "saved": [
+          "a/own-a/fixed-a",
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "what is hidden or locked, sent",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0,
+            "own": "forged",
+            "fixed": "forged"
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1,
+            "own": "forged",
+            "fixed": "forged"
+          }
+        ],
+        "saved": [
+          "a/own-a/fixed-a",
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "one changed",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          },
+          {
+            "open": "x",
+            "more": "y",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "a/own-a/fixed-a",
+          "x/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "one changed, without numbers",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y"
+          },
+          {
+            "open": "b",
+            "more": "more-b"
+          }
+        ],
+        "saved": [
+          "x/own-a/fixed-a",
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "both changed",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y",
+            "_rowNumber": 0
+          },
+          {
+            "open": "z",
+            "more": "y",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "x/own-a/fixed-a",
+          "z/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "both changed, without numbers",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y"
+          },
+          {
+            "open": "z",
+            "more": "y"
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "the first removed",
+        "posted": [
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "the first removed, numbered again",
+        "posted": [
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 0
+          }
+        ],
+        "saved": [
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "the first removed and the other changed",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y",
+            "_rowNumber": 0
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "moved",
+        "posted": [
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          },
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          }
+        ],
+        "saved": [
+          "b/own-b/fixed-b",
+          "a/own-a/fixed-a"
+        ]
+      },
+      {
+        "case": "moved, numbered again",
+        "posted": [
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 0
+          },
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "b/own-b/fixed-b",
+          "a/own-a/fixed-a"
+        ]
+      },
+      {
+        "case": "moved and both changed",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y",
+            "_rowNumber": 1
+          },
+          {
+            "open": "z",
+            "more": "y",
+            "_rowNumber": 0
+          }
+        ],
+        "saved": [
+          "x/own-b/fixed-b",
+          "z/own-a/fixed-a"
+        ]
+      },
+      {
+        "case": "one added",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          },
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": "new-1",
+            "own": "forged",
+            "fixed": "forged"
+          }
+        ],
+        "saved": [
+          "a/own-a/fixed-a",
+          "b/own-b/fixed-b",
+          "c/own-new/fixed-new"
+        ]
+      },
+      {
+        "case": "one added first",
+        "posted": [
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": "new-1",
+            "own": "forged",
+            "fixed": "forged"
+          },
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "c/own-new/fixed-new",
+          "a/own-a/fixed-a",
+          "b/own-b/fixed-b"
+        ]
+      },
+      {
+        "case": "one changed and one added",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          },
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": "new-1"
+          }
+        ],
+        "saved": [
+          "x/own-a/fixed-a",
+          "b/own-b/fixed-b",
+          "c/own-new/fixed-new"
+        ]
+      },
+      {
+        "case": "one changed and one added, numbered by the browser",
+        "posted": [
+          {
+            "open": "x",
+            "more": "y",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          },
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": 2
+          }
+        ],
+        "saved": [
+          "x/own-a/fixed-a",
+          "b/own-b/fixed-b",
+          "c/own-new/fixed-new"
+        ]
+      },
+      {
+        "case": "the first removed and one added",
+        "posted": [
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          },
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": "new-1",
+            "own": "forged",
+            "fixed": "forged"
+          }
+        ],
+        "saved": [
+          "b/own-b/fixed-b",
+          "c/own-new/fixed-new"
+        ]
+      },
+      {
+        "case": "both removed and one added",
+        "posted": [
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": "new-1",
+            "own": "forged",
+            "fixed": "forged"
+          }
+        ],
+        "saved": [
+          "c/own-new/fixed-new"
+        ]
+      },
+      {
+        "case": "the first removed and one added, all numbered again",
+        "posted": [
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 0
+          },
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": 1
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "all removed",
+        "posted": [],
+        "saved": []
+      },
+      {
+        "case": "a number twice",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 0
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "a negative number",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": -1
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "a fraction",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0.5
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "a number of none, and one more row",
+        "posted": [
+          {
+            "open": "a",
+            "more": "more-a",
+            "_rowNumber": 0
+          },
+          {
+            "open": "b",
+            "more": "more-b",
+            "_rowNumber": 1
+          },
+          {
+            "open": "c",
+            "more": "more-c",
+            "_rowNumber": 7,
+            "own": "forged",
+            "fixed": "forged"
+          }
+        ],
+        "saved": [
+          "a/own-a/fixed-a",
+          "b/own-b/fixed-b",
+          "c/own-new/fixed-new"
+        ]
+      },
+      {
+        "case": "twins untouched",
+        "twins": true,
+        "posted": [
+          {
+            "open": "t",
+            "more": "more-t"
+          },
+          {
+            "open": "t",
+            "more": "more-t"
+          }
+        ],
+        "saved": [
+          "t/own-1/fixed-1",
+          "t/own-2/fixed-2"
+        ]
+      },
+      {
+        "case": "twins untouched, numbered",
+        "twins": true,
+        "posted": [
+          {
+            "open": "t",
+            "more": "more-t",
+            "_rowNumber": 0
+          },
+          {
+            "open": "t",
+            "more": "more-t",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "t/own-1/fixed-1",
+          "t/own-2/fixed-2"
+        ]
+      },
+      {
+        "case": "a twin removed",
+        "twins": true,
+        "posted": [
+          {
+            "open": "t",
+            "more": "more-t",
+            "_rowNumber": 0
+          }
+        ],
+        "refused": true
+      },
+      {
+        "case": "twins, another removed",
+        "twins": "twinsAndOther",
+        "posted": [
+          {
+            "open": "t",
+            "more": "more-t",
+            "_rowNumber": 0
+          },
+          {
+            "open": "t",
+            "more": "more-t",
+            "_rowNumber": 1
+          }
+        ],
+        "saved": [
+          "t/own-1/fixed-1",
+          "t/own-2/fixed-2"
+        ]
+      },
+      {
+        "case": "twins, one and another removed",
+        "twins": "twinsAndOther",
+        "posted": [
+          {
+            "open": "t",
+            "more": "more-t",
+            "_rowNumber": 0
+          }
+        ],
+        "refused": true
+      }
+    ]
+  },
+  "subclasses": {
+    "about": "Nobody has a role here, and nothing is hidden or locked: whoever saves a record does not change the class of the objects in it, nor lose what is only of that class. A crud is of `Base` (`id`, `name` and the fields below); its store answers `record`, where each object that says `is: sub` is of a subclass, which has `extra` besides. The editor is opened, a case changes the state it answered (as in `untouched`; a client that says a map or a list of lists says it without `extra`), and saves it: what is stored is `record` with that change, each object of the class it had. `refused`: nothing is stored, and the answer says the rows can't be told apart. That is only for a list that has a row of a subclass and no id: `same` and `sameGrid` have rows of the class they declare and are never refused. `any` declares no class of its rows; a client says it as `byKey`, with `extra`. A row that is added is of the class the list declares. Every object posted says too `is`, `extra`, `@class` and `$type` with `forged` when the case has `named`: the class is never what the request says. `create`: a record made in the creation form, with `created` in its state, is stored as it says.",
+    "record": {
+      "is": "sub",
+      "id": "1",
+      "name": "REC",
+      "extra": "x-rec",
+      "one": {
+        "is": "sub",
+        "id": "7",
+        "open": "o7",
+        "extra": "x7"
+      },
+      "pets": [
+        {
+          "id": "1",
+          "open": "a"
+        },
+        {
+          "is": "sub",
+          "id": "2",
+          "open": "b",
+          "extra": "x2"
+        },
+        {
+          "is": "sub",
+          "id": "3",
+          "open": "c",
+          "extra": "x3"
+        }
+      ],
+      "noId": [
+        {
+          "open": "a"
+        },
+        {
+          "is": "sub",
+          "open": "b",
+          "extra": "y2"
+        },
+        {
+          "is": "sub",
+          "open": "c",
+          "extra": "y3"
+        }
+      ],
+      "byKey": {
+        "k": {
+          "is": "sub",
+          "id": "5",
+          "open": "o5",
+          "extra": "x5"
+        }
+      },
+      "grid": [
+        [
+          {
+            "open": "g1"
+          }
+        ],
+        [
+          {
+            "is": "sub",
+            "open": "g2",
+            "extra": "z2"
+          },
+          {
+            "is": "sub",
+            "open": "g3",
+            "extra": "z3"
+          }
+        ]
+      ],
+      "same": [
+        {
+          "open": "a"
+        },
+        {
+          "open": "b"
+        },
+        {
+          "open": "c"
+        }
+      ],
+      "sameGrid": [
+        [
+          {
+            "open": "h1"
+          }
+        ],
+        [
+          {
+            "open": "h2"
+          },
+          {
+            "open": "h3"
+          }
+        ]
+      ],
+      "any": [
+        {
+          "is": "sub",
+          "open": "w1",
+          "extra": "v1"
+        },
+        {
+          "is": "sub",
+          "open": "w2",
+          "extra": "v2"
+        }
+      ]
+    },
+    "created": {
+      "name": "NEW",
+      "pets": [
+        {
+          "id": "1",
+          "open": "a"
+        }
+      ],
+      "noId": [
+        {
+          "open": "b"
+        }
+      ],
+      "grid": [
+        [
+          {
+            "open": "g1"
+          }
+        ],
+        [
+          {
+            "open": "g2"
+          },
+          {
+            "open": "g3"
+          }
+        ]
+      ]
+    },
+    "cases": [
+      {
+        "case": "untouched"
+      },
+      {
+        "case": "the class said by the request",
+        "named": true
+      },
+      {
+        "case": "the record",
+        "set": [
+          [
+            "name"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "the object",
+        "set": [
+          [
+            "one",
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "a row",
+        "set": [
+          [
+            "pets",
+            1,
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "a row without an id",
+        "set": [
+          [
+            "noId",
+            1,
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "a row removed",
+        "order": [
+          [
+            "pets"
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "case": "a row without an id removed",
+        "order": [
+          [
+            "noId"
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "case": "rows moved",
+        "order": [
+          [
+            "pets"
+          ],
+          [
+            2,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "case": "rows without an id moved",
+        "order": [
+          [
+            "noId"
+          ],
+          [
+            2,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "case": "a row added",
+        "add": [
+          [
+            "pets"
+          ],
+          {
+            "id": "9",
+            "open": "new"
+          }
+        ]
+      },
+      {
+        "case": "a row without an id added",
+        "add": [
+          [
+            "noId"
+          ],
+          {
+            "open": "new"
+          }
+        ]
+      },
+      {
+        "case": "a row without an id removed and another changed",
+        "order": [
+          [
+            "noId"
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "set": [
+          [
+            "noId",
+            0,
+            "open"
+          ],
+          "changed"
+        ],
+        "refused": true
+      },
+      {
+        "case": "the map",
+        "set": [
+          [
+            "byKey",
+            "k",
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "the list of lists",
+        "set": [
+          [
+            "grid",
+            1,
+            0,
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "rows of one class, one removed and another changed",
+        "order": [
+          [
+            "same"
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "set": [
+          [
+            "same",
+            0,
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "rows of one class, moved and changed",
+        "order": [
+          [
+            "same"
+          ],
+          [
+            2,
+            0,
+            1
+          ]
+        ],
+        "set": [
+          [
+            "same",
+            1,
+            "open"
+          ],
+          "changed"
+        ]
+      },
+      {
+        "case": "rows of one class, one removed and all changed",
+        "order": [
+          [
+            "same"
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "set": [
+          [
+            "same",
+            0,
+            "open"
+          ],
+          "changed"
+        ],
+        "add": [
+          [
+            "same"
+          ],
+          {
+            "open": "new"
+          }
+        ]
+      },
+      {
+        "case": "lists of rows of one class, one removed",
+        "order": [
+          [
+            "sameGrid"
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      {
+        "case": "lists of rows of a subclass, one removed",
+        "order": [
+          [
+            "grid"
+          ],
+          [
+            1
+          ]
+        ],
+        "refused": true
+      },
+      {
+        "case": "rows of a list that declares no class",
+        "set": [
+          [
+            "any",
+            1,
+            "open"
+          ],
+          "changed"
+        ]
+      }
+    ]
+  },
+  "wizard": {
+    "about": "A wizard with two steps to fill in and a result one, drawn as `layouts` says: the first one has `name`, `mark` (hidden) and `held`, an object with `open`, `own` (hidden) and `fixed` (locked), whose generated text says every field, and `named`, one with the same hidden `own` and a text its author wrote, `Named n7`; the page puts there what `stored` says, and the class of the object has `defaults`. `files`: the rules in a file of the step and another one of the object; `code`: in their classes. Someone fills nothing in, or only `held.open` (`changes`), and does each of `walk`, sending the state of the answer before; `forged`: with `forged` in what staff may not say, in each request. `finish` answers `finished <mark>|<open>/<own>/<fixed>`, for staff `finished`; and no answer before that one, the summary of the previous answers included, has a `hidden` for staff. boss sees them all in the summary, and everybody `Named n7`: what an author wrote is said as it is.",
+    "layouts": [
+      "STEPS",
+      "ACCUMULATIVE"
+    ],
+    "stored": {
+      "name": "one",
+      "mark": "mark-7",
+      "held": {
+        "open": "o7",
+        "own": "own-7",
+        "fixed": "fixed-7"
+      }
+    },
+    "defaults": {
+      "open": "",
+      "own": "own-new",
+      "fixed": "fixed-new"
+    },
+    "hidden": [
+      "mark-7",
+      "own-7",
+      "own-new"
+    ],
+    "files": {
+      "step.yaml": "viewModel: '{step}'\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: name, dataType: string}\n    - {type: FormField, id: mark, dataType: string, eyesOnly: {roles: [boss]}}\n",
+      "held.yaml": "viewModel: '{held}'\nlayout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n"
+    },
+    "cases": [
+      {
+        "case": "forwards",
+        "walk": [
+          "next",
+          "finish"
+        ],
+        "finished": "mark-7|o7/own-7/fixed-7"
+      },
+      {
+        "case": "there and back",
+        "walk": [
+          "next",
+          "back",
+          "next",
+          "finish"
+        ],
+        "finished": "mark-7|o7/own-7/fixed-7"
+      },
+      {
+        "case": "with a change",
+        "changes": "changed",
+        "walk": [
+          "next",
+          "back",
+          "next",
+          "finish"
+        ],
+        "finished": "mark-7|changed/own-7/fixed-7"
+      },
+      {
+        "case": "forged",
+        "forged": true,
+        "walk": [
+          "next",
+          "back",
+          "next",
+          "finish"
+        ],
+        "finished": "mark-7|o7/own-7/fixed-7"
+      }
+    ]
+  }
+}

@@ -97,6 +97,10 @@ final class RestProxyCalls {
     }
     // a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
     if (source.ref() != null && !source.ref().isBlank()) {
+      var unread = UnreadableFiles.ofKind("Sources");
+      if (unread != null) {
+        throw UnreadableFiles.refusal(unread); // the file may say more of it
+      }
       restSourceRegistry
           .get(source.ref())
           .ifPresent(
@@ -244,7 +248,7 @@ final class RestProxyCalls {
    */
   Callable<UIIncrementDto> appSourceCall(RunActionCommand command) {
     var params = parametersOf(command);
-    var shell = actionInstanceCreator.declaredShellFor(command.route());
+    var shell = actionInstanceCreator.declaredShellFor(command.route(), command.httpRequest());
     var declared =
         AppShellSources.declared(
             shell,

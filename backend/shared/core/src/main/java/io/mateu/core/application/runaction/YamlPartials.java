@@ -46,7 +46,7 @@ final class YamlPartials {
     return composeNode(root.deepCopy(), new ArrayDeque<>());
   }
 
-  private static boolean mentionsYamlPartial(JsonNode node) {
+  static boolean mentionsYamlPartial(JsonNode node) {
     if (isYamlPartial(node)) {
       return true;
     }
@@ -162,7 +162,7 @@ final class YamlPartials {
   }
 
   /** The access keys a partial document or a {@code type: Partial} reference may carry. */
-  static final List<String> ACCESS_KEYS = List.of("eyesOnly", "readOnlyUnless", "disabledUnless");
+  static final List<String> ACCESS_KEYS = io.mateu.core.application.security.YamlAccess.KEYS;
 
   /**
    * Whether a partial file's root is the "several components" document — no {@code type} (or the

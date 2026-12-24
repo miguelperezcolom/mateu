@@ -8,7 +8,7 @@ from mateu_ui.dtos import FieldActionRecord
 from .. import field_actions
 from .. import multilingual
 from .. import row_editing
-from .. import validation
+from .. import action_guard, validation
 from mateu_ui.uidl.markers import Multilingual
 from mateu_ui.uidl.suppliers import (
     ColspanSupplier,
@@ -51,6 +51,7 @@ from mateu_ui.dtos import (
 from mateu_ui.uidl import components as fluent
 from mateu_ui.uidl import Autocomplete, Colspan, DetailForm, Details, Help, Hidden, Inline, Max, Min, Pattern, Length, SliderMax, SliderMin
 from mateu_ui.uidl.rest_sources import RestSourceSupplier
+from mateu_ui.uidl import GeneratedValue, HiddenInEditor
 from mateu_ui.uidl import Text as TextMarker
 from mateu_ui.uidl import ContentSlot as ContentSlotMarker
 from mateu_ui.uidl import (
@@ -68,7 +69,6 @@ from mateu_ui.uidl import (
     PhotoCapture,
     PlainText,
     ReadOnly,
-    ReadOnlyUnless,
     Required,
     RestOptions,
     Searchable,
@@ -323,7 +323,7 @@ class FieldMapperMixin(MixinBase):
                 continue  # an unconditional Hidden() column is not a column at all
             if is_list_field(c):
                 continue  # a nested list is not a cell
-            editable = inline and not c.has(ReadOnly)
+            editable = inline and not (c.has(ReadOnly) or c.has(HiddenInEditor) or c.has(GeneratedValue))
             # The form instance's options(field_name) method can feed an editable cell's select
             # options (Java parity: the grid inline-editor machinery consults the form's
             # OptionsSupplier — e.g. the import wizard's targetField cell).
@@ -550,20 +550,20 @@ class FieldMapperMixin(MixinBase):
         # ...also when the VIEW CLASS carries it (read_only_unless(...) on the class, .NET's
         # class-level [ReadOnlyUnless])
         # A field-level ReadOnly() locks the field too (Java's field-level @ReadOnly → readOnly).
-        from .crud_modes import current_mode, is_technical_id, server_owned
+        from .crud_modes import current_mode, in_creation_form, is_technical_id, server_owned
 
         read_only = (
             read_only
             or f.has(ReadOnly)
             # GeneratedValue(): always; EditableOnlyWhenCreating(): but on a creation form
-            or server_owned(f, current_mode() == "new")
+            or server_owned(f, in_creation_form())
             # a crud edit form shows the record's technical id, never as an input (Java's
             # TechnicalId.isLockedOnTheEditForm)
             or (current_mode() == "edit" and is_technical_id(f))
             # locked for this request (Java's ReadOnlySupplier)
             or (isinstance(instance, ReadOnlySupplier) and bool(instance.is_read_only(f.name)))
-            or not self.authorized(f.marker(ReadOnlyUnless))
-            or not self.authorized(getattr(instance.__class__, "__mateu_read_only_unless__", None))
+            or not action_guard.left_open(self, f, instance.__class__)
+            or action_guard.locked_by_a_file(f, instance.__class__)
         )
         plain = f.has(PlainText) or bool(class_flag(instance.__class__, "__mateu_plain_text__", False))
         multiline = f.has(Multiline)
@@ -727,13 +727,13 @@ class FieldMapperMixin(MixinBase):
             content = self.form_cards(cls, value, shut) if value is not None else []
             toolbar = [
                 b.model_copy(update={"action_id": action_prefix + b.action_id})
-                for b in (self.map_toolbar_button(n, fn) for n, fn in methods_with(cls, "__mateu_toolbar__"))
+                for b in (self.map_toolbar_button(n, fn) for n, fn in self.offered_with(cls, "__mateu_toolbar__"))
             ]
             buttons = [
                 b.model_copy(update={"action_id": action_prefix + b.action_id})
                 for b in (
                     self.map_button(n, fn)
-                    for n, fn in methods_with(cls, "__mateu_button__")
+                    for n, fn in self.offered_with(cls, "__mateu_button__")
                     if not hasattr(fn, "__mateu_toolbar__") and not getattr(fn, "__mateu_for_grid__", None)
                 )
             ]
@@ -882,7 +882,13 @@ class FieldMapperMixin(MixinBase):
         seal = scope_seals.issue(
             self, cls, scope_seals.origin_of(type(instance), f.name), scope_seals.scope_of_initial(initial),
             subresource=marker is not None, host=instance,
+            hidden=subresources.unreadable_context(f, self.unreadable(type(instance))) if marker is not None else None,
         )
+        for name in self.unreadable(cls):
+            initial.pop(name, None)
+        if marker is not None:
+            for name in subresources.unreadable_context(f, self.unreadable(type(instance))):
+                initial.pop(name, None)
         marked += f"&{scope_seals.SEAL_MARKER}={seal}" if seal else ""
         if isinstance(app.metadata, AppMetadata):  # it is: built just above
             app.metadata.home_route = marked
@@ -1064,6 +1070,8 @@ class FieldMapperMixin(MixinBase):
                 initial[scope_seals.SEAL_MARKER] = seal
             if isinstance(app.metadata, AppMetadata):  # it is: built just above
                 app.metadata.home_route = marked
+        for hidden in self.unreadable(cls):
+            initial.pop(hidden, None)
         try:
             actions = list(self.map_view(cls, value, route).actions or [])
         except Exception as e:  # noqa: BLE001 - an island that cannot map its actions still mounts
@@ -1287,6 +1295,10 @@ class FieldMapperMixin(MixinBase):
     def _supplied_options(self, instance, field_id: str) -> list:
         """Options from the view's ``options(field_name)`` method, mapped recursively (children
         survive) — Option objects or (value, label) pairs; anything else is ignored."""
+        return [self.readable_option(o) for o in self.offered_options(instance, field_id)]
+
+    def offered_options(self, instance, field_id: str) -> list:
+        """The same as the server has them: with what is not for the caller to read."""
         supplier = getattr(instance, "options", None)
         if not callable(supplier):
             return []
@@ -1297,16 +1309,33 @@ class FieldMapperMixin(MixinBase):
             return []
         return [o for o in (self._as_option(item) for item in raw) if o is not None]
 
+    def _option_text(self, value) -> str:
+        from .. import held_values
+
+        if value is None:
+            return str(value)
+        text = held_values.said(self, value)
+        # one with something this caller may not read is named by its id
+        return text if text is not None else held_values.text_of(getattr(value, "id", None))
+
+    def readable_option(self, option: Option) -> Option:
+        """An option whose value is an object, with what the caller may read of it, as any other object that is sent."""
+        value = self.readable(option.value)
+        children = [self.readable_option(o) for o in option.children]
+        if value is option.value and children == option.children:
+            return option
+        return option.model_copy(update={"value": value, "children": children})
+
     def _as_option(self, item):
         if isinstance(item, Option):
             return item
         if isinstance(item, (tuple, list)) and len(item) == 2:
-            return Option(value=str(item[0]), label=str(item[1]))
+            return Option(value=self._option_text(item[0]), label=self._option_text(item[1]))
         if hasattr(item, "value") and hasattr(item, "label"):
             children = [
                 o for o in (self._as_option(c) for c in getattr(item, "children", []) or []) if o
             ]
-            return Option(value=str(item.value), label=str(item.label), children=children)
+            return Option(value=self._option_text(item.value), label=self._option_text(item.label), children=children)
         return None
 
     def stereotype_of(self, f, plain: bool, multiline: bool, owner=None) -> str:

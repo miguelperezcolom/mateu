@@ -151,7 +151,7 @@ export class AppMapper {
 
   contextSelectors(cls: Function): Json[] {
     const out: Json[] = [];
-    for (const m of methodsWith(cls, "appContext")) {
+    for (const m of this.mapper.offeredWith(cls, "appContext")) {
       const marker = m.markers["appContext"] as { label?: string; enum?: EnumLike };
       const label = marker.label ? this.mapper.T(marker.label) : humanize(m.name);
       let options: Json[] = [];
@@ -349,7 +349,7 @@ export class AppMapper {
     if (typeof supplied === "function") components.push(...(supplied.call(instance) ?? []));
     else {
       for (const f of viewFields(cls)) {
-        if (!f.has("widget")) continue;
+        if (!f.has("widget") || !this.mapper.permitted(f)) continue;
         const v = (instance as Json)[f.name];
         if (v !== null && v !== undefined) components.push(v);
       }
@@ -370,6 +370,7 @@ function idleSessionOf(options: { idleTimeoutMinutes?: number; idleWarningSecond
 
 /** Renders an app shell for a request (Java's render of the app, the ports' render_app). */
 export function renderApp(handler: SyncHandler, appMapper: AppMapper, cls: Function, rq: RunActionRq, homeRouteOverride?: string, routedMount?: string): Increment {
+  handler.ensureClassAccess(cls); // the shell and its menu, whatever led here
   const supplied = typeof (cls.prototype as { getApp?: unknown }).getApp === "function";
   const t = handler.target(rq);
   const component = appMapper.mapApp(cls);

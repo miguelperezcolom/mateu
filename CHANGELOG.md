@@ -8,6 +8,292 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.3.2] - 2026-12-24
+
+**Before you upgrade:**
+
+- **Python, lists and views inside pages:** if a page gives a list or a view it embeds the value of a field
+  the caller may not read, install the new extra: `pip install 'mateu-ui[seals]'` (it brings `cryptography`).
+  Without it, that list or view answers 403 for that caller, with a log line that says what to install; the
+  page and everything else work as before. Java, .NET and TypeScript need nothing.
+- **Rolling upgrades:** such a list or view, drawn by an updated instance, is refused (403) by one still on the old
+  version until all are updated. Open pages need no reload.
+- **Your own rules now apply in more places, so some users can lose pages, buttons or calls that worked until now.**
+  Try the application with a user of each role before you upgrade production:
+  - **TypeScript backend, roles:** roles now count in these places too: `access:` on a route that
+    names a class, on its nested routes and in its layout, and `@eyesOnly` on an app class. Who does
+    not have it gets a 403. Look in the log for `Forbidden [ref`; the line names the route, the class or the action.
+    Give the user the role, or correct the rule.
+  - **TypeScript backend, `stepUp:`:** a source that declares it (`sources.yaml`, or in code) is not called any more, because
+    this backend cannot ask the user to confirm who they are yet. The call gets a 403, with a `Forbidden [ref` line
+    that names the source. Serve its pages from another backend, or take `stepUp:` out if the call needs no confirmation.
+  - **The four backends, roles on methods and buttons:** `@EyesOnly` on a method that says a value (a banner, a key
+    figure, the options of a context selector), on an app's floating button, or on a button of a form inside a
+    section now counts: users without the role no longer get it. The page opens as before and nothing is logged,
+    so search your code for `@EyesOnly` on those methods and buttons.
+  - **The four backends, YAML files that cannot be read:** look in the log of your current version for warnings about
+    files in `specs/ui`, and fix them before you upgrade. A page whose YAML cannot be read, or whose layout or partial
+    does not exist, is now refused with "This page is not available." The log says `Refused request: a definition cannot be read`,
+    with the file and the line. While a file that declares routes, or may be one, gives a syntax error, every page is refused.
+    TypeScript did not log these files, so check there that each one is valid YAML. The log does not show every mistake: check
+    these files with a YAML validator too, and that your routes open for the roles they should.
+  - **Java, views with a YAML layout:** the layout's `eyesOnly`, `readOnlyUnless` and actions' `access:` now count for
+    every view, wherever it is drawn. Users without the role no longer get those fields and buttons, and the actions
+    answer 403. A view shown in a drawer or inside another page is now drawn with its own layout, as on its page:
+    look at those screens before you upgrade.
+  - **The four backends, access keys on routes, UIs and actions:** `access:`, `eyesOnly:`, `readOnlyUnless:` and `disabledUnless:`
+    now all count on a route, a route file, a `type: UI` file and an action (`actions:`, `actions.yaml`), and any of
+    them closes it. If you wrote `readOnlyUnless:` on a route to get a read-only page, users without the role now get a
+    403: move the key to the page's layout. To find them before you upgrade, search `specs/ui` for `readOnlyUnless` and
+    `disabledUnless` in the files with `routes:`, `type: UI` or `actions:`. After it, the log names each file at startup:
+    look for `closes it to whoever does not meet it`.
+  - **The four backends, one class with several YAML files:** every YAML file that applies to a class now counts for
+    it, not only the file of the route that opens it. At one of the class's own routes, that route's file decides. If
+    that route has no file, the routes that name the class decide, with their `access:` and their files (now in .NET
+    too). Anywhere else, all the files do. Where two files say different things of one field or action, a user needs
+    what both ask for. The log says `Refused request`, or `denied`, with the route or the action.
+  - **Java, a file named after a menu entry:** its access keys now count for the class the entry opens, at every route.
+    A file with access keys must name its class with `viewModel:`, unless the class has a route of its own. The log
+    names each file that needs it, and the line to add: `add this line to the file`.
+    To see what a menu's fields hold, the server creates each app class once outside a request, and the classes that
+    hold its menu entries. Keep their constructors free of side effects.
+  - **The four backends, a class another page shows:** what a class's YAML files hide from a user is now left out also where
+    another page of yours shows that class, with the rules of all its files and of the business components they use. If you count on that page showing the
+    field to someone its file hides it from, give them what the file asks for. The first time it happens to each
+    class, the log says `another page shows it, without`, with the fields and the files.
+  - **The four backends, the History of a view (`Auditable`):** entries about a field the user may not see are no longer
+    in it. Mateu recognises them by the entry's `field`: the field's name, its label, or a path such as
+    `address.street` or `lines[2].price`. If your `history()` writes any other text there (`"P-1 price"`), those entries are still shown to
+    everyone who can open the history: write the field's name, or filter them yourself.
+  - **The four backends, lists whose rows have a field some users may not see or change:** give the row class an `id`
+    those users can see. Without it, a save where the rows can't be told apart is refused with "The rows of … can't be
+    told apart. Reload the page and change them one at a time.", for example when a user removes a row and changes
+    another in the same save. Without it, too, a row can end up with the hidden value of another one when two people
+    edit the same list at once. See [lists whose rows hide something](https://mateu.io/java-user-manual/advanced/security/#lists-whose-rows-hide-something).
+  - **Mobile apps (React Native):** build and publish yours again with 3.3.2. In a list whose rows have no `id` the user can
+    see, an app built with 3.3.1 or earlier can give an added row the hidden values of the one that was removed. If you wrote
+    your own client, give each added row a text of its own as its `_rowNumber`, and don't number the others again.
+  - **A record form whose own code replaces a row of a list**, new in TypeScript, and in .NET and Python if the row's class
+    has an `id` the user can't see: if some of the row's fields are hidden from the user or locked, their save can store the
+    new row with those values of the row it replaced. Show the row's `id`, or set those fields again in the code that saves. See
+    [the known issue](https://mateu.io/reference/known-issues/#a-save-can-give-a-replaced-row-the-hidden-values-of-the-row-it-replaced),
+    also for the cases that aren't new.
+  - **.NET and TypeScript, a list declared as `object` (`Object` in TypeScript):** the browser doesn't get the fields of its
+    rows, so a save that removes or moves one of them is now refused. 3.3.1 stored them empty. Declare the list with the
+    class of its rows.
+  - **The four backends, subclasses:** what a class's YAML files hide or lock now counts for its subclasses too. A
+    subclass's own file can only add to it.
+  - **The four backends, lists with rows of a subclass:** if a list has a row of a subclass of the class it declares and
+    the rows have no visible `id`, a save where they can't be told apart is refused for every user, with the same
+    message. Before, that save lost the subclass's own fields. Give the row class an `id`. A list whose rows are all of
+    the class it declares, with nothing hidden or locked for the user, is never refused.
+  - **The four backends, values worked out in the browser in a row or an inner object:** if a rule of yours fills a
+    read-only or hidden field there (a line's total), the save no longer takes it from the request: it keeps what is
+    stored, or the class's default in a new row. Work the value out in your `save` too.
+  - **The four backends, fields without a class of their own:** Mateu applies the rules of the class that a field declares. In a
+    field without its own class (`Object`, `Any`, `object`, `dynamic`, and lists or maps of them), it can't check what a caller
+    adds: declare the class, or check it in your application.
+  - **.NET, a new entry in a `Dictionary<string, object>` or a `List<object>` whose entries are all of one class:** it is made
+    with that class, and data that the class doesn't have is dropped. If the entries are of several classes, or there are none,
+    the new one stays as it was sent.
+  - **The four backends, another object in the place of one the user can't see whole:** a user who can't see or change some
+    field of an object can no longer put another object in its place by sending it to the server, not even with only its id.
+    The save is refused, because the server doesn't know what those fields should hold. In Java, to allow it, give the
+    field an option supplier (`@Lookup`), from which the server reads it, and that offers it. It doesn't by itself draw a
+    list on screen; for that, put the id in the form (`@Lookup String customerId`). When creating, a referenced object's id
+    isn't drawn if the database generates it. To point to an existing one, put its id in the form with a list, in the same way.
+  - **The four backends, clients that send the object of a field themselves:** some saves that 3.3.1 accepted are now refused.
+    - If the object is a record of its own (a `@Lookup`, a relation, a class with a marked or generated id), changing the id in
+      its fields (`customer-id`) is refused, even if you send the other fields one by one too. Before, the fields nobody edits
+      stayed those of the old one. Send the object whole (`customer`), with its new id.
+    - If it is not (a passport), its id is one more field and is saved, unless the object has something the user can't see
+      or change. Then only a user who can see and change all of it can change its id.
+    - Java: the object of a field sent as `null` is removed, whatever was typed in its fields.
+    - Java and Python, the action of a page: an object picked from a list by a user who can't see its id is looked for in that
+      list. If two are the same, the action is refused and doesn't run. If none is, Python gives the action the object there was,
+      and Java the object as it was sent, without its id and with nothing of the one before.
+    - .NET, Python and TypeScript: such an object, sent with another id but without fields that have a value and the user
+      can edit, is refused. 3.3.1 ignored it and said it was saved. Send the whole object. A record may still say only its id.
+  - **Java, the fields of a related record inside a form** (the customer of an order):
+    - If its id is emptied and other fields of it are changed, the save is refused: "… can't be changed without its id. Nothing
+      was saved." To take a customer off an order, give the form its id with a list (`@Lookup String customerId`).
+    - When creating, if something is typed for a relation that can't create a record, or an id that the field's list doesn't
+      offer, the save is refused: "… could not be found. Nothing was saved."
+    - A record picked from a list is saved as picked: what is typed in its fields at the same time is ignored. To correct a
+      record just picked, save first and then edit it.
+    - **Warning, with JPA and the cascade `MERGE`:** editing a customer's name inside one order changes it for every order. The
+      change is now saved to the related record. If the relation is only to be shown, mark it `@ReadOnly`.
+  - **Java, an application shell with `access:` at its root:** the pages under it now answer 403 to those it doesn't let in, not
+    only the shell's own route, and its sources aren't called for them. This is what the documentation says. If a page under it
+    is for more people, move it out of that shell.
+  - **.NET and TypeScript, a subclass of a page with a route:** if it declares no route of its own, it no longer opens at
+    its parent's. The class that declares the route does, whatever the order they are registered in. If you
+    counted on the subclass replacing its parent there, give the route to the subclass only.
+  - **The four backends, YAML pages in a `.yml` file:** they are not read, and neither are the rules in them. This is not
+    new; now the log names each one at startup: look for `is not read`, and rename it to `.yaml`.
+  - **Titles from a generated `toString()`:** a record or a Lombok `@Data` class without a `toString()` of your own
+    no longer titles its page. Write one, or name a title field. Whatever you write is shown to everyone who can
+    open the record.
+
+### Changed
+
+- **The History of a view (`Auditable`) leaves out the entries about a field the user may not see**, in the four
+  backends: `@EyesOnly` on the field, or `eyesOnly:` / `access:` in the view's YAML layout. The whole entry goes, before
+  the pages, the groups and the totals are made, and no search or filter finds it. A field the user may see but not
+  change stays. If your `history()` pages the trail, it is asked for up to 10,000 entries for those users, 500 at a
+  time; for the others nothing changes. See
+  [Audit / Change History](https://mateu.io/java-user-manual/advanced/audit/#fields-the-reader-may-not-see).
+- **The value of a field `@EyesOnly` hides from the caller is left out of more of what the server answers**, in
+  the four backends, also when the field is hidden by its page's YAML layout or by an annotation that carries
+  `@EyesOnly` through others. A text you write yourself is shown as you wrote it (see the titles below).
+- **A text says nothing of what the user may not see**, in the four backends:
+  - "Previous answers" of a wizard (`accumulative` layout) leaves out a hidden field.
+  - An object with something hidden inside, whose class does not write its own text (`toString()`, `ToString()`,
+    `__str__`), shows no text: in a header badge, a key figure, the page's timestamp, a status, the label of a lookup, the
+    key of a group and an exported file, where its cell is empty. It counts at any depth: in a list, a map (also as a
+    key), a tuple or an optional.
+  - A list is not sorted or filtered by it for that user. In Java, a column declared as `Object` or as an interface is
+    not sorted or filtered by for anybody, and the log says so.
+- **An object you give to a component or to a command leaves out what the user may not see inside it**, in the four
+  backends: the rows of a `Grid` you fill by hand, the props of a custom component, the initial value of a field, the
+  data of a menu entry, the app state of a micro frontend, and the data of a command or an event that an action returns.
+- **If you write your own exporter** (Excel, PDF): the rows it is given are still your whole objects. Write each cell
+  with the column's `textOf` / `TextOf` / `text_of` or `valueOf` / `ValueOf` / `value_of`, never the object itself.
+- **A page or a wizard with a list whose rows have no visible `id` is not refused** when its rows can't be told apart, as
+  saving a record is: the rows left as they were keep what the user is not shown, the others get what the class says, and
+  the log asks for an `id`.
+- **An action that the YAML file of a class refuses is refused in its subclasses too**, in the four backends, also
+  at a subclass's own route. What the file hides or locks was already kept there. Which routes may be opened is not
+  inherited: write `access:` on the subclass's route.
+- **.NET: a file that names a class with `viewModel:` also counts at the class's own `[UI]` route** when that route
+  has no file. It was ignored there.
+- **A page may still give a list or a view it embeds a value its caller may not read.** It works with
+  it, and the value is kept sealed inside the page (with a key from the uploads secret). Python needs the `seals` extra for this
+  (see above).
+- **A page's title no longer comes from a generated `toString()`** (a record's, or a Lombok `@Data` class's).
+  Write your own `toString()`, or name a title field. The one you write is shown to everyone who can open the
+  record, in the four backends (`ToString()`, `__str__`): leave out of it what not all of them may read.
+- **What a method says follows its role, in the four backends**: a banner, a key figure or the options of a context
+  selector whose method has `@EyesOnly` are left out for users without the role, and so are an app's floating buttons
+  and the buttons of a form inside a section that have it.
+- **A page whose YAML gives a syntax error is refused, in the four backends**, instead of being drawn without what the file
+  says. It holds for its layout or a partial (also when the file is missing), `actions.yaml` or a source file that the page
+  uses; the other pages work. While a file that declares routes (`routes.yaml`, `type: Routes`, `type: UI`), or one that
+  cannot be told from it, gives a syntax error, every page is refused. The application starts, the log names the file and the line, and so does the page in development mode.
+- **Java: `access:` on a route is for the page that opens**, by its class and its own route, also when an app's menu
+  opens it. A page that several routes open stays open to whoever may open one of them.
+- **Java: a class's YAML layout says who sees and changes its fields also where the class is a record, a row, a
+  wizard's step or a field of another view.** A field it hides or locks for the caller keeps its stored value when
+  the record is saved.
+- **A field locked for the user takes nothing from the query string, in the four backends.** On a page that was just
+  made, a parameter of the route still fills it when it has nothing (null, an empty text or a zero). A stored record
+  keeps what it has.
+- **Access keys count in more places of a YAML file, the same ones in the four backends**: on a route, a route file, a
+  `type: UI` file, an action, a partial, a business component's entry in `components.yaml` and a reference to either,
+  and beside a page's `layout:`. `eyesOnly:` on a route means the same as `access:`; if both are there, both must hold.
+  `readOnlyUnless:` and `disabledUnless:` on a container or a reference lock the fields inside.
+- **TypeScript: a page whose file has an access key where it cannot be applied is refused**, and the log names the
+  file and the key.
+- **TypeScript: `access:` on a route is for everything that route opens**, as in the other backends: the class it
+  names (its page, its actions, a crud's records) and the routes nested under it. The rest get a 403.
+- **TypeScript: the YAML layout of a route that names a class says who sees, changes or runs what**, as in the other
+  backends. The page is still drawn from the class.
+- **TypeScript: a YAML layout's `eyesOnly:` and `access:` are read as in the other backends.** A role or a list of
+  roles works as a short form. `access:` counts on a component, on one that is not in a list (a card's `content`),
+  on a partial or a business component and a reference to it, and on the layout itself, where the page is refused
+  (403). `readOnlyUnless:` reaches every field inside. Links, menu groups and buttons follow what the user may open
+  or run. `access:` in `actions.yaml` counts for the actions a layout names.
+- **TypeScript: a source with `stepUp:` is refused (403)** until this backend can ask the user to confirm who they
+  are; Java, .NET and Python ask for it.
+- **TypeScript: `@eyesOnly` on an app class is for the whole app**, as in the other backends: the shell and its
+  menu are answered to those it names, and a request that names the app is refused (403) for the rest.
+
+### Fixed
+
+- **Saving a record no longer changes what the user may not see or change in the objects inside it**, in the four
+  backends: a nested object, a map, the rows of a list or a list in a list, whether the role is in the code or in a
+  YAML file. Those values are not sent to that user, and the ones a request brings are not taken. A new row gets
+  the defaults of its class (#1667).
+- **.NET and Python: saving a row in its own form could empty the list it is in**, with the Vaadin renderer, for every
+  user: the other rows of the list were gone, and saving the page then stored it without them. 3.3.1 has it. It is fixed in the server: the browser
+  needs nothing. In the four backends, a request to change a list that comes without the list now changes nothing and
+  answers an error.
+- **.NET: a new row no longer tells the default value of a field the user may not see.**
+- **What a user went on typing while the server was answering is no longer put back to what the request carried**, in the
+  Vaadin, Aura and Redwood renderers: a slow answer (selecting a row of a list, a button of the page)
+  could undo a cell or a field edited in the meantime. A value the server did change still wins. In .NET and Python, selecting a row
+  no longer sends the rows back either, so there it is fixed for that case in every renderer.
+- **.NET and TypeScript: an object in a step of a wizard is drawn as the form of its fields, with their values.** It came
+  out as a text box saying `[object Object]`, or with its fields empty.
+- **Python and TypeScript: the row buttons of a list in the form of a crud's record work** (add, edit, remove, move). They answered
+  403. They are still refused in a list, or a record, the user may not edit.
+- **A value no form lets anybody change is no longer taken from a request inside a row or an inner object either**, in the four
+  backends, when a record is saved: a read-only field or class, a hidden field with no condition, one hidden in the
+  editor or in the creation form, a generated value, one that is editable only when creating. They keep what is stored; in a new row or object, the
+  default of its class. In .NET, Python and TypeScript a hidden field of the record itself now keeps what is stored
+  too, as in Java. If your code changes one of those fields in the browser (a rule that works out a read-only total)
+  and counts on the save to bring it, work it out in the server.
+- **Choosing another object for a field saves that object; `null` removes it.** In the four backends, when a record is
+  saved, an object that comes with another `id` is another object: it is saved as it comes, with nothing of the one before. If
+  the one before has values the user may not see or change, .NET, Python and TypeScript refuse the save with a message.
+  In those three, ids are compared once they are of their field's type (as a text, "01" is not "1"), and a blank id brings back the
+  stored one if the object has something the user can't see, also in the action of a page.
+  In Python, when the user can't see the ids of the objects a `Lookup()` field offers, the one they pick is looked for among
+  those the list offers, by what they see of it, and stored whole with its own id. If none is the same, or two are, nothing is
+  saved: "… could not be found. Nothing was saved." If there was no object there, it is saved as it came. The action of a page
+  receives the one that was picked, with what was typed in its fields; it doesn't run if two are the same, and if none is, it
+  receives the object there was, as before.
+  In Java, on a page, an object chosen from a list is the one the list offers, also when what was typed for the one before is
+  sent with it, for users who may not see or change all of it. When two of the list are the same, the action is not run and the
+  user is told. What is edited of an object that the page loaded is kept, also when the object is one the list offers.
+- **Changing only the id of a record inside a form is refused, instead of being ignored**, or saved with the data of the one
+  before, in the four backends: "can't be changed by its id alone". The id of an object that is no record of its own (the
+  number of a passport) is saved as one more field.
+- **Options whose value is an object say only what the user may read of it**, in Python and TypeScript: in a select, a
+  lookup's search, a grid's editor or a context selector. They carried the restricted fields too. In Python, a lookup
+  whose options are objects of a plain class no longer answers 500.
+- **.NET: two users with the same roles are told apart when only `MateuOptions.Identity` says who they are.** A long task and
+  an upload ticket belong to the `Name` of that identity when nobody is signed in to ASP.NET. A user who is signed in there
+  counts as before. Set `Name` in your `Identity`: without it, those with the same roles still count as one user.
+- **.NET and Python: a change made offline is saved as an online one is**, laid over the stored record. A field changed inside an
+  object (`address-city`) was lost although the answer said "accepted". In .NET, a changed list or object also lost the values
+  the user can't see. The key of a record is never one of its changes. A sync source of your own gets objects and rows without
+  what the user may not write; in .NET, if the dataset has a CRUD screen, with what that CRUD has stored there.
+- **Java: a field of an inner object is saved when it is edited**, in the form of the record and offline. Offline data is downloaded
+  once more by each device after you upgrade, here too.
+- **Java: a row added to a list keeps the objects inside it**, in a crud and on an ordinary page. In a crud they were stored as null,
+  although Mateu said "saved" (3.3.1, on Vaadin and Redwood).
+- **Java: a list is not sorted, grouped or summed by a field that doesn't say what it holds** (one declared `Object`, an interface or
+  an abstract class). The request is ignored and the log says so once. Declare the concrete type, or use a field of the row.
+- **.NET and Python: the cursor of an offline dataset served from a CRUD** depends only on what its user may read. Each device
+  downloads those datasets once more after you upgrade, and again when its user's roles change what they may read.
+- **A CSV import only fills in the fields its user may write**, and says how many columns it left out.
+- **TypeScript: the rows of a record's lists lost their restricted fields** when a user without the role saved the record,
+  even without touching them: they went back to the class's defaults. It happens since 3.0.29 at least.
+- **.NET: an object inside a record lost its `[EyesOnly]` properties when its class is a C# `record`**: a user without
+  the role stored them as null just by saving. 3.0.29, 3.1.3 and 3.3.1 have it.
+- **.NET: a form with a list of lists of objects answered 500.**
+- **Java: a list of lists was lost each time its record was saved**, for every user.
+- **Saving a record no longer turns the objects of a subclass inside it into the class that is declared**, for every
+  user, in the four backends ([#1668](https://github.com/miguelperezcolom/mateu/issues/1668)). The server keeps the class of what it has stored; a request
+  can't choose it.
+  - **Java:** the record itself and the rows of a list were saved as the class the crud or the list declares, and lost
+    the subclass's own fields. The proxies of Hibernate and Spring count as the class they stand for.
+  - **.NET:** the record itself lost them when the store returns a subclass of the crud's class.
+  - **Python:** the rows of a list lost them, with or without an `id`, and objects in a map or in a list of lists were
+    stored as plain dictionaries.
+  - **TypeScript:** the rows of a list lost them, with or without an `id`, and so did the objects of a field with no
+    declared type.
+- **.NET and TypeScript: a subclass that declares no route no longer takes its parent's.** With one in the application,
+  even unused, the parent's route could open the subclass, and what the file of that route hides or locks was not
+  applied to the parent in other pages.
+- **The text search of a crud does not find a row by a value hidden from the user**, also when a YAML file hides it or
+  the row is of a subclass.
+- **.NET and Python: the `access:` of an action in `actions.yaml` counts also when the action has nothing to run**
+  (`steps: []`), as in Java and TypeScript.
+- **.NET: a page or a drawer that a long task streams is drawn for the caller who started it**: the fields
+  they may read are there, as when an action answers it at once.
+
 ### Build
 
 - **Nothing is published to npm until 3.4.** The release no longer runs the npm publish jobs for the Vaadin

@@ -49,7 +49,7 @@ public class GridColumnMapper {
                         .map(
                             o ->
                                 new io.mateu.dtos.OptionDto(
-                                    o.value(),
+                                    DataMapper.readableValue(o.value(), httpRequest),
                                     o.label(),
                                     o.description(),
                                     o.image(),
@@ -107,14 +107,16 @@ public class GridColumnMapper {
     return null;
   }
 
-  private static DataPageDto gatePage(Grid grid) {
+  private static DataPageDto gatePage(Grid grid, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     if (grid == null) {
       return null;
     }
     if (grid.page() == null) {
       return null;
     }
-    return new DataPageDto(grid.page().content(), grid.page().totalElements());
+    return new DataPageDto(
+        (java.util.List<?>) DataMapper.readableValue(grid.page().content(), httpRequest),
+        grid.page().totalElements());
   }
 
   private static java.util.Map<String, io.mateu.dtos.IconSpecDto> mapIcons(

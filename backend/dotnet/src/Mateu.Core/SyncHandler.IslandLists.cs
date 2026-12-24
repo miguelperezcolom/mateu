@@ -64,7 +64,7 @@ internal sealed partial class SyncHandler
     /// <summary><paramref name="record"/>, about to be saved, under the parent the list
     /// <paramref name="type"/> is of: what its page sealed, or its route says
     /// (<c>cust/:bookingId/orders</c>), whatever the record's form does.</summary>
-    private static void UnderParent(Type type, object record, RunActionRqDto rq)
+    private static void UnderParent(Type type, object record, RunActionRqDto rq, bool stored)
     {
         var own = OwnProperties(type).Select(p => Naming.CamelCase(p.Name)).ToHashSet();
         var parent = (PageScope.Current?.Address ?? new Dictionary<string, object?>()).Where(e => own.Contains(e.Key))
@@ -73,7 +73,10 @@ internal sealed partial class SyncHandler
         foreach (var (name, value) in ScopeSeals.Sealed(ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded)))
             parent[name] = value;
         foreach (var p in record.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
-            if (p.CanWrite && parent.TryGetValue(Naming.CamelCase(p.Name), out var value) && value is not null) SetSimple(p, record, value);
+            if (p.CanWrite && parent.TryGetValue(Naming.CamelCase(p.Name), out var value) && value is not null
+                // the parent of one that has it already is not to be changed by opening it under another; a zero or an
+                // empty text is one too, but in a record that is new
+                && (ActionGuard.MayWrite(p) || p.GetValue(record) is not { } has || (!stored && PageScope.DeclaresNothing(has)))) SetSimple(p, record, value);
     }
 
     /// <summary>The context properties set to what the seal fixed; an unsealed one is cleared when
@@ -168,7 +171,8 @@ internal sealed partial class SyncHandler
 
         var carried = new Dictionary<string, object?> { [ReflectionMapper.EmbeddedMarker] = true };
         if (hidesTitle) carried[ReflectionMapper.HideTitleMarker] = true;
-        if (scope.Count > 0) carried[PageScopeKey] = scope;
+        var shown = ScopeSeals.Readable(type, scope);
+        if (shown.Count > 0) carried[PageScopeKey] = shown;
         if (seal is not null) carried[ScopeSeals.SealMarker] = seal;
         // back on the list: the client keeps one state for the tab, and the record's values left in
         // it would be read as the list's filters
@@ -181,7 +185,7 @@ internal sealed partial class SyncHandler
                 carried[key] = null;
         }
         carried[InnerRouteKey] = where;
-        return KeptInside(type, answer, carried, scope);
+        return KeptInside(type, answer, carried, shown);
     }
 
     /// <summary>The answer of a list with no parent (its seal says so, whatever else the request carries: a

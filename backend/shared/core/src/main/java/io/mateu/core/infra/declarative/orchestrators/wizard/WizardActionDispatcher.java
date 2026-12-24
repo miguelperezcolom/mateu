@@ -47,7 +47,7 @@ final class WizardActionDispatcher {
           stepField,
           wizard,
           io.mateu.core.infra.reflection.ReflectionInstanceFactory.part(
-              stepField.getType(), httpRequest));
+              stepField, wizard, httpRequest));
       // A step is left only with its required fields filled in: the browser checks them first
       // (the action is validationRequired), and the server checks them again.
       var missing = requiredMissing(wizard, httpRequest);
@@ -133,7 +133,7 @@ final class WizardActionDispatcher {
           stepField,
           wizard,
           io.mateu.core.infra.reflection.ReflectionInstanceFactory.part(
-              stepField.getType(), httpRequest));
+              stepField, wizard, httpRequest));
       var params = httpRequest.runActionRq().parameters();
       var stepId = params != null ? params.get("_stepId") : null;
       if (stepId != null) {
@@ -165,7 +165,7 @@ final class WizardActionDispatcher {
             stepField,
             wizard,
             io.mateu.core.infra.reflection.ReflectionInstanceFactory.part(
-                stepField.getType(), httpRequest));
+                stepField, wizard, httpRequest));
         var missing = requiredMissing(wizard, httpRequest);
         if (missing != null) {
           return missing;
@@ -302,7 +302,7 @@ final class WizardActionDispatcher {
         stepField,
         wizard,
         io.mateu.core.infra.reflection.ReflectionInstanceFactory.part(
-            stepField.getType(), httpRequest));
+            stepField, wizard, httpRequest));
   }
 
   /**

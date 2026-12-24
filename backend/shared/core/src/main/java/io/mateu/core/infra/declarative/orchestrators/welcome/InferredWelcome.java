@@ -47,7 +47,10 @@ public class InferredWelcome implements ComponentTreeSupplier, io.mateu.core.inf
         id(),
         ReflectionPageMapper.getDeclaredTitle(model),
         ReflectionPageMapper.getPageSubtitle(model),
-        null);
+        null,
+        null,
+        null,
+        httpRequest);
   }
 
   @Override

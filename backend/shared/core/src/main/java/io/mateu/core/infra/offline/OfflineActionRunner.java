@@ -300,8 +300,22 @@ public class OfflineActionRunner implements ActionRunner {
 
   // ---------------------------------------------------------------------------- push
 
-  @SuppressWarnings("unchecked")
   Map<String, Object> push(
+      OfflineManifests.Resolved resolved, Map<String, Object> parameters, HttpRequest httpRequest) {
+    try {
+      return pushed(resolved, parameters, httpRequest);
+    } catch (io.mateu.core.infra.declarative.orchestrators.crud.NotSaved refusal) {
+      // the user's to solve, as a value that is not valid: sending it again would not help
+      var answer = new LinkedHashMap<String, Object>();
+      answer.put("result", "rejected");
+      answer.put("message", refusal.getMessage());
+      answer.put("fieldErrors", new TreeMap<String, Object>());
+      return answer;
+    }
+  }
+
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> pushed(
       OfflineManifests.Resolved resolved, Map<String, Object> parameters, HttpRequest httpRequest) {
     var dataset = datasetFor(resolved, parameters, httpRequest);
     if (!dataset.pushes()) {
@@ -449,6 +463,8 @@ public class OfflineActionRunner implements ActionRunner {
     return out;
   }
 
+  private static final Object GONE = new Object();
+
   private static Map<String, Object> retainOnly(Map<String, Object> map, Set<String> keys) {
     var out = new LinkedHashMap<String, Object>();
     map.forEach(
@@ -457,6 +473,20 @@ public class OfflineActionRunner implements ActionRunner {
             out.put(k, v);
           }
         });
+    // what is inside an object goes by the name the device gave it (address-city): the rest of the
+    // object is as it is stored
+    for (var key : keys) {
+      if (key == null || key.indexOf('-') < 0 || out.containsKey(key)) {
+        continue;
+      }
+      Object at = map;
+      for (var step : key.split("-")) {
+        at = at instanceof Map<?, ?> inside && inside.containsKey(step) ? inside.get(step) : GONE;
+      }
+      if (at != GONE && !keys.contains(key.substring(0, key.indexOf('-')))) {
+        out.put(key, at);
+      }
+    }
     return out;
   }
 
@@ -840,7 +870,7 @@ public class OfflineActionRunner implements ActionRunner {
       }
       if (io.mateu.core.infra.reflection.MetaAnnotations.isPresent(
               field, io.mateu.uidl.annotations.EyesOnly.class)
-          || !FieldAccess.mayRead(field, httpRequest)) {
+          || !FieldAccess.mayRead(type, field, httpRequest)) {
         continue;
       }
       var t = field.getType();
@@ -871,7 +901,7 @@ public class OfflineActionRunner implements ActionRunner {
     for (Field field : getAllFields(type)) {
       if (Modifier.isStatic(field.getModifiers())
           || field.isSynthetic()
-          || !FieldAccess.mayRead(field, httpRequest)) {
+          || !FieldAccess.mayRead(type, field, httpRequest)) {
         continue; // a field the caller may not read is not named either
       }
       out.put(field.getName(), corpusType(field.getType()));

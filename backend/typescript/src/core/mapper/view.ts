@@ -1,4 +1,5 @@
 // A plain view → its ServerSideComponent (Java's ReflectionPageMapper / Python's map_view).
+import { mayReadField, readableState } from "../fieldAccess.js";
 import { inferredTree } from "../pageInference.js";
 import { dedupeTitle } from "../routedTabs.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
@@ -6,7 +7,7 @@ import type { AccessGate } from "../../uidl/decorators.js";
 import { supplier } from "../../uidl/suppliers.js";
 import { classMarker } from "../../uidl/meta.js";
 import { camelCase, humanizeTypeName } from "../naming.js";
-import { methodsWith, viewFields, type FieldInfo, type MethodInfo } from "../reflection.js";
+import { isComponent, methodsWith, viewFields, type FieldInfo, type MethodInfo } from "../reflection.js";
 import { Component } from "../../uidl/components.js";
 import { typeName } from "../registry.js";
 import { busyLabelOf, currentRequest } from "../request.js";
@@ -285,7 +286,7 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   }
   let initialData: Json = {};
   if (tree !== undefined) {
-    for (const [k, v] of Object.entries(instance)) {
+    for (const [k, v] of Object.entries(readableState(cls, instance as Json))) {
       if (k.startsWith("_")) continue;
       if (v === null || ["string", "number", "boolean"].includes(typeof v)) initialData[k] = v;
     }
@@ -380,17 +381,20 @@ function declaredBreadcrumbs(cls: Function, instance: object): Json[] | undefine
   return classMarker<Json[]>(cls, "breadcrumbs");
 }
 
+/** A component, also one written as it travels; any other object is none to draw. */
+const isDrawn = (value: unknown): boolean => isComponent(value) || typeof (value as { wireType?: unknown } | null | undefined)?.wireType === "string";
+
 function blocksOf(cls: Function, instance: object, marker: string): unknown[] {
   return viewFields(cls)
-    .filter((f) => f.has(marker))
+    .filter((f) => f.has(marker) && mayReadField(f))
     .map((f) => (instance as Record<string, unknown>)[f.name])
-    .filter((v) => v !== null && v !== undefined);
+    .filter(isDrawn);
 }
 
 function pageAvatarOf(mapper: Mapper, cls: Function, instance: object): Json | undefined {
   const supplier = instance as { avatar?: () => unknown };
   const value = typeof supplier.avatar === "function" ? supplier.avatar() : blocksOf(cls, instance, "pageAvatar")[0];
-  if (value === null || value === undefined) return undefined;
+  if (!isDrawn(value)) return undefined;
   const mapped = mapper.mapComponent(value as never);
   return { ...mapped, style: `${(mapped["style"] as string) ?? ""};width: 4rem;height: 4rem;` };
 }
@@ -398,7 +402,7 @@ function pageAvatarOf(mapper: Mapper, cls: Function, instance: object): Json | u
 function pageBlocksOf(mapper: Mapper, cls: Function, instance: object, marker: string, supplierMethod: string): Json[] | undefined {
   const supplier = (instance as Record<string, unknown>)[supplierMethod];
   const blocks = typeof supplier === "function" ? (((supplier as () => unknown[]).call(instance) ?? []) as unknown[]) : blocksOf(cls, instance, marker);
-  const out = blocks.map((b) => mapper.mapComponent(b as never));
+  const out = blocks.filter(isDrawn).map((b) => mapper.mapComponent(b as never));
   return out.length ? out : undefined;
 }
 

@@ -22,10 +22,15 @@ public class FieldMapper {
       return formField.autocomplete().trim();
     }
     if (formField.stereotype() == io.mateu.uidl.data.FieldStereotype.email
-        && !formField.readOnly()) {
+        && !isReadOnly(formField)) {
       return "email";
     }
     return null;
+  }
+
+  private static boolean isReadOnly(FormField formField) {
+    return formField.readOnly()
+        || io.mateu.core.domain.out.fragmentmapper.ComponentToFragmentDtoMapper.drawnReadOnly();
   }
 
   public static ClientSideComponentDto mapFormFieldToDto(
@@ -45,12 +50,12 @@ public class FieldMapper {
             .description(formField.description())
             .cssClasses(formField.cssClasses())
             .colspan(formField.colspan() > 0 ? formField.colspan() : 1)
-            .options(formField.options().stream().map(FieldMapper::mapOption).toList())
+            .options(formField.options().stream().map(o -> mapOption(o, httpRequest)).toList())
             .treeLeavesOnly(formField.treeLeavesOnly())
             .remoteCoordinates(mapRemoteCoordinates(formField.remoteCoordinates()))
             .optionsSource(mapRestDataSource(formField.optionsSource()))
-            .initialValue(formField.initialValue())
-            .readOnly(formField.readOnly())
+            .initialValue(DataMapper.readableValue(formField.initialValue(), httpRequest))
+            .readOnly(isReadOnly(formField))
             .required(formField.required())
             .autofocus(formField.autofocus())
             .formPosition(
@@ -184,14 +189,14 @@ public class FieldMapper {
   }
 
   /** Maps an option INCLUDING its children, so hierarchical option sets (tree selects) survive. */
-  public static OptionDto mapOption(io.mateu.uidl.data.Option option) {
+  public static OptionDto mapOption(io.mateu.uidl.data.Option option, HttpRequest httpRequest) {
     return new OptionDto(
-        option.value(),
+        DataMapper.readableValue(option.value(), httpRequest),
         option.label(),
         option.description(),
         option.image(),
         option.imageStyle(),
         option.icon(),
-        option.children().stream().map(FieldMapper::mapOption).toList());
+        option.children().stream().map(one -> mapOption(one, httpRequest)).toList());
   }
 }

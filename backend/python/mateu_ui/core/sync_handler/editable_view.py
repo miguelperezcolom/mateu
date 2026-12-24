@@ -127,7 +127,7 @@ class EditableViewHandlerMixin(MixinBase):
             # server-owned field keeps the loaded value (the crud editor's rule)
             from ..mapper.crud_modes import without_hidden_inputs
 
-            self.bind_state(editor, without_hidden_inputs(type(editor), rq.component_state or {}, False), record=True)
+            self.bind_state(editor, without_hidden_inputs(type(editor), rq.component_state or {}, False), record=True, creating=False, by=view)
             # the editor advertises save as validationRequired: the server re-checks the same
             # constraints (Java's AutoEditableView.save → ServerConstraintCheck) instead of
             # trusting a client that may not have validated
@@ -231,6 +231,8 @@ class EditableViewHandlerMixin(MixinBase):
         own simple fields (the context an island host seeded — a stay id…) and the island
         markers."""
         state = {k: v for k, v in islands.seed_state(orchestrator).items() if k != "httpRequest"}
+        for hidden in self.mapper.unreadable(type(orchestrator)):
+            state.pop(hidden, None)
         incoming = rq.component_state or {}
         for marker in (islands.EMBEDDED_MARKER, islands.INLINE_MARKER):
             if marker in islands.island_flags() or str(incoming.get(marker)).lower() == "true":
@@ -247,13 +249,13 @@ class EditableViewHandlerMixin(MixinBase):
         return state
 
     # ── MasterDetailView ───────────────────────────────────────────────────────
-    @staticmethod
-    def detail_parts(cls) -> list[tuple[str, str, str, int]]:
-        """``(field name, key, label, order)`` for every :class:`DetailPart` field, by order."""
+    def detail_parts(self, cls) -> list[tuple[str, str, str, int]]:
+        """``(field name, key, label, order)`` for every :class:`DetailPart` field the caller may see
+        (one they may not has no button either), by order."""
         parts = []
         for f in view_fields(cls):
             marker = f.marker(DetailPart)
-            if marker is None:
+            if marker is None or not self.mapper._permitted(f):
                 continue
             key = marker.key or f.name
             parts.append((f.name, key, marker.label or f.name, marker.order))

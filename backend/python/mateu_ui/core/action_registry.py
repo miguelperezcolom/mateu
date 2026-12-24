@@ -44,7 +44,7 @@ class ActionRegistry:
         #: declared action: not shipped to a caller who does not satisfy it (it runs in the
         #: browser, so not shipping it IS the enforcement), buttons naming it disabled, and a call
         #: that reaches the server anyway refused with 403.
-        self._access_by_id: dict[str, Any] = {}
+        self._access_by_id: dict[str, tuple] = {}
         self._lock = threading.Lock()
         from mateu_ui.core import dev_specs
 
@@ -91,30 +91,29 @@ class ActionRegistry:
             if isinstance(root, dict) and root.get("type") == TYPE:
                 files.append(path)
         by_id: dict[str, CatalogAction] = {}
-        access_by_id: dict[str, Any] = {}
+        access_by_id: dict[str, tuple] = {}
         for path in files:
             for action in _read(path, access_by_id):
                 by_id[action.id] = action
-        self._access_by_id = {k: v for k, v in access_by_id.items() if k in by_id}
+        self._access_by_id = access_by_id  # an entry with nothing to run still says who may run its id
         return list(by_id.values())
 
     # ── access (``access:`` on an entry) ──────────────────────────────────────
     def access_of(self, action_id: str | None):
-        """The restriction of catalogue action ``action_id``, or None."""
+        """The restrictions of catalogue action ``action_id`` (all must hold), or None."""
         self.catalog()
         return self._access_by_id.get(action_id) if action_id else None
 
     def grants(self, action_id: str | None, authorized) -> bool:
         """Whether the caller (``authorized``: the mapper's gate check) may run ``action_id``."""
-        access = self.access_of(action_id)
-        return access is None or bool(authorized(access))
+        return all(authorized(gate) for gate in self.access_of(action_id) or ())
 
     def refused_for(self, authorized) -> set[str]:
         """The ids of the restricted catalogue actions the caller may NOT run."""
         self.catalog()
         if authorized is None:
             return set()
-        return {i for i, access in self._access_by_id.items() if not authorized(access)}
+        return {i for i, gates in self._access_by_id.items() if not all(authorized(g) for g in gates)}
 
     def restricted_ids(self) -> set[str]:
         self.catalog()
@@ -218,8 +217,8 @@ def catalogue_ids_named_by(tree: Any) -> set[str]:
     return ids
 
 
-def _read(path: Path, access_by_id: dict[str, Any] | None = None) -> list[CatalogAction]:
-    from .yaml_access import access_of
+def _read(path: Path, access_by_id: dict[str, tuple] | None = None) -> list[CatalogAction]:
+    from .yaml_access import gates_of
 
     root = _load(path)
     nodes = root.get("actions") if isinstance(root, dict) else root
@@ -234,9 +233,8 @@ def _read(path: Path, access_by_id: dict[str, Any] | None = None) -> list[Catalo
             log.warning("Ignoring an action with no id in %s", path)
             continue
         if access_by_id is not None:
-            access = access_of(node.get("access"))
-            if access is not None:
-                access_by_id[action_id] = access
+            if gates := gates_of(node):
+                access_by_id[action_id] = gates
             else:
                 access_by_id.pop(action_id, None)  # a later file redeclaring it without access
         parsed.append(

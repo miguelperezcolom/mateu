@@ -95,12 +95,21 @@ public final class DrawnAndAccepted {
   private static boolean isAView(String type, List<Map.Entry<String, JsonNode>> fields) {
     return fields.stream()
         .filter(f -> f.getKey().equals(type))
+        // an object the record has, with no section of its own, goes out as an input in its view
+        // too
+        .filter(f -> !holdsAnObject(type, f.getValue().path("fieldId").asText()))
         .allMatch(
             f ->
                 f.getValue().path("readOnly").asBoolean()
                     || f.getValue().path("propertyRow").asBoolean()
                     || f.getValue().path("propertyCell").asBoolean()
                     || f.getValue().path("stereotype").asText().equals("grid"));
+  }
+
+  private static boolean holdsAnObject(String type, String key) {
+    var owner = WireTypes.loadWithoutInit(type);
+    var field = owner == null ? null : declared(owner, key.split("-", 2)[0]);
+    return field != null && io.mateu.core.domain.FieldAccess.isApplicationType(field.getType());
   }
 
   private static boolean elsewhere(String key, HttpRequest httpRequest) {

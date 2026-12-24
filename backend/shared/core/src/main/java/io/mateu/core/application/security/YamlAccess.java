@@ -47,7 +47,7 @@ public final class YamlAccess {
   public static final String READ_ONLY_UNLESS = "readOnlyUnless";
   public static final String DISABLED_UNLESS = "disabledUnless";
 
-  private static final List<String> KEYS =
+  public static final List<String> KEYS =
       List.of(ACCESS, EYES_ONLY, READ_ONLY_UNLESS, DISABLED_UNLESS);
 
   private YamlAccess() {}
@@ -91,6 +91,21 @@ public final class YamlAccess {
             strings(node.get("groups")),
             strings(node.get("scopes")),
             strings(node.get("permissions"))));
+  }
+
+  /**
+   * What the caller must ALL hold where a definition says who may open or run something (a route, a
+   * file of routes, a UI, an action): there is nothing there to show read-only or disabled, so
+   * every access key closes it.
+   */
+  public static List<Access> gatesOf(JsonNode node) {
+    if (node == null || !node.isObject()) {
+      return List.of();
+    }
+    return KEYS.stream()
+        .map(key -> accessOf(node.get(key)))
+        .filter(java.util.Objects::nonNull)
+        .toList();
   }
 
   private static Access nonEmpty(Access access) {
@@ -214,8 +229,13 @@ public final class YamlAccess {
               && "RouteLink".equals(object.path("type").asText())
               && object.hasNonNull("route")
               && !routeReachable.test(object.get("route").asText());
-      var eyesOnly = accessOf(object.get(EYES_ONLY));
-      if (!linkRefused && granted(access) && granted(eyesOnly)) {
+      // an action of the page: there is nothing of it to show locked, so every key closes it (an
+      // entry of an action panel, which has no id, is drawn and can be disabled)
+      var gates =
+          "actions".equals(containerKey) && object.hasNonNull("id")
+              ? gatesOf(object)
+              : java.util.Arrays.asList(access, accessOf(object.get(EYES_ONLY)));
+      if (!linkRefused && gates.stream().allMatch(this::granted)) {
         return false;
       }
       if ("actions".equals(containerKey) && object.hasNonNull("id")) {
@@ -233,16 +253,16 @@ public final class YamlAccess {
           readOnly = true;
         }
         if (!granted(accessOf(object.get(DISABLED_UNLESS)))) {
-          if (isField) {
-            object.put("readOnly", true);
-            lock(object);
-          } else {
+          readOnly = true; // what it holds cannot be changed either
+          if (!isField) {
             object.put("disabled", true);
           }
         }
         if (readOnly && isField) {
           object.put("readOnly", true);
           lock(object);
+        } else if (readOnly && "ComponentRef".equals(object.path("type").asText())) {
+          object.put("type", FixedComponentRef.TYPE); // and what it stands for
         } else if (readOnly && object.has("readOnly")) {
           object.put("readOnly", true);
         }

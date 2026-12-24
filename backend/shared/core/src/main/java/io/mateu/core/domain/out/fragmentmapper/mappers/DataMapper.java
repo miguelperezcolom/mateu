@@ -62,11 +62,12 @@ public class DataMapper {
             withoutHiddenSummaries(
                 listingData.withPage(newPage),
                 rowClassOf(componentSupplier, page.content()),
+                page.content(),
                 httpRequest));
         return newData;
       }
     }
-    return data;
+    return readableValue(data, httpRequest);
   }
 
   /** The row class of the listing that answered, else of the first row of the page. */
@@ -101,15 +102,28 @@ public class DataMapper {
    */
   @SuppressWarnings({"unchecked", "rawtypes"})
   private static ListingData withoutHiddenSummaries(
-      ListingData listing, Class<?> rowClass, HttpRequest httpRequest) {
+      ListingData listing, Class<?> rowClass, List<?> rows, HttpRequest httpRequest) {
     if (rowClass == null
         || (isEmpty(listing.aggregates())
             && isEmpty(listing.groups())
             && listing.summary() == null)) {
       return listing;
     }
-    var hidden = FieldAccess.unreadable(rowClass, httpRequest);
-    if (hidden.isEmpty()) {
+    var hidden = new ArrayList<>(io.mateu.core.domain.SaidText.notSaidWhole(rowClass, httpRequest));
+    // and the ones whose class does not say what they hold: by what the rows have there
+    getAllFields(rowClass).stream()
+        .filter(field -> !hidden.contains(field.getName()))
+        .filter(field -> io.mateu.core.domain.SaidText.hiddenInOneOf(rows, field, httpRequest))
+        .forEach(field -> hidden.add(field.getName()));
+    var band = io.mateu.uidl.data.SummaryBands.declaredOn(rowClass);
+    var bandUnordered =
+        band != null && io.mateu.core.domain.SaidText.isUnordered(rowClass, band.by());
+    var groupUnordered =
+        io.mateu.core.domain.SaidText.isUnordered(
+            rowClass,
+            io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.of(rowClass)
+                .groupBy());
+    if (hidden.isEmpty() && !bandUnordered && !groupUnordered) {
       return listing;
     }
     String groupBy = null;
@@ -128,7 +142,7 @@ public class DataMapper {
       out = out.withAggregates(without((Map<String, Object>) listing.aggregates(), hidden));
     }
     if (!isEmpty(listing.groups())) {
-      if (groupBy != null && hidden.contains(groupBy)) {
+      if (groupUnordered || (groupBy != null && hidden.contains(groupBy))) {
         out = out.withGroups(List.of());
       } else {
         var groups = new ArrayList<io.mateu.uidl.data.GroupSummary>();
@@ -146,8 +160,9 @@ public class DataMapper {
       }
     }
     if (listing.summary() != null) {
-      var band = io.mateu.uidl.data.SummaryBands.declaredOn(rowClass);
-      if (aggregatesAHiddenColumn || (band != null && hidden.contains(band.by()))) {
+      if (aggregatesAHiddenColumn
+          || bandUnordered
+          || (band != null && hidden.contains(band.by()))) {
         out = out.withSummary(null);
       }
     }
@@ -178,11 +193,8 @@ public class DataMapper {
     if (item == null) {
       return null;
     }
-    if (item instanceof Map) {
-      return item;
-    }
-    if (item instanceof Collection) {
-      return item;
+    if (item instanceof Map || item instanceof Collection) {
+      return readableValue(item, httpRequest);
     }
     if (isBasic(item)) {
       return item;
@@ -202,14 +214,14 @@ public class DataMapper {
       if (!item.getClass().isRecord() && Modifier.isFinal(field.getModifiers())) {
         continue;
       }
-      if (!FieldAccess.mayRead(field, httpRequest)) {
+      if (!FieldAccess.mayRead(item.getClass(), field, httpRequest)) {
         continue; // the caller may not see it: not drawn as a column, not sent as a value
       }
       if (MetaAnnotations.isPresent(field, JsonIgnore.class)) {
         continue;
       }
       if (MetaAnnotations.isPresent(field, Status.class)) {
-        map.put(field.getName(), StatusFieldMapper.mapStatusValue(field, item));
+        map.put(field.getName(), StatusFieldMapper.mapStatusValue(field, item, httpRequest));
       } else if (httpRequest != null
           && MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Multilingual.class)
           && getValue(field, item) instanceof Map<?, ?> texts) {
@@ -227,7 +239,11 @@ public class DataMapper {
             map.put(
                 field.getName(),
                 ((List<?>) value).stream().map(child -> mapItem(child, 0, httpRequest)).toList());
-          } else if (value != null && FieldAccess.restrictsReading(value.getClass())) {
+          } else if (value != null
+              && (io.mateu.core.domain.MadeClasses.behind(value) != value
+                  || FieldAccess.restrictsReading(value.getClass(), httpRequest))) {
+            // what a library made of an object says of itself what no mapper need know how to
+            // write;
             // a nested object carrying fields the caller may not be allowed to read: serialised by
             // Jackson (its references, renames, exclusions and computed properties, exactly as an
             // unrestricted one is), then narrowed by the read rule. A reflective copy of it
@@ -235,7 +251,7 @@ public class DataMapper {
             // (GA round 2, N1).
             map.put(field.getName(), readableNested(value, httpRequest));
           } else {
-            map.put(field.getName(), value);
+            map.put(field.getName(), readableValue(value, httpRequest));
           }
         }
       }
@@ -243,11 +259,120 @@ public class DataMapper {
     return map;
   }
 
+  /**
+   * A value the application gave to a component made in code (the rows of a grid, what a dialog
+   * opens with), as its caller may read it: {@code value} itself when it hides nothing from them.
+   */
+  @SuppressWarnings("unchecked")
+  public static Object readableValue(Object value, HttpRequest httpRequest) {
+    if (value instanceof Map<?, ?> map) {
+      var out = new LinkedHashMap<Object, Object>(map);
+      // a key is written as its text
+      out.keySet()
+          .removeIf(
+              key -> key != null && io.mateu.core.domain.SaidText.of(key, httpRequest) == null);
+      out.replaceAll((key, one) -> readableValue(one, httpRequest));
+      return map.entrySet().stream()
+              .allMatch(
+                  one -> out.containsKey(one.getKey()) && out.get(one.getKey()) == one.getValue())
+          ? value
+          : out;
+    }
+    if (value instanceof io.mateu.uidl.data.Page<?> page) {
+      var content = readableValue(page.content(), httpRequest);
+      return content == page.content()
+          ? value
+          : new io.mateu.uidl.data.Page<>(
+              page.searchSignature(),
+              page.pageSize(),
+              page.pageNumber(),
+              page.totalElements(),
+              (List<?>) content);
+    }
+    if (value instanceof io.mateu.uidl.data.Option option) {
+      var chosen = readableValue(option.value(), httpRequest);
+      var children = readableValue(option.children(), httpRequest);
+      return chosen == option.value() && children == option.children()
+          ? value
+          : new io.mateu.uidl.data.Option(
+              chosen,
+              option.label(),
+              option.description(),
+              option.image(),
+              option.imageStyle(),
+              option.icon(),
+              (List<io.mateu.uidl.data.Option>) children);
+    }
+    if (value instanceof Optional<?> optional) {
+      var one = optional.orElse(null);
+      var readable = readableValue(one, httpRequest);
+      return readable == one ? value : Optional.ofNullable(readable);
+    }
+    if (value instanceof java.util.concurrent.atomic.AtomicReference<?> reference) {
+      var one = reference.get();
+      var readable = readableValue(one, httpRequest);
+      return readable == one ? value : readable;
+    }
+    if (value instanceof Map.Entry<?, ?> entry) {
+      return readableValue(Collections.singletonMap(entry.getKey(), entry.getValue()), httpRequest);
+    }
+    if (value instanceof Object[] array) {
+      var all = Arrays.asList(array);
+      var readable = readableValue(all, httpRequest);
+      return readable == all ? value : readable;
+    }
+    if (value instanceof Collection<?> all) {
+      var out = new ArrayList<Object>();
+      var changed = false;
+      for (var one : all) {
+        var readable = readableValue(one, httpRequest);
+        changed |= readable != one;
+        out.add(readable);
+      }
+      return changed ? out : value;
+    }
+    return value != null
+            && !(value instanceof Component)
+            && FieldAccess.isApplicationType(value.getClass())
+            && (io.mateu.core.domain.MadeClasses.behind(value) != value
+                || FieldAccess.restrictsReading(value.getClass(), httpRequest))
+        ? readableNested(value, httpRequest)
+        : value;
+  }
+
+  /** What a command carries, as its caller may read it: an event's detail is the application's. */
+  public static Object readableData(io.mateu.uidl.data.UICommand command, HttpRequest httpRequest) {
+    if (command.data() instanceof io.mateu.uidl.fluent.CustomEvent event) {
+      var detail = readableValue(event.detail(), httpRequest);
+      return detail == event.detail()
+          ? event
+          : new io.mateu.uidl.fluent.CustomEvent(event.eventName(), detail);
+    }
+    return readableValue(command.data(), httpRequest);
+  }
+
   private static final com.fasterxml.jackson.databind.ObjectMapper FALLBACK_MAPPER =
       new com.fasterxml.jackson.databind.ObjectMapper()
           .findAndRegisterModules()
           .disable(com.fasterxml.jackson.databind.SerializationFeature.FAIL_ON_EMPTY_BEANS)
           .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+  /**
+   * As {@code mapper.convertValue}, for a mapper that refuses an object with no properties too: a
+   * lazy object of a persistence library has one, that says nothing.
+   */
+  private static Object asMap(com.fasterxml.jackson.databind.ObjectMapper mapper, Object value) {
+    try (var buffer = new com.fasterxml.jackson.databind.util.TokenBuffer(mapper, false)) {
+      mapper
+          .writer()
+          .without(com.fasterxml.jackson.databind.SerializationFeature.FAIL_ON_EMPTY_BEANS)
+          .without(com.fasterxml.jackson.databind.SerializationFeature.WRAP_ROOT_VALUE)
+          .writeValue(buffer, value);
+      return mapper.readValue(buffer.asParser(), java.util.Map.class);
+    } catch (java.io.IOException e) {
+      throw new IllegalArgumentException(e.getMessage(), e);
+    }
+  }
 
   /**
    * {@code value} as the wire's ObjectMapper writes it, without what the caller may not read: the
@@ -265,8 +390,17 @@ public class DataMapper {
     } catch (RuntimeException noBean) {
       // no ObjectMapper in the container: Mateu's own
     }
-    var serialised =
-        (mapper != null ? mapper : FALLBACK_MAPPER).convertValue(value, java.util.Map.class);
+    var real = io.mateu.core.domain.MadeClasses.behind(value);
+    Object serialised;
+    try {
+      serialised = asMap(mapper != null ? mapper : FALLBACK_MAPPER, real);
+    } catch (IllegalArgumentException refused) {
+      if (mapper == null) {
+        throw refused;
+      }
+      // the application's knows no Optional, for one: an answer did not ask it for this before
+      serialised = asMap(FALLBACK_MAPPER, real);
+    }
     return FieldAccess.readable(value, (Map<String, Object>) serialised, httpRequest);
   }
 }

@@ -103,7 +103,7 @@ internal sealed partial class ReflectionMapper
                 components.AddRange(supplier.Widgets() ?? []);
         }
         else if (appType.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                     .Where(p => p.Find<WidgetAttribute>() is not null).ToList() is { Count: > 0 } fields
+                     .Where(p => p.Find<WidgetAttribute>() is not null && ReadableValues.MayRead(p)).ToList() is { Count: > 0 } fields
                  && Activator.CreateInstance(appType) is { } instance)
         {
             components.AddRange(fields.Select(p => p.GetValue(instance)).OfType<IComponent>());

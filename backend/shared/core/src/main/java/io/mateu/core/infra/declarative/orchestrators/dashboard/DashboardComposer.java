@@ -12,6 +12,7 @@ import io.mateu.uidl.data.MetricCard;
 import io.mateu.uidl.data.ResponsiveGrid;
 import io.mateu.uidl.data.Scoreboard;
 import io.mateu.uidl.fluent.Component;
+import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -31,13 +32,30 @@ public final class DashboardComposer {
     return compose(host, id, columns, false);
   }
 
+  /** As {@link #compose(Object, String, int)}, with only the tiles the caller may read. */
+  public static Component compose(Object host, String id, int columns, HttpRequest httpRequest) {
+    return compose(host, id, columns, false, httpRequest);
+  }
+
   /** As {@link #compose(Object, String, int)}, with the tiles reorderable by the viewer. */
   public static Component compose(Object host, String id, int columns, boolean reorderable) {
+    return compose(host, id, columns, reorderable, null);
+  }
+
+  /**
+   * As {@link #compose(Object, String, int, boolean)}, with only the tiles the caller may read.
+   * With no request, none that has an {@code @EyesOnly}.
+   */
+  public static Component compose(
+      Object host, String id, int columns, boolean reorderable, HttpRequest httpRequest) {
     List<Component> items = new ArrayList<>();
     List<MetricCard> pendingMetrics = new ArrayList<>();
     for (Field field : getAllFields(host.getClass())) {
       if (Modifier.isStatic(field.getModifiers())) {
         continue;
+      }
+      if (!io.mateu.core.domain.FieldAccess.mayRead(host, field, httpRequest)) {
+        continue; // drawn as a tile, it is still a field the caller may not read
       }
       field.setAccessible(true);
       Object value;

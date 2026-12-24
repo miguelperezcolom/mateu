@@ -102,11 +102,12 @@ public abstract class MasterDetailView extends MultiView
 
   private record Part(String fieldName, String key, String label, int order) {}
 
-  private List<Part> detailParts() {
+  /** The parts the caller may see: one they may not has no button either. */
+  private List<Part> detailParts(HttpRequest httpRequest) {
     var parts = new ArrayList<Part>();
     for (var field : allFields(getClass())) {
       var ann = MetaAnnotations.find(field, DetailPart.class);
-      if (ann != null) {
+      if (ann != null && io.mateu.core.domain.FieldAccess.mayRead(this, field, httpRequest)) {
         var key = ann.key().isBlank() ? field.getName() : ann.key();
         var label = ann.label().isBlank() ? field.getName() : ann.label();
         parts.add(new Part(field.getName(), key, label, ann.order()));
@@ -152,7 +153,7 @@ public abstract class MasterDetailView extends MultiView
     if (member.startsWith("_") || member.equals("route") || member.equals("componentRoute")) {
       return true;
     }
-    var parts = detailParts();
+    var parts = detailParts(httpRequest);
     var part = parts.stream().filter(p -> p.fieldName().equals(member)).findFirst().orElse(null);
     if (part == null) {
       return false; // master field (or non-section field) — leave to the default rendering
@@ -176,7 +177,7 @@ public abstract class MasterDetailView extends MultiView
   public List<Action> actions(HttpRequest httpRequest) {
     var list = new ArrayList<Action>();
     list.add(Action.builder().id(RELOAD).build());
-    for (var part : detailParts()) {
+    for (var part : detailParts(httpRequest)) {
       list.add(Action.builder().id(PICK + part.key()).build());
     }
     return list;
@@ -221,7 +222,7 @@ public abstract class MasterDetailView extends MultiView
   @Override
   protected OrchestrationResult resolveInternalRoute(String route, HttpRequest httpRequest) {
     load(httpRequest);
-    var parts = detailParts();
+    var parts = detailParts(httpRequest);
     var selectedKey = selectedKey(httpRequest, parts);
 
     // The orchestrator IS its own model-view: getView renders its @Section fields (non-selected

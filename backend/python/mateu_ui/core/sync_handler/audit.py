@@ -20,6 +20,7 @@ from mateu_ui.uidl import (
 )
 
 from .. import action_guard
+from ..audited_fields import KeptFields, fields_kept_from, record_classes, visible_trail
 from ..registry import type_name
 from ._base import MixinBase
 from ..mapper._common import _id
@@ -30,12 +31,17 @@ class AuditHistory(Listing[AuditEntry], Searchable, Filterable[AuditFilters]):
     """The history dialog's listing: searchable, filterable by :class:`AuditFilters`, over what the
     audited view's ``history(...)`` returns (Java's ``AuditHistoryListing``)."""
 
-    def __init__(self, auditable: Auditable | None = None):
+    def __init__(self, auditable: Auditable | None = None, kept: KeptFields | None = None):
         self.auditable = auditable
+        #: the names of the fields the caller may not see: the entries about them are not theirs either
+        self.kept = kept or KeptFields()
 
     def search(self, request, http=None):
         filters = self.filters(request) or AuditFilters()
-        return self.auditable.history(request.search_text, filters, request.pageable, http)
+        return visible_trail(
+            lambda page: self.auditable.history(request.search_text, filters, page, http),
+            self.kept, request.pageable, type_name(type(self.auditable)),
+        )
 
 
 def claims(cls, rq: RunActionRq) -> bool:
@@ -65,7 +71,7 @@ class AuditHandlerMixin(MixinBase):
 
     def audit_action(self, cls, rq: RunActionRq) -> UIIncrement:
         action_guard.ensure_class_access(self.mapper, cls)
-        listing = AuditHistory(cls())
+        listing = AuditHistory(cls(), fields_kept_from(self.mapper, record_classes(cls)))
         if rq.action_id != Auditable.HISTORY_ACTION:
             # the dialog's listing searching: the history's rows
             return self.listing_search(listing, rq)

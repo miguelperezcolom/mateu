@@ -35,6 +35,9 @@ internal static class DrawnAndAccepted
             var shown = Is(field, "readOnly") || Is(field, "propertyRow") || Is(field, "propertyCell")
                 || EditableNow.Shown.Contains((string?)field["stereotype"]);
             if (shown == (locked || given)) continue;
+            // the object there may be of a class of its own, that a file locks: the binder asks that one
+            if (shown && Declared(type, key) is { DeclaringType: { } holder } inner && key.Contains('-')
+                && holder.Assembly.GetTypes().Any(t => t.IsSubclassOf(holder) && t.GetProperty(inner.Name) is { } own && !ActionGuard.MayWrite(own))) continue;
             // one disabled or hidden goes out as an input, with a rule that shuts it; what a page gives its list, or
             // the caller may not see, is not theirs whatever is drawn
             if (!shown && (given || EditableNow.Unseen(type).Contains(key) || current.LockedElsewhere.Contains(key.Split('-')[0])

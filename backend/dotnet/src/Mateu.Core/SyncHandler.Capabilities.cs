@@ -212,7 +212,7 @@ internal sealed partial class SyncHandler
         var editor = recordId is null ? null : CapabilityEditOrNull(profile, listing, recordId);
         if (editor is null)
             throw new UserFacingException(RecordNoLongerExists);
-        BindState(editor, ReflectionMapper.WritableOnSave(profile.EditorType, rq.ComponentState, creating: false), record: true);
+        BindState(editor, ReflectionMapper.WritableOnSave(profile.EditorType, rq.ComponentState, creating: false), record: true, creating: false);
         // the record saved is the one edited: a posted id never redirects the save to another
         // record carrying this one's protected values (GA round 2, D6)
         if (EntityIds.PropertyOf(editor.GetType()) is not null) EntityIds.SetId(editor, recordId!);
@@ -225,7 +225,7 @@ internal sealed partial class SyncHandler
     {
         // laid over the creation form the user was shown, binding only what it let them write
         var form = CapabilityCreationForm(profile, listing);
-        BindState(form, ReflectionMapper.WritableOnSave(profile.FormType, rq.ComponentState, creating: true), record: true);
+        BindState(form, ReflectionMapper.WritableOnSave(profile.FormType, rq.ComponentState, creating: true), record: true, creating: true);
         var id = profile.CreatableInterface!.GetMethod("Create")!.Invoke(listing, [form]);
         // a create's confirmation offers "Add another" (the drawer closes onto the listing's New)
         if (!profile.EditInDrawer)

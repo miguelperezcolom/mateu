@@ -148,7 +148,10 @@ internal sealed partial class SyncHandler
         var limit = ToInt(GetState(parameters, "limit"), OfflineDefaultLimit);
         if (limit <= 0) limit = OfflineDefaultLimit;
         limit = Math.Min(limit, Math.Max(1, OfflineMaxPageSize));
-        var page = dataset.Source.Pull(cursor, limit) ?? ([], [], cursor, false, false);
+        SentRecords.Of.Value = OfflineRowOf;
+        (IReadOnlyList<object?> Upserts, IReadOnlyList<string> DeletedKeys, string? NextCursor, bool More, bool Reset) page;
+        try { page = dataset.Source.Pull(cursor, limit) ?? ([], [], cursor, false, false); }
+        finally { SentRecords.Of.Value = null; }
         var upserts = page.Upserts.Where(r => r is not null).ToList();
         var more = page.More;
         var cap = Math.Max(0, dataset.Definition.MaxRecords);
@@ -220,6 +223,7 @@ internal sealed partial class SyncHandler
         var creation = op == ChangeOp.Create;
         var type = dataset.RecordType;
         object? record = null;
+        string? refused = null;
         IReadOnlyDictionary<string, object?> changedFields = new Dictionary<string, object?>();
         if (op != ChangeOp.Delete)
         {
@@ -244,7 +248,7 @@ internal sealed partial class SyncHandler
             {
                 posted[dataset.KeyField] = keyValue;
                 record = posted.ToDictionary(e => e.Key, e => Plain(e.Value));
-                changedFields = (changed ?? []).ToDictionary(e => e.Key, e => Plain(e.Value));
+                changedFields = (changed ?? []).Where(e => e.Key != dataset.KeyField && e.Key != "id").ToDictionary(e => e.Key, e => Plain(e.Value));
             }
             else
             {
@@ -267,11 +271,12 @@ internal sealed partial class SyncHandler
                     };
                 }
                 record = New(type);
-                BindState(record, writable, record: true);
+                BindState(record, writable, record: true, creating: creation);
                 var changes = changed is null || changed.Count == 0
-                    ? writable.Where(e => e.Key != dataset.KeyField).ToDictionary(e => e.Key, e => e.Value)
-                    : ReflectionMapper.WritableOnSave(type, changed, creating: creation);
-                changedFields = TypedChanges(type, changes);
+                    ? writable : ReflectionMapper.WritableOnSave(type, changed, creating: creation);
+                try { changedFields = ChangesOf(dataset, key, changes, creation); }
+                // as an online save says it: what came can't be laid over what is stored
+                catch (UserFacingException e) { refused = e.Message; }
             }
         }
         var baseVersion = Plain(Member(change, "baseVersion"));
@@ -280,7 +285,10 @@ internal sealed partial class SyncHandler
             ? at : null;
         // every check passed: a repeat of this change id answers the first run's result
         IdempotencyKeys.Checkpoint();
-        var outcome = dataset.Source.Push(key, op, record, changedFields, baseVersion, madeAt, StateString(Member(change, "changeId")));
+        var outcome = refused is not null
+            // one made from an older version is a conflict before anything else
+            ? (dataset.Source.Instance as IStoredRecords)?.Conflict(key, baseVersion) ?? PushOutcome.Reject(refused)
+            : dataset.Source.Push(key, op, record, changedFields, baseVersion, madeAt, StateString(Member(change, "changeId")));
         var answer = outcome switch
         {
             PushOutcome.Accepted a => new Dictionary<string, object?>
@@ -359,16 +367,41 @@ internal sealed partial class SyncHandler
     private static bool IsStoredFileText(string? text) =>
         string.IsNullOrWhiteSpace(text) || text.StartsWith(StoredFile.Scheme, StringComparison.Ordinal);
 
-    /// <summary>The changed fields the caller may write, their values of the property types.</summary>
-    private static Dictionary<string, object?> TypedChanges(Type type, Dictionary<string, object?> changes)
+    /// <summary>The changed fields the caller may write, by the properties of the record, with the values an online
+    /// save would store: what was sent laid over the stored record, which keeps what the caller can't see or change
+    /// inside its objects and rows. A field of an object may come by its own name, <c>&lt;field&gt;-&lt;key&gt;</c>.
+    /// Which record it is, the key says: neither it nor the record's id is one of them.</summary>
+    private static Dictionary<string, object?> ChangesOf(OfflineDatasetEntry dataset, string key,
+        Dictionary<string, object?> sent, bool creating)
     {
-        var blank = New(type);
-        BindState(blank, changes, record: true);
-        var typed = new Dictionary<string, object?>();
-        foreach (var name in changes.Keys)
-            if (OfflineCatalog.PropertyNamed(type, name) is { CanRead: true } p && ActionGuard.MayWrite(p))
-                typed[name] = p.GetValue(blank);
-        return typed;
+        var type = dataset.RecordType;
+        var own = new[] { OfflineCatalog.PropertyNamed(type, dataset.KeyField), EntityIds.PropertyOf(type) };
+        var stored = creating ? null : StoredOf(dataset, key);
+        var entity = stored is null ? New(type) : CopyOf(stored, type);
+        BindState(entity, sent, record: true, creating: creating);
+        var changes = new Dictionary<string, object?>();
+        foreach (var name in sent.Keys)
+        {
+            var parts = name.Split('-', 2);
+            if (OfflineCatalog.PropertyNamed(type, parts[0]) is { CanRead: true } p && !own.Contains(p) && ActionGuard.MayWrite(p)
+                && (parts.Length == 1 || ReflectionMapper.IsNestedFormPropertyType(p)))
+                changes[parts[0]] = p.GetValue(entity);
+        }
+        return changes;
+    }
+
+    /// <summary>The record a change is about, as its source has it or, of a source the application writes, the crud of
+    /// its screen; null when there is none to ask.</summary>
+    private static object? StoredOf(OfflineDatasetEntry dataset, string key)
+    {
+        if (dataset.Source.Instance is IStoredRecords source) return source.Stored(key);
+        if (dataset.BoundCrud is not { } crud || !dataset.RecordType.IsAssignableFrom(OfflineCatalog.CrudElement(crud))) return null;
+        try { return crud.GetMethod("Get")!.Invoke(Activator.CreateInstance(crud), [key]); }
+        catch (TargetInvocationException e) when (e.InnerException is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException).Throw();
+            throw;
+        }
     }
 
     private static bool IsMap(Type type) => typeof(IDictionary).IsAssignableFrom(type);

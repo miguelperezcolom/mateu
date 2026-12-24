@@ -24,6 +24,9 @@ internal static class YamlComponentBuilder
     // it): an initialValue, a chart option or an option value travels as what was written
     private static readonly IDeserializer Yaml = new DeserializerBuilder().WithAttemptingUnquotedStringTypeDeserialization().Build();
 
+    /// <summary>Raw YAML → nodes, throwing what is wrong with it.</summary>
+    internal static object? Read(string yaml) => Yaml.Read<object>(yaml);
+
     /// <summary>Raw YAML → nodes, for callers that splice before building (the partial registry).</summary>
     public static object? Deserialize(string yaml)
     {
@@ -413,7 +416,7 @@ internal static class YamlComponentBuilder
             "Markdown" => new Markdown { MarkdownText = Str(map, "markdown") ?? "", Style = Str(map, "style"), CssClasses = Str(map, "cssClasses") },
             "Form" => BuildForm(map, partials, chain),
             // A reference to a named business component (components.yaml / [BusinessComponent]).
-            "ComponentRef" => new ComponentRef(Str(map, "ref") ?? ""),
+            "ComponentRef" => new ComponentRef(Str(map, "ref") ?? "") { ReadOnly = Bool(map, "readOnly") },
             // a panel whose author said neither open: nor autoOpen: did not decide — the renderer opens
             // it while it fits (Java's YamlUidlMapperFactory default: autoOpen true, open false)
             // a YAML panel's spans are unset (0) unless declared, as in Java's record

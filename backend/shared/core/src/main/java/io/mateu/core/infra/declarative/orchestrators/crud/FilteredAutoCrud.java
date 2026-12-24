@@ -88,8 +88,9 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
     var bandIsTheirs =
         band != null
             && spec.aggregates().size() == ListingSummarySpec.of(rowClass()).aggregates().size()
-            && !io.mateu.core.domain.FieldAccess.unreadable(rowClass(), httpRequest)
-                .contains(band.by());
+            && !io.mateu.core.domain.SaidText.notSaidWhole(rowClass(), httpRequest)
+                .contains(band.by())
+            && !io.mateu.core.domain.SaidText.isUnordered(rowClass(), band.by());
     if (bandIsTheirs) {
       // @Summary: one line per key over the WHOLE filtered set, a second grouping just for the band
       var by = band.by() == null || band.by().isBlank() ? null : band.by();

@@ -71,10 +71,11 @@ public final class ListingQueryGuard {
       out.put("size", maxSize());
       changed = true;
     }
-    var hiddenInRows = rowClass != null ? FieldAccess.unreadable(rowClass, rq) : List.<String>of();
-    if (rowClass != null
-        && (!hiddenInRows.isEmpty() || FieldAccess.restrictsReading(rowClass))
-        && out.get("sort") instanceof List<?> sorts) {
+    var hiddenInRows =
+        rowClass != null
+            ? io.mateu.core.domain.SaidText.notSaidWhole(rowClass, rq)
+            : List.<String>of();
+    if (rowClass != null && out.get("sort") instanceof List<?> sorts) {
       var kept =
           sorts.stream()
               .filter(
@@ -95,7 +96,15 @@ public final class ListingQueryGuard {
     }
     var hidden = new java.util.LinkedHashSet<String>(hiddenInRows);
     if (filtersClass != null && filtersClass != rowClass) {
-      hidden.addAll(FieldAccess.unreadable(filtersClass, rq));
+      hidden.addAll(io.mateu.core.domain.SaidText.notSaidWhole(filtersClass, rq));
+    }
+    for (var type : new Class<?>[] {rowClass, filtersClass}) {
+      if (type != null) {
+        io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(type).stream()
+            .filter(field -> !java.lang.reflect.Modifier.isStatic(field.getModifiers()))
+            .filter(field -> io.mateu.core.domain.SaidText.saysNothing(field.getGenericType()))
+            .forEach(field -> hidden.add(field.getName()));
+      }
     }
     for (var name : hidden) {
       for (var key : List.of(name, name + "_from", name + "_to")) {
@@ -115,23 +124,32 @@ public final class ListingQueryGuard {
    */
   static boolean namesWhatTheCallerMayNotRead(Class<?> rowClass, String path, HttpRequest rq) {
     Class<?> type = rowClass;
+    java.lang.reflect.Type last = null;
     for (var segment : path.split("\\.")) {
       var field = fieldNamed(type, segment);
       if (field == null) {
-        return false;
+        break;
       }
-      if (!FieldAccess.mayRead(field, rq)) {
+      if (!FieldAccess.mayRead(type, field, rq)) {
         return true;
       }
+      last = field.getGenericType();
       type = field.getType();
-      if (java.util.Collection.class.isAssignableFrom(type)
-          && field.getGenericType() instanceof java.lang.reflect.ParameterizedType parameterized
-          && parameterized.getActualTypeArguments().length == 1
-          && parameterized.getActualTypeArguments()[0] instanceof Class<?> element) {
+      if ((java.util.Collection.class.isAssignableFrom(type)
+              || Map.class.isAssignableFrom(type)
+              || java.util.Optional.class.equals(type))
+          && last instanceof java.lang.reflect.ParameterizedType of
+          && of.getActualTypeArguments()[of.getActualTypeArguments().length - 1]
+              instanceof Class<?> element) {
         type = element;
       }
     }
-    return false;
+    // the order an object gives is that of its text, which says what is hidden in it
+    if (last == null) {
+      return false;
+    }
+    return io.mateu.core.domain.SaidText.isUnordered(rowClass, path, last)
+        || io.mateu.core.domain.SaidText.hides(last, rq);
   }
 
   private static java.lang.reflect.Field fieldNamed(Class<?> type, String name) {

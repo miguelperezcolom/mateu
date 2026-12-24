@@ -1,0 +1,17 @@
+{
+  "description": "Whose state travels with a list field's own action (`rooms_save`, `rooms_create`...) when the row's editor sends it. The editor is drawn inside the form that holds the list, and its buttons are the holder's: the HOLDER's state must be posted (the list is in it), with the row in parameters.initiatorState. The web client knows the holder by the key `<field>_rowClass` in its state, so the server must put it there no later than in the answer that opens the editor; without it the row was posted in the holder's place and the list came back empty. `server`: the actions whose answer must carry the key (`opens`), and what a list action whose state doesn't name the list answers (`without`: an error, no state). `client`: run by libs/mateu common.test.ts; `posted` is whose state goes. `server` is run by the backends.",
+  "server": {
+    "key": "_rowClass",
+    "opens": ["_add", "_select"],
+    "without": ["_add", "_create", "_create-and-stay", "_select", "_save", "_remove", "_move-up", "_move-down"]
+  },
+  "client": [
+    { "name": "the editor's Save", "actionId": "rooms_save", "state": { "hotel": "H1", "rooms": [], "rooms_rowClass": "x.Room" }, "row": { "name": "101" }, "posted": "holder" },
+    { "name": "its Save when creating", "actionId": "rooms_create", "state": { "hotel": "H1", "rooms": [], "rooms_rowClass": "x.Room" }, "row": { "name": "101" }, "posted": "holder" },
+    { "name": "its Save and add another", "actionId": "rooms_create-and-stay", "state": { "hotel": "H1", "rooms": [], "rooms_rowClass": "x.Room" }, "row": { "name": "101" }, "posted": "holder" },
+    { "name": "its Cancel", "actionId": "rooms_cancel", "state": { "hotel": "H1", "rooms": [], "rooms_rowClass": "x.Room" }, "row": { "name": "101" }, "posted": "holder" },
+    { "name": "its Next", "actionId": "rooms_next", "state": { "hotel": "H1", "rooms": [], "rooms_rowClass": "x.Room" }, "row": { "name": "101" }, "posted": "holder" },
+    { "name": "another list's", "actionId": "guests_save", "state": { "hotel": "H1", "rooms": [], "rooms_rowClass": "x.Room" }, "row": { "name": "101" }, "posted": "row" },
+    { "name": "no list's", "actionId": "approve", "state": { "hotel": "H1", "rooms": [], "rooms_rowClass": "x.Room" }, "row": { "id": "42" }, "posted": "row" }
+  ]
+}

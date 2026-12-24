@@ -7,7 +7,8 @@ namespace Mateu.Core;
 // hiddenInView/hiddenInEditor + ListingColumnBuilder/GridColumnBuilder/ExportActionRunner for the list).
 internal sealed partial class ReflectionMapper
 {
-    /// <summary>The crud form being mapped right now ("view" | "edit" | "new"); null outside one, where
+    /// <summary>The crud form being mapped right now ("view" | "edit" | "new"), or the form of a row of a list
+    /// ("row-edit" | "row-new"); null outside one, where
     /// none of the per-form attributes applies.</summary>
     private static readonly AsyncLocal<string?> CrudFormMode = new();
 
@@ -29,7 +30,7 @@ internal sealed partial class ReflectionMapper
     /// loaded; an editable id only let the user clear it — Java's
     /// <c>TechnicalId.isLockedOnTheEditForm</c>).</summary>
     internal static bool LockedOutsideCreation(MemberInfo member) =>
-        (member.Find<EditableOnlyWhenCreatingAttribute>() is not null && CrudFormMode.Value != "new")
+        (member.Find<EditableOnlyWhenCreatingAttribute>() is not null && CrudFormMode.Value is not ("new" or "row-new"))
         || (CrudFormMode.Value == "edit" && IsTechnicalId(member));
 
     /// <summary>Hidden on the crud form being mapped.</summary>
@@ -38,8 +39,9 @@ internal sealed partial class ReflectionMapper
     internal static bool HiddenInForm(MemberInfo member, string? mode) => mode switch
     {
         "view" => member.Find<HiddenInViewAttribute>() is not null,
-        "edit" => member.Find<HiddenInEditorAttribute>() is not null,
+        "edit" or "row-edit" => member.Find<HiddenInEditorAttribute>() is not null,
         "new" => member.Find<HiddenInCreateAttribute>() is not null || IsTechnicalId(member),
+        "row-new" => member.Find<HiddenInCreateAttribute>() is not null,
         _ => false,
     };
 
@@ -72,6 +74,20 @@ internal sealed partial class ReflectionMapper
     /// <summary>Not a column of a listing, a grid field or an export.</summary>
     internal static bool HiddenInList(MemberInfo member) => member.Find<HiddenInListAttribute>() is not null;
 
+    /// <summary>Whether no form lets anybody write the property of a record, a row or an object inside one: a read-only
+    /// one, one hidden with no condition, one the form of an existing object (or of a new one: <paramref name="isNew"/>)
+    /// doesn't have. The [Version] stays the client's (the save compares it), and so does what the server generated for a
+    /// new object. Without <paramref name="byForm"/>, not what [HiddenInCreate] and [HiddenInEditor] say.</summary>
+    internal static bool Fixed(PropertyInfo p, Type type, bool isNew, bool byForm = true)
+    {
+        if (p.Find<VersionAttribute>() is not null || (isNew && p.Find<GeneratedValueAttribute>() is not null)) return false;
+        return p.Find<ReadOnlyAttribute>() is not null || type.Find<ReadOnlyAttribute>() is not null
+               || (p.Find<HiddenAttribute>() is { } hidden && string.IsNullOrWhiteSpace(hidden.Value))
+               || (isNew ? byForm && p.Find<HiddenInCreateAttribute>() is not null
+                   : (byForm && p.Find<HiddenInEditorAttribute>() is not null) || p.Find<GeneratedValueAttribute>() is not null
+                     || p.Find<EditableOnlyWhenCreatingAttribute>() is not null);
+    }
+
     /// <summary>The componentState a crud save may bind: without the properties its form did not
     /// render or rendered read-only ([ReadOnly] on the property or the record class), which keep the
     /// server's value (Java's ClientWritableFields). The [Version] stays: the save compares it.</summary>
@@ -79,15 +95,8 @@ internal sealed partial class ReflectionMapper
         Dictionary<string, object?> state, bool creating)
     {
         var mode = creating ? "new" : "edit";
-        var readOnlyRecord = element.Find<ReadOnlyAttribute>() is not null;
         var serverOwned = EditableProperties(element)
-            .Where(p => HiddenInForm(p, mode)
-                        || ((readOnlyRecord || p.Find<ReadOnlyAttribute>() is not null) && p.Find<VersionAttribute>() is null)
-                        // an edit keeps the stored generated value and create-only field; a create
-                        // keeps the client's generated value — the server generated it for the very
-                        // form being saved (Java's ClientWritableFields)
-                        || (!creating && (p.Find<GeneratedValueAttribute>() is not null
-                                          || p.Find<EditableOnlyWhenCreatingAttribute>() is not null)))
+            .Where(p => HiddenInForm(p, mode) || Fixed(p, element, creating))
             .Select(p => Naming.CamelCase(p.Name)).ToHashSet();
         // a nested record also arrives flattened, as <field>-<key>
         return serverOwned.Count == 0

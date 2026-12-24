@@ -5,8 +5,10 @@
 // never happened.
 import type { Json } from "../dtos/build.js";
 import { increment } from "./sync.js";
+import { MateuForbiddenException } from "../uidl/messages.js";
 import { trimTrailingSlashes } from "./paths.js";
 import type { RestDataSource } from "./restSources.js";
+import { refuseUnreadable } from "./unreadable.js";
 import { interpolateText, interpolateUrl, resolveExpression, secretEnvName, templateText, type SecretResolver } from "./urlTemplate.js";
 
 export class ProxyError extends Error {
@@ -166,6 +168,10 @@ export class RestProxy {
 
   /** Calls `source` with `state`; its JSON answer (an empty body is `{}`), or a ProxyError. */
   async fetch(source: RestDataSource, state: Json): Promise<unknown> {
+    if (source.unreadable) refuseUnreadable(source.unreadable, console);
+    if (source.stepUp) {
+      throw new MateuForbiddenException(`Forbidden: the source '${source.ref}' declares stepUp, and the TypeScript backend cannot ask the user for that confirmation yet. Take stepUp out of its entry, or serve the page from another backend`);
+    }
     const template = source.url || "?";
     let url: string;
     try {

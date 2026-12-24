@@ -24,6 +24,7 @@
 //
 // What the route itself names (a crud under `customers/:customerId/orders`) is the URL: the application
 // checks it like any URL.
+import { hide, readableState, unreadable } from "./fieldAccess.js";
 import type { Json } from "../dtos/build.js";
 import { classMarker } from "../uidl/meta.js";
 import { MateuForbiddenException } from "../uidl/messages.js";
@@ -37,7 +38,7 @@ import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { isEditableView } from "../uidl/editableViews.js";
 import { EMBEDDED_MARKER, fieldClass, isOrchestrator, markerOf } from "./subresources.js";
 import { noParent as whyNoParent, vouched, type NoParent } from "./pageScope.js";
-import { Uploads } from "./uploads.js";
+import { HIDDEN, Uploads } from "./uploads.js";
 
 /** The route marker (and state key) the seal travels under. */
 export const SEAL_MARKER = "_seal";
@@ -74,7 +75,7 @@ export function originOf(host: Function, fieldName: string): string {
 
 /** `subresource`: the page gives the list its context; else the page holds it, and may have seeded any
  *  of its fields. */
-export function issue(uploads: Uploads | undefined, island: Function, origin: string, scope: Json, subresource: boolean, host: object): string | undefined {
+export function issue(uploads: Uploads | undefined, island: Function, origin: string, scope: Json, subresource: boolean, host: object, hidden: string[] = []): string | undefined {
   // whatever filled a page that did not come through `pageScope` may have been the request: no seal, and
   // the list answers 403
   if (!vouched(host)) return undefined;
@@ -85,7 +86,7 @@ export function issue(uploads: Uploads | undefined, island: Function, origin: st
   const known = drawn.get(island) ?? new Set<string>();
   drawn.set(island, known);
   for (const n of subresource ? [...simpleOwnFields(island)].filter((n) => n in scope) : seedable(island)) known.add(n);
-  return sealerOf(uploads).issueSeal(typeName(island), origin, scope, currentRequest().identity);
+  return sealerOf(uploads).issueSeal(typeName(island), origin, scope, currentRequest().identity, undefined, [...unreadable(island), ...hidden]);
 }
 
 /** What an island's page fixes: the state it starts with, but its own markers. */
@@ -226,6 +227,8 @@ export function fixedScope(uploads: Uploads | undefined, cls: Function, rq: RunA
     if (!seal || seal.islandType !== typeName(cls) || (origin !== undefined && seal.origin !== origin) || seal.origin.startsWith(PAGE_ORIGIN)) continue;
     // its parent is not stored yet: whoever answers must have answered before asking the store
     if (seal.scope[UNBORN] && rq.actionId) throw new MateuForbiddenException(`Forbidden: ${typeName(cls)}: it has no parent`);
+    // the page took these from something the caller may not read: nothing that is drawn says them
+    hide(cls, seal.scope[HIDDEN] as string[] | undefined);
     // whatever is known of the pages that embed it: what the seal says is fixed, is
     const fixed = new Set([...names, ...Object.keys(seal.scope).filter((n) => own.has(n))]);
     return Object.fromEntries([...fixed].map((n) => [n, seal.scope[n] ?? null]));
@@ -252,6 +255,12 @@ export function apply(instance: object, fixed: Json, keep: Json = {}): void {
     if ((value === null || value === undefined) && name in keep) continue;
     own[name] = value ?? null;
   }
+}
+
+/** `scope` as the list's own pages may carry it: without what their reader may not see, which stays in
+ *  the seal (a field of the list, or one its page took from a field of its own). */
+export function readable(cls: Function, scope: Json): Json {
+  return readableState(cls, scope);
 }
 
 /** The values a seal fixed (what the list's own pages carry), without the unset ones. */

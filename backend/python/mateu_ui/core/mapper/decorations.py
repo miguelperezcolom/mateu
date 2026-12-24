@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+from functools import partial
 from typing import Any
 
 from mateu_ui.dtos import (
@@ -33,6 +34,7 @@ from mateu_ui.uidl import (
     ToneSupplier,
 )
 
+from .. import held_values
 from ..naming import camel_case, humanize, humanize_class
 from ..reflection import (
     methods_with,
@@ -47,7 +49,7 @@ def tone_of(page, name: str) -> str | None:
     return tone if tone and tone != "none" else None
 
 
-def key_figure(title: str, value, money: bool, tone: str | None) -> Kpi:
+def key_figure(title: str, value, money: bool, tone: str | None, text: Any = str) -> Kpi:
     """A key figure on the wire: a date, a time and an amount of money travel as plain text (ISO)
     with their type, so the client writes them in the UI's locale; anything else as its text
     (Java's KeyFigures)."""
@@ -60,7 +62,7 @@ def key_figure(title: str, value, money: bool, tone: str | None) -> Kpi:
         return Kpi(title=title, text=value.isoformat(), tone=tone, data_type="date")
     if isinstance(value, datetime.time):
         return Kpi(title=title, text=value.isoformat(), tone=tone, data_type="time")
-    return Kpi(title=title, text=str(value), tone=tone, data_type="money" if money else None)
+    return Kpi(title=title, text=text(value) or "", tone=tone, data_type="money" if money else None)
 
 
 class DecorationMapperMixin(MixinBase):
@@ -103,7 +105,7 @@ class DecorationMapperMixin(MixinBase):
                 for b in (instance.banners() or [])
             ]
         out = []
-        for name, fn in methods_with(cls, "__mateu_banner__"):
+        for name, fn in self.offered_with(cls, "__mateu_banner__"):
             a = getattr(fn, "__mateu_banner__")
             ret = getattr(instance, name)()
             desc = ret if isinstance(ret, str) else None
@@ -143,16 +145,21 @@ class DecorationMapperMixin(MixinBase):
                     else None
                 )
             else:
-                text = None if value is None else str(value)
+                text = held_values.said(self, value)
             if not text or not text.strip():
                 continue
             out.append(Badge(text=text, color=hb.color))
         return out
 
+    def offered_with(self, cls, attr: str) -> list[tuple[str, Any]]:
+        """The methods of a kind the caller may see: what one says is a value like any other, and an
+        action they may not run is not advertised either (Java's Authorizer.isVisible)."""
+        return [(n, fn) for n, fn in methods_with(cls, attr) if self.authorized(getattr(fn, "__mateu_eyes_only__", None))]
+
     def kpis(self, cls, instance) -> list[Kpi]:
         out = []
         # Method KPIs (@kpi on a method): the method's return value is the KPI text.
-        for name, fn in methods_with(cls, "__mateu_kpi__"):
+        for name, fn in self.offered_with(cls, "__mateu_kpi__"):
             title = getattr(fn, "__mateu_kpi__")
             value = getattr(instance, name)()
             out.append(key_figure(title, value, False, tone_of(instance, name)))
@@ -163,7 +170,7 @@ class DecorationMapperMixin(MixinBase):
             if marker is None or not self._permitted(f):
                 continue
             value = getattr(instance, f.name, None)
-            out.append(key_figure(marker.title, value, f.has(Money), tone_of(instance, f.name)))
+            out.append(key_figure(marker.title, value, f.has(Money), tone_of(instance, f.name), partial(held_values.said, self)))
         return out
 
     def declared_breadcrumbs(self, cls, instance) -> "list[BreadcrumbRecord] | None":
@@ -205,7 +212,7 @@ class DecorationMapperMixin(MixinBase):
             return None
         sw_type = getattr(sw.type, "value", sw.type) or "object"
         return RecordSwitcherRecord(
-            options=[self._switcher_option(o) for o in sw.options],
+            options=[self.readable_option(self._switcher_option(o)) for o in sw.options],
             value=None if sw.value is None else str(sw.value),
             type=str(sw_type),
             label=self._opt_t(sw.label),
@@ -214,8 +221,7 @@ class DecorationMapperMixin(MixinBase):
             action_id=RecordSwitcherSupplier.ACTION_ID,
         )
 
-    @staticmethod
-    def _switcher_option(o) -> Option:
+    def _switcher_option(self, o) -> Option:
         """A switcher entry: a ``(value, label)`` pair, an ``Option`` or anything with
         ``value``/``label`` (attributes or dict keys)."""
         if isinstance(o, Option):
@@ -230,7 +236,7 @@ class DecorationMapperMixin(MixinBase):
             label = getattr(o, "label", value)
         # a number keeps its type, as Java's OptionDto.value (an Object) does
         keep = isinstance(value, (int, float)) and not isinstance(value, bool)
-        return Option(value=value if keep else str(value), label=str(label))
+        return Option(value=value if keep else self._option_text(value), label=self._option_text(label))
 
     def timestamp_of(self, cls, instance) -> str | None:
         """The page's "last updated" timestamp from the first ``Timestamp()`` field (an optional
@@ -242,9 +248,10 @@ class DecorationMapperMixin(MixinBase):
             if not self._permitted(f):
                 return None
             value = getattr(instance, f.name, None)
-            if value is None:
+            text = held_values.said(self, value)
+            if text is None:
                 return None
-            return str(value) if not marker.label else f"{marker.label} {value}"
+            return text if not marker.label else f"{marker.label} {text}"
         return None
 
     # ── The page's own blocks: avatar, header, footer (Java's PageSectionExtractor) ───────────
@@ -253,7 +260,7 @@ class DecorationMapperMixin(MixinBase):
             return []
         out = []
         for f in view_fields(cls):
-            if f.has(marker):
+            if f.has(marker) and self._permitted(f):
                 value = getattr(instance, f.name, None)
                 if value is not None:
                     out.append(value)
@@ -304,11 +311,7 @@ class DecorationMapperMixin(MixinBase):
 
     def fabs(self, cls) -> list[Fab]:
         out = []
-        for name, fn in methods_with(cls, "__mateu_fab__"):
-            # an @eyes_only action the caller may not run is refused on invocation and not
-            # advertised either (Java's Authorizer.isVisible)
-            if not self.authorized(getattr(fn, "__mateu_eyes_only__", None)):
-                continue
+        for name, fn in self.offered_with(cls, "__mateu_fab__"):
             a = getattr(fn, "__mateu_fab__")
             # Java's label is the method's name humanised (or its @Label) when none is given
             out.append(Fab(

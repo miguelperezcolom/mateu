@@ -61,7 +61,7 @@ internal sealed partial class ReflectionMapper
     /// method's name, label = its [Label] else the humanized name, sorted by order.</summary>
     private static List<FabDto> AppFabs(Type appType) =>
         appType.GetMethods(BindingFlags.Public | BindingFlags.Instance).InDeclarationOrder()
-            .Where(m => m.Find<FabAttribute>() is not null)
+            .Where(m => m.Find<FabAttribute>() is not null && ActionGuard.Authorized(m.Find<EyesOnlyAttribute>()))
             .OrderBy(m => m.Find<FabAttribute>()!.Order)
             .Select(m =>
             {

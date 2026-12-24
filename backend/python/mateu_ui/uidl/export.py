@@ -77,7 +77,8 @@ class ExportColumn:
     label: str
 
     def value_of(self, row: Any) -> Any:
-        """The raw cell value (a dict key or an attribute); None when the row has none."""
+        """The raw cell value (a dict key or an attribute); None when the row has none. None too, in an export Mateu
+        makes, for an object with something the user may not read, unless its class writes its own ``__str__``."""
         if isinstance(row, dict):
             return row.get(self.name)
         return getattr(row, self.name, None)

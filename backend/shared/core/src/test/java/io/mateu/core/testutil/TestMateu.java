@@ -196,8 +196,16 @@ public final class TestMateu implements AutoCloseable {
 
   /** Same as {@link #run(RunActionRqDto)}, sending the given request headers (e.g. a token). */
   public UIIncrementDto run(RunActionRqDto rq, java.util.Map<String, String> headers) {
+    return run(rq, headers, java.util.Map.of());
+  }
+
+  /** As {@link #run(RunActionRqDto, java.util.Map)}, with what the query string says. */
+  public UIIncrementDto run(
+      RunActionRqDto rq,
+      java.util.Map<String, String> headers,
+      java.util.Map<String, String> query) {
     try {
-      var httpRequest = request(rq).withAttribute("baseUrl", "");
+      var httpRequest = request(rq).withParameters(query).withAttribute("baseUrl", "");
       headers.forEach(httpRequest::withHeader);
       Flux<UIIncrementDto> flux = service.runAction("", rq, "", httpRequest);
       var result = flux.blockFirst();

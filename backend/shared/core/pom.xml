@@ -152,6 +152,12 @@
             <version>3.2.0</version>
             <scope>test</scope>
         </dependency>
+        <!-- what a store answers may be a lazy proxy of Hibernate's (tests only) -->
+        <dependency>
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-core</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>commons-io</groupId>
             <artifactId>commons-io</artifactId>

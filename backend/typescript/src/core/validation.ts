@@ -2,13 +2,13 @@
 // re-check. Conditions and messages are Java's ValidationMapper / ConstraintValidationMapper, char
 // for char, so the same declaration produces the same wire on every server.
 import type { Json } from "../dtos/build.js";
-import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker } from "../uidl/meta.js";
 import type { Mapper } from "./mapper/mapper.js";
 import { isTechnicalId } from "./mapper/mapper.js";
 import { humanize } from "./naming.js";
 import { viewFields, type FieldInfo } from "./reflection.js";
 import { currentRequest } from "./request.js";
+import { isLocked, leftEnabled, leftOpen } from "./fieldAccess.js";
 import { editedInPlace } from "./rowEditing.js";
 
 export const OPEN_LENGTH = 2147483647;
@@ -57,9 +57,7 @@ export function editable(mapper: Mapper, cls: Function, f: FieldInfo): boolean {
   if (currentRequest().crudMode === "edit" && isTechnicalId(f)) return false;
   if (classMarker<boolean>(cls, "readOnly") || classMarker<boolean>(cls, "plainText")) return false;
   return (
-    mapper.authorized(f.marker<AccessGate>("readOnlyUnless")) &&
-    mapper.authorized(classMarker<AccessGate>(cls, "readOnlyUnless")) &&
-    mapper.authorized(f.marker<AccessGate>("disabledUnless"))
+    !isLocked(f) && leftOpen(f, cls) && leftEnabled(f)
   );
 }
 

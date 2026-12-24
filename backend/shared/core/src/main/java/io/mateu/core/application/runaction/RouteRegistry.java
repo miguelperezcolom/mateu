@@ -62,6 +62,19 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
   private volatile List<Mount> mounts;
   private volatile Map<String, String> homes;
 
+  /**
+   * Route of an authored entry → what the caller must hold besides its {@code access()}: the other
+   * access keys of the entry, of the file of routes it is in and of the UI that lists that file.
+   */
+  private volatile Map<String, List<io.mateu.uidl.data.Access>> gates = Map.of();
+
+  /** Whether the caller holds everything {@code entry} asks for (its ancestors not included). */
+  public boolean grants(RouteEntry entry, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return io.mateu.core.domain.Authorizer.isAuthorized(entry.access(), httpRequest)
+        && gates.getOrDefault(normalize(entry.route()), List.of()).stream()
+            .allMatch(gate -> io.mateu.core.domain.Authorizer.isAuthorized(gate, httpRequest));
+  }
+
   public RouteRegistry() {
     io.mateu.core.infra.dev.DevSpecs.register(this);
   }
@@ -135,7 +148,7 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
         continue;
       }
       for (var link : chain(prefix)) {
-        if (!io.mateu.core.domain.Authorizer.isAuthorized(link.entry().access(), httpRequest)) {
+        if (!grants(link.entry(), httpRequest)) {
           return link.entry();
         }
       }
@@ -437,6 +450,7 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
     // The registry loads at startup (or on the first request): the moment to say, once, that the
     // project's declared renderer is not the one this classpath serves.
     io.mateu.core.infra.ProjectRendererCheck.warnOnce(cl);
+    io.mateu.core.application.security.ClosingLocks.warnOnce(cl);
     var derived = derivedFrom(cl);
     var supplied = suppliedFrom(cl);
     var authoredTable = authoredFrom(cl);
@@ -560,14 +574,16 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
     // base path -> relative entries, last write winning on a route collision.
     var byBasePath = new LinkedHashMap<String, LinkedHashMap<String, RouteEntry>>();
     var consumed = new LinkedHashSet<String>();
+    var asked = new java.util.IdentityHashMap<RouteEntry, List<io.mateu.uidl.data.Access>>();
 
     // 1. type: UI descriptors — their listed route files.
     for (var mount : discovered) {
       var bucket = byBasePath.computeIfAbsent(mount.basePath(), key -> new LinkedHashMap<>());
+      var ofUi = gatesOfFile(cl, mount.descriptor());
       for (var routeFile : mount.routeFiles()) {
         var resourcePath = resolveRouteFilePath(routeFile);
         consumed.add(resourcePath);
-        for (var entry : readRouteEntries(cl, resourcePath)) {
+        for (var entry : readRouteEntries(cl, resourcePath, ofUi, asked)) {
           bucket.put(entry.route(), entry);
         }
       }
@@ -579,7 +595,7 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
         continue; // already loaded as part of a type: UI mount, or seen twice
       }
       var bucket = byBasePath.computeIfAbsent(routeFile.basePath(), key -> new LinkedHashMap<>());
-      for (var entry : readRouteEntries(cl, routeFile.resourcePath())) {
+      for (var entry : readRouteEntries(cl, routeFile.resourcePath(), List.of(), asked)) {
         bucket.put(entry.route(), entry);
       }
     }
@@ -590,7 +606,7 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
     // answered "Not found".
     if (discovered.stream().noneMatch(mount -> mount.basePath().isEmpty())
         && consumed.add(CONVENTIONAL_ROUTES)) {
-      var conventional = readRouteEntries(cl, CONVENTIONAL_ROUTES);
+      var conventional = readRouteEntries(cl, CONVENTIONAL_ROUTES, List.of(), asked);
       if (!conventional.isEmpty()) {
         var bucket = byBasePath.computeIfAbsent("", key -> new LinkedHashMap<>());
         for (var entry : conventional) {
@@ -600,7 +616,21 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
     }
 
     validateBasePaths(cl, byBasePath.keySet(), discovered);
-    this.homes = applyHomes(discovered, byBasePath);
+    this.homes = applyHomes(discovered, byBasePath, asked);
+
+    var byRoute = new LinkedHashMap<String, List<io.mateu.uidl.data.Access>>();
+    byBasePath.forEach(
+        (basePath, bucket) ->
+            bucket
+                .values()
+                .forEach(
+                    entry -> {
+                      var also = asked.getOrDefault(entry, List.of());
+                      if (!also.isEmpty()) {
+                        byRoute.put(normalize(prefix(basePath, entry.route())), also);
+                      }
+                    }));
+    this.gates = Map.copyOf(byRoute);
 
     var entries = new ArrayList<RouteEntry>();
     byBasePath.forEach(
@@ -628,7 +658,9 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
    * the shell then lands on the home through {@link #mountHomeFor}.
    */
   private static Map<String, String> applyHomes(
-      List<Mount> discovered, Map<String, LinkedHashMap<String, RouteEntry>> byBasePath) {
+      List<Mount> discovered,
+      Map<String, LinkedHashMap<String, RouteEntry>> byBasePath,
+      Map<RouteEntry, List<io.mateu.uidl.data.Access>> asked) {
     var valid = new LinkedHashMap<String, String>();
     for (var mount : discovered) {
       var home = mount.home();
@@ -672,6 +704,7 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
                 null,
                 homeEntry.title(),
                 homeEntry.kind()));
+        asked.put(bucket.get(""), asked.getOrDefault(homeEntry, List.of()));
       }
     }
     return valid;
@@ -790,8 +823,25 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
     return mounts;
   }
 
+  /** What the access keys at the root of {@code resourcePath} ask of the caller. */
+  private static List<io.mateu.uidl.data.Access> gatesOfFile(ClassLoader cl, String resourcePath) {
+    if (resourcePath == null) {
+      return List.of();
+    }
+    try {
+      return io.mateu.core.application.security.YamlAccess.gatesOf(
+          SpecsIndex.of(io.mateu.core.infra.dev.DevSpecs.classLoader(cl)).tree(resourcePath));
+    } catch (Exception e) {
+      throw new IllegalStateException("cannot read who may open " + resourcePath, e);
+    }
+  }
+
   /** Reads a route file (a {@code routes:} envelope or a bare list) into relative-route entries. */
-  private List<RouteEntry> readRouteEntries(ClassLoader classLoader, String resourcePath) {
+  private List<RouteEntry> readRouteEntries(
+      ClassLoader classLoader,
+      String resourcePath,
+      List<io.mateu.uidl.data.Access> ofUi,
+      Map<RouteEntry, List<io.mateu.uidl.data.Access>> asked) {
     try (InputStream is =
         io.mateu.core.infra.dev.DevSpecs.classLoader(classLoader)
             .getResourceAsStream(resourcePath)) {
@@ -807,8 +857,11 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
         return List.of();
       }
       var entries = new ArrayList<RouteEntry>();
+      // what the file asks for, and the UI that lists it, holds for all its routes
+      var ofFile = new ArrayList<>(ofUi);
+      ofFile.addAll(io.mateu.core.application.security.YamlAccess.gatesOf(root));
       for (var node : routesNode) {
-        flattenNode(node, null, "", entries);
+        flattenNode(node, null, "", entries, ofFile, asked);
       }
       return entries;
     } catch (Exception e) {
@@ -828,7 +881,11 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
       com.fasterxml.jackson.databind.JsonNode node,
       String parentRoute,
       String prefix,
-      List<RouteEntry> out) {
+      List<RouteEntry> out,
+      List<io.mateu.uidl.data.Access> ofFile,
+      Map<RouteEntry, List<io.mateu.uidl.data.Access>> asked) {
+    var gates = new ArrayList<>(io.mateu.core.application.security.YamlAccess.gatesOf(node));
+    gates.addAll(ofFile);
     var relative = normalize(node.hasNonNull("route") ? node.get("route").asText() : "");
     var full = prefix.isEmpty() ? relative : relative.isEmpty() ? prefix : prefix + "/" + relative;
     out.add(
@@ -848,14 +905,18 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
             dataSourceOf(node, "appData"),
             node.hasNonNull("defaultChild") ? normalize(node.get("defaultChild").asText()) : null,
             node.hasNonNull("show") ? node.get("show").asText() : null,
-            io.mateu.core.application.security.YamlAccess.accessOf(node.get("access")),
+            // the first is the entry's own, so that whoever reads it knows it is restricted
+            gates.isEmpty() ? null : gates.get(0),
             displayOf(node),
             node.hasNonNull("title") ? node.get("title").asText() : null,
             kindOf(node)));
+    if (gates.size() > 1) {
+      asked.put(out.get(out.size() - 1), List.copyOf(gates.subList(1, gates.size())));
+    }
     var childrenNode = node.get("children");
     if (childrenNode != null && childrenNode.isArray()) {
       for (var child : childrenNode) {
-        flattenNode(child, full, full, out);
+        flattenNode(child, full, full, out, ofFile, asked);
       }
     }
   }

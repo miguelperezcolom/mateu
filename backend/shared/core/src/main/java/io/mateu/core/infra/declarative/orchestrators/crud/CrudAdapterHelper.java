@@ -40,6 +40,8 @@ public class CrudAdapterHelper {
     T value = null;
     try {
       value = MateuInstanceFactory.newInstance(type, data, httpRequest);
+    } catch (NotSaved refused) {
+      throw refused; // nothing says which one an object of it is
     } catch (Exception e) {
     }
     if (value == null) {

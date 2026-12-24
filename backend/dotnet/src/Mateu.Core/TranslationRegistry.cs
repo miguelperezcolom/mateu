@@ -223,6 +223,13 @@ internal sealed class TranslationRegistry : ISpecsCache
         });
     }
 
+    /// <summary><paramref name="text"/> as each locale of the catalogue says it.</summary>
+    internal IEnumerable<string> InEveryLanguage(string text) => Catalogue.Keys.Select(locale =>
+    {
+        var said = Expression.Replace(text, m => Message(m.Groups[1].Value, locale) ?? m.Groups[1].Value);
+        return Message(said, locale) ?? said;
+    });
+
     /// <summary>Whether a deserialised tree mentions an <c>${i18n.…}</c> expression anywhere.</summary>
     public static bool MentionsI18n(object? node) => node switch
     {
@@ -283,6 +290,13 @@ internal sealed class CatalogueTranslator(ITranslator? inner, TranslationRegistr
         if (text.Contains("i18n.")) text = catalogue.Interpolate(text, locale);
         if (catalogue.HasTranslations && catalogue.Message(text, locale) is { } asKey) return asKey;
         return text;
+    }
+
+    /// <summary><paramref name="text"/> as the readers of each language see it.</summary>
+    internal IEnumerable<string> InEveryLanguage(string text)
+    {
+        var own = inner?.Translate(text) ?? text;
+        return [Translate(text), own, .. catalogue.InEveryLanguage(text), .. catalogue.InEveryLanguage(own)];
     }
 
     public string? Locale => inner?.Locale ?? requestLocale();

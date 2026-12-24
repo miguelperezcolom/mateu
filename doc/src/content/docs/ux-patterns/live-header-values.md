@@ -60,6 +60,8 @@ A change is announced to screen readers ("Business date changed to 13 Oct 2026")
 - The stream is the **existing** SSE endpoint every adapter already has (`/mateu/v3/sse/…`) running the app-level `_live-updates` action — no new endpoint, no polling. It sends the last value published for each id first (a reconnecting browser catches up), then every publish, and an empty heartbeat every 20 s for proxies. The server ends it every 5 minutes on purpose and the browser reconnects at once; that bounds the life of a stream whose browser went away without the adapter noticing.
 - A shell built after a publish starts from the published value.
 
+A published value reaches **every** open session, also one with no identity: don't publish restricted data this way.
+
 `LiveHeaderValues` is **in-process**: a publish reaches the sessions connected to that server. In a cluster, publish on every node (e.g. from the message listener that learns about the change).
 
 It is all opt-in: without `HeaderValuesSupplier` there is nothing on the header, and without `liveUpdates` no stream is opened.

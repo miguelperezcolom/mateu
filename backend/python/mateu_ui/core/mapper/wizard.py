@@ -23,7 +23,7 @@ from mateu_ui.dtos import (
 )
 from mateu_ui.uidl import Draftable, Label, Step
 
-from .. import form_columns_inference, labels_aside_inference, nested_forms
+from .. import form_columns_inference, held_values, labels_aside_inference, nested_forms
 from ..naming import (
     camel_case,
     humanize,
@@ -35,6 +35,7 @@ from ..registry import type_name
 from ..validation import client_validations
 from ._base import MixinBase
 from ._common import (
+    ROW_CLASS,
     _id,
     _field_value,
     _row_cell,
@@ -220,9 +221,10 @@ class WizardMapperMixin(MixinBase):
                 continue
             answers = []
             for f, s in step_fields:
-                if s != i:
+                # one the caller may not read was not among what they answered
+                if s != i or not self._permitted(f):
                     continue
-                text = answer_text(getattr(instance, f.name, None))
+                text = held_values.said(self, getattr(instance, f.name, None), answer_text)
                 if text is None or not text.strip():
                     continue
                 label = self.T(f.marker(Label).value if f.has(Label) else humanize(f.name))
@@ -475,15 +477,12 @@ class WizardMapperMixin(MixinBase):
             # state is typed, not stringified).
             row_type = self.grid_row_type(f)
             if row_type is not None:
-                initial[camel_case(f.name)] = [
-                    {camel_case(c.name): self.readable(_row_cell(getattr(item, c.name, None)))
-                     for c in view_fields(row_type) if self._permitted(c)}
-                    for item in (getattr(instance, f.name, None) or [])
-                ]
+                initial[camel_case(f.name)] = self.grid_rows(f, row_type, instance)
+                initial[camel_case(f.name) + ROW_CLASS] = type_name(row_type)
             else:
                 value = getattr(instance, f.name, None)
                 initial[camel_case(f.name)] = (
-                    self.readable(value) if isinstance(value, (list, tuple, set, frozenset, dict))
+                    self.readable(value, hint=f.type) if isinstance(value, (list, tuple, set, frozenset, dict))
                     or nested_forms.is_nested_form_type(type(value)) else _field_value(value)
                 )
         return ServerSideComponent(

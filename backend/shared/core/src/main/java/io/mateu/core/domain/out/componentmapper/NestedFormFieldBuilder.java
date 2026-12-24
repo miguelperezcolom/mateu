@@ -88,6 +88,7 @@ final class NestedFormFieldBuilder {
       var newPrefix = NestedPrefixes.child(prefix, field.getName());
       // a lock on the section is one on all it holds
       var shut = EditableNow.shuts(field, instance, forCreationForm, httpRequest);
+      var part = value;
       return Card.builder()
           .variants(List.of(CardVariant.outlined))
           .style("width: 100%;")
@@ -98,18 +99,22 @@ final class NestedFormFieldBuilder {
                   // .style(orchestrator.getStyleForView())
                   .badges(createBadges(value))
                   .content(
-                      getView(
-                              newPrefix,
-                              value,
-                              "base_url",
-                              httpRequest.runActionRq().route(),
-                              httpRequest.runActionRq().consumedRoute(),
-                              httpRequest.runActionRq().initiatorComponentId(),
-                              httpRequest,
-                              shut,
-                              false)
-                          .stream()
-                          .toList())
+                      TechnicalId.askingForThatOf(
+                          forCreationForm ? part : null,
+                          httpRequest,
+                          () ->
+                              getView(
+                                      newPrefix,
+                                      part,
+                                      "base_url",
+                                      httpRequest.runActionRq().route(),
+                                      httpRequest.runActionRq().consumedRoute(),
+                                      httpRequest.runActionRq().initiatorComponentId(),
+                                      httpRequest,
+                                      shut,
+                                      forCreationForm)
+                                  .stream()
+                                  .toList()))
                   .toolbar(createToolbar("nested-form-action-" + newPrefix, value, httpRequest))
                   .buttons(createButtons("nested-form-action-" + newPrefix, value, httpRequest))
                   .build())

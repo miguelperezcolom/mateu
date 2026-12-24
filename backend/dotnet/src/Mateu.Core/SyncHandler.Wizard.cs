@@ -115,7 +115,7 @@ internal sealed partial class SyncHandler
     private List<string> StepRequiredMissing(Type type, object wizard, int step) =>
         ReflectionMapper.EditableProperties(type)
             .Where(p => (p.Find<StepAttribute>()?.Step ?? 1) == step && p.Find<RequiredAttribute>() is not null)
-            .Where(p => p.Find<HiddenAttribute>() is null && ActionGuard.Authorized(p.Find<EyesOnlyAttribute>())
+            .Where(p => p.Find<HiddenAttribute>() is null && ReadableValues.MayRead(p)
                         && ReflectionMapper.IsEditable(type, p))
             .Where(p => p.GetValue(wizard) switch
             {
@@ -162,7 +162,7 @@ internal sealed partial class SyncHandler
     private UIIncrementDto StreamCompletion(LongTaskRun run, Type type, Wizard w, string route, int total,
         RunActionRqDto rq) =>
         ParkStream(Then(run, () => FragmentResponse(w.WizardTitle ?? Title(type),
-            _mapper.MapWizard(type, w, route, total), rq), PageScope.Current), rq);
+            _mapper.MapWizard(type, w, route, total), rq)), rq);
 
     private static int? GoToStepTarget(RunActionRqDto rq)
     {

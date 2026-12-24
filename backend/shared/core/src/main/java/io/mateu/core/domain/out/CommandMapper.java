@@ -52,7 +52,9 @@ public class CommandMapper {
         if (httpRequest.getAttribute("windowTitle") == null) {
           result.add(
               new UICommandDto(
-                  targetComponentId, UICommandTypeDto.SetWindowTitle, getTitle(instance)));
+                  targetComponentId,
+                  UICommandTypeDto.SetWindowTitle,
+                  getTitle(instance, httpRequest)));
         } else {
           result.add(
               new UICommandDto(
@@ -71,25 +73,28 @@ public class CommandMapper {
             new UICommandDto(
                 targetComponentId,
                 UICommandTypeDto.SetWindowTitle,
-                getTitle(titleSource(instance))));
+                getTitle(titleSource(instance), httpRequest)));
       }
     }
 
     if (instance instanceof CommandSupplier commandSupplier) {
       result.addAll(
           commandSupplier.commands(httpRequest).stream()
-              .map(command -> mapCommand(targetComponentId, (UICommand) command))
+              .map(command -> mapCommand(httpRequest, targetComponentId, (UICommand) command))
               .toList());
     }
     if (instance instanceof URI uri) {
-      result.add(mapCommand(targetComponentId, UICommand.navigateTo(uri.toString())));
+      result.add(mapCommand(httpRequest, targetComponentId, UICommand.navigateTo(uri.toString())));
     }
     if (instance instanceof URL url) {
       result.add(
-          mapCommand(targetComponentId, new UICommand(UICommandType.NavigateTo, url.toString())));
+          mapCommand(
+              httpRequest,
+              targetComponentId,
+              new UICommand(UICommandType.NavigateTo, url.toString())));
     }
     if (instance instanceof UICommand command) {
-      result.add(mapCommand(targetComponentId, command));
+      result.add(mapCommand(httpRequest, targetComponentId, command));
     }
     // a Document is shown or downloaded: lowered to a DownloadFile command, the bytes inline or
     // behind a single-use URL (DocumentCommands decides)
@@ -100,7 +105,7 @@ public class CommandMapper {
     // #3). v0 verbs are 1:1 with a UICommand, so a returned Step (or a list of them) becomes
     // commands on the increment — the flow model made live, additively.
     if (instance instanceof Step step) {
-      result.add(mapCommand(targetComponentId, step.toCommand()));
+      result.add(mapCommand(httpRequest, targetComponentId, step.toCommand()));
     }
     if (instance instanceof Collection<?> collection) {
       result.addAll(
@@ -119,13 +124,17 @@ public class CommandMapper {
                       switch (o) {
                         case Document document -> mapDocument(targetComponentId, document, baseUrl);
                         case URI uri ->
-                            mapCommand(targetComponentId, UICommand.navigateTo(uri.toString()));
+                            mapCommand(
+                                httpRequest,
+                                targetComponentId,
+                                UICommand.navigateTo(uri.toString()));
                         case URL url ->
                             mapCommand(
+                                httpRequest,
                                 targetComponentId,
                                 new UICommand(UICommandType.NavigateTo, url.toString()));
-                        case Step s -> mapCommand(targetComponentId, s.toCommand());
-                        default -> mapCommand(targetComponentId, (UICommand) o);
+                        case Step s -> mapCommand(httpRequest, targetComponentId, s.toCommand());
+                        default -> mapCommand(httpRequest, targetComponentId, (UICommand) o);
                       })
               .toList());
     }
@@ -183,8 +192,12 @@ public class CommandMapper {
         DocumentCommands.toFileDownload(document, baseUrl));
   }
 
-  private static UICommandDto mapCommand(String targetComponentId, UICommand command) {
+  private static UICommandDto mapCommand(
+      HttpRequest httpRequest, String targetComponentId, UICommand command) {
     return new UICommandDto(
-        targetComponentId, UICommandTypeDto.valueOf(command.type().name()), command.data());
+        targetComponentId,
+        UICommandTypeDto.valueOf(command.type().name()),
+        io.mateu.core.domain.out.fragmentmapper.mappers.DataMapper.readableData(
+            command, httpRequest));
   }
 }

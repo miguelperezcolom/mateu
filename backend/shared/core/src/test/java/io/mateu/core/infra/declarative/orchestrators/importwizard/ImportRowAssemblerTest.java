@@ -61,7 +61,9 @@ class ImportRowAssemblerTest {
   @Test
   void onlyWritableBasicFieldsAreOfferedAsTargets() {
     var names =
-        ImportRowAssembler.assignableFields(Product.class).stream().map(Field::getName).toList();
+        ImportRowAssembler.assignableFields(null, Product.class).stream()
+            .map(Field::getName)
+            .toList();
     assertThat(names)
         .contains(
             "name",
@@ -83,6 +85,7 @@ class ImportRowAssemblerTest {
   void everyBasicTypeIsCoercedFromItsCsvText() {
     var preview =
         ImportRowAssembler.assemble(
+            null,
             Product.class,
             List.of(
                 List.of(
@@ -146,6 +149,7 @@ class ImportRowAssemblerTest {
   void aCellThatDoesNotConvertRejectsTheRowAndNamesTheColumnAndValue() {
     var preview =
         ImportRowAssembler.assemble(
+            null,
             Product.class,
             List.of(List.of("Product name", "Qty"), List.of("Desk", "lots"), List.of("Lamp", "4")),
             List.of(
@@ -165,6 +169,7 @@ class ImportRowAssemblerTest {
   void constraintsAreCheckedAgainstTheBuiltRowAndReportedUnderTheMappedColumn() {
     var preview =
         ImportRowAssembler.assemble(
+            null,
             Product.class,
             List.of(
                 List.of("Name", "Stock", "Prio"),
@@ -191,6 +196,7 @@ class ImportRowAssemblerTest {
   void notEmptyRejectsAMissingValue() {
     var preview =
         ImportRowAssembler.assemble(
+            null,
             Note.class,
             List.of(List.of("text"), List.of("")),
             List.of(new ColumnMapping("text", "", "text")));
@@ -202,6 +208,7 @@ class ImportRowAssemblerTest {
   void skippedAndShortColumnsLeaveTheFieldDefaultAndAnUnknownTargetIsReported() {
     var preview =
         ImportRowAssembler.assemble(
+            null,
             Product.class,
             List.of(List.of("name", "stock", "ignored", "extra"), List.of("Shelf", "3", "zzz")),
             List.of(
@@ -219,6 +226,7 @@ class ImportRowAssemblerTest {
 
     var withoutTheTypo =
         ImportRowAssembler.assemble(
+            null,
             Product.class,
             List.of(List.of("name", "stock", "extra"), List.of("Shelf", "3")),
             List.of(
@@ -233,16 +241,18 @@ class ImportRowAssemblerTest {
   @Test
   void aHeaderWithoutDataOrNoMappingsImportsNothing() {
     assertThat(
-            ImportRowAssembler.assemble(Product.class, List.of(List.of("name")), identity("name"))
+            ImportRowAssembler.assemble(
+                    null, Product.class, List.of(List.of("name")), identity("name"))
                 .validRows())
         .isEmpty();
     assertThat(
             ImportRowAssembler.assemble(
-                    Product.class, List.of(List.of("name"), List.of("x")), List.of())
+                    null, Product.class, List.of(List.of("name"), List.of("x")), List.of())
                 .validRows())
         .isEmpty();
     assertThat(
-            ImportRowAssembler.assemble(Product.class, List.of(List.of("name"), List.of("x")), null)
+            ImportRowAssembler.assemble(
+                    null, Product.class, List.of(List.of("name"), List.of("x")), null)
                 .issues())
         .isEmpty();
   }

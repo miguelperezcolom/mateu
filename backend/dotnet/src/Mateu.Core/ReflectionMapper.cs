@@ -67,7 +67,8 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
 
     /// <summary>[EyesOnly]: the member is visible only to authorized callers; an unmatched
     /// [Audience] projects it out as well.</summary>
-    private bool Visible(MemberInfo member) => Authorized(member.Find<EyesOnlyAttribute>()) && IsField(member);
+    private bool Visible(MemberInfo member) =>
+        (member is PropertyInfo p ? ReadableValues.MayRead(p) : Authorized(member.Find<EyesOnlyAttribute>())) && IsField(member);
 
     /// <summary>Whether the member is one of the form's fields, whoever may see it.</summary>
     internal static bool IsField(MemberInfo member) =>
@@ -112,7 +113,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     {
         List<IComponent> Of<TA>() where TA : Attribute =>
             type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(p => p.CanRead && p.Find<TA>() is not null)
+                .Where(p => p.CanRead && p.Find<TA>() is not null && ReadableValues.MayRead(p))
                 .Select(p => p.GetValue(instance)).OfType<IComponent>().ToList();
         var header = instance is IHeaderSupplier hs ? hs.Header().ToList() : Of<Mateu.Uidl.HeaderAttribute>();
         var footer = instance is IFooterSupplier fs ? fs.Footer().ToList() : Of<Mateu.Uidl.FooterAttribute>();
@@ -132,7 +133,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     {
         var asideProps = type
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => p.Find<Mateu.Uidl.AsideAttribute>() != null).ToList();
+            .Where(p => p.Find<Mateu.Uidl.AsideAttribute>() != null && ReadableValues.MayRead(p)).ToList();
         if (asideProps.Count == 0) return mainContent;
         var asideComponents = new List<ClientSideComponentDto>();
         foreach (var p in asideProps)
@@ -323,6 +324,8 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         var treeSupplierView = tree is not null && layoutOverride is null;
         if (tree is not null)
         {
+            // what the business components it is made of hide is not in its state either
+            if (treeSupplierView) ReadableValues.Hide(type, MateuCatalogs.HiddenBy(AuthoredSources.RefsInTree(tree)));
             // an EmbeddedView tree is an island of its own (Java's EmbeddedView branch)
             content = [ComponentMapper.MapContent(tree)];
             // The tree's action ids are advertised so the web client sends them (it only sends what
@@ -457,7 +460,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             // selection, switcher value…).
             foreach (var p in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
-                if (!p.CanRead || !p.CanWrite) continue;
+                if (!p.CanRead || !p.CanWrite || !ReadableValues.MayRead(p)) continue;
                 var t = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
                 if (t != typeof(string) && !t.IsPrimitive && !t.IsEnum && t != typeof(decimal)) continue;
                 initialData[Naming.CamelCase(p.Name)] = p.GetValue(instance);
@@ -474,6 +477,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             // field simply does not appear.
             foreach (var kv in InitialDataOf(type, instance)) initialData[kv.Key] = kv.Value;
         }
+        ReadableValues.WithoutHidden(type, initialData);
         // A CollectionDetail (a reflected form, as Java's): its listing's search and row-open view,
         // and the older selection / filter actions, all answered in place by the sync handler
         // (Java's @Action methods on the archetype; advertised in this fixed order).
@@ -600,6 +604,17 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         return !string.IsNullOrEmpty(text) && !IsGeneratedRecordToString(actual, text);
     }
 
+    /// <summary>Whether the text of an object is a name its class writes, and not the dump of its properties.</summary>
+    internal static bool NamesItself(object instance)
+    {
+        var toString = instance.GetType().GetMethod("ToString", Type.EmptyTypes);
+        // what the platform writes of a pair, a tuple or a Lazy is what they hold, and the compiler of a record its properties
+        if (toString is null || toString.DeclaringType?.Assembly == typeof(object).Assembly
+            || toString.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false)) return false;
+        return instance is not System.Collections.IEnumerable
+               && instance.ToString() is { Length: > 0 } text && !IsGeneratedRecordToString(instance.GetType(), text);
+    }
+
     /// <summary>Whether <paramref name="text"/> is the ToString the compiler synthesizes for a C#
     /// record: <c>Name { First = 1, … }</c> (<c>Name { }</c> with no members).</summary>
     private static bool IsGeneratedRecordToString(Type type, string text)
@@ -647,6 +662,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             // list's own state — as a list in a tab has it
             var initial = new Dictionary<string, object?>(mapped.InitialData as IReadOnlyDictionary<string, object?> ?? new Dictionary<string, object?>());
             foreach (var (name, value) in seeds) initial[name] = value;
+            foreach (var name in ReadableValues.Unreadable(type)) initial.Remove(name);
             initial[EmbeddedMarker] = true;
             if (ScopeSeals.Issue(type, type.Name + ".embedded", seeds, subresource: false, host: view) is { } seal)
                 initial[ScopeSeals.SealMarker] = seal;

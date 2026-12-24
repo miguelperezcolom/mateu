@@ -24,6 +24,13 @@ public sealed record CatalogAction(string Id)
     /// the server anyway answers 403 — the same as a page's own declared action. Never on the wire.</summary>
     public Access? Access { get; init; }
 
+    /// <summary>What the caller must hold besides <see cref="Access"/>: the other access keys of the entry.</summary>
+    internal IReadOnlyList<Access> Also { get; init; } = [];
+
+    internal bool Restricts() => Access?.Restricts() == true || Also.Any(g => g.Restricts());
+
+    internal bool IsGranted(Func<Access?, bool> granted) => (Access is null || granted(Access)) && Also.All(granted);
+
     /// <summary>True when the action runs in the browser: a non-empty flow or a REST call.</summary>
     public bool ClientRunnable() => Steps.Count > 0 || RestAction is not null;
 }

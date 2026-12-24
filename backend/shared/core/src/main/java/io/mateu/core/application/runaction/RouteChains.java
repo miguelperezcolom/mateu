@@ -462,8 +462,7 @@ public final class RouteChains {
                 // a `display: page` child is a level of its own, never one of the master's tabs
                 !child.entry().declaresPageDisplay()
                     && io.mateu.core.domain.FeatureFlagGate.shows(child.entry().show(), httpRequest)
-                    && io.mateu.core.domain.Authorizer.isAuthorized(
-                        child.entry().access(), httpRequest))
+                    && registry().grants(child.entry(), httpRequest))
         .toList();
   }
 

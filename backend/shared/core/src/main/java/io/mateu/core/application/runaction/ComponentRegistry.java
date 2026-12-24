@@ -361,6 +361,8 @@ public class ComponentRegistry implements io.mateu.core.infra.dev.SpecsCache {
     if (componentNode == null || componentNode.isNull()) {
       return null;
     }
+    // the entry's own access keys guard the composition it names
+    componentNode = YamlPartials.guarded(element, List.of(componentNode)).get(0);
     try {
       var component =
           yaml.treeToValue(FieldTypeRegistry.resolveWithAppTypes(componentNode), Component.class);

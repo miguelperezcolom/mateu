@@ -7,7 +7,7 @@ from typing import Any
 
 import dataclasses
 
-from .. import bound_overlays, page_templates, routed_tabs
+from .. import bound_overlays, held_values, page_templates, routed_tabs
 from ..input_purpose import input_purpose
 from ..naming import camelcasize
 
@@ -189,6 +189,8 @@ class ComponentMapperMixin(MixinBase):
             # A composition that references itself — directly or through another component — closes
             # a cycle: broken where it closes, with the same placeholder (it used to recurse until a
             # RecursionError).
+            from ..component_registry import ReadOnlyRef, as_read_only
+
             chain = _RESOLVING.get()
             entry = (
                 self.components.get_for(c.ref, self.authorized)
@@ -199,7 +201,8 @@ class ComponentMapperMixin(MixinBase):
                 return self.map_component(fluent.Text(text=f"Unknown business component: {c.ref}"))
             token = _RESOLVING.set((*chain, c.ref))
             try:
-                return self.map_component(entry.component)
+                piece = entry.component
+                return self.map_component(as_read_only(piece) if isinstance(c, ReadOnlyRef) else piece)
             finally:
                 _RESOLVING.reset(token)
         if isinstance(c, fluent.Card):
@@ -518,8 +521,8 @@ class ComponentMapperMixin(MixinBase):
                     stereotype=c.stereotype,
                     required=c.required,
                     read_only=c.read_only,
-                    initial_value=c.initial_value,
-                    options=[_option(o) for o in c.options],
+                    initial_value=held_values.shown(self, c.initial_value),
+                    options=[self.readable_option(_option(o, self._option_text)) for o in c.options],
                     placeholder=self.T(c.placeholder) if c.placeholder else c.placeholder,
                     description=self.T(c.description) if c.description else c.description,
                     autofocus=c.autofocus,
@@ -1126,7 +1129,7 @@ class ComponentMapperMixin(MixinBase):
             )
         if isinstance(c, fluent.CustomComponent):
             return self._fluent_client(
-                CustomComponentMetadata(name=c.name, props=dict(c.props)),
+                CustomComponentMetadata(name=c.name, props=held_values.shown(self, dict(c.props))),
                 c,
                 [self.map_component(child) for child in c.content],
             )
@@ -1146,7 +1149,7 @@ class ComponentMapperMixin(MixinBase):
             }
             meta = MicroFrontendMetadata(
                 base_url=c.base_url, route=c.route, style=c.style,
-                css_classes=c.css_classes, app_state=c.app_state, **extra,
+                css_classes=c.css_classes, app_state=held_values.shown(self, c.app_state), **extra,
             )
             if c.resolved_by_server():
                 # resolved by the host while it builds the response (mateu_ui.core.microfrontends)
@@ -1388,7 +1391,8 @@ class ComponentMapperMixin(MixinBase):
 
             seal = scope_seals.issue(self, cls, f"{cls.__name__}.embedded", seeds, subresource=False, host=view)
             mapped = mapped.model_copy(update={"initial_data": {
-                **(mapped.initial_data or {}), **seeds, EMBEDDED_MARKER: True,
+                **(mapped.initial_data or {}),
+                **{k: v for k, v in seeds.items() if k not in self.unreadable(cls)}, EMBEDDED_MARKER: True,
                 **({scope_seals.SEAL_MARKER: seal} if seal else {}),
             }})
         # an island is a block of the host page, not a page: the automatic breadcrumb trail would
@@ -1439,7 +1443,7 @@ class ComponentMapperMixin(MixinBase):
         grouped = in_group or children is not None
         return ButtonMetadata(
             label=self.T(c.label), action_id=c.action_id, disabled=c.disabled,
-            button_style=c.button_style, parameters=c.parameters, route=c.route,
+            button_style=c.button_style, parameters=held_values.shown(self, c.parameters), route=c.route,
             color=(c.color or "normal") if grouped else c.color,
             children=children, split=children is not None, **action_extras(c),
         )
@@ -1487,7 +1491,7 @@ class ComponentMapperMixin(MixinBase):
         if sw is not None:
             sw_type = getattr(sw.type, "value", sw.type) or "object"
             switcher = RecordSwitcherRecord(
-                options=[self._switcher_option(o) for o in sw.options],
+                options=[self.readable_option(self._switcher_option(o)) for o in sw.options],
                 value=None if sw.value is None else str(sw.value),
                 type=str(sw_type),
                 label=self._opt_t(sw.label),
@@ -1709,17 +1713,17 @@ def _with_flex_grows(children: list, flex_grows) -> list:
     return children
 
 
-def _option(o) -> Option:
+def _option(o, text=str) -> Option:
     """A fluent option — a ``(value, label)`` pair or an :class:`OptionItem` — on the wire. The
     value keeps its type (Java's OptionDto.value is an Object): a pair's is stringified, as the
     code API always did."""
     if isinstance(o, fluent.OptionItem):
         return Option(
             value=o.value, label=o.label, description=o.description, image=o.image,
-            image_style=o.image_style, icon=o.icon, children=[_option(x) for x in o.children],
+            image_style=o.image_style, icon=o.icon, children=[_option(x, text) for x in o.children],
         )
     v, label = o
-    return Option(value=str(v), label=label)
+    return Option(value=text(v), label=label if isinstance(label, str) else text(label))
 
 
 def _fluent_field_attributes(c) -> list:

@@ -203,8 +203,8 @@ public class ReflectionPageMapper {
    * text — {@code PageDto.titleIsText}) when it is the record's own {@code toString()}.
    */
   public static String getTitle(Object instance, HttpRequest httpRequest) {
-    var title = PageMetadataExtractor.getTitle(instance);
-    return PageMetadataExtractor.titledByData(instance)
+    var title = PageMetadataExtractor.getTitle(instance, httpRequest);
+    return PageMetadataExtractor.titledByData(instance, httpRequest)
         ? DataTitles.mark(httpRequest, title)
         : title;
   }

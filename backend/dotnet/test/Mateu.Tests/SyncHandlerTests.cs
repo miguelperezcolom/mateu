@@ -3469,22 +3469,20 @@ public class SyncHandlerTests
     }
 }
 
-/// <summary>Writes a YAML page into the process's specs/ui: in the DevMode collection, never in parallel
-/// with tests that read that directory (the build id hashes it — VersionSkewTests saw two hosts of the
-/// same release disagree while this file existed for one of them).</summary>
-[Collection("DevMode")]
+/// <summary>Writes a YAML page into a folder of its own: in the process's specs/ui, tests running beside it
+/// read it half written.</summary>
 public class SyncHandlerSpecsFileTests
 {
-    private static SyncHandler Handler() => new(new MateuRegistry(typeof(SimpleForm).Assembly));
+    private readonly string _dir = Directory.CreateTempSubdirectory("mateu-bound-").FullName;
+
+    private SyncHandler Handler() => new(new MateuRegistry(typeof(SimpleForm).Assembly), specsDir: _dir);
 
     private static string Render(UIIncrementDto inc) => JsonSerializer.Serialize(inc, SyncHandlerTests.JsonOptions);
 
     [Fact]
     public void Yaml_page_binds_its_layout_to_the_declared_modelView()
     {
-        var dir = Path.Combine("specs", "ui");
-        Directory.CreateDirectory(dir);
-        var file = Path.Combine(dir, "yaml-bound-demo.yaml");
+        var file = Path.Combine(_dir, "yaml-bound-demo.yaml");
         File.WriteAllText(file, """
             viewModel: Mateu.Tests.YamlBoundView
             layout:
@@ -3518,6 +3516,6 @@ public class SyncHandlerSpecsFileTests
             });
             Assert.Equal("Hello Ann!", Assert.Single(acted.Messages).Text);
         }
-        finally { File.Delete(file); }
+        finally { Directory.Delete(_dir, recursive: true); }
     }
 }

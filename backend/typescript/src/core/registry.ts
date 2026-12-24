@@ -14,9 +14,16 @@ export function typeName(cls: Function): string {
   return cls.name;
 }
 
+/** Whether a class has decorators of its own, and not only the ones of a parent. */
+function declares(cls: Function): boolean {
+  return Object.prototype.hasOwnProperty.call(cls, Symbol.metadata as symbol);
+}
+
 export class MateuRegistry {
   private readonly byName = new Map<string, Function>();
   private readonly byRoute = new Map<string, Function>();
+  // The route each class declares or inherits: the one that answers it (byRoute) is one of them.
+  private readonly declared = new Map<Function, string>();
   private readonly mounts: string[] = [];
   appType?: Function;
   /** The `@contentSlot` fields of the registered classes, by key (a malformed or repeated key fails registration). */
@@ -37,9 +44,12 @@ export class MateuRegistry {
     const route = ownMarker<string>(cls, "ui");
     if (route !== undefined) {
       const norm = normalizeRoute(route);
-      this.byRoute.set(norm, cls);
+      this.declared.set(cls, norm);
+      // a class with no decorator of its own has its parent's: it does not take the route of the one that declares it
+      const there = this.byRoute.get(norm);
+      if (!there || declares(cls) || !declares(there)) this.byRoute.set(norm, cls);
       if (classMarker(cls, "app") !== undefined) {
-        if (norm === "" || !this.appType) this.appType = cls;
+        if (!this.appType || (norm === "" && (declares(cls) || !declares(this.appType) || this.declared.get(this.appType) !== ""))) this.appType = cls;
         if (norm) this.mounts.push(norm);
       }
     }
@@ -65,6 +75,13 @@ export class MateuRegistry {
 
   byTypeName(name: string | null | undefined): Function | undefined {
     return name ? this.byName.get(name) : undefined;
+  }
+
+  /** The routes a class declares or inherits, also as an app's mount serves them. */
+  routesOf(cls: Function): string[] {
+    const route = this.declared.get(cls);
+    const own = route === undefined ? [] : [route];
+    return [...own, ...this.mounts.flatMap((mount) => own.filter(Boolean).map((r) => `${mount}/${r}`))];
   }
 
   routeOf(cls: Function): string | undefined {

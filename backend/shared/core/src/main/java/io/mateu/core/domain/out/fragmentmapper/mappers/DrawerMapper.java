@@ -24,7 +24,7 @@ public class DrawerMapper {
     return new ClientSideComponentDto(
         DrawerDto.builder()
             .id(drawer.id())
-            .initialData(drawer.initialData())
+            .initialData(DataMapper.readableValue(drawer.initialData(), httpRequest))
             .boundStatePath(BoundOverlays.boundStatePath(drawer.bind(), httpRequest))
             .content(
                 mapComponentToDto(

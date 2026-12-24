@@ -175,7 +175,7 @@ def ensure_may_invoke(mapper, type_, fn, action_id: str | None, instance=None, l
 def ensure_field_visible(mapper, type_, f) -> None:
     """Refuses (403) a request reaching a field the caller may not see — its ``EyesOnly``
     (Java's ``ActionMethods.checkFieldVisible``)."""
-    if f is not None and not mapper.authorized(f.marker(EyesOnly)):
+    if f is not None and not may_read(mapper, f, type_):
         deny(f"field '{f.name}' on {type_.__module__}.{type_.__qualname__}: EyesOnly not satisfied")
 
 
@@ -230,14 +230,48 @@ server_says: ContextVar[bool] = ContextVar("mateu_server_says", default=False)
 def may_write(mapper, f, owner=None) -> bool:
     """Whether the wire may WRITE field ``f``: an ``EyesOnly`` field the caller cannot see or a
     ``ReadOnlyUnless``/``DisabledUnless`` field the caller cannot edit is dropped, keeping the server-side value
-    (mirrors Java's Hydrater)."""
-    return server_says.get() or (
-        mapper.authorized(f.marker(EyesOnly))
-        and mapper.authorized(f.marker(ReadOnlyUnless))
-        and mapper.authorized(f.marker(DisabledUnless))
-        # a class-level read_only_unless(...) locks every field of the view (.NET's owner check)
-        and mapper.authorized(getattr(owner, "__mateu_read_only_unless__", None))
-    )
+    (mirrors Java's Hydrater). So is one a definition file of its class hides or locks, wherever the object is."""
+    from .naming import camel_case
+    from .yaml_access import shut_in
+
+    return server_says.get() or (opened(mapper, f, owner) and camel_case(f.name) not in shut_in(owner or f.owner))
+
+
+def may_read(mapper, f, owner=None) -> bool:
+    """Whether the caller may see field ``f``: what its class says, and every definition file that is of it."""
+    from .naming import camel_case
+    from .yaml_access import hidden_in
+
+    owner = f.owner or owner
+    return shown(mapper, f) and not (owner is not None and camel_case(f.name) in hidden_in(owner))
+
+
+def opened(mapper, f, owner=None) -> bool:
+    """What the class itself says of writing the field."""
+    return shown(mapper, f) and left_open(mapper, f, owner) and left_enabled(mapper, f)
+
+
+def shown(mapper, f) -> bool:
+    """What the class itself says of reading the field: ``EyesOnly``."""
+    return mapper.authorized(f.marker(EyesOnly))
+
+
+def left_open(mapper, f, owner=None) -> bool:
+    """``ReadOnlyUnless`` of the field; a class-level read_only_unless(...) locks every field (.NET's owner check)."""
+    return mapper.authorized(f.marker(ReadOnlyUnless)) and mapper.authorized(getattr(owner, "__mateu_read_only_unless__", None))
+
+
+def left_enabled(mapper, f) -> bool:
+    """``DisabledUnless`` of the field."""
+    return mapper.authorized(f.marker(DisabledUnless))
+
+
+def locked_by_a_file(f, owner=None) -> bool:
+    """Whether a definition file of the field's class lets the caller see it and not change it."""
+    from .naming import camel_case
+    from .yaml_access import shut_in
+
+    return shut_in(owner or f.owner).get(camel_case(f.name)) is False
 
 
 def advertised_ids(mapper, type_, instance, layout_override=None) -> set[str]:

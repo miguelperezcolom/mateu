@@ -729,8 +729,7 @@ internal sealed partial class ReflectionMapper
         // [ReadOnly] on the property locks it (Java's field-level @ReadOnly → readOnly on the wire);
         // [ReadOnlyUnless] (field or class level): read-only unless the caller is authorized.
         var readOnlyByPermission =
-            !Authorized(p.Find<ReadOnlyUnlessAttribute>())
-            || (p.DeclaringType is { } owner && !Authorized(owner.Find<ReadOnlyUnlessAttribute>()));
+            !ActionGuard.LeavesOpen(p) || ActionGuard.LockedByAFile(p);
         var meta = new FormFieldMetadataDto(fieldId, InferDataType(t, p, plainText), label)
         {
             Stereotype = stereotype,
@@ -945,6 +944,11 @@ internal sealed partial class ReflectionMapper
     /// <summary>An entity's field values as wire state (what a form's initialData carries).</summary>
     internal Dictionary<string, object?> EntityState(Type type, object instance) => InitialDataOf(type, instance);
 
+    /// <summary>What the name of a list has after it in the key that says the class of its rows. The state of whatever
+    /// holds a list has one for each: the web client knows by it that the list's own actions are its holder's, and sends
+    /// that state.</summary>
+    internal const string RowClass = "_rowClass";
+
     private Dictionary<string, object?> InitialDataOf(Type type, object instance)
     {
         var data = new Dictionary<string, object?>();
@@ -952,7 +956,7 @@ internal sealed partial class ReflectionMapper
         {
             // Fields hidden from the caller ([EyesOnly] / [Audience] projection) must not leak their
             // value into the state either. Header-hoisted fields ([Kpi]/[Timestamp]) DO carry state.
-            if (!Authorized(p.Find<EyesOnlyAttribute>()) || !ForCurrentAudience(p)
+            if (!ReadableValues.MayRead(p) || !ForCurrentAudience(p)
                 || p.Find<Mateu.Uidl.AsideAttribute>() != null)
                 continue;
             // an island (adapted value / embedded view) keeps its own state, not the host's
@@ -965,7 +969,7 @@ internal sealed partial class ReflectionMapper
             }
             data[Naming.CamelCase(p.Name)] = GridRowType(p) is { } rowType
                 ? GridRows(p, rowType, instance)
-                : InitialValueOf(ReadableValues.Of(p.GetValue(instance)));
+                : InitialValueOf(ReadableValues.OfForm(p.GetValue(instance), p.PropertyType));
         }
         return data;
     }

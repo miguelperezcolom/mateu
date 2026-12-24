@@ -367,7 +367,7 @@ class AppMapperMixin(MixinBase):
         if issubclass(cls, WidgetSupplier):
             components.extend(cls().widgets() or [])
         else:
-            fields = [f for f in view_fields(cls) if f.has(Widget)]
+            fields = [f for f in view_fields(cls) if f.has(Widget) and self._permitted(f)]
             if fields:
                 instance = cls()
                 components.extend(
@@ -617,7 +617,7 @@ class AppMapperMixin(MixinBase):
         return annotation may be an Enum (its members are the options), or the method is called
         (zero args, on a fresh instance) and must return Option-likes or (value, label) pairs."""
         selectors: list[AppContextSelector] = []
-        for name, fn in methods_with(cls, "__mateu_app_context__"):
+        for name, fn in self.offered_with(cls, "__mateu_app_context__"):
             marker = getattr(fn, "__mateu_app_context__")
             label = self.T(marker) if marker else humanize(name)
             options: list[Option] = []
@@ -635,11 +635,11 @@ class AppMapperMixin(MixinBase):
                 try:
                     for item in fn(cls()) or []:
                         if isinstance(item, Option):
-                            options.append(item)
+                            options.append(self.readable_option(item))
                         elif isinstance(item, (tuple, list)) and len(item) == 2:
-                            options.append(Option(value=str(item[0]), label=str(item[1])))
+                            options.append(Option(value=self._option_text(item[0]), label=self._option_text(item[1])))
                         elif hasattr(item, "value") and hasattr(item, "label"):
-                            options.append(Option(value=str(item.value), label=str(item.label)))
+                            options.append(Option(value=self._option_text(item.value), label=self._option_text(item.label)))
                 except Exception as e:  # noqa: BLE001 - logged, not fatal
                     _log.warning("map_context_selectors failed, falling back (%s)", e)
                     options = []

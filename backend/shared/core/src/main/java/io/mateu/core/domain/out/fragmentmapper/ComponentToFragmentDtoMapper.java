@@ -160,6 +160,24 @@ public final class ComponentToFragmentDtoMapper {
   /** A ref chain longer than this is a bug, not a design (same bound as partials). */
   private static final int MAX_COMPONENT_REF_DEPTH = 20;
 
+  /** Whether what this thread maps is of a component the caller may not change. */
+  private static final ThreadLocal<Boolean> READ_ONLY = ThreadLocal.withInitial(() -> false);
+
+  /** Whether what is being mapped is of a business component the caller may not change. */
+  public static boolean drawnReadOnly() {
+    return READ_ONLY.get();
+  }
+
+  private static ComponentDto readOnly(java.util.function.Supplier<ComponentDto> mapped) {
+    var before = READ_ONLY.get();
+    READ_ONLY.set(true);
+    try {
+      return mapped.get();
+    } finally {
+      READ_ONLY.set(before);
+    }
+  }
+
   private static ComponentDto mapComponentRef(
       io.mateu.uidl.data.ComponentRef ref,
       String baseUrl,
@@ -230,6 +248,17 @@ public final class ComponentToFragmentDtoMapper {
     // expander resolves it against the shipped catalogue. An unknown name is a graceful
     // placeholder,
     // never an error.
+    if (component instanceof io.mateu.core.application.security.FixedComponentRef ref) {
+      return readOnly(
+          () ->
+              mapComponentRef(
+                  new io.mateu.uidl.data.ComponentRef(ref.ref()),
+                  baseUrl,
+                  route,
+                  consumedRoute,
+                  initiatorComponentId,
+                  httpRequest));
+    }
     if (component instanceof io.mateu.uidl.data.ComponentRef ref) {
       return mapComponentRef(ref, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
     }
@@ -243,7 +272,10 @@ public final class ComponentToFragmentDtoMapper {
           .initialData(serverSideComponent.initialData())
           .style(serverSideComponent.style())
           .cssClasses(serverSideComponent.cssClasses())
-          .actions(serverSideComponent.actions().stream().map(ActionMapper::mapAction).toList())
+          .actions(
+              serverSideComponent.actions().stream()
+                  .map(one -> ActionMapper.mapAction(one, httpRequest))
+                  .toList())
           .triggers(serverSideComponent.triggers().stream().map(TriggerMapper::mapTrigger).toList())
           .rules(serverSideComponent.rules().stream().map(RuleMapper::mapToRule).toList())
           .validations(
@@ -345,7 +377,11 @@ public final class ComponentToFragmentDtoMapper {
       // page-level inference (@AutoPage) composes the class as it does on a page of its own: a
       // plain class of metric cards is a dashboard island, and its cards' actions are advertised
       // (reflected as a form, the cards were fields and a click on one sent nothing)
-      var inferred = inferredPage(view);
+      // drawn with the layout file its class names, as on a page of its own
+      var file =
+          io.mateu.core.application.runaction.YamlUidlLoader.specOf(view.getClass(), httpRequest);
+      var ownLayout = file == null ? null : file.layout();
+      var inferred = ownLayout == null ? inferredPage(view) : null;
       if (inferred != null) {
         return mapComponentToDto(
             null, inferred, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
@@ -355,15 +391,14 @@ public final class ComponentToFragmentDtoMapper {
       // its page in a ServerSideComponentDto carrying the view's own serverSideType + actions, so
       // its actions (a wizard's step navigation) route back to itself instead of bubbling to the
       // host. This is what makes a wizard-in-a-drawer navigate (the Guided Process Drawer pattern).
-      var pageView =
-          ReflectionPageMapper.mapToPageComponent(
-              view, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
-      // an island is a block of the host page, not a page: the automatic breadcrumb trail would
-      // trace the HOST's menu and address above it (a trail the view DECLARES is still drawn)
-      pageView = pageView.toBuilder().noBreadcrumbs(Boolean.TRUE).build();
+      Component content = ownLayout;
+      if (content == null) {
+        content =
+            inferredIsland(view, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
+      }
       var page =
           mapComponentToDto(
-              null, pageView, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
+              null, content, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
       // the client names this type back on every action of the embedded view (a listing's first
       // search, a form's save): remember that this process handed it out — a view reachable from no
       // routed page (a Listing built for a drawer) was refused by the wire type policy otherwise
@@ -519,5 +554,24 @@ public final class ComponentToFragmentDtoMapper {
       return new io.mateu.uidl.data.EmbeddedView(modelView.modelView());
     }
     return content;
+  }
+
+  /**
+   * The page inferred for an embedded view. An island is a block of the host page, not a page: the
+   * automatic breadcrumb trail would trace the HOST's menu and address above it (a trail the view
+   * DECLARES is still drawn).
+   */
+  private static Component inferredIsland(
+      Object view,
+      String baseUrl,
+      String route,
+      String consumedRoute,
+      String initiatorComponentId,
+      HttpRequest httpRequest) {
+    return ReflectionPageMapper.mapToPageComponent(
+            view, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest)
+        .toBuilder()
+        .noBreadcrumbs(Boolean.TRUE)
+        .build();
   }
 }

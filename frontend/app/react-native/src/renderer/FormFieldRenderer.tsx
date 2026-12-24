@@ -7,6 +7,7 @@ import { TouchableOpacity } from '../ui/Touchable';
 import { HelperText, SegmentedButtons, Switch as PaperSwitch, Text as PaperText } from 'react-native-paper';
 import { DenseFields, MateuButton, OutlinedDecimalInput, OutlinedInput, OutlinedTrigger, StatusChip } from '../ui/controls';
 import { optionLabelOf, readOnlyFieldText, readOnlyStatus } from '../core/readOnlyDisplay';
+import { withoutRow, withRow } from '../core/formRows';
 import { Text, TextInput } from '../ui/Text';
 import { PhotoCaptureField, SignatureField } from './CaptureFields';
 import { MultilingualField } from './MultilingualField';
@@ -802,15 +803,12 @@ function GridField({ columns, rows, editable, onChange, onRowSelected, selection
   const footers = totals && buildAggregateFooters(totalled, { aggregates: totals }, undefined);
 
   const commitRow = (row: Record<string, unknown>) => {
-    const next = [...rows];
-    if (editingIndex >= rows.length) next.push({ ...row, _rowNumber: rows.length });
-    else next[editingIndex] = { ...next[editingIndex], ...row };
-    onChange(next);
+    onChange(withRow(rows, editingIndex, row));
     setEditingIndex(-1);
   };
 
   const deleteRow = () => {
-    onChange(rows.filter((_, i) => i !== editingIndex).map((r, i) => ({ ...r, _rowNumber: i })));
+    onChange(withoutRow(rows, editingIndex));
     setEditingIndex(-1);
   };
 

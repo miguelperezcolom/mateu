@@ -24,6 +24,7 @@ public class ReflectionComponentMapper {
                   .toList())
           .build();
     }
-    return Text.builder().text("" + instance).build();
+    var text = io.mateu.core.domain.SaidText.of(instance, httpRequest);
+    return Text.builder().text(text == null ? "" : text).build();
   }
 }

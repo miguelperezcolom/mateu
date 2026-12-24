@@ -3,6 +3,7 @@ package io.mateu.core.domain.out.componentmapper;
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 
 import io.mateu.core.domain.Authorizer;
+import io.mateu.core.domain.ComponentState;
 import io.mateu.core.domain.FieldAccess;
 import io.mateu.core.infra.declarative.orchestrators.wizard.Wizard;
 import io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep;
@@ -79,6 +80,8 @@ public final class EditableNow {
         || MetaAnnotations.isPresent(type, PlainText.class)
         || (unless != null && !Authorizer.isAuthorized(unless, httpRequest))
         || !PageFormBuilder.isEditable(field, null, creating, httpRequest)
+        // the files of the class at hand count for what it inherits too
+        || FieldAccess.isLockedByItsFiles(type, field, httpRequest)
         // always: one disabled while an expression holds is an input when it does not
         || (MetaAnnotations.find(field, Disabled.class) instanceof Disabled disabled
             && disabled.value().isEmpty())
@@ -208,17 +211,15 @@ public final class EditableNow {
       if (!shape.isSection(f)) {
         out.put(key, locked);
       } else if (!inside.contains(f.getType())) {
-        walk(
-            f.getType(),
-            page == null ? null : valueOf(f, page),
-            asks,
-            creating,
-            key + "-",
-            locked,
-            inside,
-            shape,
+        var held = page == null ? null : valueOf(f, page);
+        Class<?> part = f.getType().isInstance(held) ? held.getClass() : f.getType();
+        TechnicalId.askingForThatOf(
+            creating ? part : null,
             httpRequest,
-            out);
+            () -> {
+              walk(part, held, asks, creating, key + "-", locked, inside, shape, httpRequest, out);
+              return null;
+            });
       }
     }
   }
@@ -286,7 +287,7 @@ public final class EditableNow {
 
   /** The keys of what the caller may not even see of {@code type}: no text for them carries it. */
   public static Set<String> unseen(Class<?> type, Shape shape, HttpRequest httpRequest) {
-    var out = new LinkedHashSet<String>();
+    var out = new LinkedHashSet<>(ComponentState.hiddenOf(type, httpRequest));
     unseen(type, "", Set.of(), shape, httpRequest, out);
     return out;
   }
@@ -298,7 +299,7 @@ public final class EditableNow {
       Shape shape,
       HttpRequest httpRequest,
       Set<String> out) {
-    Predicate<Field> mayRead = f -> FieldAccess.mayRead(f, httpRequest);
+    Predicate<Field> mayRead = f -> FieldAccess.mayRead(type, f, httpRequest);
     var inside = new HashSet<>(within);
     inside.add(type);
     for (var f : fieldsOf(type, shape)) {

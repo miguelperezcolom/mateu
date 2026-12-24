@@ -49,6 +49,7 @@ public class HomeRouteResolver {
                 httpRequest,
                 cleanPrefix + token);
           }
+          below(httpRequest, route);
           if (actionable instanceof RemoteMenu remoteMenu) {
             return Optional.of(remoteMenu);
           }
@@ -61,12 +62,49 @@ public class HomeRouteResolver {
       for (Actionable actionable : actionables) {
         if (MenuEntryMapper.isFieldAliasOf(actionable, token)) {
           String cleanPrefix = !"".equals(prefix) && !"/".equals(prefix) ? prefix : "";
+          below(httpRequest, route);
           setResolvedPath(httpRequest, cleanPrefix + token);
           return Optional.of(actionable);
         }
       }
     }
     return Optional.empty();
+  }
+
+  /** The request attribute holding what a route asks for below the menu entry it reaches. */
+  private static final String BELOW_ENTRY = "mateu.belowMenuEntry";
+
+  private static void below(HttpRequest httpRequest, String route) {
+    if (httpRequest != null) {
+      var slash = route.indexOf('/');
+      httpRequest.setAttribute(BELOW_ENTRY, slash < 0 ? "" : route.substring(slash));
+    }
+  }
+
+  /**
+   * The path of the screen {@code entry}, just selected in {@code menu}, opens: the menu's own path
+   * to it, and what the request asks for below. Nothing the request says of where it is counts.
+   */
+  public static String ownPathOf(
+      Actionable entry, Collection<? extends Actionable> menu, HttpRequest httpRequest) {
+    var path = pathTo(entry, menu);
+    var below = httpRequest == null ? null : httpRequest.getAttribute(BELOW_ENTRY);
+    return path == null ? null : path + (below == null ? "" : below);
+  }
+
+  private static String pathTo(Actionable entry, Collection<? extends Actionable> menu) {
+    for (Actionable actionable : menu) {
+      if (actionable == entry) {
+        return entry.path();
+      }
+      if (actionable instanceof Menu group && group.submenu() != null) {
+        var inside = pathTo(entry, group.submenu());
+        if (inside != null) {
+          return (group.path() == null ? "" : group.path()) + inside;
+        }
+      }
+    }
+    return null;
   }
 
   /**

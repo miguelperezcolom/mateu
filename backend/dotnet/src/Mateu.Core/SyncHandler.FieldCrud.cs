@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging;
 using Mateu.Dtos;
 using Mateu.Uidl;
 
@@ -38,6 +39,13 @@ internal sealed partial class SyncHandler
         var rowType = ReflectionMapper.ListElementType(property.PropertyType)!;
         var showDetail = MapOf(GetState(rq.ComponentState, "_show_detail"));
         var editing = MapOf(GetState(rq.ComponentState, "_editing"));
+        // what holds the list draws it, so its state names it: a state that doesn't is another's (a client that sent the
+        // edited row in its place), and an answer built on it would empty the list
+        if (suffix is not ("_selected" or "_cancel") && rq.ComponentState?.ContainsKey(fieldId) != true)
+        {
+            MateuLogging.For("Mateu.Sync").LogWarning("A list action came without its list ({Field}): nothing was changed", fieldId);
+            return Error("The list did not come with the request, so nothing was changed. Reload the page and try again.");
+        }
         var rows = RowsOf(GetState(rq.ComponentState, fieldId));
 
         UIIncrementDto Stated(Dictionary<string, object?> state, params UIFragmentDto[] more) =>
@@ -49,6 +57,7 @@ internal sealed partial class SyncHandler
             {
                 ["_show_detail"] = showDetail,
                 ["_editing"] = editing,
+                [fieldId + ReflectionMapper.RowClass] = rowType.FullName,
             };
             return state;
         }
@@ -62,8 +71,9 @@ internal sealed partial class SyncHandler
                 showDetail[fieldId] = andStay;
                 editing[fieldId] = !andStay;
                 var item = RowFrom(rowType, InitiatorState(rq));
-                rows.Add(item);
                 EnsureRowNumbers(rows);
+                item.TryAdd("_rowNumber", Guid.NewGuid().ToString());
+                rows.Add(item);
                 var state = NewState();
                 state[fieldId] = rows;
                 return andStay
@@ -106,14 +116,15 @@ internal sealed partial class SyncHandler
             }
             case "_selected":
             {
-                var state = NewState();
+                // only what it adds: the rows as they were at the click would undo what was typed in a cell since then
+                var state = new Dictionary<string, object?>();
                 if (RowsOf(GetState(rq.ComponentState, fieldId + "_selected_items")).FirstOrDefault() is { } values)
                 {
                     foreach (var (key, value) in values) state[fieldId + "-" + key] = value;
                     var position = rows.FindIndex(r => SameRowNumber(r, values));
                     state[fieldId + "_position"] = $"{position + 1}/{rows.Count}";
                 }
-                return Stated(state);
+                return state.Count == 0 ? UIIncrementDto.Of() : Stated(state);
             }
             case "_prev":
             case "_next":
@@ -196,8 +207,9 @@ internal sealed partial class SyncHandler
         IReadOnlyList<ButtonDto> toolbar, RunActionRqDto rq)
     {
         var container = fieldId + "-container";
-        var form = _mapper.MapRowEditor(rowType, DetailTitle(verb, rowType), data,
-            header is null ? null : ComponentMapper.Map(header), toolbar, buttons, rq.Route ?? "");
+        // a row to add or one that is there: what each form lets write is what a save takes
+        var form = ReflectionMapper.InCrudForm(verb == "New" ? "row-new" : "row-edit", () => _mapper.MapRowEditor(rowType, DetailTitle(verb, rowType), data,
+            header is null ? null : ComponentMapper.Map(header), toolbar, buttons, rq.Route ?? ""));
         return new UIFragmentDto(container, form, data, null, "Replace", container);
     }
 
@@ -234,7 +246,7 @@ internal sealed partial class SyncHandler
         var instance = Activator.CreateInstance(rowType)!;
         var state = values.ToDictionary(kv => kv.Key, kv => (object?)JsonSerializer.SerializeToElement(kv.Value));
         BindState(instance, state, record: true);
-        var row = MapOf(JsonSerializer.SerializeToNode(instance, RowJson));
+        var row = AsSeen(rowType, instance);
         if (values.TryGetValue("_rowNumber", out var rowNumber)) row["_rowNumber"] = rowNumber;
         return row;
     }
@@ -242,12 +254,30 @@ internal sealed partial class SyncHandler
     private static Dictionary<string, object?> NewRow(Type rowType) =>
         rowType == typeof(string) || rowType.IsPrimitive || rowType.IsAbstract
             ? new Dictionary<string, object?>()
-            : MapOf(JsonSerializer.SerializeToNode(Activator.CreateInstance(rowType), RowJson));
+            : AsSeen(rowType, Activator.CreateInstance(rowType)!);
+
+    /// <summary>A row of the class's own making as the caller may see it: what a new row starts with in a field hidden
+    /// from them isn't told either.</summary>
+    private static Dictionary<string, object?> AsSeen(Type rowType, object instance)
+    {
+        var row = MapOf(JsonSerializer.SerializeToNode(instance, RowJson));
+        foreach (var p in rowType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            var name = Naming.CamelCase(p.Name);
+            if (!ReadableValues.MayRead(p) || !ReflectionMapper.ForCurrentAudience(p)) row.Remove(name);
+            // and what an object inside it hides
+            else if (row.ContainsKey(name) && p.GetIndexParameters().Length == 0 && p.GetValue(instance) is { } value
+                     && ReadableValues.OfForm(value, p.PropertyType) is var seen && !ReferenceEquals(seen, value))
+                row[name] = JsonSerializer.SerializeToNode(seen, RowJson);
+        }
+        return row;
+    }
 
     private static void EnsureRowNumbers(List<Dictionary<string, object?>> rows)
     {
-        foreach (var row in rows)
-            if (!row.ContainsKey("_rowNumber")) row["_rowNumber"] = Guid.NewGuid().ToString();
+        // the row at its place gets the number of its place, as the clients number it; only an added one is told by another
+        for (var i = 0; i < rows.Count; i++)
+            if (!rows[i].ContainsKey("_rowNumber")) rows[i]["_rowNumber"] = i;
     }
 
     private static bool SameRowNumber(Dictionary<string, object?> a, Dictionary<string, object?> b) =>

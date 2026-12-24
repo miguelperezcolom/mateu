@@ -22,6 +22,7 @@ from typing import Any, Callable
 
 import yaml
 
+from mateu_ui.core.unreadable import UnreadableFiles, view_model_in
 from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 from mateu_ui.core import yaml_access
 from mateu_ui.core.partial_registry import PartialRegistry
@@ -114,6 +115,10 @@ class YamlSpecLoader:
         #: The action catalogue (an ActionRegistry, set by the SyncHandler): a catalogue entry with
         #: ``access:`` that a definition names is enforced like the definition's own actions.
         self.action_catalog: Any = None
+        #: The files that cannot be read: what depends on one is refused.
+        self.unreadable = UnreadableFiles(self._dir, self._registry, self.partials)
+        #: The definitions that are YAML but no page, and why, by the route they answer.
+        self.not_built: dict[str, str] = {}
 
         from mateu_ui.core import dev_specs
 
@@ -123,6 +128,8 @@ class YamlSpecLoader:
         """Dev mode: a spec changed — every parsed definition is read again on next use."""
         self._by_route.clear()
         self._inline_bindings = None
+        self.unreadable.reset()
+        self.not_built.clear()
 
     _inline_bindings: dict[str, tuple[str, ...]] | None = None
 
@@ -145,7 +152,7 @@ class YamlSpecLoader:
                 rel = path.relative_to(root).as_posix()
                 data = _yaml_safe_load(path.read_text())
             except (OSError, ValueError, yaml.YAMLError):
-                continue
+                data = {"viewModel": view_model_in(path)}
             view_model = data.get("viewModel") if isinstance(data, dict) else None
             if isinstance(view_model, str) and view_model.strip():
                 found.setdefault(view_model.strip(), []).append(rel[: -len(".yaml")])
@@ -262,6 +269,14 @@ class YamlSpecLoader:
         title = data.get("title") if isinstance(data, dict) else None
         return title if isinstance(title, str) and title.strip() else None
 
+    def problem_of(self, route: str) -> str | None:
+        """Why what ``route`` draws, or who may see it, cannot be known (None: it can)."""
+        key = _normalize(route)
+        problem = self.unreadable.of_route(key)
+        if problem is None and self.load_spec(key) is None:
+            problem = self.not_built.get(key)
+        return problem
+
     def load_spec(self, route: str | None) -> Spec | None:
         key = _normalize(route)
         if key in self._by_route:
@@ -283,7 +298,7 @@ class YamlSpecLoader:
         path = self._dir / (declared if declared else f"{normalized_route}.yaml")
         if not declared and not _is_under(self._dir, path):
             return None  # by convention, never a file outside the specs directory (J1)
-        if not path.is_file():
+        if not os.path.isfile(path):
             if declared:
                 # routes.yaml names a layout file that is not there: say so, or the route answers
                 # "not found" with nothing to tell a typo in the file name from a missing route
@@ -317,6 +332,8 @@ class YamlSpecLoader:
             )
             else None
         )
+        if layout is None and isinstance(data, dict) and data.get("layout") is not None:
+            self.not_built[normalized_route] = f"{declared or normalized_route + '.yaml'}: its layout is none that can be drawn"
         if layout is None and delta is None:
             return None
         # The definition is layout; the binding to a view model belongs to the route entry. A YAML
@@ -704,8 +721,7 @@ def describe_yaml_error(path, error: Exception) -> str:
     where = f"{path}, line {mark.line + 1}" if mark is not None else f"{path}"
     problem = getattr(error, "problem", None) or str(error)
     return (
-        f"{where}: {problem}. The definition is ignored until this is fixed, so its route answers"
-        ' "Page not found".'
+        f"{where}: {problem}. Its route is not served until this is fixed."
     )
 
 

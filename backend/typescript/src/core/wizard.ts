@@ -1,10 +1,12 @@
 // Wizards: steps, progress, navigation (Java's Wizard orchestrator, the ports' map_wizard /
 // handle_wizard).
+import { gridRows, readable, ROW_CLASS } from "./heldValues.js";
 import { ensureEnabled } from "./actionEnablement.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import { classMarker } from "../uidl/meta.js";
 import { Message } from "../uidl/messages.js";
 import { Wizard } from "../uidl/wizard.js";
+import { isNestedFormField } from "./mapper/mapper.js";
 import type { Mapper } from "./mapper/mapper.js";
 import { pageTypeOf } from "./mapper/pageType.js";
 import { fieldActionsOf, withActionOptions } from "./mapper/view.js";
@@ -169,9 +171,10 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
   const initial: Json = { __step: current };
   for (const [f] of stepFields) {
     if (!mapper.permitted(f)) continue;
-    const rowType = mapper.gridRowType(f);
     const value = (wizard as unknown as Json)[f.name];
-    initial[f.name] = rowType ? ((value as unknown[]) ?? []).map((item) => mapper.rowMap(rowType, item)) : toWire(f.type, value);
+    const rowType = mapper.gridRowType(f);
+    initial[f.name] = rowType ? gridRows(mapper, f, value) : isNestedFormField(f) && value ? mapper.formInitialData(value.constructor, value) : readable(mapper, f.type, value, (v) => toWire(f.type, v));
+    if (rowType) initial[f.name + ROW_CLASS] = typeName(rowType);
   }
   const actions: Json[] = [];
   if (!resultStep) actions.push({ id: "next", validationRequired: true });
@@ -258,7 +261,8 @@ function previousAnswers(
     if (!steps.applies(i)) continue;
     const answers: [string, string][] = [];
     for (const [f, s] of stepFields) {
-      if (s !== i) continue;
+      // one the caller may not read was not among what they answered
+      if (s !== i || !mapper.permitted(f)) continue;
       const text = answerText(f, (wizard as unknown as Json)[f.name]);
       if (text === undefined || !text.trim()) continue;
       answers.push([mapper.T(f.marker<string>("label") ?? humanize(f.name)), text]);

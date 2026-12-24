@@ -50,6 +50,25 @@ final class RouteSegmentUtils {
     io.mateu.core.domain.out.componentmapper.ScopeSeals.pageAt(
         className, addressOf(route, matchingRoute), httpRequest);
     var folded = addParameterValues(data, route, matchingRoute, httpRequest);
+    // anybody writes an address: a field a file locks for them does not take its value from it
+    var path = new HashMap<>(addressOf(route, matchingRoute));
+    var entry = matchingRoute.entry();
+    for (var locked :
+        io.mateu.core.domain.out.componentmapper.ScopeSeals.notFromTheAddress(
+            className == null
+                ? null
+                : io.mateu.core.application.security.WireTypes.loadWithoutInit(className),
+            path.keySet(),
+            httpRequest)) {
+      folded.remove(locked);
+      if (entry != null) {
+        for (var says : List.of(entry.fixedParams(), entry.state(), entry.defaultParams())) {
+          if (says.get(locked) != null) {
+            folded.putIfAbsent(locked, says.get(locked));
+          }
+        }
+      }
+    }
     var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
     if (guard == null) {
       return folded;

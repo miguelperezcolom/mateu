@@ -65,6 +65,9 @@ internal sealed partial class ReflectionMapper
         }
     }
 
+    /// <summary>The label of a property, for a message to the caller.</summary>
+    internal static string NameFor(PropertyInfo p) => p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name);
+
     private string LabelOf(PropertyInfo p) => T(p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name));
 
     /// <summary>The constraints of <paramref name="type"/>'s fields under <paramref name="prefix"/>,
@@ -145,10 +148,8 @@ internal sealed partial class ReflectionMapper
         && type.Find<ReadOnlyAttribute>() is null
         && type.Find<PlainTextAttribute>() is null
         && p.DeclaringType?.Find<PlainTextAttribute>() is null
-        && ActionGuard.Authorized(p.Find<ReadOnlyUnlessAttribute>())
         && ActionGuard.Authorized(type.Find<ReadOnlyUnlessAttribute>())
-        && (p.DeclaringType is not { } owner || ActionGuard.Authorized(owner.Find<ReadOnlyUnlessAttribute>()))
-        && ActionGuard.Authorized(p.Find<DisabledUnlessAttribute>());
+        && ActionGuard.LeavesOpen(p) && ActionGuard.LeavesEnabled(p) && !ActionGuard.LockedByAFile(p);
 
     /// <summary>Java's <c>Integer.MAX_VALUE</c>: what an open maximum reads as in a length message
     /// ("Size must be between 3 and 2147483647"), so the three servers say the same.</summary>
@@ -361,7 +362,7 @@ internal sealed partial class ReflectionMapper
         {
             var fieldId = Naming.CamelCase(p.Name);
             if (p.Find<DisabledAttribute>() != null
-                || !Authorized(p.Find<DisabledUnlessAttribute>()))
+                || !ActionGuard.LeavesEnabled(p))
                 rules.Add(new RuleDto("true", "SetDataValue", fieldId, "disabled", null, "true", "Continue", null));
             if (p.Find<HiddenAttribute>() is { } hidden)
                 rules.Add(new RuleDto("true", "SetDataValue", fieldId, "hidden", null,
@@ -384,7 +385,8 @@ internal sealed partial class ReflectionMapper
         instance is IBannerSupplier supplier
             ? (supplier.Banners() ?? []).Select(SyncHandler.BannerOf).ToList()
             : type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder()
-            .Where(m => m.Find<BannerAttribute>() != null)
+            // what a method says is a value like any other: only for who may see it
+            .Where(m => m.Find<BannerAttribute>() != null && ActionGuard.Authorized(m.Find<EyesOnlyAttribute>()))
             .Select(m =>
             {
                 var a = m.Find<BannerAttribute>()!;
@@ -418,7 +420,7 @@ internal sealed partial class ReflectionMapper
     {
         var value = p.GetValue(instance);
         if ((Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType) != typeof(bool))
-            return value?.ToString();
+            return SyncHandler.Said(value);
         if (value is not true) return null;
         var label = p.Find<HeaderBadgeAttribute>()!.Label;
         return string.IsNullOrWhiteSpace(label)
@@ -436,7 +438,7 @@ internal sealed partial class ReflectionMapper
             .SelectMany(p => p.FindAll<KpiAttribute>()
                 .Select(k => KeyFigure(k.Title, p.GetValue(instance), p.Find<MoneyAttribute>() is not null, ToneOf(instance, p.Name))));
         var fromMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder()
-            .Where(m => m.GetParameters().Length == 0)
+            .Where(m => m.GetParameters().Length == 0 && ActionGuard.Authorized(m.Find<EyesOnlyAttribute>()))
             .SelectMany(m =>
             {
                 var kpis = m.FindAll<KpiAttribute>();
@@ -461,7 +463,7 @@ internal sealed partial class ReflectionMapper
             DateTimeOffset at => (at.ToString("yyyy-MM-ddTHH:mm:sszzz", invariant), "dateTime"),
             TimeOnly time => (time.ToString("HH:mm:ss", invariant), "time"),
             IFormattable number when money => (number.ToString(null, invariant), "money"),
-            _ => (value.ToString() ?? "", null),
+            _ => (SyncHandler.Said(value) ?? "", null),
         };
         return new KpiDto(title, text) { Tone = tone, DataType = type };
     }
@@ -545,8 +547,8 @@ internal sealed partial class ReflectionMapper
             if (p.Find<Mateu.Uidl.TimestampAttribute>() is not { } attr) continue;
             if (!ReadableValues.MayRead(p)) return null;
             var value = p.GetValue(instance);
-            if (value is null) return null;
-            return string.IsNullOrWhiteSpace(attr.Label) ? value.ToString() : $"{attr.Label} {value}";
+            if (SyncHandler.Said(value) is not { } text) return null;
+            return string.IsNullOrWhiteSpace(attr.Label) ? text : $"{attr.Label} {text}";
         }
         return null;
     }

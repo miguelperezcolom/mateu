@@ -114,6 +114,41 @@ public class CustomerForm implements Auditable {
 
 ---
 
+## Fields the reader may not see
+
+An entry about a field the user may not see (`@EyesOnly` on it, or `eyesOnly:` / `access:` in the view's YAML layout) is
+left out of the history: its old and new values, who changed it and when. It counts in no page, group or total, and
+searching or filtering does not find it. A field the user may see but not change (`@ReadOnlyUnless`) stays.
+The four backends do the same.
+
+Mateu knows what an entry is about by its `field`. Write one of these:
+
+- the field's name (`salary`);
+- its label (`Yearly salary`), the one its class gives it, in any language of your translation files or, in Java, of your `messages` bundles.
+  A label written only in a YAML layout is not recognised;
+- for a field inside another object or a list, the path: `address.street`, `lines[2].price`, `/lines/2/price`. The position in the
+  list and what comes before the first name (`$.`, the class's name) make no difference.
+
+Neither do case, spaces or punctuation: `orderId`, `order_id` and `Order id` are the same field. If the user may not see `order`
+but may see `orderId`, `order-id` is shown. If a text can be both a field they may see and one they may not, the entry is left out,
+unless it is exactly the name or the label of the one they may see.
+
+:::caution[Any other text is shown]
+If `field` says something else (`"P-1 price"`, `"Salary raised"`), Mateu cannot tell which field it is and shows the entry
+to everyone who can open the history. Filter those entries yourself in `history()`, by the roles of the user who asks. Do the same for
+what you write in `action`, and for labels that only your own translator knows in other languages. In TypeScript that is every
+translated label: only the user's own language is recognised.
+:::
+
+- **Which fields count:** those of the audited view and of the records it shows. In TypeScript, a `Listing` says only its row class, so
+  a field that only its detail, editor or creation form has is not recognised: filter its entries yourself.
+- **If you page the trail yourself:** for a user with a field they may not see, Mateu asks for the trail from the start, 500 entries
+  at a time, and pages what is left. If your code answers fewer at a time, it goes on in pages of that size. It reads up to 10,000 entries
+  or 200 calls to `history()`, whichever comes first. If there are more, that user gets the ones among those read, and the log says up
+  to which entry; it also says so if fewer entries came than your total says. For everyone else `history()` is asked for one page, as before.
+
+---
+
 ## `action` field conventions
 
 Because `action` is a plain `String`, you can use any labels that fit your domain:

@@ -22,7 +22,7 @@ final class FormFieldFilter {
     }
     // not authorized to see this field (@EyesOnly), or not part of the current audience's
     // projection (@Audience, a UX aid) — the one rule every path shares (FieldAccess)
-    if (!io.mateu.core.domain.FieldAccess.isShown(field, httpRequest)) {
+    if (!io.mateu.core.domain.FieldAccess.isShown(instance, field, httpRequest)) {
       return false;
     }
     // a crud's creation form draws no input for a technical id: the store assigns it

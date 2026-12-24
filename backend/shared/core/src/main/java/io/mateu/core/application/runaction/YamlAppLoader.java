@@ -125,7 +125,8 @@ public class YamlAppLoader implements io.mateu.core.infra.dev.SpecsCache {
    * access:} the caller does not satisfy are gone (a {@code RouteLink} to a route the caller may
    * not reach too, via {@code routeReachable}), and {@code ${i18n.…}} expressions are resolved for
    * the caller's locale. Decided here, on the server — the shell that reaches the wire is the one
-   * this caller may see.
+   * this caller may see. One they may see nothing of is refused, and so is one that can't be told
+   * what they may see of it: it is never answered as it was written.
    */
   public AppShell load(
       String definitionPath,
@@ -140,15 +141,16 @@ public class YamlAppLoader implements io.mateu.core.infra.dev.SpecsCache {
     if (source == null) {
       return shell;
     }
+    var restricted = io.mateu.core.application.security.YamlAccess.declaresAccess(source);
     try {
       var tree =
-          io.mateu.core.application.security.YamlAccess.declaresAccess(source)
+          restricted
               ? io.mateu.core.application.security.YamlAccess.apply(
                       source, httpRequest, routeReachable)
                   .tree()
               : source.deepCopy();
       if (tree == null) {
-        return shell;
+        throw notTheirs(definitionPath);
       }
       if (!io.mateu.core.application.i18n.TranslationRegistry.isRaw(httpRequest)) {
         translations.translateTree(
@@ -156,15 +158,25 @@ public class YamlAppLoader implements io.mateu.core.infra.dev.SpecsCache {
       }
       var personal = parse(tree);
       if (personal == null) {
-        return shell;
+        throw notTheirs(definitionPath);
       }
       return mountHome == null || mountHome.isBlank() || declaresHomeRoute.contains(definitionPath)
           ? personal
           : personal.withHomeRoute(mountHome);
+    } catch (io.mateu.core.application.security.MateuForbiddenException refused) {
+      throw refused;
     } catch (Exception e) {
       log.warn("Failed to personalise app shell {}: {}", definitionPath, e.getMessage());
-      return shell;
+      if (restricted) {
+        throw notTheirs(definitionPath);
+      }
+      return shell; // only its texts are not translated
     }
+  }
+
+  private static RuntimeException notTheirs(String definitionPath) {
+    return new io.mateu.core.application.security.MateuForbiddenException(
+        "The app shell " + definitionPath + " is not the caller's to see");
   }
 
   /** Whether the definition at {@code definitionPath} is a {@code type: AppShell}. */

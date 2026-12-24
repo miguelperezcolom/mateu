@@ -209,6 +209,16 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     byRoute.clear();
     bySpecPath.clear();
     bindings = null;
+    menuRoutes = null;
+    menuApps = null;
+    filesNoRouteNames = null;
+    saidNamesNoClass.clear();
+    restrictingFiles = null;
+    homesNotKnown = null;
+    menusMatter = null;
+    askedMenus.clear();
+    menusSaid = null;
+    menusHeard = null;
     specProblems.reset();
   }
 
@@ -306,6 +316,59 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
 
   static final int MAX_CACHED_ROUTES = 4096;
 
+  /** Before the path of a file a class names, where a route goes. No request's route has one. */
+  private static final String CLASS_FILE = "\0";
+
+  /** The file a view class names for its layout ({@code @UISpec}), as this request sees it. */
+  public YamlPageSpec loadClassSpec(
+      String specPath, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    refuse(problemOf(CLASS_FILE + specPath));
+    return loadSpec(CLASS_FILE + specPath, httpRequest);
+  }
+
+  /**
+   * {@link #loadClassSpec} of the file {@code type} names, or null when it names none: for what
+   * draws a view, or sends its state, without its route.
+   */
+  public static YamlPageSpec specOf(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var named =
+        type == null
+            ? null
+            : io.mateu.core.infra.reflection.MetaAnnotations.find(
+                type, io.mateu.uidl.annotations.UISpec.class);
+    if (named == null || !io.mateu.uidl.di.MateuBeanProvider.isInitialized()) {
+      return null;
+    }
+    var loader = io.mateu.uidl.di.MateuBeanProvider.getBean(YamlUidlLoader.class);
+    if (loader == null || httpRequest == null) {
+      return loader == null ? null : loader.loadClassSpec(named.value(), httpRequest);
+    }
+    // asked of every field of every row: read once per request
+    var key = CLASS_SPEC + named.value();
+    if (httpRequest.getAttribute(key) instanceof YamlPageSpec known) {
+      return known;
+    }
+    var spec = loader.loadClassSpec(named.value(), httpRequest);
+    if (spec != null) {
+      httpRequest.setAttribute(key, spec);
+    }
+    return spec;
+  }
+
+  private static final String CLASS_SPEC = "mateu.classSpec:";
+
+  /** Where the layout file {@code type} names is kept, or null when it names none. */
+  private static String classFileOf(String type) {
+    var view = classNamed(type);
+    var named =
+        view == null
+            ? null
+            : io.mateu.core.infra.reflection.MetaAnnotations.find(
+                view, io.mateu.uidl.annotations.UISpec.class);
+    return named == null ? null : CLASS_FILE + named.value();
+  }
+
   /**
    * The server-side half of the YAML access keys, applied to every request before anything runs:
    *
@@ -367,20 +430,606 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     }
   }
 
-  private RunActionCommand guardIn(RunActionCommand command) {
-    var route = command.route();
-    if (route == null) {
-      return command;
+  /**
+   * Refuses the caller a view none of whose own routes ({@code @UI}) they may open, wherever it is
+   * asked for: {@code routes.yaml} may close a route without naming its class.
+   */
+  private void judgeByItsRoutes(String type, RunActionCommand command) {
+    if (type == null
+        || type.isBlank()
+        || routeRegistry.authored().routes().stream()
+            .noneMatch(io.mateu.uidl.data.RouteEntry::restrictsAccess)) {
+      return;
     }
+    var own = ownRoutesOf(type.trim());
+    if (!own.isEmpty()
+        && own.stream()
+            .noneMatch(route -> routeRegistry.isReachable(route, command.httpRequest()))) {
+      judge(own.iterator().next(), command);
+    }
+  }
+
+  private java.util.List<String> bindingsOf(String type, java.util.List<String> own) {
+    var out = new java.util.ArrayList<>(bindings().getOrDefault(type, java.util.List.<String>of()));
+    own.stream().filter(route -> !out.contains(route)).forEach(out::add);
+    return out;
+  }
+
+  private static final String ELSEWHERE = "mateu.shownElsewhere:";
+
+  /** The loader that judged the request, so that the container is not asked for it again. */
+  private static final String LOADER = "mateu.yamlUidlLoader";
+
+  private static final java.util.Set<String> SAID_ELSEWHERE =
+      java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+  /**
+   * What the layouts of the routes that open {@code type} hide from the caller, where ANOTHER page
+   * shows it: at one of its own routes, that one's; anywhere else, all of them. Nothing for the
+   * class the request itself runs, which {@link #guard} judged.
+   */
+  public static java.util.Set<String> hiddenElsewhere(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return keptElsewhere(type, httpRequest).hidden();
+  }
+
+  /**
+   * As {@link #hiddenElsewhere}, what they keep the caller from CHANGING, what they hide included.
+   */
+  public static java.util.Set<String> lockedElsewhere(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return keptElsewhere(type, httpRequest).locked();
+  }
+
+  static {
+    io.mateu.uidl.reflection.RestrictedByFile.answeredBy(
+        new io.mateu.uidl.reflection.RestrictedByFile.Files() {
+          @Override
+          public java.util.Set<String> hiddenOf(Class<?> type) {
+            return hiddenFromSome(type);
+          }
+
+          @Override
+          public boolean restricts(Class<?> type) {
+            return io.mateu.core.domain.FieldAccess.restrictsSome(type);
+          }
+        });
+  }
+
+  /**
+   * The fields of {@code type} that a file shows only to some callers, whoever asks: every file
+   * that says something of the class, read for a caller nobody knows.
+   */
+  public static java.util.Set<String> hiddenFromSome(Class<?> type) {
+    if (type == null
+        || type.getName().startsWith("java.")
+        || !io.mateu.uidl.di.MateuBeanProvider.isInitialized()) {
+      return java.util.Set.of();
+    }
+    var loader = io.mateu.uidl.di.MateuBeanProvider.getBean(YamlUidlLoader.class);
+    return loader == null ? java.util.Set.of() : loader.hiddenFromSomeByFiles(type);
+  }
+
+  private java.util.Set<String> hiddenFromSomeByFiles(Class<?> type) {
+    var nobody =
+        new io.mateu.core.infra.HeadlessHttpRequest(io.mateu.dtos.RunActionRqDto.builder().build());
+    var out = new java.util.HashSet<String>();
+    for (Class<?> c = type;
+        io.mateu.core.domain.FieldAccess.isApplicationType(c);
+        c = c.getSuperclass()) {
+      hiddenFromSomeByFiles(c, nobody, out);
+    }
+    return out;
+  }
+
+  private void hiddenFromSomeByFiles(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest nobody, java.util.Set<String> out) {
+    var named = specOf(type, nobody);
+    if (named != null) {
+      out.addAll(named.hiddenFields());
+    }
+    var name = type.getName();
+    var files =
+        new java.util.LinkedHashSet<>(
+            bindingsOf(name, ownRoutesOf(name).stream().filter(this::hasDefinition).toList()));
+    files.addAll(menuFilesOf(name, null));
+    for (var said : java.util.Arrays.asList(menusSaid, menusHeard)) {
+      if (said != null) {
+        said.getOrDefault(name, java.util.Set.of()).stream()
+            .filter(this::hasDefinition)
+            .forEach(files::add);
+      }
+    }
+    for (var file : files) {
+      refuse(problemOf(file));
+      var spec = loadSpec(file);
+      var theirs = spec == null ? null : loadSpec(file, nobody);
+      if (theirs != null) {
+        out.addAll(theirs.hiddenFields());
+        out.addAll(
+            io.mateu.core.infra.security.ClientLockedFields.ofLayout(
+                    spec.layout(), theirs.layout(), nobody)
+                .hidden());
+      }
+    }
+  }
+
+  private static KeptElsewhere keptElsewhere(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (type == null
+        || httpRequest == null
+        || type.getName().startsWith("java.")
+        || type.getName().equals(httpRequest.getAttribute(JUDGED))
+        || !io.mateu.uidl.di.MateuBeanProvider.isInitialized()) {
+      return KeptElsewhere.NOTHING;
+    }
+    // asked of every row: worked out once per request
+    var key = ELSEWHERE + type.getName();
+    if (httpRequest.getAttribute(key) instanceof KeptElsewhere known) {
+      return known;
+    }
+    var loader =
+        httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader judging
+            ? judging
+            : io.mateu.uidl.di.MateuBeanProvider.getBean(YamlUidlLoader.class);
+    var kept =
+        loader == null ? KeptElsewhere.NOTHING : loader.keptWhereShown(type.getName(), httpRequest);
+    httpRequest.setAttribute(key, kept);
+    return kept;
+  }
+
+  private record KeptElsewhere(java.util.Set<String> hidden, java.util.Set<String> locked) {
+    static final KeptElsewhere NOTHING = new KeptElsewhere(java.util.Set.of(), java.util.Set.of());
+  }
+
+  private KeptElsewhere keptWhereShown(
+      String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var own = ownRoutesOf(type).stream().filter(this::hasDefinition).toList();
+    var every = bindingsOf(type, own);
+    menuFilesOf(type, httpRequest).stream()
+        .filter(file -> !every.contains(file))
+        .forEach(every::add);
+    if (every.isEmpty()) {
+      return KeptElsewhere.NOTHING;
+    }
+    var rq = httpRequest.runActionRq();
+    var path = rq == null || rq.route() == null ? null : normalize(rq.route());
+    var at = path == null || hasUnsafeSegments(rq.route()) ? null : path;
+    if (at != null && !every.contains(at)) {
+      at = deepestSpecPrefixOf(at);
+    }
+    var hidden = new java.util.TreeSet<String>();
+    var locked = new java.util.TreeSet<String>();
+    var files = new java.util.ArrayList<String>();
+    for (var each : at != null && every.contains(at) ? java.util.List.of(at) : every) {
+      refuse(problemOf(each));
+      var spec = loadSpec(each);
+      if (spec == null) {
+        continue;
+      }
+      var personal = loadSpec(each, httpRequest);
+      if (personal == null) {
+        continue;
+      }
+      var here = new java.util.TreeSet<>(personal.hiddenFields());
+      var ofPieces =
+          io.mateu.core.infra.security.ClientLockedFields.ofLayout(
+              spec.layout(), personal.layout(), httpRequest);
+      here.addAll(ofPieces.hidden());
+      locked.addAll(personal.lockedFields());
+      locked.addAll(ofPieces.locked());
+      if (!here.isEmpty()) {
+        hidden.addAll(here);
+        files.add(each);
+      }
+    }
+    if (!hidden.isEmpty() && SAID_ELSEWHERE.add(type)) {
+      log.warn(
+          "{}: another page shows it, without {}: the file of {} hides it from this caller. (Said"
+              + " once per class.)",
+          type,
+          String.join(", ", hidden),
+          files);
+    }
+    locked.addAll(hidden);
+    return new KeptElsewhere(java.util.Set.copyOf(hidden), java.util.Set.copyOf(locked));
+  }
+
+  /** Class name → the paths of the menu entries that open it; what classes say, so read once. */
+  private volatile java.util.Map<String, java.util.Set<String>> menuRoutes;
+
+  /** The paths of the menu entries that open a view class and have a definition of that name. */
+  private java.util.List<String> menuFilesOf(
+      String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (type == null || type.isBlank() || filesNoRouteNames().isEmpty()) {
+      return java.util.List.of();
+    }
+    var known = menuRoutes;
+    if (known == null) {
+      var failed = new java.util.HashSet<String>();
+      known = MenuRoutes.all(menuApps(), failed);
+      menusNotRead = failed;
+      menuRoutes = known;
+    }
+    var paths = new java.util.LinkedHashSet<>(known.getOrDefault(type.trim(), java.util.Set.of()));
+    if (httpRequest != null) {
+      if (!(httpRequest.getAttribute(MENUS_IN_CODE) instanceof MenusInCode)) {
+        var asked = askMenusInCode(httpRequest);
+        httpRequest.setAttribute(MENUS_IN_CODE, new MenusInCode(asked));
+        sayWhatNamesNoClass(known, asked);
+      }
+      paths.addAll(
+          ((MenusInCode) httpRequest.getAttribute(MENUS_IN_CODE))
+              .routes()
+              .getOrDefault(type.trim(), java.util.Set.of()));
+      // at the path of the entry its file is of whatever opens there
+      openedAt(type.trim(), httpRequest).stream()
+          .map(this::deepestFileNoRouteNames)
+          .filter(java.util.Objects::nonNull)
+          .forEach(paths::add);
+    }
+    return paths.stream().filter(this::hasDefinition).toList();
+  }
+
+  private static final String MENUS_IN_CODE = "mateu.menusInCode";
+
+  private static final long SLOW_MENU = java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(250);
+  private static final long ASK_AGAIN = java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+  private static final int MAX_CALLERS = 1000;
+
+  /** What one caller's menus said, for as long as they are not asked again. */
+  private record Asked(long at, java.util.Map<String, java.util.Set<String>> routes) {}
+
+  private final ConcurrentHashMap<String, Asked> askedMenus = new ConcurrentHashMap<>();
+
+  /** The last answer in which every menu built in code said its entries. */
+  private volatile java.util.Map<String, java.util.Set<String>> menusSaid;
+
+  /** The last answer, also when some menu failed. */
+  private volatile java.util.Map<String, java.util.Set<String>> menusHeard;
+
+  /** Whether a file no route names says who sees or runs something, or cannot be read. */
+  private volatile Boolean menusMatter;
+
+  /**
+   * The menus built in code, once per request, and only when there is a file they could tell the
+   * class of. When one is slow, what it said to a caller, with the same grants, is used for a while
+   * without asking again; when one fails, the last good answer, whoever got it: to know of more
+   * entries only closes more. With no good answer yet there is nothing to go by, and the next
+   * request asks again.
+   */
+  private java.util.Map<String, java.util.Set<String>> askMenusInCode(
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var matter = menusMatter;
+    if (matter == null) {
+      matter =
+          !restrictingFilesNoRouteNames().isEmpty()
+              || filesNoRouteNames().stream().anyMatch(file -> problemOf(file) != null);
+      menusMatter = matter;
+    }
+    if (!matter) {
+      return java.util.Map.of();
+    }
+    var caller =
+        askedMenus.isEmpty()
+            ? null
+            : io.mateu.core.application.progress.ProgressTasks.ownerOf(httpRequest);
+    var before = caller == null ? null : askedMenus.get(caller);
+    var now = System.nanoTime();
+    if (before != null && now - before.at() < ASK_AGAIN) {
+      return before.routes();
+    }
+    var failed = new java.util.HashSet<String>();
+    var routes = MenuRoutes.inCode(menuApps(), httpRequest, failed);
+    var after = System.nanoTime();
+    menusHeard = routes;
+    if (failed.isEmpty()) {
+      menusSaid = routes;
+    } else {
+      var good = menusSaid;
+      if (good == null) {
+        return routes;
+      }
+      for (var known : good.entrySet()) {
+        routes
+            .computeIfAbsent(known.getKey(), type -> new java.util.LinkedHashSet<>())
+            .addAll(known.getValue());
+      }
+    }
+    if (!failed.isEmpty() || after - now > SLOW_MENU) {
+      if (askedMenus.size() >= MAX_CALLERS) {
+        askedMenus.values().removeIf(asked -> after - asked.at() >= ASK_AGAIN);
+      }
+      if (askedMenus.size() < MAX_CALLERS) {
+        askedMenus.put(
+            io.mateu.core.application.progress.ProgressTasks.ownerOf(httpRequest),
+            new Asked(after, routes));
+      }
+    } else if (before != null) {
+      askedMenus.remove(caller);
+    }
+    return routes;
+  }
+
+  private record MenusInCode(java.util.Map<String, java.util.Set<String>> routes) {}
+
+  private static final String OPENED_BY_MENU = "mateu.openedByMenu";
+
+  /** The paths at which a menu entry of the class {@code app} opened what the request shows. */
+  private record OpenedByMenu(java.util.List<String> paths, String app) {}
+
+  /** The menu of {@code app} opens the view that comes next, at one of these paths. */
+  void opensByMenu(
+      java.util.List<String> paths, Object app, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (httpRequest != null) {
+      httpRequest.setAttribute(
+          OPENED_BY_MENU, new OpenedByMenu(paths, app == null ? "" : app.getClass().getName()));
+    }
+  }
+
+  private static java.util.List<String> openedAt(
+      String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var out = new java.util.ArrayList<String>();
+    if (httpRequest.getAttribute(OPENED_BY_MENU) instanceof OpenedByMenu opened) {
+      if (type.equals(opened.app())) {
+        return out; // the app itself, not what its menu opens
+      }
+      out.addAll(opened.paths());
+    }
+    var rq = httpRequest.runActionRq();
+    if (rq != null && rq.route() != null) {
+      out.add(rq.route());
+      if (httpRequest.getAttribute("baseUrl") instanceof String mount && !mount.isBlank()) {
+        out.add(mount + "/" + rq.route());
+      }
+    }
+    out.removeIf(YamlUidlLoader::hasUnsafeSegments);
+    return out;
+  }
+
+  private String deepestFileNoRouteNames(String path) {
+    for (var at = normalize(path); !at.isEmpty(); ) {
+      if (filesNoRouteNames().contains(at)) {
+        return at;
+      }
+      var slash = at.lastIndexOf('/');
+      at = slash < 0 ? "" : at.substring(0, slash);
+    }
+    return null;
+  }
+
+  private final java.util.Set<String> saidNamesNoClass =
+      java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+  /**
+   * Once per file: it says who sees or runs something of a class that only a menu built in code
+   * knows, and that menu may leave the entry out for another caller.
+   */
+  private void sayWhatNamesNoClass(
+      java.util.Map<String, java.util.Set<String>> declared,
+      java.util.Map<String, java.util.Set<String>> asked) {
+    java.util.Set<String> homes = null;
+    for (var file : restrictingFilesNoRouteNames()) {
+      if (saidNamesNoClass.contains(file)
+          || declared.values().stream().anyMatch(paths -> paths.contains(file))
+          || bindings().values().stream().anyMatch(routes -> routes.contains(file))) {
+        continue;
+      }
+      var classes =
+          asked.entrySet().stream()
+              .filter(entry -> entry.getValue().contains(file))
+              .map(java.util.Map.Entry::getKey)
+              .sorted()
+              .toList();
+      homes = homes == null ? homesNotKnown() : homes;
+      if (classes.isEmpty()
+          && homes.stream().noneMatch(home -> home.isEmpty() || file.startsWith(home + "/"))) {
+        continue;
+      }
+      if (saidNamesNoClass.add(file)) {
+        log.warn(
+            "{}/{}.yaml says who sees or runs something, but not of which class. If a menu entry"
+                + " opens a class there, add this line to the file, so that it counts wherever the"
+                + " class is asked for: viewModel: {}",
+            SpecsIndex.ROOT,
+            file,
+            classes.isEmpty() ? "<the full name of the class>" : String.join(" or ", classes));
+      }
+    }
+  }
+
+  /** Read once, not in every request. */
+  private volatile java.util.Set<String> restrictingFiles;
+
+  private java.util.Set<String> restrictingFilesNoRouteNames() {
+    var known = restrictingFiles;
+    if (known == null) {
+      known =
+          filesNoRouteNames().stream()
+              .filter(this::restricts)
+              .collect(java.util.stream.Collectors.toUnmodifiableSet());
+      restrictingFiles = known;
+    }
+    return known;
+  }
+
+  private volatile java.util.Set<String> homesNotKnown;
+
+  /** The homes of the apps whose menu fields could not be read. */
+  private volatile java.util.Set<String> menusNotRead = java.util.Set.of();
+
+  private java.util.Set<String> homesNotKnown() {
+    var known = homesNotKnown;
+    if (known == null) {
+      known = new java.util.HashSet<>(menusNotRead);
+      known.addAll(MenuRoutes.homesNotKnown(menuApps()));
+      homesNotKnown = known;
+    }
+    return known;
+  }
+
+  private boolean restricts(String file) {
+    if (!mayRestrict(file) || problemOf(file) != null) {
+      return false; // one that cannot be read is refused, and said, as such
+    }
+    var spec = loadSpec(file);
+    return spec != null
+        && spec.source() != null
+        && (io.mateu.core.application.security.YamlAccess.declaresAccess(spec.source())
+            || referencesRestrictedCatalogueAction(spec.source()));
+  }
+
+  /**
+   * Whether {@code file} is a page that says, itself or in a partial, who sees or runs something:
+   * only those are read as pages before anybody asks for them. The files of routes, of sources or
+   * of partials are none, and to read one as a page would report it as broken.
+   */
+  private static boolean mayRestrict(String file) {
+    if (file.startsWith("partials/")) {
+      return false;
+    }
+    try {
+      var root =
+          SpecsIndex.treeOf(SpecsIndex.classLoader(), SpecsIndex.ROOT + "/" + file + ".yaml");
+      return root != null
+          && root.isObject()
+          && !UnreadableFiles.isNoPage(file, root)
+          && (io.mateu.core.application.security.YamlAccess.declaresAccess(root)
+              || YamlPartials.mentionsYamlPartial(root)
+              || referencesRestrictedCatalogueAction(root));
+    } catch (java.io.IOException e) {
+      return false;
+    }
+  }
+
+  /** What classes say, so asked of the container once. */
+  private volatile java.util.Set<Class<?>> menuApps;
+
+  private java.util.Set<Class<?>> menuApps() {
+    var known = menuApps;
+    if (known == null) {
+      known = MenuRoutes.apps(viewModels());
+      menuApps = known;
+    }
+    return known;
+  }
+
+  private java.util.List<String> viewModels() {
+    return routeRegistry.table().routes().stream()
+        .map(io.mateu.uidl.data.RouteEntry::viewModel)
+        .filter(viewModel -> viewModel != null && !viewModel.isBlank())
+        .toList();
+  }
+
+  /**
+   * The files that may be of a menu entry: those no route is called after. Without one, no menu is
+   * asked.
+   */
+  private volatile java.util.Set<String> filesNoRouteNames;
+
+  private java.util.Set<String> filesNoRouteNames() {
+    var known = filesNoRouteNames;
+    if (known == null) {
+      known = new java.util.HashSet<>();
+      var cl = Thread.currentThread().getContextClassLoader();
+      for (var file :
+          SpecsIndex.of(cl != null ? cl : YamlUidlLoader.class.getClassLoader()).paths()) {
+        if (file.startsWith(SpecsIndex.ROOT + "/") && file.endsWith(".yaml")) {
+          known.add(file.substring(SpecsIndex.ROOT.length() + 1, file.length() - ".yaml".length()));
+        }
+      }
+      routeRegistry.table().routes().stream()
+          .filter(entry -> entry.route() != null)
+          .map(entry -> normalize(entry.route()))
+          .forEach(known::remove);
+      filesNoRouteNames = known;
+    }
+    return known;
+  }
+
+  /** Every route that opens a view class: the ones that name it and the ones it declares. */
+  private java.util.Set<String> ownRoutesOf(String type) {
+    var own = new java.util.LinkedHashSet<String>();
+    routeRegistry.table().routes().stream()
+        .filter(entry -> type.equals(entry.viewModel()) && entry.route() != null)
+        .forEach(entry -> own.add(normalize(entry.route())));
+    declaredRoutesOf(type).forEach(route -> own.add(normalize(route)));
+    return own;
+  }
+
+  /** The routes a view class declares itself ({@code @UI}). */
+  private static java.util.List<String> declaredRoutesOf(String type) {
+    var out = new java.util.ArrayList<String>();
+    try {
+      var context = Thread.currentThread().getContextClassLoader();
+      var view =
+          Class.forName(
+              type.trim(),
+              false,
+              context != null ? context : YamlUidlLoader.class.getClassLoader());
+      for (var ui : view.getAnnotationsByType(io.mateu.uidl.annotations.UI.class)) {
+        out.add(ui.value());
+      }
+    } catch (ClassNotFoundException | LinkageError e) {
+      log.debug("no view class {}: {}", type, e.toString());
+    }
+    return out;
+  }
+
+  /** The type of the view the request was last judged for, as a request attribute. */
+  private static final String JUDGED = "mateu.judgedType";
+
+  /** What the files of the view of {@code type} the request was judged for lock, if it is that. */
+  public static java.util.Collection<String> lockedOfJudged(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return isJudged(type, httpRequest)
+            && httpRequest.getAttribute(io.mateu.core.infra.security.PageScope.LOCKED_ELSEWHERE)
+                instanceof java.util.Set<?> names
+        ? names.stream().map(String::valueOf).toList()
+        : java.util.List.of();
+  }
+
+  /** Whether the request was judged for a view of {@code type}: what is said of it is known. */
+  public static boolean isJudged(Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return httpRequest != null && type.getName().equals(httpRequest.getAttribute(JUDGED));
+  }
+
+  /**
+   * {@link #guard} once more, for the view that was opened: it may be another than the one the
+   * request names (an app's menu, a method that answers one), and what is said of who may open it,
+   * see its fields or run its actions is said of it. Null when there is nothing to add; else the
+   * command to run instead, without what the caller may not write into that view.
+   *
+   * @throws io.mateu.core.application.security.MateuForbiddenException when refused
+   */
+  public RunActionCommand guardOpened(RunActionCommand command, Object view) {
+    if (view == null || command.route() == null || command.httpRequest() == null) {
+      return null;
+    }
+    var type = view.getClass();
+    while (type.getName().contains("$$") && type.getSuperclass() != null) {
+      type = type.getSuperclass(); // a container's proxy
+    }
+    if (type.getName().equals(command.httpRequest().getAttribute(JUDGED))) {
+      return null;
+    }
+    judgeByItsRoutes(type.getName(), command);
+    if (!bindings().containsKey(type.getName())
+        && ownRoutesOf(type.getName()).stream().noneMatch(this::hasDefinition)
+        && filesOf(type.getName(), command.httpRequest()).isEmpty()) {
+      return null; // no YAML says anything else of it
+    }
+    var judged = guardIn(command.withServerSideType(type.getName()));
+    return judged.componentState().equals(command.componentState())
+        ? null
+        : command.withComponentState(judged.componentState());
+  }
+
+  /**
+   * Refuses the caller {@code route}, whoever says it: the request, or the menu entry it reached.
+   */
+  void judge(String route, RunActionCommand command) {
     var httpRequest = command.httpRequest();
-    if (hasUnsafeSegments(route)) {
-      // /hello/../admin, /./admin: a spelling the authored table never matches, which a directory
-      // class path (dev mode, exploded images) resolves to admin.yaml all the same — the page then
-      // answered with none of its route's access: (GA round 2, J1). No real route has one.
-      log.warn("Refused request: route '{}' carries a dot segment or a backslash", route);
-      throw new io.mateu.core.application.security.MateuForbiddenException(
-          "route not allowed for caller: " + route);
-    }
     var refusing = routeRegistry.refusingEntry(route, httpRequest);
     var mount = io.mateu.core.application.MountPaths.mountOf(command);
     if (refusing == null
@@ -413,6 +1062,66 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       throw new io.mateu.core.application.security.MateuForbiddenException(
           "route not allowed for caller: " + refusing.route());
     }
+  }
+
+  /**
+   * The files that say something of a view of {@code type} at any route: the ones of the menu
+   * entries that open it and the one it names, and every one of the classes it extends. What is
+   * said of a class is said of the ones that extend it; whose routes may be opened is not.
+   */
+  private java.util.Set<String> filesOf(
+      String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var out = new java.util.LinkedHashSet<String>(menuFilesOf(type, httpRequest));
+    if (classFileOf(type) != null) {
+      out.add(classFileOf(type));
+    }
+    var view = classNamed(type);
+    for (var c = view == null ? null : view.getSuperclass();
+        io.mateu.core.domain.FieldAccess.isApplicationType(c);
+        c = c.getSuperclass()) {
+      var name = c.getName();
+      out.addAll(bindingsOf(name, ownRoutesOf(name).stream().filter(this::hasDefinition).toList()));
+      out.addAll(menuFilesOf(name, httpRequest));
+      if (classFileOf(name) != null) {
+        out.add(classFileOf(name));
+      }
+    }
+    return out;
+  }
+
+  private static Class<?> classNamed(String type) {
+    if (type == null || type.isBlank()) {
+      return null;
+    }
+    try {
+      var context = Thread.currentThread().getContextClassLoader();
+      return Class.forName(
+          type.trim(), false, context != null ? context : YamlUidlLoader.class.getClassLoader());
+    } catch (ClassNotFoundException | LinkageError e) {
+      return null; // no view: whoever creates it says so
+    }
+  }
+
+  private RunActionCommand guardIn(RunActionCommand command) {
+    var route = command.route();
+    if (route == null) {
+      return command;
+    }
+    var httpRequest = command.httpRequest();
+    if (httpRequest != null) {
+      httpRequest.setAttribute(LOADER, this);
+    }
+    if (hasUnsafeSegments(route)) {
+      // /hello/../admin, /./admin: a spelling the authored table never matches, which a directory
+      // class path (dev mode, exploded images) resolves to admin.yaml all the same — the page then
+      // answered with none of its route's access: (GA round 2, J1). No real route has one.
+      log.warn("Refused request: route '{}' carries a dot segment or a backslash", route);
+      throw new io.mateu.core.application.security.MateuForbiddenException(
+          "route not allowed for caller: " + route);
+    }
+    refuse(UnreadableFiles.routes(routeRegistry));
+    judge(route, command);
+    var mount = io.mateu.core.application.MountPaths.mountOf(command);
     var path = normalize(authoredRouteIn(route, mount));
     // The view model that runs is the one the request NAMES (serverSideType), not the one the route
     // binds. When the named type is bound by authored routes and this route is not one of them, the
@@ -425,6 +1134,10 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     // from the wire name alone let a request that names none skip the union of locks at the bound
     // class's own @UI route (GA round 2, J4)
     var runningType = typeThatRuns(command);
+    if (httpRequest != null && runningType != null) {
+      httpRequest.setAttribute(JUDGED, runningType);
+    }
+    judgeByItsRoutes(runningType, command);
     var foreign = foreignBindingsOf(runningType, path);
     if (foreign != null) {
       if (foreign.stream().noneMatch(bound -> routeRegistry.isReachable(bound, httpRequest))) {
@@ -440,8 +1153,14 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     } else {
       // a sub-path of a bound route (a crud's /payroll/7, /payroll/7/edit) is still that route's
       // screen: its locks hold there too
-      specs.add(loadSpec(path) != null ? path : deepestSpecPrefixOf(path));
+      specs.add(hasDefinition(path) ? path : deepestSpecPrefixOf(path));
     }
+    // the files of the menu entries that open the class, the one it names for its layout, and
+    // those of the classes it extends: all of them, wherever it is asked for
+    filesOf(runningType, httpRequest).stream()
+        .filter(file -> !specs.contains(file))
+        .forEach(specs::add);
+    specs.forEach(specRoute -> refuse(problemOf(specRoute)));
     // the business components (components.yaml) and partials lock fields too: they are resolved
     // while the tree is mapped, after the view model is hydrated. STRICT, like a code view: every
     // piece of the app is checked, not only the ones this layout names
@@ -455,11 +1174,21 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     for (var specRoute : specs) {
       var spec = loadSpec(specRoute);
       anySpec |= spec != null;
-      if (spec == null || !spec.dependsOnRequest()) {
+      if (spec == null) {
         continue;
       }
       var personal = loadSpec(specRoute, httpRequest);
       if (personal == null) {
+        continue;
+      }
+      // what the business components and partials it is made of keep from the caller
+      var ofPieces =
+          io.mateu.core.infra.security.ClientLockedFields.ofLayout(
+              spec.layout(), personal.layout(), httpRequest);
+      narrowed = withoutLocked(narrowed, ofPieces.locked());
+      locked.addAll(ofPieces.locked());
+      hidden.addAll(ofPieces.hidden());
+      if (!spec.dependsOnRequest()) {
         continue;
       }
       if (actionId != null && personal.refusedActions().contains(actionId)) {
@@ -494,25 +1223,22 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
               ? runningType.trim()
               : loadSpec(path) != null ? loadSpec(path).modelView() : null;
       if (type != null) {
-        httpRequest.setAttribute(
-            io.mateu.core.domain.ComponentState.YAML_HIDDEN_ATTRIBUTE,
-            java.util.Map.of(type, java.util.Set.copyOf(hidden)));
+        io.mateu.core.domain.ComponentState.hide(type, hidden, httpRequest);
       }
     }
     return anySpec ? withoutLockedByPieces(narrowed, path, lockedByPieces) : narrowed;
   }
 
   /**
-   * The view model the request will run: the {@code serverSideType} it names, else — only when
-   * authored routes bind any view model, the only case the answer matters — the class its route
-   * resolves to. Null when neither names one.
+   * The view model the request will run: the {@code serverSideType} it names, else the class its
+   * route resolves to. Null when neither names one.
    */
   private String typeThatRuns(RunActionCommand command) {
     var named = command.serverSideType();
     if (named != null && !named.isBlank()) {
       return named;
     }
-    if (bindings().isEmpty() || command.route() == null) {
+    if (command.route() == null) {
       return named;
     }
     try {
@@ -588,7 +1314,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       if (file == null || !canonicalFile(file).equals(served)) {
         continue;
       }
-      if (!io.mateu.core.domain.Authorizer.isAuthorized(entry.access(), httpRequest)) {
+      if (!routeRegistry.grants(entry, httpRequest)) {
         return entry;
       }
       if (entry.hasParent()) {
@@ -639,8 +1365,10 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     if (serverSideType == null || serverSideType.isBlank()) {
       return null;
     }
-    var bindings = bindings().get(serverSideType.trim());
-    if (bindings == null || bindings.isEmpty()) {
+    // the class's own routes open it too, with the definition of their name
+    var own = ownRoutesOf(serverSideType.trim()).stream().filter(this::hasDefinition).toList();
+    var bindings = bindingsOf(serverSideType.trim(), own);
+    if (bindings.isEmpty() || own.contains(path)) {
       return null;
     }
     var spec = loadSpec(path);
@@ -651,7 +1379,56 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     if (exact.isPresent() && serverSideType.trim().equals(exact.get().entry().viewModel())) {
       return null;
     }
+    // under one of its own routes (a crud's /payroll/7) it is that one's
+    var under =
+        own.stream()
+            .filter(route -> !route.isEmpty() && path.startsWith(route + "/"))
+            .max(java.util.Comparator.comparingInt(String::length));
+    if (exact.isEmpty() && under.isPresent()) {
+      return java.util.List.of(under.get());
+    }
     return bindings;
+  }
+
+  private static void refuse(String problem) {
+    if (problem != null) {
+      throw UnreadableFiles.refusal(problem);
+    }
+  }
+
+  /** Whether a definition says what {@code route} draws, readable or not. */
+  private boolean hasDefinition(String route) {
+    return loadSpec(route) != null || problemOf(route) != null;
+  }
+
+  /**
+   * Why what {@code route} draws, or who may see it, cannot be known: its layout is named and
+   * missing, or cannot be read, or uses something that cannot be. Null when it can.
+   */
+  private String problemOf(String route) {
+    var key = normalize(route);
+    if (!key.startsWith(CLASS_FILE) && hasUnsafeSegments(key)) {
+      return null;
+    }
+    if (key.startsWith(CLASS_FILE)) {
+      var file = key.substring(CLASS_FILE.length());
+      var problem = UnreadableFiles.of(file);
+      if (problem == null && loadSpec(key) == null) {
+        problem = specProblems.of(file);
+      }
+      return problem != null ? problem : UnreadableFiles.usedBy(file, null);
+    }
+    var entry = routeRegistry.authored().match(key).map(match -> match.entry()).orElse(null);
+    var declared =
+        entry != null && entry.definition() != null && !entry.definition().isBlank()
+            ? entry.definition()
+            : null;
+    var file = declared != null ? definitionPath(declared) : "specs/ui/" + key + ".yaml";
+    var problem = UnreadableFiles.of(file);
+    if (problem == null && loadSpec(key) == null) {
+      problem = specProblems.of(file);
+    }
+    return problem != null ? problem : UnreadableFiles.usedBy(file, entry);
   }
 
   /**
@@ -662,7 +1439,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     var segments = path.isEmpty() ? new String[0] : path.split("/");
     for (int n = segments.length - 1; n >= 1; n--) {
       var prefix = String.join("/", java.util.Arrays.copyOf(segments, n));
-      if (routeRegistry.authored().match(prefix).isPresent() && loadSpec(prefix) != null) {
+      if (routeRegistry.authored().match(prefix).isPresent() && hasDefinition(prefix)) {
         return prefix;
       }
     }
@@ -683,6 +1460,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
 
   private java.util.Map<String, java.util.List<String>> computeBindings() {
     var candidates = new java.util.LinkedHashSet<String>();
+    var unread = new java.util.LinkedHashMap<String, String>();
     try {
       for (var entry : routeRegistry.authored().routes()) {
         if (entry.route() != null) {
@@ -707,13 +1485,22 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
                 file.substring(SpecsIndex.ROOT.length() + 1, file.length() - ".yaml".length()));
           }
         } catch (java.io.IOException | RuntimeException e) {
-          // an unreadable file binds nothing; parseSpec reports it where it is used
+          // an unreadable file still binds the view it names: its page is refused
+          var viewModel = UnreadableFiles.viewModelIn(file);
+          if (viewModel != null) {
+            unread.put(
+                file.substring(SpecsIndex.ROOT.length() + 1, file.length() - ".yaml".length()),
+                viewModel);
+          }
         }
       }
     } catch (RuntimeException e) {
       log.debug("no specs index: {}", e.toString());
     }
     var out = new java.util.HashMap<String, java.util.List<String>>();
+    unread.forEach(
+        (route, viewModel) ->
+            out.computeIfAbsent(viewModel, k -> new java.util.ArrayList<>()).add(route));
     for (var candidate : candidates) {
       var spec = loadSpec(candidate);
       var viewModel = spec != null ? spec.modelView() : null;
@@ -778,7 +1565,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
    * The action ids {@code tree} names that its own {@code actions:} do not declare — OWNER FIRST:
    * an id the page declares is the page's, never the catalogue's.
    */
-  private static java.util.Set<String> catalogueIdsNamedBy(JsonNode tree) {
+  static java.util.Set<String> catalogueIdsNamedBy(JsonNode tree) {
     var ids = new java.util.LinkedHashSet<String>();
     ActionRegistry.collectIds(tree, ids);
     var own = tree == null ? null : tree.get("actions");
@@ -850,9 +1637,10 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
         tree = source.deepCopy();
       }
     } catch (Exception e) {
-      log.error("Could not apply the access keys of the YAML spec for {}", route, e);
+      log.error("Could not apply the access keys of the YAML spec for {}", named(route), e);
       throw new IllegalStateException(
-          "the access keys of the definition for route '" + route + "' could not be applied", e);
+          "the access keys of the definition for route '" + named(route) + "' could not be applied",
+          e);
     }
     if (hidesThePage(source, tree)) {
       // The caller may see NOTHING of the page: refused like a class-level @EyesOnly, before any
@@ -860,9 +1648,9 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       log.warn(
           "Refused request: the definition of route '{}' is hidden from the caller (eyesOnly:/"
               + "access: on its root)",
-          route);
+          named(route));
       throw new io.mateu.core.application.security.MateuForbiddenException(
-          "page not visible to caller: " + route);
+          "page not visible to caller: " + named(route));
     }
     if (!io.mateu.core.application.i18n.TranslationRegistry.isRaw(httpRequest)) {
       try {
@@ -873,7 +1661,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
         // see, restrictions applied, just untranslated.
         log.warn(
             "Could not translate the YAML spec for {} (served untranslated): {}",
-            route,
+            named(route),
             e.getMessage());
       }
     }
@@ -890,10 +1678,18 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
           spec.pageType(),
           hidden);
     } catch (Exception e) {
-      log.error("Could not build the personalised YAML spec for {}", route, e);
+      log.error("Could not build the personalised YAML spec for {}", named(route), e);
       throw new IllegalStateException(
-          "the definition for route '" + route + "' could not be personalised for the caller", e);
+          "the definition for route '"
+              + named(route)
+              + "' could not be personalised for the caller",
+          e);
     }
+  }
+
+  /** {@code route} for a log: a file a class names is said by its path. */
+  private static String named(String route) {
+    return route.startsWith(CLASS_FILE) ? route.substring(CLASS_FILE.length()) : route;
   }
 
   /**
@@ -951,22 +1747,33 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
   }
 
   private YamlPageSpec parseSpec(String normalizedRoute) {
-    if (hasUnsafeSegments(normalizedRoute)) {
+    var ofClass = normalizedRoute.startsWith(CLASS_FILE);
+    if (!ofClass && hasUnsafeSegments(normalizedRoute)) {
       return NONE; // never a file outside the route's own (see guard)
     }
-    var entry = routeRegistry.authored().match(normalizedRoute).map(match -> match.entry());
+    var entry =
+        ofClass
+            ? java.util.Optional.<io.mateu.uidl.data.RouteEntry>empty()
+            : routeRegistry.authored().match(normalizedRoute).map(match -> match.entry());
     var declaredDefinition =
         entry.map(io.mateu.uidl.data.RouteEntry::definition).filter(d -> !d.isBlank()).orElse(null);
     var yamlPath =
         declaredDefinition != null
             ? definitionPath(declaredDefinition)
-            : "specs/ui/" + normalizedRoute + ".yaml";
+            : ofClass
+                ? normalizedRoute.substring(CLASS_FILE.length())
+                : "specs/ui/" + normalizedRoute + ".yaml";
     specProblems.routeUses(normalizedRoute, yamlPath);
     var resource = resolve(yamlPath);
     if (resource == null) {
       if (declaredDefinition != null) {
         // routes.yaml names a layout file that is not there: say so, or the route answers "Page
         // not found" with nothing anywhere to tell a typo in the file name from a missing route
+        var unread = UnreadableFiles.of(yamlPath);
+        if (unread != null) {
+          log.warn("Could not read the definition {}", unread);
+          return NONE;
+        }
         var problem =
             "routes.yaml: route \""
                 + normalizedRoute
@@ -978,6 +1785,8 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
                 + " the file.";
         log.warn(problem);
         specProblems.record(yamlPath, problem);
+      } else if (ofClass) {
+        specProblems.record(yamlPath, yamlPath + ": it does not exist, and a class names it");
       } else {
         log.debug("No YAML spec found at {}", yamlPath);
       }
@@ -1007,8 +1816,14 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       }
       var layout = layoutOf(root);
       var delta = deltaOf(root);
-      if (layout == null && delta.isEmpty()) {
-        return NONE; // neither a layout nor a delta: nothing this file can contribute
+      if (layout == null
+          && delta.isEmpty()
+          && !io.mateu.core.application.security.YamlAccess.declaresAccess(root)
+          && !referencesRestrictedCatalogueAction(root)) {
+        // neither a layout nor a delta, nor who sees the page or runs its actions: nothing this
+        // file
+        // can contribute
+        return NONE;
       }
       var actions = actionsOf(mapper, root);
       var triggers = triggersOf(root);
@@ -1108,7 +1923,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
    * definitions and the {@code routes.yaml} that routes to them sit together — unless it starts
    * with a slash, which addresses the classpath root.
    */
-  private static String definitionPath(String definition) {
+  static String definitionPath(String definition) {
     return definition.startsWith("/") ? definition.substring(1) : "specs/ui/" + definition;
   }
 

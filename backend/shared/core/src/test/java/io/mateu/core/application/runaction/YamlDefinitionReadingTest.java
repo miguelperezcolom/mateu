@@ -14,8 +14,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * How a definition file becomes a page spec — the rules a YAML author relies on. A definition that
- * cannot be read answers "Page not found", so each rule here is also a promise that the reason is
- * reported (in the spec problems the development not-found page lists), not swallowed.
+ * cannot be read is not served, so each rule here is also a promise that the reason is reported (in
+ * the spec problems the development not-found page lists), not swallowed.
  */
 class YamlDefinitionReadingTest {
 

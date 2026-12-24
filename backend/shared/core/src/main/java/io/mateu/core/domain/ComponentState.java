@@ -92,6 +92,17 @@ public final class ComponentState {
       String consumedRoute,
       String initiatorComponentId,
       HttpRequest httpRequest) {
+    // what the business components it is made of hide is not in its state either
+    var owner = io.mateu.core.infra.ModelBridge.ownerOf(modelView);
+    if (owner != null && httpRequest != null) {
+      for (var component : components) {
+        hide(
+            owner.getClass(),
+            io.mateu.core.infra.security.ClientLockedFields.hiddenByPiecesOf(
+                component, httpRequest),
+            httpRequest);
+      }
+    }
     return new ServerSideComponentDto(
         httpRequest.getAttribute("upstreamComponentId") != null
             ? httpRequest.getAttribute("upstreamComponentId").toString()
@@ -151,14 +162,20 @@ public final class ComponentState {
    * protects — at any depth (a nested form's restricted field too), and the fields a YAML layout
    * bound to this view model hides from the caller ({@code eyesOnly:}).
    */
+  public static Object readable(Object source, Map<String, Object> state, HttpRequest httpRequest) {
+    return stripRestricted(source, state, httpRequest);
+  }
+
   @SuppressWarnings("unchecked")
-  private static Object stripRestricted(Object source, Object state, HttpRequest httpRequest) {
+  private static Object stripRestricted(Object drawn, Object state, HttpRequest httpRequest) {
+    // a page composed for a plain class carries that class's state, under that class's rules
+    var source = io.mateu.core.infra.ModelBridge.ownerOf(drawn);
     if (source == null || !(state instanceof Map<?, ?> map)) {
       return state;
     }
     var readable =
         io.mateu.core.domain.FieldAccess.readable(source, (Map<String, Object>) map, httpRequest);
-    var hidden = yamlHidden(source, httpRequest);
+    var hidden = hiddenOf(source, httpRequest);
     if (hidden.isEmpty()) {
       return readable;
     }
@@ -174,7 +191,7 @@ public final class ComponentState {
    * keys. Removing only the exact key left the nested value travelling (GA round 2, J5).
    */
   @SuppressWarnings("unchecked")
-  private static void withoutHidden(Map<String, Object> state, String id) {
+  static void withoutHidden(Map<String, Object> state, String id) {
     if (id == null || id.isEmpty()) {
       return;
     }
@@ -189,21 +206,65 @@ public final class ComponentState {
   }
 
   /**
-   * Request attribute: view model class name → the fields the YAML layout it is drawn with hides
-   * from the caller (set by the YAML guard, see {@code YamlUidlLoader}).
+   * Request attribute: view model class name → the fields hidden from the caller for this request
+   * whatever the class says: by the YAML layout it is drawn with (see {@code YamlUidlLoader}), or
+   * because the page that holds it took their value from one of its own the caller may not read
+   * (see {@code ScopeSeals}).
    */
   public static final String YAML_HIDDEN_ATTRIBUTE = "mateu.yamlHiddenFields";
 
+  /** Adds {@code names} to what {@link #YAML_HIDDEN_ATTRIBUTE} hides of {@code type}. */
+  public static void hide(Class<?> type, Collection<String> names, HttpRequest httpRequest) {
+    hide(type.getName(), names, httpRequest);
+  }
+
+  /** {@link #hide(Class, Collection, HttpRequest)}, of the class of that name. */
+  public static void hide(String type, Collection<String> names, HttpRequest httpRequest) {
+    if (names.isEmpty()) {
+      return;
+    }
+    var byType = new HashMap<Object, Object>();
+    if (httpRequest.getAttribute(YAML_HIDDEN_ATTRIBUTE) instanceof Map<?, ?> before) {
+      byType.putAll(before);
+    }
+    var hidden = new HashSet<Object>(names);
+    if (byType.get(type) instanceof Set<?> already) {
+      hidden.addAll(already);
+    }
+    byType.put(type, Set.copyOf(hidden));
+    httpRequest.setAttribute(YAML_HIDDEN_ATTRIBUTE, Map.copyOf(byType));
+  }
+
+  /** What {@link #YAML_HIDDEN_ATTRIBUTE} hides of {@code source}. */
+  public static java.util.Set<String> hiddenOf(Object source, HttpRequest httpRequest) {
+    return hiddenOf(source.getClass(), httpRequest);
+  }
+
+  /** {@link #hiddenOf(Object, HttpRequest)}, of the class. */
   @SuppressWarnings("unchecked")
-  private static java.util.Set<String> yamlHidden(Object source, HttpRequest httpRequest) {
-    if (httpRequest == null
-        || !(httpRequest.getAttribute(YAML_HIDDEN_ATTRIBUTE) instanceof Map<?, ?> byType)) {
+  public static java.util.Set<String> hiddenOf(Class<?> type, HttpRequest httpRequest) {
+    if (httpRequest == null) {
       return java.util.Set.of();
     }
-    var hidden = byType.get(source.getClass().getName());
-    return hidden instanceof java.util.Set<?> set
-        ? (java.util.Set<String>) set
-        : java.util.Set.of();
+    var hidden = new HashSet<String>();
+    if (httpRequest.getAttribute(YAML_HIDDEN_ATTRIBUTE) instanceof Map<?, ?> byType
+        && byType.get(type.getName()) instanceof java.util.Set<?> set) {
+      hidden.addAll((java.util.Set<String>) set);
+    }
+    // what is said of a class is said of the ones that extend it
+    Class<?> c = type;
+    do {
+      // by the layout file the class itself names, wherever the view is drawn
+      var file = io.mateu.core.application.runaction.YamlUidlLoader.specOf(c, httpRequest);
+      if (file != null) {
+        hidden.addAll(file.hiddenFields());
+      }
+      // and by those of the routes that open it, where another page shows it
+      hidden.addAll(
+          io.mateu.core.application.runaction.YamlUidlLoader.hiddenElsewhere(c, httpRequest));
+      c = c.getSuperclass();
+    } while (io.mateu.core.domain.FieldAccess.isApplicationType(c));
+    return hidden;
   }
 
   /**
@@ -215,19 +276,33 @@ public final class ComponentState {
     if (instance == null || instance instanceof Map<?, ?>) {
       return instance;
     }
-    if (!io.mateu.core.domain.FieldAccess.isGuarded(instance.getClass())
+    // a component is drawn, it is no value: the raw instance took the ones it holds along, and with
+    // them the view an EmbeddedView shows, whole
+    var holdsComponents = HOLDS_COMPONENTS.get(instance.getClass());
+    if (!holdsComponents
+        && !io.mateu.core.domain.FieldAccess.isGuarded(instance.getClass())
         && !io.mateu.core.infra.declarative.FormViewModel.holdsDependencies(instance.getClass())
-        && yamlHidden(instance, httpRequest).isEmpty()) {
+        && hiddenOf(instance, httpRequest).isEmpty()) {
       return instance;
     }
     var map = new LinkedHashMap<>(toMap(instance));
     var stripped = stripRestricted(instance, map, httpRequest);
     // a view holding dependencies always travels as its map: the raw instance would serialise them
     return stripped == map
+            && !holdsComponents
             && !io.mateu.core.infra.declarative.FormViewModel.holdsDependencies(instance.getClass())
         ? instance
         : stripped;
   }
+
+  private static final ClassValue<Boolean> HOLDS_COMPONENTS =
+      new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+          return io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(type).stream()
+              .anyMatch(field -> Component.class.isAssignableFrom(field.getType()));
+        }
+      };
 
   public static String getAppRoute(Object potentialApp) {
     if (potentialApp.getClass().isAnnotationPresent(UI.class)) {

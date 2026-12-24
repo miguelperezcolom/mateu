@@ -119,14 +119,14 @@ internal sealed class DefinitionInliner(string specsDir)
                 }
                 // the document's own access keys stay on what it holds (cosmetic in a bundle, but the
                 // structure must match what the server composes)
-                out_ = PartialRegistry.Guarded((IDictionary<object, object>)root, out_);
+                out_ = YamlAccess.Guarded((IDictionary<object, object>)root, out_);
             }
             else
             {
                 // a typed root IS one component, kept whole with its access keys, id and style
                 out_.Add(Rewrite(root, chain));
             }
-            return PartialRegistry.Guarded(map, out_);
+            return YamlAccess.Guarded(map, out_);
         }
         finally { chain.RemoveAt(chain.Count - 1); }
     }

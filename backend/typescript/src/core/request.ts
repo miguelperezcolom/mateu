@@ -37,6 +37,11 @@ export interface RequestContext {
   /** The crud record form being built: "new" | "edit" | "view". */
   crudMode?: string | null;
   environment?: string | null;
+  /** The state of a page is being bound, and not a record to save (core/heldValues.ts). */
+  bindsPage?: boolean;
+  /** What is bound is what a save stores: a new record, or one there is. */
+  saves?: "new" | "edit";
+  logger?: import("./errors.js").Logger;
   /** The request route, flags and route table the routed tabs read (core/routedTabs.ts). */
   routing?: import("./routedTabs.js").RoutingContext;
   /** What binds this request's state to its pages (core/pageScope.ts). */
@@ -51,6 +56,13 @@ export interface RequestContext {
   agentChannel?: import("./agentPush.js").AgentChannel;
   /** Set by the sync handler per answer: something in it is resolved by the host (micro frontends). */
   microFrontends?: { pending: boolean };
+  /** Per class, the names hidden from the caller for this request although the class says nothing: the page that
+   *  holds it took their value from something they may not read (core/scopeSeals.ts). */
+  hiddenOf?: Map<Function, Set<string>>;
+  /** Notes in `hiddenOf` and `lockedOf` what the YAML of a class says, the first time one of its fields is asked for. */
+  opened?: (cls: Function) => void;
+  /** Per class, the names a YAML layout keeps the caller from changing (core/layoutAccess.ts). */
+  lockedOf?: Map<Function, Set<string>>;
   /** The request's correlation id (X-Mateu-Correlation-Id of the answer). */
   correlationId?: string | null;
   /** This server's origin as the adapter sees it (a remote registered as a path on it). */

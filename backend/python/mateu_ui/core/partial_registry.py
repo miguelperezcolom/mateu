@@ -29,6 +29,8 @@ from typing import Any
 
 import yaml
 
+from mateu_ui.core.yaml_access import guarded
+
 from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 _NONE: list[Any] = []
 
@@ -116,7 +118,7 @@ class PartialRegistry:
         registered in code or missing), so two spellings of one file are one link of a cycle."""
         if ref in self._registered:
             return ref
-        return next((c for c in self.candidate_paths(ref) if (self._dir / c).is_file()), ref)
+        return next((c for c in self.candidate_paths(ref) if os.path.isfile(self._dir / c)), ref)
 
     def _contained(self, relative: str) -> bool:
         """Whether ``relative`` names a file UNDER the specs directory — no ``..`` walking out of
@@ -129,7 +131,8 @@ class PartialRegistry:
             target = (self._dir / relative).resolve()
         except (OSError, RuntimeError):
             return False
-        return target != root and root in target.parents and target.is_file()
+        # not Path.is_file(): before Python 3.14 it raises for a folder the process may not enter
+        return target != root and root in target.parents and os.path.isfile(target)
 
     def _from_yaml(self, ref: str) -> list[Any]:
         relative = next((c for c in self.candidate_paths(ref) if self._contained(c)), None)
@@ -204,16 +207,12 @@ class PartialRegistry:
                 items = self._items_of(child, chain)
                 out.extend(items if items is not None else [self._compose_node(child, chain)])
             # the reference's own access keys guard everything the partial stands for
-            return _guarded(node, out)
+            return guarded(node, out)
         finally:
             chain.pop()
 
 
 _MAX_COMPOSE_DEPTH = 20
-
-#: The access keys a partial document or a ``type: Partial`` reference may carry.
-_ACCESS_KEYS = ("eyesOnly", "readOnlyUnless", "disabledUnless")
-
 
 def _is_partial_document(root: Any) -> bool:
     """Whether a partial file's root is the "several components" document — no ``type`` (or the
@@ -227,22 +226,9 @@ def _is_partial_document(root: Any) -> bool:
     )
 
 
-def _guarded(holder: Any, items: list[Any]) -> list[Any]:
-    """``items`` under the access keys ``holder`` declares (a partial document's root, or the
-    ``type: Partial`` reference itself): stacked in a ``VerticalLayout`` carrying them, so the access
-    pass applies them to all of it — splicing them bare dropped the keys. The same items when the
-    holder declares none."""
-    if not items or not isinstance(holder, dict):
-        return items
-    keys = {k: holder[k] for k in _ACCESS_KEYS if k in holder}
-    if not keys:
-        return items
-    return [{"type": "VerticalLayout", **keys, "content": list(items)}]
-
-
 #: The one rule every reader of a partial file follows (server composition and the bundle inliner).
 is_partial_document = _is_partial_document
-guarded_by_access_keys = _guarded
+guarded_by_access_keys = guarded
 
 
 def _nodes_of(root: Any) -> list[Any]:
@@ -252,7 +238,7 @@ def _nodes_of(root: Any) -> list[Any]:
     Unwrapping a typed root dropped the container and its access keys, so a guarded Card in a
     partial reached every caller."""
     if _is_partial_document(root):
-        return _guarded(root, list(root["content"]))
+        return guarded(root, list(root["content"]))
     return [root]
 
 

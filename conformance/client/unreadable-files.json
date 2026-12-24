@@ -1,0 +1,1033 @@
+{
+ "$comment": "What a YAML file that cannot be read closes, by what can still be read of it. Every text is followed by a syntax error. files: the pages refused ('all', or their routes); views: whether it is about the class {VIEW}. Run by the tests of the backends.",
+ "files": [
+  {
+   "text": "type: Routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type:   Routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type\t:  Routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type : Routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "\"type\": Routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "'type' : Routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: \"Routes\"",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: 'Routes'",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: !!str Routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: !!str \"Routes\"",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: !!str   'Routes'",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: !kind\n  Routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type:\n  Routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "{type: Routes, x: [",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "{\"type\":\"Routes\"",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "  type: Routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "\ufefftype: Routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "title: x\ntype: Routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: Routes # said",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: UI",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type:   UI",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type\t:  UI",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type : UI",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "\"type\": UI",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "'type' : UI",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: \"UI\"",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: 'UI'",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: !!str UI",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: !!str \"UI\"",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: !!str   'UI'",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: !kind\n  UI",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type:\n  UI",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "{type: UI, x: [",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "{\"type\":\"UI\"",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "  type: UI",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "\ufefftype: UI",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "title: x\ntype: UI",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: UI # said",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: Actions",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type:   Actions",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type\t:  Actions",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type : Actions",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "\"type\": Actions",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "'type' : Actions",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: \"Actions\"",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: 'Actions'",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: !!str Actions",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: !!str \"Actions\"",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: !!str   'Actions'",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: !kind\n  Actions",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type:\n  Actions",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "{type: Actions, x: [",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "{\"type\":\"Actions\"",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "  type: Actions",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "\ufefftype: Actions",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "title: x\ntype: Actions",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: Actions # said",
+   "refused": [
+    "/p-act",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: Sources",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type:   Sources",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type\t:  Sources",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type : Sources",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "\"type\": Sources",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "'type' : Sources",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: \"Sources\"",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: 'Sources'",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: !!str Sources",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: !!str \"Sources\"",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: !!str   'Sources'",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: !kind\n  Sources",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type:\n  Sources",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "{type: Sources, x: [",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "{\"type\":\"Sources\"",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "  type: Sources",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "\ufefftype: Sources",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "title: x\ntype: Sources",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: Sources # said",
+   "refused": [
+    "/p-src",
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: Components",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type:   Components",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type\t:  Components",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type : Components",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "\"type\": Components",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "'type' : Components",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: \"Components\"",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: 'Components'",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: !!str Components",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: !!str \"Components\"",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: !!str   'Components'",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: !kind\n  Components",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type:\n  Components",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "{type: Components, x: [",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "{\"type\":\"Components\"",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "  type: Components",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "\ufefftype: Components",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "title: x\ntype: Components",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "type: Components # said",
+   "refused": [
+    "/uses-component"
+   ]
+  },
+  {
+   "text": "routes:",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "routes: [",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "routes :",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "\"routes\": [",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "'routes' : [",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "basePath: /x\nroutes:\n  - {route: a}",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "{routes: [",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "- one",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: page",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: routes",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "layout:",
+   "refused": []
+  },
+  {
+   "text": "layout: {type: Text}",
+   "refused": []
+  },
+  {
+   "text": "layout : {",
+   "refused": []
+  },
+  {
+   "text": "\"layout\": {",
+   "refused": []
+  },
+  {
+   "text": "'layout': {",
+   "refused": []
+  },
+  {
+   "text": "title: x\nlayout:",
+   "refused": []
+  },
+  {
+   "text": "{layout: {",
+   "refused": []
+  },
+  {
+   "text": "type: Text",
+   "refused": []
+  },
+  {
+   "text": "type: \"Card\"",
+   "refused": []
+  },
+  {
+   "text": "type: 'Card'",
+   "refused": []
+  },
+  {
+   "text": "type : Card",
+   "refused": []
+  },
+  {
+   "text": "type: !!str Card",
+   "refused": []
+  },
+  {
+   "text": "type: !!str \"Card\"",
+   "refused": []
+  },
+  {
+   "text": "type:\n  Card",
+   "refused": []
+  },
+  {
+   "text": "type: AppShell",
+   "refused": []
+  },
+  {
+   "text": "type: RoutesPanel",
+   "refused": []
+  },
+  {
+   "text": "type: ActionsBar",
+   "refused": []
+  },
+  {
+   "text": "type: SourcesList",
+   "refused": []
+  },
+  {
+   "text": "type: ComponentsList",
+   "refused": []
+  },
+  {
+   "text": "type: UIPanel",
+   "refused": []
+  },
+  {
+   "text": "type: Routes_old",
+   "refused": []
+  },
+  {
+   "text": "layout: {type: Text, text: the routes and the actions}",
+   "refused": []
+  },
+  {
+   "text": "layout:\n  subroutes: 1",
+   "refused": []
+  },
+  {
+   "text": "layout:\n  routesOf: x",
+   "refused": []
+  },
+  {
+   "text": "layout:\n  prototype: Routes",
+   "refused": []
+  },
+  {
+   "text": "layout:\n  typeOf: Actions",
+   "refused": []
+  },
+  {
+   "text": "layout:\n  subtype: Sources",
+   "refused": []
+  },
+  {
+   "text": "layout:\n  type: routes\n  id: x",
+   "refused": []
+  },
+  {
+   "text": "layout: {id: type}\ntitle: Routes",
+   "refused": []
+  },
+  {
+   "text": "layout: x\ntype: !!str   card",
+   "refused": []
+  },
+  {
+   "text": "layout: x\ntype: !!str card",
+   "refused": []
+  },
+  {
+   "text": "layout: x\ntype: !kind",
+   "refused": []
+  },
+  {
+   "text": "layout: x\ntype: ?",
+   "refused": []
+  },
+  {
+   "text": "layout: x\ntype card",
+   "refused": []
+  },
+  {
+   "text": "layout: x\ntype: !!str Ro",
+   "refused": []
+  },
+  {
+   "text": "layout: x\ntype: Act",
+   "refused": []
+  },
+  {
+   "text": "layout: x\ntype: So",
+   "refused": []
+  },
+  {
+   "text": "layout: x\ntype: Com",
+   "refused": []
+  },
+  {
+   "text": "layout: x\nroutes of it",
+   "refused": []
+  },
+  {
+   "text": "type: !!str   card",
+   "refused": [
+    "all"
+   ]
+  },
+  {
+   "text": "type: ?",
+   "refused": [
+    "all"
+   ]
+  }
+ ],
+ "views": [
+  {
+   "text": "viewModel: {VIEW}",
+   "binds": true
+  },
+  {
+   "text": "viewModel:   {VIEW}",
+   "binds": true
+  },
+  {
+   "text": "viewModel : {VIEW}",
+   "binds": true
+  },
+  {
+   "text": "viewModel\t:\t{VIEW}",
+   "binds": true
+  },
+  {
+   "text": "\"viewModel\": {VIEW}",
+   "binds": true
+  },
+  {
+   "text": "'viewModel' : {VIEW}",
+   "binds": true
+  },
+  {
+   "text": "viewModel: \"{VIEW}\"",
+   "binds": true
+  },
+  {
+   "text": "viewModel: '{VIEW}'",
+   "binds": true
+  },
+  {
+   "text": "viewModel: !!str {VIEW}",
+   "binds": true
+  },
+  {
+   "text": "viewModel: !!str \"{VIEW}\"",
+   "binds": true
+  },
+  {
+   "text": "viewModel: !!str    '{VIEW}'",
+   "binds": true
+  },
+  {
+   "text": "viewModel:\n  {VIEW}",
+   "binds": true
+  },
+  {
+   "text": "viewModel: !!str\n  {VIEW}",
+   "binds": true
+  },
+  {
+   "text": "{viewModel: {VIEW}, layout: {",
+   "binds": true
+  },
+  {
+   "text": "{\"viewModel\":\"{VIEW}\"",
+   "binds": true
+  },
+  {
+   "text": "\ufeffviewModel: {VIEW}",
+   "binds": true
+  },
+  {
+   "text": "title: x\nviewModel: {VIEW}",
+   "binds": true
+  },
+  {
+   "text": "viewModel: {VIEW} # said",
+   "binds": true
+  },
+  {
+   "text": "viewModel: {VIEW}\r\ntitle: x",
+   "binds": true
+  },
+  {
+   "text": "layout:\n  type: Text\nviewModel: {VIEW}",
+   "binds": true
+  },
+  {
+   "text": "title: the viewModel of it\nviewModel: {VIEW}",
+   "binds": true
+  },
+  {
+   "text": "title: x",
+   "binds": false
+  },
+  {
+   "text": "viewModel:",
+   "binds": false
+  },
+  {
+   "text": "viewModel: ",
+   "binds": false
+  },
+  {
+   "text": "viewModel: !!str",
+   "binds": false
+  },
+  {
+   "text": "viewModel: ?",
+   "binds": false
+  },
+  {
+   "text": "viewModel: ? {VIEW}",
+   "binds": false
+  },
+  {
+   "text": "viewModel: \"\"",
+   "binds": false
+  },
+  {
+   "text": "viewModel {VIEW}",
+   "binds": false
+  },
+  {
+   "text": "viewModels: {VIEW}",
+   "binds": false
+  },
+  {
+   "text": "viewModelOf: {VIEW}",
+   "binds": false
+  },
+  {
+   "text": "reviewModel: {VIEW}",
+   "binds": false
+  },
+  {
+   "text": "myviewModel: {VIEW}",
+   "binds": false
+  },
+  {
+   "text": "viewmodel: {VIEW}",
+   "binds": false
+  },
+  {
+   "text": "view: {VIEW}",
+   "binds": false
+  },
+  {
+   "text": "title: {VIEW}",
+   "binds": false
+  },
+  {
+   "text": "viewModel: {VIEW}Old",
+   "binds": false
+  },
+  {
+   "text": "viewModel: Other.{VIEW}",
+   "binds": false
+  },
+  {
+   "text": "viewModel: !!str Other",
+   "binds": false
+  },
+  {
+   "text": "viewModel: *{VIEW}",
+   "binds": false
+  },
+  {
+   "text": "viewModel, {VIEW}",
+   "binds": false
+  },
+  {
+   "text": "viewModel: !!str ?",
+   "binds": false
+  },
+  {
+   "text": "viewModel: !!str    ?",
+   "binds": false
+  },
+  {
+   "text": "viewModel: !kind {",
+   "binds": false
+  },
+  {
+   "text": "viewModel ? {VIEW}",
+   "binds": false
+  },
+  {
+   "text": "viewModel: !{VIEW}",
+   "binds": false
+  }
+ ]
+}

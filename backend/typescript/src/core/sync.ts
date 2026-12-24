@@ -1,8 +1,11 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
+import { inherit, mayWriteField, openedByItsClass, readableState } from "./fieldAccess.js";
+import { bindEach, copyOf, fixedIn, keeps, laid, laidRows, made, ofOtherClass, readable, refuseHalf, refusePart, ROW_CLASS, saidOf, saysNothing, whetherChosen } from "./heldValues.js";
+import { refuseUnreadable } from "./unreadable.js";
 import { nestedStateOf } from "./nestedState.js";
-import { bind, bindingOf, built, fromServer, later, noParent, sealed, vouched, type Writer } from "./pageScope.js";
+import { bind, bindingOf, built, declaresNothing, fromServer, later, noParent, sealed, vouched, type Writer } from "./pageScope.js";
 import { entryOf, scopeValuesFor } from "./routedTabs.js";
 import { fixedScope, issue, SEAL_MARKER, sealed as sealedScope, simpleOwnFields } from "./scopeSeals.js";
 import { EMBEDDED_MARKER, fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
@@ -20,7 +23,7 @@ import { consoleLogger, type Logger } from "./errors.js";
 import { isNestedFormField, Mapper, NESTED_ACTION_PREFIX, triggeredActionIds, type Translator } from "./mapper/mapper.js";
 import { isTreeSupplier, mapView, type MapViewOptions } from "./mapper/view.js";
 import { recordTitle } from "./mapper/titles.js";
-import { camelCase } from "./naming.js";
+import { camelCase, humanize } from "./naming.js";
 import { methodMarkers, viewFields, type FieldInfo } from "./reflection.js";
 import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
@@ -187,7 +190,7 @@ export class SyncHandler {
         // a list a page built (in a dialog, a composed page) keeps what the page made it about: it travels,
         // sealed, in the list's own state — as a list in a tab has it
         const seal = issue(this.mapper.uploads, cls, `${cls.name}.embedded`, seeds, false, view);
-        island["initialData"] = { ...((island["initialData"] as Json | undefined) ?? {}), ...seeds, [EMBEDDED_MARKER]: true, ...(seal ? { [SEAL_MARKER]: seal } : {}) };
+        island["initialData"] = { ...((island["initialData"] as Json | undefined) ?? {}), ...readableState(cls, seeds), [EMBEDDED_MARKER]: true, ...(seal ? { [SEAL_MARKER]: seal } : {}) };
       }
       const page = ((island["children"] as Json[]) ?? [])[0];
       if (page && (page["metadata"] as Json | undefined)?.["type"] === "Page") (page["metadata"] as Json)["noBreadcrumbs"] = true;
@@ -212,8 +215,7 @@ export class SyncHandler {
     // /hello/../admin, /./admin: a spelling the authored table never matches (so none of the
     // route's access: applies) that the file system resolves all the same — refused, as in Java
     if (hasUnsafeSegments(rq.route)) {
-      this.logger.warn(`Refused request: route '${String(rq.route).slice(0, 200)}' carries a dot segment or a backslash`);
-      throw new MateuForbiddenException("route not allowed for caller");
+      throw new MateuForbiddenException(`route not allowed for caller: '${String(rq.route).slice(0, 200)}' carries a dot segment or a backslash`);
     }
     // the islands taking part in the host's save: a lazy level's posted state joins the host's
     // under its path before the host is built (Java's HostSaveIslands.mergeLevels)
@@ -222,12 +224,26 @@ export class SyncHandler {
     // /gallery) resolves the mount's own route (gallery/badge) — RouteRegistry.mountRelativeRoute
     const absolute = this.routes?.mountRelativeRoute(rq.route, rq.consumedRoute);
     if (absolute !== undefined) rq = { ...rq, route: absolute };
+    this.ensureRouteAccess(rq);
     const route = rq.route;
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
     const microFrontends = { pending: false };
     // busy labels are translated like the button labels, through this request's translator
     const translate = (text: string) => this.mapper.T(text);
-    let answer = await withOverride({ routing, microFrontends, translate, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
+    const hiddenOf = new Map<Function, Set<string>>();
+    const lockedOf = new Map<Function, Set<string>>();
+    const known = new Set<Function>(this.typesThatMayRun(rq));
+    rq = withOverride({ hiddenOf, lockedOf }, () => this.layoutAccess(rq, known));
+    const seen = new Set<Function>();
+    const opened = (cls: Function): void => {
+      if (seen.has(cls)) return;
+      seen.add(cls);
+      if (!known.has(cls)) this.openedElsewhere(cls, route);
+      // what a class inherits is still kept from the caller: its own files only add to it
+      const parent = Object.getPrototypeOf(cls) as Function | null;
+      if (parent && parent !== Function.prototype && parent.name) inherit(cls, parent);
+    };
+    let answer = await withOverride({ routing, microFrontends, translate, hiddenOf, lockedOf, opened, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
@@ -245,7 +261,7 @@ export class SyncHandler {
     }
     // an EMBEDDED micro frontend is a block of another page: the window is that page's
     if (rq.embeddedChrome && rq.embeddedChrome.trim()) answer = withoutWindowCommands(answer) as Increment;
-    return aimedAtTheInitiator(answer, rq.initiatorComponentId ?? "");
+    return aimedAtTheInitiator(this.asTheCallerReads(answer), rq.initiatorComponentId ?? "");
   }
 
   /** The routed view declaring a fragment cache policy: an instance for a method, the class for the decorator. */
@@ -327,6 +343,50 @@ export class SyncHandler {
     return new (type as new () => object)();
   }
 
+  /**
+   * A route's `access:` (its own and its ancestors') refuses the request, and a view class bound by
+   * routes is reachable only when one of THEM is, whatever route the request names it at (Java's
+   * `YamlUidlLoader.guard`, Python's `_guard_yaml_access`).
+   */
+  private ensureRouteAccess(rq: RunActionRq): void {
+    const routes = this.routes;
+    if (!routes) return;
+    if (routes.problem) refuseUnreadable(routes.problem, this.logger);
+    const authorized = (g: AccessGate | undefined) => this.mapper.authorized(g);
+    const refusing = rq.route === null || rq.route === undefined ? undefined : routes.refusingEntry(rq.route, authorized) ?? routes.refusingByDefinition(rq.route, authorized);
+    if (refusing) this.refuseRoute(`route '${refusing.route}' declares access: the caller does not satisfy`);
+    for (const type of this.typesThatMayRun(rq)) {
+      const bound = routes.foreignBindingsOf((viewModel) => this.registry.byTypeName(viewModel) === type, rq.route, authorized, this.registry.routesOf(type), this.hasDefinition);
+      if (bound && !bound.some((at) => !routes.refusingEntry(at, authorized))) {
+        this.refuseRoute(`${typeName(type)} is bound by routes the caller may not reach (${bound.join(", ")})`);
+      }
+    }
+  }
+
+  /** Whether a route has a definition of its own (set by `createSyncHandler`). */
+  hasDefinition: (route: string) => boolean = () => false;
+
+  /** Notes what the YAML of a class another page shows keeps from the caller (set by `createSyncHandler`). */
+  openedElsewhere: (cls: Function, route: string | null | undefined) => void = () => undefined;
+
+  /** What the YAML layouts of the classes a request may run say of its caller (set by `createSyncHandler`). */
+  layoutAccess: (rq: RunActionRq, types: Set<Function>) => RunActionRq = (rq) => rq;
+
+  private refuseRoute(why: string): never {
+    throw new MateuForbiddenException(`route refused: ${why}`);
+  }
+
+  /** The view classes a request may run: the one it names, and the one its route answers with. */
+  private typesThatMayRun(rq: RunActionRq): Set<Function> {
+    const out = new Set<Function>();
+    const named = this.registry.byTypeName(rq.serverSideType ?? "");
+    if (named) out.add(named);
+    const answers = entryOf(this.routes, rq.route, rq.serverSideType, !!named && isOrchestrator(named))?.entry.viewModel;
+    const routed = answers ? this.registry.byTypeName(answers) : named ? undefined : this.registry.resolve(undefined, rq.route) ?? this.registry.resolveByPrefix(rq.route)?.[0];
+    if (routed) out.add(routed);
+    return out;
+  }
+
   ensureClassAccess(type: Function): void {
     if (!this.mapper.authorized(classMarker<AccessGate>(type, "eyesOnly"))) {
       throw new MateuForbiddenException(`view ${typeName(type)} denied by class-level eyesOnly`);
@@ -336,34 +396,31 @@ export class SyncHandler {
   // ── State ─────────────────────────────────────────────────────────────────────────────────
 
   mayWrite(f: FieldInfo, owner: Function): boolean {
-    // what the server said itself is not the caller's to be refused
-    if (currentRequest().binding?.serverSays) return true;
-    return (
-      this.mapper.authorized(f.marker<AccessGate>("eyesOnly")) &&
-      this.mapper.authorized(f.marker<AccessGate>("readOnlyUnless")) &&
-      this.mapper.authorized(f.marker<AccessGate>("disabledUnless")) &&
-      this.mapper.authorized(classMarker<AccessGate>(owner, "readOnlyUnless"))
-    );
+    return mayWriteField(f, owner);
   }
 
   /** Binds the request's state to `instance`: through `pageScope.bind`, where what a page says its lists
-   *  are about is decided. `record`, `fixed`: see there. */
-  bindState(instance: object, state: Record<string, unknown> | null | undefined, how: { record?: boolean; fixed?: Json } = {}): void {
-    bind(this.writer, instance, state, how);
+   *  are about is decided. `record`, `fixed`: see there. `saves`: it is what a save stores. */
+  bindState(instance: object, state: Record<string, unknown> | null | undefined, how: { record?: boolean; saves?: "new" | "edit"; fixed?: Json } = {}): void {
+    withOverride({ bindsPage: !how.record, saves: how.saves, logger: this.logger }, () => bind(this.writer, instance, state, how));
   }
 
   private readonly writer: Writer = {
-    values: (instance, state) => this.bindValues(instance, state),
+    values: (instance, state, put) => this.bindValues(instance, state, put),
     hook: (instance) => this.hydrated(instance),
   };
 
   /** `record`, about to be saved, under the parent the list `cls` is of: what its page sealed, or its route
    *  says (`cust/:bookingId/orders`), whatever the record's form does. */
-  underParent(cls: Function, record: object, rq: RunActionRq): void {
+  underParent(cls: Function, record: object, rq: RunActionRq, stored: boolean): void {
     const own = new Set(viewFields(cls).map((f) => f.name));
     const address = Object.fromEntries(Object.entries(currentRequest().binding?.address ?? {}).filter(([n]) => own.has(n)));
     const parent = { ...address, ...scopeValuesFor(cls), ...sealedScope(fixedScope(this.mapper.uploads, cls, rq)) };
-    if (Object.keys(parent).length) this.bindValues(record, parent);
+    // the parent of one that has it already is not to be changed by opening it under another; a zero or an empty text
+    // is one too, but in a record that is new
+    const has = record as Json;
+    const put = new Set(viewFields(record.constructor).map((f) => f.name).filter((name) => (stored ? has[name] === null || has[name] === undefined : declaresNothing(has[name]))));
+    if (Object.keys(parent).length) this.bindValues(record, parent, put);
   }
 
   /** The page's own hook, once its state is bound. */
@@ -373,53 +430,69 @@ export class SyncHandler {
   }
 
   /** The values of ONE object: only for `bindState` and what it nests. */
-  private bindValues(instance: object, state: Record<string, unknown>): void {
+  private bindValues(instance: object, state: Record<string, unknown>, put: Set<string> = new Set(), shut: Set<string> = new Set()): void {
     const cls = instance.constructor as Function;
     const target = instance as Record<string, unknown>;
-    for (const f of viewFields(cls)) {
-      if (!this.mayWrite(f, cls)) continue;
-      if (f.type.kind === "component") continue;
+    const into = (one: object, raw: Json, kept: Set<string>): void => {
+      this.bindValues(one, raw, undefined, kept);
+      this.hydrated(one);
+    };
+    const nameOf = (f: FieldInfo): string => this.mapper.T(f.marker<string>("label") ?? humanize(f.name));
+    bindEach(viewFields(cls), (f, within) => {
+      // what the server itself put in the state is written whatever a definition file says of it
+      if (shut.has(f.name) || !(this.mayWrite(f, cls) || (put.has(f.name) && openedByItsClass(f, cls)))) return;
+      if (f.type.kind === "component") return;
       // a list (or an editable view) the page embeds is an island: the page says what it is about, and
       // the island posts its own requests — nothing of it comes from the page's
-      if (isSubresource(f) || isOrchestrator(fieldClass(f))) continue;
+      if (isSubresource(f) || isOrchestrator(fieldClass(f))) return;
       if (f.type.kind === "class") {
-        const incoming = nestedStateOf(state, f.name);
-        if (incoming) {
-          const current = target[f.name] as object | null | undefined;
-          const copy = current ? Object.assign(Object.create(Object.getPrototypeOf(current)), current) : safeNew(f.type.cls);
+        const current = target[f.name] as object | null | undefined;
+        const [incoming, which] = saidOf(this.mapper, f, current, state, nestedStateOf(state, f.name));
+        const another = which === "another" ? made(f.type.cls) : null;
+        if (which === "only its id")
+          throw new UserFacingException(`${nameOf(f)} can't be changed by its id alone: what the form shows of it is of another one.`);
+        if (which === "half") refuseHalf(this.mapper, f, current, nameOf(f));
+        if (which === "none") target[f.name] = null;
+        else if (another && incoming) {
+          refuseHalf(this.mapper, f, current, nameOf(f));
+          refusePart(this.mapper, f, current, incoming, nameOf(f));
+          whetherChosen(true, () => into(another, incoming, new Set()));
+          target[f.name] = another;
+        } else if (incoming) {
+          // the empty form of an object that is not there: it is still not there
+          if (!current && saysNothing(this.mapper, incoming, f.type.cls)) return;
+          const copy = current ? copyOf(current) : made(f.type.cls);
           if (copy) {
-            this.bindValues(copy, incoming);
-            this.hydrated(copy);
+            whetherChosen(within, () => into(copy, incoming, fixedIn(copy.constructor, !current, true)));
             target[f.name] = copy;
           }
         }
-        continue;
+        return;
       }
-      if (!(f.name in state)) continue;
+      if (!(f.name in state)) return;
       const raw = state[f.name];
       const rowType = this.mapper.gridRowType(f);
       if (rowType) {
         if (Array.isArray(raw)) {
           const inPlace = editedInPlace(this.mapper, f);
-          target[f.name] = raw
-            // a row added to a grid edited in place and left as it came is not a row
-            .filter((r) => r && typeof r === "object" && !(inPlace && isBlankRow(r)))
-            .map((r) => {
-              const row = safeNew(rowType) ?? {};
-              this.bindValues(row, r as Record<string, unknown>);
-              this.hydrated(row);
-              return row;
-            });
+          // a row added to a grid edited in place and left as it came is not a row
+          const posted = raw.filter((r): r is Json => r && typeof r === "object" && !(inPlace && isBlankRow(r)));
+          target[f.name] = laidRows(this.mapper, posted, target[f.name], f.type, rowType, nameOf(f), into);
         }
-        continue;
+        return;
       }
       if (raw === null || (typeof raw === "string" && raw.trim() === "" && f.type.kind !== "string")) {
         target[f.name] = null;
-        continue;
+        return;
+      }
+      const listsOfObjects = f.type.kind === "list" && f.type.of.kind === "list";
+      if (typeof raw === "object" && (listsOfObjects || keeps(this.mapper, f.type, target[f.name]) || ofOtherClass(f.type, target[f.name]))) {
+        target[f.name] = laid(this.mapper, raw, f.type, target[f.name], nameOf(f), into);
+        return;
       }
       const value = fromWire(f.type, raw, target[f.name]);
       if (value !== undefined) target[f.name] = value;
-    }
+    });
   }
 
   // ── Rendering ─────────────────────────────────────────────────────────────────────────────
@@ -470,6 +543,8 @@ export class SyncHandler {
     let data: Json | undefined;
     const host = instance as { label?: (field: string, id: unknown) => string | null | undefined };
     for (const f of viewFields(cls)) {
+      // what the caller may not read has neither a value nor a label here, as in the state
+      if (!this.mapper.permitted(f)) continue;
       const value = (instance as Json)[f.name];
       if (value === null || value === undefined || value === "" || !f.has("lookup")) continue;
       const many = Array.isArray(value);
@@ -623,7 +698,7 @@ export class SyncHandler {
    * takes one (or the selected ones) out, `_move-up` / `_move-down` move it, and a click on a row (`<field>_selected`) does nothing. The
    * rows live in the form's state and are saved with it. Undefined when the action is none of them.
    */
-  private runRowAction(type: Function, rq: RunActionRq): Increment | undefined {
+  runRowAction(type: Function, rq: RunActionRq): Increment | undefined {
     const named = /^(.+)(_add|_remove|_move-up|_move-down|_selected)$/.exec((rq.actionId ?? "").replace(NESTED_ACTION_PREFIX, ""));
     if (!named) return undefined;
     const [, fieldId, suffix] = named as unknown as [string, string, string];
@@ -637,6 +712,12 @@ export class SyncHandler {
     if (!field || field.has("readOnly") || !editedInPlace(this.mapper, field) || !this.mayWrite(field, cls)) return undefined;
     if (suffix === "_selected") return increment();
     const posted = rq.componentState?.[fieldId];
+    // what holds the list draws it, so its state names it: a state that doesn't is another's, and an answer built on it
+    // would empty the list
+    if (posted === undefined) {
+      console.warn(`[mateu] A list action came without its list (${fieldId}): nothing was changed`);
+      return increment({ messages: [{ variant: "error", position: "middle", title: "", text: "The list did not come with the request, so nothing was changed. Reload the page and try again.", duration: 5000 }] });
+    }
     let rows = (Array.isArray(posted) ? (posted as Json[]) : []).map((r, i) => (r["_rowNumber"] === undefined ? { ...r, _rowNumber: i } : r));
     if (suffix === "_add") {
       const rowType = this.mapper.gridRowType(field)!;
@@ -653,7 +734,7 @@ export class SyncHandler {
       }
     }
     return increment({
-      fragments: [{ targetComponentId: this.target(rq), state: { ...rq.componentState, [fieldId]: rows, [`${fieldId}_selected_items`]: suffix.startsWith("_move") ? rq.componentState?.[`${fieldId}_selected_items`] : [] }, action: "Replace" }],
+      fragments: [{ targetComponentId: this.target(rq), state: { ...rq.componentState, [fieldId]: rows, [fieldId + ROW_CLASS]: typeName(this.mapper.gridRowType(field)!), [`${fieldId}_selected_items`]: suffix.startsWith("_move") ? rq.componentState?.[`${fieldId}_selected_items`] : [] }, action: "Replace" }],
     });
   }
 
@@ -851,8 +932,7 @@ export class SyncHandler {
   /** Whether the caller may open the record: its route is not refused and `view` names a type they may see. */
   private mayReachRecord(route: string | null, view: string | null): boolean {
     const path = (route ?? "").split("?", 1)[0]!.split("#", 1)[0]!;
-    const match = this.routes?.match(path);
-    if (match && !this.mapper.authorized(match.entry.access)) return false;
+    if (this.routes?.refusingEntry(path, (g) => this.mapper.authorized(g))) return false;
     const owner = this.registry.resolve(undefined, path) ?? this.registry.resolveByPrefix(path)?.[0];
     let named: Function | undefined;
     if (view && view.trim()) {
@@ -862,12 +942,22 @@ export class SyncHandler {
     return [owner, named].every((t) => !t || this.mapper.authorized(classMarker<AccessGate>(t, "eyesOnly")));
   }
 
+  /** What the application's own code answers to be sent as it is (the data of a command, of a fragment, of the app),
+   *  without what is not for the caller to read. */
+  private asTheCallerReads(answer: Increment): Increment {
+    const shown = (of: Json, ...names: string[]): Json => ({ ...of, ...Object.fromEntries(names.filter((n) => of[n]).map((n) => [n, readable(this.mapper, undefined, of[n], (same) => same)])) });
+    const out = shown(answer, "appData", "appState");
+    if (Array.isArray(out["commands"])) out["commands"] = (out["commands"] as Json[]).map((c) => shown(c, "data"));
+    if (Array.isArray(out["fragments"])) out["fragments"] = (out["fragments"] as Json[]).map((f) => shown(f, "state", "data"));
+    return out;
+  }
+
   /** What `handle` does to every answer (wire messages, the initiator) — for streamed ones too. */
   finishIncrement(answer: Increment, rq?: RunActionRq): Increment {
     const out = { ...increment(), ...answer };
     const messages = out["messages"] as Json[] | undefined;
     if (messages) out["messages"] = messages.map(wireMessage);
-    return aimedAtTheInitiator(out, rq?.initiatorComponentId ?? "");
+    return aimedAtTheInitiator(this.asTheCallerReads(out), rq?.initiatorComponentId ?? "");
   }
 
   async mapResult(result: unknown, rq?: RunActionRq): Promise<Increment> {

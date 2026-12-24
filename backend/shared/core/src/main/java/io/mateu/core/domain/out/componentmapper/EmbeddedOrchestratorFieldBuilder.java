@@ -380,8 +380,16 @@ public final class EmbeddedOrchestratorFieldBuilder {
             ScopeSeals.originOf(field),
             subresource != null,
             initialData,
+            subresource == null
+                ? java.util.Set.of()
+                : Subresources.unreadable(field, hostInstance, httpRequest),
             hostInstance,
             httpRequest);
+    // what the caller may not read is in the seal, which only the server opens, not in the state
+    initialData.keySet().removeAll(io.mateu.core.domain.FieldAccess.unreadable(type, httpRequest));
+    if (subresource != null) {
+      initialData.keySet().removeAll(Subresources.unreadable(field, hostInstance, httpRequest));
+    }
     if (seal != null) {
       markedRoute += "&" + ScopeSeals.SEAL_MARKER + "=" + seal;
       initialData.put(ScopeSeals.SEAL_MARKER, seal);
@@ -461,6 +469,7 @@ public final class EmbeddedOrchestratorFieldBuilder {
             initialData,
             orchestrator,
             httpRequest);
+    initialData.keySet().removeAll(io.mateu.core.domain.FieldAccess.unreadable(type, httpRequest));
     if (seal != null) {
       markedRoute += "&" + ScopeSeals.SEAL_MARKER + "=" + seal;
       initialData.put(ScopeSeals.SEAL_MARKER, seal);

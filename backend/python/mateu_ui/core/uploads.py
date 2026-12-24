@@ -190,6 +190,10 @@ def file_name(name: str | None) -> str:
 #: A seal's payload version, and the purpose its signature is computed for: a ticket never passes
 #: for a seal, nor a seal for a ticket.
 _SEAL_VERSION = "s1"
+#: A seal with a seventh part: the values its caller may not read, encrypted.
+_SEAL_VERSION_HIDING = "s2"
+#: In an opened seal's scope: the names that came encrypted, so the next seal hides them too.
+HIDDEN = "_hidden"
 _SEAL_PURPOSE = "seal|"
 
 
@@ -312,18 +316,68 @@ class Uploads:
 
     # -- seals ---------------------------------------------------------------------------------
 
-    def issue_seal(self, island_type: str, origin: str, scope: dict, identity, now: float | None = None) -> str:
+    def issue_seal(
+        self, island_type: str, origin: str, scope: dict, identity, now: float | None = None, unreadable=(),
+    ) -> str | None:
         """The seal of what a page fixes for a list it embeds (``scope_seals``): signed with the
         tickets' secret, for its own purpose (a ticket never passes for a seal), bound to the list's
-        type, where the page embeds it, the caller and :data:`TICKET_TTL_SECONDS`."""
+        type, where the page embeds it, the caller and :data:`TICKET_TTL_SECONDS`. It travels through
+        the browser: what the caller may not read of it (``unreadable``) goes encrypted — with
+        ``cryptography``, and None (the list is refused) when it is not installed."""
+        names = {*unreadable, *scope.get(HIDDEN, ())}
+        hiding = {k: v for k, v in scope.items() if k in names}
+        scope = {k: v for k, v in scope.items() if k not in names and k != HIDDEN}
         expires = int(now if now is not None else time.time()) + TICKET_TTL_SECONDS
         payload = "|".join([
-            _SEAL_VERSION, encode_component(island_type or ""), encode_component(origin or ""),
+            _SEAL_VERSION_HIDING if hiding else _SEAL_VERSION, encode_component(island_type or ""), encode_component(origin or ""),
             encode_component(json.dumps(scope, sort_keys=True, separators=(",", ":"), default=str)),
             caller_hash(identity), str(expires),
         ])
+        if hiding:
+            concealed = self._conceal(json.dumps(hiding, separators=(",", ":"), default=str), payload)
+            if concealed is None:
+                log.error(
+                    "%s (%s) is about something its reader may not see (%s), which only travels encrypted: "
+                    "it is refused until 'cryptography' is installed (pip install 'mateu-ui[seals]')",
+                    island_type, origin, ", ".join(sorted(hiding)),
+                )
+                return None
+            payload += "|" + concealed
         payload_b64 = _b64(payload.encode("utf-8"))
         return payload_b64 + "." + self._sign(_SEAL_PURPOSE + payload_b64)
+
+    def _conceal(self, values: str, about: str) -> str | None:
+        """AES-GCM with a nonce of its own, under a key derived from the secret for nothing else.
+        ``about`` is the rest of the seal (list, place, readable values, caller, expiry): the values open
+        with it and with no other."""
+        cipher = self._cipher()
+        if cipher is None:
+            return None
+        # filled up with blanks, which JSON ignores, to the next block: what is encrypted keeps its length,
+        # and a yes or a no would be told by it
+        plain = values.encode("utf-8")
+        plain += b" " * (256 - len(plain) % 256)
+        nonce = os.urandom(12)
+        return _b64(nonce + cipher.encrypt(nonce, plain, about.encode("utf-8")))
+
+    def _reveal(self, concealed: str, about: str) -> str:
+        cipher = self._cipher()
+        data = _unb64(concealed)
+        if cipher is None or len(data) < 28:
+            raise ValueError("not a seal's values")
+        from cryptography.exceptions import InvalidTag
+
+        try:
+            return cipher.decrypt(data[:12], data[12:], about.encode("utf-8")).decode("utf-8")
+        except InvalidTag as e:
+            raise ValueError("not a seal's values") from e
+
+    def _cipher(self):
+        try:
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        except ImportError:
+            return None
+        return AESGCM(hmac.new(self._secret, b"seal-key|", hashlib.sha256).digest())
 
     def open_seal(self, seal: str | None, identity, now: float | None = None) -> "Seal | None":
         """What a seal fixes when it is ours, intact, unexpired and the caller's; else None."""
@@ -334,11 +388,15 @@ class Uploads:
             return None
         try:
             parts = _unb64(payload_b64).decode("utf-8").split("|")
-            if len(parts) != 6 or parts[0] != _SEAL_VERSION:
+            hides = parts[0] == _SEAL_VERSION_HIDING
+            if len(parts) != (7 if hides else 6) or not (hides or parts[0] == _SEAL_VERSION):
                 return None
             scope = json.loads(decode_component(parts[3]))
             if not isinstance(scope, dict):
                 return None
+            if hides:
+                hidden = json.loads(self._reveal(parts[6], "|".join(parts[:6])))
+                scope = {**scope, **hidden, HIDDEN: list(hidden)}
             opened = Seal(decode_component(parts[1]), decode_component(parts[2]), scope, parts[4], int(parts[5]))
         except (ValueError, UnicodeDecodeError):
             return None

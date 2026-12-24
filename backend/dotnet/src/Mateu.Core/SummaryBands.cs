@@ -46,7 +46,7 @@ internal static class SummaryBands
             var byProperty = props.FirstOrDefault(p => Naming.CamelCase(p.Name) == by || p.Name == by);
             if (byProperty is null || !ReadableValues.MayRead(byProperty)) return null;
             foreach (var group in rows
-                         .GroupBy(row => byProperty.GetValue(row)?.ToString() ?? "null")
+                         .GroupBy(row => SyncHandler.Said(byProperty.GetValue(row)) ?? "null")
                          .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
                 lines.Add(LineOf(group.Key, aggregates, group.ToList()));
         }

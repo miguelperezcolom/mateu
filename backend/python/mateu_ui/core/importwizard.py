@@ -85,7 +85,11 @@ class ImportWizard(Wizard, Generic[Row]):
                 for row in rows:
                     repository.save(row)
 
-    ``row_class()`` defaults to the ``Row`` generic argument."""
+    ``row_class()`` defaults to the ``Row`` generic argument.
+
+    A field the user may not see or change (``EyesOnly``, ``ReadOnlyUnless``, ``DisabledUnless``, or a definition file
+    of the class) takes no column: in the rows it has what the class gives a new object. An import that updates
+    records keeps what they have there itself."""
 
     file: Annotated[str | None, Step(1), FileUpload(accept=".csv", storage=FileUpload.INLINE),
                     Label("CSV file")] = None
@@ -95,6 +99,7 @@ class ImportWizard(Wizard, Generic[Row]):
                         Label("Column mapping")] = ()  # type: ignore[assignment]
     valid_rows: Annotated[int, Step(3), PlainText(), Label("Valid rows")] = 0
     invalid_rows: Annotated[int, Step(3), PlainText(), Label("Rows with problems")] = 0
+    columns_left_out: Annotated[int, Step(3), PlainText(), Label("Columns left out")] = 0
     issues: Annotated[list[RowIssue], Step(3), ReadOnly(), Label("Issues")] = ()  # type: ignore[assignment]
     imported: Annotated[int, Step(4), PlainText(), Label("Imported")] = 0
     skipped: Annotated[int, Step(4), PlainText(), Label("Skipped")] = 0
@@ -137,6 +142,7 @@ class ImportWizard(Wizard, Generic[Row]):
             valid, issues, invalid_count = self._assemble()
             self.valid_rows = len(valid)
             self.invalid_rows = invalid_count
+            self.columns_left_out = self._left_out()
             self.issues = issues
 
     def options(self, field_name: str):
@@ -146,7 +152,7 @@ class ImportWizard(Wizard, Generic[Row]):
             return []
         options: list[tuple[str, str]] = [("", "— skip —")]
         options.extend(
-            (camel_case(f.name), camel_case(f.name)) for f in _assignable_fields(self.row_class())
+            (camel_case(f.name), camel_case(f.name)) for f in _their_fields(self.row_class())
         )
         return options
 
@@ -160,7 +166,7 @@ class ImportWizard(Wizard, Generic[Row]):
             return
         header = records[0]
         sample = records[1] if len(records) > 1 else []
-        targets = [camel_case(f.name) for f in _assignable_fields(self.row_class())]
+        targets = [camel_case(f.name) for f in _their_fields(self.row_class())]
         for i, column in enumerate(header):
             self.mappings.append(ColumnMapping(
                 csv_column=column,
@@ -181,7 +187,7 @@ class ImportWizard(Wizard, Generic[Row]):
         if len(records) < 2 or not mappings:
             return valid, issues, invalid_count
         header = records[0]
-        fields = {camel_case(f.name): f for f in _assignable_fields(row_class)}
+        fields = {camel_case(f.name): f for f in _their_fields(row_class)}
         for r in range(1, len(records)):
             line = r + 1  # 1-based, counting the header line
             record = records[r]
@@ -217,6 +223,14 @@ class ImportWizard(Wizard, Generic[Row]):
                 issues.extend(row_issues)
         return valid, issues, invalid_count
 
+    def _left_out(self) -> int:
+        """How many columns no field takes, whatever the reason: a count of the ones that name a field the user may
+        not write would say which names are fields."""
+        header = (parse_csv(self._content()) or [[]])[0]
+        targets = {camel_case(f.name) for f in _their_fields(self.row_class())}
+        taken = {header.index(m.csv_column) for m in self.mappings or [] if m.target_field in targets and m.csv_column in header}
+        return len(header) - len(taken)
+
     def _content(self) -> str:
         """The CSV text: the uploaded file (base64-decoded data URI) when present, else the
         pasted text."""
@@ -240,6 +254,22 @@ def _auto_map(column: str, targets: list[str]) -> str:
 def _assignable_fields(row_class: type):
     """The row-class fields a CSV column can pour into (coercible basics, enums and temporals)."""
     return [f for f in view_fields(row_class) if _is_coercible(f.type)]
+
+
+def _asking():
+    """Who answers for the user of the request in flight; outside one, somebody with no role."""
+    from . import page_scope
+    from .mapper import ReflectionMapper
+
+    return page_scope.asking() or ReflectionMapper()
+
+
+def _their_fields(row_class: type):
+    """Those of them that are the user's to write."""
+    from .held_values import theirs
+
+    mapper = _asking()
+    return [f for f in _assignable_fields(row_class) if theirs(mapper, f, row_class)]
 
 
 def _is_coercible(t) -> bool:
@@ -281,13 +311,19 @@ def _validate_required(row_class: type, row, line: int, mappings) -> list[RowIss
     """The row's declared constraints — ``Required()`` (non-None, non-blank) and the
     ``Min``/``Max``/``Length``/``Pattern`` markers — the port's server-side validation surface, the
     same one a saved form is checked against (Java runs Bean Validation over each typed row)."""
+    from .action_guard import may_read
     from .validation import field_violations
 
+    mapper = _asking()
     issues: list[RowIssue] = []
     for f in _assignable_fields(row_class):
         value = getattr(row, f.name, None)
         problems = field_violations(f, value)
         if not problems:
+            continue
+        if not (may_read(mapper, f, row_class) and mapper._permitted(f)):
+            # said without its name, nor what it has
+            issues.append(RowIssue(line, "", "", "This row needs a value that you can't give"))
             continue
         field_id = camel_case(f.name)
         column = next((m.csv_column for m in mappings if m.target_field == field_id), field_id)

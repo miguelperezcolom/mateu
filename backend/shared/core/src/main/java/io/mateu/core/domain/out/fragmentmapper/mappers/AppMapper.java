@@ -47,7 +47,7 @@ public final class AppMapper {
       appRoute = appRoute.substring(baseUrl.length());
     }
     var appRouteForMenu = appRoute;
-    var menu = buildMenu(app, route, appRouteForMenu, baseUrl);
+    var menu = buildMenu(app, route, appRouteForMenu, baseUrl, httpRequest);
     app = withFirstMenuItemAsHome(app, menu);
     var selectedOption = getSelectedOption(appRoute, route, app.menu(), httpRequest);
     var appDto =
@@ -92,7 +92,7 @@ public final class AppMapper {
             .followLabel(getFollowLabel(app))
             .followingLabel(getFollowingLabel(app))
             .conversationsUrl(trimmedOrNull(aiOf(app).conversations()))
-            .fabs(getAppFabs(app))
+            .fabs(getAppFabs(app, httpRequest))
             .themeToggle(getThemeToggle(app))
             .contextSelectors(getContextSelectors(app, httpRequest))
             .contextActions(getContextActions(app, httpRequest, appRouteForMenu))
@@ -113,7 +113,7 @@ public final class AppMapper {
             .densityToggle(getDensityToggle(app))
             .requiredCapabilities(getRequiredCapabilities(app, httpRequest))
             .locale(getLocale(httpRequest))
-            .actions(mapShellActions(app))
+            .actions(mapShellActions(app, httpRequest))
             .actionCatalogue(ActionCatalogMapper.mapCatalogue(httpRequest))
             .shortcuts(AppShellExtrasMapper.shortcuts(app, appRouteForMenu))
             .headerValues(AppShellExtrasMapper.headerValues(app, httpRequest))
@@ -162,11 +162,12 @@ public final class AppMapper {
     return AppVariantDto.valueOf(variant.name());
   }
 
-  private static List<FabDto> getAppFabs(AppShell app) {
+  private static List<FabDto> getAppFabs(AppShell app, HttpRequest httpRequest) {
     if (app.serverSideType() == null) return List.of();
     var appClass = forName(app.serverSideType());
     return Arrays.stream(appClass.getMethods())
         .filter(method -> MetaAnnotations.isPresent(method, Fab.class))
+        .filter(method -> io.mateu.core.domain.Authorizer.isVisible(method, httpRequest))
         .sorted(Comparator.comparingInt(method -> MetaAnnotations.find(method, Fab.class).order()))
         .map(AppMapper::toFabDto)
         .toList();
@@ -352,14 +353,18 @@ public final class AppMapper {
                   selector.label() != null && !selector.label().isBlank()
                       ? selector.label()
                       : io.mateu.uidl.Humanizer.toUpperCaseFirst(selector.fieldName()))
-              .options(selector.options().stream().map(FieldMapper::mapOption).toList())
+              .options(
+                  selector.options().stream()
+                      .map(one -> FieldMapper.mapOption(one, httpRequest))
+                      .toList())
               .optionsSource(FieldMapper.mapRestDataSource(selector.optionsSource()))
               .build());
     }
     if (app.serverSideType() == null) return selectors;
     var appClass = forName(app.serverSideType());
     for (var field : appClass.getDeclaredFields()) {
-      if (!MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.AppContext.class)) {
+      if (!MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.AppContext.class)
+          || !io.mateu.core.domain.Authorizer.isVisible(field, httpRequest)) {
         continue;
       }
       var annotation = MetaAnnotations.find(field, io.mateu.uidl.annotations.AppContext.class);
@@ -501,9 +506,9 @@ public final class AppMapper {
    * The shell's declared actions, each flow lowered to wire commands by the same mapper a page's
    * actions go through — so a menu leaf running one needs no server round-trip.
    */
-  private static List<ActionDto> mapShellActions(AppShell app) {
+  private static List<ActionDto> mapShellActions(AppShell app, HttpRequest httpRequest) {
     if (app.actions() == null || app.actions().isEmpty()) return List.of();
-    return app.actions().stream().map(ActionDtoMapper::mapAction).toList();
+    return app.actions().stream().map(one -> ActionDtoMapper.mapAction(one, httpRequest)).toList();
   }
 
   /**

@@ -21,6 +21,8 @@ import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { increment, type Increment, type SyncHandler } from "./sync.js";
 import { clientValidations, editable, rowViolations, violations } from "./validation.js";
 import { isoDate, rowCell } from "./values.js";
+import { mayReadIn } from "./fieldAccess.js";
+import { fixed, readable } from "./heldValues.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
@@ -30,6 +32,8 @@ import * as scopeSeals from "./scopeSeals.js";
 import { EMBEDDED_MARKER } from "./subresources.js";
 import { AUDIT_ISLAND_MARKER, AuditEntry, AuditFilters, HISTORY_ACTION, historyLabel, isAuditable, type Auditable } from "../uidl/auditTrail.js";
 import { Listing } from "../uidl/crud.js";
+import { EditableView } from "../uidl/editableViews.js";
+import { fieldsKeptFrom, KeptFields, visibleTrail } from "./auditedFields.js";
 
 /** The data-type weights of a filter (Java's WeightEstimator.base by wire type). */
 const DATA_TYPE_WEIGHTS: Record<string, number> = { bool: 1.0, boolean: 1.0, status: 1.5, integer: 1.5, number: 2.0, date: 2.0, money: 2.0, dateTime: 2.5, dateRange: 2.5 };
@@ -93,11 +97,12 @@ export function groupValue(value: unknown): string {
 /** The history dialog's listing: searchable, filterable by AuditFilters, over the audited view's
  *  `history(...)` (Java's AuditHistoryListing). */
 export class AuditHistory extends Listing(AuditEntry, { searchable: true, filters: AuditFilters }) {
-  constructor(readonly auditable?: Auditable) {
+  /** `kept`: the fields the caller may not see; the entries about them are not theirs either. */
+  constructor(readonly auditable?: Auditable, private readonly kept: KeptFields = new KeptFields(), private readonly warn: (text: string) => void = () => {}) {
     super();
   }
   search(request: SearchRequest<AuditFilters>) {
-    return this.auditable!.history(request.searchText, request.filters ?? new AuditFilters(), request.pageable);
+    return visibleTrail((...asked) => this.auditable!.history(...asked), this.kept, request.searchText, request.filters ?? new AuditFilters(), request.pageable, this.warn);
   }
 }
 
@@ -711,7 +716,8 @@ export function matchesFilters(item: Json, props: FieldInfo[], state: Json): boo
   for (const p of props) {
     const key = p.name;
     const t = p.type;
-    const value = item[p.name];
+    // nobody finds a row by what it does not show them
+    const value = mayReadIn(item.constructor, p) ? item[p.name] : undefined;
     if (!inRange(value, t, state[key + "_from"], state[key + "_to"])) return false;
     if (!(key in state)) continue;
     const raw = state[key];
@@ -738,7 +744,7 @@ export function matchesFilters(item: Json, props: FieldInfo[], state: Json): boo
 function matchesText(item: Json, props: FieldInfo[], text: string): boolean {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
-  const haystack = props.map((p) => String(rowCell(p.type, item[p.name]) ?? "").toLowerCase()).join(" ");
+  const haystack = props.filter((p) => mayReadIn(item.constructor, p)).map((p) => String(rowCell(p.type, item[p.name]) ?? "").toLowerCase()).join(" ");
   return words.every((w) => haystack.includes(w));
 }
 
@@ -792,11 +798,12 @@ export class CrudHandler {
   rowDict(item: unknown, props: FieldInfo[]): Json {
     const row: Json = {};
     for (const p of props) {
+      if (!mayReadIn((item as object | null)?.constructor, p)) continue;
       const value = (item as Json | null)?.[p.name];
       const child = this.mapper.gridRowType(p);
       if (child) row[p.name] = ((value as unknown[]) ?? []).map((c) => this.rowDict(c, this.rowProps(child)));
       else if (p.type.kind === "class" && value) row[p.name] = this.mapper.formInitialData(p.type.cls, value as object);
-      else row[p.name] = mappedValue(p, rowCell(p.type, value, p.marker("type") === "dateTime"));
+      else row[p.name] = mappedValue(p, readable(this.mapper, p.type, value, (v) => rowCell(p.type, v, p.marker("type") === "dateTime")));
     }
     return row;
   }
@@ -896,7 +903,12 @@ export class CrudHandler {
    *  (Java's AuditActionRunner + AuditHistoryListing). */
   async auditAction(cls: Function, rq: RunActionRq): Promise<Increment> {
     this.handler.ensureClassAccess(cls);
-    const listing = new AuditHistory(new (cls as new () => Auditable)());
+    const audited = new (cls as new () => Auditable)();
+    const records: (Function | undefined)[] = [crudElementType(cls), listingTypes(cls)?.row];
+    // an editable view says of what it is only by what it answers
+    if (audited instanceof EditableView) for (const record of [await audited.view(), await audited.editor()]) records.push((record as object | undefined)?.constructor);
+    const kept = fieldsKeptFrom([cls, ...records.filter((c) => c !== undefined)], (f) => this.labelsOf(f));
+    const listing = new AuditHistory(audited, kept, (text) => this.handler.logger.warn(`${typeName(cls)}: ${text}`));
     if (rq.actionId !== HISTORY_ACTION) return this.listingSearch(listing, rq);
     const mapped = this.crudMapper.mapListing(AuditHistory, rq.consumedRoute ?? rq.route ?? "");
     // the listing itself, without the page frame around it (Java's island holds the listing)
@@ -918,6 +930,24 @@ export class CrudHandler {
     // Java's Dialog builder: no close button in the header (the dialog closes on Esc)
     const dialog = client(meta("Dialog", { headerTitle: "History", width: "80vw", height: "70vh", resizable: true, closeButtonOnHeader: false, content: island }), { id: newId() });
     return increment({ fragments: [{ targetComponentId: this.handler.target(rq), component: dialog, action: "Add" }] });
+  }
+
+  private readonly noted = new Set<Function>();
+
+  /** A listing says only the class of its rows: what the History keeps of the fields of another is the application's. */
+  private noteUnknownToTheHistory(cls: Function, record: unknown): void {
+    const type = (record as object | null | undefined)?.constructor;
+    if (!type || type === listingTypes(cls)?.row || this.noted.has(cls) || !isAuditable(cls)) return;
+    const own = viewFields(type).filter((f) => f.has("eyesOnly")).map((f) => f.name);
+    if (!own.length) return;
+    this.noted.add(cls);
+    this.handler.logger.warn(`${typeName(cls)}: its history cannot tell the entries about ${own.join(", ")} of ${typeName(type)}, which the listing does not declare: leave them out in history()`);
+  }
+
+  /** What a field of the audited view may be called on a screen. */
+  private labelsOf(f: FieldInfo): string[] {
+    const own = f.marker<string>("label") ?? humanize(f.name);
+    return [own, this.mapper.T(own)];
   }
 
   assembleFilters(filtersType: Function, state: Json): unknown {
@@ -1019,6 +1049,12 @@ export class CrudHandler {
       (aid === "" && mode === "new" && !mayCreate) ||
       (aid === "" && mode === "edit" && !mayEdit);
     if (refused) throw new MateuForbiddenException(`Forbidden: ${aid || mode} on ${crudType.name}`);
+    // the row editing of a list field of the record's form, as in any other page's: it changes the rows in the form's
+    // state and stores nothing, and is only for a list the form lets this caller edit
+    if (id === undefined ? mayCreate : mayEdit) {
+      const rows = withOverride({ crudMode: id === undefined ? "new" : "edit" }, () => this.handler.runRowAction(element, rq));
+      if (rows) return rows;
+    }
     // the record the route names: measured as ":id" (observability), whatever it looks like
     if (id !== undefined) observability.recordSegment(id);
     // a BUILT-IN write passed the crud's write gates: a repeated Idempotency-Key may now be answered
@@ -1175,7 +1211,7 @@ export class CrudHandler {
     const entity = stored ? structuredCloneObject(stored) : newChild(element);
     const mode = id === undefined ? "new" : "edit";
     const state = withoutHiddenInputs(element, rq.componentState ?? {}, mode);
-    await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state, { record: true }));
+    await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state, { record: true, saves: mode === "new" ? "new" : "edit" }));
     if (id !== undefined) (entity as Json)["id"] = id;
     else {
       const chosen = crud.idOf(entity);
@@ -1202,7 +1238,7 @@ export class CrudHandler {
     });
     if (missing.length) return this.handler.error("Please fill: " + missing.join(", "));
     if (broken.length) return this.handler.error(broken.join("; "));
-    this.handler.underParent(crud.constructor, entity, rq);
+    this.handler.underParent(crud.constructor, entity, rq, id !== undefined);
     await crud.save(entity);
     observability.recordId(id ?? crud.idOf(entity));
     if (id === undefined && crud.display().create !== "off" && crud.display().create !== "disabled") return this.navigateAfterCreate(baseRoute, rq);
@@ -1250,14 +1286,14 @@ export class CrudHandler {
       if (!editor) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
       const state = { ...(rq.componentState ?? {}) };
       delete state["id"];
-      await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit"), { record: true }));
+      await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit"), { record: true, saves: "edit" }));
       idempotency.checkpoint(); // the capability is declared: the write may replay
       const savedId = await view["save"]!(editor);
       return this.navigate(savedId !== undefined && savedId !== null ? `${baseRoute}/${savedId}` : baseRoute, "Saved", rq);
     }
     if (caps.creatable && aid === "create") {
       const form = fromServer(await view["creationForm"]!()) as object;
-      await withOverride({ crudMode: "new" }, async () => this.handler.bindState(form, withoutHiddenInputs(form.constructor as Function, rq.componentState ?? {}, "new"), { record: true }));
+      await withOverride({ crudMode: "new" }, async () => this.handler.bindState(form, withoutHiddenInputs(form.constructor as Function, rq.componentState ?? {}, "new"), { record: true, saves: "new" }));
       idempotency.checkpoint(); // the capability is declared: the write may replay
       await view["create"]!(form);
       return this.navigateAfterCreate(baseRoute, rq);
@@ -1278,6 +1314,7 @@ export class CrudHandler {
       if (mode === "view" && caps.navigable && caps.editable && id !== undefined && classMarker<{ editInPlace?: boolean }>(cls, "recordPage")?.editInPlace) {
         // edit in place on a capability listing: the record's page is its editor (Save / Reload)
         const editor = drawnRecord(await view["edit"]!(id)) as object;
+        this.noteUnknownToTheHistory(cls, editor);
         if (!editor) throw new RecordNotFound(id);
         const et = editor.constructor as Function;
         return this.handler.fragmentResponse(
@@ -1288,6 +1325,7 @@ export class CrudHandler {
       }
       if (mode === "view" && caps.navigable && id !== undefined) {
         const detail = drawnRecord(await view["view"]!(id));
+        this.noteUnknownToTheHistory(cls, detail);
         if (detail === null || detail === undefined) throw new RecordNotFound(id);
         if (typeof detail === "string" && (detail.startsWith("/") || detail.includes("://"))) return this.navigate(detail, undefined, rq);
         const dt = (detail as object).constructor as Function;
@@ -1295,6 +1333,7 @@ export class CrudHandler {
       }
       if (mode === "edit" && caps.editable && id !== undefined) {
         const editor = drawnRecord(await view["edit"]!(id)) as object;
+        this.noteUnknownToTheHistory(cls, editor);
         if (!editor) throw new RecordNotFound(id);
         const et = editor.constructor as Function;
         return this.handler.fragmentResponse(this.mapper.T(recordTitle(et, editor)), this.crudMapper.mapEntityForm(cls, et, editor, "edit", `${baseRoute}/${id}/edit`, { canEdit: caps.editable, saveActionId: "save" }), rq);
@@ -1343,18 +1382,7 @@ export function hiddenInMode(f: FieldInfo, mode: string): boolean {
 /** The state minus what the form did not let the user write (Java's ClientWritableFields). */
 export function withoutHiddenInputs(element: Function, state: Json, mode: string): Json {
   const creating = mode === "new";
-  const readOnlyRecord = classMarker<boolean>(element, "readOnly") === true;
-  const owned = new Set(
-    viewFields(element)
-      .filter(
-        (f) =>
-          f.has(creating ? "hiddenInCreate" : "hiddenInEditor") ||
-          (creating && isTechnicalId(f)) ||
-          ((readOnlyRecord || f.has("readOnly")) && !f.has("version")) ||
-          (!creating && (f.has("generatedValue") || f.has("editableOnlyWhenCreating"))),
-      )
-      .map((f) => f.name),
-  );
+  const owned = new Set(viewFields(element).filter((f) => fixed(f, element, creating) || (creating && isTechnicalId(f))).map((f) => f.name));
   if (!owned.size) return state;
   return Object.fromEntries(Object.entries(state).filter(([k]) => !owned.has(k.split("-", 1)[0]!)));
 }

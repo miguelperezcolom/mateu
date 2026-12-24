@@ -9,14 +9,29 @@ import java.util.Map;
  *
  * @param id the row property (field / record component / map key)
  * @param label the header text
+ * @param readable what of a value the file's user may read: null for what they may not. Mateu gives
+ *     it; null = all of it
  */
-public record ExportColumn(String id, String label) {
+@lombok.Builder
+public record ExportColumn(
+    String id, String label, java.util.function.UnaryOperator<Object> readable) {
+
+  public ExportColumn(String id, String label) {
+    this(id, label, null);
+  }
 
   /**
    * The raw value of this column on {@code row}: a map entry, a record accessor / public no-arg
-   * method, a getter or the field itself, in that order; null when the row has no such property.
+   * method, a getter or the field itself, in that order; null when the row has no such property, or
+   * when it is an object with something the user may not read. The rows themselves are whole: write
+   * what the columns say.
    */
   public Object valueOf(Object row) {
+    var value = rawValueOf(row);
+    return value == null || readable == null ? value : readable.apply(value);
+  }
+
+  private Object rawValueOf(Object row) {
     if (row == null || id == null || id.isEmpty()) return null;
     if (row instanceof Map<?, ?> map) return map.get(id);
     var type = row.getClass();

@@ -98,6 +98,12 @@ class CrudFieldHandlerHelper {
     return buttons;
   }
 
+  /** Says in the {@code state} of whoever has the list what its rows are, as the client asks. */
+  static void nameRowClass(Map<String, Object> state, String fieldId, Class<?> rowClass) {
+    state.put(fieldId + "_rowClass", rowClass.getName());
+    io.mateu.core.application.security.WireTypes.emitted(rowClass.getName());
+  }
+
   /**
    * The class of a list's rows: the {@code <field>_rowClass} the state carries (wizard steps), else
    * the list's element type.

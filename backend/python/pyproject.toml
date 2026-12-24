@@ -47,8 +47,11 @@ server = ["uvicorn>=0.55.0"]
 # Traces and metrics through the OpenTelemetry API (mateu_ui.core.observability) — imported only when
 # installed; the SDK / exporters (or opentelemetry-instrument) are the application's.
 otel = ["opentelemetry-api>=1.46.1"]
-all = ["mateu-ui[server]"]
-dev = ["pytest>=9.2.0", "httpx>=0.29.0", "mypy>=2.4.1", "types-PyYAML", "build>=1.6.1", "coverage>=7.18.0"]
+# A page that gives the list it holds something its reader may not see (an EyesOnly field of the list)
+# sends it encrypted, and this encrypts it. Without it such a list is refused; nothing else needs it.
+seals = ["cryptography>=43"]
+all = ["mateu-ui[server,seals]"]
+dev = ["cryptography>=43", "pytest>=9.2.0", "httpx>=0.29.0", "mypy>=2.4.1", "types-PyYAML", "build>=1.6.1", "coverage>=7.18.0"]
 
 [project.urls]
 Homepage = "https://mateu.io"

@@ -58,7 +58,8 @@ class ArchetypeMapperMixin(MixinBase):
         out = []
         for f in view_fields(type(instance)):
             value = getattr(instance, f.name, None)
-            if isinstance(value, fluent.Component):
+            # drawn as a tile, it is still a field: the caller may not read every one
+            if isinstance(value, fluent.Component) and self._permitted(f):
                 out.append((f, value))
         return out
 

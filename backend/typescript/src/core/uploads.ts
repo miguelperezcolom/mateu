@@ -6,7 +6,7 @@
 // attributes the server adds: `uploadUrl`, `uploadTicket` (a signed, caller-bound, 8 h ticket
 // naming the store, the field, the size limit, the accepted types and `multiple`) and, for a store
 // issuing pre-signed targets, `uploadDirect`. The endpoints accept only what a ticket allows.
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Json } from "../dtos/build.js";
 import { decodeComponent, encodeComponent, type FileStorage } from "../uidl/uploads.js";
 import type { CallerIdentity } from "./request.js";
@@ -169,6 +169,10 @@ function safeEqual(a: string, b: string): boolean {
 // A seal's payload version, and the purpose its signature is computed for: a ticket never passes for
 // a seal, nor a seal for a ticket.
 const SEAL_VERSION = "s1";
+/** A seal with a seventh part: the values its caller may not read, encrypted. */
+const SEAL_VERSION_HIDING = "s2";
+/** In an opened seal's scope: the names that came encrypted, so the next seal hides them too. */
+export const HIDDEN = "_hidden";
 const SEAL_PURPOSE = "seal|";
 
 /** What a page fixed for a list it embeds: the list's type, where it embeds it, the values. */
@@ -256,14 +260,46 @@ export class Uploads {
   /** The seal of what a page fixes for a list it embeds (`scopeSeals`): signed with the tickets'
    *  secret, for its own purpose (a ticket never passes for a seal), bound to the list's type, where
    *  the page embeds it, the caller and {@link TICKET_TTL_SECONDS}. */
-  issueSeal(islandType: string, origin: string, scope: Json, identity: CallerIdentity | null | undefined, now = Date.now() / 1000): string {
+  issueSeal(islandType: string, origin: string, scope: Json, identity: CallerIdentity | null | undefined, now = Date.now() / 1000, unreadable: string[] = []): string {
+    // a seal travels through the browser: what the caller may not read of it goes encrypted
+    const names = new Set([...unreadable, ...((scope[HIDDEN] as string[] | undefined) ?? [])]);
+    const hiding = Object.fromEntries(Object.entries(scope).filter(([k]) => names.has(k)));
+    scope = Object.fromEntries(Object.entries(scope).filter(([k]) => !names.has(k) && k !== HIDDEN));
+    const hides = Object.keys(hiding).length > 0;
     const expires = Math.trunc(now) + TICKET_TTL_SECONDS;
     // Code-unit order, as Python's sort_keys: the same scope always signs the same, whatever the locale.
     const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
     const sorted = Object.fromEntries(Object.keys(scope).sort(byCodeUnit).map((k) => [k, scope[k]]));
-    const payload = [SEAL_VERSION, encodeComponent(islandType), encodeComponent(origin), encodeComponent(JSON.stringify(sorted)), callerHash(identity), String(expires)].join("|");
+    const about = [hides ? SEAL_VERSION_HIDING : SEAL_VERSION, encodeComponent(islandType), encodeComponent(origin), encodeComponent(JSON.stringify(sorted)), callerHash(identity), String(expires)].join("|");
+    const payload = hides ? about + "|" + this.conceal(JSON.stringify(hiding), about) : about;
     const payloadB64 = b64(Buffer.from(payload, "utf8"));
     return payloadB64 + "." + this.sign(SEAL_PURPOSE + payloadB64);
+  }
+
+  /** AES-GCM with a nonce of its own, under a key derived from the secret for nothing else. `about` is the
+   *  rest of the seal (list, place, readable values, caller, expiry): the values open with it and no other. */
+  private conceal(values: string, about: string): string {
+    // filled up with blanks, which JSON ignores, to the next block: what is encrypted keeps its length, and a
+    // yes or a no would be told by it
+    const bytes = Buffer.from(values, "utf8");
+    const plain = Buffer.concat([bytes, Buffer.alloc(256 - (bytes.length % 256), " ")]);
+    const nonce = randomBytes(12);
+    const cipher = createCipheriv("aes-256-gcm", this.derived("seal-key|"), nonce);
+    cipher.setAAD(Buffer.from(about, "utf8"));
+    return b64(Buffer.concat([nonce, cipher.update(plain), cipher.final(), cipher.getAuthTag()]));
+  }
+
+  private reveal(concealed: string, about: string): string {
+    const bytes = Buffer.from(concealed, "base64url");
+    if (bytes.length < 28) throw new Error("not a seal's values");
+    const cipher = createDecipheriv("aes-256-gcm", this.derived("seal-key|"), bytes.subarray(0, 12));
+    cipher.setAAD(Buffer.from(about, "utf8"));
+    cipher.setAuthTag(bytes.subarray(-16));
+    return cipher.update(bytes.subarray(12, -16), undefined, "utf8") + cipher.final("utf8");
+  }
+
+  private derived(use: string): Buffer {
+    return createHmac("sha256", this.secret).update(use, "utf8").digest();
   }
 
   /** What a seal fixes when it is ours, intact, unexpired and the caller's; else undefined. */
@@ -272,10 +308,15 @@ export class Uploads {
     const [payloadB64, signature] = seal.split(".") as [string, string];
     if (!safeEqual(this.sign(SEAL_PURPOSE + payloadB64), signature)) return undefined;
     const parts = Buffer.from(payloadB64, "base64url").toString("utf8").split("|");
-    if (parts.length !== 6 || parts[0] !== SEAL_VERSION || !/^\d+$/.test(parts[5]!)) return undefined;
+    const hides = parts[0] === SEAL_VERSION_HIDING;
+    if (parts.length !== (hides ? 7 : 6) || !(hides || parts[0] === SEAL_VERSION) || !/^\d+$/.test(parts[5]!)) return undefined;
     let scope: unknown;
     try {
       scope = JSON.parse(decodeComponent(parts[3]!));
+      if (hides) {
+        const hidden = JSON.parse(this.reveal(parts[6]!, parts.slice(0, 6).join("|"))) as Json;
+        scope = { ...(scope as Json), ...hidden, [HIDDEN]: Object.keys(hidden) };
+      }
     } catch {
       return undefined;
     }

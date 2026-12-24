@@ -73,8 +73,8 @@ public class ActionRegistry implements io.mateu.core.infra.dev.SpecsCache {
     accessById.clear();
   }
 
-  /** The {@code access:} of the authored entries that declare one, by id. */
-  private final java.util.Map<String, io.mateu.uidl.data.Access> accessById =
+  /** What the access keys of the authored entries that declare any ask of the caller, by id. */
+  private final java.util.Map<String, List<io.mateu.uidl.data.Access>> accessById =
       new java.util.concurrent.ConcurrentHashMap<>();
 
   /**
@@ -85,12 +85,20 @@ public class ActionRegistry implements io.mateu.core.infra.dev.SpecsCache {
    */
   public io.mateu.uidl.data.Access accessOf(String id) {
     catalog();
-    return id == null ? null : accessById.get(id);
+    var asked = id == null ? null : accessById.get(id);
+    return asked == null ? null : asked.get(0);
   }
 
   /** Whether the caller may run catalogue action {@code id} (true for unknown/unrestricted ids). */
   public boolean grants(String id, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
-    return io.mateu.core.domain.Authorizer.isAuthorized(accessOf(id), httpRequest);
+    catalog();
+    return id == null || holds(accessById.getOrDefault(id, List.of()), httpRequest);
+  }
+
+  private static boolean holds(
+      List<io.mateu.uidl.data.Access> asked, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return asked.stream()
+        .allMatch(access -> io.mateu.core.domain.Authorizer.isAuthorized(access, httpRequest));
   }
 
   /** The ids of the restricted catalogue actions the caller may NOT run. */
@@ -98,8 +106,8 @@ public class ActionRegistry implements io.mateu.core.infra.dev.SpecsCache {
     catalog();
     var out = new LinkedHashSet<String>();
     accessById.forEach(
-        (id, access) -> {
-          if (!io.mateu.core.domain.Authorizer.isAuthorized(access, httpRequest)) {
+        (id, asked) -> {
+          if (!holds(asked, httpRequest)) {
             out.add(id);
           }
         });
@@ -242,10 +250,9 @@ public class ActionRegistry implements io.mateu.core.infra.dev.SpecsCache {
       var nodes = envelope.get("actions");
       if (nodes != null && nodes.isArray()) {
         for (var node : nodes) {
-          var restriction =
-              io.mateu.core.application.security.YamlAccess.accessOf(node.get("access"));
-          if (restriction != null && node.hasNonNull("id")) {
-            accessById.put(node.get("id").asText(), restriction);
+          var asked = io.mateu.core.application.security.YamlAccess.gatesOf(node);
+          if (!asked.isEmpty() && node.hasNonNull("id")) {
+            accessById.put(node.get("id").asText(), asked);
           }
         }
       }

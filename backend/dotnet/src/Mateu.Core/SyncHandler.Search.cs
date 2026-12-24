@@ -247,8 +247,8 @@ internal sealed partial class SyncHandler
         {
             if (!propByCamel.TryGetValue(spec.field, out var prop)) continue;
             items = (spec.descending
-                ? items.OrderByDescending(it => prop.GetValue(it), SortKeyComparer.Instance)
-                : items.OrderBy(it => prop.GetValue(it), SortKeyComparer.Instance)).ToList();
+                ? items.OrderByDescending(it => Comparable(prop.GetValue(it)), SortKeyComparer.Instance)
+                : items.OrderBy(it => Comparable(prop.GetValue(it)), SortKeyComparer.Instance)).ToList();
         }
         var total = items.Count;
         var page = ToInt(GetState(rq.ComponentState, "page"), 0);
@@ -302,7 +302,7 @@ internal sealed partial class SyncHandler
         var hidden = new HashSet<string>();
         foreach (var type in new[] { rowType, filtersType }.Where(t => t is not null).Distinct())
             foreach (var p in ReflectionMapper.EditableProperties(type!))
-                if (!ActionGuard.Authorized(p.Find<EyesOnlyAttribute>())) hidden.Add(Naming.CamelCase(p.Name));
+                if (!ReadableValues.MayRead(p)) hidden.Add(Naming.CamelCase(p.Name));
         // a sort names a column or a PATH into the row (badge.code, what a search backed by a
         // database sorts by): either way through a property the caller may not read
         bool Refused(string field) =>
@@ -337,7 +337,7 @@ internal sealed partial class SyncHandler
             var property = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                 .FirstOrDefault(p => string.Equals(p.Name, segment, StringComparison.OrdinalIgnoreCase));
             if (property is null) return false;
-            if (!ActionGuard.Authorized(property.Find<EyesOnlyAttribute>())) return true;
+            if (!ReadableValues.MayRead(property)) return true;
             type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
             if (type != typeof(string)
                 && type.GetInterfaces().Append(type).FirstOrDefault(i =>
@@ -353,7 +353,7 @@ internal sealed partial class SyncHandler
     /// columns and DataMapper apply the same predicate).</summary>
     internal static List<PropertyInfo> RowProperties(Type rowType) =>
         ReflectionMapper.EditableProperties(rowType)
-            .Where(p => ActionGuard.Authorized(p.Find<EyesOnlyAttribute>()))
+            .Where(ReadableValues.MayRead)
             .ToList();
 
     /// <summary>A row as a camelCase dict; a self-referential children list (tree layouts)
@@ -374,6 +374,9 @@ internal sealed partial class SyncHandler
     /// the mapped tone — else the default — and the value humanised as its message), a
     /// [MappedValue] property its mapped text (else the default); anything else as is. (Java's
     /// DataMapper.mapPojo: StatusFieldMapper / MappedValueFieldMapper.)</summary>
+    /// <summary>A value to sort or filter by: none when something in it is not for the caller to read.</summary>
+    private static object? Comparable(object? value) => Said(value) is null ? null : value;
+
     private static object? MappedCell(PropertyInfo p, object? value)
     {
         // a multilingual cell has room for one text: the UI's language, else the first one written
@@ -381,8 +384,7 @@ internal sealed partial class SyncHandler
             return MultilingualSupport.Preferred(texts, MultilingualSupport.UiLanguage);
         if (p.Find<StatusAttribute>() is { } status)
         {
-            if (value is null) return null;
-            var text = value.ToString() ?? "";
+            if (Said(value) is not { } text) return null;
             var tone = p.FindAll<StatusMappingAttribute>().FirstOrDefault(m => m.From == text)?.To
                        ?? status.DefaultStatus;
             return new Dictionary<string, object?>
@@ -394,7 +396,7 @@ internal sealed partial class SyncHandler
         }
         if (p.Find<MappedValueAttribute>() is { } mapped)
         {
-            var text = "" + (value?.ToString() ?? "null");
+            var text = Said(value) ?? "null";
             return p.FindAll<ValueMappingAttribute>().FirstOrDefault(m => m.From == text)?.To ?? mapped.DefaultValue;
         }
         // a nested object (or a list / map of them) leaves out what the caller may not read
@@ -453,8 +455,8 @@ internal sealed partial class SyncHandler
         {
             if (!propByCamel.TryGetValue(sortSpec.field, out var prop)) continue;
             var ordered = sortSpec.descending
-                ? items.OrderByDescending(it => prop.GetValue(it), SortKeyComparer.Instance)
-                : items.OrderBy(it => prop.GetValue(it), SortKeyComparer.Instance);
+                ? items.OrderByDescending(it => Comparable(prop.GetValue(it)), SortKeyComparer.Instance)
+                : items.OrderBy(it => Comparable(prop.GetValue(it)), SortKeyComparer.Instance);
             items = ordered.ToList();
         }
 
@@ -558,7 +560,7 @@ internal sealed partial class SyncHandler
     }
 
     // Java keys groups by String.valueOf(value) — a null group value becomes "null".
-    private static string ValueOf(object? value) => value?.ToString() ?? "null";
+    private static string ValueOf(object? value) => Said(value) ?? "null";
 
     /// <summary>One aggregate per [Aggregate] column over <paramref name="rows"/>: count counts
     /// non-null values; sum/avg/min/max run over the numeric values as doubles (a column with no
@@ -619,7 +621,7 @@ internal sealed partial class SyncHandler
         {
             var key = Naming.CamelCase(p.Name);
             var t = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
-            var value = p.GetValue(item);
+            var value = Comparable(p.GetValue(item));
 
             var from = state.TryGetValue(key + "_from", out var rawFrom) ? StateString(rawFrom) : null;
             var to = state.TryGetValue(key + "_to", out var rawTo) ? StateString(rawTo) : null;

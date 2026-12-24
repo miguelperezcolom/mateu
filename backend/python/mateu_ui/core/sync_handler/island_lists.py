@@ -109,15 +109,16 @@ def handle(mapper, cls, base_route: str, rq: RunActionRq, inner, record_types=()
     carried: dict[str, Any] = {islands.EMBEDDED_MARKER: True}
     if hides_title:
         carried[subresources.HIDE_TITLE_MARKER] = True
-    if scope:
-        carried[SCOPE_KEY] = scope
+    shown = scope_seals.readable(mapper, cls, scope)
+    if shown:
+        carried[SCOPE_KEY] = shown
     if seal:
         carried[scope_seals.SEAL_MARKER] = seal
     if came_from and not inner_route:
         # back on the list: the client keeps one state for the tab, and the record's values left in
         # it would be read as the list's filters
         carried.update(_forgotten(state, record_types, scope))
-    return _kept_inside(cls, answer, carried, scope, inner_route)
+    return _kept_inside(cls, answer, carried, shown, inner_route)
 
 
 def of_no_parent(mapper, cls, base_route: str, rq: RunActionRq) -> UIIncrement | None:

@@ -114,15 +114,6 @@ def _whole(value, default: int) -> int:
     return number or default
 
 
-def _by_attr(name: str):
-    """A sort key reading attribute ``name`` of each item (None-safe, mixed-type-safe)."""
-
-    def key(item):
-        return _sort_key(getattr(item, name, None))
-
-    return key
-
-
 def _sort_key(value):
     """None-safe, type-stable sort key: (is_none, coerced) so None sorts first and mixed
     numeric/string columns never raise a TypeError."""
@@ -197,7 +188,7 @@ class RunActionRq(BaseModel):
         nested form's action reads its OWN grid's selection by the grid's own name: under the
         level's path first (``conditions-prices-rates_selected_items``), then the bare name. With
         ``row_type`` each row is rebuilt as that class (its fields named like the row's keys)."""
-        from .. import nested_forms
+        from .. import action_guard, nested_forms, page_scope
 
         raw = nested_forms.selected_rows_state(self.component_state or {}, field)
         rows = [r for r in raw if isinstance(r, dict)] if isinstance(raw, list) else []
@@ -206,12 +197,14 @@ class RunActionRq(BaseModel):
         from ..naming import camel_case
         from ..reflection import view_fields
 
+        asked = page_scope.current()
         out = []
         for raw_row in rows:
             row = row_type()
             for f in view_fields(row_type):
                 key = camel_case(f.name)
-                if key in raw_row:
+                # what the caller may not change is not theirs to say of a selected row either
+                if key in raw_row and (asked is None or action_guard.may_write(asked.mapper, f, row_type)):
                     setattr(row, f.name, raw_row[key])
             out.append(row)
         return out

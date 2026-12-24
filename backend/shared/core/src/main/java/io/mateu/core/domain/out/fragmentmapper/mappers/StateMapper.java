@@ -27,8 +27,8 @@ public class StateMapper {
     Object mapped =
         (raw == null || raw instanceof Map || raw instanceof Collection || isBasic(raw))
             ? mapItem(raw)
-            : io.mateu.core.domain.FieldAccess.readable(
-                (Object) raw, (Map<String, Object>) toMap(raw), httpRequest);
+            : io.mateu.core.domain.ComponentState.readable(
+                raw, (Map<String, Object>) toMap(raw), httpRequest);
     return new UIFragmentDto(
         targetComponentId, null, mapped, null, UIFragmentActionDto.ReplaceKeepData, null);
   }

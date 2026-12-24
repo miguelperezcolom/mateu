@@ -73,6 +73,13 @@ public abstract class Welcome implements ComponentTreeSupplier {
   @Override
   public Component component(HttpRequest httpRequest) {
     return WelcomeComposer.compose(
-        this, id(), heroTitle(), heroSubtitle(), heroImage(), heroTone(), heroOverline());
+        this,
+        id(),
+        heroTitle(),
+        heroSubtitle(),
+        heroImage(),
+        heroTone(),
+        heroOverline(),
+        httpRequest);
   }
 }

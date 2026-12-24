@@ -221,7 +221,8 @@ public final class AdvertisedActions {
       }
       var uiSpec = MetaAnnotations.find(view.getClass(), io.mateu.uidl.annotations.UISpec.class);
       if (uiSpec != null) {
-        walk(loader.loadFromSpec(uiSpec.value()), ids, visited, 0);
+        var named = loader.loadClassSpec(uiSpec.value(), httpRequest);
+        walk(named == null ? null : named.layout(), ids, visited, 0);
         return;
       }
       var rq = httpRequest != null ? httpRequest.runActionRq() : null;

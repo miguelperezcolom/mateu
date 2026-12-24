@@ -7,12 +7,17 @@ namespace Mateu.Uidl;
 /// (C# analogue of Java's io.mateu.uidl.data.ExportColumn.)</summary>
 public sealed record ExportColumn(string Field, string Label)
 {
-    /// <summary>The raw value of this column on <paramref name="row"/> (null when the row has no
-    /// such property).</summary>
-    public object? ValueOf(object? row) =>
-        row?.GetType().GetProperty(Field, BindingFlags.Public | BindingFlags.Instance)?.GetValue(row);
+    /// <summary>Whether the user may read all there is in a value (set by the core).</summary>
+    internal Func<object, bool>? Readable { get; init; }
 
-    /// <summary>The value as export text: invariant culture, ISO dates, enum names.</summary>
+    /// <summary>The raw value of this column on <paramref name="row"/> (null when the row has no
+    /// such property). Null too for an object with something the user may not read, unless its class writes its
+    /// own ToString().</summary>
+    public object? ValueOf(object? row) =>
+        row?.GetType().GetProperty(Field, BindingFlags.Public | BindingFlags.Instance)?.GetValue(row) is { } value
+        && Readable?.Invoke(value) != false ? value : null;
+
+    /// <summary>The value as export text: invariant culture, ISO dates, enum names. Empty when there is none.</summary>
     public string TextOf(object? row) => ValueOf(row) switch
     {
         null => "",

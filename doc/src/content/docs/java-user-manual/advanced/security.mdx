@@ -312,8 +312,72 @@ One rule decides what a caller may read and write of a field, on every path:
   keep **their stored values** — a user who cannot see a field never erases it by saving. An inline
   row edit writes only the cells of the grid (not a `@HiddenInList` field). A crud save at a route
   naming a record that does not exist is refused.
+  The same holds for an object inside the record, at any depth: a nested object, a map, the rows of
+  a list, a list in a list. A row is found by its `id`, or by its place when it has none, and a
+  read-only or hidden `id` is never written. A new row gets the defaults of its class.
+  Mateu applies the rules of the class that a field declares. In a field without its own class (`Object`, `Any`, `object`,
+  `dynamic`, and lists or maps of them), it can't check what a caller adds: declare the class, or check it in your application.
+- **An object with another `id` is another object.** When a record is saved, an object of it that comes with another
+  `id` (another customer for the order) is saved as it comes, with nothing of the one before, even if the
+  `id` is hidden or read-only in the form. If it has a value the user may not see
+  or change, the server doesn't guess it. Java takes that value from the field's own options, and refuses the save if the
+  object is not among them; .NET, Python and TypeScript always refuse it, with a message. If the object is a record of its own (a `@Lookup`, a relation, a class with a marked or generated id) and only its
+  `id` field is changed in the form, the save is refused
+  (Java takes the object from the options of a `@Lookup` field when it has them). `null` removes
+  the object. To keep a user from choosing another one, or none, restrict the field itself.
+  In Java, a record of its own that comes without an `id` is a new one, and the save is refused if its fields were changed
+  and its id was emptied, or if the relation can't create one; .NET, Python and TypeScript take it as the one there was, with
+  those changes. In the action of an ordinary page, when an object with a value the user can't see comes with a blank `id`,
+  .NET, Python and TypeScript keep its `id` and that value; Java doesn't: the object gets the default of its class there.
+  To let a user take a customer off an order, give the form its id with a list. To correct a record just
+  picked from a list, save first and then edit it: in Java, what is typed in its fields at the same time is ignored.
+- **In an ordinary page, a read-only value comes back from the browser.** The previous rule is about
+  records and rows that are saved. In a page of your own, a value that is read-only or hidden for
+  everybody, at the top of the page or inside an object of it, comes back as the request sends it. The code of the page
+  must not trust it: load it again before you decide anything with it. Two exceptions: what a role or
+  a YAML file hides or locks is never taken from a request, in a field that declares its class, and the fields that say what the page's
+  lists are about are checked (see below).
+- **A subclass keeps what its parents keep.** What a class or its YAML files hide or lock is hidden
+  or locked in its subclasses too, and an action they refuse is refused there. A subclass's own file can
+  only add to it. Which routes may be opened is not inherited: write `access:` on the subclass's route.
+- **The rows of a list need to be told apart.** See
+  [lists whose rows hide something](#lists-whose-rows-hide-something).
+- **A locked field and the address.** On a page that was just made, a parameter of the **route**
+  fills a locked field when the field has nothing (null, an empty text or a zero), because it says
+  what the page's lists are about. The query string (`?field=`) never does, a value your code sets
+  stays, and a stored record keeps what it has. The address says where the user is, not what they
+  may do: check the parent in your own code before storing it.
 - A listing page asks for at most `mateu.listing.max-page-size` rows (500 by default); a negative
   page number is the first page.
+
+### Lists whose rows hide something
+
+When a row has a field the user may not see or change, the server needs to know which stored row
+each saved one is, to keep that value. **Give the row class an `id` the user can see:** with it, rows
+can be moved, removed, added and changed in one save.
+
+Without a visible `id`, the server goes by the rows that did not change and by the place each one was
+drawn at. When that is not enough, nothing is saved and the user reads *"The rows of Lines can't be
+told apart. Reload the page and change them one at a time."* It can happen when they remove a row and
+change another in the same save.
+
+A list of a **page** or a **wizard**, outside a record that is saved, is never refused. The rows the user left as they
+were keep what is hidden from them. The ones that can't be told get what their class says by default, and the log
+warns about it once per class. Give those rows a visible `id` too.
+
+If your own code replaces a row of a list with another one, show the rows' `id`: without it, the new row can end up with the
+hidden values of the one it replaced. See the [known issue](/reference/known-issues/#a-save-can-give-a-replaced-row-the-hidden-values-of-the-row-it-replaced).
+
+The same goes for a list that has rows of a **subclass** of the class it declares, for every user: the
+request can't say which class a row is, so the server keeps the one it has stored. A list whose rows are
+all of the class it declares, with nothing hidden or locked for the user, is never refused.
+
+If a row holds, in one of its own fields, an object of a subclass, give the rows an `id` too: without it, a row
+changed in the same save as others can lose what only the subclass has.
+
+Two cases need the `id`, because the server cannot notice them without it: two people editing the same
+list at once, and rows that are moved, drawn again by the page and then all changed. There, a row can
+end up with the hidden value of another one.
 
 ---
 
@@ -384,6 +448,15 @@ for a list the page holds, every simple field of the list (`String`, numbers, bo
 the page may set any of them. A field the list's own code changes while it answers (a button that
 switches a mode) keeps the change: the server seals it again. The four backends seal and check the
 same way.
+
+The caller may not be allowed to read a value the page gives its list, or an editable view it embeds (an `@EyesOnly` field, of the page or
+of the list). The list still works with it: in the page the value travels **encrypted** inside the seal
+(AES-GCM, with a key derived from the same secret), it opens with that seal only, and the list's own answers
+leave it out. In Python this needs the `seals` extra (`pip install 'mateu-ui[seals]'`); without it, such a
+list answers 403 for that caller and the log says what to install.
+
+A `toString()` you write (`ToString()`, `__str__`) is shown as the record's title to everyone who can open the
+record: leave restricted fields out of it. A generated one (a Java record's, Lombok's) is not used as a title.
 
 On a page of its own, a list takes those fields only from its route (`customers/:customerId/orders`,
 the parameters the route table fixes), not from its state nor from the query string.
