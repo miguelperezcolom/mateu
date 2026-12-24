@@ -3,7 +3,7 @@
  * every renderer (the Lit ones, the React ones on the React Native core, React Native itself): no
  * DOM, no Lit, no aliases; imports only deferredParts.ts / deferredPartsHost.ts types.
  */
-import type { LoadDto } from './deferredParts.ts'
+import { intoKeys, type LoadDto } from './deferredParts.ts'
 import type { PartDef } from './deferredPartsHost.ts'
 
 type Json = Record<string, unknown>
@@ -65,10 +65,20 @@ export interface InvalidPart {
 /** Every node with a load in a view's tree, down to (not into) the server-side components inside it. */
 const loadNodesOf = (root: unknown): Node[] => {
     const out: Node[] = []
+    const seen = new Set<unknown>()
+    // the components in a node's metadata too (a Card's or a section's `content`, a `header`…):
+    // Java draws a section's fields there, not in `children`
+    const inMetadata = (v: unknown) => {
+        if (Array.isArray(v)) v.forEach(inMetadata)
+        else if (isComponent(v)) visit(v as Node, false)
+        else if (v && typeof v === 'object') Object.values(v as Json).forEach(inMetadata)
+    }
     const visit = (node: Node | undefined, top: boolean) => {
-        if (!node || typeof node !== 'object') return
+        if (!node || typeof node !== 'object' || seen.has(node)) return
+        seen.add(node)
         if (!top && node.type !== CLIENT_SIDE) return
         if (node.type === CLIENT_SIDE && hasLoad(node)) out.push(node)
+        for (const v of Object.values(node.metadata ?? {})) inMetadata(v)
         for (const child of node.children ?? []) visit(child as Node, false)
     }
     visit(root as Node, true)
@@ -81,6 +91,31 @@ const idCounts = (nodes: readonly Node[]): Map<string, number> => {
     return counts
 }
 
+/** The ids of the fields the user can edit in a view (not inside the server-side components in it). */
+const editableFieldIdsOf = (root: unknown): Set<string> => {
+    const out = new Set<string>()
+    const seen = new Set<unknown>()
+    const visit = (v: unknown, top: boolean) => {
+        if (!v || typeof v !== 'object' || seen.has(v)) return
+        seen.add(v)
+        if (Array.isArray(v)) { v.forEach((x) => visit(x, false)); return }
+        const o = v as Json
+        if (!top && o['type'] === SERVER_SIDE) return
+        if (o['type'] === 'FormField' && typeof o['fieldId'] === 'string' && !o['readOnly']) out.add(o['fieldId'])
+        Object.values(o).forEach((x) => visit(x, false))
+    }
+    visit(root, true)
+    return out
+}
+
+/**
+ * Whether a part's load can leave an editable field blank: it holds one, or it FILLS one (an
+ * `into` key that is the id of an editable field anywhere in its view: a card whose load fills the
+ * form's `name`). Only those gate a save.
+ */
+const fillsOrHoldsEditable = (node: Node, id: string | null, editable: ReadonlySet<string>): boolean =>
+    holdsEditableField(node) || (!!node.load && intoKeys(node.load, id ?? '').some((k) => editable.has(k)))
+
 /**
  * The parts with a `load` in a view's tree, down to (not into) the server-side components inside
  * it: those are views of their own, with their own parts. A part without an id, or whose id another
@@ -89,11 +124,12 @@ const idCounts = (nodes: readonly Node[]): Map<string, number> => {
 export function partsOf(root: unknown): PartDef[] {
     const nodes = loadNodesOf(root)
     const counts = idCounts(nodes)
+    const editable = editableFieldIdsOf(root)
     return nodes.flatMap((node) => {
         const id = partIdOf(node)
         if (!id || counts.get(id)! > 1) return []
         return [{ id, load: node.load!, type: node.metadata?.['type'] as string | undefined,
-            label: labelOf(node), editable: holdsEditableField(node) }]
+            label: labelOf(node), editable: fillsOrHoldsEditable(node, id, editable) }]
     })
 }
 
@@ -101,10 +137,11 @@ export function partsOf(root: unknown): PartDef[] {
 export function invalidPartsOf(root: unknown): InvalidPart[] {
     const nodes = loadNodesOf(root)
     const counts = idCounts(nodes)
+    const editable = editableFieldIdsOf(root)
     return nodes.flatMap((node) => {
         const id = partIdOf(node)
         if (id && counts.get(id)! === 1) return []
-        return [{ id, label: labelOf(node), editable: holdsEditableField(node),
+        return [{ id, label: labelOf(node), editable: fillsOrHoldsEditable(node, id, editable),
             message: id ? duplicatePartIdText(id) : MISSING_PART_ID_TEXT }]
     })
 }

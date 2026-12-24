@@ -449,6 +449,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         if (!defs.length) return
         this._deferredParts = webPartLoads({
             element: this,
+            // the page's own handler: an event dispatched on itself would bubble past it, unclaimed
+            request: (detail) => this.manageActionRequestedEvent(new CustomEvent('action-requested', {
+                detail, bubbles: true, composed: true,
+            })),
             state: () => this.state ?? {},
             baseline: () => this.formerState ?? {},
             data: () => this.data ?? {},
@@ -903,6 +907,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     if (refused) {
                         // the grid says it in its place too, but it may be in a tab that is not shown
                         this.notify(refused)
+                        flow?.settle('error')
                         return
                     }
                 }
@@ -922,11 +927,14 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     const initiatorComponent = _pendingInitiatorComponent ?? this
                     if (initiatorComponent.showServiceFieldErrors(unreadableInputsOf(initiatorComponent))) {
                         _pendingInitiatorComponent = null
+                        flow?.settle('error')
                         return
                     }
                 }
 
-                if (action && action.validationRequired) {
+                // an action LOAD (`_load`: a part filled by the page's own action) is not a save: the
+                // form isn't validated for it, nor gated on its parts (it would wait for itself)
+                if (action && action.validationRequired && !(detail as { _load?: string })._load) {
                     const initiatorComponent = _pendingInitiatorComponent ?? this
                     _pendingInitiatorComponent = null
                     initiatorComponent.checkValidations(action.fieldsToValidate)

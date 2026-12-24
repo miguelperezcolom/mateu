@@ -49,5 +49,25 @@ describe('deferredPartsTree', () => {
         expect(invalidPartsOf(tree).map((p) => [p.id, p.label, p.message]))
             .toEqual([['p', 'A', 'Two parts have the id p.'], ['p', 'B', 'Two parts have the id p.']])
     })
+
+    it('finds parts inside a node\'s metadata components (a section\'s content), not inside an island there', () => {
+        const load = { action: 'x' }
+        const page = { type: 'ServerSide', children: [cs({ type: 'FormSection', title: 'Stay',
+            content: cs({ type: 'VerticalLayout' }, [cs({ type: 'VerticalLayout' }, [], { id: 'arrival', load })]),
+            header: { type: 'ServerSide', children: [cs({ type: 'Card' }, [], { id: 'hidden', load })] } })] }
+        expect(partsOf(page).map((p) => p.id)).toEqual(['arrival'])
+    })
+
+    it('a part that FILLS an editable field elsewhere in its view gates the save (editable), a read-only one does not', () => {
+        const field = (fieldId: string, readOnly = false) => cs({ type: 'FormField', fieldId, readOnly })
+        const page = { type: 'ServerSide', children: [
+            field('name'), field('total', true),
+            cs({ type: 'Card', title: 'Person' }, [], { id: 'person', load: { source: { url: '/p' }, into: ['name', 'notes'] } }),
+            cs({ type: 'Card', title: 'Figures' }, [], { id: 'figures', load: { source: { url: '/f' }, into: ['total'] } }),
+            cs({ type: 'Card', title: 'Open' }, [], { id: 'open', load: { action: 'x' } }),
+            { type: 'ServerSide', children: [field('open')] },
+        ] }
+        expect(partsOf(page).map((p) => [p.id, p.editable])).toEqual([['person', true], ['figures', false], ['open', false]])
+    })
 })
 

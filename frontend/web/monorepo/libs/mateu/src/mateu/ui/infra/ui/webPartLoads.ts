@@ -24,6 +24,12 @@ export { invalidPartsOf, partsOf, partsSignature } from './deferredPartsTree.ts'
 export interface WebPartLoadsHost {
     /** The element the proxied calls and action loads are dispatched from (the page). */
     element: HTMLElement
+    /**
+     * Hands a request to the page itself. A page doesn't hear an event it dispatches on its own
+     * element (it handles those from inside it; its own would bubble past it, unclaimed), so the
+     * page passes its handler here. Without it, the event is dispatched on `element`.
+     */
+    request?: (detail: Record<string, unknown>) => void
     state: () => Record<string, unknown>
     baseline: () => Record<string, unknown>
     data: () => Record<string, unknown>
@@ -39,9 +45,8 @@ const stateOfIncrement = (inc: { fragments?: { state?: Record<string, unknown> |
 
 export function webPartLoads(host: WebPartLoadsHost): DeferredParts {
     const resolver = () => templateResolver(host.state() as never, host.data() as never)
-    const dispatch = (detail: Record<string, unknown>) => host.element.dispatchEvent(new CustomEvent('action-requested', {
-        detail, bubbles: true, composed: true,
-    }))
+    const dispatch = (detail: Record<string, unknown>) => host.request ? host.request(detail)
+        : host.element.dispatchEvent(new CustomEvent('action-requested', { detail, bubbles: true, composed: true }))
     return new DeferredParts({
         resolve: (source) => resolveRestSource(source as RestDataSource) as LoadSource,
         render: (template) => { const r = resolver(); return (r.url ?? r)(template) ?? template },
@@ -55,6 +60,9 @@ export function webPartLoads(host: WebPartLoadsHost): DeferredParts {
             callback: (inc: { appData?: Record<string, unknown> } | undefined) => resolve({ http: 200, appData: inc?.appData ?? null }),
             callbackonly: true,
             background: true,
+            // the load came in THIS page's answer: the page runs it even when its actions don't
+            // list `__restfetch__` (a framework view's own page lists none)
+            serverNamed: true,
         })),
         action: (partId, actionId) => new Promise<ActionLoadAnswer>((resolve) => {
             let answered = false
@@ -64,6 +72,7 @@ export function webPartLoads(host: WebPartLoadsHost): DeferredParts {
                 callback: (inc: Parameters<typeof stateOfIncrement>[0]) => { answered = true; resolve({ ok: true, state: stateOfIncrement(inc) }) },
                 callbackonly: true,
                 background: true,
+                serverNamed: true,
                 _load: partId,
                 // how the run ended, when it ended without an answer (a transport error, a refusal)
                 _loadSettle: (_outcome: string, answer?: { status?: number }) => {
