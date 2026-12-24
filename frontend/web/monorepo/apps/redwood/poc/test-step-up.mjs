@@ -8,7 +8,7 @@ import { makeDom, FakeEvent } from './test-harness-dom.mjs'
 // a page: the module installs its own dialog as the asker when it loads with a document
 const { doc } = makeDom()
 globalThis.document = doc
-const { callMateu, runMateuAction } = await import('./transport.mjs')
+const { callMateu, runMateuAction, runMateuActionSse } = await import('./transport.mjs')
 const { startPolling, setPollingRunner } = await import('./polling.mjs')
 const {
   STEP_UP_HEADER, confirmStepUp, setStepUpAsker, stepUpAsker, stepUpChallengeOf, stepUpPromptOf,
@@ -127,6 +127,25 @@ test('a REST action whose source asks for it says it worked only when it did, in
     assert.deepEqual(await whatFollows(async () => '123456', 'charge', chrome), ['Charged'])
     assert.deepEqual(await whatFollows(async () => null, 'charge', chrome), [])
     assert.deepEqual(await whatFollows(async () => '000000', 'charge', chrome), ['Request failed'])
+  }
+})
+
+test('a streamed action the server holds did not run (a stream asks for nothing): nothing follows it, the notice says why', async () => {
+  const realFetch = globalThis.fetch
+  const ctx = { id: '__host__', state: {}, data: {}, outbound: { route: '/pay', serverSideType: 'x.Pay' },
+    tree: { type: 'ServerSide', id: 'p', serverSideType: 'x.Pay', actions: [], children: [], triggers: [{ type: 'OnSuccess', actionId: 'receipt', calledActionId: 'import' }] } }
+  const ran = []
+  globalThis.fetch = async () => new Response(`data:${JSON.stringify(held)}\n\n`, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
+  try {
+    setPollingRunner((id) => ran.push(id))
+    startPolling(ctx)
+    const increments = await runMateuActionSse('', ctx, '/pay', 'import', {})
+    await new Promise((r) => setTimeout(r, 30))
+    assert.deepEqual(ran, [])
+    assert.deepEqual(increments.flatMap((i) => i.messages.map((m) => m.title)), ["Confirm it's you"])
+  } finally {
+    globalThis.fetch = realFetch
+    setPollingRunner(null)
   }
 })
 

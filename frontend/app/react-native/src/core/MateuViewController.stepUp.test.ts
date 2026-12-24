@@ -32,7 +32,7 @@ const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; setStepUpAsker(undefined); });
 
 /** Presses `pay` (held until a proof comes, only 123456 accepted) and tells what was sent and how the run ended. */
-async function press(asker: () => Promise<string | null>, actionId = 'pay') {
+async function press(asker: () => Promise<string | null>, actionId = 'pay', streamed: unknown[] = []) {
   const sent: string[] = [];
   globalThis.fetch = (async (_url: unknown, init: RequestInit) => {
     const rq = JSON.parse(String(init.body));
@@ -45,15 +45,21 @@ async function press(asker: () => Promise<string | null>, actionId = 'pay') {
   const session = new MateuSession('http://srv', 'sid');
   (session.api as any).initialLoad = () => Promise.resolve({ fragments: [{ targetComponentId: 'ux_main', action: 'Replace', state: {}, component: {
     type: 'ServerSide', id: 'c1', route: '/pay', serverSideType: 'x.Pay',
-    actions: [{ id: 'pay' }, { id: 'receipt' }, { id: 'recover' }, {
+    actions: [{ id: 'pay' }, { id: 'receipt' }, { id: 'recover' }, { id: 'import', sse: true }, {
       id: 'charge', restAction: { source: { url: '/payments', method: 'POST', proxy: true }, successMessage: 'Charged' },
     }],
     triggers: [
       { type: 'OnSuccess', calledActionId: 'pay', actionId: 'receipt' },
       { type: 'OnError', calledActionId: 'pay', actionId: 'recover' },
+      { type: 'OnSuccess', calledActionId: 'import', actionId: 'receipt' },
+      { type: 'OnError', calledActionId: 'import', actionId: 'recover' },
     ],
     children: [{ type: 'ClientSide', metadata: { type: 'Form' } }],
   } }] });
+  (session.api as any).runActionStream = async (rq: { actionId: string }, onIncrement: (i: unknown) => void) => {
+    sent.push(rq.actionId);
+    streamed.forEach(onIncrement);
+  };
   const said: string[] = [];
   session.notify = ((_title: string | null, text: string) => { said.push(text); }) as typeof session.notify;
   const c = new MateuViewController(session);
@@ -63,7 +69,7 @@ async function press(asker: () => Promise<string | null>, actionId = 'pay') {
   sent.length = 0;
   const went = await c.runAction(actionId);
   await new Promise((r) => setTimeout(r, 30));
-  return actionId === 'pay' ? { went, sent } : { went, said };
+  return actionId === 'charge' ? { went, said } : { went, sent };
 }
 
 test('a confirmed step-up: the action runs and its OnSuccess follows, once', async () => {
@@ -90,4 +96,9 @@ test('a REST action whose source asks for it says it worked only when it did', a
   const refused = await press(async () => '000000', 'charge');
   assert.equal(refused.went, false);
   assert.match(refused.said!.join(), /failed/i);
+});
+
+test('a streamed action the server holds did not run (a stream asks for nothing): its OnError follows, once', async () => {
+  assert.deepEqual(await press(async () => '123456', 'import', [held]), { went: false, sent: ['import', 'recover'] });
+  assert.deepEqual(await press(async () => '123456', 'import', [nothing, nothing]), { went: true, sent: ['import', 'receipt'] });
 });

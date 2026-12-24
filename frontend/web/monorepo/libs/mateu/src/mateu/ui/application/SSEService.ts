@@ -1,3 +1,4 @@
+import { stepUpChallengeOf } from "@infra/http/stepUp.ts";
 import { carrying, sentStates, type SentStates } from "@infra/ui/echo";
 import { Service } from "@application/service.ts";
 import { addReferencedRestSources } from "@infra/http/restSourceCatalogue.ts";
@@ -118,6 +119,9 @@ export class SSEService implements Service {
             // (progress, inbox changes, messages) still apply.
             let reportsTask = false
             let screenGone = false
+            // the server held the action until the user confirms who they are, and a stream asks for
+            // nothing: the action did not run
+            let held = false
             const dropIfStale = (outcome: 'answered' | 'failed') => {
                 if (options.isStale?.()) {
                     if (reportsTask) {
@@ -177,6 +181,7 @@ export class SSEService implements Service {
                             // an origin the app does not trust answers through the untrusted strip (R1)
                             const uiIncrement = asAnsweredBy(baseUrl + '/mateu/v3/sse/' + route, parsed)
 
+                            if (stepUpChallengeOf(uiIncrement)) held = true
                             taskIdsOf(uiIncrement).forEach(id => streamTasks.add(id))
                             if (!reportsTask && streamTasks.size > 0) {
                                 reportsTask = true
@@ -248,7 +253,7 @@ export class SSEService implements Service {
                     }
                 }))
             }
-            initiator.shadowRoot?.dispatchEvent(new CustomEvent('backend-call-succeeded', {
+            initiator.shadowRoot?.dispatchEvent(new CustomEvent(held ? 'backend-call-failed' : 'backend-call-succeeded', {
                 detail: {
                     actionId
                 },

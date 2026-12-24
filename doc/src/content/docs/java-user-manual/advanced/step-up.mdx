@@ -205,7 +205,8 @@ the action does not run — never the other way round.
 - An action queued **offline** (`@Action(offline = QUEUE)`) that needs step-up is not confirmed by
   the queue's background sends; run it online.
 - A streamed (`sse`) action is held like any other, but the dialog only appears on the request/answer
-  path: declare step-up on actions that answer at once.
+  path: declare step-up on actions that answer at once. The streamed action does not run, and
+  what waits for its success does not either.
 
 ## Try it
 

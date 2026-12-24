@@ -9,6 +9,7 @@ import { loopGuard } from '@infra/ui/loopGuard'
 import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
 import { TriggerType } from '@mateu/shared/apiClients/dtos/componentmetadata/TriggerType'
 import { httpService } from './HttpService'
+import { sseService } from './SSEService'
 import { setNotifier } from './Notifier'
 
 /**
@@ -29,7 +30,7 @@ let sent: string[]
 let toasts: string[]
 const send = (e: Event) => {
     const d = (e as CustomEvent).detail
-    void httpService.runAction(client, '', d.route ?? '', d.consumedRoute, d.actionId, d.initiatorComponentId, {},
+    void (d.sse ? sseService : httpService).runAction(client, '', d.route ?? '', d.consumedRoute, d.actionId, d.initiatorComponentId, {},
         d.serverSideType, d.componentState, d.parameters, d.initiator, d.background, d.callback, d.callbackonly, d.callbackToken)
 }
 
@@ -40,12 +41,14 @@ const mount = async () => {
     el.consumedRoute = '_empty'
     el.component = {
         id: 'c1', type: ComponentType.ServerSide, serverSideType: 'x.Pay', route: '/pay', children: [],
-        actions: [{ id: 'pay' }, { id: 'receipt' }, { id: 'recover' }, { id: '__restfetch__' }, {
+        actions: [{ id: 'pay' }, { id: 'receipt' }, { id: 'recover' }, { id: '__restfetch__' }, { id: 'import', sse: true }, {
             id: 'charge', restAction: { source: { url: '/payments', method: 'POST', proxy: true }, successMessage: 'Charged' },
         }],
         triggers: [
             { type: TriggerType.OnSuccess, calledActionId: 'pay', actionId: 'receipt' },
             { type: TriggerType.OnError, calledActionId: 'pay', actionId: 'recover' },
+            { type: TriggerType.OnSuccess, calledActionId: 'import', actionId: 'receipt' },
+            { type: TriggerType.OnError, calledActionId: 'import', actionId: 'recover' },
         ],
     }
     el.state = {}
@@ -81,6 +84,7 @@ afterEach(() => {
     document.removeEventListener('server-side-action-requested', send)
     document.body.innerHTML = ''
     setStepUpAsker(undefined)
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
 })
 
@@ -130,6 +134,23 @@ describe('what follows a step-up', () => {
         setStepUpAsker(async () => '123456')
         await press(el, 'charge')
         expect(toasts.slice(1)).toEqual(['Charged'])
+    })
+
+    it('a streamed action the server holds did not run (a stream asks for nothing): its OnError follows, once', async () => {
+        const streaming = (...answers: unknown[]) => vi.stubGlobal('fetch', vi.fn(async () => {
+            sent.push('import')
+            return new Response(answers.map(a => `data:${JSON.stringify(a)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } })
+        }))
+        setStepUpAsker(async () => '123456')
+        const el = await mount()
+        streaming(held)
+        await press(el, 'import')
+        expect(sent).toEqual(['import', 'recover'])
+        expect(toasts).toEqual(['This action needs…']) // the server's notice says why
+        sent.length = 0
+        streaming(nothing, nothing)
+        await press(el, 'import')
+        expect(sent).toEqual(['import', 'receipt'])
     })
 
     it.each([['the user says no', null], ['every attempt refused', '000000']])('a card moved on a board goes back: %s', async (_name, typed) => {

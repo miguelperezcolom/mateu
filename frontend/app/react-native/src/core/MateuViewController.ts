@@ -21,7 +21,7 @@ import { announce, announceLive } from '../a11y/a11y.ts';
 import { presentDocument } from './documentEffects.ts';
 import type { FileDownloadData } from './documents.ts';
 import { isTimedOnLoad, PollingScheduler } from './polling.ts';
-import { unconfirmedStepUpOf, UnconfirmedStepUpError } from './stepUp.ts';
+import { stepUpChallengeOf, unconfirmedStepUpOf, UnconfirmedStepUpError } from './stepUp.ts';
 import { isFormRoute, mediatorMove, serverSideState } from './uxRules.ts';
 import { isDev } from '../api/MateuApiClient.ts';
 import { isClientRunnable, resolveAction, resolveFlowCommand, type ShellAction } from './shellFlows.ts';
@@ -730,6 +730,8 @@ export class MateuViewController {
         // a LongTask: each progress increment is applied as it arrives — its Progress commands feed
         // the session's task center, which outlives this screen
         const origin: IncrementOrigin = { actionId, parameters: parameters ?? {}, taskIds: new Set() };
+        // held until the user confirms who they are, and a stream asks for nothing: it did not run
+        let held = false;
         try {
           await this.session.api.runActionStream(
           {
@@ -744,7 +746,10 @@ export class MateuViewController {
             appState: this.session.appState,
             parameters: parameters ?? {},
           },
-          (increment) => this.applyAnswer(increment as Json, sent, origin),
+          (increment) => {
+            if (stepUpChallengeOf(increment)) held = true;
+            this.applyAnswer(increment as Json, sent, origin);
+          },
           );
         } finally {
           // a stream that ended without saying how its tasks ended (the connection dropped): the
@@ -753,6 +758,10 @@ export class MateuViewController {
           if ([...origin.taskIds!].some((id) => this.session.tasks.get(id)?.state === 'running')) {
             await this.session.reattach.reattach(this.session.reattachHost());
           }
+        }
+        if (held) {
+          this.polling.actionFailed(generation, actionId);
+          return false;
         }
         this.polling.actionSucceeded(generation, actionId);
         return true;

@@ -40,14 +40,15 @@ class StepUpFollowUpsTest : RenderTestCase() {
             val rq = mapper.readTree(ex.requestBody.readAllBytes())
             val action = rq.path("actionId").asText()
             sent.add(action)
+            val streamed = "/sse/" in ex.requestURI.path
             val body = when {
                 action == StepUp.VERIFY_ACTION && rq.path("parameters").path("response").asText() == "123456" ->
                     """{"fragments":[{"data":{"_stepUp":{"proof":"P"}}}]}"""
                 action == StepUp.VERIFY_ACTION -> """{"fragments":[{"data":{"_stepUp":{"error":"Wrong"}}}]}"""
-                action in setOf("pay", "__restfetch__") && ex.requestHeaders.getFirst(StepUp.HEADER) != "P" -> held
+                action in setOf("pay", "import", "__restfetch__") && ex.requestHeaders.getFirst(StepUp.HEADER) != "P" -> held
                 else -> """{"fragments":[],"messages":[],"commands":[]}"""
-            }.toByteArray()
-            ex.responseHeaders.add("Content-Type", "application/json")
+            }.let { if (streamed) "data:${it.replace("\n", "")}\n\n" else it }.toByteArray()
+            ex.responseHeaders.add("Content-Type", if (streamed) "text/event-stream" else "application/json")
             ex.sendResponseHeaders(200, body.size.toLong())
             ex.responseBody.use { it.write(body) }
         }
@@ -60,8 +61,9 @@ class StepUpFollowUpsTest : RenderTestCase() {
             ctx.silentErrors = false
             ctx.contentPane = ctx.newSlot()
             ctx.loadServerSideComponent(json("""{"type":"ServerSide","id":"c1","route":"/pay","serverSideType":"x.Pay",
-                "actions":[{"id":"pay"},{"id":"receipt"},{"id":"charge","restAction":{"source":{"url":"/payments","method":"POST","proxy":true},"successMessage":"Charged"}}],"initialData":{},
-                "triggers":[{"type":"OnSuccess","calledActionId":"pay","actionId":"receipt"}],
+                "actions":[{"id":"pay"},{"id":"receipt"},{"id":"import","sse":true},{"id":"free","sse":true},{"id":"charge","restAction":{"source":{"url":"/payments","method":"POST","proxy":true},"successMessage":"Charged"}}],"initialData":{},
+                "triggers":[{"type":"OnSuccess","calledActionId":"pay","actionId":"receipt"},
+                    {"type":"OnSuccess","calledActionId":"import","actionId":"receipt"},{"type":"OnSuccess","calledActionId":"free","actionId":"receipt"}],
                 "children":[{"type":"ClientSide","metadata":{"type":"Text","text":"Pay"}}]}"""))
             settle(50)
             sent.clear()
@@ -101,5 +103,11 @@ class StepUpFollowUpsTest : RenderTestCase() {
         assertTrue(said.toString(), said.isEmpty())
         assertFalse(press("charge") { "000000" }.first)
         assertTrue(said.toString(), said.none { "Charged" in it } && said.any { "failed" in it })
+    }
+
+    fun testNothingFollowsAStreamedActionTheServerHolds() {
+        // a stream asks for nothing: the action never ran
+        assertEquals(false to listOf("import"), press("import") { "123456" })
+        assertEquals(true to listOf("free", "receipt"), press("free") { "123456" })
     }
 }

@@ -237,6 +237,9 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
     `OnSuccess` ones. The IntelliJ plugin has no `OnError` triggers: there, nothing follows.
   - A REST action whose source declares `stepUp:` no longer shows its success message or goes to its `successRoute`.
   - A card moved on a kanban board goes back to its column.
+  - A streamed action (`sse`) that asks for step-up never runs, because a stream cannot ask the user. It now counts as
+    failed: its `OnSuccess` triggers no longer run and its `OnError` ones do, except in Redwood and the IntelliJ plugin,
+    which do not run `OnError` triggers after a streamed action.
 
   In every renderer. The server held the action before and holds it now; a confirmed action works as before.
 
