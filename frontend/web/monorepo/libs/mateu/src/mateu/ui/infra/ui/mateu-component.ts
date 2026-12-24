@@ -546,7 +546,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             this._redrawn = true
             this._nextDrawing = {
                 keep: verdicts.filter((v) => v.after === 'keep' || v.after === 'settle').map((v) => v.id),
-                hold: [...setKeys, ...heldEdits],
+                // (not known to be the same record: an answered value may be a field initializer of another object)
+                hold: [...(relation === 'same' ? setKeys : []), ...heldEdits],
             }
             return
         }

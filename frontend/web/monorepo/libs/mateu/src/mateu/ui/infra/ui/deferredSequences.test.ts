@@ -148,7 +148,12 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
             const cleared = pick(K)
             if (what === 'clearVoid' || what === 'clearThis') { state = { ...sentState, [cleared]: blank }; sameRecord = identityBefore ? true : undefined }
             else if (what === 'touchVoid' || what === 'touchThis') { state = { ...sentState }; sameRecord = identityBefore ? true : undefined }
-            else if (what === 'other') { state = recordState(target); sameRecord = false }
+            else if (what === 'other') {
+                // another object: its keys unfilled, or set by a field initializer (`int nights = 1`)
+                state = recordState(target)
+                if (r() < 0.4) for (const k of K) state[k] = vtype === 'string' ? 'initial' : vtype === 'int' ? 1 : true
+                sameRecord = false
+            }
             else {
                 // the record moved in place, in the same object
                 state = { ...sentState, ...recordState(target) }
