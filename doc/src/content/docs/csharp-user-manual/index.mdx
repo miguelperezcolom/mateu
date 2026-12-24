@@ -879,24 +879,29 @@ public class BackofficeApp
 }
 ```
 
-An action reads the value from the request: give it a `RunActionRqDto` parameter. The value comes
-from the browser, like any other parameter of a request, and Mateu does not check that it is one of
-the selector's options or that this user may use it. The options are a help for picking, not a
+An action reads the value from the request: give it a `RunActionRqDto` parameter. Who is asking is
+the `HttpContext.User` that ASP.NET authenticated (`AddMateu` registers `IHttpContextAccessor`).
+The value comes from the browser, like any other parameter of a request, and Mateu does not check
+that it is one of the selector's options or that this user may use it. The options are a help for picking, not a
 permission. Check the value on the server before you use it to choose data, and read "nothing
 picked" as "show nothing", never as "no filter":
 
 ```csharp
 using Mateu.Dtos;   // RunActionRqDto
 using Mateu.Uidl;
+using Microsoft.AspNetCore.Http;
 
 [UI("rooms")]
 public class Rooms
 {
+    private static readonly IHttpContextAccessor Http = new HttpContextAccessor();
+
     [Button]
     public Message Greet(RunActionRqDto rq)
     {
+        var user = Http.HttpContext?.User;   // who is signed in
         var hotel = rq.AppState.TryGetValue("hotel", out var raw) ? raw?.ToString() : null;
-        if (string.IsNullOrEmpty(hotel) || !hotels.MayUse(hotel))
+        if (user is null || string.IsNullOrEmpty(hotel) || !hotels.MayUse(user, hotel))
             return new("Pick one of your hotels first.");   // show nothing
         return new($"Hello from hotel {hotel}");
     }
