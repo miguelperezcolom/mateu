@@ -69,8 +69,8 @@ final class CrudForms {
     }
   }
 
-  /** The lists whose developer was told, once each. */
-  private static final java.util.Set<Class<?>> TOLD =
+  /** What developers were told, once for each list and class. */
+  private static final java.util.Set<java.util.List<Class<?>>> TOLD =
       java.util.concurrent.ConcurrentHashMap.newKeySet();
 
   private CrudForms() {}
@@ -98,7 +98,17 @@ final class CrudForms {
     if (crud != null && isFormOf(crud, type)) {
       return claimed(crud, instance, command);
     }
-    if (YamlUidlLoader.isOfAList(type, httpRequest) || isOfAnUntoldList(type, httpRequest)) {
+    if (YamlUidlLoader.isOfAList(type, httpRequest)) {
+      if (TOLD.add(java.util.List.of(type))) {
+        log.warn(
+            "No part of {} is loaded away from a list that opens it: it is the form of a list, and"
+                + " the request says neither the list's address nor its page's seal. A list that a"
+                + " method returns has none: give it an address with @UI, or put it in a field.",
+            type.getName());
+      }
+      throw refused(type);
+    }
+    if (isOfAnUntoldList(type, httpRequest)) {
       throw refused(type);
     }
     return null;
@@ -117,7 +127,7 @@ final class CrudForms {
       return false;
     }
     lists.stream()
-        .filter(TOLD::add)
+        .filter(list -> TOLD.add(java.util.List.of(list, type)))
         .forEach(
             list ->
                 log.warn(
@@ -166,6 +176,8 @@ final class CrudForms {
    */
   private static java.util.Set<Class<?>> builtIn(ScopeSeals.Guard guard, HttpRequest httpRequest) {
     var lists = guard.sealedLists();
+    // second locks: a seal is of its user and all their roles, so whoever loses one has no seal and
+    // no test can get to these
     lists.removeAll(YamlUidlLoader.listsServed(httpRequest));
     lists.removeIf(list -> !YamlUidlLoader.isListForTheCaller(list, httpRequest));
     return lists;

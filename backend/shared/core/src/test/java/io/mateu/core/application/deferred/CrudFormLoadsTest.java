@@ -429,7 +429,16 @@ class CrudFormLoadsTest {
     CALLED.clear();
   }
 
+  /** The lists that declare their forms as Object: with one of them, no class is anybody's. */
+  private static final java.util.Set<Class<?>> UNTOLD =
+      java.util.Set.of(HiddenSplit.class, SplitOwner.class, SplitCrud.class);
+
   private <T> T over(boolean resolvers, java.util.function.Function<TestMateu, T> work) {
+    return over(resolvers, true, work);
+  }
+
+  private <T> T over(
+      boolean resolvers, boolean untold, java.util.function.Function<TestMateu, T> work) {
     SpecsDir.write(
         dir,
         Map.of(
@@ -460,8 +469,17 @@ class CrudFormLoadsTest {
             Desk.class,
             Plain.class,
             Built.class,
-            Holder.class
+            Holder.class,
+            ClosedBuilt.class,
+            Shut.class,
+            Buttoned.class
           };
+          if (!untold) {
+            uis =
+                java.util.Arrays.stream(uis)
+                    .filter(ui -> !UNTOLD.contains(ui))
+                    .toArray(Class<?>[]::new);
+          }
           try (var mateu =
               resolvers ? TestMateu.withCompiledRouteResolvers(uis) : TestMateu.withUis(uis)) {
             mateu.renderer(TestMateu.LOADS_LATER);
@@ -1053,7 +1071,7 @@ class CrudFormLoadsTest {
     public LoosedCrud lines;
   }
 
-  public static class BuiltOne extends Contract {}
+  public static class BuiltOne extends Pressed {}
 
   /** Only code puts it in a page: no page says it has it. */
   public static class BuiltCrud extends AutoCrud<BuiltOne> {
@@ -1076,10 +1094,19 @@ class CrudFormLoadsTest {
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
   void aListItsPageGivesNothingNeedsItsSealToo(boolean resolvers) {
+    aListItsPageGivesNothingNeedsItsSeal(resolvers, true, List.of("/plain", "/built"));
+    // where no list declares its forms as Object, one only code puts there is like any other view
+    // only code shows: what a button of it lets through (aPartIsNotLetThroughWhereAButtonIsNot)
+    aListItsPageGivesNothingNeedsItsSeal(resolvers, false, List.of("/plain"));
+  }
+
+  private void aListItsPageGivesNothingNeedsItsSeal(
+      boolean resolvers, boolean untold, List<String> pages) {
     over(
         resolvers,
+        untold,
         mateu -> {
-          for (var page : List.of("/plain", "/built")) {
+          for (var page : pages) {
             var plain = page.equals("/plain");
             var form = plain ? Loosed.class : BuiltOne.class;
             var sent =
@@ -1150,5 +1177,192 @@ class CrudFormLoadsTest {
           isLoaded(partNamed("owner", mateu, Held.class, "/holder", sent), "/owners/5/");
           return null;
         });
+  }
+
+  public static class ClosedOne extends Pressed {}
+
+  public static class ClosedCrud extends AutoCrud<ClosedOne> {
+    @Override
+    public CrudStore<ClosedOne> store() {
+      return storeOf(ClosedOne::new);
+    }
+  }
+
+  private static Component around(Object list) {
+    return io.mateu.uidl.data.VerticalLayout.builder()
+        .content(List.of(new io.mateu.uidl.data.EmbeddedView(list)))
+        .build();
+  }
+
+  /** Not everybody's, with a list only code puts in it. */
+  @UI("/closed-built")
+  @EyesOnly(roles = "finance")
+  public static class ClosedBuilt implements io.mateu.uidl.interfaces.ComponentTreeSupplier {
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return around(new ClosedCrud());
+    }
+  }
+
+  public static class ShutOne extends Pressed {}
+
+  @EyesOnly(roles = "finance")
+  public static class ShutCrud extends AutoCrud<ShutOne> {
+    @Override
+    public CrudStore<ShutOne> store() {
+      return storeOf(ShutOne::new);
+    }
+  }
+
+  @UI("/shut")
+  @EyesOnly(roles = "finance")
+  public static class Shut implements io.mateu.uidl.interfaces.ComponentTreeSupplier {
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return around(new ShutCrud());
+    }
+  }
+
+  private static final List<String> PRESSED = new CopyOnWriteArrayList<>();
+
+  /** With a button beside its part, and one of each that is not everybody's. */
+  public static class Pressed extends Contract {
+    @HiddenInList
+    @EyesOnly(roles = "finance")
+    @Load(url = "/closed/${state.id}", proxy = true, resultPath = "name", into = "notes")
+    public Component closed = Card.builder().id("closed").content(new Text("c")).build();
+
+    @HiddenInList
+    @Load(action = "fill", into = "notes")
+    public Component filled = Card.builder().id("filled").content(new Text("f")).build();
+
+    @io.mateu.uidl.annotations.Button
+    public void press() {
+      PRESSED.add("press");
+    }
+
+    @io.mateu.uidl.annotations.Button
+    @EyesOnly(roles = "finance")
+    public void fill() {
+      PRESSED.add("fill");
+    }
+  }
+
+  public static class Returned extends Pressed {}
+
+  @EyesOnly(roles = "finance")
+  public static class ReturnedShut extends Pressed {}
+
+  /** What its button answers with is said by its code only. */
+  @UI("/buttoned")
+  public static class Buttoned {
+    @io.mateu.uidl.annotations.Button
+    public Object show() {
+      return new Returned();
+    }
+  }
+
+  private static boolean runs(
+      TestMateu mateu,
+      String action,
+      Class<?> type,
+      String route,
+      Map<String, Object> state,
+      Map<String, Object> parameters,
+      String role) {
+    PRESSED.clear();
+    try {
+      mateu.run(
+          RunActionRqDto.builder()
+              .route(route)
+              .consumedRoute("/" + route.split("/")[1])
+              .serverSideType(type.getName())
+              .actionId(action)
+              .componentState(state)
+              .parameters(parameters)
+              .build(),
+          TestIdentities.headersWithRoles(role));
+    } catch (RuntimeException refused) {
+      assertThat(PRESSED).as(refused.toString()).isEmpty();
+    }
+    return !PRESSED.isEmpty();
+  }
+
+  private static boolean loads(
+      TestMateu mateu,
+      String id,
+      Class<?> type,
+      String route,
+      Map<String, Object> state,
+      String role) {
+    CALLED.clear();
+    partNamed(id, mateu, type, route, state, role);
+    var called = !CALLED.isEmpty();
+    CALLED.clear();
+    return called;
+  }
+
+  /** The classes only code shows, asked with what somebody wrote: a load is one more button. */
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aPartIsNotLetThroughWhereAButtonIsNot(boolean resolvers) {
+    var let = new java.util.TreeSet<String>();
+    over(
+        resolvers,
+        false,
+        mateu -> {
+          var forged = Map.<String, Object>of("id", "99", "customerId", "C-99", "notes", "f");
+          var marked = new java.util.HashMap<>(forged);
+          marked.put("_embeddedMediator", "true");
+          for (var form :
+              List.of(
+                  BuiltOne.class,
+                  ClosedOne.class,
+                  ShutOne.class,
+                  Returned.class,
+                  ReturnedShut.class)) {
+            for (var route :
+                List.of(
+                    "/built",
+                    "/closed-built",
+                    "/shut",
+                    "/buttoned",
+                    "/open",
+                    "/open/1/edit",
+                    "/nowhere",
+                    "/secret/1/edit",
+                    "/keyed/1/edit")) {
+              for (var role : List.of("sales", "finance")) {
+                for (var state : List.of(forged, marked)) {
+                  var where = form.getSimpleName() + " " + route + " " + role;
+                  var button = runs(mateu, "press", form, route, state, Map.of(), role);
+                  var part = loads(mateu, "customer", form, route, state, role);
+                  assertThat(part && !button).as(where).isFalse();
+                  if (part) {
+                    let.add(where);
+                  }
+                  // the role of the part, and of the method that fills one
+                  var closed = loads(mateu, "closed", form, route, state, role);
+                  assertThat(closed).as("closed part, " + where).isEqualTo(part && isFinance(role));
+                  var pressed = runs(mateu, "fill", form, route, state, Map.of(), role);
+                  assertThat(pressed).as("fill, " + where).isEqualTo(button && isFinance(role));
+                  assertThat(
+                          runs(mateu, "fill", form, route, state, Map.of("_load", "filled"), role))
+                      .as("fill as a load, " + where)
+                      .isEqualTo(pressed);
+                }
+              }
+            }
+          }
+          return null;
+        });
+    assertThat(let)
+        .contains(
+            "Returned /buttoned sales", "ReturnedShut /buttoned finance", "BuiltOne /built sales")
+        .doesNotContain("ReturnedShut /buttoned sales", "Returned /keyed/1/edit sales");
+  }
+
+  private static boolean isFinance(String role) {
+    return "finance".equals(role);
   }
 }
