@@ -106,6 +106,10 @@ in the columns that the list lets that user edit, and **your own buttons on the 
 buttons their own roles. A list with no address of its own, only in a menu, has no such rule for what is done from
 the list: put the role on its class or on its buttons.
 
+**A rule for one record** (`recs/7`) compares the id as it's written, so it only suits an application that writes each id in
+one way. If yours also takes `07` or `7.0` as record 7, close all the records (`recs/:id`), which leaves the list open, or put
+the role on the list's class, which closes the list too.
+
 **A file with access keys must name its class with `viewModel:`**, unless the class has a route of its own:
 
 ```yaml nocheck
