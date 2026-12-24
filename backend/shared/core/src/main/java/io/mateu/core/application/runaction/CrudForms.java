@@ -108,34 +108,7 @@ final class CrudForms {
       }
       throw refused(type);
     }
-    if (isOfAnUntoldList(type, httpRequest)) {
-      throw refused(type);
-    }
-    return null;
-  }
-
-  /**
-   * Whether it can be the form of a list that declares its forms as Object, so that nothing says
-   * which list has to open it, and no page the caller may open declares it either.
-   */
-  private static boolean isOfAnUntoldList(Class<?> type, HttpRequest httpRequest) {
-    var lists =
-        YamlUidlLoader.listsServed(httpRequest).stream()
-            .filter(list -> CrudFormClasses.mayHave(list, type))
-            .toList();
-    if (lists.isEmpty() || YamlUidlLoader.isDeclaredInAnOpenPage(type, httpRequest)) {
-      return false;
-    }
-    lists.stream()
-        .filter(list -> TOLD.add(java.util.List.of(list, type)))
-        .forEach(
-            list ->
-                log.warn(
-                    "{} does not say the classes of its forms, so no part of {} is loaded away from"
-                        + " a list that opens it. Declare them in its type arguments.",
-                    list.getName(),
-                    type.getName()));
-    return true;
+    return null; // a view only code shows: what a button of it may do, its parts may
   }
 
   private static Form embedded(Object instance, RunActionCommand command) {
@@ -144,8 +117,7 @@ final class CrudForms {
     var guard = ScopeSeals.guardOf(httpRequest);
     var builtIn = guard == null ? java.util.Set.<Class<?>>of() : builtIn(guard, httpRequest);
     if (!YamlUidlLoader.isOfAList(type, httpRequest)
-        && builtIn.stream().noneMatch(list -> CrudFormClasses.has(list, type))
-        && !isOfAnUntoldList(type, httpRequest)) {
+        && builtIn.stream().noneMatch(list -> CrudFormClasses.has(list, type))) {
       return null;
     }
     var lists = new java.util.LinkedHashSet<>(YamlUidlLoader.openListsOf(type, httpRequest));
@@ -185,6 +157,9 @@ final class CrudForms {
 
   private static Form claimed(Crud<?, ?, ?, ?, ?, ?> crud, Object asked, RunActionCommand command) {
     var httpRequest = command.httpRequest();
+    if (asked != null) {
+      UntoldForms.loads(crud.getClass(), asked.getClass());
+    }
     var rest = restAfter(crud, command);
     var over = rest.isEmpty(); // a drawer, or another page: only the state says which form it is
     var id = over ? saidIn(command.componentState(), crud) : recordIn(rest, command, crud);

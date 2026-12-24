@@ -749,6 +749,10 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
         }
       };
 
+  static java.util.Set<Class<?>> listsIn(Class<?> page) {
+    return LISTS_IN.get(page);
+  }
+
   private java.util.Set<Class<?>> openPages(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var pages = new java.util.LinkedHashSet<>(served(httpRequest));
     pages.removeIf(page -> !mayOpen(page, httpRequest));
@@ -989,19 +993,6 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       loader.openPages(httpRequest).forEach(page -> listsIn(page, lists, httpRequest, 4));
     }
     return lists;
-  }
-
-  /** Whether a page the caller may open, or a record of a list in one, says it has such objects. */
-  static boolean isDeclaredInAnOpenPage(
-      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
-    if (!(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)) {
-      return false;
-    }
-    var from = loader.openPages(httpRequest);
-    listsOpen(httpRequest).forEach(list -> from.addAll(recordsOf(list)));
-    return from.contains(type)
-        || from.stream()
-            .anyMatch(page -> leadsTo(page, type, httpRequest, new java.util.HashSet<>(), 4));
   }
 
   private boolean mayOpen(Class<?> page, io.mateu.uidl.interfaces.HttpRequest httpRequest) {

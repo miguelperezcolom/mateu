@@ -50,6 +50,14 @@ final class CrudFormClasses {
         .anyMatch(form -> form == null || (!form.equals(type) && form.isAssignableFrom(type)));
   }
 
+  /** Whether nothing says what class one of its forms is of. */
+  static boolean leavesOneUntold(Class<?> list) {
+    return mayHave(list, Unnamed.class);
+  }
+
+  /** No list has a form of it: one it may have is one it says nothing of. */
+  private static final class Unnamed {}
+
   private static Class<?> declared(Class<?> list, Class<?> of, String argument) {
     try {
       return GenericClassProvider.getGenericClass(list, of, argument);
