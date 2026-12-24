@@ -193,6 +193,10 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 - **.NET: saving a record no longer drops a change to a `Queue<T>`, a `ReadOnlyDictionary<K,V>` or another collection that
   takes its rows in its constructor**, when its rows hold a value the user may not see. The change is saved and the hidden
   value is kept. A collection Mateu can't rebuild is refused with a message, and nothing of the record is saved.
+- **.NET: a new row in a list declared as an interface or an abstract class is no longer dropped without a word** when
+  the rows already there are of different classes or there are none. Mateu can't tell which class to create, so the save
+  is refused with a message and nothing of the record is saved. Declare the list with a class that can be created, or
+  keep rows of one class in it. The known issue is removed.
 
 ## [3.3.2] - 2026-12-24
 

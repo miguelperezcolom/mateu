@@ -233,7 +233,12 @@ internal sealed partial class SyncHandler
                     continue;
                 }
                 var row = over[i] is { } mine ? Copy(mine) : Made(rowType);
-                if (row is null) continue;
+                if (row is null)
+                {
+                    // a new row of a class nobody can make (an interface, an abstract class): refused, not dropped
+                    if (over[i] is null && BindsPage.Value != true) throw new UserFacingException(RowNotMade(ReflectionMapper.NameFor(of)));
+                    continue;
+                }
                 BindInner(row, rows[i], (over[i] is null ? also : shut).Concat(FixedIn(row.GetType(), over[i] is null)).ToHashSet());
                 bound.Add(row);
             }
@@ -255,6 +260,18 @@ internal sealed partial class SyncHandler
         if (FromRows(declared, bound) is { } made) return made;
         return NotBuilt(declared, of);
     }
+
+    /// <summary>Whether, in a save, <paramref name="raw"/> brings rows to a list that says of no class that can be made
+    /// (an interface or an abstract class): those go row by row, so that one nobody can make is refused (<see cref="Laid"/>)
+    /// and not dropped with the rest of the list.</summary>
+    private static bool RowsOfNoClass(Type declared, object? raw) => BindsPage.Value != true
+        && raw is JsonElement { ValueKind: JsonValueKind.Array } rows && rows.EnumerateArray().Any(r => r.ValueKind == JsonValueKind.Object)
+        && ReadableValues.ElementTypes(declared).FirstOrDefault() is { } element && element != typeof(object)
+        && (element.IsInterface || element.IsAbstract) && !typeof(IEnumerable).IsAssignableFrom(element);
+
+    /// <summary>The refusal when a new row can't be made: the list says of no class that can be created.</summary>
+    internal static string RowNotMade(string list) =>
+        $"A new row can't be added to {list}: it doesn't say which kind of row to create. Nothing was saved.";
 
     /// <summary>The refusal when a collection that holds something kept from the caller can't be built here.</summary>
     internal static string CannotSave(string field) =>

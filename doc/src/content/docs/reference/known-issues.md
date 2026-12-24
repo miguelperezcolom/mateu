@@ -467,9 +467,6 @@ user can't see goes back to the class's default. An action that stores that obje
   accepted; adding, removing, moving or editing several at once is refused. On an ordinary page nothing is refused: a list
   declared as `Object` gives the action the rows as they were sent, and one declared as an interface arrives empty. In 3.3.1
   it was the same on a page.
-- **.NET, a list declared as an interface or an abstract class:** a new row that a user adds isn't stored, and there is no
-  message, if the rows already there are of different classes or there are none: Mateu can't tell which class to create.
-  Moving, editing and removing rows works. In 3.3.1 those changes weren't stored either.
 - **.NET and TypeScript, a list declared as `object` (`Object` in TypeScript):** the browser doesn't get the fields of the
   rows, so Mateu can't know which one was removed. This happens with rows of one class too.
   - Saving the record after removing or moving a row is refused with "The rows of … can't be told apart", and nothing is
