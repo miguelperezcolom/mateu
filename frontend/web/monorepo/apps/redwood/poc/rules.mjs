@@ -147,6 +147,32 @@ export function evaluateExpression(expr, rawScope = {}) {
  *  expression evaluated (its value may be undefined: `state.missing`), `{ ok: false }` when it could
  *  not be parsed or evaluated — what an action's `enabledWhen` reads to fail OPEN (actionTree.mjs). */
 export function expressionOutcome(expr, rawScope = {}) {
+  return ruleOutcome(expr, rawScope, null)
+}
+
+/** The calls a flow step's `when:` may make, the same in the four evaluators (libs/mateu expression.ts). */
+const CONDITION_METHODS = new Set(['includes', 'startsWith', 'endsWith', 'toLowerCase', 'toUpperCase', 'trim'])
+const CONDITION_MATH = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil'])
+
+/**
+ * What a flow step's `when:` decides (core/flowSteps.mjs): `{ ok: true, value }`, or `{ ok: false }`
+ * when it cannot be decided and the step is skipped. The rules' language with ONE difference, the safe
+ * side of a value the browser does not have (a field the user may not see is never sent): reading a
+ * missing key (absent, not null) that nothing guards makes the condition unknown. Guards: `??` (its
+ * left side), `?.` (the whole rest of its chain), `==` / `!=` with null or undefined, `===` / `!==` with undefined
+ * (not with null: a missing value is not null). A read through a null or missing parent without `?.` is
+ * unknown whatever guards it, as are any call but the few above and what JavaScript would throw on. A read counts only
+ * if JavaScript would evaluate it, so here the side of `&&`, `||`, `??` or `? :` that is not taken is
+ * parsed and not evaluated. Rules keep evaluateExpression and its values. 1:1 with libs/mateu
+ * expression.ts (evaluateCondition), pinned by conformance/client/flow-steps.json.
+ */
+export function conditionOutcome(expr, rawScope = {}) {
+  return ruleOutcome(expr, rawScope, { absent: new Set(), reads: 0, dead: 0, last: null })
+}
+
+/** `track` is null for a rule; for a condition it holds the unguarded reads of a missing key
+ *  (`absent`), how deep in a side not taken the parser is (`dead`) and what the last operand was. */
+function ruleOutcome(expr, rawScope, track) {
   const scope = withRouteScope(rawScope)
   if (expr == null) return { ok: true, value: undefined }
   const src = String(expr).trim()
@@ -157,25 +183,55 @@ export function expressionOutcome(expr, rawScope = {}) {
   const peek = (v) => tokens[p] && tokens[p].v === v && tokens[p].t === 'op'
   const take = (v) => { if (peek(v)) { p++; return true } return false }
   const expect = (v) => { if (!take(v)) throw new SyntaxError('expected ' + v) }
+  // a condition does not evaluate the side JavaScript would not; a rule evaluates both, as always
+  const side = (taken, parse) => {
+    if (!track || taken) return parse()
+    track.dead++
+    try { return parse() } finally { track.dead-- }
+  }
+  const operand = (last) => { if (track) track.last = last }
+  const guard = (last) => { if (last && last.read) track.absent.delete(last.read) }
+  /** What JavaScript would have thrown on: the condition is unknown, whatever guards it. */
+  const refuse = (what) => { throw new TypeError(what) }
+  const equality = (loose, compare) => {
+    // `=== null` asks nothing about a missing value; the other three spellings do
+    const asks = (last) => !!last && (last.nullish === 'undefined' || (loose && last.nullish === 'null'))
+    const left = track && track.last
+    const right = rel()
+    if (track) {
+      if (asks(track.last)) guard(left)
+      if (asks(left)) guard(track.last)
+      operand(null)
+    }
+    return compare(right)
+  }
   const ternary = () => {
     const c = or()
-    if (take('?')) { const a = ternary(); expect(':'); const b = ternary(); return c ? a : b }
+    if (take('?')) {
+      const a = side(c, ternary); expect(':'); const b = side(!c, ternary)
+      operand(null)
+      return c ? a : b
+    }
     return c
   }
   const or = () => {
     let l = and()
     for (;;) {
-      if (take('||')) { const r = and(); l = l || r } else if (take('??')) { const r = and(); l = l ?? r } else return l
+      if (take('||')) { const r = side(!l, and); l = l || r } else if (take('??')) {
+        if (track) guard(track.last)
+        const r = side(l == null, and); l = l ?? r
+      } else return l
+      operand(null)
     }
   }
-  const and = () => { let l = eq(); while (take('&&')) { const r = eq(); l = l && r } return l }
+  const and = () => { let l = eq(); while (take('&&')) { const r = side(l, eq); l = l && r; operand(null) } return l }
   const eq = () => {
     let l = rel()
     for (;;) {
       // eslint-disable-next-line eqeqeq
-      if (take('===')) l = l === rel(); else if (take('!==')) l = l !== rel()
+      if (take('===')) l = equality(false, (r) => l === r); else if (take('!==')) l = equality(false, (r) => l !== r)
       // eslint-disable-next-line eqeqeq
-      else if (take('==')) l = l == rel(); else if (take('!=')) l = l != rel()
+      else if (take('==')) l = equality(true, (r) => l == r); else if (take('!=')) l = equality(true, (r) => l != r)
       else return l
     }
   }
@@ -185,23 +241,26 @@ export function expressionOutcome(expr, rawScope = {}) {
       if (take('<=')) l = l <= add(); else if (take('>=')) l = l >= add()
       else if (take('<')) l = l < add(); else if (take('>')) l = l > add()
       else return l
+      operand(null)
     }
   }
   const add = () => {
     let l = mul()
-    for (;;) { if (take('+')) l = l + mul(); else if (take('-')) l = l - mul(); else return l }
+    for (;;) { if (take('+')) l = l + mul(); else if (take('-')) l = l - mul(); else return l; operand(null) }
   }
   const mul = () => {
     let l = unary()
     for (;;) {
       if (take('*')) l = l * unary(); else if (take('/')) l = l / unary(); else if (take('%')) l = l % unary()
       else return l
+      operand(null)
     }
   }
   const unary = () => {
-    if (take('!')) return !unary()
-    if (take('-')) return -unary()
-    if (take('+')) return +unary()
+    const negate = (v) => { operand(null); return v }
+    if (take('!')) return negate(!unary())
+    if (take('-')) return negate(-unary())
+    if (take('+')) return negate(+unary())
     return postfix()
   }
   const args = () => {
@@ -213,20 +272,42 @@ export function expressionOutcome(expr, rawScope = {}) {
     expect(')')
     return out
   }
+  // a condition's member read: a missing key is remembered; a member of nothing is refused, as JavaScript does
+  const member = (v, name, guarded) => {
+    if (!track) return ruleMember(v, name)
+    if (track.dead) return undefined
+    if (v == null) refuse('Cannot read ' + String(name))
+    const value = ruleMember(v, name)
+    const read = ++track.reads
+    if (value === undefined && !guarded) track.absent.add(read)
+    operand({ read })
+    return value
+  }
   const postfix = () => {
     let v = primary()
     // once a `?.` met null/undefined the rest of the chain is skipped (parsed, not evaluated)
     let short = false
+    let soft = false // in a condition, `?.` guards the whole rest of its chain
     for (;;) {
       const optional = take('?.')
-      if (optional && v == null) short = true
+      if (optional && track && !short) guard(track.last)
+      if (optional && track) soft = true
+      if ((optional || (soft && (peek('.') || peek('[')))) && v == null) short = true
       if (take('.') || (optional && tokens[p] && tokens[p].t === 'id')) {
         const tok = tokens[p++]
         if (!tok || tok.t !== 'id') throw new SyntaxError('expected a property name')
         const name = tok.v
+        if (track && peek('(')) {
+          // in the parts not evaluated too: such a condition is not supported at all
+          if (!(v === RULE_MATH ? CONDITION_MATH : CONDITION_METHODS).has(name)) refuse(name + ' may not be called in a when')
+          if (soft && v == null) short = true
+        }
         if (take('(')) {
-          const a = args()
-          if (short) continue
+          const a = side(!short, args)
+          operand(null)
+          if (short || (track && track.dead)) continue
+          // the methods below read a missing text as '': JavaScript would throw
+          if (track && (v == null || typeof v[name] !== 'function')) refuse(name + ' is not a function')
           if (v === RULE_MATH) {
             if (!Object.prototype.hasOwnProperty.call(RULE_MATH, name)) throw new TypeError('Math.' + name + ' is not callable here')
             v = RULE_MATH[name](...a)
@@ -236,11 +317,11 @@ export function expressionOutcome(expr, rawScope = {}) {
           if (!Object.prototype.hasOwnProperty.call(METHODS, name)) throw new TypeError(name + ' is not callable here')
           v = METHODS[name](v, a)
         } else {
-          v = short ? undefined : ruleMember(v, name)
+          v = short ? undefined : member(v, name, soft)
         }
       } else if (take('[')) {
-        const k = ternary(); expect(']')
-        v = short ? undefined : ruleMember(v, k)
+        const k = side(!short, ternary); expect(']')
+        v = short ? undefined : member(v, k, soft)
       } else if (optional) {
         throw new SyntaxError('unexpected ?.')
       } else return short ? undefined : v
@@ -249,11 +330,12 @@ export function expressionOutcome(expr, rawScope = {}) {
   const primary = () => {
     const tok = tokens[p++]
     if (!tok) throw new SyntaxError('unexpected end')
+    operand(tok.t === 'id' && (tok.v === 'null' || tok.v === 'undefined') ? { nullish: tok.v } : null)
     if (tok.t === 'num' || tok.t === 'str' || tok.t === 're') return tok.v
     if (tok.t === 'op' && tok.v === '(') {
       const v = ternary()
       // a parenthesis left open at the very END is forgiven (a rule half-typed still evaluates)
-      if (!take(')') && p < tokens.length) throw new SyntaxError('expected )')
+      if (!take(')') && (track || p < tokens.length)) throw new SyntaxError('expected )')
       return v
     }
     if (tok.t === 'op' && tok.v === '[') {
@@ -262,6 +344,7 @@ export function expressionOutcome(expr, rawScope = {}) {
         arr.push(ternary())
         if (!take(',')) break
       }
+      operand(null)
       expect(']'); return arr
     }
     if (tok.t === 'id') {
@@ -274,15 +357,17 @@ export function expressionOutcome(expr, rawScope = {}) {
       if (tok.v === 'Math') return RULE_MATH
       // a call of an allowed global function (encodeURIComponent(…))
       if (Object.prototype.hasOwnProperty.call(RULE_GLOBAL_FUNCTIONS, tok.v) && take('(')) {
+        if (track) refuse(tok.v + ' may not be called in a when')
         return RULE_GLOBAL_FUNCTIONS[tok.v](...args())
       }
+      if (track && !track.dead) refuse(tok.v + ' is not defined')
       return undefined
     }
     throw new SyntaxError('unexpected ' + tok.v)
   }
   try {
     const v = ternary()
-    return p === tokens.length ? { ok: true, value: v } : { ok: false, value: undefined }
+    return p === tokens.length && !(track && track.absent.size) ? { ok: true, value: v } : { ok: false, value: undefined }
   } catch (e) {
     return { ok: false, value: undefined }
   }

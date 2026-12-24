@@ -50,6 +50,10 @@ define([
         await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
         if (!(await answer)) return 'cancelled';
       }
+      // a declared flow that WAITS for its actions: step by step, in its own chain
+      if (bridge.waitingFlowOf(before, actionId, surfaceId)) {
+        return Actions.callChain(context, { chain: 'runMateuFlow', params: { actionId, parameters, surfaceId, owner: 'surface' } });
+      }
       // what the tab showed before (its list arms the history entry the answer may write)
       bridge.noteSurfaceMove(before, surfaceId, window);
       let reg;

@@ -24,15 +24,16 @@ define([
      * @param {string} params.actionId    id of the Mateu action (from the button's $current)
      * @param {Object} params.parameters  extra parameters (e.g. the row on the view click)
      * @param {Object} params.event       ojAction event (fallback: data-action-id)
-     * @param {Object} params.increment   a READY answer (the chat's generated screen: the shell ran `__preview__`)
+     * @param {Object} params.increment   a READY answer (the chat's generated screen, a step of a waiting flow)
+     * @param {string} params.within      the waiting flow this run is part of (bridge.runWaitingFlow)
      * @returns {'ok'|'error'|'cancelled'|undefined} how it ended (bridge.answerOutcomeOf); undefined: nothing to run
      */
-    async run(context, { actionId, parameters, event, increment }) {
+    async run(context, { actionId, parameters, event, increment, within }) {
       const { $application, $page } = context;
 
       // the pressed control is marked by the transport hooks (bridge.trackPressedControls), for ALL chains
       try {
-        return await this.dispatch(context, { actionId, parameters, event, increment });
+        return await this.dispatch(context, { actionId, parameters, event, increment, within });
       } catch (e) {
         // its screen is gone (navigated away while in flight): die silently
         if (bridge.isStaleResponse(e)) return 'cancelled';
@@ -43,7 +44,7 @@ define([
       }
     }
 
-    async dispatch(context, { actionId, parameters, event, increment }) {
+    async dispatch(context, { actionId, parameters, event, increment, within }) {
       const { $application, $page } = context;
 
       let id = actionId;
@@ -86,7 +87,8 @@ define([
       });
       // the chat's generated screen arrives answered: none of the outbound checks apply to it
       // …and so is a BOUND overlay's Apply / Cancel (A2): answered here, never sent
-      const preset = id === bridge.CHAT_PREVIEW_PAINT_ACTION ? (increment || { fragments: [] })
+      const flowStep = id === bridge.FLOW_STEP_ACTION; // …as a step of a flow that waits (runMateuFlow)
+      const preset = flowStep || id === bridge.CHAT_PREVIEW_PAINT_ACTION ? (increment || { fragments: [] })
         : bridge.boundOverlayAnswerOf(before, id, { draft: $page.variables.mateuDraft, drawerDraft: $page.variables.mateuDrawerDraft });
       if (!preset && plan.stop === 'selectionRequired') {
         $page.variables.mateuToastText = bridge.chromeText('selectRowsFirst');
@@ -131,6 +133,11 @@ define([
           return 'cancelled';
         }
       }
+      // a declared flow that WAITS for its actions: step by step, in its own chain
+      if (!preset && bridge.waitingFlowOf(before, id)) {
+        return Actions.callChain(context, { chain: 'runMateuFlow', params: { actionId: id, parameters, within } });
+      }
+      const flowsToRun = []; // flows that an event or a RunAction of this answer names: run once it is painted
       const draftSent = bridge.draftSent($page.variables.mateuDraft); const viewport = bridge.keepViewport(); // scroll + focus, restored after an in-place re-render (below)
       const appState = $application.variables.mateuAppState || {};
       // the HOST's actions advertised Action.sse(true) (e.g. opFirma → tablet) go through the
@@ -152,7 +159,7 @@ define([
       const applyInc = (inc) => {
         lastIncrement = inc;
         returnedConfirms.push(...bridge.returnedConfirmDialogsOf(inc));
-        reg = bridge.reduceContexts(reg, inc);
+        reg = bridge.reduceContexts(reg, inc, inc.flowStep);
         refusedFields = bridge.refusedFieldsOf(inc, reg) || refusedFields;
         bridge.applyDomEffects(reg.effects, reg);
         if (touchesHost(inc)) hostRepainted = true;
@@ -269,6 +276,7 @@ define([
       for (const busEvent of allEvents) {
         const hostNow = reg.contexts[bridge.HOST_ID];
         for (const triggerActionId of bridge.followUpActionsOf(hostNow, busEvent)) {
+          if (bridge.declaredFlowOf(reg, triggerActionId)) { flowsToRun.push([triggerActionId, busEvent.detail]); continue; }
           if (triggerActionId === 'search') listingRefreshedInPlace = true;
           const refresh = await bridge.runMateuAction(base, hostNow, route, triggerActionId, // a listing: its own query, same page
             bridge.followUpStateOf(hostNow, triggerActionId, busEvent.detail, { searchText: $application.variables.mateuLastSearchText,
@@ -441,7 +449,7 @@ define([
       assign(bridge.wizardVarsOf(hostAfter, wizardProjection, summary.actions, { keepStep: true }));
 
       // the typed values survive an overlay closed by CloseModal / a browser-run flow (N-2/N-4)
-      $page.variables.mateuDraft = bridge.pageDraftAfterAction({ draft: $page.variables.mateuDraft, overlayNow, overlayBefore, ranInBrowser: !!clientFlow, hostRepainted, reRendered, typed });
+      $page.variables.mateuDraft = bridge.pageDraftAfterAction({ draft: $page.variables.mateuDraft, overlayNow, overlayBefore, ranInBrowser: !!clientFlow || flowStep, hostRepainted, reRendered, typed });
       // island that appeared with the action (e.g. the TaskQueue detail after openGuest):
       // its content is loaded if its context does not exist yet, and it is (re)projected
       const islandsAfter = bridge.collectIslands(hostAfter.tree);
@@ -699,9 +707,12 @@ define([
         $page.variables.mateuDrawerDraft = bridge.pickerSearchStateOf(pickerNow);
         await Actions.callChain(context, { chain: 'runMateuAction', params: { actionId: 'search' } });
       }
+      for (const [flowId, detail] of flowsToRun) {
+        await Actions.callChain(context, { chain: 'runMateuAction', params: { actionId: flowId, parameters: detail || {}, within } });
+      }
       // a flow the browser ran leaves like a menu click: unsaved changes (a MarkDirty step of the
       // same flow included) ask first, and «stay» navigates nowhere (W-3, as on Vaadin)
-      const flowStays = !!(effects.navigate && effects.navigate.route) && !bridge.confirmFlowNavigation($application.variables, !!clientFlow);
+      const flowStays = !!(effects.navigate && effects.navigate.route) && !bridge.confirmFlowNavigation($application.variables, !!clientFlow || flowStep);
       if (!flowStays && effects.navigate && (effects.navigate.route || effects.navigate.url)) {
         if ($page.variables.mateuModalOpen) {
           $page.variables.mateuModalOpen = false;

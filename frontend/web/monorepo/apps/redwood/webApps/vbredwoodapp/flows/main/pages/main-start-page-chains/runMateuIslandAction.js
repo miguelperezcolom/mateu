@@ -70,6 +70,10 @@ define([
         await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
         if (!(await answer)) return 'cancelled';
       }
+      // a flow the island (or the app's catalogue) declares runs in the browser, step by step
+      if (bridge.declaredFlowOf(before, actionId, islandId)) {
+        return Actions.callChain(context, { chain: 'runMateuFlow', params: { actionId, parameters, surfaceId: islandId, owner: 'island' } });
+      }
       const draftSent = bridge.draftSent($page.variables.mateuIslandDraft); // what is typed from here on is newer than the answer
       const outbound = islandContext.outbound || {};
 

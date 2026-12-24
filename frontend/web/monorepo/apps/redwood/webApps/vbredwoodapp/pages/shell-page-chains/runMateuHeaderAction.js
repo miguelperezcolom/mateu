@@ -64,6 +64,10 @@ define([
       if (!actionId) {
         return;
       }
+      // a flow of the shell (or the app's catalogue) that WAITS: its steps run in the browser
+      if (bridge.waitingShellFlowOf($application.variables.mateuRegistry, actionId)) {
+        return Actions.callChain(context, { chain: 'runMateuMenuRules', params: { actionId } });
+      }
       const base = bridge.mateuBase($application.constants.mateuBaseUrl);
       // a second press while the first is in flight sends nothing (the double-submit slot)
       const increment = await bridge.callAppHeaderAction(base, {

@@ -38,6 +38,10 @@ define([
       if (!nestedContext) {
         return;
       }
+      // a flow it (or the app's catalogue) declares runs in the browser, step by step
+      if (bridge.declaredFlowOf(reg, actionId, nestedId)) {
+        return Actions.callChain(context, { chain: 'runMateuFlow', params: { actionId, parameters, surfaceId: nestedId, owner: 'nested' } });
+      }
       // same as in runMateuAction: the nested island lives in its host's backend
       const base = bridge.baseOf($application.variables.mateuRegistry)
         || bridge.mateuBase($application.constants.mateuBaseUrl);
