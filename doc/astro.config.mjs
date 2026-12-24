@@ -310,6 +310,7 @@ export default defineConfig({
 										{ slug: 'ux-patterns/empty-states-and-skeletons' },
 										{ slug: 'ux-patterns/undo' },
 										{ slug: 'ux-patterns/long-running-jobs' },
+										{ slug: 'ux-patterns/parts-that-load-later' },
 										{ slug: 'ux-patterns/hover-details' },
 										{ slug: 'ux-patterns/progress-steps' },
 										{ slug: 'ux-patterns/task-progress' },
