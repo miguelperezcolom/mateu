@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.mateu.core.application.runaction.LoadedNodes;
 import io.mateu.core.application.security.YamlAccess;
 import io.mateu.core.domain.load.LoadRules;
+import io.mateu.core.domain.out.fragmentmapper.mappers.Loads;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -122,6 +123,11 @@ public final class UidlValidator {
 
     /** Why a load is not drawn where the walk is; null when it is. */
     private String notDrawn;
+
+    /** The parts everybody is drawn, by id: what a role hides may share one with another. */
+    private final Set<String> parts = new HashSet<>();
+
+    private boolean hiddenBySome;
 
     private int visited;
     private boolean aborted;
@@ -410,6 +416,8 @@ public final class UidlValidator {
         String path,
         String defName,
         Map<String, JsonNode> extraKeys) {
+      var wasHidden = hiddenBySome;
+      hiddenBySome |= get(mapping, "eyesOnly") != null;
       var properties = schema.path("properties");
       for (var required : schema.path("required")) {
         if (get(mapping, required.asText()) == null) {
@@ -473,6 +481,7 @@ public final class UidlValidator {
               keyNode.getStartMark());
         }
       }
+      hiddenBySome = wasHidden;
     }
 
     // ── what loads after the page ────────────────────────────────────────────────────────────
@@ -488,7 +497,14 @@ public final class UidlValidator {
         return;
       }
       var id = scalarText(get(node, "id"));
-      var problem = LoadRules.problemOf(load, column, id, null);
+      var problem =
+          column
+              ? LoadRules.problemOf(load, true, id, null)
+              : id == null || id.isBlank()
+                  ? Loads.NEEDS_AN_ID
+                  : !hiddenBySome && !parts.add(id)
+                      ? "Two parts have the id " + id + "."
+                      : LoadRules.problemOf(load, false, id, null);
       if (problem != null) {
         issue(errors, "invalid_load", problem, path + ".load", value.getStartMark());
       } else if (!column && load.source() != null) {

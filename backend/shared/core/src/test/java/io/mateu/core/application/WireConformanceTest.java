@@ -3950,6 +3950,9 @@ class WireConformanceTest {
         if (name.startsWith("deferred-")) {
           renderer = null;
           ALSO.put(name + "/fallback", actualYaml(name, null));
+          for (var also : alsoOf(name).entrySet()) {
+            ALSO.put(name + "/" + also.getKey() + "-fallback", actualYaml(name, also.getValue()));
+          }
           renderer = TestMateu.LOADS_LATER;
         }
       }
@@ -4157,7 +4160,8 @@ class WireConformanceTest {
   /**
    * An ACTION's id is not volatile: it is the name the client sends, so a missing or renamed action
    * is a contract break. Dropped with every generated id, the ports' CRUD forms shipped with dead
-   * Save/Edit buttons that no case noticed.
+   * Save/Edit buttons that no case noticed. Nor is the id of what loads after the page: it is what
+   * the client asks for it with.
    */
   static JsonNode normalise(JsonNode node, boolean inActions) {
     if (node.isObject()) {
@@ -4166,7 +4170,8 @@ class WireConformanceTest {
       node.fieldNames().forEachRemaining(names::add);
       for (var name : names) {
         if (VOLATILE.contains(name)
-            && !(name.equals("id") && (inActions || Boolean.getBoolean("conformance.keepIds")))) {
+            && !(name.equals("id")
+                && (inActions || loadsLater(node) || Boolean.getBoolean("conformance.keepIds")))) {
           continue;
         }
         if (name.equals("_pageSeal")) {
@@ -4281,6 +4286,10 @@ class WireConformanceTest {
    * omit them — and a renderer cannot tell the two apart. Comparing them would make the corpus
    * report dozens of differences that mean nothing, and a corpus that reports noise gets ignored.
    */
+  private static boolean loadsLater(JsonNode node) {
+    return node.path("load").isObject() && !node.path("load").isEmpty();
+  }
+
   private static boolean isDefault(JsonNode value) {
     return value.isNull()
         || (value.isArray() && value.isEmpty())

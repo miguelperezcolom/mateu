@@ -47,6 +47,7 @@
                 "metadata" : {
                   "autoWidth" : true,
                   "dataType" : "string",
+                  "id" : "customerName",
                   "label" : "Customer name",
                   "load" : {
                     "reads" : [ "row.customer.id" ],

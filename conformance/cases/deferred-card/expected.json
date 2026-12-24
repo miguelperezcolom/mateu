@@ -11,6 +11,7 @@
       } ],
       "children" : [ {
         "children" : [ {
+          "id" : "incidents-card",
           "load" : {
             "into" : [ "incidents" ],
             "placeholder" : "spinner",
@@ -39,6 +40,7 @@
           },
           "type" : "ClientSide"
         }, {
+          "id" : "tickets",
           "load" : {
             "action" : "loadKpis",
             "into" : [ "open", "closed" ]

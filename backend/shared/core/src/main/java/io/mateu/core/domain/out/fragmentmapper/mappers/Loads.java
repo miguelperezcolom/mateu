@@ -11,6 +11,7 @@ import io.mateu.uidl.data.GridContent;
 import io.mateu.uidl.data.Load;
 import io.mateu.uidl.data.LoadedPart;
 import io.mateu.uidl.data.RestDataSource;
+import io.mateu.uidl.fluent.Component;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -29,16 +30,11 @@ public final class Loads {
 
   private static final String DRAWN = "_mateuDrawnLoads";
 
+  public static final String NEEDS_AN_ID = "A part that loads later needs an id.";
+
   private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 
-  private static volatile boolean everDrew;
-
   private Loads() {}
-
-  /** Whether this server has drawn anything that loads after the page since it started. */
-  public static boolean everDrew() {
-    return everDrew;
-  }
 
   /** The source with its catalogue entry applied; null when there is none. */
   public static RestDataSource resolved(RestDataSource source) {
@@ -79,7 +75,10 @@ public final class Loads {
       return null;
     }
     var source = resolved(LoadRules.sourceOf(load));
-    var problem = LoadRules.problemOf(load, column, id, source);
+    var problem =
+        !column && blankToNull(id) == null
+            ? NEEDS_AN_ID
+            : LoadRules.problemOf(load, column, id, source);
     if (problem != null && WARNED.add(id + "|" + problem)) {
       log.warn("invalid_load: '{}': {}", id, problem);
     }
@@ -161,12 +160,30 @@ public final class Loads {
       return mapped;
     }
     if (mapped instanceof ClientSideComponentDto client) {
-      var id = blankToNull(part.id()) != null ? part.id() : client.id();
+      var id =
+          blankToNull(part.id()) != null
+              ? part.id()
+              : part.content() == null ? blankToNull(client.id()) : authoredIdOf(part.content());
       return client.withId(id).withLoad(toDto(part.load(), false, id, httpRequest));
     }
     // an island has a state of its own: what loads is the place it is in
-    return new ClientSideComponentDto(new DivDto(""), part.id(), List.of(mapped), "", "", null)
-        .withLoad(toDto(part.load(), false, part.id(), httpRequest));
+    var id = blankToNull(part.id());
+    return new ClientSideComponentDto(new DivDto(""), id, List.of(mapped), "", "", null)
+        .withLoad(toDto(part.load(), false, id, httpRequest));
+  }
+
+  /**
+   * The id its author gave {@code content}; null when there is none. Never the one a mapper makes
+   * up for it: the page is drawn again to find the part, with others.
+   */
+  private static String authoredIdOf(Component content) {
+    try {
+      return content.getClass().getMethod("id").invoke(content) instanceof String id
+          ? blankToNull(id)
+          : null;
+    } catch (ReflectiveOperationException none) {
+      return null;
+    }
   }
 
   /**
@@ -226,7 +243,6 @@ public final class Loads {
   }
 
   private static void remember(LoadDto dto, Load load, HttpRequest httpRequest) {
-    everDrew = true;
     drawn(httpRequest).put(dto, load);
   }
 

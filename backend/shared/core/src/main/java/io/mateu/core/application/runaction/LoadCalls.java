@@ -99,10 +99,10 @@ final class LoadCalls {
 
   private UIIncrementDto part(
       DrawnLoads.Part part, Object instance, RunActionCommand command, Map<String, Object> params) {
-    if (part == null || part.load().source() == null) {
+    if (part == null || (part.load().source() == null && !part.repeated())) {
       return refused();
     }
-    var problem = Loads.problemOf(part.load(), false, part.id());
+    var problem = part.problem();
     if (problem != null) {
       return invalid(problem);
     }

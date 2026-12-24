@@ -1,7 +1,6 @@
 package io.mateu.core.application.runaction;
 
 import io.mateu.core.domain.load.LoadRules;
-import io.mateu.core.domain.out.fragmentmapper.mappers.Loads;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.core.infra.reflection.read.AllFieldsProvider;
 import io.mateu.uidl.annotations.Load;
@@ -38,7 +37,7 @@ enum DeclaredLoads {
 
   /**
    * Whether a form of {@code type} may have anything that loads after the page. Of what is made in
-   * code it cannot be told, but by what this server has drawn.
+   * code it cannot be told without drawing it, each time: it may depend on the record.
    */
   static boolean any(Class<?> type, HttpRequest httpRequest) {
     if (httpRequest.getAttribute(ANY_IN_ITS_FILES) != null) {
@@ -54,7 +53,7 @@ enum DeclaredLoads {
         return true;
       }
     }
-    return of(type, httpRequest) == UNKNOWN && Loads.everDrew();
+    return of(type, httpRequest) == UNKNOWN;
   }
 
   private static boolean anyIn(Class<?> type, Set<Class<?>> seen) {

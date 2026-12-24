@@ -165,6 +165,16 @@ final class LoadFallback {
             });
   }
 
+  /** Whether it runs an action to load a part, which such a renderer never had: nothing runs. */
+  static boolean isAnActionLoad(RunActionCommand command) {
+    var httpRequest = command.httpRequest();
+    return httpRequest != null
+        && httpRequest.runActionRq() != null
+        && httpRequest.runActionRq().parameters() != null
+        && httpRequest.runActionRq().parameters().get("_load") != null
+        && !loadsLater(httpRequest);
+  }
+
   /** Whether the request posts islands such a renderer may have got a notice instead of. */
   static boolean postsIslands(RunActionCommand command) {
     return islandsOf(command) != null && !loadsLater(command.httpRequest());

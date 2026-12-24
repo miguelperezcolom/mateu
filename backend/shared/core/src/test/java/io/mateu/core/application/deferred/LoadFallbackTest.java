@@ -64,6 +64,12 @@ class LoadFallbackTest {
     void store() {
       SAVED.add(title);
     }
+
+    @Button
+    @Action(validationRequired = false)
+    void fetch() {
+      SAVED.add("fetched");
+    }
   }
 
   /** The part fills a field that is somewhere else, and nothing on the page validates. */
@@ -94,6 +100,35 @@ class LoadFallbackTest {
     @Button
     void store() {
       SAVED.add("holds");
+    }
+  }
+
+  /** Made in code: nothing declares its load, and only some records have it. */
+  @UI("/in-code")
+  public static class InCode implements io.mateu.uidl.interfaces.ComponentTreeSupplier {
+    public String kind = "loads";
+    public String notes;
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      var notes = FormField.builder().id("notes").dataType(FieldDataType.string).build();
+      return "loads".equals(kind)
+          ? new io.mateu.uidl.data.LoadedPart(
+              "notes",
+              notes,
+              io.mateu.uidl.data.Load.builder()
+                  .source(
+                      io.mateu.uidl.data.RestDataSource.builder()
+                          .url("/figures")
+                          .proxy(true)
+                          .build())
+                  .build())
+          : notes;
+    }
+
+    @Button
+    void store() {
+      SAVED.add(kind);
     }
   }
 
@@ -260,6 +295,7 @@ class LoadFallbackTest {
             MixedPage.class,
             MixedCrud.class,
             Host.class,
+            InCode.class,
             MixedView.class,
             PlainNotesView.class,
             Orders.class);
@@ -308,6 +344,22 @@ class LoadFallbackTest {
     assertThat(ASKED).hasValue(0);
   }
 
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(strings = "other/1 wire/3.0 flows/1")
+  void anActionIsNotRunToLoadAPart(String renderer) {
+    mateu.renderer(renderer);
+    assertThat(answer(Shows.class, "", "fetch", Map.of(), Map.of("_load", "figures")).toString())
+        .contains(NOTICE);
+    assertThat(SAVED).isEmpty();
+    // the same action, asked for by the user
+    answer(Shows.class, "", "fetch", Map.of(), Map.of());
+    assertThat(SAVED).containsExactly("fetched");
+    mateu.renderer(TestMateu.LOADS_LATER);
+    answer(Shows.class, "", "fetch", Map.of(), Map.of("_load", "figures"));
+    assertThat(SAVED).containsExactly("fetched", "fetched");
+  }
+
   @Test
   void whoLoadsLaterGetsTheLoad() {
     mateu.renderer("vaadin/1 wire/3.0 flows/1 loads/1");
@@ -330,6 +382,16 @@ class LoadFallbackTest {
     assertThat(run(page, "", "", "editor")).contains("\"fieldId\"").doesNotContain(NOTICE);
     run(page, "", "store", "editor");
     assertThat(SAVED).hasSize(1);
+  }
+
+  /** Nothing has been drawn since the server started: the save says it all. */
+  @Test
+  void theFirstSaveOfAFormMadeInCodeIsJudgedToo() {
+    assertThat(answer(InCode.class, "", "store", Map.of("kind", "plain"), Map.of()).toString())
+        .doesNotContain(NOTICE);
+    assertThat(answer(InCode.class, "", "store", Map.of("kind", "loads"), Map.of()).toString())
+        .contains(NOTICE);
+    assertThat(SAVED).containsExactly("plain");
   }
 
   @Test

@@ -8,6 +8,7 @@
     "component" : {
       "children" : [ {
         "children" : [ {
+          "id" : "open-card",
           "load" : {
             "into" : [ "open" ],
             "source" : {

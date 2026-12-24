@@ -43,10 +43,15 @@ public final class LoadAnnotations {
 
   /** The component a page's field holds, loaded after the page when the field says so. */
   public static Component part(java.lang.reflect.Field field, Component component) {
+    return part("", field, component);
+  }
+
+  /** The same, of a field inside a nested object: its name is the one its state has. */
+  static Component part(String prefix, java.lang.reflect.Field field, Component component) {
     var load = component == null ? null : ofPart(field);
     return load == null || ofSection(field)
         ? component
-        : new LoadedPart(field.getName(), component, load);
+        : new LoadedPart(named(prefix, field), component, load);
   }
 
   /** A data field of a form, loaded after the page when it says so. */
@@ -60,12 +65,16 @@ public final class LoadAnnotations {
   }
 
   /** The body of a section, loaded after the page when a field of it says so. */
-  static Component section(List<java.lang.reflect.Field> fields, Component body) {
+  static Component section(String prefix, List<java.lang.reflect.Field> fields, Component body) {
     return fields.stream()
         .filter(LoadAnnotations::ofSection)
         .findFirst()
-        .map(field -> (Component) new LoadedPart(field.getName(), body, ofPart(field)))
+        .map(field -> (Component) new LoadedPart(named(prefix, field), body, ofPart(field)))
         .orElse(body);
+  }
+
+  private static String named(String prefix, java.lang.reflect.Field field) {
+    return (prefix == null ? "" : prefix) + field.getName();
   }
 
   private static boolean ofSection(AnnotatedElement field) {

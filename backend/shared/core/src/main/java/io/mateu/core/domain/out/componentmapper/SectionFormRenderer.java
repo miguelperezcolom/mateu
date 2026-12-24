@@ -329,6 +329,7 @@ final class SectionFormRenderer {
             columns,
             ctx);
     return LoadAnnotations.section(
+        ctx.prefix(),
         sectionFields.fields(),
         VerticalLayout.builder()
             .style("width: 100%;")
@@ -405,7 +406,7 @@ final class SectionFormRenderer {
 
   private static Component buildFormLayout(Section section, Ctx ctx) {
     var fields = ctx.fieldsPerSection().get(section).fields();
-    return LoadAnnotations.section(fields, drawFormLayout(section, ctx));
+    return LoadAnnotations.section(ctx.prefix(), fields, drawFormLayout(section, ctx));
   }
 
   private static Component drawFormLayout(Section section, Ctx ctx) {

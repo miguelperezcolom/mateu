@@ -1,0 +1,32 @@
+{
+  "commands" : [ {
+    "data" : "Kpis bare",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "metadata" : {
+        "content" : {
+          "metadata" : {
+            "container" : "div",
+            "text" : "${state.open}",
+            "type" : "Text"
+          },
+          "type" : "ClientSide"
+        },
+        "title" : {
+          "metadata" : {
+            "container" : "div",
+            "text" : "Open",
+            "type" : "Text"
+          },
+          "type" : "ClientSide"
+        },
+        "type" : "Card"
+      },
+      "type" : "ClientSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

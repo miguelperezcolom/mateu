@@ -149,6 +149,10 @@ public class RunActionUseCase {
     } catch (io.mateu.core.application.security.MateuForbiddenException e) {
       return Flux.error(e);
     }
+    if (LoadFallback.isAnActionLoad(guarded)) {
+      return guarded(
+          guarded, () -> Flux.error(new io.mateu.uidl.UserFacingException(LoadFallback.NOTICE)));
+    }
     return LoadFallback.postsIslands(guarded)
         ? guarded(
             guarded,

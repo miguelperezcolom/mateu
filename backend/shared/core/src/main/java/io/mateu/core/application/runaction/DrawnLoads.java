@@ -38,7 +38,13 @@ import reactor.core.publisher.Mono;
 final class DrawnLoads {
 
   /** A part of the page, with the load its author wrote. */
-  record Part(String id, Load load) {}
+  record Part(String id, Load load, boolean repeated) {
+
+    /** What is wrong with it; null when nothing is. */
+    String problem() {
+      return repeated ? "Two parts have the id " + id + "." : Loads.problemOf(load, false, id);
+    }
+  }
 
   /** A column of one of the page's listings, with the load its author wrote. */
   record Column(String listingId, String columnId, RestDataSourceDto rows, Load load) {
@@ -76,7 +82,9 @@ final class DrawnLoads {
   }
 
   Part part(String id) {
-    return parts.stream().filter(part -> id.equals(part.id())).findFirst().orElse(null);
+    var named = parts.stream().filter(part -> id.equals(part.id())).toList();
+    // of two with one id nobody can tell which was asked for: neither is served
+    return named.isEmpty() ? null : new Part(id, named.get(0).load(), named.size() > 1);
   }
 
   Column column(String sourceId) {
@@ -170,7 +178,7 @@ final class DrawnLoads {
     if (node instanceof ClientSideComponentDto client) {
       var load = Loads.behind(client.load(), httpRequest);
       if (load != null) {
-        parts.add(new Part(client.id(), load));
+        parts.add(new Part(client.id(), load, false));
       }
       if (client.metadata() instanceof CrudlDto listing) {
         listing(client.id(), listing, httpRequest);
