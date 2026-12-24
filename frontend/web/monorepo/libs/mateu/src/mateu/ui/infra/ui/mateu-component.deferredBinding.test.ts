@@ -550,3 +550,104 @@ describe('a late answer after a redraw of the same record (the reviewer\'s T42�
         expect(el.state.id).toBeUndefined()
     })
 })
+
+describe('a record without identity: an action waits for the one in flight (T43, the duplicate on a second Save)', () => {
+    const press = (el: El, actionId: string) => el.manageActionRequestedEvent(new CustomEvent('action-requested', {
+        detail: { actionId }, bubbles: true, composed: true,
+    }))
+    const ended = async (el: El, actionId: string, kind = 'backend-succeeded-event') => {
+        el.dispatchEvent(new CustomEvent(kind, { detail: { actionId } })); await tick(20)
+    }
+    const answerTo = async (el: El, e: CustomEvent, state: any, extra: Record<string, unknown> = {}) => {
+        el.applyFragment(carrying({ targetComponentId: el.id, state, action: 'Replace', ...extra } as any, sentStates(el, e.detail.componentState, {}))); await tick(150)
+    }
+    const of = (id: string) => sent.filter((e) => e.detail.actionId === id)
+
+    it('a first save, a button that redraws pressed while it runs, a second save: one record, then an update', async () => {
+        const el = await mount(page('g'), { id: null, name: 'A', notes: null }, document.body); await tick(150)
+        await answer('/notes', 200, { notes: 'x' })
+        save(el); await tick(20)
+        expect(of('save')).toHaveLength(1)
+        // pressed while the first save runs: not sent yet
+        press(el, 'refresh'); await tick(20)
+        expect(of('refresh')).toHaveLength(0)
+        // the first save assigns the id; once it ended, the button goes, from the record with its id
+        await answerTo(el, of('save')[0], { id: '7', name: 'A', notes: 'x' })
+        await ended(el, 'save')
+        expect(of('refresh')).toHaveLength(1)
+        expect(of('refresh')[0].detail.componentState).toMatchObject({ id: '7' })
+        await answerTo(el, of('refresh')[0], { id: '7', name: 'A', notes: 'x' }, { component: page('g') })
+        await ended(el, 'refresh')
+        if (calls.length) await answer('/notes', 200, { notes: 'x' })
+        save(el); await tick(20)
+        expect(of('save').map((e) => e.detail.componentState.id)).toEqual([null, '7'])
+    })
+
+    it('a failed first save lets the waiting action go, and a page with an id never waits', async () => {
+        const el = await mount(page('g'), { name: 'A', notes: null }, document.body); await tick(150)
+        await answer('/notes', 200, { notes: 'x' })
+        save(el); await tick(20)
+        press(el, 'refresh'); press(el, 'refresh'); await tick(20)
+        await ended(el, 'save', 'backend-failed-event')
+        // (pressed twice while waiting: sent once)
+        expect(of('refresh')).toHaveLength(1)
+
+        document.body.innerHTML = ''; sent.length = 0
+        const withId = await mount(page('g'), { id: '1', name: 'A', notes: null }, document.body); await tick(150)
+        await answer('/notes', 200, { notes: 'x' })
+        save(withId); press(withId, 'refresh'); await tick(20)
+        expect(of('save')).toHaveLength(1)
+        expect(of('refresh')).toHaveLength(1)
+    })
+
+    it('what waits goes with the view: detached, nothing is sent later', async () => {
+        const el = await mount(page('g'), { name: 'A', notes: null }, document.body); await tick(150)
+        await answer('/notes', 200, { notes: 'x' })
+        save(el); press(el, 'refresh'); await tick(20)
+        el.remove(); await tick(20)
+        await ended(el, 'save')
+        expect(of('refresh')).toHaveLength(0)
+    })
+})
+
+describe('what an answer drew, and the record on screen when a late one comes (the reviewer\'s T46–T47)', () => {
+    const start = async () => { const el = await mount(page('g'), { id: '1', name: 'A', notes: null }, document.body); await tick(150); return el }
+    const press = (el: El) => sentStates(el, el.state, {})
+    const reply = async (el: El, sentThen: ReturnType<typeof sentStates>, state: any, extra: Record<string, unknown> = {}) => {
+        el.applyFragment(carrying({ targetComponentId: el.id, state, action: 'Replace', ...extra } as any, sentThen)); await tick(150)
+    }
+    const parentBinds = (el: El, id: string, state: any) => { el.component = page(id) as any; el.state = state }
+
+    it.each([['g'], ['h']])('T46: an answer redraws record 1 and the parent binds record 2 (component %s) in the same tick: record 2 is asked for', async (other) => {
+        const el = await start(); await answer('/notes', 200, { notes: 'old' })
+        el.applyFragment(carrying({ targetComponentId: el.id, state: { id: '1', name: 'A', notes: 'old' }, component: page('g'), sameRecord: true, action: 'Replace' } as any, press(el)))
+        parentBinds(el, other, { id: '2', name: 'B', notes: null }); await tick(150)
+        expect(calls).toHaveLength(1)
+        await answer('/notes', 200, { notes: 'two' })
+        save(el); await tick(20)
+        expect(saved()[0]).toMatchObject({ id: '2', notes: 'two' })
+    })
+
+    it.each([['g'], ['h']])('T46b: …and a late state answer of record 1 (component %s) is dropped', async (other) => {
+        const el = await start(); await answer('/notes', 200, { notes: 'old' })
+        const slow = press(el)
+        el.applyFragment(carrying({ targetComponentId: el.id, state: { id: '1', name: 'A', notes: 'old' }, component: page('g'), sameRecord: true, action: 'Replace' } as any, press(el)))
+        parentBinds(el, other, { id: '2', name: 'B', notes: null }); await tick(150)
+        if (calls.length) await answer('/notes', 200, { notes: 'two' })
+        await reply(el, slow, { id: '1', name: 'A LATE', notes: 'old' }, { sameRecord: true })
+        expect(el.state).toMatchObject({ id: '2', name: 'B' })
+    })
+
+    it('T47: record 2 drawn without parts, a late redraw of 1 (sameRecord true), then a late state answer of 2: record 1 stays', async () => {
+        const el = await start(); await answer('/notes', 200, { notes: 'one' })
+        const slow1 = press(el)
+        await reply(el, press(el), { id: '2', name: 'B' }, { component: page('b', {}, { children: [field('name')] }), sameRecord: false })
+        const slow2 = press(el)
+        // the key is about the request's own record (1), not about record 2 on screen
+        await reply(el, slow1, { id: '1', name: 'A' }, { component: page('g'), sameRecord: true })
+        if (calls.length) await answer('/notes', 200, { notes: 'one' })
+        await reply(el, slow2, { id: '2', name: 'B2' }, { sameRecord: true })
+        save(el); await tick(20)
+        expect(saved()[0]).toMatchObject({ id: '1', name: 'A', notes: 'one' })
+    })
+})

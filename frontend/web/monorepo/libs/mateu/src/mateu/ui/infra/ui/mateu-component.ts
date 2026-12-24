@@ -469,8 +469,12 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     private _bindingRecord: unknown = undefined
     /** A server fragment redrew this view (applyFragment changes the component in place). */
     private _redrawn = false
-    /** The redraw was an answer's, and `_record` was already settled for it. */
-    private _redrawnByAnswer = false
+    /**
+     * The redraw was an answer's, and `_record` was already settled for it: what it drew (component and state), so a
+     * parent binding something else before the element updates (same tick) is not taken for the answer's drawing.
+     */
+    private _answerDrew: { component: unknown, state: unknown } | undefined
+    private _noteAnswerDrew() { this._answerDrew = { component: this.component, state: this.state } }
     /** The parts loaded in this binding when the element was detached (kept when it is attached again). */
     private _loadedWhenDetached: string[] | undefined
 
@@ -491,10 +495,14 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         }
         if (!this._deferredParts || !defs.length || (!redraw && !answered)) {
             if (redraw) {
-                this._redrawn = true; this._redrawnByAnswer = true; this._nextDrawing = undefined
-                if (!this._knownSame(fragment, (answered ?? {}) as Record<string, unknown>, { ...(this.state ?? {}) })) this._record++
+                this._redrawn = true; this._nextDrawing = undefined
+                // (a key about the request's own record says nothing about another one on screen since)
+                const stale = bornIn !== undefined && bornIn !== this._record
+                if (stale || !this._knownSame(fragment, (answered ?? {}) as Record<string, unknown>, { ...(this.state ?? {}) })) this._record++
             }
-            return super.applyFragment(fragment)
+            super.applyFragment(fragment)
+            if (redraw) this._noteAnswerDrew()
+            return
         }
         // what an answer says about the keys the parts load, against what its request sent (A19)
         const before = { ...(this.state ?? {}) }
@@ -519,12 +527,14 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         super.applyFragment(fragment)
         const allKeys = verdicts.flatMap((v) => v.keys)
         if (relation === 'different') {
-            // another record: nothing of the old one stays, typed or loaded
+            // another record: nothing of the old one stays, typed or loaded — its parts load it again (a key the new
+            // drawing doesn't load takes what the answer says: nothing else will)
+            const loadsNow = new Set(partsOf(this.component).flatMap((d) => intoKeys(d.load, d.id)))
             const next = { ...this.state }
-            allKeys.forEach((k) => { delete next[k] })
+            allKeys.forEach((k) => { if (loadsNow.has(k)) delete next[k]; else if (k in state) next[k] = state[k]; else delete next[k] })
             this.forgetOwnKeys(allKeys)
             this.adoptOwnState(next)
-            this._redrawn = true; this._redrawnByAnswer = true
+            this._redrawn = true; this._noteAnswerDrew()
             this._nextDrawing = { keep: [], hold: [] }
             return
         }
@@ -555,7 +565,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     this.adoptOwnState(next)
                 }
             }
-            this._redrawn = true; this._redrawnByAnswer = true
+            this._redrawn = true; this._noteAnswerDrew()
             this._nextDrawing = {
                 keep: verdicts.filter((v) => v.after === 'keep' || v.after === 'settle').map((v) => v.id),
                 // (not known to be the same record: an answered value may be a field initializer of another object)
@@ -747,17 +757,28 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     }
 
     protected willUpdate(changed: PropertyValues) {
+        // (what was bound is read before the element defends its own values against an older copy, below)
+        const binding = this._bindingChanged(changed)
+        // what is to be drawn is the answer's own drawing only if nothing else was bound over it since
+        const drew = this._answerDrew
+        const byAnswer = binding.changed && !!drew && drew.component === this.component && drew.state === this.state
+        if (binding.changed) this._answerDrew = undefined
+        // a re-bind no answer drew (the parent, a move in the page): another record unless the same one is known —
+        // what was typed or loaded into the old record's part keys is not defended over it
+        // (an answer that drew something else in between: the same id as before it says nothing about the record now)
+        const sameRecord = binding.sameRecord && !(binding.changed && drew && !byAnswer)
+        const anotherRecord = binding.changed && !byAnswer && !sameRecord
+        if (anotherRecord) {
+            this._record++
+            this.forgetOwnKeys([...new Set([...this._partDefs, ...partsOf(this.component)].flatMap((d) => intoKeys(d.load, d.id)))])
+        }
         super.willUpdate(changed)
         // the parts are known before the tree is drawn, so each is drawn as a part from the start
-        const binding = this._bindingChanged(changed)
         if (binding.changed) {
             this._binding++
-            // a re-bind no answer drew (the parent, a move in the page): another record unless the same one is known
-            if (!this._redrawnByAnswer && !binding.sameRecord) this._record++
-            this._redrawnByAnswer = false
-            const drawing = this._nextDrawing
+            const drawing = byAnswer ? this._nextDrawing : undefined
             this._nextDrawing = undefined
-            this._syncDeferredParts(true, drawing ? drawing.keep : this._stillLoaded(binding.sameRecord), drawing?.hold ?? [])
+            this._syncDeferredParts(true, drawing ? drawing.keep : this._stillLoaded(sameRecord), drawing?.hold ?? [])
         } else if (changed.has('component')) this._syncDeferredParts()
         // The value rules settle BEFORE the render: whatever they write to state/data joins this
         // same update instead of scheduling another one (it used to be done in updated()).
@@ -1086,6 +1107,22 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             const flow = flowTokenOf(detail)
             if (action) {
                 if (flow) flow.claimed = true
+
+                // A record without identity (a new one before its first save, a page without an id) on a page with
+                // load parts: while an action sent from it waits, the next one waits for it to end. Its answer may
+                // be the id a first save assigns, and a redraw sent in between would make it another record's to
+                // the client (dropped: the next Save would create the record twice). Part loads and reads don't wait.
+                if (this._waitsForNoIdentity(detail.actionId, action, detail as { _load?: string })) {
+                    if (this._noIdQueue.some((q) => q.actionId === detail.actionId)) { flow?.settle('cancelled'); return }
+                    detail._originElement = origin
+                    // (the pressed control shows the wait from now on: the press was heard)
+                    const control = decorable(origin)
+                    markPending(control, {})
+                    this._noIdQueue.push({ actionId: detail.actionId,
+                        run: () => { clearPending(control); this.manageActionRequestedEvent(new CustomEvent('action-requested', { detail, bubbles: true, composed: true })) },
+                        cancel: () => { clearPending(control); flow?.settle('cancelled') } })
+                    return
+                }
 
                 // A leave action (Cancel, back to the list…) on a screen with unsaved changes asks
                 // first, like a menu click or the browser's back button; "stay" sends nothing.
@@ -1858,6 +1895,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             ? withIslands(ownState, collectHostSaveIslands(this))
             : ownState
 
+        this._noteNoIdentityRun(detail.actionId, action, background)
         this.dispatchEvent(new CustomEvent('server-side-action-requested', {
             detail: {
                 route: this.route,
@@ -2065,9 +2103,45 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const started = this._pendingToastMarks.get(actionId)
         if (e.type === 'backend-succeeded-event' && started !== undefined) dismissKeyedToast(VALIDATION_TOAST, started)
         this._releasePending(actionId)
+        this._noIdentityRunEnded(actionId)
         // the proxied leg of a REST write (`__restfetch__`) that failed in transport never reaches
         // its callback: what it held is given back here (an answer reaches it — no harm twice)
         if (actionId === '__restfetch__' && e.type !== 'backend-succeeded-event') this._releaseRestWrite()
+    }
+
+    /** Actions in flight sent from a record without identity on a page with load parts, with when they left. */
+    private _noIdRuns = new Map<string, number>()
+    /** Actions waiting for them, in the order pressed (one each). */
+    private _noIdQueue: { actionId: string, run: () => void, cancel: () => void }[] = []
+
+    /** An action that changes something, from a page with load parts: what the wait for a record without identity is about. */
+    private _tracksNoIdentity(actionId: string, action: { idempotent?: boolean } | undefined): boolean {
+        return !!this._deferredParts && actionId !== '__restfetch__' && actionId !== '__restdata__'
+            && !isIdempotentAction(actionId, action?.idempotent) && recordKeyOf(this.state) === undefined
+    }
+
+    private _waitsForNoIdentity(actionId: string, action: { idempotent?: boolean } | undefined, detail: { _load?: string }): boolean {
+        if (detail._load || !this._tracksNoIdentity(actionId, action)) return false
+        // (a run that never ends must not lock the page: past the pending guard's age it is not waited for)
+        const now = Date.now()
+        for (const [id, at] of this._noIdRuns) if (now - at > 120_000) this._noIdRuns.delete(id)
+        return this._noIdRuns.size > 0
+    }
+
+    private _noteNoIdentityRun(actionId: string, action: { idempotent?: boolean } | undefined, background: boolean | undefined) {
+        if (!background && this._tracksNoIdentity(actionId, action)) this._noIdRuns.set(actionId, Date.now())
+    }
+
+    /** A run ended (answered, failed, cancelled): the next action that waited for it goes, from the state now. */
+    private _noIdentityRunEnded(actionId: string | undefined) {
+        if (actionId === undefined) this._noIdRuns.clear()
+        else this._noIdRuns.delete(actionId)
+        if (this._noIdRuns.size) return
+        // after the answer is applied (the state the next one sends is the one with the id)
+        setTimeout(() => {
+            // (one that no longer leaves from a record without identity, or isn't sent, lets the next one go)
+            while (this.isConnected && !this._noIdRuns.size && this._noIdQueue.length) this._noIdQueue.shift()!.run()
+        })
     }
 
     /** The REST writes in flight (W-1), by their slot, with the control shown busy. */
@@ -2175,6 +2249,9 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         // now, or the same action would stay blocked if the component is mounted again.
         this._releasePending()
         this._releaseRestWrite()
+        // what waited for a run of a record without identity goes with the view
+        this._noIdRuns.clear()
+        this._noIdQueue.splice(0).forEach((q) => q.cancel())
         // the actions flows were waiting for: their view is gone, the flows end cancelled — after
         // the current task, so an answer that closes this component's own drawer is applied first
         // (it settles them `ok` and the cancel is then a no-op)

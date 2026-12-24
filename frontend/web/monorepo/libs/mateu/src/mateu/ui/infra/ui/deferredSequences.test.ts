@@ -78,11 +78,12 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
     const stored = (rec: number) => (K.length === 1 ? storedOf(rec, 'v') : Object.fromEntries(K.map((k) => [k, storedOf(rec, k)])))
     const typed = () => (vtype === 'string' ? pick(['typed a', 'typed b', null]) : vtype === 'int' ? pick([9, 0]) : pick([true, false]))
     const url = kind === 'none' ? 'http://svc/v' : `http://svc/v/\${state.${kind}}`
-    const page = () => ({
+    // (a drawing may come without the part: its fields are plain, what the answer put there)
+    const page = (withPart = true) => ({
         id: `p${++drawings}`, type: ComponentType.ServerSide, serverSideType: 'x.Guest', route: '/guest', triggers: [],
         actions: [{ id: 'save', validationRequired: true }],
-        children: [{ id: 'vPart', type: ComponentType.ClientSide, load: { source: { url }, into: K },
-            metadata: { type: 'FormSection', title: 'V' }, children: K.map(field) }, field('name')],
+        children: [...(withPart ? [{ id: 'vPart', type: ComponentType.ClientSide, load: { source: { url }, into: K },
+            metadata: { type: 'FormSection', title: 'V' }, children: K.map(field) }] : K.map(field)), field('name')],
     })
     const recordState = (rec: number): Record<string, unknown> => ({ ...(idKey ? { [idKey]: String(rec) } : {}), name: `name ${rec}`,
         ...Object.fromEntries(K.map((k) => [k, blank])) })
@@ -108,6 +109,10 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
     await el.updateComplete
     await tick(60)
     let checked = 0
+    // saves sent and ended (a page without identity sends the next action once the one before ended)
+    const savesSent = () => sent.filter((e) => e.detail.actionId === 'save').length
+    let openSaves = 0
+    let partless = false
     const check = () => {
         const saves = sent.filter((e) => e.detail.actionId === 'save').map((e) => e.detail.componentState as Record<string, unknown>)
         for (; checked < saves.length; checked++) {
@@ -178,6 +183,11 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
             const known = sameRecord !== undefined ? sameRecord
                 : kind === 'id' && !!identityBefore && state.id === identityBefore
             replies.push({ label, apply: () => {
+                if (!redraw && sentDrawing !== drawing && partless) {
+                    // a drawing without parts applies a late answer as 3.3.2 did (the drop is the parts' rule): not generated
+                    log.push('    (not delivered: the drawing on screen has no parts)')
+                    return
+                }
                 if (!redraw && sentDrawing !== drawing) {
                     el.applyFragment(carrying({ targetComponentId: el.id, state, action: 'Replace', ...(sameRecord === undefined ? {} : { sameRecord }) } as any, carried))
                     log.push('    (from an older drawing: dropped)')
@@ -190,9 +200,25 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
                 // the record the answer draws (a late redraw draws its own request's record again)
                 const drawn = moves ? target : sentRecord
                 if (drawn !== R) { moveTo(drawn); snapshots = [] }
-                el.applyFragment(carrying({ targetComponentId: el.id, state, component: redraw ? page() : undefined, action: 'Replace',
+                const withPart = !redraw ? !partless : r() > 0.15
+                partless = !withPart
+                el.applyFragment(carrying({ targetComponentId: el.id, state, component: redraw ? page(withPart) : undefined, action: 'Replace',
                     ...(sameRecord === undefined ? {} : { sameRecord }) } as any, carried))
                 if (clears && sameRecord === true) allowed[cleared].add(JSON.stringify(blank))
+                if (!withPart) { log.push('    (drawn without the part)'); for (const k of K) allowed[k].add(JSON.stringify(state[k] ?? null)) }
+                if (redraw && r() < 0.2) {
+                    // the parent binds another record in the same tick, before the element updates
+                    const other = pick([1, 2, 3].filter((x) => x !== R))
+                    log.push(`    parent binds record ${other} in the same tick`)
+                    // (as a parent does: its component and the record's state; a state alone is an older copy the
+                    // element defends what the server said against)
+                    el.component = page() as any
+                    el.state = recordState(other)
+                    partless = false
+                    drawing++
+                    moveTo(other); snapshots = []
+                    expectName = new Set([recordState(other).name])
+                }
             } })
             await tick(2)
             if (what === 'calc' && r() < 0.6) {
@@ -205,6 +231,7 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
                 log.push(`press touchThis and answer it at once (sent ${K.map((k) => k + '=' + JSON.stringify(now[k])).join(' ')}, record ${R})`)
                 if (!knownNow) drawing++
                 expectName = new Set([now.name])
+                partless = false
                 el.applyFragment(carrying({ targetComponentId: el.id, state: now, component: page(), action: 'Replace',
                     ...(said === undefined ? {} : { sameRecord: said }) } as any, nowCarried))
                 await tick(60)
@@ -223,6 +250,11 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
             log.push('moved in the page')
             const box = document.createElement('div'); document.body.appendChild(box); box.appendChild(el)
             await tick(60)
+        } else if (openSaves < savesSent() && r() < 0.35) {
+            // a save sent ends (it answers nothing): what waited for it may go
+            log.push('a save ends'); openSaves++
+            el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'save' } }))
+            await tick(10)
         } else {
             log.push('save')
             el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'save' }, bubbles: true, composed: true }))
@@ -231,7 +263,14 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
         if (r() < 0.3) snapshots.push({ ...(el.state ?? {}) })
         try { check() } catch (e) { log.push(`  ✗ ${(e as Error).message}`); return log }
     }
-    // the end: a last save, everything lands, every waiting save goes or ends
+    // the end: what was sent ends, a last save, everything lands, every waiting save goes or ends
+    const endAll = async () => {
+        for (let i = 0; i < 4 && openSaves < savesSent(); i++) {
+            openSaves = savesSent()
+            el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'save' } })); await tick(10)
+        }
+    }
+    await endAll()
     log.push('save (the end)')
     el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'save' }, bubbles: true, composed: true }))
     await tick(5)
@@ -241,13 +280,14 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
         log.push(`land ${c.url} → ${JSON.stringify(stored(rec))}`)
         c.answer(200, stored(rec)); await tick(10)
     }
+    await endAll()
     try { check() } catch (e) { log.push(`  ✗ ${(e as Error).message}`); return log }
     return []
 }
 
 describe('generated sequences: what is saved is what the record on screen holds (A19)', () => {
     const count = Number(process.env.MATEU_SEQUENCES ?? 80)
-    const length = Number(process.env.MATEU_SEQUENCE_LENGTH ?? 16)
+    const length = Number(process.env.MATEU_SEQUENCE_LENGTH ?? 25)
     const from = Number(process.env.MATEU_SEQUENCE_FROM ?? 1)
     it(`${count} sequences of ${length} steps`, async () => {
         const failures: string[][] = []
