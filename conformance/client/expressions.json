@@ -234,9 +234,13 @@
         "intellij": { "expected": { "$undefined": true }, "why": "member access is null-safe on the native renderers" }
       }
     },
-    {
-      "name": "null below a number", "expr": "state.nul < 1", "expected": true,
-      "overrides": { "intellij": { "expected": false, "why": "Kotlin has one null: null compares as undefined (NaN), as a missing key does" } }
-    }
+    { "name": "null below a number", "expr": "state.nul < 1", "expected": true },
+    { "name": "null in a comparison is 0, as in JavaScript", "expr": "state.nul >= 0", "expected": true },
+    { "name": "null in arithmetic is 0", "expr": "state.nul + 1 > 0", "expected": true },
+    { "name": "null above a number", "expr": "state.nul > 0", "expected": false },
+    { "name": "a missing key in a comparison is NaN, unlike null", "expr": "state.missing >= 0", "expected": false },
+    { "name": "a missing key in arithmetic is NaN", "expr": "state.missing + 1 > 0", "expected": false },
+    { "name": "a rule over a missing key, negated: true (rules keep it; a step's when: does not)", "expr": "!(state.missing > 0)", "expected": true },
+    { "name": "a rule over a missing key with !=: true", "expr": "state.missing != 0", "expected": true }
   ]
 }

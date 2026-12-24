@@ -716,7 +716,10 @@ const evaluateNode = (node: Node, scope: Scope): unknown => {
             const obj = evaluateNode(node.obj, scope)
             if (node.optional && (obj === null || obj === undefined)) throw SHORT_CIRCUIT
             const key = typeof node.prop === 'string' ? node.prop : propertyKey(evaluateNode(node.prop, scope))
-            return getMember(obj, key, node)
+            const value = getMember(obj, key, node)
+            // a step's `when:` counts the reads of a value the browser does not have (evaluateCondition)
+            if (absentReads && value === undefined && !absentReads.guarded.has(node)) absentReads.count++
+            return value
         }
         case 'call': {
             let self: unknown
@@ -780,6 +783,87 @@ const evaluateNode = (node: Node, scope: Scope): unknown => {
 }
 
 // ── public API ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * While {@link evaluateCondition} runs: how many reads gave a value the browser does not have
+ * (undefined: a key it was never sent) and were not guarded. Null when nothing is counting, so a
+ * rule's evaluation only pays one null check per member read.
+ */
+let absentReads: { count: number; guarded: Set<Node> } | null = null
+
+const guardedReadsByTree = new WeakMap<Node, Set<Node>>()
+
+/**
+ * The member reads of a tree that the author guarded against a missing value: the left side of
+ * `??`, the read on the left of `?.`, a side of `==`, `!=`, `===` or `!==` compared with null or
+ * undefined. Not `typeof`: the native renderers do not have it.
+ */
+const guardedReads = (root: Node): Set<Node> => {
+    const known = guardedReadsByTree.get(root)
+    if (known) return known
+    const guarded = new Set<Node>()
+    const guard = (n: Node | undefined) => {
+        if (!n) return
+        if (n.k === 'chain') guard(n.expr)
+        else if (n.k === 'member') guarded.add(n)
+    }
+    const nullish = (n: Node) => (n.k === 'lit' && (n.v === null || n.v === undefined))
+        || (n.k === 'unary' && n.op === 'void')
+    const visit = (n: unknown): void => {
+        if (!n || typeof n !== 'object') return
+        if (Array.isArray(n)) { n.forEach(visit); return }
+        const node = n as Node
+        if (typeof (node as { k?: unknown }).k === 'string') {
+            if (node.k === 'logic' && node.op === '??') guard(node.left)
+            if (node.k === 'bin' && ['==', '!=', '===', '!=='].includes(node.op)) {
+                if (nullish(node.right)) guard(node.left)
+                if (nullish(node.left)) guard(node.right)
+            }
+            if (node.k === 'member' && node.optional) guard(node.obj)
+            if (node.k === 'call' && node.optional) guard(node.callee)
+        }
+        for (const value of Object.values(node)) if (value && typeof value === 'object') visit(value)
+    }
+    visit(root)
+    guardedReadsByTree.set(root, guarded)
+    return guarded
+}
+
+/** What a flow step's `when:` decides: a value, or why there is none. */
+export type ConditionResult =
+    | { ok: true; value: unknown }
+    | { ok: false; reason: 'absent' | 'error'; error?: unknown }
+
+/**
+ * Evaluates a flow step's `when:` — the rules' language, with ONE difference that is the safe side
+ * of a value the browser does not have (a field the user may not see is never sent): a read of a
+ * missing key that nothing guards makes the condition unknown, and the step is skipped. Without it
+ * `!(state.x > 0)` over a hidden `x` is true. A read counts only if it is evaluated: the side of
+ * `&&`, `||`, `??` or `? :` that is not taken reads nothing. An expression that does not parse or
+ * throws is unknown too. Rules do not use this: they keep {@link evaluate} and its values.
+ * Pinned by conformance/client/flow-steps.json (`conditions`).
+ */
+export const evaluateCondition = (source: string, context: Record<string, unknown> = {}): ConditionResult => {
+    let node: Node
+    try {
+        node = compiled(source)
+    } catch (error) {
+        return { ok: false, reason: 'error', error }
+    }
+    const vars: Record<string, unknown> = Object.create(null)
+    for (const key of Object.keys(context)) vars[key] = context[key]
+    const outer = absentReads
+    const reads = { count: 0, guarded: guardedReads(node) }
+    absentReads = reads
+    try {
+        const value = evaluateNode(node, { vars })
+        return reads.count > 0 ? { ok: false, reason: 'absent' } : { ok: true, value }
+    } catch (error) {
+        return { ok: false, reason: 'error', error }
+    } finally {
+        absentReads = outer
+    }
+}
 
 const MAX_CACHED = 500
 const cache = new Map<string, Node>()

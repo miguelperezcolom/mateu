@@ -24,6 +24,12 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   Run by `expression.conformance.test.ts` (libs/mateu vitest), `poc/test-conformance.mjs`
   (Redwood `npm test`), `src/core/expressions.conformance.test.ts` (RN `node --test`) and
   `ExpressionsConformanceTest.kt` (IntelliJ `gradlew test`).
+- `flow-steps.json` — a declared flow that waits (the `Flow` command: `onSuccess`, `onError`, `when`).
+  `conditions: [{ name, context, expr, expected }]`: what a step's `when:` decides, with the safe side of a value the
+  browser does not have (an unguarded read of a missing key makes it unknown: the step is skipped); rules keep
+  `expressions.json`. `flows: [{ name, steps, actions, flows?, state?, ... expected: { trace, outcome } }]`: a run with
+  each action's scripted answer. Run by `flowSteps.conformance.test.ts` (libs/mateu, the reference), and by the
+  Redwood, React Native and IntelliJ interpreters.
 - `confirmation-texts.json` — the question before an action that declares no confirmation texts.
   `asked: [{ name, action, actionId, tree, state, parameters, expected }]`: what the screen knows (the
   action's label and color, how many records, the only one's name); `texts: [{ name, lang, action, asked,

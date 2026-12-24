@@ -42,5 +42,13 @@ public enum UICommandTypeDto {
    * {rowId: {columnId: value}}}}}, under the state keys they came in. The client stops holding as
    * pending each cell that still has that value.
    */
-  MatrixEditsAccepted
+  MatrixEditsAccepted,
+  /**
+   * A declared flow that waits (data: {@code {v: 1, steps: [...]}}): its steps run one after
+   * another, a {@code RunAction} waits for its action and goes on with {@code onSuccess} or {@code
+   * onError}, and any step may carry a {@code when} condition. A flow without those keys still
+   * travels as plain commands. A renderer that does not know this command ignores it, so it never
+   * runs a success step after a failure nor a conditional step unconditionally.
+   */
+  Flow
 }
