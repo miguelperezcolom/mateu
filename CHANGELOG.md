@@ -570,6 +570,10 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 - **Visual editor: editing a flow no longer strips the steps it does not know.** Changing any step of a flow
   dropped `route`, `event` and `actionId` from a step of an unknown type and wrote `type: Navigate` into one
   without a type. Both are now kept as written.
+- **Visual editor: an item that moves takes its comments along.** Moving a component, a step, a route or a
+  menu entry to another list wrote it without its comments and its `{…}` style, and a comment above a list's
+  first item stayed at the top, over whatever came first next. Every editor writes through the same code, so
+  all of them had it.
 
 ## [3.3.2] - 2026-12-24
 

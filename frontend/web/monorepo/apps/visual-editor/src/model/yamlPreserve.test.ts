@@ -179,3 +179,106 @@ content:
         expect(out.rewritten || /&x/.test(out.text)).toBe(true)
     })
 })
+
+describe('writePreserving — an item that moves takes its text along', () => {
+    const FLOW = `actions:
+  - id: save
+    steps:
+      # store first
+      - type: RunAction
+        actionId: store
+        onSuccess:
+          # tell the list
+          - {type: Emit, event: saved}   # inline
+          - type: MarkClean   # nothing pending
+        onError:
+          - type: RunAction
+            actionId: explain   # why
+            somethingNew: 7
+`
+    const edit = (text: string, change: (steps: any[]) => void) => {
+        const value = parse(text)
+        change(value.actions[0].steps)
+        const out = writePreservingReport(text, value)
+        expect(out.rewritten).toBe(false)
+        expect(parse(out.text)).toEqual(value)
+        return out.text
+    }
+
+    it('to another list: its comments and its {…} style', () => {
+        const out = edit(FLOW, (s) => s[0].onError.push(s[0].onSuccess.shift()))
+        expect(out).toContain(`            somethingNew: 7
+          # tell the list
+          - {type: Emit, event: saved} # inline
+`)
+        expect(out.match(/tell the list/g)).toHaveLength(1)
+        expect(edit(FLOW, (s) => s.push(s[0].onSuccess.pop()))).toMatch(/\n {6}- type: MarkClean # nothing pending\n$/)
+    })
+
+    it('into a list that did not exist, and with everything inside it', () => {
+        const out = edit(FLOW, (s) => { const a = s.shift(); s.push({ type: 'RunAction', actionId: 'first', onSuccess: [a] }) })
+        for (const c of ['# store first\n          - type: RunAction', '# tell the list', '# inline', '# nothing pending', '# why']) expect(out).toContain(c)
+    })
+
+    it('within its list: the comment above the first item goes with it, not to the item that takes its place', () => {
+        const out = edit(FLOW, (s) => s[0].onSuccess.reverse())
+        expect(out).toContain(`        onSuccess:
+          - type: MarkClean # nothing pending
+          # tell the list
+          - {type: Emit, event: saved} # inline
+`)
+    })
+
+    it('a note on the whole list, set apart by a blank line, stays at its top', () => {
+        const text = 'items:\n  # the menu\n\n  # first\n  - {type: A, id: a}\n  - {type: B, id: b}\n'
+        const out = writePreserving(text, { items: [{ type: 'B', id: 'b' }, { type: 'A', id: 'a' }] })
+        expect(out).toMatch(/# the menu\n\s*- \{type: B, id: b\}\n\s*# first\n\s*- \{type: A, id: a\}/)
+    })
+
+    it('deleting the first item keeps what was said above the list; a copy does not repeat a comment', () => {
+        const text = 'items:\n  # the menu\n  - {type: A, id: a} # one\n  - {type: B, id: b}\n'
+        expect(writePreserving(text, { items: [{ type: 'B', id: 'b' }] })).toBe('items:\n  # the menu\n  - {type: B, id: b}\n')
+        const a = { type: 'A', id: 'a' }
+        const copied = writePreserving(text, { items: [a, a, { type: 'B', id: 'b' }] })
+        expect(copied.match(/# one/g)).toHaveLength(1)
+    })
+
+    it('into a one-line […]: it opens up, because a comment ends its line', () => {
+        const text = 'steps:\n  - {type: RunAction, actionId: a, onSuccess: [{type: MarkClean}]}\n  # about b\n  - {type: Emit, event: b} # b\n'
+        const v = parse(text)
+        v.steps[0].onSuccess.push(v.steps.pop())
+        expect(writePreserving(text, v)).toBe(`steps:
+  - type: RunAction
+    actionId: a
+    onSuccess:
+      - {type: MarkClean}
+      # about b
+      - {type: Emit, event: b} # b
+`)
+        const plain = text.replace(' # b\n', '\n').replace('  # about b\n', '')
+        expect(writePreserving(plain, v)).toBe('steps:\n  - {type: RunAction, actionId: a, onSuccess: [{type: MarkClean}, {type: Emit, event: b}]}\n')
+    })
+
+    it('editing one of two equal items keeps its comment', () => {
+        const text = 'a:\n  - {type: Emit, event: x} # one\nb:\n  - {type: Emit, event: x} # two\n'
+        const out = writePreserving(text, { a: [{ type: 'Emit', event: 'y' }], b: [{ type: 'Emit', event: 'x' }] })
+        expect(out).toBe('a:\n  - {type: Emit, event: y} # one\nb:\n  - {type: Emit, event: x} # two\n')
+    })
+
+    it('an item inserted among nameless ones does not take a neighbour\'s comment', () => {
+        const text = 'steps:\n  - {type: Emit, event: a} # a\n  - {type: Emit, event: b} # b\n'
+        const out = writePreserving(text, { steps: [{ type: 'Emit', event: 'a' }, { type: 'Emit', event: 'x' }, { type: 'Emit', event: 'b' }] })
+        expect(out).toBe('steps:\n  - {type: Emit, event: a} # a\n  - {type: Emit, event: x}\n  - {type: Emit, event: b} # b\n')
+    })
+
+    it('an anchor and its uses still read the same after a move', () => {
+        const text = 'a:\n  - &x {type: A, id: a} # the one\n  - {type: B, id: b}\nb:\n  - *x\n  - {type: C, id: c} # c\n'
+        const v = parse(text)
+        v.a.push(v.b.pop())
+        const out = writePreservingReport(text, v)
+        expect(out.rewritten).toBe(false)
+        expect(out.text).toContain('- *x')
+        expect(out.text).toContain('- {type: C, id: c} # c')
+        expect(parse(out.text)).toEqual(v)
+    })
+})
