@@ -38,6 +38,15 @@ secures](https://mateu.io/deploy/who-secures-what/).
 Otherwise, there's nothing to do.
 
 **Records whose route asks for a role.** If a route in your routes file asks for a role to open the records of a list
+### Fixed
+
+- **TypeScript:** a crud declared `@inlineEditing()` no longer announces that its rows can be saved from the list. The
+  TypeScript server does not have that yet: the list never drew the cells as editable, and the save was always refused.
+  Edit the record in its form. `@inlineEditing()` on a list field of a form works as before.
+
+## [3.3.3] - 2026-12-25
+
+**Before you upgrade:** if a route in your routes file asks for a role to open the records of a list
 (`recs/:id` with `access:`) and the list itself is open to more people, those without the role can now get a 403,
 "You are not allowed to do this", in places where they did not. If they should be able to do it, give them the role, or
 take `access:` out of the records' route.

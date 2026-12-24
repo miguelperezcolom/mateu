@@ -469,7 +469,6 @@ export class CrudMapper {
       { id: "view", validationRequired: false },
       ...bulkActions,
     ];
-    if (classMarker(cls, "inlineEditing")) actions.push({ id: "update-row", validationRequired: true });
     if (isAuditable(cls)) actions.push({ id: HISTORY_ACTION, validationRequired: false });
     const triggers: Json[] = [...(hero ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...this.mapper.eventsOf(cls).triggers];
     return stripUndefined({
