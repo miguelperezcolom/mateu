@@ -2463,8 +2463,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     disconnectedCallback() {
         super.disconnectedCallback();
         this._autoSaveGated = []
-        this._autoSaveRetries.forEach((r) => r.unwatch())
-        this._autoSaveRetries = []
+        // (a refused AutoSave is kept, like what was loaded: put back on the page with the same binding, it runs
+        // when its parts load again; another binding drops it — see _autoSaveRefused's `again`)
         // the listeners registered in connectedCallback go with this.connection (ConnectedElement)
         // A component torn down mid-request will never see its outcome event: release its slots
         // now, or the same action would stay blocked if the component is mounted again.

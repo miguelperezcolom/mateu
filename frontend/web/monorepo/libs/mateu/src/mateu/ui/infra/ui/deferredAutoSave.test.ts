@@ -199,6 +199,23 @@ describe('an AutoSave waits for the parts still loading (A20)', () => {
             expect(roomsNotices()).toBe(1)
         })
 
+        it('taken out of the page and put back (same record): it is kept, and goes when the part loads again', async () => {
+            const el = await mount(page([{ id: '*' }]), { id: '42', name: 'Ann' })
+            await answer('/rooms', 500, {})
+            type(el, 'Bob')
+            await tick(120)
+            expect(saves()).toEqual([])
+            el.remove()
+            await tick(20)
+            document.body.appendChild(el)
+            await el.updateComplete
+            await tick(150)
+            for (const c of [...calls]) await answer(c.url, 200, { rooms: 7 })
+            await tick(120)
+            expect(saves()).toHaveLength(1)
+            expect(saves()[0]).toMatchObject({ id: '42', name: 'Bob', rooms: 7 })
+        })
+
         it('failed while it waited, then Retry: the same, one save with the last text', async () => {
             const el = await mount(page([{ id: '*' }]), { id: '42', name: 'Ann' })
             type(el, 'Bob')

@@ -2295,7 +2295,7 @@ const pt: Catalogue = {
     partSaveRefused: "Não foi possível carregar {label}: tente novamente antes de guardar.",
     partSaveNotAvailable: "{label} não está disponível para si, por isso não é possível guardar. Cancele para sair sem guardar.",
     partStale: "Esta página está desatualizada. Recarregue-a.",
-    partNotSaving: "{label} não está disponível para você, por isso suas alterações não estão sendo salvas.",
+    partNotSaving: "{label} não está disponível para si, por isso as suas alterações não estão a ser guardadas.",
     pressNotSent: "Não enviado: a página mudou enquanto esperava. Pressione novamente se ainda quiser.",
     partReload: "Recarregar",
     cellFailed: "Não foi possível carregar. Tentar novamente",
