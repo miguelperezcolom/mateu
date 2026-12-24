@@ -2189,6 +2189,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
      * worked, and the person sees the error.
      */
     private _noIdentityRunEnded(actionId: string | undefined, how: string) {
+        // only the runs a press waited for: a search, a part load, a streaming run ending says nothing about them
+        if (actionId !== undefined && !this._noIdRuns.has(actionId)) return
         if (actionId === undefined) this._noIdRuns.clear()
         else this._noIdRuns.delete(actionId)
         if (how !== 'backend-succeeded-event') { this._dropWaiting(); return }

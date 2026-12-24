@@ -272,6 +272,12 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
             log.push('a save ends'); openSaves++
             el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'save' } }))
             await tick(10)
+        } else if (r() < 0.08) {
+            // something unrelated ends badly (a listing's search, a part's action load): no press waited for it
+            const what = pick(['search', 'loadPart'])
+            log.push(`${what} fails`)
+            el.dispatchEvent(new CustomEvent(pick(['backend-failed-event', 'backend-cancelled-event']), { detail: { actionId: what } }))
+            await tick(10)
         } else if (r() < 0.3) {
             // a second action pressed for real (it may wait for a run of a record without identity): when it is sent,
             // it must be for the record it was pressed on

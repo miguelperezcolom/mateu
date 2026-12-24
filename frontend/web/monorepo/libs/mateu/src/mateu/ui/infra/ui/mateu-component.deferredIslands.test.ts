@@ -26,7 +26,10 @@ const fetchStub = vi.fn((url: string) => new Promise<Response>((resolve) => {
     calls.push({ url: String(url), answer: (status, body) => resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })) })
 }))
 const answer = async (url: string, status: number, body: unknown) => {
+    // (a part starts after two animation frames: on a loaded machine the call may not be out yet)
+    for (let waited = 0; waited < 2000 && !calls.some((c) => c.url.includes(url)); waited += 10) await tick(10)
     const i = calls.findIndex((c) => c.url.includes(url))
+    expect(i, `a call to ${url}`).toBeGreaterThanOrEqual(0)
     calls.splice(i, 1)[0].answer(status, body)
     await tick(5)
 }

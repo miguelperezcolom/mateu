@@ -715,6 +715,39 @@ describe('the press that waits for a new record\'s run: what it must never do (c
         } finally { vi.useRealTimers() }
     })
 
+    it.each([['search', 'backend-failed-event'], ['search', 'backend-cancelled-event'], ['loadPart', 'backend-failed-event'], ['report', 'backend-failed-event']])(
+        'X1: %s ending with %s while the first save runs is not the run waited for: the press goes once the save answered', async (what, kind) => {
+            const el = await start()
+            save(el); await tick(20)
+            const sentThen = sentStates(el, of('save')[0].detail.componentState, {})
+            press(el, 'refresh'); await tick(20)
+            await ended(el, what, kind)
+            expect(of('refresh')).toHaveLength(0)
+            el.applyFragment(carrying({ targetComponentId: el.id, state: { id: '7', name: 'A', notes: 'x' }, action: 'Replace' } as any, sentThen)); await tick(150)
+            await ended(el, 'save')
+            expect(of('refresh').map((e) => e.detail.componentState.id)).toEqual(['7'])
+        })
+
+    it('X3: a waiting action that asks for confirmation asks when its turn comes, not before, and sends the id', async () => {
+        const confirmActions = [{ id: 'save', validationRequired: true },
+            { id: 'remove', confirmationRequired: true, confirmationTexts: { title: 'Sure?', message: 'm', confirmationText: 'Yes', denialText: 'No' } }]
+        const el = await mount(page('g', {}, { actions: confirmActions }), { name: 'A', notes: null }, document.body); await tick(150)
+        await answer('/notes', 200, { notes: 'x' })
+        const asked: unknown[][] = []
+        const spy = vi.spyOn(el as any, 'callAfterConfirmation').mockImplementation((...a: unknown[]) => { asked.push(a) })
+        save(el); await tick(20)
+        const sentThen = sentStates(el, of('save')[0].detail.componentState, {})
+        press(el, 'remove'); await tick(20)
+        expect(asked).toHaveLength(0)
+        el.applyFragment(carrying({ targetComponentId: el.id, state: { id: '7', name: 'A', notes: 'x' }, action: 'Replace' } as any, sentThen)); await tick(150)
+        await ended(el, 'save')
+        expect(asked).toHaveLength(1)
+        expect(of('remove')).toHaveLength(0)
+        ;(asked[0][1] as () => void)(); await tick(20)
+        expect(of('remove')[0].detail.componentState.id).toBe('7')
+        spy.mockRestore()
+    })
+
     it.each([['cancel'], ['back']])('3. leaving (%s) is never held while a slow action runs', async (leave) => {
         const el = await start()
         save(el); await tick(20)
