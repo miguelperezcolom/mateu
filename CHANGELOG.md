@@ -155,6 +155,8 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 
 - An address written with extra slashes (`/recs//7`) is now the same as `/recs/7`, also for the roles on its route.
 - The role on the address of a record now counts wherever the list opens, saves or deletes that record.
+- Deleting ticked rows in a list no longer hangs the browser tab. It happened in Python, .NET and TypeScript with the
+  Vaadin renderer, and in Python with Aura too.
 - **A button of a record's form is enabled by the record as it is stored**, also on WebFlux, Quarkus and Helidon: a
   page left open could still run one that the stored record no longer allows.
 - **Python: classes in modules whose name begins with "collections" or "typing"** (`collections_app`). An object of such

@@ -1187,7 +1187,9 @@ export class MateuTableCrud extends LitElement {
             if (!hasSelection(this.state?.[key])) return
             const kept = selectionStillOnScreen(this.state[key], rows, idField)
             if (sameSelection(kept, this.state[key])) return
-            next[key] = kept
+            // also in the state it was given, which the component around shares: that one handed the
+            // gone rows back on its next render, and the two went on for ever (a frozen page)
+            this.state[key] = next[key] = kept
             changed = true
         })
         if (!changed) return
