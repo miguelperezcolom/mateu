@@ -261,6 +261,7 @@ public class RunActionUseCase {
                   taskId != null ? String.valueOf(taskId) : null, command.httpRequest()));
     }
     return (resolveInstance(command)
+            .flatMap(instance -> BlankSaves.refused(instance, command, uiIncrementMapperProvider))
             .flatMapMany(
                 instance ->
                     actionRunnerProvider
@@ -642,8 +643,20 @@ public class RunActionUseCase {
         // so the whole fetch moves to the bounded elastic pool, made for exactly this.
         .flatMap(
             instance ->
-                Mono.fromCallable(() -> restProxy().fetch(instance, command))
+                Mono.fromCallable(
+                        () ->
+                            LoadCalls.isLoad(command)
+                                ? new LoadCalls(restProxy(), uiIncrementMapperProvider)
+                                    .fetch(instance, command)
+                                : restProxy().fetch(instance, command))
                     .subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic()))
+        // a part of a page that is not the caller's is refused like one that is not in it
+        .onErrorResume(
+            io.mateu.core.application.security.MateuForbiddenException.class,
+            e ->
+                LoadCalls.isLoad(command)
+                    ? Mono.just(LoadCalls.refused())
+                    : Mono.<UIIncrementDto>error(e))
         .flux();
   }
 
@@ -731,6 +744,10 @@ public class RunActionUseCase {
         .map(io.mateu.core.domain.out.fragmentmapper.mappers.ReferencedRestSources::apply)
         // the `route` scope: every level's path parameters, in the data of each drawn view
         .map(increment -> RouteParamsData.apply(increment, command.route(), command.httpRequest()))
+        // the rows of a listing with columns the server loads after them
+        .flatMap(increment -> RowSeals.apply(increment, command, uiIncrementMapperProvider))
+        // ...and no source that would fill what is locked for the caller
+        .map(increment -> LoadLocks.apply(increment, command.httpRequest()))
         .map(
             increment ->
                 io.mateu.core.domain.out.componentmapper.ScopeSeals.sealPage(

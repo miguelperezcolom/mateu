@@ -8,9 +8,11 @@ import io.mateu.dtos.RunActionRqDto;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.MateuInstanceFactory;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -35,6 +37,9 @@ public final class HostSaveIslands {
   /** The component-state key carrying the islands' states. */
   public static final String ISLANDS = "_islands";
 
+  /** The request attribute holding the islands as they were posted, the levels among them. */
+  private static final String POSTED = "_mateuPostedIslands";
+
   /** The marker an island wrapper carries in its initialData / route: the key it posts under. */
   public static final String HOST_SAVE_MARKER = "_hostSave";
 
@@ -50,6 +55,9 @@ public final class HostSaveIslands {
     var state = command.componentState();
     if (state == null || !(state.get(ISLANDS) instanceof Map<?, ?> islands) || islands.isEmpty()) {
       return command;
+    }
+    if (command.httpRequest() != null) {
+      command.httpRequest().setAttribute(POSTED, islands);
     }
     var hostType = typeOf(command.serverSideType());
     var merged = new LinkedHashMap<String, Object>(state);
@@ -147,6 +155,62 @@ public final class HostSaveIslands {
         guard.enforce(island, field.getType());
       }
       island.handleAction("save", islandRequest);
+    }
+  }
+
+  /**
+   * An island posted with this action: the field of {@code host} it is ({@code key}), and what its
+   * user edits, as {@code request} — the island's own — has it.
+   */
+  public record Posted(String key, Class<?> type, Supplier<Object> edited, HttpRequest request) {}
+
+  /** The islands whose values this action would keep, levels and orchestrators. */
+  @SuppressWarnings("unchecked")
+  public static List<Posted> postedWith(Object host, HttpRequest httpRequest) {
+    if (host == null
+        || httpRequest == null
+        || httpRequest.runActionRq() == null
+        || !(httpRequest.getAttribute(POSTED) instanceof Map<?, ?> islands)) {
+      return List.of();
+    }
+    var out = new ArrayList<Posted>();
+    for (var entry : islands.entrySet()) {
+      if (!(entry.getKey() instanceof String key)
+          || !(entry.getValue() instanceof Map<?, ?> posted)) {
+        continue;
+      }
+      var field = fieldAt(host.getClass(), key);
+      if (field == null) {
+        continue;
+      }
+      var state = (Map<String, Object>) posted;
+      var request =
+          RequestOverride.withRunActionRq(
+              httpRequest,
+              RequestOverride.copy(
+                  httpRequest.runActionRq(), state, Map.of("initiatorState", state)));
+      Supplier<Object> made =
+          () -> MateuInstanceFactory.newInstance(field.getType(), state, request);
+      if (EditableView.class.isAssignableFrom(field.getType())) {
+        out.add(
+            new Posted(
+                key,
+                editorOf(field.getType()),
+                () -> ((EditableView<?, ?>) made.get()).editor(request),
+                request));
+      } else if (!MultiView.class.isAssignableFrom(field.getType())) {
+        out.add(new Posted(key, field.getType(), made, request));
+      }
+    }
+    return out;
+  }
+
+  /** What an editable view edits, as it declares it. */
+  private static Class<?> editorOf(Class<?> view) {
+    try {
+      return view.getMethod("editor", HttpRequest.class).getReturnType();
+    } catch (NoSuchMethodException e) {
+      return Object.class;
     }
   }
 

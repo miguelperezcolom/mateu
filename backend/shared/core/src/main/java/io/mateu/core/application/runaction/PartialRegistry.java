@@ -314,7 +314,7 @@ public final class PartialRegistry implements io.mateu.core.infra.dev.SpecsCache
       var children = root.get("content");
       for (int i = 0; i < children.size(); i++) {
         try {
-          var component = mapper.treeToValue(children.get(i), Component.class);
+          var component = mapper.treeToValue(LoadedNodes.wrapped(children.get(i)), Component.class);
           if (component != null) {
             content.add(component);
           }
@@ -329,7 +329,7 @@ public final class PartialRegistry implements io.mateu.core.infra.dev.SpecsCache
       }
       return List.copyOf(content);
     }
-    var single = mapper.treeToValue(root, Component.class);
+    var single = mapper.treeToValue(LoadedNodes.wrapped(root), Component.class);
     return single == null ? NONE : List.of(single);
   }
 

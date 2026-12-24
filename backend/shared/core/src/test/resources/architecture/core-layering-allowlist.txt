@@ -60,13 +60,17 @@ application -> infra: io/mateu/core/application/push/Push.java
 application -> infra: io/mateu/core/application/runaction/ActionInstanceCreator.java
 application -> infra: io/mateu/core/application/runaction/ActionRegistry.java
 application -> infra: io/mateu/core/application/runaction/AppMenuResolver.java
+application -> infra: io/mateu/core/application/runaction/BlankSaves.java
 application -> infra: io/mateu/core/application/runaction/ComponentRegistry.java
 application -> infra: io/mateu/core/application/runaction/CrudNavigationAdjuster.java
 application -> infra: io/mateu/core/application/runaction/CrudSubRouteNavigation.java
 application -> infra: io/mateu/core/application/runaction/DirectClassResolver.java
+application -> infra: io/mateu/core/application/runaction/DrawnLoads.java
 application -> infra: io/mateu/core/application/runaction/Environments.java
 application -> infra: io/mateu/core/application/runaction/ErrorBoundary.java
 application -> infra: io/mateu/core/application/runaction/FieldTypeRegistry.java
+application -> infra: io/mateu/core/application/runaction/LoadCalls.java
+application -> infra: io/mateu/core/application/runaction/LoadLocks.java
 application -> infra: io/mateu/core/application/runaction/MountRegistry.java
 application -> infra: io/mateu/core/application/runaction/NotFoundPage.java
 application -> infra: io/mateu/core/application/runaction/PartialRegistry.java
@@ -76,6 +80,7 @@ application -> infra: io/mateu/core/application/runaction/RestProxyCalls.java
 application -> infra: io/mateu/core/application/runaction/RestSourceRegistry.java
 application -> infra: io/mateu/core/application/runaction/RouteInstanceCreator.java
 application -> infra: io/mateu/core/application/runaction/RouteRegistry.java
+application -> infra: io/mateu/core/application/runaction/RowSeals.java
 application -> infra: io/mateu/core/application/runaction/RunActionUseCase.java
 application -> infra: io/mateu/core/application/runaction/SampleSources.java
 application -> infra: io/mateu/core/application/runaction/SpecsIndex.java

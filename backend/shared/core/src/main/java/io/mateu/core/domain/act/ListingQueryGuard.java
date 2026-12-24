@@ -163,7 +163,7 @@ public final class ListingQueryGuard {
     return null;
   }
 
-  static int maxSize() {
+  public static int maxSize() {
     try {
       var configured = io.mateu.core.infra.MateuSettings.get(MAX_SIZE_PROPERTY);
       if (configured != null && !configured.isBlank()) {

@@ -144,7 +144,9 @@ public class ComponentRegistry implements io.mateu.core.infra.dev.SpecsCache {
       return Optional.of(
           new ComponentEntry(
               name,
-              yaml.treeToValue(FieldTypeRegistry.resolveWithAppTypes(tree), Component.class)));
+              yaml.treeToValue(
+                  LoadedNodes.wrapped(FieldTypeRegistry.resolveWithAppTypes(tree)),
+                  Component.class)));
     } catch (Exception e) {
       log.error("Could not apply the access keys of business component '{}'", name, e);
       return Optional.of(
@@ -365,7 +367,9 @@ public class ComponentRegistry implements io.mateu.core.infra.dev.SpecsCache {
     componentNode = YamlPartials.guarded(element, List.of(componentNode)).get(0);
     try {
       var component =
-          yaml.treeToValue(FieldTypeRegistry.resolveWithAppTypes(componentNode), Component.class);
+          yaml.treeToValue(
+              LoadedNodes.wrapped(FieldTypeRegistry.resolveWithAppTypes(componentNode)),
+              Component.class);
       if (io.mateu.core.application.security.YamlAccess.declaresAccess(componentNode)
           || io.mateu.core.application.i18n.TranslationRegistry.mentionsI18n(componentNode)) {
         requestDependent.put(nameNode.asText(), componentNode.deepCopy());

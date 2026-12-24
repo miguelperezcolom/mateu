@@ -56,6 +56,7 @@ import static io.mateu.core.domain.out.fragmentmapper.mappers.TextMapper.mapText
 import static io.mateu.core.domain.out.fragmentmapper.mappers.TimelineMapper.mapTimelineToDto;
 import static io.mateu.core.domain.out.fragmentmapper.mappers.TrendChartMapper.mapTrendChartToDto;
 
+import io.mateu.core.domain.out.fragmentmapper.mappers.Loads;
 import io.mateu.dtos.ComponentDto;
 import io.mateu.uidl.data.*;
 import io.mateu.uidl.fluent.*;
@@ -92,10 +93,10 @@ final class DisplayComponentDispatcher {
       return mapKPIToDto(kpi);
     }
     if (component instanceof MetricCard metricCard) {
-      return mapMetricCardToDto(metricCard);
+      return Loads.part(metricCard.load(), mapMetricCardToDto(metricCard), httpRequest);
     }
     if (component instanceof Scoreboard scoreboard) {
-      return mapScoreboardToDto(scoreboard);
+      return mapScoreboardToDto(scoreboard, httpRequest);
     }
     if (component instanceof EmptyState emptyState) {
       return mapEmptyStateToDto(emptyState);

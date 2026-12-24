@@ -4,9 +4,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.mateu.core.application.runaction.LoadedNodes;
+import io.mateu.core.application.security.YamlAccess;
+import io.mateu.core.domain.load.LoadRules;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -106,6 +111,8 @@ public final class UidlValidator {
     /** An app shell: its flows run from the menu, with no page. */
     private boolean shell;
 
+    private final Map<String, PageField> fields = new HashMap<>();
+
     private int visited;
     private boolean aborted;
 
@@ -146,6 +153,7 @@ public final class UidlValidator {
         issue(errors, "empty", "The YAML is empty.", "$", null);
         return report();
       }
+      collectFields(root);
       validateRoot(root);
       return report();
     }
@@ -420,6 +428,11 @@ public final class UidlValidator {
         }
         if (propertySchema != null) {
           semantic(defName, key, value, childPath);
+          if ("load".equals(key)) {
+            checkLoad(mapping, value, "GridColumn".equals(defName), path);
+          } else if ("groupBy".equals(key) && defName != null) {
+            checkGroupBy(mapping, value, childPath);
+          }
           validateNode(value, propertySchema, childPath, key);
         } else if (additional != null && additional.isObject()) {
           validateNode(value, additional, childPath, key);
@@ -439,6 +452,125 @@ public final class UidlValidator {
                       : " Known keys here: " + String.join(", ", known) + "."),
               childPath,
               keyNode.getStartMark());
+        }
+      }
+    }
+
+    // ── what loads after the page ────────────────────────────────────────────────────────────
+
+    /**
+     * The rules every server and renderer follows ({@link LoadRules}), on the load as written; and
+     * what the server cannot do with a column whose values it does not have. A key of the wrong
+     * shape is the schema's to say.
+     */
+    private void checkLoad(MappingNode node, Node value, boolean column, String path) {
+      var load = value instanceof MappingNode ? LoadedNodes.loadOf(plain(value)) : null;
+      if (load == null) {
+        return;
+      }
+      var id = scalarText(get(node, "id"));
+      var problem = LoadRules.problemOf(load, column, id, null);
+      if (problem != null) {
+        issue(errors, "invalid_load", problem, path + ".load", value.getStartMark());
+      } else if (!column && load.source() != null) {
+        checkMixedAccess(LoadRules.intoOf(load, id), path + ".load", value);
+      }
+      if (!column) {
+        return;
+      }
+      for (var key : List.of("sortable", "filterable", "aggregate", "group")) {
+        var asked = get(node, key);
+        if (asked != null && !isNull(asked) && !"false".equals(scalarText(asked))) {
+          issue(
+              errors,
+              "load_column_server_feature",
+              SERVER_FEATURE,
+              path + "." + key,
+              asked.getStartMark());
+        }
+      }
+    }
+
+    private void checkGroupBy(MappingNode listing, Node value, String path) {
+      var by = scalarText(value);
+      if (by == null || !(get(listing, "columns") instanceof SequenceNode columns)) {
+        return;
+      }
+      for (var one : columns.getValue()) {
+        if (one instanceof MappingNode column
+            && get(column, "load") instanceof Node load
+            && !isNull(load)
+            && by.equals(scalarText(get(column, "id")))) {
+          issue(errors, "load_column_server_feature", SERVER_FEATURE, path, value.getStartMark());
+          return;
+        }
+      }
+    }
+
+    /**
+     * A source that fills a field and another whose access differs: whoever can edit only the first
+     * gets the part without its load, and cannot save. It works for the others: a warning.
+     */
+    private void checkMixedAccess(List<String> into, String path, Node at) {
+      for (var edited : into) {
+        var field = fields.get(edited);
+        if (field == null || field.readOnly()) {
+          continue;
+        }
+        for (var locked : into) {
+          var other = fields.get(locked);
+          if (other != null && !other.rule().isEmpty() && !other.rule().equals(field.rule())) {
+            issue(
+                warnings,
+                "load_mixes_access",
+                "Users who can change "
+                    + edited
+                    + " but not "
+                    + locked
+                    + " will not get this load and cannot save: load them with an action.",
+                path,
+                at.getStartMark());
+            return;
+          }
+        }
+      }
+    }
+
+    private void collectFields(Node root) {
+      var pending = new java.util.ArrayDeque<Map.Entry<Node, String>>();
+      pending.push(Map.entry(root, ""));
+      for (var left = MAX_NODES; !pending.isEmpty() && left > 0; left--) {
+        var next = pending.pop();
+        var rule = next.getValue();
+        if (next.getKey() instanceof SequenceNode list) {
+          for (var item : list.getValue()) {
+            pending.push(Map.entry(item, rule));
+          }
+        }
+        if (!(next.getKey() instanceof MappingNode map)) {
+          continue;
+        }
+        if (get(map, "type") != null) {
+          for (var key : YamlAccess.KEYS) {
+            var access = YamlAccess.accessOf(plain(get(map, key)));
+            if (access != null) {
+              var said =
+                  String.join(
+                      ";",
+                      names(access.roles()),
+                      names(access.groups()),
+                      names(access.scopes()),
+                      names(access.permissions()) + "|");
+              rule = rule.contains(said) ? rule : rule + said;
+            }
+          }
+        }
+        var id = scalarText(get(map, "id"));
+        if (id != null && "FormField".equals(scalarText(get(map, "type")))) {
+          fields.put(id, new PageField("true".equals(scalarText(get(map, "readOnly"))), rule));
+        }
+        for (var tuple : map.getValue()) {
+          pending.push(Map.entry(tuple.getValueNode(), rule));
         }
       }
     }
@@ -838,6 +970,48 @@ public final class UidlValidator {
       current = swap;
     }
     return previous[b.length()];
+  }
+
+  private static final String SERVER_FEATURE =
+      "A column that loads after its rows cannot be sorted, filtered, grouped or totalled by the"
+          + " server.";
+
+  /**
+   * A field of the page: whether it is read-only for everybody, and the access rules on it and on
+   * what holds it, as text (empty: none).
+   */
+  private record PageField(boolean readOnly, String rule) {}
+
+  private static String names(java.util.Collection<String> names) {
+    return names == null ? "" : names.stream().sorted().collect(Collectors.joining(","));
+  }
+
+  /** A node as the loader reads it. */
+  private JsonNode plain(Node node) {
+    if (node instanceof MappingNode map) {
+      var out = om.createObjectNode();
+      for (var tuple : map.getValue()) {
+        if (tuple.getKeyNode() instanceof ScalarNode key) {
+          out.set(key.getValue(), plain(tuple.getValueNode()));
+        }
+      }
+      return out;
+    }
+    if (node instanceof SequenceNode list) {
+      var out = om.createArrayNode();
+      list.getValue().forEach(item -> out.add(plain(item)));
+      return out;
+    }
+    if (!(node instanceof ScalarNode scalar) || isNull(node)) {
+      return om.nullNode();
+    }
+    if (isPlain(scalar) && INT.matcher(scalar.getValue()).matches()) {
+      return om.getNodeFactory().numberNode(new java.math.BigInteger(scalar.getValue()));
+    }
+    return isPlain(scalar)
+            && ("true".equals(scalar.getValue()) || "false".equals(scalar.getValue()))
+        ? om.getNodeFactory().booleanNode("true".equals(scalar.getValue()))
+        : om.getNodeFactory().textNode(scalar.getValue());
   }
 
   private static Node get(MappingNode mapping, String key) {

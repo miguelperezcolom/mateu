@@ -3699,6 +3699,22 @@ class WireConformanceTest {
           java.util.Map.entry(
               "grid-layouts", BackofficeConformanceFixtures.SwitchableProductsListing.class));
 
+  /** The cases of several requests in a row ({@link WireSteps}). */
+  private static final Set<String> STEPS =
+      Set.of(
+          "deferred-column", "deferred-column-batch", "deferred-column-stale", "deferred-hidden");
+
+  /** The fixture a step's route opens. */
+  private static Class<?> fixtureOf(String path) {
+    for (var type : DeferredConformanceFixtures.class.getDeclaredClasses()) {
+      var ui = type.getAnnotation(io.mateu.uidl.annotations.UI.class);
+      if (ui != null && ui.value().equals(path)) {
+        return type;
+      }
+    }
+    throw new IllegalStateException("no fixture for " + path);
+  }
+
   private static final List<String> CASES =
       List.of(
           "simple-form",
@@ -3903,7 +3919,13 @@ class WireConformanceTest {
           "yaml-display-components",
           "yaml-form-field-attributes",
           "yaml-menus-buttons",
-          "yaml-slot-layouts");
+          "yaml-slot-layouts",
+          "deferred-card",
+          "deferred-column",
+          "deferred-column-batch",
+          "deferred-column-stale",
+          "deferred-hidden",
+          "deferred-yaml-page");
 
   static TestMateu mateu;
 
@@ -3913,8 +3935,11 @@ class WireConformanceTest {
     // core's process-wide statics, so the shared instance below has to be the last one booted.
     for (var name : CASES) {
       if (Files.isDirectory(corpus().resolve(name).resolve("specs"))) {
-        var answer = actualYaml(name);
+        var answer = actualYaml(name, null);
         YAML_ANSWERS.put(name, new Object[] {answer, lastRawBytes});
+        for (var also : alsoOf(name).entrySet()) {
+          ALSO.put(name + "/" + also.getKey(), actualYaml(name, also.getValue()));
+        }
       }
     }
     mateu =
@@ -4050,7 +4075,12 @@ class WireConformanceTest {
             BackofficeConformanceFixtures.MembersListing.class,
             BackofficeConformanceFixtures.TraceListing.class,
             BackofficeConformanceFixtures.WideOrdersListing.class,
-            BackofficeConformanceFixtures.SwitchableProductsListing.class);
+            BackofficeConformanceFixtures.SwitchableProductsListing.class,
+            DeferredConformanceFixtures.DeferredCardPage.class,
+            DeferredConformanceFixtures.OrdersListing.class,
+            DeferredConformanceFixtures.BatchOrdersListing.class,
+            DeferredConformanceFixtures.DeferredHiddenPage.class,
+            DeferredConformanceFixtures.EmployeesListing.class);
     // Like the other backends' runners, no view of the local socket: a relative proxied url fails
     // before any call, whatever listens on this machine's port 8080 (definition-proxied-bulk).
     mateu.withoutSelfBaseUrl();
@@ -4124,6 +4154,14 @@ class WireConformanceTest {
         }
         if (name.equals("_pageSeal")) {
           continue; // a token of this server's own: its tests say when a page carries one
+        }
+        // a row's seals (one per column the server loads): which columns have one is pinned
+        if (name.equals("_seals") && node.get(name).isObject()) {
+          var masked = out.putObject(name);
+          var columns = new java.util.TreeSet<String>();
+          node.get(name).fieldNames().forEachRemaining(columns::add);
+          columns.forEach(column -> masked.put(column, SEAL_PLACEHOLDER));
+          continue;
         }
         // a page's seal (ScopeSeals): a per-run secret and an expiry, so its value is masked
         if (name.equals(SEAL_KEY) && node.get(name).isTextual()) {
@@ -4292,7 +4330,7 @@ class WireConformanceTest {
    * (everything else from the test classpath) to a Mateu booted for it alone, and its {@code
    * request.json} route is loaded — the ports point their specs directory at the same files.
    */
-  private static JsonNode actualYaml(String name) {
+  private static JsonNode actualYaml(String name, String otherRoute) {
     try {
       var request =
           MAPPER.readTree(Files.readString(corpus().resolve(name).resolve("request.json")));
@@ -4309,7 +4347,7 @@ class WireConformanceTest {
         return roundTrip(
             yaml.run(
                 io.mateu.dtos.RunActionRqDto.builder()
-                    .route(request.path("route").asText(""))
+                    .route(otherRoute != null ? otherRoute : request.path("route").asText(""))
                     .consumedRoute(
                         request.has("consumedRoute") ? request.get("consumedRoute").asText() : null)
                     .actionId(request.path("actionId").asText(""))
@@ -4324,6 +4362,24 @@ class WireConformanceTest {
       throw new RuntimeException(e);
     }
   }
+
+  /** The other pages of a YAML case ({@code also} in its request.json): golden name → route. */
+  private static java.util.Map<String, String> alsoOf(String name) {
+    var out = new java.util.LinkedHashMap<String, String>();
+    try {
+      MAPPER
+          .readTree(Files.readString(corpus().resolve(name).resolve("request.json")))
+          .path("also")
+          .fields()
+          .forEachRemaining(one -> out.put(one.getKey(), one.getValue().asText()));
+    } catch (IOException e) {
+      throw new RuntimeException(e);
+    }
+    return out;
+  }
+
+  /** What each of them answered, by {@code case/golden}. */
+  private static final java.util.Map<String, JsonNode> ALSO = new java.util.TreeMap<>();
 
   /** A request.json object as a plain map (empty when the file does not carry it). */
   @SuppressWarnings("unchecked")
@@ -4369,6 +4425,28 @@ class WireConformanceTest {
     }
     var requested = REQUESTED.get(route);
     var requestFile = corpus().resolve(route).resolve("request.json");
+    if (STEPS.contains(route)) {
+      try {
+        var sizes = new int[1];
+        var answers =
+            WireSteps.run(
+                mateu,
+                MAPPER,
+                MAPPER.readTree(Files.readString(requestFile)),
+                "/conformance/" + route,
+                WireConformanceTest::fixtureOf,
+                MAPPER::valueToTree,
+                increment -> {
+                  var answer = roundTrip(increment);
+                  sizes[0] += lastRawBytes;
+                  return answer;
+                });
+        lastRawBytes = sizes[0];
+        return answers;
+      } catch (IOException e) {
+        throw new RuntimeException(e);
+      }
+    }
     if (requested != null && Files.exists(requestFile)) {
       try {
         var request = MAPPER.readTree(Files.readString(requestFile));
@@ -4627,6 +4705,23 @@ class WireConformanceTest {
           .isTrue();
       assertThat(actual)
           .as("case '%s' — the reference no longer produces what the corpus pins", name)
+          .isEqualTo(MAPPER.readTree(Files.readString(file)));
+    }
+  }
+
+  @Test
+  void theOtherPagesOfACaseMatchTheirGoldens() throws IOException {
+    assertThat(ALSO).isNotEmpty();
+    for (var one : ALSO.entrySet()) {
+      var file = corpus().resolve(one.getKey() + ".json");
+      if (Boolean.getBoolean("conformance.write")) {
+        Files.writeString(
+            file,
+            MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(one.getValue()) + "\n");
+        continue;
+      }
+      assertThat(one.getValue())
+          .as("golden '%s'", one.getKey())
           .isEqualTo(MAPPER.readTree(Files.readString(file)));
     }
   }

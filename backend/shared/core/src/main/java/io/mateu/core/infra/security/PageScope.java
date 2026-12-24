@@ -72,7 +72,7 @@ public final class PageScope {
   /** The fields a page's YAML layout, or a business component it draws, locks for the caller. */
   public static final String LOCKED_ELSEWHERE = "_pageScope#lockedElsewhere";
 
-  private static final String RELOAD = "This page is out of date. Reload it and try again.";
+  public static final String RELOAD = "This page is out of date. Reload it and try again.";
 
   /**
    * How many times a page is asked what can be edited of it before what still changes counts as
@@ -158,10 +158,10 @@ public final class PageScope {
   }
 
   /**
-   * For the tests: what the server's page says of each field of {@code type}, in this request, and
-   * whether it is a page of its own or a record's.
+   * What the server's page says of each field of {@code type}, in this request, and whether it is a
+   * page of its own or a record's.
    */
-  static Map<String, Boolean> declaredLocks(Class<?> type, HttpRequest httpRequest) {
+  public static Map<String, Boolean> declaredLocks(Class<?> type, HttpRequest httpRequest) {
     return isAPage(type, httpRequest)
         ? locksOf(type, pageOf(type, httpRequest), false, httpRequest)
         : recordLocks(type, null, isBlank(type, httpRequest), httpRequest);
@@ -1524,7 +1524,7 @@ public final class PageScope {
    * {@code type}'s fields that say what a list it embeds is about. Empty for a page that embeds
    * none.
    */
-  static List<String> feeding(Class<?> type) {
+  public static List<String> feeding(Class<?> type) {
     var known = FEEDING.get(type);
     if (known != null) {
       return known;

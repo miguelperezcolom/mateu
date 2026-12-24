@@ -85,7 +85,9 @@ public final class TreeActionHarvester {
       }
     }
     for (var id : referenced) {
-      if (handled.contains(id) && known.add(id)) {
+      // a part or a column the server loads asks for it through the reserved action
+      if ((handled.contains(id) || RestDataSupport.RESTFETCH_ACTION_ID.equals(id))
+          && known.add(id)) {
         all.add(ActionDto.builder().id(id).build());
       }
     }
@@ -136,12 +138,23 @@ public final class TreeActionHarvester {
     }
     if (node instanceof ClientSideComponentDto client) {
       collect(client.metadata(), ids, visited);
+      collect(client.load(), ids, visited);
       collect(client.children(), ids, visited);
       return;
     }
     // an Element's `on:` maps a DOM event to an action id of the view, like an actionId does
     if (node instanceof io.mateu.dtos.ElementDto element && element.on() != null) {
       element.on().values().stream().filter(id -> id != null && !id.isBlank()).forEach(ids::add);
+    }
+    if (node instanceof io.mateu.dtos.LoadDto load) {
+      if (load.action() != null) {
+        ids.add(load.action());
+      }
+      var source = load.batch() == null ? load.source() : load.batch().source();
+      if (source != null && source.proxy()) {
+        ids.add(RestDataSupport.RESTFETCH_ACTION_ID);
+      }
+      return;
     }
     var type = node.getClass();
     if (!type.isRecord() || !type.getPackageName().startsWith("io.mateu.dtos")) {

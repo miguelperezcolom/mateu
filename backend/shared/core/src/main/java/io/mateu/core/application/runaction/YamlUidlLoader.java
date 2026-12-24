@@ -3148,7 +3148,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     var node = root.has("layout") ? root.get("layout") : root;
     // Field types are defaults resolved BEFORE the tree becomes components, so a FormField and a
     // GridColumn share one vocabulary and the wire never carries `fieldType`.
-    return mapper.treeToValue(fieldTypes.resolve(node), Component.class);
+    return mapper.treeToValue(LoadedNodes.wrapped(fieldTypes.resolve(node)), Component.class);
   }
 
   private InputStream resolve(String path) {

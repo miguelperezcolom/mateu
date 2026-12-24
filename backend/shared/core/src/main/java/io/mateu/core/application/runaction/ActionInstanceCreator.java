@@ -545,7 +545,9 @@ public class ActionInstanceCreator {
     if (layout == null) {
       return null;
     }
-    var declaredActions = withCatalogue(layout, actions, command.httpRequest());
+    // what loads after the page fills the page's state, and only a server-side page has one
+    var loads = LayoutLoads.of(layout, command.httpRequest());
+    var declaredActions = withCatalogue(layout, loads, actions, command.httpRequest());
     var declaredTriggers =
         triggers == null ? java.util.List.<io.mateu.uidl.fluent.Trigger>of() : triggers;
     var pathOnly = stripQuery(command.route());
@@ -557,7 +559,11 @@ public class ActionInstanceCreator {
     if (match == null || match.entry() == null) {
       // No registry entry (e.g. a convention-only page): nothing to seed, but declared actions and
       // triggers still have to travel.
-      return declaredActions.isEmpty() && declaredTriggers.isEmpty() && pageType == null && !proxied
+      return declaredActions.isEmpty()
+              && declaredTriggers.isEmpty()
+              && pageType == null
+              && !proxied
+              && loads.isEmpty()
           ? layout
           : new SeededYamlPage(
               layout,
@@ -589,7 +595,8 @@ public class ActionInstanceCreator {
         && declaredActions.isEmpty()
         && declaredTriggers.isEmpty()
         && pageType == null
-        && !proxied) {
+        && !proxied
+        && loads.isEmpty()) {
       return layout; // a static page: keep the bare-layout shape (unchanged wire)
     }
     var resolved =
@@ -625,12 +632,26 @@ public class ActionInstanceCreator {
    */
   private java.util.List<io.mateu.uidl.fluent.Action> withCatalogue(
       io.mateu.uidl.fluent.Component layout,
+      java.util.List<io.mateu.uidl.data.Load> loads,
       java.util.List<io.mateu.uidl.fluent.Action> actions,
       io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var own = actions == null ? java.util.List.<io.mateu.uidl.fluent.Action>of() : actions;
     var owned = new java.util.HashSet<String>();
     own.forEach(a -> owned.add(a.id()));
-    var fromCatalogue = actionRegistry.referencedBy(layout, own, owned, httpRequest);
+    var fromCatalogue =
+        new java.util.ArrayList<>(actionRegistry.referencedBy(layout, own, owned, httpRequest));
+    // ...and those its parts load with
+    var loadedWith =
+        loads.stream()
+            .map(io.mateu.uidl.data.Load::action)
+            .filter(action -> action != null && !action.isBlank())
+            .map(action -> java.util.Map.of("actionId", action))
+            .toList();
+    if (!loadedWith.isEmpty()) {
+      fromCatalogue.forEach(a -> owned.add(a.id()));
+      fromCatalogue.addAll(
+          actionRegistry.referencedBy(loadedWith, java.util.List.of(), owned, httpRequest));
+    }
     if (fromCatalogue.isEmpty()) {
       return own;
     }
