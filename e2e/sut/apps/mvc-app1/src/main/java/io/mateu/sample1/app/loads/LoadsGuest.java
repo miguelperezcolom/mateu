@@ -11,7 +11,7 @@ import io.mateu.uidl.interfaces.Identifiable;
 /** A form with a part that fills two of its fields; only a manager edits the name. */
 public class LoadsGuest implements Identifiable {
 
-  public String id = "1";
+  public String id;
 
   @ReadOnlyUnless(roles = "manager")
   public String name;

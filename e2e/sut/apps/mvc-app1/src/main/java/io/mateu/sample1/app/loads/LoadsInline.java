@@ -37,7 +37,7 @@ public class LoadsInline extends AutoCrud<LoadsInline.Line> {
 
   static {
     for (int i = 1; i <= 4; i++) {
-      LINES.put("L-" + i, new Line("L-" + i, "C-" + i, "Notes " + i, i, null));
+      LINES.put("L-" + i, new Line("L-" + i, "C-" + i, "Notes " + i, i, "Stored name " + i));
     }
   }
 

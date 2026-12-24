@@ -10,7 +10,7 @@ import io.mateu.uidl.interfaces.HttpRequest;
 public class LoadsView extends AutoEditableView<LoadsGuest> {
   @Override
   public LoadsGuest load(HttpRequest httpRequest) {
-    return new LoadsGuest();
+    return LoadsStore.stored();
   }
 
   @Override
