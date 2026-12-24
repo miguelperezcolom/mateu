@@ -11,7 +11,7 @@
  */
 import {
     answerOfFetch, batchCallParameters, batchCellValue, batchIdsOf, batchKeyOf, batchRowKeyOf, batchTemplateOf,
-    CellQueue, cellCallParameters, cellKeyOf, cellValueOf, countsAsStateChange, Generation, matchBatch,
+    CellQueue, cellCallParameters, type LoadSlots, cellKeyOf, cellValueOf, countsAsStateChange, Generation, matchBatch,
     matchProxiedBatch, readsOf, StaleGuard,
     type CellAnswer, type LoadDto, type LoadSource, type StateChangeOrigin,
 } from './deferredParts.ts'
@@ -67,6 +67,8 @@ export interface DeferredColumnsOptions {
     schedule?: (run: () => void) => void
     limit?: number
     timeoutMs?: number
+    /** The page's load slots, shared with its parts and other listings (none: this listing's own limit only). */
+    slots?: LoadSlots
 }
 
 const statusOf = (e: unknown): number => {
@@ -108,7 +110,7 @@ export class DeferredColumns {
     constructor(options: DeferredColumnsOptions) {
         this.o = options
         this.queue = new CellQueue((key) => this.requests.get(key)?.() ?? Promise.resolve({ ok: false, refused: false, message: 'gone' }),
-            (key, answer) => this.answered(key, answer), options.limit, options.timeoutMs)
+            (key, answer) => this.answered(key, answer), options.limit, options.timeoutMs, options.slots)
     }
 
     /** Whether a column loads after the rows. */

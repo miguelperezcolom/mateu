@@ -2511,7 +2511,7 @@
     }
   ],
   "constants": {
-    "MAX_CONCURRENT_CELLS": 6,
+    "MAX_CONCURRENT_CELLS": 4,
     "RELOAD_DEBOUNCE_MS": 300,
     "COLUMN_SEAL_ORIGIN": "_column:",
     "ROW_SEAL": "_seal",

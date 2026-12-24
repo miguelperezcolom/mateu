@@ -74,13 +74,15 @@ describe('DeferredColumns', () => {
         expect(h.controller.cell(rows[2], 'customer')).toEqual({ kind: 'value', value: 'Ana' })
     })
 
-    it('asks at most six at a time', async () => {
+    it('asks at most four at a time (two of the browser\'s six connections stay free)', async () => {
         const many = Array.from({ length: 10 }, (_v, i) => ({ cid: i }))
         const h = harness()
         h.controller.setRows(many)
-        expect(h.calls).toHaveLength(6)
+        await tick()
+        expect(h.calls).toHaveLength(4)
         await h.answer('/c/0', { name: 'x' })
-        expect(h.calls).toHaveLength(7)
+        await tick()
+        expect(h.calls).toHaveLength(5)
     })
 
     it('tells the renderer once per tick, not once per cell', async () => {

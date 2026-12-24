@@ -83,10 +83,60 @@ export interface LoadBatch {
     valuePath?: string | null
 }
 
-/** The most cell requests in flight at once, per listing. */
-export const MAX_CONCURRENT_CELLS = 6
+/**
+ * The most load requests in flight at once on a page: its parts and its listings' cells TOGETHER
+ * (the renderers share one {@link LoadSlots}). A browser opens six connections per host, so two
+ * always stay free: a Save or a page change never queues behind slow cells.
+ */
+export const MAX_CONCURRENT_CELLS = 4
+
+/**
+ * The page's load slots, shared by its parts and its cells (at most {@link MAX_CONCURRENT_CELLS}).
+ * `take(granted)` calls `granted(release)` once a slot is free: AT ONCE when one is (a request
+ * starts in the same turn, as without slots), else in the order asked. A release is good once. A
+ * controller releases what it holds when it is disposed, and lets a slot it was given for a
+ * request no longer wanted go at once.
+ */
+export class LoadSlots {
+    private running = 0
+    private readonly waiting: ((release: () => void) => void)[] = []
+    constructor(readonly limit: number = MAX_CONCURRENT_CELLS) {}
+
+    take(granted: (release: () => void) => void): void {
+        this.waiting.push(granted)
+        this.grant()
+    }
+
+    /** How many are in flight now (tests, diagnostics). */
+    get inFlight(): number { return this.running }
+
+    private grant(): void {
+        while (this.running < this.limit && this.waiting.length) {
+            const next = this.waiting.shift()!
+            this.running++
+            let released = false
+            next(() => {
+                if (released) return
+                released = true
+                this.running--
+                this.grant()
+            })
+        }
+    }
+}
+
+let pageSlotsNow = new LoadSlots()
+/** The slots of the page in this window: every part and every cell of it shares them. */
+export const pageLoadSlots = (): LoadSlots => pageSlotsNow
+/** A fresh set of the page's slots (tests: one case's hung requests never hold the next one's). */
+export const resetPageLoadSlots = (): void => { pageSlotsNow = new LoadSlots() }
+
+/** No limit: a controller made without a page's slots (its own tests) behaves as before. */
+export const unlimitedSlots = (): LoadSlots => new LoadSlots(Number.POSITIVE_INFINITY)
 /** Every load fetch (part, cell, batch) gives up after this long: a failure, its slot freed. */
 export const FETCH_TIMEOUT_MS = 30_000
+/** A request dropped before it was sent (its view or page changed while it waited for a slot). */
+const DROPPED: CellAnswer = { ok: false, refused: false, message: 'dropped' }
 /** What a load that timed out says (English). */
 export const TIMEOUT_TEXT = 'This took too long. Retry.'
 /** A part's own request that changes is asked for again after this quiet time. */
@@ -753,8 +803,12 @@ export class CellQueue {
 
     private readonly timeoutMs: number
 
+    private readonly slots: LoadSlots
+    private readonly held = new Set<() => void>()
+
     constructor(fetch: (key: string) => Promise<CellAnswer>, onAnswer: (key: string, answer: CellAnswer) => void,
-        limit: number = MAX_CONCURRENT_CELLS, timeoutMs: number = FETCH_TIMEOUT_MS) {
+        limit: number = MAX_CONCURRENT_CELLS, timeoutMs: number = FETCH_TIMEOUT_MS, slots: LoadSlots = unlimitedSlots()) {
+        this.slots = slots
         this.timeoutMs = timeoutMs
         this.fetch = fetch
         this.onAnswer = onAnswer
@@ -814,6 +868,9 @@ export class CellQueue {
         this.disposed = true
         this.queue = []
         this.cache.clear()
+        // the page's slots it holds go back now: another view's loads are not kept waiting
+        this.held.forEach((release) => release())
+        this.held.clear()
     }
 
     private pump(): void {
@@ -822,18 +879,26 @@ export class CellQueue {
             const generation = this.generation
             this.inFlight.add(key)
             this.running++
-            let settled: Promise<CellAnswer>
-            try {
-                settled = this.fetch(key)
-            } catch (e) {
-                settled = Promise.resolve({ ok: false, refused: false, message: String(e) })
-            }
-            // a hung request gives up its slot: with every slot hung no cell would ever start
-            let timer: ReturnType<typeof setTimeout> | undefined
-            const timedOut = new Promise<CellAnswer>((resolve) => {
-                timer = setTimeout(() => resolve({ ok: false, refused: false, message: TIMEOUT_TEXT }), this.timeoutMs)
-            })
-            settled = Promise.race([settled, timedOut]).finally(() => clearTimeout(timer))
+            // one of the PAGE's slots first (shared with its parts and other listings); the time
+            // limit runs from when the request is sent, not while it waits for a slot
+            const settled = new Promise<CellAnswer>((resolveSettled) => this.slots.take((release) => {
+                this.held.add(release)
+                const done = () => { this.held.delete(release); release() }
+                // no longer wanted (a page change, the view gone): the slot goes at once, unsent
+                if (this.disposed || generation !== this.generation) { done(); resolveSettled(DROPPED); return }
+                let fetched: Promise<CellAnswer>
+                try {
+                    fetched = this.fetch(key)
+                } catch (e) {
+                    fetched = Promise.resolve({ ok: false, refused: false, message: String(e) })
+                }
+                // a hung request gives up its slot: with every slot hung no cell would ever start
+                let timer: ReturnType<typeof setTimeout> | undefined
+                const timedOut = new Promise<CellAnswer>((resolve) => {
+                    timer = setTimeout(() => resolve({ ok: false, refused: false, message: TIMEOUT_TEXT }), this.timeoutMs)
+                })
+                resolveSettled(Promise.race([fetched, timedOut]).finally(() => { clearTimeout(timer); done() }))
+            }))
             settled
                 .catch((e): CellAnswer => ({ ok: false, refused: false, message: e instanceof Error ? e.message : String(e) }))
                 .then((answer) => {

@@ -9,7 +9,7 @@ import type RestDataSource from '../../../shared/apiClients/dtos/componentmetada
 import { fetchExternalJson } from '../http/externalOptions'
 import { resolveRestSource } from '../http/restSourceCatalogue'
 import { templateResolver } from './interpolation'
-import { batchTemplateOf, type LoadDto, type LoadSource } from './deferredParts.ts'
+import { batchTemplateOf, pageLoadSlots, type LoadDto, type LoadSource } from './deferredParts.ts'
 import { DeferredColumns, type LoadedColumnDef } from './deferredColumns.ts'
 
 /** The columns of a listing that load after the rows. */
@@ -67,5 +67,7 @@ export function webColumnLoads(host: WebColumnLoadsHost): DeferredColumns {
         reloadRows: host.reloadRows,
         rowIdOf: host.rowIdOf ?? ((row, index) => String(row?.['_rowNumber'] ?? index)),
         schedule: (run) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => run()) : queueMicrotask(run)),
+        // the page's slots, shared with its parts: two of the browser's connections stay free
+        slots: pageLoadSlots(),
     })
 }

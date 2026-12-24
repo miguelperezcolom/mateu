@@ -11,7 +11,7 @@ import { fetchExternalJson } from '../http/externalOptions'
 import { resolveRestSource } from '../http/restSourceCatalogue'
 import { templateResolver } from './interpolation'
 import { chromeText } from './chromeTexts.ts'
-import { intoKeys, LOAD_SOURCE_KIND, placeholderOf, type LoadDto, type LoadSource } from './deferredParts.ts'
+import { intoKeys, LOAD_SOURCE_KIND, pageLoadSlots, placeholderOf, type LoadDto, type LoadSource } from './deferredParts.ts'
 import { DeferredParts, type ActionLoadAnswer, type DeferredPartsOptions, type PartView } from './deferredPartsHost.ts'
 import './mateu-deferred-part.ts'
 import { lacksPartId, MISSING_PART_ID_TEXT, partIdOf, showsAny } from './deferredPartsTree.ts'
@@ -48,6 +48,8 @@ export function webPartLoads(host: WebPartLoadsHost): DeferredParts {
     const dispatch = (detail: Record<string, unknown>) => host.request ? host.request(detail)
         : host.element.dispatchEvent(new CustomEvent('action-requested', { detail, bubbles: true, composed: true }))
     return new DeferredParts({
+        // the page's slots, shared with its listings' cells: two of the browser's connections stay free
+        slots: pageLoadSlots(),
         resolve: (source) => resolveRestSource(source as RestDataSource) as LoadSource,
         render: (template) => { const r = resolver(); return (r.url ?? r)(template) ?? template },
         state: host.state,

@@ -8,7 +8,7 @@
  * `__restfetch__`, the action leg) and a scheduler; tests drive it with plain functions.
  */
 import {
-    answerOfFetch, countsAsStateChange, FETCH_TIMEOUT_MS, intoKeys, mergeLoaded, PAGE_SEAL, partStatusOf,
+    answerOfFetch, countsAsStateChange, FETCH_TIMEOUT_MS, intoKeys, unlimitedSlots, type LoadSlots, mergeLoaded, PAGE_SEAL, partStatusOf,
     RELOAD_DEBOUNCE_MS, reloads, requestKeyOf, rerunMayStart, rerunVerdict, saveGate, TIMEOUT_TEXT, Turns,
     type CellAnswer, type LoadDto, type LoadSource, type PartStatus, type SaveGate, type StateChangeOrigin,
 } from './deferredParts.ts'
@@ -62,6 +62,8 @@ export interface DeferredPartsOptions {
     schedule?: (run: () => void) => void
     timeoutMs?: number
     debounceMs?: number
+    /** The page's load slots, shared with its listings' cells (none: no limit, as before). */
+    slots?: LoadSlots
 }
 
 interface Part {
@@ -99,8 +101,12 @@ export class DeferredParts {
     /** Action loads run one at a time per page, in order. */
     private actionChain: Promise<void> = Promise.resolve()
 
+    private readonly slots: LoadSlots
+    private readonly held = new Set<() => void>()
+
     constructor(options: DeferredPartsOptions) {
         this.o = options
+        this.slots = options.slots ?? unlimitedSlots()
         this.timeoutMs = options.timeoutMs ?? FETCH_TIMEOUT_MS
         this.debounceMs = options.debounceMs ?? RELOAD_DEBOUNCE_MS
         this.schedule = options.schedule ?? queueMicrotask
@@ -198,6 +204,23 @@ export class DeferredParts {
     dispose(): void {
         this.disposed = true
         for (const p of this.parts.values()) { clearTimeout(p.debounce); p.settled.splice(0).forEach((f) => f()) }
+        this.held.forEach((release) => release())
+        this.held.clear()
+    }
+
+    /**
+     * Runs one load request in one of the page's slots (shared with its cells); its time limit runs
+     * from when it is sent. Null when it is no longer wanted once its slot comes: not sent at all.
+     */
+    private inSlot<T>(send: () => Promise<T>, wanted: () => boolean, timedOut: () => T): Promise<T | null> {
+        return new Promise<T | null>((resolveSlot) => this.slots.take((release) => {
+            this.held.add(release)
+            const done = () => { this.held.delete(release); release() }
+            if (this.disposed || !wanted()) { done(); resolveSlot(null); return }
+            let sent: Promise<T>
+            try { sent = send() } catch { sent = Promise.reject(new Error('send failed')) }
+            resolveSlot(withTimeout(sent, this.timeoutMs, timedOut).finally(done))
+        }))
     }
 
     private settledOnce(id: string): Promise<void> {
@@ -242,8 +265,9 @@ export class DeferredParts {
             this.actionChain = this.actionChain.then(async () => {
                 if (this.disposed || !p.turns.isLatest(turn)) return
                 const sentSeal = this.o.state()[PAGE_SEAL]
-                const answer = await withTimeout(this.o.action(p.def.id, actionId), this.timeoutMs,
+                const answer = await this.inSlot(() => this.o.action(p.def.id, actionId), () => p.turns.isLatest(turn),
                     (): ActionLoadAnswer => ({ ok: false, refused: false, message: TIMEOUT_TEXT }))
+                if (!answer) return
                 const cell: CellAnswer = answer.ok ? { ok: true, value: answer.state } : answer
                 this.answered(p, turn, cell, sentSeq, true, typeof sentSeal === 'string' ? sentSeal : null)
             })
@@ -251,11 +275,12 @@ export class DeferredParts {
         }
         const source = load.source ? this.o.resolve(load.source) : null
         if (!source) { this.answered(p, turn, { ok: false, refused: false, message: 'No source.' }, sentSeq, false, null); return }
-        const fetched: Promise<CellAnswer> = source.proxy
+        const send = (): Promise<CellAnswer> => source.proxy
             ? this.o.proxied(p.def.id).then(({ http, appData }) => answerOfFetch(http, appData))
             : directAnswer(() => this.o.direct(source))
-        void withTimeout(fetched, this.timeoutMs, timedOut).then((answer) =>
-            this.answered(p, turn, answer, sentSeq, false, null, !!source.proxy))
+        void this.inSlot(send, () => p.turns.isLatest(turn), timedOut).then((answer) => {
+            if (answer) this.answered(p, turn, answer, sentSeq, false, null, !!source.proxy)
+        })
     }
 
     private answered(p: Part, turn: number, answer: CellAnswer, sentSeq: number, fromAction: boolean,
