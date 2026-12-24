@@ -154,7 +154,8 @@ export function inPlaceOf(node: Component): TemplateResult | null {
 
 /**
  * A field OUTSIDE a part that the part fills (its `into` names it: a card filling the form's Name),
- * while the part is loading for the first time: its label, and a skeleton where the input goes. It
+ * while the part is loading for the first time: its label, and a skeleton where the input goes
+ * (shown after the same .4 s as a part's, so a fast answer never flashes). It
  * can't be typed into, so a late answer never meets something typed; blank would read as "no data".
  * Null to draw it as usual (no page holds parts, nothing loading fills it, or the part reloads: the
  * field stays, and what the user types then is never overwritten — `editedSince`).
@@ -168,7 +169,8 @@ export function waitingFieldOf(container: Element, node: Component): TemplateRes
         aria-label="${label ? `${label}: ${chromeText('loading')}` : chromeText('loading')}"
         style="display: flex; flex-direction: column; gap: .25rem; padding: .5rem 0;">${label
             ? html`<span style="font-size: var(--lumo-font-size-s, .875rem); color: var(--lumo-secondary-text-color, #666);">${label}</span>`
-            : nothing}<mateu-skeleton variant="text" count="1" style="min-width: 6rem; width: 100%;"></mateu-skeleton></div>`
+            : nothing}<style>@keyframes mateu-field-appear { to { opacity: 1 } }</style><mateu-skeleton variant="text" count="1"
+            style="min-width: 6rem; width: 100%; opacity: 0; animation: mateu-field-appear 0s linear .4s forwards;"></mateu-skeleton></div>`
 }
 
 /** Paints a part's content in place (see {@link inPlaceOf}); `hits` says whether it told anything. */
