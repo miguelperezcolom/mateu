@@ -687,3 +687,17 @@ test('periodicSyncMs 0 switches the periodic sync off', async () => {
   assert.equal(server.calls.filter((c) => c.actionId === '_offline-pull').length, 1);
   await session.close();
 });
+
+test('offline, the address after each of the crud\'s own actions is one that can be loaded again', async () => {
+  const { session, server } = await setup();
+  await session.activate(app, false);
+  await session.sync();
+  server.down = true;
+  const state = { id: 'a', title: 'Fix pump', customer: 'Foo' };
+  const address = async (route: string, action: string, extra = {}) =>
+    ((await session.answer(rq(route, action, { componentState: state, ...extra }))) as { commands: Json[] }).commands.find((c) => c['type'] === 'PushStateToHistory')?.['data'];
+  assert.equal(await address('/workOrders/a', 'edit'), '/workOrders/a/edit');
+  assert.equal(await address('/workOrders/a/edit', 'cancel-edit'), '/workOrders/a');
+  assert.equal(await address('/workOrders/a/edit', 'save'), '/workOrders/a'); // was '/a': reloaded, an empty page
+  assert.equal(await address('/workOrders/new', 'cancel-new'), '/workOrders');
+});

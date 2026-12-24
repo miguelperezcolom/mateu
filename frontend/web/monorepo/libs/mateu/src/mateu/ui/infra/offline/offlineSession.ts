@@ -909,11 +909,11 @@ export class OfflineSession {
       case 'new':
         return pack.create ? flip(initiator, crudRoute, '/new', `/${base}/new`) : messageAnswer(t.needsConnection, t.needsConnectionText, 'warning');
       case 'edit':
-        return at.key && pack.edit ? flip(initiator, crudRoute, `/${at.key}/edit`, `/${at.key}/edit`) : null;
+        return at.key && pack.edit ? flip(initiator, crudRoute, `/${at.key}/edit`, `/${base}/${at.key}/edit`) : null;
       case 'cancel-edit':
-        return at.key ? flip(initiator, crudRoute, `/${at.key}`, `/${at.key}`, true) : null;
+        return at.key ? flip(initiator, crudRoute, `/${at.key}`, `/${base}/${at.key}`, true) : null;
       case 'cancel-new':
-        return flip(initiator, crudRoute, '/list', '', true);
+        return flip(initiator, crudRoute, '/list', `/${base}`, true);
       case 'save': {
         if (!at.key) return null;
         const stored = await store.getRecord(pack.dataset, at.key);
@@ -922,7 +922,7 @@ export class OfflineSession {
         if (!write.ok) return validationAnswer(t.validation, write.fieldErrors);
         await recordLocalChange({ store, newId: this.ports.newId, clock: this.ports.clock }, def, await this.withLocalFiles(def, write.change));
         await this.refreshStatus();
-        return flip(initiator, crudRoute, `/${at.key}`, `/${at.key}`, true, t.savedOffline);
+        return flip(initiator, crudRoute, `/${at.key}`, `/${base}/${at.key}`, true, t.savedOffline);
       }
       case 'create': {
         const write = changeForCreate(pack, request.componentState, this.ports.locale() ?? undefined);

@@ -183,6 +183,8 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 - **Working offline, several tabs:** when the tab that sends the changes dies (killed, crashed) and the network comes back
   before another one replaces it, the one that takes over sends what is pending. The changes stayed on the device until the
   user came back to the tab. With every backend.
+- **Working offline with Java:** after Save, Edit or Cancel in a record, the address is the one of the record (`/rooms/2`, not
+  `/2`). Loading the page again there showed it empty, with a notice that the changes had not been sent.
 
 ## [3.3.2] - 2026-12-24
 
