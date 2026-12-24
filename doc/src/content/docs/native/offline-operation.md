@@ -20,7 +20,8 @@ it. Nothing goes to a device unless the app declares it.
 
 The same works in the **browser** with the Vaadin renderer — see
 [Offline operation in the browser](/deploy/offline-on-the-web/) for what is different there (where
-the data lives, encryption, the service worker).
+the data lives, encryption, the service worker). In the browser it needs a Java backend for now: see the
+[known issue](/reference/known-issues/#offline-in-the-browser-with-net-and-python) for .NET and Python.
 
 This page is the guide. The wire actions are in
 [the offline sync protocol](/reference/offline-sync-protocol/), and
