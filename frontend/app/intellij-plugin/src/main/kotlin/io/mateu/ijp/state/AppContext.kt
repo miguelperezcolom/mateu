@@ -350,6 +350,8 @@ class AppContext(val session: AppSession) {
     fun dispose() {
         if (disposed) return
         disposed = true
+        flowSeat.closed = true
+        flowSeat.cancelWaiting()
         polling.stop()
         autoSaveTimer?.stop()
         session.unsubscribeAll(this)
@@ -520,6 +522,9 @@ class AppContext(val session: AppSession) {
     fun navigate(route: String?, consumedRoute: String?, serverSideType: String?, actionId: String?) {
         if (disposed) return
         val target = contentPane ?: return
+        // the user left the screen: what its flows waited for no longer matters
+        flowSeat.screen++
+        flowSeat.cancelWaiting()
         val loading = loadingLabel()
         fill(target, loading, add = false)
         // an island's first load carries its initialData (the level's current values, its markers)
@@ -592,13 +597,15 @@ class AppContext(val session: AppSession) {
 
     /**
      * Runs an action. [onDone] (on the EDT) says how it ended ([ActionOutcome]) — a kanban move puts
-     * its card back unless it went through.
+     * its card back unless it went through. [within]: the run of the flow that started it, so that
+     * whatever its answer starts is counted in that run ([FlowSteps]).
      */
     fun runAction(
         actionId: String,
         parameters: Map<String, Any?>?,
         silent: Boolean = false,
         origin: io.mateu.ijp.api.ActionOrigin? = null,
+        within: FlowSteps.Run? = null,
         onDone: ((ActionOutcome) -> Unit)? = null,
     ) {
         // said at most once, whichever way the run ends — a pressed button waits on it to stop being busy
@@ -704,12 +711,16 @@ class AppContext(val session: AppSession) {
         // NOT declare — the app's ACTION catalogue, owner first. Runs here with no round-trip; a
         // RunAction inside the flow comes back through runAction and resolves the same way.
         val resolved = ShellFlows.resolve(actionId, screen.actionDefs, session.actionCatalogue)
+        FlowSteps.waitingFlowOf(resolved?.path("commands"))?.let { flow ->
+            runWaitingFlow(flow, actionId, parameters, silent, within, onDone)
+            return
+        }
         if (ShellFlows.isClientRunnable(resolved) && flowDepth < 8) {
             val commands = resolved!!.path("commands")
             if (commands.isArray && !commands.isEmpty) {
                 flowDepth++
                 try {
-                    for (cmd in commands) handleCommand(cmd)
+                    FlowSteps.joining(within) { for (cmd in commands) handleCommand(cmd) }
                 } finally {
                     flowDepth--
                 }
@@ -730,7 +741,7 @@ class AppContext(val session: AppSession) {
             // session's task center (platform tasks), which outlives this view
             val taskIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
             val streamRoute = currentRoute
-            val retry: () -> Unit = { runAction(actionId, parameters, silent, origin) }
+            val retry: () -> Unit = { runAction(actionId, parameters, silent, origin, within) }
             // any error, a failed task, or an answer held for a step-up (a stream cannot ask, so the
             // action did not run): a failure, whatever came after it
             val failed = java.util.concurrent.atomic.AtomicBoolean()
@@ -750,7 +761,7 @@ class AppContext(val session: AppSession) {
                         session.observeTasks(reported, streamRoute, serverSideType)
                         SwingUtilities.invokeLater {
                             streamRetry = retry
-                            try { applyIncrement(increment) } finally { streamRetry = null }
+                            try { FlowSteps.joining(within) { applyIncrement(increment) } } finally { streamRetry = null }
                         }
                     }
                     com.fasterxml.jackson.databind.node.NullNode.instance
@@ -812,7 +823,7 @@ class AppContext(val session: AppSession) {
                 // an answer that fails to render still ends the run (a busy button is put back)
                 try {
                     currentComponentState = HashMap()
-                    applyIncrement(increment)
+                    FlowSteps.joining(within) { applyIncrement(increment) }
                     // A handler that threw is answered with an error message (the server's error
                     // boundary), not an HTTP error: the action FAILED, as on the web — a Kanban move
                     // puts its card back, and no OnSuccess runs (final review M10).
@@ -848,6 +859,116 @@ class AppContext(val session: AppSession) {
             },
         )
     }
+
+    // ── flows that wait (FlowSteps) ────────────────────────────────────────────────────
+    private var flowSeat = FlowSeat(this)
+
+    /** The view this one opened from, when it is an overlay's body: where a Navigate goes once it is closed. */
+    private var opener: AppContext? = null
+
+    /** This context draws the overlay [previous] drew: that one's flows go on here. */
+    internal fun takeOver(previous: AppContext) {
+        flowSeat = previous.flowSeat
+        flowSeat.context = this
+    }
+
+    /** The overlay this context fills was closed: by the user, or by a command. */
+    internal fun overlayClosed(byUser: Boolean) {
+        flowSeat.closed = true
+        if (!byUser) return
+        flowSeat.cancelWaiting()
+        islands.toList().forEach { it.context.overlayClosed(true) }
+    }
+
+    /** This view and the ones that hold it, innermost first. */
+    private val holders: Sequence<AppContext> get() = generateSequence(flowSeat.context) { it.host?.flowSeat?.context }
+
+    private val onScreen: Boolean get() = contentPane != null && holders.none { it.disposed || it.flowSeat.closed }
+
+    /**
+     * Runs a declared flow that waits for its actions. It is one run however long it takes: [onDone]
+     * comes at its end, so the button that started it stays busy, and a second press starts no other.
+     */
+    private fun runWaitingFlow(
+        flow: JsonNode,
+        actionId: String,
+        parameters: Map<String, Any?>?,
+        silent: Boolean,
+        within: FlowSteps.Run?,
+        onDone: ((ActionOutcome) -> Unit)?,
+    ) {
+        val seat = flowSeat
+        // part of another run, the run's own chain and budget bound it
+        val slot = actionId.takeIf { it.isNotEmpty() && within == null && FlowSteps.active == null }
+        if (slot != null && !seat.running.add(slot)) { onDone?.invoke(ActionOutcome.CANCELLED); return }
+        FlowSteps.start(flow, ViewFlowHost(seat, parameters.orEmpty(), silent), actionId, within) { outcome ->
+            slot?.let { seat.running.remove(it) }
+            onDone?.invoke(outcome)
+        }
+    }
+
+    private class ViewFlowHost(
+        private val seat: FlowSeat,
+        private val parameters: Map<String, Any?>,
+        private val silent: Boolean,
+    ) : FlowSteps.Host {
+        private val screen = seat.screen
+        private val view: AppContext get() = seat.context
+        override val owner = seat.owner
+
+        /** What a step reads, as it is now, with the action's parameters on top of the state. */
+        private fun scope(): Map<String, Any?> = mapOf(
+            "state" to HashMap(view.currentComponentState).apply { putAll(parameters) },
+            "data" to view.currentData, "appState" to view.appState, "appData" to view.session.appData,
+            "route" to view.routeScope,
+        )
+
+        override fun apply(command: JsonNode): Boolean {
+            when (command.text("type")) {
+                "NavigateTo" -> view.openRoute(Expressions.interpolateUrl(command.path("data").asText(""), scope()))
+                "CloseModal" -> {
+                    val own = view.isInTopOverlay()
+                    view.session.closeTopOverlay()
+                    view.dispatchNamedEvent(command.path("data"))
+                    return own
+                }
+                else -> view.handleCommand(command)
+            }
+            return false
+        }
+
+        override fun run(actionId: String, parameters: JsonNode?, run: FlowSteps.Run, last: Boolean, done: (FlowSteps.Answer) -> Unit) {
+            if (actionId == "search") view.seedSearchState()
+            var ended = false
+            var settled: () -> Unit = {}
+            val settle = { answer: FlowSteps.Answer -> if (!ended) { ended = true; settled(); done(answer) } }
+            settled = seat.awaiting { settle(FlowSteps.Answer(ActionOutcome.CANCELLED)) }
+            seat.closedByAnswer = false
+            val open = view.onScreen
+            var called = true
+            view.runAction(actionId, parameters?.let { view.jsonToParams(it) }, silent, within = run) { outcome ->
+                // closed by its own answer, or at once by a client-side action (a bound overlay's Apply)
+                val closed = seat.closedByAnswer || (called && open && !view.onScreen)
+                settle(FlowSteps.Answer(outcome, closed && outcome == ActionOutcome.OK))
+            }
+            called = false
+        }
+
+        override fun flowOf(actionId: String): JsonNode? =
+            if (view.screen.restAction(actionId) != null) null
+            else FlowSteps.flowOfCommands(ShellFlows.resolve(actionId, view.screen.actionDefs, view.session.actionCatalogue)?.path("commands"))
+
+        override fun condition(expr: String) = Expressions.condition(expr, scope())
+        override fun alive() = seat.screen == screen && view.onScreen
+        override fun warn(message: String) = println("[Mateu] $message")
+        override fun fail(failure: FlowSteps.Failure, message: String) {
+            println("[Mateu] ${failure.code}: $message")
+            view.showError(FlowSteps.texts(io.mateu.ijp.ui.MoneyValues.uiLocale()).stopped)
+        }
+    }
+
+    /** Whether the overlay in front holds this view. */
+    private fun isInTopOverlay(): Boolean = session.topOverlay()?.let { top -> holders.any { it === top } } == true
 
     /**
      * Runs a @RestAction/@RestData descriptor: fetch the external endpoint CLIENT-SIDE (url/headers/
@@ -1018,7 +1139,7 @@ class AppContext(val session: AppSession) {
         // the view's own action ids: a wizard's (it advertises `next`) `back` is a step, not a leave
         currentActionIds = actionNodes.mapNotNull { node -> node.path("id").asText("").takeIf { it.isNotEmpty() } }
         // A catalogue REST call reached from the menu runs against the latest loaded view.
-        session.restActionRunner = { id, rest -> SwingUtilities.invokeLater { handleRestAction(rest, id) } }
+        session.restActionRunner = { id, rest, done -> SwingUtilities.invokeLater { handleRestAction(rest, id, onDone = done) } }
         fieldAttributes.clear()
         actionBanners.clear() // action banners don't survive a component (re)load
         emitsName = sscNode.text("emitsName", sscNode.text("serverSideType"))
@@ -1198,6 +1319,9 @@ class AppContext(val session: AppSession) {
         if (!newAppState.isNull && newAppState.isObject) {
             newAppState.properties().forEach { (k, v) -> appState[k] = v }
         }
+        // `_…` entries are answers to the plugin itself (_restfetch, _notifications)
+        increment.path("appData").takeIf { it.isObject }?.properties()
+            ?.forEach { (k, v) -> if (!k.startsWith("_")) session.appData[k] = v }
     }
 
     private fun applyFragment(fragment: JsonNode) {
@@ -1212,7 +1336,9 @@ class AppContext(val session: AppSession) {
             @Suppress("UNCHECKED_CAST")
             routeScope = if (params.isObject) mapper.convertValue(params, Map::class.java) as Map<String, Any?> else emptyMap()
             trail = data.path(io.mateu.ijp.ui.TrailCrumbs.KEY).takeIf { it.isArray }
+            currentData.clear()
         }
+        if (!action.equals("Add", ignoreCase = true) && data.isObject) data.properties().forEach { (k, v) -> currentData[k] = v }
 
         // The app shell carries the REST source catalogue (AppDto.restSources); register it so a
         // surface that references a source by `ref` can resolve it (top-level App, or the App child
@@ -1351,6 +1477,9 @@ class AppContext(val session: AppSession) {
     /** The child context [overlayBody] built last (the overlay registered for the MCP server). */
     private var lastOverlayChild: AppContext? = null
 
+    /** The `data` of the view on display, as its flows' conditions read it. */
+    private val currentData = HashMap<String, Any?>()
+
     /** Overlays opened from an inline Dialog/Drawer node, by id, so a re-render doesn't stack copies. */
     private val inlineOverlaysOpen = HashSet<String>()
 
@@ -1374,6 +1503,8 @@ class AppContext(val session: AppSession) {
         lastOverlayChild = child
         bind(child)
         child.titleConsumer = {}
+        child.opener = this
+        if (data.isObject) data.properties().forEach { (k, v) -> child.currentData[k] = v }
         val panel = child.newSlot()
         child.contentPane = panel
         val initialData = meta.path("initialData")
@@ -1439,6 +1570,11 @@ class AppContext(val session: AppSession) {
         val owner = contentPane?.let { javax.swing.SwingUtilities.getWindowAncestor(it) }
         var shown: JsonNode = component
         val dialog = javax.swing.JDialog(owner, OverlayState.title(meta, overlayState), java.awt.Dialog.ModalityType.MODELESS).also { io.mateu.ijp.ui.UiWindows.mark(it, session) }
+        var overlayView: AppSession.OverlayView? = null
+        val close: () -> Unit = { overlayView?.context?.overlayClosed(byUser = false); dialog.dispose() }
+        // the user's own ways out (✕, Esc, a peer's link): what a flow in it waits for is called off
+        val dismiss: () -> Unit = { overlayView?.context?.overlayClosed(byUser = true); dialog.dispose() }
+        dialog.defaultCloseOperation = javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE
         // the drawer's size (s/m/l/xl, or its width), stepped up by ⤢ (local, no round trip)
         var size = meta.text("size")
         fun drawerWidth(m: JsonNode): Int = com.intellij.util.ui.JBUI.scale(io.mateu.ijp.ui.DrawerChrome.widthPx(m.text("width"), size, owner?.width ?: 1200))
@@ -1458,16 +1594,17 @@ class AppContext(val session: AppSession) {
         }
         fun chromeOf(m: JsonNode): JComponent? = io.mateu.ijp.ui.DrawerChrome.header(m,
             onMaximize = { size = io.mateu.ijp.ui.DrawerChrome.nextSize(size); place(shown.path("metadata")) },
-            onPeer = { route -> dialog.dispose(); openRoute(route) })
-        closeOverlay = { dialog.dispose() }
+            onPeer = { route -> dismiss(); openRoute(route) })
+        closeOverlay = { close() }
         chromeOf(meta)?.let { dialog.contentPane.add(it, java.awt.BorderLayout.NORTH) }
         dialog.contentPane.add(overlayBody(component, overlayState, data, bind))
         // what the user sees in front of the page (read by the desktop MCP server)
-        val overlayView = lastOverlayChild?.let { AppSession.OverlayView(it, component) }
+        overlayView = lastOverlayChild?.let { AppSession.OverlayView(it, component) }
         overlayView?.let { session.overlayViews.add(it) }
         fun tracked(c: JsonNode) {
             overlayView?.component = c
-            lastOverlayChild?.let { overlayView?.context = it }
+            val previous = overlayView?.context
+            lastOverlayChild?.let { overlayView?.context = it; if (previous != null && previous !== it) it.takeOver(previous) }
         }
         val refresh: (JsonNode, JsonNode, JsonNode) -> Boolean = { c, st, d ->
             if (!dialog.isDisplayable) {
@@ -1496,16 +1633,17 @@ class AppContext(val session: AppSession) {
                 dialog.contentPane.revalidate()
                 dialog.contentPane.repaint()
                 OverlayState.closeAfterMillis(st)?.let { ms ->
-                    javax.swing.Timer(ms.toInt()) { dialog.dispose() }.apply { isRepeats = false; start() }
+                    javax.swing.Timer(ms.toInt()) { close() }.apply { isRepeats = false; start() }
                 }
             }
         }
         if (key != null) session.openOverlays[key] = refresh
         if (key != null) session.overlayStateUpdaters[key] = updateState
         place(meta)
-        val close: () -> Unit = { dialog.dispose() }
-        session.pushOverlay(close)
+        session.pushOverlay({ overlayView?.context }, close)
         dialog.addWindowListener(object : java.awt.event.WindowAdapter() {
+            override fun windowClosing(e: java.awt.event.WindowEvent) = dismiss()
+
             override fun windowClosed(e: java.awt.event.WindowEvent) {
                 session.removeOverlay(close)
                 overlayView?.let { session.overlayViews.remove(it) }
@@ -1516,7 +1654,7 @@ class AppContext(val session: AppSession) {
             }
         })
         dialog.rootPane.registerKeyboardAction(
-            { dialog.dispose() },
+            { dismiss() },
             javax.swing.KeyStroke.getKeyStroke("ESCAPE"),
             JComponent.WHEN_IN_FOCUSED_WINDOW,
         )
@@ -1648,8 +1786,10 @@ class AppContext(val session: AppSession) {
 
     fun openRoute(href: String) {
         if (href.isBlank()) return
-        val opener = detailOpener
         SwingUtilities.invokeLater {
+            // from an overlay that is gone: the page it opened from goes there
+            holders.firstOrNull { it.flowSeat.closed }?.opener?.let { page -> page.openRoute(href); return@invokeLater }
+            val opener = detailOpener
             when {
                 // A hosted listing (bottom tool window): navigation targets open as a
                 // detail — a central editor tab — never inside the listing panel.
@@ -1682,9 +1822,12 @@ class AppContext(val session: AppSession) {
                         currentComponentState.putIfAbsent("sort", emptyList<Any>())
                         currentComponentState.putIfAbsent("searchText", "")
                     }
-                    SwingUtilities.invokeLater { runAction(actionId, null, silent = true) }
+                    val run = FlowSteps.active
+                    SwingUtilities.invokeLater { runAction(actionId, null, silent = true, within = run) }
                 }
             }
+            // steps that wait, sent by an answer: they belong to no declared action
+            FlowSteps.COMMAND -> runWaitingFlow(cmdData, "", null, silent = false, within = null, onDone = null)
             "MarkAsDirty" -> setDirtyState(true)
             "MarkAsClean" -> setDirtyState(false)
             "DispatchEvent" -> dispatchNamedEvent(cmdData)
@@ -1707,6 +1850,7 @@ class AppContext(val session: AppSession) {
             "CloseModal" -> {
                 // closeModal([eventName[, payload]]): close the topmost overlay, then emit the
                 // named event so the host page can react (e.g. reload) — same contract as the web.
+                if (isInTopOverlay()) flowSeat.closedByAnswer = true
                 SwingUtilities.invokeLater { session.closeTopOverlay() }
                 dispatchNamedEvent(cmdData)
             }
@@ -1991,7 +2135,7 @@ class AppContext(val session: AppSession) {
     /** `@SubscribeTo` / OnCustomEvent triggers → the session event bus: when the named event fires
      *  (a `DispatchEvent`/`closeModal(eventName)` from any view), run the trigger's action with the
      *  payload as parameters. Re-registered per component load (old subscriptions dropped). */
-    private fun registerCustomEventTriggers(triggers: JsonNode) {
+    internal fun registerCustomEventTriggers(triggers: JsonNode) {
         session.unsubscribeAll(this)
         autoSaveActionId = null
         if (!triggers.isArray) return
@@ -2016,7 +2160,9 @@ class AppContext(val session: AppSession) {
                 } else {
                     emptyMap()
                 }
-                SwingUtilities.invokeLater { runAction(actionId, params, silent = true, origin = io.mateu.ijp.api.ActionOrigin.EVENT) }
+                // it runs later, but still as part of the flow that sent the event (a self-call must end)
+                val run = FlowSteps.active
+                SwingUtilities.invokeLater { runAction(actionId, params, silent = true, origin = io.mateu.ijp.api.ActionOrigin.EVENT, within = run) }
             }
         }
     }

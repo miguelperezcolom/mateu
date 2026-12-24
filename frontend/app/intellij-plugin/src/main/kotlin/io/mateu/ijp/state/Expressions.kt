@@ -1,5 +1,7 @@
 package io.mateu.ijp.state
 
+import com.fasterxml.jackson.databind.JsonNode
+
 /**
  * Tiny expression evaluator for rule filters, validation conditions and `${...}` label
  * interpolation — the same pragmatic subset the React Native renderer's engine covers: literals,
@@ -16,6 +18,43 @@ package io.mateu.ijp.state
 object Expressions {
 
     fun evaluate(expr: String, ctx: Map<String, Any?>): Any? = orNull(Parser(tokenize(expr), ctx).parse())
+
+    /** What a flow step's `when:` decides ([condition]). */
+    sealed interface Condition {
+        data class Decided(val value: Boolean) : Condition
+        /** It cannot be decided: the step is skipped, with a warning. */
+        object Unknown : Condition
+    }
+
+    /**
+     * A flow step's `when:`: the rules' language with ONE difference, the safe side of a value the
+     * plugin does not have (a field the user may not see is never sent). Reading a missing key (absent,
+     * not null) that nothing guards makes the condition unknown; so do any call outside the few of
+     * [CONDITION_METHODS] and [CONDITION_MATH], whatever JavaScript would throw on, and a text that does
+     * not parse. `?.` guards the whole rest of its chain. A read counts only if JavaScript would evaluate it, so the side
+     * of `&&`, `||`, `??` or `? :` that is not taken is parsed and not evaluated here. Rules keep
+     * [evaluate] and its values. Pinned by conformance/client/flow-steps.json.
+     */
+    fun condition(expr: String, ctx: Map<String, Any?>): Condition = try {
+        val reads = Reads()
+        val value = Parser(tokenize(expr), ctx, reads).parse()
+        if (reads.absent.isEmpty()) Condition.Decided(truthy(value)) else Condition.Unknown
+    } catch (e: Exception) {
+        Condition.Unknown
+    } catch (e: StackOverflowError) {
+        Condition.Unknown // an enormous expression
+    }
+
+    /** What the last operand was: a read (its number), a literal null or undefined, or something else. */
+    private data class Operand(val read: Int = 0, val literal: String = "")
+
+    /** The unguarded reads of a missing key, and how deep in a side not taken the parser is. */
+    private class Reads {
+        val absent = HashSet<Int>()
+        var count = 0
+        var dead = 0
+        var last = Operand()
+    }
 
     /** `i18n.orders.title` — the translation scope the server resolves (TranslationRegistry). */
     private val I18N_KEY = Regex("^i18n\\.([A-Za-z0-9_][A-Za-z0-9_.\\-]*)$")
@@ -73,7 +112,7 @@ object Expressions {
                     null -> ""
                     is Double -> if (v % 1.0 == 0.0 && !v.isInfinite()) v.toLong().toString() else v.toString()
                     is String -> if (json) jsonEscape(v) else v
-                    is com.fasterxml.jackson.databind.JsonNode ->
+                    is JsonNode ->
                         if (json && v.isTextual) jsonEscape(v.asText()) else v.toString()
                     else -> v.toString()
                 }
@@ -274,8 +313,18 @@ object Expressions {
         return tokens
     }
 
-    private class Parser(private val tokens: List<Token>, private val ctx: Map<String, Any?>) {
+    private class Parser(private val tokens: List<Token>, private val ctx: Map<String, Any?>, private val reads: Reads? = null) {
         private var pos = 0
+
+        /** A condition does not evaluate the side JavaScript would not; a rule evaluates both, as always. */
+        private fun side(taken: Boolean, parse: () -> Any?): Any? {
+            if (reads == null || taken) return parse()
+            reads.dead++
+            try { return parse() } finally { reads.dead-- }
+        }
+        private val dead get() = reads != null && reads.dead > 0
+        private fun computed() { reads?.last = Operand() }
+        private fun guard(operand: Operand?) { operand?.let { reads?.absent?.remove(it.read) } }
 
         fun parse(): Any? {
             val v = ternary()
@@ -307,7 +356,8 @@ object Expressions {
         private fun ternary(): Any? {
             val cond = or()
             if (isOp("?")) {
-                eat("?"); val a = ternary(); eat(":"); val b = ternary()
+                eat("?"); val a = side(truthy(cond)) { ternary() }; eat(":"); val b = side(!truthy(cond)) { ternary() }
+                computed()
                 return if (truthy(cond)) a else b
             }
             return cond
@@ -317,15 +367,17 @@ object Expressions {
             var left = and()
             while (isOp("||") || isOp("??")) {
                 val op = eat().value
-                val right = and()
+                if (op == "??") guard(reads?.last)
+                val right = side(if (op == "||") !truthy(left) else orNull(left) == null) { and() }
                 left = if (op == "||") (if (truthy(left)) left else right) else (orNull(left) ?: right)
+                computed()
             }
             return left
         }
 
         private fun and(): Any? {
             var left = equality()
-            while (isOp("&&")) { eat("&&"); val right = equality(); left = if (truthy(left)) right else left }
+            while (isOp("&&")) { eat("&&"); val right = side(truthy(left)) { equality() }; left = if (truthy(left)) right else left; computed() }
             return left
         }
 
@@ -333,8 +385,22 @@ object Expressions {
             var left = comparison()
             while (isOp("==") || isOp("!=") || isOp("===") || isOp("!==")) {
                 val op = eat().value
+                val leftOperand = reads?.last
                 val right = comparison()
-                val eq = if (op.length == 3) strictEquals(left, right) else looseEquals(left, right)
+                reads?.let {
+                    // compared with undefined, or loosely with null: the author asks whether it is there
+                    fun asks(o: Operand?) = o?.literal == "undefined" || (o?.literal == "null" && op.length == 2)
+                    val rightOperand = it.last
+                    if (asks(rightOperand)) guard(leftOperand)
+                    if (asks(leftOperand)) guard(rightOperand)
+                }
+                computed()
+                val eq = when {
+                    op.length == 2 -> looseEquals(left, right)
+                    // a condition tells null from undefined, as JavaScript does
+                    reads != null && (orNull(left) == null || orNull(right) == null) -> left === right
+                    else -> strictEquals(left, right)
+                }
                 left = if (op.startsWith("=")) eq else !eq
             }
             return left
@@ -353,6 +419,7 @@ object Expressions {
                     val l = num(left); val r = num(right)
                     when (op) { ">" -> l > r; "<" -> l < r; ">=" -> l >= r; else -> l <= r }
                 }
+                computed()
             }
             return left
         }
@@ -364,6 +431,7 @@ object Expressions {
                 val right = multiplicative()
                 left = if (op == "+" && (left is String || right is String)) "${display(left)}${display(right)}"
                 else if (op == "+") num(left) + num(right) else num(left) - num(right)
+                computed()
             }
             return left
         }
@@ -374,13 +442,14 @@ object Expressions {
                 val op = eat().value
                 val l = num(left); val r = num(unary())
                 left = when (op) { "*" -> l * r; "/" -> l / r; else -> l % r }
+                computed()
             }
             return left
         }
 
         private fun unary(): Any? {
-            if (isOp("!")) { eat("!"); return !truthy(unary()) }
-            if (isOp("-")) { eat("-"); return -num(unary()) }
+            if (isOp("!")) { eat("!"); return (!truthy(unary())).also { computed() } }
+            if (isOp("-")) { eat("-"); return (-num(unary())).also { computed() } }
             return postfix()
         }
 
@@ -388,12 +457,16 @@ object Expressions {
             var value = primary()
             // once a `?.` met null, the rest of the chain is parsed but not evaluated
             var short = false
+            var soft = false // in a condition, `?.` guards the whole rest of its chain
             while (true) {
                 val optional = isOp("?.")
                 if (optional) {
                     eat("?.")
+                    if (!short) guard(reads?.last)
                     if (orNull(value) == null) short = true
+                    soft = reads != null
                 }
+                if (soft && (isOp(".") || isOp("[")) && orNull(value) == null) short = true
                 when {
                     isOp(".") || (optional && peek()?.type == 'i') -> {
                         if (!optional) eat(".")
@@ -404,9 +477,18 @@ object Expressions {
                             // condition), Math's pure functions and the pure string/number/list
                             // methods of METHODS — the set the server's proxied leg evaluates
                             // (ProxyExpression), held to conformance/client/source-templates.json
-                            val args = arguments()
-                            if (short) continue
+                            // in the parts not evaluated too: such a condition is not supported at all
+                            require(reads == null || prop.value in (if (value === MATH) CONDITION_MATH else CONDITION_METHODS)) {
+                                "'${prop.value}' may not be called in a when"
+                            }
+                            if (soft && orNull(value) == null) short = true
+                            var args: List<Any?> = emptyList()
+                            side(!short) { args = arguments(); null }
+                            computed()
+                            if (short || dead) continue
                             val target = value
+                            // the methods below read a missing text as '': JavaScript would throw
+                            require(reads == null || target === MATH || hasMethod(target, prop.value)) { "'${prop.value}' is not a function" }
                             value = when {
                                 target is Regex && prop.value == "test" -> target.containsMatchIn(display(args.firstOrNull()))
                                 target === MATH -> math(prop.value, args)
@@ -414,12 +496,12 @@ object Expressions {
                                 else -> throw IllegalArgumentException("'${prop.value}' is not callable in expressions")
                             }
                         } else {
-                            value = if (short) ABSENT else member(value, prop.value)
+                            value = if (short) ABSENT else member(value, prop.value, soft)
                         }
                     }
                     isOp("[") -> {
-                        eat("["); val key = ternary(); eat("]")
-                        value = if (short) ABSENT else member(value, display(key)) // rows[1]: the literal is 1.0, the index "1"
+                        eat("["); val key = side(!short) { ternary() }; eat("]")
+                        value = if (short) ABSENT else member(value, display(key), soft) // rows[1]: the literal is 1.0, the index "1"
                     }
                     optional -> throw IllegalArgumentException("unexpected ?.")
                     else -> return if (short) ABSENT else value
@@ -429,6 +511,7 @@ object Expressions {
 
         private fun primary(): Any? {
             val t = peek() ?: throw IllegalArgumentException("unexpected end")
+            reads?.last = Operand(literal = if (t.type == 'i' && (t.value == "null" || t.value == "undefined")) t.value else "")
             return when {
                 t.type == 'n' -> { eat(); t.value.toDouble() }
                 t.type == 's' -> { eat(); t.value }
@@ -441,6 +524,7 @@ object Expressions {
                         t.value == "null" -> null
                         t.value == "undefined" -> ABSENT
                         t.value in FUNCTIONS && isOp("(") && !ctx.containsKey(t.value) -> {
+                            require(reads == null) { "'${t.value}' may not be called in a when" }
                             val arg = arguments().firstOrNull()
                             when (t.value) {
                                 "String" -> jsText(arg)
@@ -453,7 +537,10 @@ object Expressions {
                         // the server sends in the view's data (`_routeParams`)
                         t.value == "route" && !ctx.containsKey("route") -> routeScopeOf(ctx)
                         ctx.containsKey(t.value) -> normalize(ctx[t.value])
-                        else -> ABSENT
+                        else -> {
+                            require(reads == null || dead) { "${t.value} is not defined" }
+                            ABSENT
+                        }
                     }
                 }
                 t.value == "(" -> { eat("("); val v = ternary(); eat(")"); v }
@@ -461,9 +548,25 @@ object Expressions {
             }
         }
 
-        private fun member(target: Any?, prop: String): Any? {
+        private fun member(target: Any?, prop: String, guarded: Boolean): Any? {
+            if (dead) return ABSENT
             require(prop !in BLOCKED_PROPERTIES) { "Access to '$prop' is not allowed in expressions" }
-            return memberOf(target, prop)
+            val value = memberOf(target, prop)
+            if (reads != null) {
+                require(orNull(target) != null) { "Cannot read '$prop' of nothing" }
+                reads.count++
+                if (value === ABSENT && !guarded) reads.absent.add(reads.count)
+                reads.last = Operand(read = reads.count)
+            }
+            return value
+        }
+
+        /** Whether JavaScript has this method on this kind of value (a condition only). */
+        private fun hasMethod(target: Any?, name: String): Boolean = when (target) {
+            is String -> true
+            is List<*> -> name == "includes"
+            is JsonNode -> target.isArray && name == "includes"
+            else -> false
         }
 
         private fun memberOf(target: Any?, prop: String): Any? = normalize(when (target) {
@@ -471,7 +574,7 @@ object Expressions {
             is Map<*, *> -> if (target.containsKey(prop)) target[prop] else ABSENT
             is List<*> -> if (prop == "length") target.size.toDouble()
                 else prop.toIntOrNull()?.takeIf { it in target.indices }.let { if (it == null) ABSENT else target[it] }
-            is com.fasterxml.jackson.databind.JsonNode -> {
+            is JsonNode -> {
                 // An array is indexed by position (`state.rows[0]`): path(String) on an ArrayNode is
                 // always missing, so a numeric key has to go through path(Int).
                 val n = when {
@@ -501,10 +604,14 @@ object Expressions {
         ctx["route"]?.let { return normalize(it) }
         return when (val data = ctx["data"]) {
             is Map<*, *> -> normalize(data[ROUTE_PARAMS_KEY])
-            is com.fasterxml.jackson.databind.JsonNode -> data.path(ROUTE_PARAMS_KEY).takeUnless { it.isMissingNode || it.isNull }
+            is JsonNode -> data.path(ROUTE_PARAMS_KEY).takeUnless { it.isMissingNode || it.isNull }
             else -> null
         } ?: emptyMap<String, Any?>()
     }
+
+    /** The calls a flow step's `when:` may make, the same in the four evaluators (libs/mateu expression.ts). */
+    val CONDITION_METHODS = setOf("includes", "startsWith", "endsWith", "toLowerCase", "toUpperCase", "trim")
+    val CONDITION_MATH = setOf("abs", "min", "max", "round", "floor", "ceil")
 
     /** `Math`: only its pure rounding / min / max functions are reachable. */
     private val MATH = Any()
@@ -522,7 +629,7 @@ object Expressions {
     /** A list as plain values: a wire-backed array (JsonNode) unwrapped item by item. */
     private fun plainList(v: Any?): List<Any?>? = when {
         v is List<*> -> v.map { normalize(it) }
-        v is com.fasterxml.jackson.databind.JsonNode && v.isArray -> v.map { normalize(it) }
+        v is JsonNode && v.isArray -> v.map { normalize(it) }
         else -> null
     }
 
@@ -633,7 +740,7 @@ object Expressions {
 
     /** JsonNode values coming from wire-backed state unwrap to their primitive equivalents. */
     private fun normalize(v: Any?): Any? = when (v) {
-        is com.fasterxml.jackson.databind.JsonNode -> when {
+        is JsonNode -> when {
             v.isMissingNode || v.isNull -> null
             v.isNumber -> v.asDouble()
             v.isBoolean -> v.asBoolean()

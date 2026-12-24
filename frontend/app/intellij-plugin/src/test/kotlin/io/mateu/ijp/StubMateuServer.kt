@@ -20,6 +20,12 @@ class StubMateuServer : AutoCloseable {
     /** What every action answers. */
     @Volatile var answer: String = """{"fragments":[],"messages":[],"commands":[]}"""
 
+    /** Action id → what that action answers, instead of [answer]. */
+    val answers = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** While set, an action is answered only once it opens. */
+    @Volatile var hold: java.util.concurrent.CountDownLatch? = null
+
     /** Path → JSON answered to a GET (external REST sources). */
     val json = HashMap<String, String>()
 
@@ -31,8 +37,10 @@ class StubMateuServer : AutoCloseable {
             val body = if (ex.requestMethod == "GET") {
                 json[path] ?: "{}"
             } else {
-                requests.add(mapper.readTree(ex.requestBody.readAllBytes()))
-                answer
+                val request = mapper.readTree(ex.requestBody.readAllBytes())
+                requests.add(request)
+                hold?.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                answers[request.path("actionId").asText()] ?: answer
             }
             val bytes = body.toByteArray()
             ex.responseHeaders.add("Content-Type", "application/json")
