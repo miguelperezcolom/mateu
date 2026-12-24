@@ -16,14 +16,14 @@ description: Mateu is the UI. It helps with security, and your application is re
 
 ## Locks: read-only for some people
 
-A lock (`ReadOnlyUnless`, `DisabledUnless`) shows something read-only to whoever doesn't have the role. What the server
-does with a value sent anyway depends on where the lock is written:
+A lock (`ReadOnlyUnless`, `DisabledUnless`) is for showing something read-only to whoever doesn't have the role. What the
+page shows, and what the server does with a value sent anyway, depend on where the role is written:
 
 | Where the role is written | What the page shows | What the server does with a value sent for it |
 |---|---|---|
-| A lock on a field | The field, read-only | Drops the value, with no error, and keeps its own |
-| `EyesOnly` on a field | Nothing: the field is hidden | Drops the value, with no error, and keeps its own |
-| A lock on a whole class, or on the field that holds a form or a list | The form or the list, read-only | Doesn't drop it everywhere |
+| A lock on a field with a plain value | The field, read-only | Drops the value, with no error, and keeps its own |
+| `EyesOnly` on a field with a plain value | Nothing: the field is hidden | Drops the value, with no error, and keeps its own |
+| A lock on a whole class, or on the field that holds a form or a list | Only some are shown read-only: a plain page is, a form or a list with its own save usually isn't | Doesn't drop it everywhere |
 
 A lock on a whole class, or on the field that holds a form or a list, isn't checked everywhere on the server. So your
 use case has to refuse the change. If only a manager may change a customer, the use case that saves a customer says so.
