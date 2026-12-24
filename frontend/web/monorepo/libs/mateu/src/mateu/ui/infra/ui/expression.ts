@@ -731,6 +731,7 @@ const evaluateNode = (node: Node, scope: Scope): unknown => {
                 const callee = node.callee
                 self = evaluateNode(callee.obj, scope)
                 if (callee.optional && (self === null || self === undefined)) throw SHORT_CIRCUIT
+                if (absentReads && (self === null || self === undefined) && absentReads.softened.has(callee)) throw SHORT_CIRCUIT
                 const key = typeof callee.prop === 'string' ? callee.prop : propertyKey(evaluateNode(callee.prop, scope))
                 fn = getMember(self, key, callee)
             } else {
@@ -820,6 +821,8 @@ const guardedReads = (root: Node): Guards => {
         for (let i = 0; i < optionalAt; i++) {
             const l = links[i]
             if (l.k === 'member') { softened.add(l); guarded.add(l) }
+            // a method call on the way is guarded too: `state.a?.b.includes("x")`
+            if (l.k === 'call' && l.callee.k === 'member') { softened.add(l.callee); guarded.add(l.callee) }
         }
     }
     const guard = (n: Node | undefined) => {
@@ -835,6 +838,7 @@ const guardedReads = (root: Node): Guards => {
         const node = n as Node
         if (typeof (node as { k?: unknown }).k === 'string') {
             if (node.k === 'arrow') callbacks = true
+            if (node.k === 'call' && !conditionCallAllowed(node)) callbacks = true
             if (node.k === 'chain') soften(node.expr)
             if (node.k === 'logic' && node.op === '??') guard(node.left)
             // `== null` / `!= null` (also `== undefined`) and `=== undefined` / `!== undefined`;
@@ -857,6 +861,22 @@ const guardedReads = (root: Node): Guards => {
     const guards = { guarded, softened, callbacks }
     guardedReadsByTree.set(root, guards)
     return guards
+}
+
+/**
+ * The calls a step's `when:` may make, the same in the four evaluators: these string methods and
+ * these Math functions. Any other call (`lines.some(Boolean)`, a callback, a global function) makes
+ * the condition unknown — an allowed list is easier to keep equal than a forbidden one.
+ */
+export const CONDITION_METHODS: ReadonlySet<string> = new Set(['includes', 'startsWith', 'endsWith', 'toLowerCase', 'toUpperCase', 'trim'])
+export const CONDITION_MATH: ReadonlySet<string> = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil'])
+
+const conditionCallAllowed = (node: Node): boolean => {
+    if (node.k !== 'call' || node.callee.k !== 'member' || typeof node.callee.prop !== 'string') return false
+    const callee = node.callee
+    const name = callee.prop as string
+    if (callee.obj.k === 'id' && callee.obj.name === 'Math') return CONDITION_MATH.has(name)
+    return CONDITION_METHODS.has(name)
 }
 
 /** What guardedReads finds in a tree: the guarded reads, the softened chain links, and whether
@@ -890,8 +910,8 @@ export const evaluateCondition = (source: string, context: Record<string, unknow
     const outer = absentReads
     try {
         const guards = guardedReads(node)
-        // callbacks over lists (some, filter…) work only on the web: no renderer supports them in
-        // a `when:` (rules keep them)
+        // only CONDITION_METHODS and CONDITION_MATH may be called in a `when:` (callbacks over
+        // lists work only on the web); anything else is unsupported (rules keep them)
         if (guards.callbacks) return { ok: false, reason: 'unsupported' }
         absentReads = { count: 0, guarded: guards.guarded, softened: guards.softened }
         const value = evaluateNode(node, { vars })

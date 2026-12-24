@@ -104,8 +104,8 @@ export type FlowRunAnswer = FlowOutcome | { outcome: FlowOutcome; closed?: boole
 export interface FlowHost {
     /** Who owns the flows this host runs (a component, an overlay, the shell): a flow's id is
      *  qualified by it in the chain against self-calls, so a drawer's `save` firing the page's
-     *  own `save` is no cycle. Hosts of different owners answer different values. */
-    readonly owner?: string
+     *  own `save` is no cycle. Hosts of different owners answer different values. Required. */
+    readonly owner: string
     /** Applies a step's command (a renderer whose commands run asynchronously answers a promise,
      *  which is awaited). A CloseModal answers `closed` when it closed the overlay that holds the
      *  component that fired the flow. */
@@ -368,7 +368,7 @@ class Run {
  */
 function enter(host: FlowHost, outer: RunState | null, id: string, flow: FlowData): RunState | 'stopped' {
     const chain = outer ? outer.chain : []
-    const key = id ? (host.owner ?? '') + '\u0000' + id : ''
+    const key = id ? host.owner + '\u0000' + id : ''
     if (key && chain.includes(key)) {
         const shown = [...chain, key].filter(c => c !== '').map(c => c.slice(c.indexOf('\u0000') + 1))
         host.fail('cycle', `These steps call themselves (${shown.join(' → ')}): stopped.`)
