@@ -308,7 +308,7 @@ class LiveUi(private val mapper: ObjectMapper = ObjectMapper()) : McpHost {
                         ctx.currentComponentState.putIfAbsent("sort", emptyList<Any>())
                         ctx.currentComponentState.putIfAbsent("searchText", "")
                     }
-                    ctx.runAction(actionId, params.ifEmpty { null }) { ok -> ran = ok; done.countDown() }
+                    ctx.runAction(actionId, params.ifEmpty { null }) { outcome -> ran = outcome == io.mateu.ijp.state.ActionOutcome.OK; done.countDown() }
                 }
             }
         }

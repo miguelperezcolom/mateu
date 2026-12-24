@@ -591,28 +591,28 @@ class AppContext(val session: AppSession) {
     }
 
     /**
-     * Runs an action. [onDone] (on the EDT) says whether it went through — a kanban move puts its
-     * card back when it did not.
+     * Runs an action. [onDone] (on the EDT) says how it ended ([ActionOutcome]) — a kanban move puts
+     * its card back unless it went through.
      */
     fun runAction(
         actionId: String,
         parameters: Map<String, Any?>?,
         silent: Boolean = false,
         origin: io.mateu.ijp.api.ActionOrigin? = null,
-        onDone: ((Boolean) -> Unit)? = null,
+        onDone: ((ActionOutcome) -> Unit)? = null,
     ) {
         // said at most once, whichever way the run ends — a pressed button waits on it to stop being busy
         val onDone = onDone?.let { once(it) }
         // where it came from (RunActionRqDto.origin): the caller's say, else silent = a trigger
         val told = io.mateu.ijp.api.ActionOrigin.defaultFor(origin, silent)
-        if (contentPane == null || disposed) { onDone?.invoke(false); return }
+        if (contentPane == null || disposed) { onDone?.invoke(ActionOutcome.CANCELLED); return }
 
         // claimed on the client (a bound overlay's Apply / Cancel): never sent to the server
-        if (localAction?.invoke(actionId) == true) { onDone?.invoke(true); return }
+        if (localAction?.invoke(actionId) == true) { onDone?.invoke(ActionOutcome.OK); return }
 
         // A blocking task covers this view: nothing the user presses (a toolbar button outside the
         // layer, a shortcut) starts another action on it. Triggers and polling are silent and go on.
-        if (!silent && viewBlock.isBlocked) { onDone?.invoke(false); return }
+        if (!silent && viewBlock.isBlocked) { onDone?.invoke(ActionOutcome.CANCELLED); return }
 
         // Dirty guard on discarding actions (Cancel on an edit form): confirm before throwing away
         // unsaved changes on a tracked form.
@@ -627,7 +627,7 @@ class AppContext(val session: AppSession) {
                 arrayOf("Discard changes", "Keep editing"),
                 "Keep editing",
             )
-            if (choice != JOptionPane.YES_OPTION) { onDone?.invoke(false); return }
+            if (choice != JOptionPane.YES_OPTION) { onDone?.invoke(ActionOutcome.CANCELLED); return }
             setDirtyState(false)
         }
 
@@ -642,7 +642,7 @@ class AppContext(val session: AppSession) {
             }
             if (empty) {
                 showMessage("You first need to select some rows", "warning")
-                onDone?.invoke(false)
+                onDone?.invoke(ActionOutcome.ERROR)
                 return
             }
         }
@@ -665,7 +665,7 @@ class AppContext(val session: AppSession) {
                 // they are taken to the problem rather than told there is one somewhere.
                 contentPane?.let { io.mateu.ijp.ui.announce(it, "There are validation errors. $summary") }
                 focusFirstInvalidField(fieldErrors.keys.firstOrNull())
-                onDone?.invoke(false)
+                onDone?.invoke(ActionOutcome.ERROR)
                 return
             }
         }
@@ -678,7 +678,7 @@ class AppContext(val session: AppSession) {
             )
             val t = ActionConfirmation.textsOf(action, asked, io.mateu.ijp.ui.MoneyValues.uiLocale())
             // with no display to ask on (a headless render), the question is never answered yes
-            if (java.awt.GraphicsEnvironment.isHeadless()) { onDone?.invoke(false); return }
+            if (java.awt.GraphicsEnvironment.isHeadless()) { onDone?.invoke(ActionOutcome.CANCELLED); return }
             val choice = JOptionPane.showOptionDialog(
                 contentPane,
                 t.message,
@@ -689,7 +689,7 @@ class AppContext(val session: AppSession) {
                 arrayOf(t.confirmationText, t.denialText),
                 t.denialText,
             )
-            if (choice != JOptionPane.YES_OPTION) { onDone?.invoke(false); return }
+            if (choice != JOptionPane.YES_OPTION) { onDone?.invoke(ActionOutcome.CANCELLED); return }
         }
 
         // @RestAction/@RestData: call the external REST endpoint CLIENT-SIDE instead of dispatching
@@ -713,7 +713,7 @@ class AppContext(val session: AppSession) {
                 } finally {
                     flowDepth--
                 }
-                onDone?.invoke(true)
+                onDone?.invoke(ActionOutcome.OK)
                 return
             }
             handleRestAction(resolved.path("restAction"), actionId, parameters, onDone)
@@ -731,9 +731,11 @@ class AppContext(val session: AppSession) {
             val taskIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
             val streamRoute = currentRoute
             val retry: () -> Unit = { runAction(actionId, parameters, silent, origin) }
-            // any error, a task that failed or that the user cancelled, or an answer held for a step-up (a
-            // stream cannot ask, so the action did not run): not a success, whatever came after it
-            val wentWrong = java.util.concurrent.atomic.AtomicBoolean()
+            // any error, a failed task, or an answer held for a step-up (a stream cannot ask, so the
+            // action did not run): a failure, whatever came after it
+            val failed = java.util.concurrent.atomic.AtomicBoolean()
+            // the user cancelled its task: neither a success nor a failure
+            val cancelled = java.util.concurrent.atomic.AtomicBoolean()
             background(
                 work = {
                     apiClient.runActionStream(
@@ -741,10 +743,8 @@ class AppContext(val session: AppSession) {
                         currentComponentId, currentComponentState, appState, parameters ?: emptyMap(), embeddedChrome, told,
                     ) { increment ->
                         val reported = ProgressTasks.commandsOf(increment)
-                        if (io.mateu.ijp.api.StepUp.challengeOf(increment) != null ||
-                            increment.path("messages").any { it.path("variant").asText("") == "error" } ||
-                            reported.any { it.state == TaskState.FAILED || it.state == TaskState.CANCELLED }
-                        ) wentWrong.set(true)
+                        if (ActionOutcome.of(increment) != ActionOutcome.OK || reported.any { it.state == TaskState.FAILED }) failed.set(true)
+                        if (reported.any { it.state == TaskState.CANCELLED }) cancelled.set(true)
                         reported.forEach { taskIds.add(it.taskId) }
                         // remembered for the IDE session: a reload or a broken stream picks it up again
                         session.observeTasks(reported, streamRoute, serverSideType)
@@ -760,12 +760,16 @@ class AppContext(val session: AppSession) {
                         // a task the stream left running is resumed (the server keeps it for a grace period)
                         session.streamEnded(taskIds)
                         releaseView(taskIds)
-                        if (!wentWrong.get()) {
+                        // told once, off ALL its answers: an error or a failed task in any of them is a
+                        // failure whatever came after it; a task the user cancelled is neither
+                        if (failed.get()) onDone?.invoke(ActionOutcome.ERROR)
+                        else if (cancelled.get()) onDone?.invoke(ActionOutcome.CANCELLED)
+                        else {
                             polling.actionSucceeded(generation, actionId)
-                            onDone?.invoke(true)
+                            onDone?.invoke(ActionOutcome.OK)
                         }
                     } finally {
-                        onDone?.invoke(false)
+                        onDone?.invoke(ActionOutcome.ERROR)
                     }
                 },
                 onErr = {
@@ -773,7 +777,7 @@ class AppContext(val session: AppSession) {
                     releaseView(taskIds)
                     if (silent) println("[Mateu] action '$actionId' failed: ${it.message}")
                     else showError("Action failed: ${it.message}")
-                    onDone?.invoke(false)
+                    onDone?.invoke(ActionOutcome.ERROR)
                 },
             )
             return
@@ -813,16 +817,12 @@ class AppContext(val session: AppSession) {
                     // boundary), not an HTTP error: the action FAILED, as on the web — a Kanban move
                     // puts its card back, and no OnSuccess runs (final review M10).
                     // One the user did not confirm (a step-up) did not run: nothing that waits for it goes on.
-                    val failed = increment.path("messages").any { it.path("variant").asText("") == "error" }
-                    if (failed || io.mateu.ijp.api.StepUp.didNotRun(increment)) {
-                        onDone?.invoke(false)
-                    } else {
-                        // OnSuccess triggers (the polling loop) — only if still on the screen that dispatched it
-                        polling.actionSucceeded(generation, actionId)
-                        onDone?.invoke(true)
-                    }
+                    val outcome = ActionOutcome.of(increment)
+                    // OnSuccess triggers (the polling loop) — only if still on the screen that dispatched it
+                    if (outcome == ActionOutcome.OK) polling.actionSucceeded(generation, actionId)
+                    onDone?.invoke(outcome)
                 } finally {
-                    onDone?.invoke(false)
+                    onDone?.invoke(ActionOutcome.ERROR)
                 }
             },
             onErr = {
@@ -838,12 +838,13 @@ class AppContext(val session: AppSession) {
                     val texts = queue.current?.session?.texts ?: io.mateu.ijp.offline.OfflineTexts(io.mateu.ijp.ui.MoneyValues.uiLocale())
                     if (kept) showMessage(texts["actionQueued"], "warning") else showError(texts["actionNotKept"])
                     contentPane?.let { pane -> if (kept) io.mateu.ijp.ui.announce(pane, texts["actionQueued"]) }
-                    onDone?.invoke(false)
+                    // kept for later: neither done nor failed yet
+                    onDone?.invoke(if (kept) ActionOutcome.CANCELLED else ActionOutcome.ERROR)
                     return@background
                 }
                 if (silent) println("[Mateu] action '$actionId' failed: ${it.message}")
                 else showError("Action failed: ${it.message}")
-                onDone?.invoke(false)
+                onDone?.invoke(ActionOutcome.ERROR)
             },
         )
     }
@@ -858,7 +859,7 @@ class AppContext(val session: AppSession) {
         rest: JsonNode,
         actionId: String? = null,
         parameters: Map<String, Any?>? = null,
-        onDone: ((Boolean) -> Unit)? = null,
+        onDone: ((ActionOutcome) -> Unit)? = null,
     ) {
         val onDone = onDone?.let { once(it) }
         val source = rest.path("source")
@@ -922,10 +923,10 @@ class AppContext(val session: AppSession) {
                 )
                 val message = Expressions.interpolate(rest.get("successMessage")?.asText("").orEmpty(), after)
                 if (message.isNotBlank()) showMessage(message, "success")
-                onDone?.invoke(true)
+                onDone?.invoke(ActionOutcome.OK)
             } finally {
                 // a result that fails to merge still ends the run (a busy button is put back)
-                onDone?.invoke(false)
+                onDone?.invoke(ActionOutcome.ERROR)
             } },
             onErr = {
                 val refused = it as? io.mateu.ijp.api.ServiceRestException
@@ -937,7 +938,8 @@ class AppContext(val session: AppSession) {
                     refused != null -> showMessage(refused.message ?: "Request failed", "error")
                     else -> showMessage("Request failed", "error")
                 }
-                onDone?.invoke(false)
+                // a "no" to the step-up of its source: nothing ran, which is no failure
+                onDone?.invoke(if ((it as? io.mateu.ijp.api.StepUp.NotConfirmed)?.cancelled == true) ActionOutcome.CANCELLED else ActionOutcome.ERROR)
             },
         )
     }
@@ -2035,9 +2037,9 @@ class AppContext(val session: AppSession) {
     private fun loadingLabel(): JComponent = JLabel("Loading…")
 
     /** [callback], called at most once (the first answer wins). */
-    private fun once(callback: (Boolean) -> Unit): (Boolean) -> Unit {
+    private fun once(callback: (ActionOutcome) -> Unit): (ActionOutcome) -> Unit {
         var called = false
-        return { ok -> if (!called) { called = true; callback(ok) } }
+        return { outcome -> if (!called) { called = true; callback(outcome) } }
     }
 
     private fun background(work: () -> JsonNode, onOk: (JsonNode) -> Unit, onErr: (Throwable) -> Unit) {
