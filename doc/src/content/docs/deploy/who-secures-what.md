@@ -18,7 +18,10 @@ description: Mateu is the UI. It helps with security, and your application is re
 
 A lock (`ReadOnlyUnless`, `DisabledUnless`) on a field, or on the class of a plain page, shows it read-only to whoever
 doesn't have the role. What the page shows, and what the server does with a value sent anyway, depend on where the role
-is written:
+is written, as the table shows.
+
+What the server does is one more barrier. Your use case has to check what each person may change, and return only
+what each person may see.
 
 | Where the role is written | What the page shows | What the server does with a value sent for it |
 |---|---|---|
