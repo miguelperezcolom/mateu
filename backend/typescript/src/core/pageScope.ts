@@ -123,6 +123,16 @@ export function ofRecord(stored: object | null | undefined, whole = false): void
   if (binding) binding.record = { stored: stored ?? undefined, whole };
 }
 
+/** This request is of `record`, which a creation form is making: what the user cannot edit there is what the
+ *  server's own new record says. */
+export function ofNew(record: object): void {
+  const binding = currentRequest().binding;
+  if (!binding) return;
+  const locked = withOverride({ crudMode: "new" }, () => locks(binding.mapper, record.constructor as Function, record));
+  binding.given = { ...binding.given };
+  for (const [key, shut] of locked) if (shut) binding.given[key] = at(record, key);
+}
+
 /** The record this request is of, when it is of one. */
 export const recordOf = (): PageBinding["record"] => currentRequest().binding?.record;
 

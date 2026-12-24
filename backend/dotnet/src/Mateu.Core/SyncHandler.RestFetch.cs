@@ -22,10 +22,14 @@ internal sealed partial class SyncHandler
         // mirrors Java's RouteSegmentUtils applied to the proxied fetch)
         if (_routes.Match(rq.Route) is { } routeMatch)
             rq = rq with { ComponentState = routeMatch.Params(rq.ComponentState, RequestQuery?.Invoke()) };
+        var asked = rq;
         object? json = new Dictionary<string, object?>();
         var kind = StateString(GetState(rq.Parameters, "_sourceKind"));
         var id = StateString(GetState(rq.Parameters, "_sourceId"));
         var type = registry.Resolve(rq.ServerSideType, rq.Route);
+        // a list inside a page has no address of its own, and its record's form names it all the same
+        if (type is null && kind == "options" && ResolveCrud(rq) is { } inside && inside.Type.FullName == rq.ServerSideType)
+            type = inside.Type;
         if (type is not null)
         {
             ActionGuard.EnsureViewVisible(type);
@@ -64,7 +68,9 @@ internal sealed partial class SyncHandler
         if (type is null) definitionSource ??= routeData;
         if (type is not null || definitionSource is not null)
         {
-            var source = type is not null ? ResolveProxySource(type, rq, kind, id, fixedScope) ?? routeData : definitionSource;
+            var source = type is not null
+                ? ResolveProxySource(type, rq, kind, id, fixedScope) ?? (kind == "options" ? OptionsOfItsForm(type, asked, id) : null) ?? routeData
+                : definitionSource;
             // its button's enabledWhen too, before the server makes the call (Java's checkAccess): asked now,
             // for what a read-only property says is the page's, and the page has just been built
             if (type is not null && kind == "action" && !string.IsNullOrEmpty(id))
@@ -437,6 +443,39 @@ internal sealed partial class SyncHandler
             var value = UrlTemplate.ValueOf(m.Groups[1].Value.Trim(), state, route, secrets);
             return escape is null ? value : escape(value);
         });
+    }
+
+    /// <summary>The options of a field of a list's record: its form names the list's class. What the user cannot change
+    /// of the record is the stored one's to say, as in any other call its form makes.</summary>
+    private RestDataSourceDto? OptionsOfItsForm(Type list, RunActionRqDto rq, string? field)
+    {
+        if (ResolveCrud(rq) is not { } found || found.Type != list) return null;
+        var element = found.Element;
+        RestDataSourceDto? source = null;
+        InsideIsland(list, found.BaseRoute, rq, r =>
+        {
+            var crud = Activator.CreateInstance(list)!;
+            foreach (var (p, v) in RoutedTabs.ScopeValuesFor(list)) SetSimple(p, crud, v);
+            ApplyScope(crud, r, hydrate: true);
+            var (mode, id) = ParseCrudRoute(found.BaseRoute, r.Route);
+            EnsureRecordReachable(list, found.BaseRoute, [id], FindIn(crud));
+            EnsurePageReachable(list, element, found.BaseRoute, id, mode == "new", true, r, FindIn(crud));
+            if (mode == "new") EnsureMayCreate(list, found.BaseRoute);
+            ActionGuard.EnsureViewVisible(element);
+            EnsureMayFetch(element, "options", field);
+            source = ReflectionMapper.ResolveRestSource(element, null, "options", field);
+            if (source is null) return UIIncrementDto.Of();
+            // a drawer's form: its address is the list's
+            var stored = id is not null ? GetOrNew(crud, list, element, id)
+                : mode != "new" && RowId(r, element) is { Length: > 0 } named ? FindIn(crud)(named) : null;
+            if (stored is not null) PageScope.OfRecord(stored);
+            var record = stored is null ? New(element) : CopyOf(stored, element);
+            PageScope.OnScreen(record, unsaved: stored is null);
+            BindState(record, ReflectionMapper.WritableOnSave(element, r.ComponentState, creating: stored is null), record: true);
+            if (stored is null) PageScope.OfNew(record);
+            return UIIncrementDto.Of();
+        }, element);
+        return source;
     }
 
     /// <summary>The source a proxied fetch may hit: ONLY one the routed view declares — by

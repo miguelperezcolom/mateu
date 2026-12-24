@@ -146,12 +146,16 @@ const WAYS: Record<string, [string, string?, string?]> = {
   "role of the menu entry": ["entry, role"],
 };
 
+// a menu's list has no address of its own: its records open at /<id>
+const ownAddress = (how: string): string => (how.startsWith("own") ? "/way" : /^(page|field)/.test(how) ? "/_subresource/WayPage/rows" : "/7/edit");
+
 const RECORD = { id: "7", name: "X" };
 const ASKED: Record<string, { of: "record" | "list"; action: string; state?: J; says?: J }> = {
   button: { of: "record", action: "ring", state: RECORD },
   "nested button": { of: "record", action: "nested-form-action-extra-accept", state: RECORD },
   options: { of: "record", action: "__restfetch__", state: RECORD, says: { _sourceKind: "options", _sourceId: "country" } },
   "options by record": { of: "record", action: "__restfetch__", state: RECORD, says: { _sourceKind: "options", _sourceId: "room" } },
+  "options by the list": { of: "list", action: "__restfetch__", state: RECORD, says: { _sourceKind: "options", _sourceId: "room" } },
   rows: { of: "list", action: "search" },
   delete: { of: "list", action: "delete", state: { crud_selected_items: [RECORD] } },
 };
@@ -175,7 +179,8 @@ describe("what closes a list says who gets what from it", () => {
   test("each way is asked", () => expect(Object.keys(WAYS)).toEqual(Object.keys(TABLE)));
   for (const [way, says] of Object.entries(TABLE))
     for (const [request, asked] of Object.entries(ASKED))
-      for (const route of ["", "/way-anyone"])
+      // the record's form is at the list's own address
+      for (const route of request === "options by the list" ? [ownAddress(WAYS[way]![0])] : ["", "/way-anyone"])
         test(`${way}: ${request} at '${route}'`, async () => {
           const boss = await ask(way, asked, "boss", route);
           expect(boss).not.toBe("nothing");

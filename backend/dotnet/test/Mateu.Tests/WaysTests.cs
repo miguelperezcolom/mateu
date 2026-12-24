@@ -57,6 +57,7 @@ public sealed class WaysTests
         ["nested button"] = ("record", "nested-form-action-extra-accept", Record, "{}"),
         ["options"] = ("record", "__restfetch__", Record, """{"_sourceKind":"options","_sourceId":"country"}"""),
         ["options by record"] = ("record", "__restfetch__", Record, """{"_sourceKind":"options","_sourceId":"room"}"""),
+        ["options by the list"] = ("list", "__restfetch__", Record, """{"_sourceKind":"options","_sourceId":"room"}"""),
         ["data"] = ("record", "__restfetch__", Record, """{"_sourceKind":"data","_sourceId":""}"""),
         ["call"] = ("record", "__restfetch__", Record, """{"_sourceKind":"action","_sourceId":"call"}"""),
         ["rows"] = ("list", "search", "{}", "{}"),

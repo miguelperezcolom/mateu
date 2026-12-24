@@ -27,7 +27,7 @@ import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
 import { insideIsland, ofNoParent, isEmbeddedList } from "./islandLists.js";
-import { bindList, drawnRecord, fromServer, notStored, ofRecord, onScreen } from "./pageScope.js";
+import { bindList, drawnRecord, fromServer, notStored, ofNew, ofRecord, onScreen } from "./pageScope.js";
 import * as scopeSeals from "./scopeSeals.js";
 import { EMBEDDED_MARKER } from "./subresources.js";
 import { AUDIT_ISLAND_MARKER, AuditEntry, AuditFilters, HISTORY_ACTION, historyLabel, isAuditable, type Auditable } from "../uidl/auditTrail.js";
@@ -1010,15 +1010,16 @@ export class CrudHandler {
     }
   }
 
-  async handleCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+  /** `options`: what the server fetches for a field of the record's form, asked with `__restfetch__`. */
+  async handleCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq, options?: () => Promise<Increment>): Promise<Increment> {
     const nothing = ofNoParent(this.mapper.uploads, crudType, baseRoute, rq);
     if (nothing) return nothing;
     // a list in a tab moves inside its tab
-    if (isEmbeddedList(rq)) return insideIsland(this.mapper.uploads, crudType, baseRoute, rq, (r) => this.orNotFound(() => this.runCrud(crudType, element, baseRoute, r), baseRoute, r), [element]);
-    return this.orNotFound(() => this.runCrud(crudType, element, baseRoute, rq), baseRoute, rq);
+    if (isEmbeddedList(rq)) return insideIsland(this.mapper.uploads, crudType, baseRoute, rq, (r) => this.orNotFound(() => this.runCrud(crudType, element, baseRoute, r, options), baseRoute, r), [element]);
+    return this.orNotFound(() => this.runCrud(crudType, element, baseRoute, rq, options), baseRoute, rq);
   }
 
-  private async runCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+  private async runCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq, options?: () => Promise<Increment>): Promise<Increment> {
     this.handler.ensureClassAccess(crudType);
     const crud = new (crudType as new () => CrudBase<unknown>)();
     // a crud inside a record master's tab gets the chain's path parameters (its customerId), and
@@ -1037,9 +1038,21 @@ export class CrudHandler {
     const writes = aid === "create" || aid === "save";
     const stored = { find: (known: string) => crud.get(known), idOf: (record: object) => crud.idOf(record) };
     await this.handler.ensureRecordReachable(crudType, baseRoute, [id], { ...stored, edits: writes || aid === "edit" || (aid === "" && mode === "edit") });
-    const ofAForm = aid.startsWith(NESTED_ACTION_PREFIX);
+    const ofAForm = aid.startsWith(NESTED_ACTION_PREFIX) || options !== undefined;
     if (ofAForm || aid.startsWith("action-on-view-")) await this.handler.ensurePageReachable(crudType, baseRoute, id, mode === "new", ofAForm, rq, stored);
     if (aid === "new" || mode === "new" || (writes && id === undefined)) this.handler.ensureMayCreate(crudType, baseRoute);
+    if (options) {
+      // what the user cannot change of the record is the stored one's to say, as in any other call its form makes
+      const named = id ?? (mode === "new" ? undefined : this.rowId(rq)); // a drawer's form: its address is the list's
+      const stored = id !== undefined ? await this.getOrNew(crud, element, id) : named === undefined ? undefined : await crud.get(named);
+      if (stored) ofRecord(stored);
+      const record = structuredCloneObject((stored as object | null | undefined) ?? newChild(element));
+      onScreen(record, !stored);
+      const form = stored ? "edit" : "new";
+      this.handler.bindState(record, withoutHiddenInputs(element, rq.componentState ?? {}, form), { record: true });
+      if (!stored) ofNew(record);
+      return withOverride({ crudMode: form }, options);
+    }
     if (aid === "search") return this.crudSearch(crud, element, rq);
     const display = crud.display();
     const readOnlyCrud = classMarker<boolean>(crudType, "readOnly") === true;

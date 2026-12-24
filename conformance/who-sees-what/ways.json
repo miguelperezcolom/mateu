@@ -3,7 +3,7 @@
     "Who gets what from a list, by what closes it. Each way of closing has a list of its own, with one record (7, SEVEN), and each server's own test asks it for everything, with the role (boss) and without it (staff), naming the class of the list or of its record at the address of an open page, and at the list's own.",
     "What each server answers whoever does not have the role: \"nothing\" (neither a value of the record nor a call to the application or its sources), or \"the same\" as with it; or \"nobody\": it gives nothing to the one who has the role either. \"rest\" is every request that a line does not name.",
     "A role or an address of the page, the app or the menu entry that shows a list is of that page, app or entry, not of the list: the role goes on the class of the list too, as the security page says. Those lines are here so that nobody takes them for closed, and may change in a later version.",
-    "Requests: button, nested button, field, history, options, options by record, data, call (the class of the record: a button of its own, one in a form inside it, what a field runs, its history, and the calls its form declares); rows, export, save, delete, undo (the class of the list); offer, download, again, send, send new, send deleted (its offline dataset: in the manifest, for a device that has none of it and for one that has it, and the changes a device sends). Each server leaves out what it does not have. A device is still offered the dataset of a list that is closed to its user, with nothing in it, so that it goes on showing the changes it could not send; whoever has not signed in is asked to, and their device keeps what it has."
+    "Requests: button, nested button, field, history, options, options by record, data, call (the class of the record: a button of its own, one in a form inside it, what a field runs, its history, and the calls its form declares); options by the list (those of its record's form, where that form names the class of the list), rows, export, save, delete, undo (the class of the list); offer, download, again, send, send new, send deleted (its offline dataset: in the manifest, for a device that has none of it and for one that has it, and the changes a device sends). Each server leaves out what it does not have. A device is still offered the dataset of a list that is closed to its user, with nothing in it, so that it goes on showing the changes it could not send; whoever has not signed in is asked to, and their device keeps what it has."
   ],
   "java": {
     "open": {"rest": "the same"},
@@ -31,9 +31,9 @@
     "address": {"rest": "nothing"},
     "record address": {"rest": "nothing", "rows": "the same"},
     "role": {"rest": "nothing"},
-    "role, and an open page shows its record": {"rest": "the same", "rows": "nothing", "delete": "nothing"},
+    "role, and an open page shows its record": {"rest": "the same", "options by the list": "nothing", "rows": "nothing", "delete": "nothing"},
     "role, and a field for that role shows its record": {"rest": "nothing"},
-    "role, and an open list has its records": {"rest": "the same", "rows": "nothing", "delete": "nothing"},
+    "role, and an open list has its records": {"rest": "the same", "options by the list": "nothing", "rows": "nothing", "delete": "nothing"},
     "role of the page": {"rest": "the same"},
     "address of the page": {"rest": "the same"},
     "address of the page, and one of its own for the list": {"rest": "nothing"},
@@ -45,7 +45,7 @@
   "dotnet": {
     "open": {"rest": "the same", "nested button": "nobody"},
     "address": {"rest": "nothing", "button": "nobody", "nested button": "nobody", "options": "nobody", "options by record": "nobody", "data": "nobody", "call": "nobody", "offer": "the same"},
-    "record address": {"rest": "nobody", "rows": "the same", "delete": "nothing", "undo": "nothing", "download": "nothing", "offer": "the same", "again": "nothing", "send new": "the same", "send deleted": "nothing", "send": "nothing"},
+    "record address": {"rest": "nobody", "options by the list": "nothing", "rows": "the same", "delete": "nothing", "undo": "nothing", "download": "nothing", "offer": "the same", "again": "nothing", "send new": "the same", "send deleted": "nothing", "send": "nothing"},
     "address for a new one": {"rest": "the same", "button": "nobody", "nested button": "nobody", "options": "nobody", "options by record": "nobody", "data": "nobody", "call": "nobody", "send new": "nothing"},
     "role": {"rest": "nothing", "button": "nobody", "nested button": "nobody", "options": "nobody", "options by record": "nobody", "data": "nobody", "call": "nobody", "offer": "the same"},
     "address, and an adapter draws its record": {"rest": "nothing", "nested button": "nobody", "offer": "the same"},
@@ -62,9 +62,9 @@
     "address of the page": {"rest": "the same", "nested button": "nobody"},
     "address of the page, and one of its own for the list": {"rest": "nothing", "nested button": "nobody", "offer": "the same"},
     "role of the field": {"rest": "the same", "nested button": "nobody"},
-    "role of the app": {"rest": "the same", "nested button": "nobody", "rows": "nobody", "delete": "nobody", "undo": "nobody"},
-    "address of the app": {"rest": "nothing", "button": "the same", "nested button": "nobody", "options": "the same", "options by record": "the same", "data": "the same", "call": "the same", "rows": "nobody", "delete": "nobody", "undo": "nobody"},
-    "role of the menu entry": {"rest": "the same", "nested button": "nobody", "rows": "nobody", "delete": "nobody", "undo": "nobody"}
+    "role of the app": {"rest": "the same", "options by the list": "nobody", "nested button": "nobody", "rows": "nobody", "delete": "nobody", "undo": "nobody"},
+    "address of the app": {"rest": "nothing", "options by the list": "nobody", "button": "the same", "nested button": "nobody", "options": "the same", "options by record": "the same", "data": "the same", "call": "the same", "rows": "nobody", "delete": "nobody", "undo": "nobody"},
+    "role of the menu entry": {"rest": "the same", "options by the list": "nobody", "nested button": "nobody", "rows": "nobody", "delete": "nobody", "undo": "nobody"}
   },
   "python": {
     "open": {"rest": "the same", "button": "nobody", "nested button": "nobody", "options": "nobody", "options by record": "nobody", "data": "nobody"},

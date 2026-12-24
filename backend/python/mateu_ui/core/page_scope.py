@@ -209,6 +209,15 @@ def of_record(load: Any, *, whole: bool = False) -> None:
     current.record, current.whole = once, whole
 
 
+def of_new(record: Any) -> None:
+    """This request is of ``record``, which a creation form is making: what the user cannot edit there is what the
+    server's own new record says."""
+    current = _request.get()
+    if current is not None:
+        locks = editable_now.locks(current.mapper, type(record), record)
+        current.given.update((key, _wire(_at(record, key))) for key, locked in locks.items() if locked)
+
+
 def record_of() -> Any:
     """The stored record this request is of; None when it is of none, or the store has it no more."""
     current = _request.get()

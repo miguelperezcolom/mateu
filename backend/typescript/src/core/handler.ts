@@ -284,6 +284,17 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   };
   /** The sources a definition-only page declares, each resolved against the catalogue. */
   const definitionSources = (spec: import("./yaml.js").YamlSpec) => spec.sources.map((d) => ({ ...d, source: restSources.resolve(d.source) ?? d.source }));
+  /** What a field of `cls` takes its options from, for a caller who may see both. */
+  const optionsOf = (cls: Function, id: string): RestDataSource | undefined => {
+    handler.ensureClassAccess(cls);
+    const f = viewFields(cls).find((x) => x.name === id && x.has("restOptions"));
+    if (!f) return undefined;
+    if (!mayReadField(f)) throw new MateuForbiddenException(`field ${id} denied`);
+    const declared = handler.mapper.restOptionsOf(f) as RestDataSource | undefined;
+    const spec = f.marker<Json>("restOptions") ?? {};
+    const full = declared?.ref ? declared : ({ ...declared, headers: spec["headers"], proxy: spec["proxy"] === true } as RestDataSource);
+    return restSources.resolve(full);
+  };
   /**
    * `__restfetch__`: the server makes a call the page declares with `proxy: true` — a definition-only
    * page's action / listing rows / select options, a class view's `@restOptions`, a route's `data:` —
@@ -329,15 +340,16 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       }
     }
     if (cls && kind === "options") {
-      handler.ensureClassAccess(cls);
-      const f = viewFields(cls).find((x) => x.name === id && x.has("restOptions"));
-      if (f) {
-        if (!mayReadField(f)) throw new MateuForbiddenException(`field ${id} denied`);
-        const declared = handler.mapper.restOptionsOf(f) as RestDataSource | undefined;
-        const spec = f.marker<Json>("restOptions") ?? {};
-        const full = declared?.ref ? declared : ({ ...declared, headers: spec["headers"], proxy: spec["proxy"] === true } as RestDataSource);
-        const resolved = restSources.resolve(full);
-        if (resolved) return answer(resolved);
+      const own = optionsOf(cls, id);
+      if (own) return answer(own);
+      const crud = resolveBy(rq, (c) => crudElementType(c) !== undefined);
+      // a field of its record's form, which names the list's class
+      if (crud?.[0] === cls) {
+        const element = crudElementType(cls)!;
+        return cruds.handleCrud(cls, element, crud[1], rq, async () => {
+          const source = optionsOf(element, id);
+          return source ? answer(source) : increment({ appData: { _restfetch: {} } });
+        });
       }
     }
     if (kind === "data" && match?.entry.data !== undefined) {

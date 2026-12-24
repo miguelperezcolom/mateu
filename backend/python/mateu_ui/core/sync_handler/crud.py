@@ -62,6 +62,9 @@ from ._common import (
 #: spPrimaryActionAndNext; Java's PersistActionHandler.SAVE_AND_NEXT).
 SAVE_AND_NEXT = "save-and-next"
 
+#: The options of a field of the record's form, when its source is the server's to call.
+RESTFETCH = "__restfetch__"
+
 
 def only_the_edited_cell(row: dict, edited_field: str, id_field: str | None, version_key: str | None) -> dict:
     """The cells an inline edit writes when the request names the edited one: that cell, plus
@@ -230,6 +233,32 @@ class CrudHandlerMixin(MixinBase):
             answer = answer.model_copy(update={"commands": [close, *answer.commands]})
         return answer
 
+    def _options_of_the_form(self, crud, element, mode: str, id_: str | None, rq: RunActionRq, pinned: dict) -> UIIncrement:
+        """The options the server fetches for a field of the record's form. What the user cannot change of the record
+        is the stored one's to say, as in any other call its form makes."""
+        import copy
+
+        from .. import page_scope
+
+        wanted = (rq.parameters or {}).get("_sourceId")
+        action_guard.ensure_class_access(self.mapper, element)
+        self._check_rest_source_access(element, "options", wanted)
+        source = self.mapper.resolve_rest_source(element, "options", wanted)
+        if source is None:
+            return UIIncrement(app_data={"_restfetch": {}})
+        stored = self.get_or_new(crud, element, id_) if id_ is not None else None
+        if stored is None and mode != "new" and (named := self._row_id(rq)):
+            stored = awaited(crud.get(named))  # a drawer's form: its address is the list's
+        if stored is not None:
+            page_scope.of_record(lambda: stored)
+        record = copy.deepcopy(stored) if stored is not None else self.new_child(element)
+        page_scope.on_screen(record, unsaved=stored is None)
+        with crud_form_mode("new" if stored is None else "edit"):
+            self.bind_state(record, without_hidden_inputs(element, rq.component_state or {}, stored is None), record=True, by=crud)
+            if stored is None:
+                page_scope.of_new(record)
+            return self._proxied_answer(source, rq, pinned)
+
     def _edits_list(self, element, list_action, may_save: bool) -> bool:
         field, _, suffix = list_action
         if not self.mapper.visible(field):
@@ -283,8 +312,8 @@ class CrudHandlerMixin(MixinBase):
         )
         writes = aid in ("create", "save", SAVE_AND_NEXT)
         real_id = _real_id(lambda known: _id_of(crud, awaited(crud.get(known))))
-        if aid is not None and aid.startswith(("action-on-view-", nested_forms.NESTED_ACTION_PREFIX)):
-            of_a_form = aid.startswith(nested_forms.NESTED_ACTION_PREFIX)
+        if aid is not None and aid.startswith(("action-on-view-", nested_forms.NESTED_ACTION_PREFIX, RESTFETCH)):
+            of_a_form = aid.startswith((nested_forms.NESTED_ACTION_PREFIX, RESTFETCH))
             self._ensure_page_reachable(crud_type, base_route, id_, mode == "new", of_a_form, rq, real_id)
         self.ensure_record_reachable(
             crud_type, base_route, id_ if id_ is not None else self._row_id(rq) if names_a_record else None,
@@ -293,6 +322,8 @@ class CrudHandlerMixin(MixinBase):
         if aid == "new" or mode == "new" or (writes and id_ is None):
             self.ensure_may_create(crud_type, base_route)
 
+        if aid == RESTFETCH:
+            return self._options_of_the_form(crud, element, mode, id_, rq, scope_seals.sealed(fixed))
         # A Lookup() field on the entity form searches its options through the crud view.
         if aid and aid.startswith("search-"):
             return self.field_search(crud, rq)
