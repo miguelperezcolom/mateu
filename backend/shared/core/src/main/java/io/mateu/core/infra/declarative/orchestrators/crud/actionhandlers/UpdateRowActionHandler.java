@@ -40,7 +40,9 @@ public class UpdateRowActionHandler implements CrudOrchestratorActionHandler {
     var editedField = parameters.get(EDITED_FIELD);
     var edited =
         onlyTheEditedCell(
-            (Map<String, Object>) rowMap,
+            editedField == null
+                ? withoutLoadedColumns((Map<String, Object>) rowMap, orchestrator)
+                : (Map<String, Object>) rowMap,
             editedField,
             orchestrator.getIdFieldForRow(),
             versionFieldOf(orchestrator));
@@ -95,6 +97,26 @@ public class UpdateRowActionHandler implements CrudOrchestratorActionHandler {
       cells.put(versionField, row.get(versionField));
     }
     cells.put(field, row.get(field));
+    return cells;
+  }
+
+  /**
+   * {@code row} without the columns that load after it, when the request does not say which cell
+   * was edited: they may have been blank still, and that is no edit of theirs.
+   */
+  private static Map<String, Object> withoutLoadedColumns(
+      Map<String, Object> row, Crud orchestrator) {
+    var cells = new java.util.LinkedHashMap<String, Object>(row);
+    for (var type : new Class<?>[] {orchestrator.rowClass(), orchestrator.entityClass()}) {
+      if (type != null) {
+        io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(type).stream()
+            .filter(
+                field ->
+                    io.mateu.core.domain.out.componentmapper.LoadAnnotations.ofColumn(field)
+                        != null)
+            .forEach(field -> cells.remove(field.getName()));
+      }
+    }
     return cells;
   }
 
