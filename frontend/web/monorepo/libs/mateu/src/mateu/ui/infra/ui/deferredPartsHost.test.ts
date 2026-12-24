@@ -192,4 +192,66 @@ describe('DeferredParts', () => {
         await tick()
         expect(h.changes).toBe(1)
     })
+
+    describe('a save and the binding its parts belong to (A18)', () => {
+        it('a save waiting on a controller that is disposed ends as cancelled', async () => {
+            const h = harness([editable])
+            h.parts.afterPaint()
+            const gated = h.parts.gateSave()
+            h.parts.dispose()
+            expect(await gated).toEqual({ kind: 'cancelled' })
+        })
+
+        it('a save still waiting after every round is refused, never let through', async () => {
+            // each answer changes what the part asks for: it is due again every time it settles
+            let h: ReturnType<typeof harness> | undefined = undefined
+            const counter: PartDef = { id: 'counter', label: 'Counter', editable: true, type: 'FormSection',
+                load: { source: { url: '/n/${state.n}' }, resultPath: 'n', into: ['n'] } }
+            h = harness([counter], {
+                apply: (s) => { h!.state = s; queueMicrotask(() => h!.parts.stateChanged('server')) },
+            })
+            h.state = { n: 0 }
+            h.parts.afterPaint()
+            const gated = h.parts.gateSave()
+            for (let i = 0; i < 12 && h.direct.length; i++) await h.answer(h.direct[0].url, { n: i + 1 })
+            expect(await gated).toEqual({ kind: 'refuse', id: 'counter', label: 'Counter', reason: 'failed' })
+        })
+
+        it('a reload that is due (debounced) makes a save wait, and is asked for at once', async () => {
+            const h = harness([editable], { debounceMs: 10_000 })
+            h.parts.afterPaint()
+            await h.answer('/addresses/7', { street: 'Calle Mayor 1', city: 'Palma' })
+            h.state = { ...h.state, customerId: 8 }
+            h.parts.stateChanged('user')
+            expect(h.parts.gate().kind).toBe('wait')
+            const gated = h.parts.gateSave()
+            await tick()
+            expect(h.direct.map((d) => d.url)).toEqual(['/addresses/8'])
+            await h.answer('/addresses/8', { street: 'Avenida 2', city: 'Inca' })
+            expect(await gated).toEqual({ kind: 'go' })
+            expect(h.state.street).toBe('Avenida 2')
+        })
+
+        it('a reload that is running makes a save wait for it', async () => {
+            const h = harness([editable])
+            h.parts.afterPaint()
+            await h.answer('/addresses/7', { street: 'Calle Mayor 1', city: 'Palma' })
+            h.parts.retry('address')
+            expect(h.parts.view('address')).toMatchObject({ status: 'loaded', reloading: true })
+            expect(h.parts.gate().kind).toBe('wait')
+        })
+
+        it('parts kept loaded for the same view and record are not asked for again', async () => {
+            const h = harness([editable, card])
+            h.parts.keepLoaded(['address'])
+            h.parts.afterPaint()
+            expect(h.parts.view('address')?.status).toBe('loaded')
+            expect(h.direct.map((d) => d.url)).toEqual(['/customers/7'])
+            // its key is what it asks for now: a change of customer reloads it
+            h.state = { ...h.state, customerId: 9 }
+            h.parts.stateChanged('user')
+            await new Promise((r) => setTimeout(r, 10))
+            expect(h.direct.map((d) => d.url)).toContain('/addresses/9')
+        })
+    })
 })

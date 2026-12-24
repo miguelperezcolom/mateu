@@ -92,6 +92,18 @@ import type { InvalidPart } from '@infra/ui/deferredPartsTree.ts'
 import type { DeferredParts, PartView } from '@infra/ui/deferredPartsHost.ts'
 import { ACTION_SUCCEEDED_EVENT } from '@infra/ui/deferredColumns.ts'
 
+import type UIFragment from "@mateu/shared/apiClients/dtos/UIFragment";
+import { UIFragmentAction } from "@mateu/shared/apiClients/dtos/UIFragmentAction.ts";
+
+/** The record a page shows (its `id`), if it has one yet: part of what its parts were loaded for. */
+const recordKeyOf = (state: Record<string, unknown> | undefined): string | undefined => {
+    const id = state?.id
+    return id === null || id === undefined || id === '' ? undefined : String(id)
+}
+
+/** How many times one save goes back to its parts' gate (each pass waits) before it is refused. */
+const SAVE_GATE_PASSES = 3
+
 /** Several pages' save gates as one: the first refusal, else waiting if any waits, else go. */
 const gateOfAll = (parts: readonly DeferredParts[]): SaveGate => {
     const gates = parts.map((p) => p.gate())
@@ -435,14 +447,48 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     private readonly _actionsInFlight = new Map<number, number>()
     private _actionSeq = 0
 
-    /** The page's parts, made again only when the tree's parts changed. */
-    private _syncDeferredParts() {
+    /**
+     * What the page's parts were loaded for (A18): one view as the server drew it, and one record.
+     * A server redraw (in place too), another component bound by the parent, or another record
+     * makes a new binding: its parts belong to it, a late answer of the old one is dropped, and a
+     * save waiting for parts is cancelled when the binding it waited on is gone.
+     */
+    private _binding = 0
+    private _bindingViewId: string | undefined
+    private _bindingRecord: unknown = undefined
+    /** A server fragment redrew this view (applyFragment changes the component in place). */
+    private _redrawn = false
+    /** The parts loaded in this binding when the element was detached (kept when it is attached again). */
+    private _loadedWhenDetached: string[] | undefined
+
+    applyFragment(fragment: UIFragment) {
+        if (this.id == fragment.targetComponentId && fragment.component && fragment.action !== UIFragmentAction.Add) {
+            this._redrawn = true
+        }
+        super.applyFragment(fragment)
+    }
+
+    /** Whether the parts start again: a redraw, another component, or another record (see `_binding`). */
+    private _bindingChanged(changed: PropertyValues): { changed: boolean, sameRecord: boolean } {
+        const record = recordKeyOf(this.state)
+        const viewId = (this.component as { id?: string } | undefined)?.id
+        // a record that gets its id when it is saved is the same record
+        const otherRecord = this._bindingRecord != null && record !== this._bindingRecord
+        const redrawn = this._redrawn || (changed.has('component') && viewId !== this._bindingViewId)
+        this._redrawn = false
+        if (record != null || otherRecord) this._bindingRecord = record
+        this._bindingViewId = viewId
+        return { changed: redrawn || otherRecord, sameRecord: !otherRecord }
+    }
+
+    /** The page's parts, made again when the tree's parts changed or the binding did. */
+    private _syncDeferredParts(rebind = false, keep: readonly string[] = []) {
         // A16: parts that can't be asked for (no id, a duplicate id) are drawn as their error and
         // block a save they would leave blank
         this._invalidParts = invalidPartsOf(this.component)
         const defs = partsOf(this.component)
         const signature = partsSignature(defs)
-        if (signature === this._partsSignature && (this._deferredParts || !defs.length)) return
+        if (!rebind && signature === this._partsSignature && (this._deferredParts || !defs.length)) return
         this._partsSignature = signature
         this._deferredParts?.dispose()
         this._deferredParts = undefined
@@ -456,10 +502,11 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             state: () => this.state ?? {},
             baseline: () => this.formerState ?? {},
             data: () => this.data ?? {},
-            apply: (state, baseline) => {
+            apply: (state, baseline, written) => {
                 this._stateOrigin = this._stateOrigin === 'user' || this._stateOrigin === 'server' ? this._stateOrigin : 'load'
                 this.formerState = baseline
-                this.state = state
+                // what a part loaded is this element's own: a parent re-bind does not drop it
+                this.adoptLoadedState(written, state)
             },
             actionInFlight: () => {
                 const now = Date.now()
@@ -471,9 +518,32 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         })
         this._partDefs = defs
         this._deferredParts.sync(defs)
+        const keptIds = keep.filter((id) => defs.some((d) => d.id === id))
+        if (keptIds.length) this._deferredParts.keepLoaded(keptIds)
+        // after the page is painted: the parts that load then (two frames: painted, not just laid out)
+        const parts = this._deferredParts
+        const later = typeof requestAnimationFrame === 'function'
+            ? (run: () => void) => requestAnimationFrame(() => requestAnimationFrame(run))
+            : (run: () => void) => setTimeout(run)
+        later(() => { if (this._deferredParts === parts && this.isConnected) parts.afterPaint() })
     }
 
-    private _partDefs: readonly { id: string, load: LoadDto }[] = []
+    /**
+     * The parts loaded in the old binding that a redraw of the same record still holds: its state
+     * carries all their keys with a value (Java sends `null` for a key nobody filled, so a null
+     * doesn't count: such a part is asked for again, once, for the new binding).
+     */
+    private _stillLoaded(sameRecord: boolean): string[] {
+        const old = this._deferredParts
+        if (!old || !sameRecord) return []
+        const state = this.state ?? {}
+        return old.loadedIds().filter((id) => {
+            const def = this._partDefs.find((d) => d.id === id)
+            return !!def && intoKeys(def.load, def.id).every((k) => state[k] !== null && state[k] !== undefined)
+        })
+    }
+
+    private _partDefs: readonly { id: string, load: LoadDto, label?: string }[] = []
 
     deferredFieldWaits(fieldId: string): boolean {
         const parts = this._deferredParts
@@ -548,6 +618,16 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         return [this._deferredParts, ...islands].filter((p): p is DeferredParts => !!p)
     }
 
+    /** What a part is called (its label), here or in an island this save posts. */
+    private _partLabel(id: string): string {
+        const views = [this, ...hostSaveIslandComponents(this)] as unknown as { _partDefs?: readonly { id: string, label?: string }[] }[]
+        for (const v of views) {
+            const hit = v._partDefs?.find((d) => d.id === id)
+            if (hit) return hit.label ?? ''
+        }
+        return ''
+    }
+
     /** What a refused save says. */
     private _partGateText(gate: Extract<SaveGate, { kind: 'refuse' }>): string {
         if (gate.reason === 'stale') return chromeText('partStale')
@@ -557,7 +637,11 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     protected willUpdate(changed: PropertyValues) {
         super.willUpdate(changed)
         // the parts are known before the tree is drawn, so each is drawn as a part from the start
-        if (changed.has('component')) this._syncDeferredParts()
+        const binding = this._bindingChanged(changed)
+        if (binding.changed) {
+            this._binding++
+            this._syncDeferredParts(true, this._stillLoaded(binding.sameRecord))
+        } else if (changed.has('component')) this._syncDeferredParts()
         // The value rules settle BEFORE the render: whatever they write to state/data joins this
         // same update instead of scheduling another one (it used to be done in updated()).
         if (changed.has('state') && hasEntries(this.state)) {
@@ -596,14 +680,6 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 }))
             }
             setTimeout(() => this.triggerOnLoad())
-            // after the page is painted: the parts that load then (two frames: painted, not just laid out)
-            const parts = this._deferredParts
-            if (parts) {
-                const later = typeof requestAnimationFrame === 'function'
-                    ? (run: () => void) => requestAnimationFrame(() => requestAnimationFrame(run))
-                    : (run: () => void) => setTimeout(run)
-                later(() => { if (this._deferredParts === parts && this.isConnected) parts.afterPaint() })
-            }
         } else if (_changedProperties.has('state') && this._deferredParts) {
             const origin = this._stateOrigin ?? 'server'
             this._stateOrigin = undefined
@@ -968,8 +1044,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                         flow?.settle('error')
                         return
                     }
+                    // checked again on every pass: a reload can start while the save waited
                     const gated = this._gatedParts()
-                    if (gated.length && !(detail as { _partsGated?: boolean })._partsGated) {
+                    const passes = (detail as { _partsGated?: number })._partsGated ?? 0
+                    if (gated.length) {
                         const gate = gateOfAll(gated)
                         if (gate.kind === 'refuse') {
                             this.notify(this._partGateText(gate))
@@ -977,18 +1055,31 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                             return
                         }
                         if (gate.kind !== 'go') {
+                            if (passes >= SAVE_GATE_PASSES) {
+                                const id = gate.ids[0]
+                                this.notify(this._partGateText({ kind: 'refuse', id, label: this._partLabel(id), reason: 'failed' }))
+                                flow?.settle('error')
+                                return
+                            }
                             const control = decorable(origin)
                             markPending(control)
+                            // the save is for this view and record: if either changes while it
+                            // waits (A18), or the parts go away, it ends without being sent
+                            const binding = this._binding
                             void Promise.all(gated.map((p) => p.gateSave())).then((all) => {
-                                const g = all.find((one) => one.kind === 'refuse') ?? all[0]
                                 clearPending(control)
+                                if (binding !== this._binding || !this.isConnected || all.some((one) => one.kind === 'cancelled')) {
+                                    flow?.settle('cancelled')
+                                    return
+                                }
+                                const g = all.find((one) => one.kind === 'refuse') ?? all[0]
                                 if (g.kind === 'refuse') {
                                     this.notify(this._partGateText(g))
                                     flow?.settle('error')
                                     return
                                 }
                                 this.manageActionRequestedEvent(new CustomEvent('action-requested', {
-                                    detail: { ...detail, _partsGated: true, _originElement: origin },
+                                    detail: { ...detail, _partsGated: passes + 1, _originElement: origin },
                                 }))
                             })
                             return
@@ -1941,6 +2032,12 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         document.addEventListener('keydown', this._keydownListener, { signal })
         // a selection changes what the action tree enables (enabledWhen: selectionCount…)
         this.addEventListener(SELECTION_CHANGED_EVENT, this._selectionChangedListener, { signal })
+        // attached again (moved in the page): its parts again, those loaded kept as they are
+        if (this.component && !this._deferredParts && this._loadedWhenDetached !== undefined) {
+            const keep = this._loadedWhenDetached
+            this._loadedWhenDetached = undefined
+            this._syncDeferredParts(true, keep)
+        }
     }
 
     disconnectedCallback() {
@@ -1957,6 +2054,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         if (waiting.length) setTimeout(() => waiting.forEach((cancel) => cancel()))
         if (this._validationToast !== undefined) dismissKeyedToast(VALIDATION_TOAST, this._validationToast)
         this._validationToast = undefined
+        // the parts loaded stay loaded if the element is attached again (moved): same binding
+        this._loadedWhenDetached = this._deferredParts?.loadedIds()
         this._deferredParts?.dispose()
         this._deferredParts = undefined
         this._partsSignature = ''

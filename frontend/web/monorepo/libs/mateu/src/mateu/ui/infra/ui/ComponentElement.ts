@@ -436,6 +436,24 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
         this._lastOwnState = this.state
     }
 
+    /**
+     * A part that loads after the page wrote these keys: they are this element's own from here
+     * on, like a state answer of its own server — a parent re-binding `.state` from its older copy
+     * must not drop them (until the server speaks about them, or another view takes over).
+     */
+    protected adoptLoadedState(keys: readonly string[], next: Record<string, any>) {
+        // what the user typed (or a dialog bound) before the answer came stays: an edit wins
+        let merged = next
+        keys.forEach(key => {
+            if (this._locallyEdited.has(key) && this.state && key in this.state) {
+                if (merged === next) merged = { ...next }
+                merged[key] = this.state[key]
+            } else this._serverSaid.add(key)
+        })
+        this.state = merged
+        this._lastOwnState = merged
+    }
+
     protected adoptEditedState(fieldId: string, next: Record<string, any>) {
         this._locallyEdited.add(fieldId)
         this.state = next

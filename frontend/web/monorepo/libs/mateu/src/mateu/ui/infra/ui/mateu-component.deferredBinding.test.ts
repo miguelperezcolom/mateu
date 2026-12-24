@@ -1,0 +1,268 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { html } from 'lit'
+import './mateu-component'
+import type { MateuComponent } from './mateu-component'
+import { setNotifier, ToastMessage } from '@application/Notifier.ts'
+import { pendingActions } from './pendingActions'
+import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
+import { componentRenderer } from './renderers/ComponentRenderer.ts'
+import { renderComponent } from './renderers/renderComponent.ts'
+import { resetPageLoadSlots } from './deferredParts.ts'
+
+/**
+ * A part's loaded value belongs to the view and the record it was loaded for (A18). A server
+ * redraw (in place too), another component or another record starts the parts again: a late
+ * answer of the old binding is dropped, a save waiting for parts is cancelled if its binding is
+ * gone. A parent re-binding the same state, a state-only answer, a record that gets its id when it
+ * is saved, or the element moved in the page keep the binding and what was loaded.
+ * Real elements in the document (the reviewer's attack cases); the transport is
+ * `server-side-action-requested`, the services a scripted `fetch`.
+ */
+
+const toasts: ToastMessage[] = []
+const sent: CustomEvent[] = []
+const recordSent = (e: Event) => sent.push(e as CustomEvent)
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
+
+const calls: { url: string, answer: (status: number, body: unknown) => void }[] = []
+const fetchStub = vi.fn((url: string) => new Promise<Response>((resolve) => {
+    calls.push({ url: String(url).replace(/\?n=\d+/, ''), answer: (status, body) => resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })) })
+}))
+const answer = async (url: string, status: number, body: unknown) => {
+    const i = calls.findIndex((c) => c.url.includes(url))
+    expect(i, `a call to ${url}`).toBeGreaterThanOrEqual(0)
+    calls.splice(i, 1)[0].answer(status, body)
+    await tick(5)
+}
+
+componentRenderer.set({ renderClientSideComponent: (c: any, n: any, b: any, st: any, d: any, a: any, ad: any) => html`<span>${n.metadata?.fieldId ? String(st?.[n.metadata.fieldId]) : ''}</span>${(n.children ?? []).map((k: any) => renderComponent(c, k, b, st, d, a, ad))}` } as any)
+
+type El = MateuComponent & Record<string, any>
+
+const mount = async (component: Record<string, unknown>, state: Record<string, unknown>, parent: Node) => {
+    const el = document.createElement('mateu-component') as El
+    el.id = (component.id as string) ?? 'cmp'
+    el.route = '/form'
+    el.consumedRoute = '_empty'
+    el.component = component as any
+    el.state = state
+    el.data = {}
+    parent.appendChild(el)
+    await el.updateComplete
+    return el
+}
+
+let n = 0
+const field = (id: string) => ({ type: ComponentType.ClientSide, metadata: { type: 'FormField', fieldId: id, label: id }, children: [] })
+const page = (id: string, load: Record<string, unknown> = {}, over: Record<string, unknown> = {}): Record<string, any> => ({
+    id, type: ComponentType.ServerSide, serverSideType: 'x.Guest', route: '/guest', triggers: [],
+    actions: [{ id: 'save', validationRequired: true }, { id: 'refresh' }],
+    children: [{ id: 'notesPart', type: ComponentType.ClientSide,
+        load: { source: { url: `http://svc/notes?n=${n}` }, resultPath: 'notes', into: ['notes'], ...load },
+        metadata: { type: 'FormSection', title: 'Notes' }, children: [field('notes')] }, field('name')],
+    ...over,
+})
+const BY_ID = () => ({ source: { url: `http://svc/notes/\${state.id}?n=${n}` } })
+const frag = (el: El, component: any, state: any) => el.applyFragment({ targetComponentId: el.id, component, state, action: 'Replace' } as any)
+const save = (el: El) => el.manageActionRequestedEvent(new CustomEvent('action-requested', {
+    detail: { actionId: 'save' }, bubbles: true, composed: true,
+}))
+const edit = (el: El, fieldId: string, value: unknown) =>
+    (el.valueChangedListener as EventListener)(new CustomEvent('value-changed', { detail: { fieldId, value } }))
+const saved = () => sent.filter(e => e.detail.actionId === 'save').map(e => e.detail.componentState)
+
+beforeEach(() => {
+    n++
+    resetPageLoadSlots()
+    toasts.length = 0
+    sent.length = 0
+    calls.length = 0
+    vi.stubGlobal('fetch', fetchStub)
+    setNotifier({ show: (m) => toasts.push(m) })
+    document.addEventListener('server-side-action-requested', recordSent)
+})
+
+afterEach(() => {
+    document.removeEventListener('server-side-action-requested', recordSent)
+    document.body.innerHTML = ''
+    pendingActions.reset()
+    setNotifier({ show: () => {} })
+    vi.unstubAllGlobals()
+})
+
+describe('another record or another view: the parts start again (A18)', () => {
+    it('an in-place redraw with record 2 asks for its part again and the save waits for it', async () => {
+        const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
+        await tick(150); await answer('/notes', 200, { notes: 'notes of 1' })
+        frag(el, page('g2'), { id: '2', name: 'B' }); await tick(150)
+        expect(el.deferredPartView('notesPart')?.status).toBe('pending')
+        save(el); await tick(5)
+        expect(saved()).toEqual([])
+        await answer('/notes', 200, { notes: 'notes of 2' }); await tick(10)
+        expect(saved()).toEqual([expect.objectContaining({ id: '2', notes: 'notes of 2' })])
+    })
+
+    it('record 1\'s late answer is dropped once record 2 is drawn (fragment)', async () => {
+        const el = await mount(page('g', BY_ID()), { id: '1', name: 'A' }, document.body)
+        await tick(150)
+        frag(el, page('g2', BY_ID()), { id: '2', name: 'B' }); await tick(150)
+        await answer('/notes/1', 200, { notes: 'notes of 1' })
+        expect(el.state.notes).toBeUndefined()
+        save(el); await tick(5)
+        expect(saved()).toEqual([])
+        await answer('/notes/2', 200, { notes: 'notes of 2' }); await tick(10)
+        expect(saved()[0]?.notes).toBe('notes of 2')
+    })
+
+    it('the parent binding record 2 (another component and state) asks again; record 1\'s answer is dropped', async () => {
+        const el = await mount(page('g', BY_ID()), { id: '1', name: 'A' }, document.body)
+        await tick(150)
+        el.component = page('g2', BY_ID()) as any; el.state = { id: '2', name: 'B' }; await el.updateComplete; await tick(150)
+        await answer('/notes/1', 200, { notes: 'notes of 1' })
+        expect(el.state.notes).toBeUndefined()
+        expect(calls.map(c => c.url)).toEqual(['http://svc/notes/2'])
+        save(el); await tick(5)
+        expect(saved()).toEqual([])
+    })
+
+    it('another view arriving by fragment loads its own parts and gates the save; the old answer is dropped', async () => {
+        const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
+        await tick(150)
+        const other = page('o', { source: { url: `http://svc/other?n=${n}` }, into: ['other'], resultPath: 'other' }, { serverSideType: 'x.Other' })
+        other.children[0].id = 'otherPart'; other.children[0].children = [field('other')]
+        frag(el, other, { id: '9' }); await tick(150)
+        expect(el.deferredPartView('otherPart')?.status).toBe('pending')
+        await answer('/notes', 200, { notes: 'notes of 1' })
+        expect(el.state.notes).toBeUndefined()
+        save(el); await tick(5)
+        expect(saved()).toEqual([])
+    })
+
+    it('a state-only answer with another record starts the parts again', async () => {
+        const el = await mount(page('g', BY_ID()), { id: '1', name: 'A' }, document.body)
+        await tick(150); await answer('/notes/1', 200, { notes: 'notes of 1' })
+        el.applyFragment({ targetComponentId: el.id, state: { id: '2', name: 'B' } } as any); await tick(400)
+        expect(calls.map(c => c.url)).toEqual(['http://svc/notes/2'])
+        save(el); await tick(5)
+        expect(saved()).toEqual([])
+    })
+})
+
+describe('a save waiting for parts belongs to its view and record', () => {
+    it('the view replaced with record 2 while it waits: nothing is saved', async () => {
+        const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
+        await tick(150); save(el); await tick(5)
+        frag(el, page('g2'), { id: '2', name: 'B' }); await tick(20)
+        await answer('/notes', 200, { notes: 'notes of 1' }); await tick(10)
+        expect(saved()).toEqual([])
+    })
+
+    it('the element removed while it waits: nothing is saved', async () => {
+        const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
+        await tick(150); save(el); await tick(5)
+        el.remove(); await tick(20)
+        expect(saved()).toEqual([])
+    })
+
+    it('a reload that is due when Save is pressed (the user changed what the part reads) is waited for', async () => {
+        const el = await mount(page('g', { source: { url: `http://svc/addr/\${state.customer}?n=${n}` }, resultPath: 'notes' }), { id: '1', customer: 'A' }, document.body)
+        await tick(150); await answer('/addr/A', 200, { notes: 'address of A' })
+        edit(el, 'customer', 'B'); await tick(50)
+        save(el); await tick(5)
+        expect(saved()).toEqual([])
+        await answer('/addr/B', 200, { notes: 'address of B' }); await tick(10)
+        expect(saved()).toEqual([expect.objectContaining({ customer: 'B', notes: 'address of B' })])
+    })
+})
+
+describe('the same view and record keep what was loaded', () => {
+    it('the parent binding the same state again keeps the loaded value', async () => {
+        const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
+        await tick(150); await answer('/notes', 200, { notes: 'notes of 1' }); await tick(20)
+        el.state = { id: '1', name: 'A' }; await tick(50)
+        expect(el.state.notes).toBe('notes of 1')
+        save(el); await tick(5)
+        expect(saved()[0]?.notes).toBe('notes of 1')
+    })
+
+    it('a loaded field the user then edited keeps the edit over a parent re-bind and a state-only answer', async () => {
+        const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
+        await tick(150); await answer('/notes', 200, { notes: 'notes of 1' }); await tick(20)
+        edit(el, 'notes', 'typed'); await tick(20)
+        el.state = { id: '1', name: 'A' }; await tick(50)
+        expect(el.state.notes).toBe('typed')
+        el.applyFragment({ targetComponentId: el.id, state: { total: 3 } } as any); await tick(50)
+        expect(el.state.notes).toBe('typed')
+        expect(calls).toHaveLength(0)
+        save(el); await tick(5)
+        expect(saved()[0]?.notes).toBe('typed')
+    })
+
+    it('a value that really is empty: a part that loaded null stays loaded, and the save goes', async () => {
+        const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
+        await tick(150); await answer('/notes', 200, { notes: null }); await tick(20)
+        expect(el.deferredPartView('notesPart')?.status).toBe('loaded')
+        el.applyFragment({ targetComponentId: el.id, state: { name: 'A2' } } as any); await tick(400)
+        expect(calls).toHaveLength(0)
+        save(el); await tick(5)
+        expect(saved()).toEqual([expect.objectContaining({ name: 'A2', notes: null })])
+    })
+
+    it('a redraw of the same record that carries the loaded value keeps the part loaded; one that carries null asks once', async () => {
+        const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
+        await tick(150); await answer('/notes', 200, { notes: 'notes of 1' }); await tick(20)
+        frag(el, page('g2'), { id: '1', name: 'A', notes: 'notes of 1' }); await tick(400)
+        expect(el.deferredPartView('notesPart')?.status).toBe('loaded')
+        expect(calls).toHaveLength(0)
+        // Java sends null for a key nobody filled: that is not a loaded value
+        frag(el, page('g3'), { id: '1', name: 'A', notes: null }); await tick(400)
+        expect(calls).toHaveLength(1)
+        await answer('/notes', 200, { notes: 'notes of 1' }); await tick(400)
+        expect(calls).toHaveLength(0)
+        expect(el.deferredPartView('notesPart')?.status).toBe('loaded')
+    })
+
+    it('a new record that gets its id when it is saved keeps its binding and what was typed', async () => {
+        const el = await mount(page('g'), { name: '' }, document.body)
+        await tick(150); await answer('/notes', 200, { notes: 'default notes' }); await tick(20)
+        edit(el, 'name', 'New guest'); await tick(20)
+        edit(el, 'notes', 'typed notes'); await tick(20)
+        save(el); await tick(5)
+        expect(saved()).toEqual([expect.objectContaining({ name: 'New guest', notes: 'typed notes' })])
+        el.applyFragment({ targetComponentId: el.id, state: { id: '77' } } as any); await tick(400)
+        expect(el.state).toMatchObject({ id: '77', name: 'New guest', notes: 'typed notes' })
+        expect(el.deferredPartView('notesPart')?.status).toBe('loaded')
+        expect(calls).toHaveLength(0)
+    })
+
+    it('moved in the page (detached and attached again): still gates a save, and what was loaded stays loaded', async () => {
+        const el = await mount(page('g'), { id: '1', name: 'A' }, document.body)
+        await tick(150)
+        const box = document.createElement('div'); document.body.appendChild(box); box.appendChild(el)
+        await tick(150)
+        save(el); await tick(5)
+        expect(saved()).toEqual([])
+        expect(el.deferredPartView('notesPart')?.status).toBe('pending')
+        // the new controller asks the same request: the one call in flight serves it
+        expect(calls.map(c => c.url)).toEqual(['http://svc/notes'])
+        await answer('/notes', 200, { notes: 'notes of 1' }); await tick(10)
+        expect(saved()[0]?.notes).toBe('notes of 1')
+        expect(saved()).toHaveLength(1)
+        const box2 = document.createElement('div'); document.body.appendChild(box2); box2.appendChild(el)
+        await tick(150)
+        expect(el.deferredPartView('notesPart')?.status).toBe('loaded')
+        expect(calls).toHaveLength(0)
+    })
+
+    it('typed before an on:shown part is asked for, and a dialog\'s bound value, both win over the answer', async () => {
+        vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+        const el = await mount(page('g', { on: 'shown' }), { id: '1' }, document.body); await tick(100)
+        edit(el, 'notes', 'typed'); await tick(20)
+        el.shownDeferredPart('notesPart'); await tick(20); await answer('/notes', 200, { notes: 'stored' })
+        expect(el.state.notes).toBe('typed')
+        const el2 = await mount(page('g2'), { id: '2' }, document.body); await tick(150)
+        el2.applyBoundValues({ notes: 'from the dialog' }); await tick(20); await answer('/notes', 200, { notes: 'stored' })
+        expect(el2.state.notes).toBe('from the dialog')
+    })
+})

@@ -45,8 +45,8 @@ export interface DeferredPartsOptions {
     state: () => Record<string, unknown>
     /** The clean baseline (what the page counts as unchanged). */
     baseline: () => Record<string, unknown>
-    /** Writes a merge: the new state and baseline. Never through the value-changed path. */
-    apply: (state: Record<string, unknown>, baseline: Record<string, unknown>) => void
+    /** Writes a merge: the new state and baseline, and the keys it wrote. Never through the value-changed path. */
+    apply: (state: Record<string, unknown>, baseline: Record<string, unknown>, written: readonly string[]) => void
     /** A direct source's raw answer; rejects with `{status}` (0 = transport). */
     direct: (resolved: LoadSource) => Promise<unknown>
     /** `__restfetch__` with `_sourceKind: part`: the HTTP status and the increment's appData. */
@@ -81,6 +81,9 @@ interface Part {
     debounce?: ReturnType<typeof setTimeout>
     settled: (() => void)[]
 }
+
+/** How many times a save waits for its parts to settle before it is refused. */
+const GATE_ROUNDS = 8
 
 const withTimeout = <T>(p: Promise<T>, ms: number, timedOut: () => T): Promise<T> => new Promise((resolve) => {
     const t = setTimeout(() => resolve(timedOut()), ms)
@@ -122,6 +125,27 @@ export class DeferredParts {
             this.parts.set(def.id, { def, status: 'idle', reloading: false, hasValue: false, turns: new Turns(), key: null,
                 reruns: 0, rerunWaiting: false, settled: [] })
         }
+    }
+
+    /**
+     * Parts that were loaded for this same view and record before the controller was made again
+     * (the element re-attached, or the server redrew the view in place with their values): they
+     * count as loaded, with what they asked for now as their key, and are not asked for again.
+     */
+    keepLoaded(ids: readonly string[]): void {
+        for (const id of ids) {
+            const p = this.parts.get(id)
+            if (!p || p.status !== 'idle') continue
+            p.status = 'loaded'
+            p.hasValue = true
+            p.key = this.keyOf(p)
+        }
+        this.changed()
+    }
+
+    /** The parts loaded now (what a controller made again for the same view and record keeps). */
+    loadedIds(): string[] {
+        return [...this.parts.values()].filter((p) => p.status === 'loaded' || p.hasValue).map((p) => p.def.id)
     }
 
     has(id: string): boolean {
@@ -183,22 +207,32 @@ export class DeferredParts {
     /** The save gate now (see {@link saveGate}). */
     gate(): SaveGate {
         return saveGate([...this.parts.values()].map((p) => ({ id: p.def.id, label: p.def.label, editable: p.def.editable,
-            status: p.rerunWaiting ? 'pending' : p.status })))
+            // a reload that is due (debounced), running or waiting to rerun: what is shown is about to change
+            status: p.rerunWaiting || p.reloading || p.debounce !== undefined ? 'pending' : p.status })))
     }
 
     /**
      * Before a save: asks for idle editable parts (without showing them), waits for pending ones,
      * and answers the gate once nothing is left to wait for: `go` or `refuse`.
      */
-    async gateSave(): Promise<Extract<SaveGate, { kind: 'go' } | { kind: 'refuse' }>> {
-        for (let round = 0; round < 8; round++) {
+    async gateSave(): Promise<Extract<SaveGate, { kind: 'go' } | { kind: 'refuse' }> | { kind: 'cancelled' }> {
+        for (let round = 0; round < GATE_ROUNDS; round++) {
+            if (this.disposed) return { kind: 'cancelled' }
             const g = this.gate()
             if (g.kind === 'go' || g.kind === 'refuse') return g
-            if (g.kind === 'load') for (const id of g.ids) { const p = this.parts.get(id); if (p) this.request(p) }
+            for (const id of g.ids) {
+                const p = this.parts.get(id)
+                // idle (never asked) or a reload still in its debounce: asked for now
+                if (p && (g.kind === 'load' || p.debounce !== undefined)) this.request(p)
+            }
             await Promise.all(g.ids.map((id) => this.settledOnce(id)))
         }
+        if (this.disposed) return { kind: 'cancelled' }
         const g = this.gate()
-        return g.kind === 'refuse' ? g : { kind: 'go' }
+        if (g.kind === 'go' || g.kind === 'refuse') return g
+        // still not settled after every round: refused, never sent with a part that isn't there
+        const p = this.parts.get(g.ids[0])
+        return { kind: 'refuse', id: g.ids[0], label: p?.def.label ?? '', reason: 'failed' }
     }
 
     dispose(): void {
@@ -225,7 +259,7 @@ export class DeferredParts {
 
     private settledOnce(id: string): Promise<void> {
         const p = this.parts.get(id)
-        if (!p || (p.status !== 'pending' && !p.rerunWaiting && !p.reloading)) return Promise.resolve()
+        if (!p || this.disposed || (p.status !== 'pending' && !p.rerunWaiting && !p.reloading)) return Promise.resolve()
         return new Promise((resolve) => p.settled.push(resolve))
     }
 
@@ -252,6 +286,7 @@ export class DeferredParts {
     private request(p: Part): void {
         if (this.disposed) return
         clearTimeout(p.debounce)
+        p.debounce = undefined
         const load = p.def.load
         const turn = p.turns.next()
         p.key = this.keyOf(p)
@@ -319,7 +354,7 @@ export class DeferredParts {
         p.status = 'loaded'
         p.message = undefined
         p.hasValue = true
-        if (merged.written.length) this.o.apply(merged.state, merged.baseline)
+        if (merged.written.length) this.o.apply(merged.state, merged.baseline, merged.written)
         this.settle(p)
     }
 
