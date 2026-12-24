@@ -1,0 +1,153 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
+import '@infra/ui/mateu-component'
+import '@infra/ui/mateu-kanban'
+import { AxiosMateuApiClient } from '@infra/http/AxiosMateuApiClient'
+import { MAX_STEP_UP_ATTEMPTS, setStepUpAsker, STEP_UP_HEADER, STEP_UP_VERIFY_ACTION } from '@infra/http/stepUp'
+import { loopGuard } from '@infra/ui/loopGuard'
+import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
+import { TriggerType } from '@mateu/shared/apiClients/dtos/componentmetadata/TriggerType'
+import { httpService } from './HttpService'
+import { setNotifier } from './Notifier'
+
+/**
+ * What follows a @StepUp action (its OnSuccess / OnError triggers), from the press to the requests
+ * that reach the server: a real mateu-component, the real service and client, the network replaced.
+ * The action runs only once the user is confirmed, so what waits for its success must not run before.
+ */
+const nothing = { fragments: [], commands: [], messages: [] }
+const held = {
+    fragments: [],
+    commands: [{ type: 'StepUpRequired', data: { challenge: 'C', method: 'totp', input: 'code', prompt: null, actionId: 'pay' } }],
+    messages: [{ variant: 'warning', title: "Confirm it's you", text: 'This action needs…', duration: 0 }],
+}
+const verdict = (value: unknown) => ({ ...nothing, fragments: [{ data: { _stepUp: value } }] })
+
+let client: AxiosMateuApiClient
+let sent: string[]
+let toasts: string[]
+const send = (e: Event) => {
+    const d = (e as CustomEvent).detail
+    void httpService.runAction(client, '', d.route ?? '', d.consumedRoute, d.actionId, d.initiatorComponentId, {},
+        d.serverSideType, d.componentState, d.parameters, d.initiator, d.background, d.callback, d.callbackonly, d.callbackToken)
+}
+
+const mount = async () => {
+    const el = document.createElement('mateu-component') as any
+    el.id = 'c1'
+    el.route = '/pay'
+    el.consumedRoute = '_empty'
+    el.component = {
+        id: 'c1', type: ComponentType.ServerSide, serverSideType: 'x.Pay', route: '/pay', children: [],
+        actions: [{ id: 'pay' }, { id: 'receipt' }, { id: 'recover' }, { id: '__restfetch__' }, {
+            id: 'charge', restAction: { source: { url: '/payments', method: 'POST', proxy: true }, successMessage: 'Charged' },
+        }],
+        triggers: [
+            { type: TriggerType.OnSuccess, calledActionId: 'pay', actionId: 'receipt' },
+            { type: TriggerType.OnError, calledActionId: 'pay', actionId: 'recover' },
+        ],
+    }
+    el.state = {}
+    el.data = {}
+    document.body.appendChild(el)
+    await el.updateComplete
+    return el
+}
+const settle = async () => { for (let i = 0; i < 30; i++) await new Promise(r => setTimeout(r, 0)) }
+const press = async (el: any, actionId = 'pay') => {
+    el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId }, bubbles: true, composed: true }))
+    await settle()
+}
+
+beforeEach(() => {
+    loopGuard.reset()
+    sent = []
+    toasts = []
+    setNotifier({ show: (m) => toasts.push(m.text) })
+    client = new AxiosMateuApiClient()
+    // the server: holds `pay` (and the proxied call of a REST source) until a proof comes with it, and accepts only 123456
+    client.axiosInstance.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+        const rq = JSON.parse(String(config.data))
+        sent.push(rq.actionId)
+        const data = rq.actionId === STEP_UP_VERIFY_ACTION
+            ? verdict(rq.parameters.response === '123456' ? { proof: 'P' } : { error: 'Wrong' })
+            : ['pay', '__restfetch__'].includes(rq.actionId) && !config.headers.get(STEP_UP_HEADER) ? held : nothing
+        return { data, status: 200, statusText: 'OK', headers: { 'content-type': 'application/json' }, config, request: {} } as AxiosResponse
+    }
+    document.addEventListener('server-side-action-requested', send)
+})
+afterEach(() => {
+    document.removeEventListener('server-side-action-requested', send)
+    document.body.innerHTML = ''
+    setStepUpAsker(undefined)
+    vi.restoreAllMocks()
+})
+
+describe('what follows a step-up', () => {
+    it('confirmed: the action runs and its OnSuccess follows, once', async () => {
+        setStepUpAsker(async () => '123456')
+        await press(await mount())
+        expect(sent).toEqual(['pay', STEP_UP_VERIFY_ACTION, 'pay', 'receipt'])
+    })
+
+    it('confirmed at the second try: a wrong answer in between runs nothing by itself', async () => {
+        const answers = ['000000', '123456']
+        setStepUpAsker(async () => answers.shift() ?? null)
+        await press(await mount())
+        expect(sent).toEqual(['pay', STEP_UP_VERIFY_ACTION, STEP_UP_VERIFY_ACTION, 'pay', 'receipt'])
+    })
+
+    it('the user says no: the action did not run, so neither its OnSuccess nor its OnError does', async () => {
+        setStepUpAsker(async () => null)
+        await press(await mount())
+        expect(sent).toEqual(['pay'])
+    })
+
+    it('a no after a wrong answer is still a no', async () => {
+        const answers = ['000000']
+        setStepUpAsker(async () => answers.shift() ?? null)
+        await press(await mount())
+        expect(sent).toEqual(['pay', STEP_UP_VERIFY_ACTION])
+    })
+
+    it('every attempt refused: the action failed, its OnError runs once and its OnSuccess does not', async () => {
+        setStepUpAsker(async () => '000000')
+        await press(await mount())
+        expect(sent).toEqual(['pay', ...Array(MAX_STEP_UP_ATTEMPTS).fill(STEP_UP_VERIFY_ACTION), 'recover'])
+    })
+
+    it('a REST action whose source asks for it says it worked only when it did', async () => {
+        const el = await mount()
+        setStepUpAsker(async () => null)
+        await press(el, 'charge')
+        expect(sent).toEqual(['__restfetch__'])
+        expect(toasts).toEqual([])
+        setStepUpAsker(async () => '000000')
+        await press(el, 'charge')
+        expect(toasts).toHaveLength(1)
+        expect(toasts[0]).toMatch(/failed/i)
+        setStepUpAsker(async () => '123456')
+        await press(el, 'charge')
+        expect(toasts.slice(1)).toEqual(['Charged'])
+    })
+
+    it.each([['the user says no', null], ['every attempt refused', '000000']])('a card moved on a board goes back: %s', async (_name, typed) => {
+        setStepUpAsker(async () => typed)
+        const el = await mount()
+        const board = document.createElement('mateu-kanban') as any
+        Object.assign(board, {
+            moveActionId: 'pay',
+            columns: [{ id: 'todo', title: 'To do', cards: [{ id: 't1', title: 'Write' }] }, { id: 'done', title: 'Done', cards: [] }],
+        })
+        el.shadowRoot.querySelector('mateu-api-caller').appendChild(board) // inside what the component listens on
+        await board.updateComplete
+        const cards = () => [...board.shadowRoot.querySelectorAll('.column')].map((c: any) => c.querySelectorAll('.card').length)
+        board.commit({ cardId: 't1', fromColumnId: 'todo', toColumnId: 'done', toIndex: 0 })
+        await board.updateComplete
+        expect(cards()).toEqual([0, 1])
+        await settle()
+        expect(sent[0]).toBe('pay')
+        expect(cards()).toEqual([1, 0])
+    })
+})

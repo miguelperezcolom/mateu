@@ -33,6 +33,7 @@ import { declaredActionOf, LOOKUP_LOADED } from './core/rowEditor.mjs'
 import { evaluateExpression, withRouteScope } from './rules.mjs'
 import { underPublicBase } from './mount.mjs'
 import { duplicateAnswer, isDuplicateAnswer, fetchDirect } from './resilience.mjs'
+import { unconfirmedStepUpOf } from './stepUp.mjs'
 
 // ── the catalogue ─────────────────────────────────────────────────────────────────────────────
 
@@ -982,6 +983,10 @@ export async function runRestAction(ctx, actionId, rest, componentState, opts = 
     // the same call is still in flight (a double click): it answers for itself — this one is no
     // success to report, nor a successRoute to follow while the first may yet be refused (R-5)
     if (!inc || isDuplicateAnswer(inc)) return duplicateAnswer()
+    // the source asked for a step-up nobody confirmed: the call was not made. Nothing to report after
+    // a "no"; when every attempt was refused it failed
+    const unconfirmed = unconfirmedStepUpOf(inc)
+    if (unconfirmed) return unconfirmed === 'cancelled' ? inc : failure(0)
     const appData = (inc && inc.appData) || {}
     const err = appData._restfetchError
     if (err) return failure(typeof err.status === 'number' ? err.status : 0, err.detail, err.fieldErrors)

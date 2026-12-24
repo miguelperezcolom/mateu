@@ -799,8 +799,9 @@ class AppContext(val session: AppSession) {
                     // A handler that threw is answered with an error message (the server's error
                     // boundary), not an HTTP error: the action FAILED, as on the web — a Kanban move
                     // puts its card back, and no OnSuccess runs (final review M10).
+                    // One the user did not confirm (a step-up) did not run: nothing that waits for it goes on.
                     val failed = increment.path("messages").any { it.path("variant").asText("") == "error" }
-                    if (failed) {
+                    if (failed || io.mateu.ijp.api.StepUp.didNotRun(increment)) {
                         onDone?.invoke(false)
                     } else {
                         // OnSuccess triggers (the polling loop) — only if still on the screen that dispatched it
@@ -917,6 +918,7 @@ class AppContext(val session: AppSession) {
                 val refused = it as? io.mateu.ijp.api.ServiceRestException
                 when {
                     silentErrors -> println("[Mateu] rest action failed: ${it.message}")
+                    it is io.mateu.ijp.api.StepUp.NotConfirmed && it.cancelled -> {} // the user said no
                     // a validation answer naming the form's fields marks them, like a client-side one
                     actionId != "__restdata__" && refused != null && showServiceFieldErrors(refused.fieldErrors) -> {}
                     refused != null -> showMessage(refused.message ?: "Request failed", "error")
@@ -975,6 +977,10 @@ class AppContext(val session: AppSession) {
             currentComponentId, currentComponentState, appState,
             extra + mapOf("_sourceKind" to sourceKind, "_sourceId" to sourceId), embeddedChrome,
         )
+        // its source asked for a step-up nobody confirmed: the write was not made
+        if (sourceKind == "action" && io.mateu.ijp.api.StepUp.didNotRun(increment)) {
+            throw io.mateu.ijp.api.StepUp.NotConfirmed(io.mateu.ijp.api.StepUp.wasCancelled(increment))
+        }
         // The endpoint's failure the server reports in appData._restfetchError THROWS, like the web's
         // and RN's: read as success it showed "Deleted" for a delete that failed and left a refused
         // Kanban move where it was dropped (final review M11). Every caller already catches.

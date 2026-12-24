@@ -30,7 +30,7 @@ import { sendWithCachedLayoutRecovery } from '@infra/http/cachedLayoutRecovery.t
 import { viaOffline } from '@infra/offline/web/offlineHook.ts'
 import {
     confirmStepUp, STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf,
-    withoutStepUpNotice,
+    unconfirmedStepUpAnswer,
 } from '@infra/http/stepUp.ts'
 
 let abortControllers: AbortController[] = []
@@ -448,14 +448,21 @@ export class AxiosMateuApiClient implements MateuApiClient {
         const challenge = stepUpChallengeOf(answer)
         const ask = stepUpAsker()
         if (!challenge || !ask || options.headers?.[STEP_UP_HEADER]) return answer
-        const proof = await confirmStepUp(challenge, ask, async (response) => {
+        // no proof means two things: the user closed the question, or no attempt was accepted
+        let cancelled = false
+        const asking: typeof ask = async (asked, error) => {
+            const typed = await ask(asked, error)
+            if (typed == null) cancelled = true
+            return typed
+        }
+        const proof = await confirmStepUp(challenge, asking, async (response) => {
             const verified = await this.post(uri, {
                 ...payload, knownStructureHash: undefined, actionId: STEP_UP_VERIFY_ACTION,
                 parameters: { challenge: challenge.challenge, response },
             }, options.timeoutMillis, options.isStale, undefined, options.headers)
             return stepUpVerdictOf(verified.data as UIIncrement)
         }, chromeText('stepUpFailed'))
-        if (!proof) return withoutStepUpNotice(answer)
+        if (!proof) return unconfirmedStepUpAnswer(answer, cancelled ? 'cancelled' : 'failed')
         return this.runAction(baseUrl, route, consumedRoute, actionId, initiatorComponentId, appState,
             serverSideType, componentState, parameters, initiator, background,
             { ...options, headers: { ...options.headers, [STEP_UP_HEADER]: proof } })

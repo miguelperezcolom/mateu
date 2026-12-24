@@ -23,7 +23,7 @@ import { pageFlowOf, isEmbeddedMediator } from './shellFlows.mjs'
 import { actionOriginOf } from './actionOrigin.mjs'
 import { viaOffline, afterFirstContent, offlineCallOf, setOfflinePorts, setOfflineModuleLoader } from './offline.mjs'
 import { offlineIdentityOf } from './offlineIdentity.mjs'
-import { STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, confirmStepUp, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf, withoutStepUpNotice } from './stepUp.mjs'
+import { STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, confirmStepUp, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf, unconfirmedStepUpAnswer, unconfirmedStepUpOf } from './stepUp.mjs'
 
 /** An absolute base url on another origin than the page's (false outside a browser). */
 export function isForeignBase(base) {
@@ -95,10 +95,17 @@ export async function callMateu(base, body, options = {}) {
   const challenge = stepUpChallengeOf(increment)
   const ask = stepUpAsker()
   if (!challenge || !ask || options.stepUpProof) return increment
-  const proof = await confirmStepUp(challenge, ask, async (response) => stepUpVerdictOf(await callMateu(base, {
+  // no proof means two things: the user closed the question, or no attempt was accepted
+  let cancelled = false
+  const asking = async (asked, error) => {
+    const typed = await ask(asked, error)
+    if (typed == null) cancelled = true
+    return typed
+  }
+  const proof = await confirmStepUp(challenge, asking, async (response) => stepUpVerdictOf(await callMateu(base, {
     ...body, actionId: STEP_UP_VERIFY_ACTION, parameters: { challenge: challenge.challenge, response },
   }, { ...options, quiet: true })), chromeText('stepUpFailed'))
-  if (!proof) return withoutStepUpNotice(increment)
+  if (!proof) return unconfirmedStepUpAnswer(increment, cancelled ? 'cancelled' : 'failed')
   return callMateu(base, body, { ...options, stepUpProof: proof })
 }
 
@@ -437,7 +444,11 @@ export function runMateuAction(base, ctx, route, actionId, componentState, extra
   }, { timeoutMillis: extra && extra.timeoutMillis, idempotent: extra && extra.idempotent, ...(proxiedWrite ? { local: false } : {}) })
     .then((inc) => {
       release()
-      if (inc) (isErrorAnswer(inc) ? actionFailed : actionSucceeded)(source, actionId)
+      // an action the user did not confirm did not run: nothing follows a "no", and when every attempt
+      // was refused it failed (its OnError follows)
+      const unconfirmed = unconfirmedStepUpOf(inc)
+      if (inc && unconfirmed !== 'cancelled') (unconfirmed || isErrorAnswer(inc) ? actionFailed : actionSucceeded)(source, actionId)
+      if (unconfirmed) return inc // as marked: a REST action reads the mark
       // …and whatever an older remote still sends, the window is not the island's to name
       return outbound.embeddedChrome || outbound.windowless ? withoutWindowCommands(inc) : inc
     }, (e) => { release(); throw e })

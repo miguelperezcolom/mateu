@@ -1,0 +1,93 @@
+// What follows a @StepUp action (its OnSuccess / OnError triggers), from the press to the requests
+// that reach the server: the real controller, scheduler and client, with the network replaced. The
+// action runs only once the user is confirmed, so what waits for its success must not run before.
+import { afterEach, mock, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { stubNativePackages } from '../../scripts/test/native-packages.mjs';
+
+stubNativePackages(['react-native', 'expo-web-browser', 'expo-file-system']);
+
+mock.module('react-native', {
+  namedExports: {
+    Platform: { OS: 'ios' },
+    AccessibilityInfo: { announceForAccessibility: () => {}, announceForAccessibilityWithOptions: () => {} },
+    Share: { share: async () => undefined },
+    Linking: {},
+  },
+});
+mock.module('expo-web-browser', { namedExports: { openBrowserAsync: async () => undefined } });
+mock.module('expo-file-system', { namedExports: { File: class {}, Paths: { cache: '/cache' } } });
+
+const { MateuViewController } = await import('./MateuViewController.ts');
+const { MateuSession } = await import('./MateuSession.ts');
+const { MAX_STEP_UP_ATTEMPTS, setStepUpAsker, STEP_UP_HEADER, STEP_UP_VERIFY_ACTION } = await import('./stepUp.ts');
+
+const nothing = { fragments: [], commands: [], messages: [] };
+const held = {
+  fragments: [],
+  commands: [{ type: 'StepUpRequired', data: { challenge: 'C', method: 'totp', input: 'code', prompt: null, actionId: 'pay' } }],
+  messages: [{ variant: 'warning', title: "Confirm it's you", text: '…', duration: 0 }],
+};
+const realFetch = globalThis.fetch;
+afterEach(() => { globalThis.fetch = realFetch; setStepUpAsker(undefined); });
+
+/** Presses `pay` (held until a proof comes, only 123456 accepted) and tells what was sent and how the run ended. */
+async function press(asker: () => Promise<string | null>, actionId = 'pay') {
+  const sent: string[] = [];
+  globalThis.fetch = (async (_url: unknown, init: RequestInit) => {
+    const rq = JSON.parse(String(init.body));
+    sent.push(rq.actionId);
+    const answer = rq.actionId === STEP_UP_VERIFY_ACTION
+      ? { ...nothing, fragments: [{ data: { _stepUp: rq.parameters.response === '123456' ? { proof: 'P' } : { error: 'Wrong' } } }] }
+      : ['pay', '__restfetch__'].includes(rq.actionId) && !new Headers(init.headers).get(STEP_UP_HEADER) ? held : nothing;
+    return new Response(JSON.stringify(answer), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  const session = new MateuSession('http://srv', 'sid');
+  (session.api as any).initialLoad = () => Promise.resolve({ fragments: [{ targetComponentId: 'ux_main', action: 'Replace', state: {}, component: {
+    type: 'ServerSide', id: 'c1', route: '/pay', serverSideType: 'x.Pay',
+    actions: [{ id: 'pay' }, { id: 'receipt' }, { id: 'recover' }, {
+      id: 'charge', restAction: { source: { url: '/payments', method: 'POST', proxy: true }, successMessage: 'Charged' },
+    }],
+    triggers: [
+      { type: 'OnSuccess', calledActionId: 'pay', actionId: 'receipt' },
+      { type: 'OnError', calledActionId: 'pay', actionId: 'recover' },
+    ],
+    children: [{ type: 'ClientSide', metadata: { type: 'Form' } }],
+  } }] });
+  const said: string[] = [];
+  session.notify = ((_title: string | null, text: string) => { said.push(text); }) as typeof session.notify;
+  const c = new MateuViewController(session);
+  c.onRender = () => {};
+  await c.initialLoad('/pay');
+  setStepUpAsker(asker);
+  sent.length = 0;
+  const went = await c.runAction(actionId);
+  await new Promise((r) => setTimeout(r, 30));
+  return actionId === 'pay' ? { went, sent } : { went, said };
+}
+
+test('a confirmed step-up: the action runs and its OnSuccess follows, once', async () => {
+  assert.deepEqual(await press(async () => '123456'), { went: true, sent: ['pay', STEP_UP_VERIFY_ACTION, 'pay', 'receipt'] });
+});
+
+test('the user says no: the action did not run, so neither its OnSuccess nor its OnError does', async () => {
+  assert.deepEqual(await press(async () => null), { went: false, sent: ['pay'] });
+});
+
+test('a no after a wrong answer is still a no', async () => {
+  const answers = ['000000'];
+  assert.deepEqual(await press(async () => answers.shift() ?? null), { went: false, sent: ['pay', STEP_UP_VERIFY_ACTION] });
+});
+
+test('every attempt refused: the action failed, its OnError runs once and its OnSuccess does not', async () => {
+  assert.deepEqual(await press(async () => '000000'),
+    { went: false, sent: ['pay', ...Array(MAX_STEP_UP_ATTEMPTS).fill(STEP_UP_VERIFY_ACTION), 'recover'] });
+});
+
+test('a REST action whose source asks for it says it worked only when it did', async () => {
+  assert.deepEqual(await press(async () => '123456', 'charge'), { went: true, said: ['Charged'] });
+  assert.deepEqual(await press(async () => null, 'charge'), { went: false, said: [] });
+  const refused = await press(async () => '000000', 'charge');
+  assert.equal(refused.went, false);
+  assert.match(refused.said!.join(), /failed/i);
+});

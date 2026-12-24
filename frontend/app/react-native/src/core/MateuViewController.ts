@@ -21,6 +21,7 @@ import { announce, announceLive } from '../a11y/a11y.ts';
 import { presentDocument } from './documentEffects.ts';
 import type { FileDownloadData } from './documents.ts';
 import { isTimedOnLoad, PollingScheduler } from './polling.ts';
+import { unconfirmedStepUpOf, UnconfirmedStepUpError } from './stepUp.ts';
 import { isFormRoute, mediatorMove, serverSideState } from './uxRules.ts';
 import { isDev } from '../api/MateuApiClient.ts';
 import { isClientRunnable, resolveAction, resolveFlowCommand, type ShellAction } from './shellFlows.ts';
@@ -784,7 +785,11 @@ export class MateuViewController {
       // The server answers a handler that threw with an error message (its error boundary), not an
       // HTTP error: that action FAILED, like on the web — its caller (a Kanban move puts the card
       // back) hears false, and no OnSuccess runs.
-      if (isErrorAnswer(increment)) {
+      // The user did not confirm who they are (a step-up): the action did not run either. A "no" is no
+      // failure, so nothing follows it; when every attempt was refused, its OnError does.
+      const unconfirmed = unconfirmedStepUpOf(increment);
+      if (unconfirmed === 'cancelled') return false;
+      if (unconfirmed || isErrorAnswer(increment)) {
         // …and its OnError followers run instead (the web's backend-failed-event)
         this.polling.actionFailed(generation, actionId);
         return false;
@@ -1006,6 +1011,11 @@ export class MateuViewController {
       if (successRoute && !successRoute.includes('${')) this.handleCommand({ type: 'NavigateTo', data: successRoute });
       return true;
     } catch (e) {
+      // a step-up: after a "no" there is nothing to say; when every attempt was refused it failed
+      if (e instanceof UnconfirmedStepUpError) {
+        if (e.why === 'failed') this.session.notify(null, 'Request failed', 'error');
+        return false;
+      }
       // a validation answer naming the form's fields marks them, like a client-side validation
       if (actionId !== '__restdata__' && e instanceof ExternalServiceError && this.showServiceFieldErrors(e.fieldErrors)) return false;
       // a screen-load fetch (@RestData) fails like a load: logged; a pressed action says so
@@ -1041,6 +1051,9 @@ export class MateuViewController {
       appState: this.session.appState,
       parameters: { _sourceKind: sourceKind, _sourceId: sourceId, ...extra },
     })) as Json;
+    // its source asked for a step-up nobody confirmed: the write was not made
+    const unconfirmed = unconfirmedStepUpOf(increment);
+    if (unconfirmed && sourceKind === 'action') throw new UnconfirmedStepUpError(unconfirmed);
     const appData = (increment?.['appData'] as Json) ?? {};
     const failure = appData['_restfetchError'] as Json | undefined;
     if (failure) {

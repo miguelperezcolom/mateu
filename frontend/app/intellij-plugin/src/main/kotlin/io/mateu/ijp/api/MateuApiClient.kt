@@ -95,10 +95,12 @@ class MateuApiClient(
         val challenge = StepUp.challengeOf(answer) ?: return answer
         val ask = StepUp.asker ?: return answer
         if (stepUpProof != null) return answer
-        val proof = StepUp.confirm(challenge, ask, { response ->
+        // no proof means two things: the user closed the question, or no attempt was accepted
+        var cancelled = false
+        val proof = StepUp.confirm(challenge, { c, error -> ask(c, error).also { if (it == null) cancelled = true } }, { response ->
             StepUp.verdictOf(post(route, consumedRoute, StepUp.VERIFY_ACTION, serverSideType, initiatorComponentId, componentState,
                 appState, mapOf("challenge" to challenge.challenge, "response" to response), embeddedChrome, origin = origin))
-        }, StepUp.texts(io.mateu.ijp.ui.MoneyValues.uiLocale()).failed) ?: return StepUp.withoutNotice(answer)
+        }, StepUp.texts(io.mateu.ijp.ui.MoneyValues.uiLocale()).failed) ?: return StepUp.unconfirmed(answer, cancelled)
         return runAction(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters,
             embeddedChrome, origin, idempotencyKey, proof)
     }

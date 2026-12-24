@@ -29,6 +29,17 @@ export function withoutStepUpNotice(increment) {
   return { ...increment, commands: (increment?.commands || []).filter(c => c?.type !== 'StepUpRequired'), messages: [] }
 }
 
+/** {@link withoutStepUpNotice} of an action that did not run: 'cancelled' (the user closed the
+ *  question) or 'failed' (no attempt was accepted). Marked by this client, never read off the wire. */
+export function unconfirmedStepUpAnswer(increment, why) {
+  return Object.defineProperty(withoutStepUpNotice(increment), '__mateuStepUp', { value: why, enumerable: false })
+}
+
+/** Why the step-up of this answer gave no proof ('cancelled' | 'failed'), or undefined. */
+export function unconfirmedStepUpOf(increment) {
+  return increment ? increment.__mateuStepUp : undefined
+}
+
 /** The proof or the error `_step-up-verify` answered. */
 export function stepUpVerdictOf(increment) {
   for (const fragment of increment?.fragments || []) {

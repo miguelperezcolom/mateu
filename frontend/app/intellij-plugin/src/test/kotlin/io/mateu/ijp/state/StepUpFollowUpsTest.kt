@@ -1,0 +1,105 @@
+package io.mateu.ijp.state
+
+import com.intellij.testFramework.PlatformTestUtil
+import com.sun.net.httpserver.HttpServer
+import io.mateu.ijp.api.StepUp
+import io.mateu.ijp.ui.RenderTestCase
+import java.net.InetSocketAddress
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * What follows a `@StepUp` action, from the press to the requests that reach the server. The action
+ * runs only once the user is confirmed, so its `OnSuccess` must not run before, and whoever waits for
+ * the run hears that it did not go through.
+ */
+class StepUpFollowUpsTest : RenderTestCase() {
+
+    private val held = """{"fragments":[],"messages":[{"variant":"warning","title":"Confirm it's you","text":"x"}],
+        "commands":[{"type":"StepUpRequired","data":{"challenge":"C","method":"totp","input":"code","actionId":"pay"}}]}"""
+
+    override fun tearDown() {
+        try { StepUp.asker = null } finally { super.tearDown() }
+    }
+
+    private fun settle(millis: Long) {
+        val until = System.currentTimeMillis() + millis
+        while (System.currentTimeMillis() < until) {
+            PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
+            Thread.sleep(5)
+        }
+    }
+
+    /** Presses `pay` (held until a proof comes, only 123456 accepted): how the run ended, and what was sent. */
+    /** What the user was told. */
+    private val said = CopyOnWriteArrayList<String>()
+
+    private fun press(actionId: String = "pay", asker: () -> String?): Pair<Boolean, List<String>> {
+        val sent = CopyOnWriteArrayList<String>()
+        val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        http.createContext("/") { ex ->
+            val rq = mapper.readTree(ex.requestBody.readAllBytes())
+            val action = rq.path("actionId").asText()
+            sent.add(action)
+            val body = when {
+                action == StepUp.VERIFY_ACTION && rq.path("parameters").path("response").asText() == "123456" ->
+                    """{"fragments":[{"data":{"_stepUp":{"proof":"P"}}}]}"""
+                action == StepUp.VERIFY_ACTION -> """{"fragments":[{"data":{"_stepUp":{"error":"Wrong"}}}]}"""
+                action in setOf("pay", "__restfetch__") && ex.requestHeaders.getFirst(StepUp.HEADER) != "P" -> held
+                else -> """{"fragments":[],"messages":[],"commands":[]}"""
+            }.toByteArray()
+            ex.responseHeaders.add("Content-Type", "application/json")
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+        }
+        http.start()
+        try {
+            val session = AppSession("http://127.0.0.1:${http.address.port}")
+            said.clear()
+            session.notifier = { a, b, c, d -> said.add(listOf(a, b, c, d).joinToString(" ")) }
+            val ctx = AppContext(session)
+            ctx.silentErrors = false
+            ctx.contentPane = ctx.newSlot()
+            ctx.loadServerSideComponent(json("""{"type":"ServerSide","id":"c1","route":"/pay","serverSideType":"x.Pay",
+                "actions":[{"id":"pay"},{"id":"receipt"},{"id":"charge","restAction":{"source":{"url":"/payments","method":"POST","proxy":true},"successMessage":"Charged"}}],"initialData":{},
+                "triggers":[{"type":"OnSuccess","calledActionId":"pay","actionId":"receipt"}],
+                "children":[{"type":"ClientSide","metadata":{"type":"Text","text":"Pay"}}]}"""))
+            settle(50)
+            sent.clear()
+            StepUp.asker = { _, _ -> asker() }
+            val told = ArrayList<Boolean>()
+            ctx.runAction(actionId, null) { told.add(it) }
+            val until = System.currentTimeMillis() + 5_000
+            while (told.isEmpty()) {
+                if (System.currentTimeMillis() > until) fail("the run never ended: $sent")
+                settle(5)
+            }
+            settle(300) // what follows it, if anything
+            return told.single() to sent.toList()
+        } finally {
+            http.stop(0)
+        }
+    }
+
+    fun testConfirmedItsOnSuccessFollowsOnce() {
+        assertEquals(true to listOf("pay", StepUp.VERIFY_ACTION, "pay", "receipt"), press { "123456" })
+    }
+
+    fun testNothingFollowsWhenTheUserSaysNo() {
+        assertEquals(false to listOf("pay"), press { null })
+        val answers = mutableListOf("000000")
+        assertEquals(false to listOf("pay", StepUp.VERIFY_ACTION), press { answers.removeFirstOrNull() })
+    }
+
+    fun testItsOnSuccessDoesNotFollowWhenEveryAttemptIsRefused() {
+        assertEquals(false to (listOf("pay") + List(StepUp.MAX_ATTEMPTS) { StepUp.VERIFY_ACTION }), press { "000000" })
+    }
+
+    fun testARestActionWhoseSourceAsksForItSaysItWorkedOnlyWhenItDid() {
+        assertTrue(press("charge") { "123456" }.first)
+        assertTrue(said.toString(), said.any { "Charged" in it })
+        assertFalse(press("charge") { null }.first)
+        assertTrue(said.toString(), said.isEmpty())
+        assertFalse(press("charge") { "000000" }.first)
+        assertTrue(said.toString(), said.none { "Charged" in it } && said.any { "failed" in it })
+    }
+}

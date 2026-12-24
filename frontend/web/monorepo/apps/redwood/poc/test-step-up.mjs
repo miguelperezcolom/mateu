@@ -8,7 +8,8 @@ import { makeDom, FakeEvent } from './test-harness-dom.mjs'
 // a page: the module installs its own dialog as the asker when it loads with a document
 const { doc } = makeDom()
 globalThis.document = doc
-const { callMateu } = await import('./transport.mjs')
+const { callMateu, runMateuAction } = await import('./transport.mjs')
+const { startPolling, setPollingRunner } = await import('./polling.mjs')
 const {
   STEP_UP_HEADER, confirmStepUp, setStepUpAsker, stepUpAsker, stepUpChallengeOf, stepUpPromptOf,
   stepUpVerdictOf, withoutStepUpNotice,
@@ -81,6 +82,51 @@ test('cancelling runs nothing and shows nothing', async () => {
   } finally {
     globalThis.fetch = realFetch
     setStepUpAsker(undefined)
+  }
+})
+
+/** Runs `pay` (held until a proof comes, only 123456 accepted) on a screen that chains on it, and tells
+ *  the requests sent and the follow-ups that ran. */
+const whatFollows = async (asker, actionId = 'pay', embeddedChrome) => {
+  const realFetch = globalThis.fetch
+  const tree = { type: 'ServerSide', id: 'p', serverSideType: 'x.Pay', actions: [{ id: 'charge', restAction: { source: { url: '/payments', method: 'POST', proxy: true }, successMessage: 'Charged' } }], children: [], triggers: [
+    { type: 'OnSuccess', actionId: 'receipt', calledActionId: 'pay' },
+    { type: 'OnError', actionId: 'recover', calledActionId: 'pay' },
+  ] }
+  const ctx = { id: '__host__', tree, state: {}, data: {}, outbound: { route: '/pay', serverSideType: 'x.Pay', embeddedChrome } }
+  const ran = []
+  const requests = serve((rq) => {
+    if (rq.body.actionId !== '_step-up-verify') return rq.headers[STEP_UP_HEADER] === 'PROOF' ? done : held
+    return { fragments: [{ data: { _stepUp: rq.body.parameters.response === '123456' ? { proof: 'PROOF' } : { error: 'Wrong' } } }] }
+  })
+  try {
+    setPollingRunner((id) => ran.push(id))
+    startPolling(ctx)
+    setStepUpAsker(asker)
+    const answer = await runMateuAction('', ctx, '/pay', actionId, {})
+    await new Promise((r) => setTimeout(r, 30))
+    if (actionId !== 'pay') return answer.messages.map((m) => m.text)
+    return { ran, sent: requests.map((r) => r.body.actionId) }
+  } finally {
+    globalThis.fetch = realFetch
+    setPollingRunner(null)
+    setStepUpAsker(undefined)
+  }
+}
+
+test('what follows a step-up: OnSuccess once it is confirmed, nothing after a no, OnError when every attempt is refused', async () => {
+  assert.deepEqual(await whatFollows(async () => '123456'), { ran: ['receipt'], sent: ['pay', '_step-up-verify', 'pay'] })
+  assert.deepEqual(await whatFollows(async () => null), { ran: [], sent: ['pay'] })
+  const answers = ['000000']
+  assert.deepEqual(await whatFollows(async () => answers.shift() ?? null), { ran: [], sent: ['pay', '_step-up-verify'] })
+  assert.deepEqual((await whatFollows(async () => '000000')).ran, ['recover'])
+})
+
+test('a REST action whose source asks for it says it worked only when it did, in an embedded screen too', async () => {
+  for (const chrome of [undefined, 'NONE']) {
+    assert.deepEqual(await whatFollows(async () => '123456', 'charge', chrome), ['Charged'])
+    assert.deepEqual(await whatFollows(async () => null, 'charge', chrome), [])
+    assert.deepEqual(await whatFollows(async () => '000000', 'charge', chrome), ['Request failed'])
   }
 })
 

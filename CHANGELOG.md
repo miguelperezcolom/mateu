@@ -227,6 +227,18 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   Micronaut project from the starter, add it yourself:** the `maven-jar-plugin` block of the
   [Micronaut guide](https://mateu.io/java-create-your-project/micronaut/). The other Java starters were not
   affected, and all of them are now tested for it.
+### Fixed
+
+- **Step-up authentication: when the user does not confirm who they are, nothing that waits for the action runs any
+  more.** If you chain actions, this is what changes:
+  - The user closes the question, at once or after a wrong answer: the action does not run, and now neither do its
+    `OnSuccess` nor its `OnError` triggers. Until now its `OnSuccess` ran.
+  - Every attempt is refused: the action does not run and counts as failed. Its `OnError` triggers run, not its
+    `OnSuccess` ones. The IntelliJ plugin has no `OnError` triggers: there, nothing follows.
+  - A REST action whose source declares `stepUp:` no longer shows its success message or goes to its `successRoute`.
+  - A card moved on a kanban board goes back to its column.
+
+  In every renderer. The server held the action before and holds it now; a confirmed action works as before.
 
 ## [3.3.2] - 2026-12-24
 

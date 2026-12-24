@@ -1,4 +1,5 @@
 import { heldBy } from "@infra/ui/echo";
+import { unconfirmedStepUpOf, UnconfirmedStepUpError, type UnconfirmedStepUp } from '@infra/http/stepUp.ts'
 import {customElement, property} from "lit/decorators.js";
 import { readsRouteScope } from '@infra/http/routeScope.ts'
 import { standInForOnLoad } from "@infra/ui/onLoadTimes.ts";
@@ -888,7 +889,14 @@ export class MateuComponent extends ComponentElement {
             announce()
             call.settled?.(true)
         }
+        // Its source asked for a step-up nobody confirmed: the call was not made. After a "no" there is
+        // nothing to say; when every attempt was refused it failed, and says so.
+        const notConfirmed = (why: UnconfirmedStepUp) => {
+            call.settled?.(false)
+            if (why === 'failed') showToast({ text: chromeTextf('requestFailed', { status: '' }), variant: 'error', position: 'bottomEnd', duration: 3000 }, this)
+        }
         const onError = (e: unknown) => {
+            if (e instanceof UnconfirmedStepUpError) { notConfirmed(e.why); return }
             call.settled?.(false)
             console.warn('mateu: rest action failed', e)
             // a validation answer naming fields marks them on the form (and says so) instead
@@ -908,6 +916,8 @@ export class MateuComponent extends ComponentElement {
         // as success. So a failed write surfaces an error toast and never merges or navigates; onOk
         // runs only when the call actually succeeded.
         const handleProxyResult = (uiIncrement: any, onOk: (json: unknown) => void) => {
+            const unconfirmed = unconfirmedStepUpOf(uiIncrement)
+            if (unconfirmed) { notConfirmed(unconfirmed); return }
             const err = uiIncrement?.appData?.['_restfetchError']
             if (err) {
                 call.settled?.(false)
@@ -945,6 +955,8 @@ export class MateuComponent extends ComponentElement {
                     actionId: '__restfetch__',
                     parameters: { ...(call.parameters ?? {}), ...extra, _sourceKind: kind, _sourceId: actionId },
                     callback: (uiIncrement: any) => {
+                        const unconfirmed = unconfirmedStepUpOf(uiIncrement)
+                        if (unconfirmed) { reject(new UnconfirmedStepUpError(unconfirmed)); return }
                         const err = uiIncrement?.appData?.['_restfetchError']
                         if (err) {
                             const detail = typeof err?.detail === 'string' && err.detail.trim() ? err.detail : undefined

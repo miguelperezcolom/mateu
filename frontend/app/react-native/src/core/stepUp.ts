@@ -45,6 +45,31 @@ export function withoutStepUpNotice(increment: unknown): unknown {
   return { ...inc, commands: (inc.commands ?? []).filter((c) => c?.type !== 'StepUpRequired'), messages: [] };
 }
 
+/** Why a held action did not run: the user said no, or no attempt was accepted. */
+export type UnconfirmedStepUp = 'cancelled' | 'failed';
+
+const UNCONFIRMED = Symbol('mateu.stepUpUnconfirmed');
+
+/** [withoutStepUpNotice] of an action that did not run, saying why (marked by this client, never read off the wire). */
+export function unconfirmedStepUpAnswer(increment: unknown, why: UnconfirmedStepUp): unknown {
+  return Object.defineProperty(withoutStepUpNotice(increment) as object, UNCONFIRMED, { value: why });
+}
+
+/** Why the step-up of this answer gave no proof, or undefined when the action ran. */
+export function unconfirmedStepUpOf(increment: unknown): UnconfirmedStepUp | undefined {
+  return (increment as Record<symbol, UnconfirmedStepUp> | null | undefined)?.[UNCONFIRMED];
+}
+
+/** A call that waits for its answer (a REST action through the server) that was never confirmed. */
+export class UnconfirmedStepUpError extends Error {
+  readonly why: UnconfirmedStepUp;
+  constructor(why: UnconfirmedStepUp) {
+    super('step-up not confirmed');
+    this.name = 'UnconfirmedStepUpError';
+    this.why = why;
+  }
+}
+
 export function stepUpVerdictOf(increment: unknown): StepUpVerdict {
   for (const fragment of (increment as Increment | null | undefined)?.fragments ?? []) {
     const value = (fragment?.data as Record<string, unknown> | undefined)?._stepUp as StepUpVerdict | undefined;

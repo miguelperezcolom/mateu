@@ -39,6 +39,13 @@ The decision is the **server's**, always. The browser never decides that a confi
 3. The renderer repeats the **same** request with the proof in the `X-Mateu-Step-Up` header. The
    server checks it and runs the action, once.
 
+Without a proof the action does not run, and nothing that waits for its success does either:
+
+- the user **closes the question** (at once, or after a wrong answer): neither the `OnSuccess` nor the
+  `OnError` triggers of the action run;
+- **every attempt is refused**: the action failed, so its `OnError` triggers run (the IntelliJ plugin
+  has no `OnError` triggers).
+
 A proof is:
 
 - **signed** by the server (HMAC-SHA256, no state to share between requests);
