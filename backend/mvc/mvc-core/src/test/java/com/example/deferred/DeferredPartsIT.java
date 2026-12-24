@@ -55,6 +55,19 @@ class DeferredPartsIT {
       Map<String, Object> state,
       Map<String, Object> parameters,
       String roles) {
+    return post(ui, route, consumed, type, action, state, parameters, roles, "test/1 loads/1");
+  }
+
+  private static String post(
+      String ui,
+      String route,
+      String consumed,
+      Class<?> type,
+      String action,
+      Map<String, Object> state,
+      Map<String, Object> parameters,
+      String roles,
+      String renderer) {
     var body = new HashMap<String, Object>();
     body.put("route", route);
     body.put("consumedRoute", consumed);
@@ -66,9 +79,8 @@ class DeferredPartsIT {
       body.put("serverSideType", type.getName());
     }
     try {
-      return given()
-          .header(AdapterParityITFoundation.PARITY_ROLES_HEADER, roles)
-          .header("X-Mateu-Renderer", "test/1 loads/1")
+      var request = given().header(AdapterParityITFoundation.PARITY_ROLES_HEADER, roles);
+      return (renderer == null ? request : request.header("X-Mateu-Renderer", renderer))
           .contentType("application/json")
           .body(JSON.writeValueAsString(body))
           .post(ui + "/mateu/v3/sync/_no_route")
@@ -100,6 +112,13 @@ class DeferredPartsIT {
     var answer = post(ui, ui + path, ui, type, action, typed, parameters, "editor");
     assertThat(answer).doesNotContain("isn't available to you");
     assertThat(DeferredApp.SAVED).as(answer).isEqualTo(List.of(saved));
+    // a renderer that does not load parts later was given a notice instead of the form
+    DeferredApp.SAVED.clear();
+    for (var renderer : new String[] {null, "other/1 wire/3.0"}) {
+      assertThat(post(ui, ui + path, ui, type, action, typed, parameters, "editor", renderer))
+          .contains("This part isn't available in this version of the app yet.");
+    }
+    assertThat(DeferredApp.SAVED).isEmpty();
   }
 
   @Test
