@@ -280,3 +280,37 @@ describe('the same view and record keep what was loaded', () => {
         expect(el2.state.notes).toBe('from the dialog')
     })
 })
+
+describe('a save declared on the outer component, pressed in an inner form (should-fix 7)', () => {
+    const hostPage = { id: 'host', type: ComponentType.ServerSide, serverSideType: 'x.Crud', route: '/crud', triggers: [], children: [],
+        actions: [{ id: 'save', validationRequired: true }] }
+    const bubbled = async (hostC: Record<string, unknown>, innerC: Record<string, unknown>) => {
+        const host = await mount(hostC, { filter: 'x' }, document.body)
+        const slot = document.createElement('div'); (host.shadowRoot ?? host.attachShadow({ mode: 'open' })).appendChild(slot)
+        slot.addEventListener('action-requested', host.actionRequestedListener)
+        const inner = await mount(innerC, { id: '1', name: 'A' }, slot)
+        await tick(150)
+        return { host, inner }
+    }
+
+    it('waits for the inner form\'s parts', async () => {
+        const { inner } = await bubbled(hostPage, page('g', {}, { actions: [] }))
+        save(inner); await tick(5)
+        expect(saved()).toEqual([])
+        await answer('/notes', 200, { notes: 'loaded' }); await tick(10)
+        expect(saved()).toHaveLength(1)
+        expect(saved()[0]).toMatchObject({ id: '1', notes: 'loaded' })
+    })
+
+    it('sends what the inner form holds when it goes, not the copy from the press', async () => {
+        const { inner } = await bubbled(page('h', {}, { serverSideType: 'x.Crud' }), { ...page('g', {}, { actions: [] }), children: [field('name')] })
+        save(inner); await tick(5)
+        expect(saved()).toEqual([])
+        inner.state = { ...inner.state, name: 'typed while waiting' }; await tick(5)
+        await answer('/notes', 200, { notes: 'n' }); await tick(10)
+        const sentSave = sent.filter(e => e.detail.actionId === 'save')
+        expect(sentSave).toHaveLength(1)
+        expect(sentSave[0].detail.parameters?.initiatorState?.name ?? sentSave[0].detail.componentState?.name).toBe('typed while waiting')
+    })
+})
+

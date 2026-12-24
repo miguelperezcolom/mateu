@@ -1025,27 +1025,24 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 // an action LOAD (`_load`: a part filled by the page's own action) is not a save: the
                 // form isn't validated for it, nor gated on its parts (it would wait for itself)
                 if (action && action.validationRequired && !(detail as { _load?: string })._load) {
-                    const initiatorComponent = _pendingInitiatorComponent ?? this
+                    // the form the button lives on: remembered while the action bubbles, and carried
+                    // by a save that waited for parts (the bubble is over when it is sent again)
+                    const carried = (detail as { _initiatorElement?: MateuComponent })._initiatorElement
+                    const initiatorComponent = (carried?.isConnected ? carried : undefined) ?? _pendingInitiatorComponent ?? this
                     _pendingInitiatorComponent = null
-                    initiatorComponent.checkValidations(action.fieldsToValidate)
-                    if (!initiatorComponent.data._valid) {
-                        initiatorComponent.notifyValidationErrors()
-                        flow?.settle('error')
-                        return
-                    }
-                    // what the last refusal said has been corrected
-                    dismissKeyedToast(VALIDATION_TOAST)
                     // the parts that load after the page: a save never sends what one of them
                     // could not load (an idle one is asked for now, a pending one waited for)
                     // …its own and those of the islands this save posts (A9: the same walk)
-                    const invalid = this._invalidEditablePart()
+                    // …and those of the form the button lives on, when the action bubbled up here
+                    const holders: MateuComponent[] = initiatorComponent === this ? [this] : [initiatorComponent, this]
+                    const invalid = holders.map((h) => h._invalidEditablePart()).find((i) => !!i)
                     if (invalid) {
                         this.notify(invalid.label ? `${invalid.label}: ${invalid.message}` : invalid.message)
                         flow?.settle('error')
                         return
                     }
                     // checked again on every pass: a reload can start while the save waited
-                    const gated = this._gatedParts()
+                    const gated = holders.flatMap((h) => h._gatedParts())
                     const passes = (detail as { _partsGated?: number })._partsGated ?? 0
                     if (gated.length) {
                         const gate = gateOfAll(gated)
@@ -1065,10 +1062,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                             markPending(control)
                             // the save is for this view and record: if either changes while it
                             // waits (A18), or the parts go away, it ends without being sent
-                            const binding = this._binding
+                            const bindings = holders.map((h) => h._binding)
                             void Promise.all(gated.map((p) => p.gateSave())).then((all) => {
                                 clearPending(control)
-                                if (binding !== this._binding || !this.isConnected || all.some((one) => one.kind === 'cancelled')) {
+                                if (holders.some((h, i) => bindings[i] !== h._binding || !h.isConnected) || all.some((one) => one.kind === 'cancelled')) {
                                     flow?.settle('cancelled')
                                     return
                                 }
@@ -1078,13 +1075,27 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                                     flow?.settle('error')
                                     return
                                 }
+                                // what the form holds NOW: the user may have typed while it waited
+                                const parameters = initiatorComponent !== this && detail.parameters?.initiatorState
+                                    ? { ...detail.parameters, initiatorState: heldBy(initiatorComponent, initiatorComponent.state) }
+                                    : detail.parameters
                                 this.manageActionRequestedEvent(new CustomEvent('action-requested', {
-                                    detail: { ...detail, _partsGated: passes + 1, _originElement: origin },
+                                    detail: { ...detail, parameters, _partsGated: passes + 1, _originElement: origin, _initiatorElement: initiatorComponent },
                                 }))
                             })
                             return
                         }
                     }
+                    // validated once the parts are there: a required field in a part not loaded
+                    // yet (on: shown, never shown) is loaded for the save, not reported empty
+                    initiatorComponent.checkValidations(action.fieldsToValidate)
+                    if (!initiatorComponent.data._valid) {
+                        initiatorComponent.notifyValidationErrors()
+                        flow?.settle('error')
+                        return
+                    }
+                    // what the last refusal said has been corrected
+                    dismissKeyedToast(VALIDATION_TOAST)
                 }
                 _pendingInitiatorComponent = null
                 const finalDetail = {
