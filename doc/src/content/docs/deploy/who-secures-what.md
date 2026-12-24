@@ -30,9 +30,8 @@ what each person may see.
 | A lock on the class of a plain page | The page, read-only | Doesn't drop it everywhere |
 | A lock on the class of a form or a list with its own save, or on the field that holds one | Usually the form or the list as if there were no lock | Doesn't check it everywhere |
 
-A lock on a whole class, or on the field that holds a form or a list, isn't checked everywhere on the server, and neither
-is a role on a field that holds a form or a list. So your use case has to refuse the change. If only a manager may change
-a customer, the use case that saves a customer says so.
+A lock on a whole class, or on the field that holds a form or a list, isn't checked everywhere on the server. So your
+use case has to refuse the change. If only a manager may change a customer, the use case that saves a customer says so.
 
 In Java, that is the `@PreAuthorize` of [the example above](#check-the-permission-in-the-use-case):
 
