@@ -1040,6 +1040,8 @@ Mateu.Uidl.FilterOperator enum In
 Mateu.Uidl.FilterOperator enum Lte
 Mateu.Uidl.FlowStep ctor()
 Mateu.Uidl.FlowStep ctor(Mateu.Uidl.FlowStep)
+Mateu.Uidl.FlowStep property System.String When { get;init; }
+Mateu.Uidl.FlowStep virtual method System.Boolean Waits()
 Mateu.Uidl.FoldedLayoutAttribute ctor()
 Mateu.Uidl.Foldout ctor()
 Mateu.Uidl.Foldout method Mateu.Uidl.IComponent Component()
@@ -2696,7 +2698,10 @@ Mateu.Uidl.RuleAttribute property System.String Filter { get; }
 Mateu.Uidl.RuleAttribute property System.String Result { get;init; }
 Mateu.Uidl.RuleAttribute property System.String Value { get;init; }
 Mateu.Uidl.RunAction ctor(System.String)
+Mateu.Uidl.RunAction property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FlowStep> OnError { get;init; }
+Mateu.Uidl.RunAction property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FlowStep> OnSuccess { get;init; }
 Mateu.Uidl.RunAction property System.String ActionId { get;init; }
+Mateu.Uidl.RunAction virtual method System.Boolean Waits()
 Mateu.Uidl.SavedListingView ctor(System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.Boolean)
 Mateu.Uidl.SavedListingView property System.Boolean Preferred { get;init; }
 Mateu.Uidl.SavedListingView property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> Values { get;init; }

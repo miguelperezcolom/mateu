@@ -88,7 +88,7 @@ internal static class YamlDeclaredActions
                     SuccessRoute = Blank(Str(rest, "successRoute")),
                     ForEachSelectedRow = Bool(rest, "forEachSelectedRow"),
                 },
-            Commands = steps.Count == 0 ? null : steps.Select(ActionRegistry.Lower).ToList(),
+            Commands = ActionRegistry.Commands(steps),
         };
         return new Declared(dto, source);
     }

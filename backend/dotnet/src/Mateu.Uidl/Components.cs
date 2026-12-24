@@ -2045,7 +2045,18 @@ public sealed class PanelAttribute : Attribute
 // to an existing UICommand, so a flow built from these runs on the CURRENT wire with no renderer
 // change (mirrors io.mateu.uidl.fluent.Step in Java). The lowering to a wire command lives in the
 // handler (Mateu.Core sees Mateu.Dtos; this project does not), so the verbs are pure data here.
-public abstract record FlowStep;
+public abstract record FlowStep
+{
+    /// <summary>A condition in the rules' expression language, read when the step's turn comes (Mateu
+    /// 3.4): false skips the step; a missing value it reads unguarded skips it with a warning. A flow
+    /// with any condition, or a <see cref="RunAction"/> with branches, runs in the browser as one
+    /// waiting flow; without them it travels as plain commands, as before.</summary>
+    public string? When { get; init; }
+
+    /// <summary>Whether this step makes its flow one that waits: a condition, or (on a RunAction)
+    /// branches. Mirrors Java's Step.waits().</summary>
+    public virtual bool Waits() => !string.IsNullOrWhiteSpace(When);
+}
 
 /// <summary>Navigate to a route.</summary>
 public sealed record Navigate(string Route) : FlowStep;
@@ -2056,8 +2067,20 @@ public sealed record Emit(string Event, object? Payload = null) : FlowStep;
 /// <summary>Close the top overlay, optionally emitting a named result event as it closes.</summary>
 public sealed record CloseOverlay(string? Event = null) : FlowStep;
 
-/// <summary>Run a server action by id (the "call the server" verb — needs a backend).</summary>
-public sealed record RunAction(string ActionId) : FlowStep;
+/// <summary>Run a server action by id (the "call the server" verb — needs a backend). With
+/// <see cref="OnSuccess"/> or <see cref="OnError"/> (Mateu 3.4) the flow waits for the action to end
+/// and goes on with one of them: ok runs OnSuccess, a failure OnError, a cancellation neither.</summary>
+public sealed record RunAction(string ActionId) : FlowStep
+{
+    /// <summary>The steps run once the action ended well (null: none, and no waiting for it).</summary>
+    public IReadOnlyList<FlowStep>? OnSuccess { get; init; }
+
+    /// <summary>The steps run once the action failed (null: none; the usual message still shows).</summary>
+    public IReadOnlyList<FlowStep>? OnError { get; init; }
+
+    /// <inheritdoc />
+    public override bool Waits() => OnSuccess is not null || OnError is not null || base.Waits();
+}
 
 /// <summary>Mark the current view clean (e.g. after a save) — suppresses the unsaved-changes guard.</summary>
 public sealed record MarkClean : FlowStep;
