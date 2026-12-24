@@ -1,4 +1,5 @@
 import { announceUrlChange, URL_CHANGED_EVENT } from '@infra/ui/urlChanges.ts'
+import { LISTING_RELOAD_EVENT, rowFieldsReadBy } from './deferredColumns.ts'
 import { hasSelection, requiresSelection, sameSelection, selectionStillOnScreen, SELECTION_CHANGED_EVENT } from "@infra/ui/selectionGate";
 import { splitForBulkBar, withSelectionCleared } from "@infra/ui/bulkBar.ts";
 import "@infra/ui/mateu-bulk-bar.ts";
@@ -671,10 +672,17 @@ export class MateuTableCrud extends LitElement {
         // and for the record's automatic previous / next (navigation in depth §5–§6)
         this.addEventListener('route-changed', this._onRowRoute)
         this.addEventListener('action-requested', this._onRowAction)
+        // a cell that loads after the rows answered "out of date": fetch the rows again (fresh seals)
+        this.addEventListener(LISTING_RELOAD_EVENT, this._onReloadRequested)
         registerListing(this)
     }
 
     columnPrefsChangedListener = () => { this._columnPrefsRevision++ }
+
+    private _onReloadRequested = (e: Event) => {
+        e.stopPropagation()
+        this.search()
+    }
 
     // the URL moved under this listing: updated() compares it with the one it applied
     urlChangedListener = () => this.requestUpdate()
@@ -696,6 +704,7 @@ export class MateuTableCrud extends LitElement {
         window.removeEventListener('popstate', this._onPopState)
         this.removeEventListener('route-changed', this._onRowRoute)
         this.removeEventListener('action-requested', this._onRowAction)
+        this.removeEventListener(LISTING_RELOAD_EVENT, this._onReloadRequested)
         unregisterListing(this)
     }
 
@@ -1094,6 +1103,9 @@ export class MateuTableCrud extends LitElement {
             ...new Set([
                 ...this.cols.map(c => c.id).filter(Boolean),
                 ...this.cols.flatMap(c => [c.captionPath, c.leadingPath, c.tooltipPath, c.labelPath]).filter((f): f is string => !!f),
+                // the row fields a column that loads after the rows reads (its source's `${row.x}`,
+                // a batch's row key): not columns either, and the cell cannot be asked for without them
+                ...this.cols.flatMap(c => rowFieldsReadBy(c.load)),
                 ...rowRouteFields(metadata.rowRoute),
                 // whether the row opens at all (a group of a tree answers `viewable: false`)
                 ...(metadata.rowRoute || this.effectiveGridLayout === 'tree' ? ['viewable'] : []),

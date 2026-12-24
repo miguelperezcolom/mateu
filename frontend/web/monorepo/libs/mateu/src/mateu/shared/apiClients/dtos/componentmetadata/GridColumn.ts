@@ -1,4 +1,5 @@
 import ComponentMetadata from "@mateu/shared/apiClients/dtos/ComponentMetadata";
+import type { LoadDto } from "@mateu/ui/infra/ui/deferredParts.ts";
 
 export default interface GridColumn extends ComponentMetadata {
 
@@ -48,6 +49,8 @@ export default interface GridColumn extends ComponentMetadata {
     icons?: Record<string, IconSpec> | null
     /** Cell tone rules (@ToneWhen on the field): the first whose expression holds for the row tones the cell. */
     toneWhen?: ToneRule[] | null
+    /** A cell value that loads after the rows (3.4, deferredParts.ts); null = in the row. */
+    load?: LoadDto | null
 }
 
 /** One icon of `GridColumn.icons`: tone/label absent when blank. */

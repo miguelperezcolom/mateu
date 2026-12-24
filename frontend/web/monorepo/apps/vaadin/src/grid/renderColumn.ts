@@ -36,6 +36,8 @@ import {
 } from "./menuColumnRenderer.ts";
 import { renderComponentCell } from "@infra/ui/renderers/columnRenderers/componentColumnRenderer.ts";
 import { uuidAwareText } from "@infra/ui/uuidCell.ts";
+import { renderDeferredCell } from "@infra/ui/renderers/columnRenderers/deferredCellRenderer.ts";
+import type { CellView } from "@infra/ui/deferredColumns.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import "@vaadin/text-field";
 import "@vaadin/number-field";
@@ -628,6 +630,20 @@ export const columnRenderer = (item: any,
     // (the row keeps its data, selection, click and editing — an editor is never blanked)
     if (!column.editable && (container as { isSpanBlank?: (row: unknown, id: string) => boolean })?.isSpanBlank?.(item, column.id)) {
         return html`<span class="mateu-span-blank"></span>`
+    }
+    // a column that loads after the rows (GridColumn.load): its value comes from the listing's
+    // deferred cells, and the column's own renderer draws it once it is there
+    const deferredHost = container as unknown as {
+        deferredCell?: (row: Record<string, unknown>, id: string) => CellView | undefined
+        retryDeferredCell?: (row: Record<string, unknown>, id: string) => void
+        reloadDeferred?: () => void
+    }
+    const deferred = !isGroupRow(item) && column.load ? deferredHost.deferredCell?.(item, column.id) : undefined
+    if (deferred) {
+        return renderDeferredCell(deferred,
+            (value) => cellContent({ ...item, [column.id]: value }, model, vaadinColumn, column, container, baseUrl, state, data, appState, appData),
+            () => deferredHost.retryDeferredCell?.(item, column.id),
+            () => deferredHost.reloadDeferred?.())
     }
     let content = cellContent(item, model, vaadinColumn, column, container, baseUrl, state, data, appState, appData)
     // a cell tone (@ToneWhen on the field, or a value tone on a non-status column) colours its text
