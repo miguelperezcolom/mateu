@@ -4,6 +4,7 @@ import io.mateu.uidl.annotations.Load;
 import io.mateu.uidl.annotations.Title;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.ListingData;
+import io.mateu.uidl.data.Page;
 import io.mateu.uidl.data.SearchRequest;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.Listing;
@@ -32,9 +33,15 @@ public class LoadsListing implements Listing<LoadsListing.Order> {
 
   @Override
   public ListingData<Order> search(SearchRequest request, HttpRequest httpRequest) {
-    return ListingData.from(
+    var pageable = request.pageable();
+    int size = pageable != null && pageable.size() > 0 ? pageable.size() : 10;
+    int page = pageable != null ? Math.max(0, pageable.page()) : 0;
+    var rows =
         IntStream.rangeClosed(1, 12)
+            .skip((long) page * size)
+            .limit(size)
             .mapToObj(i -> new Order("O-" + i, "C-" + i, null, null))
-            .toList());
+            .toList();
+    return new ListingData<>(new Page<>("", size, page, 12, rows));
   }
 }

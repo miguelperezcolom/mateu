@@ -8,7 +8,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** A slow service: {@code ms} is how long it takes. */
+/**
+ * A slow service: {@code ms} is how long it takes. The customers of the listing's first page take
+ * longer than the second's, so that their answers arrive after changing page.
+ */
 @RestController
 public class LoadsApi {
 
@@ -26,15 +29,19 @@ public class LoadsApi {
 
   @GetMapping("/e2e-api/loads/customers/{id}")
   public Map<String, Object> customer(@PathVariable String id) throws Exception {
-    Thread.sleep(800);
+    Thread.sleep(msFor(id));
     return Map.of("name", "Customer " + id);
   }
 
   @GetMapping("/e2e-api/loads/customers")
   public List<Map<String, Object>> customers(@RequestParam String ids) throws Exception {
-    Thread.sleep(800);
+    Thread.sleep(msFor(ids.split(",")[0]));
     return Arrays.stream(ids.split(","))
         .map(id -> Map.<String, Object>of("id", id, "city", "City of " + id))
         .toList();
+  }
+
+  private static long msFor(String id) {
+    return List.of("C-11", "C-12").contains(id) ? 800 : 4000;
   }
 }
