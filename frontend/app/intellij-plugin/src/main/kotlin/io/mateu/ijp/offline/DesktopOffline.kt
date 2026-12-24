@@ -70,7 +70,7 @@ class DesktopOffline(
     val connectivity: Connectivity = Connectivity(api.baseUrl),
 ) : OfflineGate {
     /** Only ever with a token of the person this copy belongs to (see [MateuApiClient.runActionWithHeaders]). */
-    private val asOwner: (String?) -> Boolean = { token -> ownerOf(token, api.tokenProvider.sessionScope()) == owner }
+    val asOwner: (String?) -> Boolean = { token -> ownerOf(token, api.tokenProvider.sessionScope()) == owner }
 
     private val local = LocalFileBytes(File(filesDir, "files"))
 
@@ -183,11 +183,12 @@ class DesktopOffline(
         /**
          * The owner a database belongs to: a digest of iss + sub + tenant of the signed-in person, read
          * off a JWT access token (never verified here — the server verifies it; this only partitions the
-         * device's data). No sign-in configured → "anonymous". An opaque token → the session scope
+         * device's data). No sign-in configured and no token → "anonymous"; a token all the same (sign-in was
+         * configured with the UI open) → null, nobody this copy knows. An opaque token → the session scope
          * (issuer + client): one person per IdP and OS account on this computer — a documented gap.
          */
         fun ownerOf(token: String?, scope: String?): String? {
-            if (scope == null) return "anonymous"
+            if (scope == null) return if (token.isNullOrBlank()) "anonymous" else null
             val claims = token?.split('.')?.takeIf { it.size == 3 }?.let {
                 runCatching { JSON.readValue(Base64.getUrlDecoder().decode(it[1].trimEnd('=')), Map::class.java) }.getOrNull()
             }
@@ -212,15 +213,27 @@ class OwnerCache(
     private val now: () -> Long = System::currentTimeMillis,
     private val compute: () -> String?,
 ) {
-    @Volatile private var at: Long? = null
-    @Volatile private var value: String? = null
+    private class Answer(val value: String?, val at: Long)
+
+    @Volatile private var answer: Answer? = null
+    @Volatile private var signOuts = 0
 
     fun get(): String? {
-        runCatching(held).getOrNull()?.let { at = null; return it }
+        runCatching(held).getOrNull()?.let { answer = null; return it }
         val time = now()
-        if (at.let { it == null || time - it > 5_000 }) { value = runCatching(compute).getOrNull(); at = time }
+        answer?.takeIf { time - it.at <= 5_000 }?.let { return it.value }
+        val before = signOuts
+        val value = runCatching(compute).getOrNull()
+        synchronized(this) {
+            // somebody signed out while it was being found: it is of the session before
+            if (signOuts != before) return null
+            answer = Answer(value, time)
+        }
         return value
     }
+
+    /** Signing out. */
+    fun clear() = synchronized(this) { signOuts++; answer = null }
 }
 
 /** Where a Mateu request meets offline operation ([MateuApiClient.offline]). */
@@ -238,6 +251,8 @@ class OwnerBoundOffline(
     private val owner: () -> String?,
     private val make: (owner: String, connectivity: Connectivity) -> DesktopOffline,
     val connectivity: Connectivity,
+    /** Signing out: whoever [owner] remembers without a token is forgotten. */
+    private val forgetOwner: () -> Unit = {},
 ) : OfflineGate {
     @Volatile var current: DesktopOffline? = null
         private set
@@ -279,11 +294,15 @@ class OwnerBoundOffline(
     fun interceptRest(call: RestSources.Call, online: () -> JsonNode): JsonNode =
         refresh()?.interceptRest(call, online) ?: online()
 
-    /** Sign-out: the `wipeOnSignOut` datasets go, the database is closed (locked until the same person is back). */
+    /**
+     * Sign-out: the `wipeOnSignOut` datasets go, the database is closed (locked until the same person is
+     * back) and [endSession] drops the tokens. One step for [refresh]: in between it would open the copy again.
+     */
     @Synchronized
-    fun signOut() {
+    fun signOut(endSession: () -> Unit = {}) {
         current?.session?.signOut()
         current = null
+        try { endSession() } finally { forgetOwner() }
         listeners.forEach { runCatching { it(null) } }
     }
 

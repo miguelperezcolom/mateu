@@ -87,9 +87,11 @@ class MateuApiClient(
         idempotencyKey: String? = null,
         /** The step-up proof the server issued for this very request ([StepUp]). */
         stepUpProof: String? = null,
+        /** Whether the request may go with a token ([runActionWithHeaders]). */
+        mayGoWith: ((token: String?) -> Boolean)? = null,
     ): JsonNode {
         val answer = runActionOnce(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState,
-            parameters, embeddedChrome, origin, idempotencyKey, stepUpProof)
+            parameters, embeddedChrome, origin, idempotencyKey, stepUpProof, mayGoWith)
         // a @StepUp action the server held: the user confirms who they are and the SAME request is
         // repeated with the proof the server issued ([StepUp])
         val challenge = StepUp.challengeOf(answer) ?: return answer
@@ -102,7 +104,7 @@ class MateuApiClient(
                 appState, mapOf("challenge" to challenge.challenge, "response" to response), embeddedChrome, origin = origin))
         }, StepUp.texts(io.mateu.ijp.ui.MoneyValues.uiLocale()).failed) ?: return StepUp.unconfirmed(answer, cancelled)
         return runAction(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters,
-            embeddedChrome, origin, idempotencyKey, proof)
+            embeddedChrome, origin, idempotencyKey, proof, mayGoWith)
     }
 
     private fun runActionOnce(
@@ -118,6 +120,7 @@ class MateuApiClient(
         origin: ActionOrigin?,
         idempotencyKey: String?,
         stepUpProof: String?,
+        mayGoWith: ((token: String?) -> Boolean)?,
     ): JsonNode {
         val headers = buildMap {
             idempotencyKey?.let { put("Idempotency-Key", it) }
@@ -129,7 +132,7 @@ class MateuApiClient(
         if (local != null) {
             if (actionId.isNullOrEmpty()) local.answer(route, consumedRoute)?.let { return it }
             try {
-                return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin)
+                return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin, mayGoWith = mayGoWith)
             } catch (e: NoServerException) {
                 throw RuntimeException(
                     if (actionId.isNullOrEmpty()) "Not found: ${route?.ifEmpty { "/" } ?: "/"}"
@@ -137,14 +140,14 @@ class MateuApiClient(
                 )
             }
         }
-        val gate = offline ?: return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin)
+        val gate = offline ?: return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin, mayGoWith = mayGoWith)
         // offline operation (io.mateu.ijp.offline): the server first; a route a pack covers is answered
         // on this computer when the connection is down or the request fails as offline / timeout
         val rq = io.mateu.ijp.offline.OfflineSession.Request(
             route ?: "", consumedRoute ?: "", actionId ?: "", serverSideType, initiatorComponentId ?: "", componentState, parameters,
             queueable = idempotencyKey != null,
         )
-        return gate.via(rq) { post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin) }
+        return gate.via(rq) { post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin, mayGoWith = mayGoWith) }
     }
 
     /**

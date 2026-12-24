@@ -191,7 +191,7 @@ class MateuSyncPanel(private val project: Project) {
                 body.add(line(why, muted = true))
                 val actions = ArrayList<JComponent>()
                 if (e.status == "conflict") actions += button(t["resolve"], what) { ApplicationManager.getApplication().invokeLater { openConflict(e) } }
-                if (e.status == "rejected") actions += button(t["tryAgain"], what) { session.retry(e.changeId) }
+                if (e.status == "rejected" || e.status == "blocked") actions += button(t["tryAgain"], what) { session.retry(e.changeId) }
                 actions += button(t["discard"], what) {
                     var ok = false
                     ApplicationManager.getApplication().invokeAndWait {

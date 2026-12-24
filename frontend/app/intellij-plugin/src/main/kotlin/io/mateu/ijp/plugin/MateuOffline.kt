@@ -39,7 +39,7 @@ object MateuOffline {
         fun personOf(token: String?): String? = DesktopOffline.ownerOf(token, scope)?.also {
             if (properties.getValue(rememberedKey) != it) properties.setValue(rememberedKey, it)
         }
-        val owner = if (scope == null) OwnerCache(held = { "anonymous" }) { "anonymous" }
+        val owner = if (scope == null) OwnerCache(held = { if (tokens.heldToken() == null) "anonymous" else null }) { null }
         else OwnerCache(held = { personOf(tokens.heldToken()) }) {
             // signed out: nobody — the database stays locked until the same person signs in
             if (!auth.isSignedIn()) null
@@ -63,6 +63,7 @@ object MateuOffline {
                 )
             },
             connectivity = Connectivity(s.baseUrl),
+            forgetOwner = { properties.unsetValue(rememberedKey); owner.clear() },
         )
         // a YAML page's REST source calls meet offline operation too (protocol.md §7)
         s.apiClient.restInterceptor = offline::interceptRest

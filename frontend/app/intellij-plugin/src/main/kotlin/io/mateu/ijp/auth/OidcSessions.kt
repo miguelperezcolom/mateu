@@ -49,9 +49,52 @@ class OidcSessions(
     private val accessTokens = ConcurrentHashMap<SessionKey, String>()
     private val refreshLocks = ConcurrentHashMap<SessionKey, Any>()
 
+    /** Held while a session's tokens change, never during a request: a sign-in, a sign-out and the end of a
+     *  refresh each happen whole. */
+    private val changing = Any()
+
     /** One refresh at a time PER SESSION, for the whole IDE — every project shares these sessions (the
      *  lock used to be each project's own: two windows on one UI refreshed the same token twice). */
     fun <T> refreshing(key: SessionKey, block: () -> T): T = synchronized(refreshLocks.computeIfAbsent(key) { Any() }) { block() }
+
+    /** Somebody signed in: both tokens at once, in place of whatever there was. */
+    fun signedIn(key: SessionKey, tokens: OidcDeviceFlow.Tokens) = synchronized(changing) {
+        rememberAccessToken(key, tokens.accessToken)
+        storeRefreshToken(key, tokens.refreshToken)
+    }
+
+    /**
+     * The access token of this session, renewed with its refresh token when there is none ([exchange] is
+     * the request to the provider). The answer counts only if that refresh token is still the session's:
+     * after a sign-out, or somebody else's sign-in, it is of a session that is over.
+     */
+    fun renew(key: SessionKey, exchange: (String) -> OidcDeviceFlow.Tokens?): String? = refreshing(key) {
+        accessToken(key) ?: refreshToken(key)?.let { used ->
+            var revoked = false
+            val tokens = try {
+                exchange(used)
+            } catch (e: OidcDeviceFlow.RefreshTokenRevoked) {
+                revoked = true
+                null
+            } catch (e: Exception) {
+                null
+            }
+            synchronized(changing) {
+                val stored = secrets.get(key.refreshAccount)?.ifBlank { null }
+                if (stored == used) {
+                    if (revoked) storeRefreshToken(key, null)
+                    if (tokens != null) {
+                        rememberAccessToken(key, tokens.accessToken)
+                        tokens.refreshToken?.let { storeRefreshToken(key, it) }
+                    }
+                } else if (stored == null && accessToken(key) == null) {
+                    // signed out meanwhile: the token the provider has just issued is nobody's
+                    tokens?.refreshToken?.takeIf { it != used }?.let { revoker(key, it) }
+                }
+                accessToken(key)
+            }
+        }
+    }
 
     /** The cached access token of this session, if any (never another session's). */
     fun accessToken(key: SessionKey): String? = accessTokens[key]
@@ -107,7 +150,7 @@ class OidcSessions(
 
     /** Sign out of ONE UI: its cached and stored tokens (and a not yet migrated legacy one); the
      *  provider is asked to revoke the refresh token ([revoker]). */
-    fun signOut(key: SessionKey) {
+    fun signOut(key: SessionKey): Unit = synchronized(changing) {
         accessTokens.remove(key)
         secrets.get(key.refreshAccount)?.ifBlank { null }?.let { revoker(key, it) }
         storeRefreshToken(key, null)
@@ -116,7 +159,7 @@ class OidcSessions(
 
     /** A UI removed from the hub: every session it may have had at that backend — the ones named and
      *  every one its index still lists (an earlier provider or client). */
-    fun forget(backend: String, keys: Collection<SessionKey>) {
+    fun forget(backend: String, keys: Collection<SessionKey>): Unit = synchronized(changing) {
         keys.forEach(::signOut)
         val b = SessionKey.norm(backend)
         accessTokens.keys.removeIf { it.backend == b }

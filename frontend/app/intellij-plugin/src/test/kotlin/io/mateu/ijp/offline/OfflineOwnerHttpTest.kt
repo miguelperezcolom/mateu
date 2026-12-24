@@ -3,8 +3,8 @@ package io.mateu.ijp.offline
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.sun.net.httpserver.HttpServer
 import io.mateu.ijp.api.MateuApiClient
-import io.mateu.ijp.api.TokenProvider
 import io.mateu.ijp.auth.OidcSessions
+import io.mateu.ijp.auth.SessionBoundTokens
 import java.io.File
 import java.net.InetSocketAddress
 import java.nio.file.Files
@@ -36,7 +36,9 @@ class OfflineOwnerHttpTest : TestCase() {
         override fun get(account: String): String? = null
         override fun set(account: String, secret: String?) = Unit
     })
-    private var owner: () -> String? = { DesktopOffline.ownerOf(sessions.accessToken(key), SCOPE) }
+    /** what the settings say now; an open UI keeps what they said when it started */
+    private var scope: String? = SCOPE
+    private lateinit var owner: () -> String?
 
     private fun tokenOf(who: String, n: Int = 1): String {
         val enc = Base64.getUrlEncoder().withoutPadding()
@@ -67,18 +69,23 @@ class OfflineOwnerHttpTest : TestCase() {
             ex.responseBody.use { it.write(bytes) }
         }
         server.start()
+        open()
+    }
+
+    private val keys = HashMap<String, String>()
+
+    /** The UI starts (MateuProjectService.boot), with the plugin's own credentials of an open UI. */
+    private fun open() {
+        val backend = "https://ui"
         // what MateuAuthService does with a 401: drop the refused token, and go on with the one there is
-        val tokens = object : TokenProvider {
-            override fun accessToken() = sessions.accessToken(key)
-            override fun sessionScope() = SCOPE
-            override fun onUnauthorized(rejected: String?): Boolean { sessions.evict(key, rejected); return sessions.accessToken(key) != null }
-        }
+        val tokens = SessionBoundTokens(backend, { backend }, scope, { sessions.accessToken(key) },
+            { _, rejected -> sessions.evict(key, rejected); sessions.accessToken(key) != null })
         api = MateuApiClient("http://127.0.0.1:${server.address.port}", "sid", tokenProvider = tokens)
-        val keys = HashMap<String, String>()
         val databases = OfflineDatabases(dir, object : OfflineDatabases.KeyStore {
             override fun get(account: String) = keys[account]
             override fun set(account: String, secret: String?) { if (secret == null) keys.remove(account) else keys[account] = secret }
         })
+        owner = { DesktopOffline.ownerOf(tokens.accessToken(), tokens.sessionScope()) }
         gate = OwnerBoundOffline(
             owner = { owner() },
             make = { who, connectivity -> DesktopOffline(api, mapper, "ui1", who, { owner() }, databases, { null }, { _, _ -> }, File(dir, "files"), connectivity) },
@@ -169,6 +176,19 @@ class OfflineOwnerHttpTest : TestCase() {
         val ticket = UploadTicket.of(linkedMapOf("uploadUrl" to "/mateu/v3/upload", "ticket" to "t", "maxBytes" to 100, "accept" to "", "direct" to false))
         try { port.upload(ref, ticket); fail("uploaded as somebody else") } catch (e: TransportException) { assertEquals(401, e.status) }
         assertEquals(emptyList<Pair<String, String?>>(), seen)
+    }
+
+    /** Sign-in is set up in the settings while the UI is open: it still runs as before, with nobody's copy. */
+    fun testWithSignInSetUpWhileTheUiIsOpenNobodysCopyTakesWhatAPersonDoes() {
+        gate.dispose(); scope = null; open(); scope = SCOPE
+        signIn("ana")
+        api.initialLoad("", emptyMap())
+        val kept = gate.current?.session?.let { it.sync(); it.enqueueAction(linkedMapOf("route" to "/jobs/1", "actionId" to "approve"), "k1", "Approve") } ?: false
+        seen.clear()
+        signIn("bernat")
+        gate.refresh()?.session?.sync()
+        assertEquals("sent as", emptyList<String?>(), approvals())
+        assertFalse("kept in nobody's copy", kept)
     }
 
     private companion object { const val SCOPE = "https://idp|client" }

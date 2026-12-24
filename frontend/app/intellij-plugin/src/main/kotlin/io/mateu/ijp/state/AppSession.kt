@@ -697,8 +697,9 @@ class AppSession(
     /** The user menu's Sign out: the host forgets the session, then the app restarts from its root. */
     fun requestSignOut() {
         // the offline data is locked (closed, kept on disk) before the session goes
-        offline?.signOut()
-        signOutHandler?.invoke()
+        val end = { signOutHandler?.invoke(); Unit }
+        val copy = offline
+        if (copy != null) copy.signOut(end) else end()
         onSignedOut?.invoke()
     }
 

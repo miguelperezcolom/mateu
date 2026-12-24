@@ -51,4 +51,35 @@ class SignedOutManifestTest : TestCase() {
         assertEquals(listOf("blocked"), session.entries().map { it.status })
         assertEquals(0, store.getRecords("jobs").size)
     }
+
+    /** A copy 3.3.2 left: the manifest of an ended session had its change marked as not sendable. */
+    private fun aBlockedChangeOfBefore() {
+        session.activate(OfflineSession.AppTarget("", "app.App"), syncNow = false)
+        store.writeLog(ChangeLog.blockDataset(ChangeLog.appendChange(emptyList(), ChangeLog.NewChange("jobs", "1", "update",
+            mapOf("id" to "1", "title" to "Hers"), mapOf("title" to "Hers"), 3), ChangeLog.Ids({ "c1" }, { 0L })), "jobs"))
+    }
+
+    fun testAChangeBlockedByAnEarlierVersionGoesOnceItsOwnerIsBack() {
+        aBlockedChangeOfBefore()
+        signedOut = true
+        over = true
+        session.sync()
+        assertEquals("not while nobody is signed in", listOf("blocked"), session.entries().map { it.status })
+        over = false
+        session.sync()
+        assertEquals("Hers", server.records["1"]!!["title"])
+        assertEquals(0, session.pendingCount())
+    }
+
+    fun testAChangeTheServerForbidsIsTriedOnceAndThenOnlyWhenAsked() {
+        aBlockedChangeOfBefore()
+        server.refusePush = true
+        repeat(3) { session.sync() }
+        assertEquals("pushes", 1, server.calls.count { it.actionId == "_offline-push" })
+        assertEquals(listOf("blocked"), session.entries().map { it.status })
+        server.refusePush = false
+        session.retry("c1")
+        session.sync()
+        assertEquals("Hers", server.records["1"]!!["title"])
+    }
 }

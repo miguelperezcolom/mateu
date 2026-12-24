@@ -116,9 +116,9 @@ class MateuConfigurable(private val project: Project) :
                 row {
                     button("Sign In…") {
                         apply() // sign in against what is on screen
-                        auth.signIn()
+                        auth.signIn { ok -> if (ok) project.service<MateuProjectService>().reconnect() }
                     }
-                    button("Sign Out") { auth.signOut() }
+                    button("Sign Out") { project.service<MateuProjectService>().signOut() }
                 }
             }.visibleIf(authCombo.selectedValueIs(AuthMode.OIDC))
         }
@@ -226,6 +226,7 @@ class MateuConfigurable(private val project: Project) :
 
     override fun apply() {
         val wasConfigured = loadMateuConfig(project).configured
+        val signInBefore = auth.sessionScope()
         super.apply()
         applyMcp()
         val renderer = selectedRenderer()
@@ -233,9 +234,10 @@ class MateuConfigurable(private val project: Project) :
             ProjectRenderer.setRenderer(project, renderer)?.let { throw com.intellij.openapi.options.ConfigurationException(it) }
             rendererOnDisk = renderer
         }
+        var tokenChanged = false
         if (tokenDirty) {
             val typed = String(tokenField.password)
-            if (typed != TOKEN_MASK) auth.setManualToken(typed)
+            if (typed != TOKEN_MASK) { auth.setManualToken(typed); tokenChanged = true }
             tokenDirty = false
         }
         // A project that just got a backend: make the Mateu tool windows available and boot the app.
@@ -243,7 +245,10 @@ class MateuConfigurable(private val project: Project) :
         ToolWindowManager.getInstance(project).let { twm ->
             twm.getToolWindow("Mateu")?.isAvailable = cfg.configured
         }
+        val signInChanged = tokenChanged || auth.sessionScope() != signInBefore
         if (cfg.configured && !wasConfigured) project.service<MateuProjectService>().ensureBooted()
+        // the open UI was started for the sign-in of before: its offline copy is of somebody else
+        else if (cfg.configured && signInChanged) project.service<MateuProjectService>().signInChanged()
     }
 
     private companion object {

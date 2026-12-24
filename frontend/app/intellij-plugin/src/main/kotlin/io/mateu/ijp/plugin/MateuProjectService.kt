@@ -102,6 +102,22 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
         ensureBooted()
     }
 
+    /** The project signs in another way now: the open UI starts again with it. */
+    fun signInChanged() {
+        val open = session ?: return
+        // what was left with no sign-in belongs to nobody: whoever signs in next must not get it
+        val copy = open.offline?.current?.session?.takeIf { it.owner == "anonymous" }
+        val left = copy?.let { runCatching { it.entries().size }.getOrNull() } ?: 0
+        if (left > 0) showBootProblem("Changes not sent: $left", "They were made before sign-in was set up, so they belong to nobody. " +
+            "They stay on this computer, but they are not shown or sent. To send them, turn sign-in off again.", NotificationType.WARNING)
+        reconnect()
+    }
+
+    /** Signs out of the open UI, its offline copy included; with none open, only the tokens go. */
+    fun signOut() {
+        session?.requestSignOut() ?: io.mateu.ijp.auth.MateuAuthService.getInstance(project).signOut()
+    }
+
     /** Boot the session + app shell (idempotent; call on the EDT). */
     fun ensureBooted() {
         if (session != null || booting) return

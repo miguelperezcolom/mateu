@@ -95,26 +95,11 @@ class MateuAuthService(private val project: Project) : TokenProvider {
     fun sessionKey(): OidcSessions.SessionKey = keyOf(backend)
 
     /** OIDC: exchange the stored refresh token for a new access token (null when there is none / refused). */
-    private fun refreshSilently(key: OidcSessions.SessionKey): String? =
-        sessions.refreshing(key) { refreshLocked(key) }
-
-    private fun refreshLocked(key: OidcSessions.SessionKey): String? {
-        sessions.accessToken(key)?.let { return it }
-        val refresh = sessions.refreshToken(key) ?: return null
+    private fun refreshSilently(key: OidcSessions.SessionKey): String? = sessions.renew(key) { refresh ->
         val config = oidcConfig()
         // the settings moved between reading the key and the config: this token is not for that provider
-        if (OidcSessions.SessionKey.of(key.backend, config.issuer.orEmpty(), config.clientId) != key) return null
-        val tokens = try {
-            OidcDeviceFlow(config).refresh(refresh)
-        } catch (revoked: OidcDeviceFlow.RefreshTokenRevoked) {
-            sessions.storeRefreshToken(key, null)
-            null
-        } catch (e: Exception) {
-            null
-        } ?: return null
-        sessions.rememberAccessToken(key, tokens.accessToken)
-        tokens.refreshToken?.let { sessions.storeRefreshToken(key, it) }
-        return tokens.accessToken
+        if (OidcSessions.SessionKey.of(key.backend, config.issuer.orEmpty(), config.clientId) != key) null
+        else OidcDeviceFlow(config).refresh(refresh)
     }
 
     fun oidcConfig(): OidcConfig = settings.let {
@@ -185,8 +170,7 @@ class MateuAuthService(private val project: Project) : TokenProvider {
                     if (discovery.device == null) {
                         indicator.text = "Continue the sign-in in your browser"
                         val tokens = flow.loopback(discovery, browse = { io.mateu.ijp.ui.SafeHtml.browse(it) }, cancelled = { indicator.isCanceled })
-                        sessions.rememberAccessToken(target, tokens.accessToken)
-                        sessions.storeRefreshToken(target, tokens.refreshToken)
+                        sessions.signedIn(target, tokens)
                         ok = true
                         return
                     }
@@ -203,8 +187,7 @@ class MateuAuthService(private val project: Project) : TokenProvider {
                     )
                     io.mateu.ijp.ui.SafeHtml.browse(code.browseUri)
                     val tokens = flow.poll(endpoints, code) { indicator.isCanceled }
-                    sessions.rememberAccessToken(target, tokens.accessToken)
-                    sessions.storeRefreshToken(target, tokens.refreshToken)
+                    sessions.signedIn(target, tokens)
                     ok = true
                 } catch (e: Exception) {
                     error = e.message ?: e.toString()

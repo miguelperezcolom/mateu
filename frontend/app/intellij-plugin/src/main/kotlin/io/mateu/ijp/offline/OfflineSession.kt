@@ -295,7 +295,15 @@ class OfflineSession(private val ports: Ports) {
             s.transaction {
                 s.clearDataset(old.name); s.setCursor(old.name, null); s.setMeta(SyncEngine.lastSyncedAtKey(old.name), null)
                 s.writeLog(ChangeLog.blockDataset(s.readLog(), old.name))
+                s.setMeta(unblockedKey(old.name), null)
             }
+        }
+        // A session that was over could also take a dataset off the list (before "signedOut" said so), and its
+        // changes were blocked: once each time it is back on the list they wait again. Only once: what the
+        // server refuses after that (403) stays blocked until the user tries again.
+        if (!answered.signedOut) for (name in listed) {
+            if (s.getMeta(unblockedKey(name)) == true) continue
+            s.transaction { s.writeLog(ChangeLog.unblockDataset(s.readLog(), name)); s.setMeta(unblockedKey(name), true) }
         }
         manifest = fresh
         s.setMeta(MANIFEST_META, linkedMapOf(
@@ -574,6 +582,7 @@ class OfflineSession(private val ports: Ports) {
         private const val APP_META = "offline.app"
         private const val MANIFEST_META = "offline.manifest"
         private fun packMeta(route: String) = "offline.pack.$route"
+        private fun unblockedKey(dataset: String) = "offline.unblocked.$dataset"
         private fun shellMeta(route: String) = "offline.shell.$route"
 
         /** The app of an answer whose App shell declares offline data (`AppDto.offline: true`), else null. */

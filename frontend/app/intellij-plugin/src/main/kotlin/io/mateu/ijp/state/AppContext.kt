@@ -800,6 +800,8 @@ class AppContext(val session: AppSession) {
                     rqRoute, rqConsumedRoute, actionId, serverSideType,
                     rqComponentId, rqState, rqAppState, parameters ?: emptyMap(), embeddedChrome, told,
                     idempotencyKey = idempotencyKey,
+                    // repeated after a 401 only as whoever pressed it; with no token the server decides
+                    mayGoWith = copy?.let { mine -> { token -> token.isNullOrBlank() || mine.asOwner(token) } },
                 )
             },
             onOk = { increment ->
