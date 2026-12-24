@@ -496,3 +496,57 @@ describe('the four faults the generated sequences found (A19), step by step', ()
         expect(saved()).toEqual([expect.objectContaining({ code: '2', notes: 'stored 2' })])
     })
 })
+
+describe('a late answer after a redraw of the same record (the reviewer\'s T42–T45)', () => {
+    const start = async (state: Record<string, unknown> = { id: '1', name: 'A', notes: null }) => {
+        const el = await mount(page('g'), state, document.body); await tick(150); return el
+    }
+    const press = (el: El) => sentStates(el, el.state, {})
+    const reply = async (el: El, sentThen: ReturnType<typeof sentStates>, state: any, extra: Record<string, unknown> = {}) => {
+        el.applyFragment(carrying({ targetComponentId: el.id, state, action: 'Replace', ...extra } as any, sentThen)); await tick(150)
+    }
+    const landIfAsked = async () => { if (calls.length) await answer('/notes', 200, { notes: 'old' }) }
+
+    it.each([[{ sameRecord: true }], [{}]])('T42: a slow action answers with state only after a redraw of the same id (%o): its result is kept', async (key) => {
+        // record 1 loaded; a slow action is pressed; another action redraws record 1 and answers first; the slow one answers
+        const el = await start(); await answer('/notes', 200, { notes: 'old' })
+        const slow = press(el)
+        await reply(el, press(el), { id: '1', name: 'A', notes: 'old' }, { component: page('g'), ...key })
+        await landIfAsked()
+        await reply(el, slow, { id: '1', name: 'CALCULATED', notes: 'old' }, key)
+        save(el); await tick(20)
+        expect(saved()[0]).toMatchObject({ id: '1', name: 'CALCULATED', notes: 'old' })
+    })
+
+    it('T44: a late redraw of the same record keeps what the user typed meanwhile in the loaded field', async () => {
+        const el = await start(); await answer('/notes', 200, { notes: 'old' })
+        const slow = press(el)
+        await reply(el, press(el), { id: '1', name: 'A', notes: 'old' }, { component: page('g'), sameRecord: true })
+        edit(el, 'notes', 'typed'); await tick(20)
+        await reply(el, slow, { id: '1', name: 'A', notes: 'old' }, { component: page('g'), sameRecord: true })
+        await landIfAsked()
+        save(el); await tick(20)
+        expect(saved()[0]).toMatchObject({ id: '1', notes: 'typed' })
+    })
+
+    it('T45: after a redraw of another record, the old record\'s late answer never comes back', async () => {
+        const el = await start(); await answer('/notes', 200, { notes: 'old' })
+        const slow = press(el)
+        await reply(el, press(el), { id: '2', name: 'B' }, { component: page('g'), sameRecord: false })
+        await answer('/notes', 200, { notes: 'two' })
+        await reply(el, slow, { id: '1', name: 'CALCULATED', notes: 'old' }, { sameRecord: true })
+        save(el); await tick(20)
+        expect(saved()[0]).toMatchObject({ id: '2', name: 'B', notes: 'two' })
+    })
+
+    it('T43 (known limit): no identity, a redraw in between, then a first save answers with its id: dropped', async () => {
+        const el = await start({ name: 'A', notes: null }); await answer('/notes', 200, { notes: 'x' })
+        const firstSave = press(el)
+        await reply(el, press(el), { name: 'A', notes: 'x' }, { component: page('g') })
+        await landIfAsked()
+        await reply(el, firstSave, { id: '7', name: 'A', notes: 'x' })
+        // nothing tells this record from another one drawn in between (the server sends no `sameRecord` without
+        // identity): the way out is an identity the record has before its first save (A19)
+        expect(el.state.id).toBeUndefined()
+    })
+})

@@ -457,12 +457,20 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
      * save waiting for parts is cancelled when the binding it waited on is gone.
      */
     private _binding = 0
-    /** The number of the drawing on screen (a request remembers the one it left from: echo.ts). */
-    drawingNumber = () => this._binding
+    /**
+     * The number of the record on screen (a request remembers the one it left from: echo.ts). It moves less often than
+     * `_binding`: a redraw known to be the same record (`sameRecord`, or the same non-empty id on both sides), or the
+     * parent binding another component for the same record, is a new drawing of the same record. An answer to a
+     * request from another record is not read as this one's; one from an older drawing of this record is (A19).
+     */
+    private _record = 0
+    drawingNumber = () => this._record
     private _bindingViewId: string | undefined
     private _bindingRecord: unknown = undefined
     /** A server fragment redrew this view (applyFragment changes the component in place). */
     private _redrawn = false
+    /** The redraw was an answer's, and `_record` was already settled for it. */
+    private _redrawnByAnswer = false
     /** The parts loaded in this binding when the element was detached (kept when it is attached again). */
     private _loadedWhenDetached: string[] | undefined
 
@@ -474,15 +482,18 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const redraw = !!fragment.component && fragment.action !== UIFragmentAction.Add
         const answered = fragment.state as Record<string, unknown> | undefined
         const defs = this._partDefs
-        // a state answer to a request that left from an older drawing (another record drawn since): not this view's
-        // values any more — they would put the old record back over the one on screen
+        // a state answer to a request that left from another record (one not known to be this one was drawn since):
+        // not this view's values any more — they would put the old record back over the one on screen
         const bornIn = sentInDrawing(fragment, this)
-        if (!redraw && answered && this._deferredParts && bornIn !== undefined && bornIn !== this._binding) {
+        if (!redraw && answered && this._deferredParts && bornIn !== undefined && bornIn !== this._record) {
             const { state: _old, ...rest } = fragment as UIFragment & Record<string, unknown>
             return super.applyFragment(rest as unknown as UIFragment)
         }
         if (!this._deferredParts || !defs.length || (!redraw && !answered)) {
-            if (redraw) { this._redrawn = true; this._nextDrawing = undefined }
+            if (redraw) {
+                this._redrawn = true; this._redrawnByAnswer = true; this._nextDrawing = undefined
+                if (!this._knownSame(fragment, (answered ?? {}) as Record<string, unknown>, { ...(this.state ?? {}) })) this._record++
+            }
             return super.applyFragment(fragment)
         }
         // what an answer says about the keys the parts load, against what its request sent (A19)
@@ -491,11 +502,12 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         let sent: Record<string, unknown> = before
         try { if (sentText) sent = (JSON.parse(sentText) ?? before) as Record<string, unknown> } catch { /* the state now */ }
         const state = answered ?? {}
-        // a redraw answering a request from an older drawing: what is here belongs to another drawing (maybe another
-        // record) than the one that request left from, so nothing here is trusted over it
-        const stale = bornIn !== undefined && bornIn !== this._binding
+        // an answer to a request from another record than the one on screen: nothing here is trusted over it
+        const stale = bornIn !== undefined && bornIn !== this._record
         const relation = stale ? 'different'
             : relationOf((fragment as { sameRecord?: boolean }).sameRecord, sent.id, 'id' in state ? state.id : sent.id)
+        // another record, or a redraw not known to be the same one, starts a record of its own
+        if (stale || relation === 'different' || (redraw && !this._knownSame(fragment, state, sent))) this._record++
         const edited = new Set(this.locallyEditedKeys)
         const parts = this._deferredParts
         const verdicts = defs.map((d) => {
@@ -512,7 +524,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             allKeys.forEach((k) => { delete next[k] })
             this.forgetOwnKeys(allKeys)
             this.adoptOwnState(next)
-            this._redrawn = true
+            this._redrawn = true; this._redrawnByAnswer = true
             this._nextDrawing = { keep: [], hold: [] }
             return
         }
@@ -543,7 +555,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     this.adoptOwnState(next)
                 }
             }
-            this._redrawn = true
+            this._redrawn = true; this._redrawnByAnswer = true
             this._nextDrawing = {
                 keep: verdicts.filter((v) => v.after === 'keep' || v.after === 'settle').map((v) => v.id),
                 // (not known to be the same record: an answered value may be a field initializer of another object)
@@ -555,6 +567,14 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         parts.setByAnswer(setKeys)
         parts.settledByAnswer(verdicts.filter((v) => v.after === 'settle').map((v) => v.id))
         parts.askAgain(verdicts.filter((v) => v.after === 'askAgain').map((v) => v.id))
+    }
+
+    /** A redraw is known to be the same record: `sameRecord: true`, or the same non-empty id before and after. */
+    private _knownSame(fragment: UIFragment, state: Record<string, unknown>, sent: Record<string, unknown>): boolean {
+        const said = (fragment as { sameRecord?: boolean }).sameRecord
+        if (said !== undefined) return said
+        const after = 'id' in state ? state.id : sent.id
+        return !isDefaultValue(sent.id) && !isDefaultValue(after) && String(sent.id) === String(after)
     }
 
     /** Whether the parts start again: a redraw, another component, or another record (see `_binding`). */
@@ -732,6 +752,9 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const binding = this._bindingChanged(changed)
         if (binding.changed) {
             this._binding++
+            // a re-bind no answer drew (the parent, a move in the page): another record unless the same one is known
+            if (!this._redrawnByAnswer && !binding.sameRecord) this._record++
+            this._redrawnByAnswer = false
             const drawing = this._nextDrawing
             this._nextDrawing = undefined
             this._syncDeferredParts(true, drawing ? drawing.keep : this._stillLoaded(binding.sameRecord), drawing?.hold ?? [])

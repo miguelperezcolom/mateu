@@ -97,6 +97,9 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
     const log: string[] = [`seed ${seed}: kind=${kind} ${K.join('+')}:${vtype} ${oldServer ? 'old server' : 'sameRecord'}`]
     const replies: { label: string, apply: () => void }[] = []
     let snapshots: Record<string, unknown>[] = []
+    // a key no part loads: whatever the last answer that was read said, or the parent bound
+    // (a parent binding an older state may put its value back, or the element may defend what the server said)
+    let expectName = new Set<unknown>([recordState(1).name])
 
     const el = document.createElement('mateu-component') as El
     el.id = 'guest'; el.route = '/guest'; el.consumedRoute = '_empty'
@@ -112,6 +115,7 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
             log.push(`  SAVE ${JSON.stringify(body)}  (record ${R}, allowed ${K.map((k) => k + ': ' + [...allowed[k]].join(' | ')).join('; ')})`)
             if (idKey && body[idKey] !== String(R)) throw new Error(`saved record ${String(body[idKey])}, the screen shows ${R}`)
             for (const k of K) if (!allowed[k].has(JSON.stringify(body[k] ?? null))) throw new Error(`saved ${k}=${JSON.stringify(body[k])} for record ${R}`)
+            if (!expectName.has(body.name)) throw new Error(`saved name=${JSON.stringify(body.name)}, the last answer read said ${[...expectName].map((x) => JSON.stringify(x)).join(' | ')}`)
         }
     }
 
@@ -135,7 +139,8 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
             log.push('retry'); el.retryDeferredPart('vPart'); await tick(5)
         } else if (roll < 0.6) {
             // a button: Java builds the answer from what the request sent
-            const what = pick(['clearVoid', 'clearThis', 'touchVoid', 'touchThis', 'other', 'nextVoid', 'nextThis'] as const)
+            // (a slow action and a redraw of the same record come up more often: the late answer between them is a case)
+            const what = pick(['clearVoid', 'clearThis', 'touchVoid', 'touchThis', 'touchThis', 'other', 'nextVoid', 'nextThis', 'calc', 'calc'] as const)
             const sentState = JSON.parse(JSON.stringify(el.state ?? {})) as Record<string, unknown>
             const carried = sentStates(el, el.state, {})
             const sentRecord = R
@@ -148,6 +153,8 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
             const cleared = pick(K)
             if (what === 'clearVoid' || what === 'clearThis') { state = { ...sentState, [cleared]: blank }; sameRecord = identityBefore ? true : undefined }
             else if (what === 'touchVoid' || what === 'touchThis') { state = { ...sentState }; sameRecord = identityBefore ? true : undefined }
+            // a slow action on this record that sets a key no part loads
+            else if (what === 'calc') { state = { ...sentState, name: `CALCULATED ${step}` }; sameRecord = identityBefore ? true : undefined }
             else if (what === 'other') {
                 // another object: its keys unfilled, or set by a field initializer (`int nights = 1`)
                 state = recordState(target)
@@ -167,6 +174,9 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
             const clears = what.startsWith('clear')
             const label = `${what}${moves ? '→' + target : ''}${what.startsWith('clear') ? ' ' + cleared : ''} (sent ${K.map((k) => k + '=' + JSON.stringify(sentState[k])).join(' ')}, record ${sentRecord})`
             log.push(`press ${label}`)
+            // the client knows a redraw is the same record by `sameRecord`, or by the same non-empty id on both sides
+            const known = sameRecord !== undefined ? sameRecord
+                : kind === 'id' && !!identityBefore && state.id === identityBefore
             replies.push({ label, apply: () => {
                 if (!redraw && sentDrawing !== drawing) {
                     el.applyFragment(carrying({ targetComponentId: el.id, state, action: 'Replace', ...(sameRecord === undefined ? {} : { sameRecord }) } as any, carried))
@@ -174,7 +184,9 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
                     return
                 }
                 const anotherRecord = moves && (redraw || sameRecord === false || kind !== 'none')
-                if (redraw || anotherRecord) drawing++
+                // a new record number: another record, a late answer from another one, or a redraw not known as the same
+                if (sentDrawing !== drawing || anotherRecord || (redraw && !known)) drawing++
+                expectName = new Set([state.name])
                 // the record the answer draws (a late redraw draws its own request's record again)
                 const drawn = moves ? target : sentRecord
                 if (drawn !== R) { moveTo(drawn); snapshots = [] }
@@ -183,6 +195,20 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
                 if (clears && sameRecord === true) allowed[cleared].add(JSON.stringify(blank))
             } })
             await tick(2)
+            if (what === 'calc' && r() < 0.6) {
+                // while the slow action runs, another action redraws this same record and answers first
+                const now = JSON.parse(JSON.stringify(el.state ?? {})) as Record<string, unknown>
+                const nowCarried = sentStates(el, el.state, {})
+                const id = idKey ? now[idKey] : undefined
+                const said = oldServer ? undefined : id ? true : undefined
+                const knownNow = said !== undefined ? said : kind === 'id' && !!id
+                log.push(`press touchThis and answer it at once (sent ${K.map((k) => k + '=' + JSON.stringify(now[k])).join(' ')}, record ${R})`)
+                if (!knownNow) drawing++
+                expectName = new Set([now.name])
+                el.applyFragment(carrying({ targetComponentId: el.id, state: now, component: page(), action: 'Replace',
+                    ...(said === undefined ? {} : { sameRecord: said }) } as any, nowCarried))
+                await tick(60)
+            }
         } else if (roll < 0.75 && replies.length) {
             const reply = replies.splice(Math.floor(r() * replies.length), 1)[0]
             log.push(`answer ${reply.label}`)
@@ -191,6 +217,7 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
         } else if (roll < 0.8 && snapshots.length) {
             log.push('parent re-binds an older state')
             el.state = { ...pick(snapshots) }
+            expectName.add(el.state.name)
             await tick(10)
         } else if (roll < 0.83) {
             log.push('moved in the page')
