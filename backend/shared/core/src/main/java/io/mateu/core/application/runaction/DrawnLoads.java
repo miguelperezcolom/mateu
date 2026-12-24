@@ -12,7 +12,7 @@ import io.mateu.core.infra.declarative.orchestrators.crud.routeresolvers.ListRou
 import io.mateu.dtos.ClientSideComponentDto;
 import io.mateu.dtos.CrudlDto;
 import io.mateu.dtos.GridColumnDto;
-import io.mateu.dtos.LoadDto;
+import io.mateu.dtos.GridGroupColumnDto;
 import io.mateu.dtos.RestDataSourceDto;
 import io.mateu.dtos.ServerSideComponentDto;
 import io.mateu.dtos.UIFragmentDto;
@@ -28,6 +28,7 @@ import java.util.Collection;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import reactor.core.publisher.Mono;
 
 /**
@@ -196,22 +197,30 @@ final class DrawnLoads {
   }
 
   private void listing(String id, CrudlDto listing, HttpRequest httpRequest) {
-    if (listing.columns() == null) {
-      return;
-    }
-    for (var one : listing.columns()) {
-      if (one instanceof ClientSideComponentDto client
-          && client.metadata() instanceof GridColumnDto column) {
-        var load = Loads.behind(loadOf(column), httpRequest);
-        if (load != null) {
-          columns.add(new Column(id, column.id(), listing.rowsSource(), load));
-        }
-      }
-    }
+    columnsOf(listing.columns())
+        .forEach(
+            column -> {
+              var load = Loads.behind(column.load(), httpRequest);
+              if (load != null) {
+                columns.add(new Column(id, column.id(), listing.rowsSource(), load));
+              }
+            });
   }
 
-  private static LoadDto loadOf(GridColumnDto column) {
-    return column.load();
+  /** The columns among {@code drawn}, those inside a group of columns too. */
+  static Stream<GridColumnDto> columnsOf(Collection<?> drawn) {
+    return drawn == null
+        ? Stream.empty()
+        : drawn.stream()
+            .filter(ClientSideComponentDto.class::isInstance)
+            .map(one -> ((ClientSideComponentDto) one).metadata())
+            .flatMap(
+                one ->
+                    one instanceof GridColumnDto column
+                        ? Stream.of(column)
+                        : one instanceof GridGroupColumnDto group
+                            ? columnsOf(group.columns())
+                            : Stream.empty());
   }
 
   private static Object valueOf(java.lang.reflect.RecordComponent component, Object of) {

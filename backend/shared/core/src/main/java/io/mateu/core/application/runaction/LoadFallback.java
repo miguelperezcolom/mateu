@@ -1,9 +1,10 @@
 package io.mateu.core.application.runaction;
 
-import io.mateu.core.application.security.MateuForbiddenException;
 import io.mateu.core.domain.Records;
 import io.mateu.core.domain.RequestOverride;
 import io.mateu.core.domain.load.LoadRules;
+import io.mateu.core.domain.out.FlowRenderers;
+import io.mateu.core.domain.out.LoadRenderers;
 import io.mateu.core.domain.out.UiIncrementMapperProvider;
 import io.mateu.core.domain.out.fragmentmapper.mappers.Loads;
 import io.mateu.core.infra.declarative.orchestrators.HostSaveIslands;
@@ -27,7 +28,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -42,10 +42,8 @@ import reactor.core.publisher.Mono;
 @Slf4j
 final class LoadFallback {
 
-  static final String HEADER = "X-Mateu-Renderer";
+  static final String HEADER = FlowRenderers.HEADER;
   static final String NOTICE = "This part isn't available in this version of the app yet.";
-
-  private static final Pattern TOKEN = Pattern.compile("(?:^|\\s)loads/[1-9]\\d*(?=\\s|$)");
 
   /** What the framework's own record page offers besides showing it. */
   private static final Set<String> VIEW_ACTIONS = Set.of("edit", "cancel-view", "cancel-edit");
@@ -71,8 +69,7 @@ final class LoadFallback {
     if (httpRequest == null) {
       return true; // nobody to answer: something the server draws for itself
     }
-    var header = headerOf(httpRequest);
-    return header != null && TOKEN.matcher(header).find();
+    return LoadRenderers.loadsLater(headerOf(httpRequest));
   }
 
   private static String headerOf(HttpRequest httpRequest) {
@@ -138,8 +135,8 @@ final class LoadFallback {
    * when it did get the form.
    */
   static Mono<String> whyNot(SavedForm form, RunActionCommand command) {
-    var known = DeclaredLoads.any(form.type(), command.httpRequest());
-    if (!known) {
+    var declared = DeclaredLoads.any(form.type(), command.httpRequest());
+    if (declared == DeclaredLoads.NO) {
       return Mono.empty();
     }
     var apart = BlankSaves.apart(command);
@@ -148,21 +145,7 @@ final class LoadFallback {
     return Mono.defer(() -> form.drawn().apply(apart))
         .filter(drawn -> replacesAForm(drawn, apart.httpRequest()))
         .map(drawn -> NOTICE)
-        .onErrorResume(
-            error -> {
-              if (MateuForbiddenException.find(error) != null
-                  || error instanceof UserFacingException) {
-                return Mono.error(error);
-              }
-              log.error(
-                  "The form {} of {} could not be drawn to check its parts",
-                  form.type().getName(),
-                  printable(command.route()),
-                  error);
-              return DeclaredLoads.of(form.type(), command.httpRequest()) == DeclaredLoads.UNKNOWN
-                  ? Mono.empty()
-                  : Mono.just(BlankSaves.UNCHECKED);
-            });
+        .onErrorResume(error -> BlankSaves.unchecked(error, form, declared, command));
   }
 
   /** Whether it runs an action to load a part, which such a renderer never had: nothing runs. */
@@ -205,6 +188,7 @@ final class LoadFallback {
     }
     return Flux.fromIterable(
             HostSaveIslands.postedWith(hostType, islandsOf(command), command.httpRequest()))
+        .filter(island -> !BlankSaves.dropped(island, hostType, command.httpRequest()))
         .concatMap(
             island ->
                 whyNot(
@@ -403,16 +387,7 @@ final class LoadFallback {
   }
 
   private static List<GridColumnDto> loadedColumns(CrudlDto listing) {
-    if (listing.columns() == null) {
-      return List.of();
-    }
-    return listing.columns().stream()
-        .filter(ClientSideComponentDto.class::isInstance)
-        .map(one -> ((ClientSideComponentDto) one).metadata())
-        .filter(GridColumnDto.class::isInstance)
-        .map(GridColumnDto.class::cast)
-        .filter(column -> column.load() != null)
-        .toList();
+    return DrawnLoads.columnsOf(listing.columns()).filter(column -> column.load() != null).toList();
   }
 
   private static List<Object> withoutItsLoads(
@@ -457,7 +432,9 @@ final class LoadFallback {
       return;
     }
     for (var component : Records.components(node.getClass())) {
-      if (!component.getType().isPrimitive()) {
+      // a listing's filters are its own, not fields of the page
+      if (!component.getType().isPrimitive()
+          && !(node instanceof CrudlDto && "filters".equals(component.getName()))) {
         walk(valueOf(component, node), seen, visit);
       }
     }

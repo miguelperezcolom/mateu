@@ -39,9 +39,9 @@ enum DeclaredLoads {
    * Whether a form of {@code type} may have anything that loads after the page. Of what is made in
    * code it cannot be told without drawing it, each time: it may depend on the record.
    */
-  static boolean any(Class<?> type, HttpRequest httpRequest) {
+  static DeclaredLoads any(Class<?> type, HttpRequest httpRequest) {
     if (httpRequest.getAttribute(ANY_IN_ITS_FILES) != null) {
-      return true;
+      return YES;
     }
     if (type != null && type != Object.class) {
       var known = ANY_BY_CLASS.get(type);
@@ -50,10 +50,11 @@ enum DeclaredLoads {
         ANY_BY_CLASS.put(type, known);
       }
       if (known) {
-        return true;
+        return YES;
       }
     }
-    return of(type, httpRequest) == UNKNOWN;
+    // none is declared: what is left is what cannot be told
+    return of(type, httpRequest) == NO ? NO : UNKNOWN;
   }
 
   private static boolean anyIn(Class<?> type, Set<Class<?>> seen) {

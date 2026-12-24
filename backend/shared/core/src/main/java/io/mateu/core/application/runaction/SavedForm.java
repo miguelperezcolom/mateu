@@ -33,8 +33,13 @@ import reactor.core.publisher.Mono;
 record SavedForm(
     Class<?> type, Function<RunActionCommand, Mono<UIIncrementDto>> drawn, boolean saves) {
 
-  /** The form {@code actionId} stores of {@code page}; null when it stores none. */
-  static SavedForm of(Object page, String actionId, UiIncrementMapperProvider mappers) {
+  /**
+   * The form {@code actionId} stores of {@code page}; null when it stores none.
+   *
+   * @param everyButton those of a crud's form that do not validate it too: they run on it
+   */
+  static SavedForm of(
+      Object page, String actionId, UiIncrementMapperProvider mappers, boolean everyButton) {
     if (page instanceof EditableView<?, ?> view) {
       return "save".equals(actionId) && !view.readOnly()
           ? new SavedForm(
@@ -44,7 +49,7 @@ record SavedForm(
           : null;
     }
     if (page instanceof Crud<?, ?, ?, ?, ?, ?> crud) {
-      return ofACrud(crud, actionId);
+      return ofACrud(crud, actionId, everyButton);
     }
     if (page instanceof Wizard wizard) {
       return leavesAStep(wizard, actionId)
@@ -58,7 +63,8 @@ record SavedForm(
         page.getClass(), command -> DrawnLoads.page(page, command, mappers), false);
   }
 
-  private static SavedForm ofACrud(Crud<?, ?, ?, ?, ?, ?> crud, String actionId) {
+  private static SavedForm ofACrud(
+      Crud<?, ?, ?, ?, ?, ?> crud, String actionId, boolean everyButton) {
     var persists = List.of("save", "create", PersistActionHandler.SAVE_AND_NEXT).contains(actionId);
     if (!persists
         && !actionId.startsWith(EditorButtons.EDIT_PREFIX)
@@ -70,7 +76,7 @@ record SavedForm(
       return null; // refused by the crud itself
     }
     Class<?> type = creation ? crud.creationFormClass() : crud.editorClass();
-    if (!persists && !EditorButtons.validates(type, actionId, creation)) {
+    if (!persists && !everyButton && !EditorButtons.validates(type, actionId, creation)) {
       return null;
     }
     return new SavedForm(

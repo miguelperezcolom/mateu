@@ -236,6 +236,143 @@ class LoadFallbackTest {
     }
   }
 
+  /** A level of the host, opened by its tab. */
+  public static class Terms {
+    public String notes = "stored notes";
+
+    @Load(url = "/filled", proxy = true, into = "notes")
+    Component person = Card.builder().id("person").content(new Text("person")).build();
+  }
+
+  public static class Prices {
+    public String notes = "stored notes";
+  }
+
+  @UI("/levels")
+  public static class Levels {
+    public String title = "host";
+
+    @io.mateu.uidl.annotations.Tab(
+        value = "Terms",
+        load = io.mateu.uidl.annotations.Tab.Load.ON_OPEN)
+    public Terms terms = new Terms();
+
+    @io.mateu.uidl.annotations.Tab(
+        value = "Prices",
+        load = io.mateu.uidl.annotations.Tab.Load.ON_OPEN)
+    public Prices prices = new Prices();
+
+    @Button
+    @Action(validationRequired = true)
+    void store() {
+      SAVED.add(terms.notes + ", " + prices.notes);
+    }
+  }
+
+  /** Drawn, it is refused. */
+  public static class NotTheirs extends Terms implements io.mateu.uidl.interfaces.TitleSupplier {
+    @Override
+    public String title() {
+      throw new io.mateu.core.application.security.MateuForbiddenException("not theirs");
+    }
+  }
+
+  @UI("/locked-host")
+  public static class LockedHost {
+    public String title = "host";
+
+    @ReadOnlyUnless(roles = "editor")
+    @io.mateu.uidl.annotations.Tab(
+        value = "Terms",
+        load = io.mateu.uidl.annotations.Tab.Load.ON_OPEN)
+    public NotTheirs locked = new NotTheirs();
+
+    @Inline(participatesInHostSave = true)
+    @ReadOnlyUnless(roles = "editor")
+    public MixedView loads = new MixedView();
+
+    @Button
+    @Action(validationRequired = true)
+    Message store() {
+      SAVED.add("host " + locked.notes);
+      return new Message("stored");
+    }
+  }
+
+  @UI("/grouped")
+  public static class Grouped
+      implements Listing<Grouped.Line>, io.mateu.uidl.interfaces.ComponentTreeSupplier {
+    public record Line(String id, Integer stock) {}
+
+    @Override
+    public ListingData<Line> search(SearchRequest request, HttpRequest httpRequest) {
+      return ListingData.from(List.of(new Line("O-1", 7)));
+    }
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return io.mateu.uidl.fluent.Listing.builder()
+          .id("crud")
+          .columns(
+              List.of(
+                  io.mateu.uidl.data.GridColumn.builder().id("id").label("Id").build(),
+                  io.mateu.uidl.data.GridGroupColumn.builder()
+                      .id("warehouse")
+                      .label("Warehouse")
+                      .columns(
+                          List.of(
+                              io.mateu.uidl.data.GridColumn.builder()
+                                  .id("stock")
+                                  .label("Stock")
+                                  .load(
+                                      io.mateu.uidl.data.Load.builder()
+                                          .source(
+                                              io.mateu.uidl.data.RestDataSource.builder()
+                                                  .url("/stock/${row.id}")
+                                                  .proxy(true)
+                                                  .valuePath("n")
+                                                  .build())
+                                          .build())
+                                  .build()))
+                      .build()))
+          .build();
+    }
+  }
+
+  /** The part holds a listing: its filters are the listing's, no field of the page. */
+  @UI("/holds-a-listing")
+  public static class HoldsAListing implements io.mateu.uidl.interfaces.ComponentTreeSupplier {
+    public String title = "typed here";
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return io.mateu.uidl.data.VerticalLayout.builder()
+          .content(
+              List.of(
+                  FormField.builder().id("title").dataType(FieldDataType.string).build(),
+                  new io.mateu.uidl.data.LoadedPart(
+                      "figures",
+                      io.mateu.uidl.fluent.Listing.builder()
+                          .id("lines")
+                          .filters(
+                              List.of(
+                                  FormField.builder()
+                                      .id("country")
+                                      .dataType(FieldDataType.string)
+                                      .build()))
+                          .columns(List.of())
+                          .build(),
+                      io.mateu.uidl.data.Load.builder()
+                          .source(
+                              io.mateu.uidl.data.RestDataSource.builder()
+                                  .url("/figures")
+                                  .proxy(true)
+                                  .build())
+                          .build())))
+          .build();
+    }
+  }
+
   @UI("/orders")
   public static class Orders implements Listing<Orders.Order> {
     public record Order(
@@ -296,6 +433,10 @@ class LoadFallbackTest {
             MixedCrud.class,
             Host.class,
             InCode.class,
+            Levels.class,
+            LockedHost.class,
+            Grouped.class,
+            HoldsAListing.class,
             MixedView.class,
             PlainNotesView.class,
             Orders.class);
@@ -470,5 +611,66 @@ class LoadFallbackTest {
                 .path(0)
                 .has("_seals"))
         .isTrue();
+  }
+
+  @Test
+  void aLevelThatWasANoticeKeepsItsStoredValues() {
+    Map<String, Object> islands =
+        Map.of("terms", Map.of("notes", "typed"), "prices", Map.of("notes", "typed"));
+    Map<String, Object> state = Map.of("title", "x", "_islands", islands);
+    answer(Levels.class, "", "store", state, Map.of());
+    assertThat(SAVED).containsExactly("stored notes, typed");
+    mateu.renderer(TestMateu.LOADS_LATER);
+    answer(Levels.class, "", "store", state, Map.of());
+    assertThat(SAVED).containsExactly("stored notes, typed", "typed, typed");
+  }
+
+  @Test
+  void anIslandTheCallerMayNotWriteDoesNotKeepTheHostFromSaving() {
+    Map<String, Object> state =
+        Map.of("title", "x", "_islands", Map.of("locked", Map.of("notes", "typed")));
+    for (var renderer : new String[] {TestMateu.LOADS_LATER, null}) {
+      SAVED.clear();
+      mateu.renderer(renderer);
+      answer(LockedHost.class, "", "store", state, Map.of());
+      assertThat(SAVED).as("renderer %s", renderer).containsExactly("host stored notes");
+    }
+    // an orchestrator's form is always looked at
+    Map<String, Object> blank =
+        Map.of("title", "x", "_islands", Map.of("loads", Map.of("id", "G-1", "notes", "typed")));
+    SAVED.clear();
+    mateu.renderer(TestMateu.LOADS_LATER);
+    assertThat(answer(LockedHost.class, "", "store", blank, Map.of()).toString())
+        .contains("person isn't available to you, so this can't be saved.");
+    assertThat(SAVED).isEmpty();
+    mateu.renderer(null);
+    answer(LockedHost.class, "", "store", blank, Map.of());
+    assertThat(SAVED).containsExactly("host stored notes");
+  }
+
+  @Test
+  void aColumnInsideAGroupIsOneMore() {
+    assertThat(run(Grouped.class, "", ""))
+        .contains("Stock isn't available in this version of the app yet.", "Warehouse")
+        .doesNotContain("\"load\":{");
+    var row = answer(Grouped.class, "", "search", Map.of(), Map.of()).findPath("content").path(0);
+    assertThat(row.has("stock") && row.path("stock").isNull()).as("%s", row).isTrue();
+
+    mateu.renderer(TestMateu.LOADS_LATER);
+    assertThat(run(Grouped.class, "", "")).contains("\"load\":{");
+    row = answer(Grouped.class, "", "search", Map.of(), Map.of()).findPath("content").path(0);
+    var cell = new HashMap<String, Object>();
+    cell.put("_sourceKind", "cell");
+    cell.put("_sourceId", "crud.stock");
+    cell.put("_seal", row.path("_seals").path("stock").asText());
+    assertThat(answer(Grouped.class, "", "__restfetch__", Map.of(), cell).toString())
+        .contains("\"value\":5");
+  }
+
+  @Test
+  void theFiltersOfAListingAreNoFieldsOfThePage() {
+    assertThat(run(HoldsAListing.class, "", ""))
+        .contains(NOTICE, "\"fieldId\":\"title\"")
+        .doesNotContain("\"fieldId\":\"country\"");
   }
 }

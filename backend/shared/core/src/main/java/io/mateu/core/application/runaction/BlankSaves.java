@@ -37,7 +37,7 @@ final class BlankSaves {
         || httpRequest == null) {
       return Mono.just(instance);
     }
-    var form = SavedForm.of(instance, actionId, mappers);
+    var form = SavedForm.of(instance, actionId, mappers, !LoadFallback.loadsLater(httpRequest));
     if (!LoadFallback.loadsLater(httpRequest)) {
       // it was never given the form: whatever it sends of it, nobody saw what was there
       return form == null
@@ -49,9 +49,7 @@ final class BlankSaves {
     var own = form == null ? Mono.<String>empty() : whyNot(form, command);
     var islands =
         Flux.fromIterable(HostSaveIslands.postedWith(instance, httpRequest))
-            // one the caller may not change says nothing: the request's values for it are dropped
-            .filter(
-                island -> !LoadLocks.lockedByRole(instance.getClass(), island.key(), httpRequest))
+            .filter(island -> !dropped(island, instance.getClass(), httpRequest))
             .concatMap(
                 island ->
                     whyNot(
@@ -99,7 +97,7 @@ final class BlankSaves {
         .onErrorResume(error -> unchecked(error, form, declared, command));
   }
 
-  private static Mono<String> unchecked(
+  static Mono<String> unchecked(
       Throwable error, SavedForm form, DeclaredLoads declared, RunActionCommand command) {
     var forbidden = MateuForbiddenException.find(error);
     if (forbidden != null) {
@@ -124,6 +122,18 @@ final class BlankSaves {
         command.route(),
         error);
     return Mono.empty();
+  }
+
+  /**
+   * Whether the request's values for {@code island} are dropped, so that it says nothing: a level
+   * the caller may not change. An orchestrator is always looked at: what it edits is a form of its
+   * own.
+   */
+  static boolean dropped(
+      HostSaveIslands.Posted island,
+      Class<?> host,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return island.level() && LoadLocks.lockedByRole(host, island.key(), httpRequest);
   }
 
   /** {@code command} on a request of its own: what drawing leaves in it, the action never sees. */

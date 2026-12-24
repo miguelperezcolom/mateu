@@ -46,6 +46,9 @@ class SaveChecksTest {
 
   static final List<String> SAVED = new ArrayList<>();
   static boolean broken;
+  static boolean refusing;
+  static final java.util.concurrent.atomic.AtomicInteger READ =
+      new java.util.concurrent.atomic.AtomicInteger();
 
   /** A role locks one of its fields, so a source could fill it for some and not for others. */
   public static class Plain implements Identifiable {
@@ -78,6 +81,45 @@ class SaveChecksTest {
         proxy = true,
         into = {"name", "notes"})
     Component person = Card.builder().id("person").content(new Text("person")).build();
+  }
+
+  /** One key of its own, and something made in code beside it. */
+  public static class LoadingOne extends Plain {
+    @HiddenInList
+    @Load(url = "/filled", proxy = true, into = "notes")
+    Component person = Card.builder().id("person").content(new Text("person")).build();
+
+    @HiddenInList
+    private java.util.concurrent.Callable<Component> more = () -> new Text("made in code");
+  }
+
+  @UI("/loading-one")
+  public static class LoadingOneCrud extends AutoCrud<LoadingOne> {
+    @Override
+    public CrudStore<LoadingOne> store() {
+      return stored(LoadingOne::new);
+    }
+  }
+
+  /** Nothing in it loads, and nobody can tell without drawing it. */
+  @UI("/in-code")
+  public static class InCodePage implements io.mateu.uidl.interfaces.ComponentTreeSupplier {
+    public String notes = "stored notes";
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      if (refusing) {
+        refusing = false; // the app's own drawings, before and after the save, go well
+        throw new io.mateu.uidl.UserFacingException("Not on Sundays");
+      }
+      return new Text("made in code");
+    }
+
+    @Button
+    @Action(validationRequired = true)
+    public void store() {
+      SAVED.add(notes);
+    }
   }
 
   private static <T extends Plain> CrudStore<T> stored(Supplier<T> made) {
@@ -151,6 +193,7 @@ class SaveChecksTest {
   public static class PlainView extends AutoEditableView<Plain> {
     @Override
     public Plain load(HttpRequest httpRequest) {
+      READ.incrementAndGet();
       return stored(Plain::new).findById("G-1").get();
     }
 
@@ -223,12 +266,16 @@ class SaveChecksTest {
   void boot() {
     SAVED.clear();
     broken = false;
+    refusing = false;
+    READ.set(0);
     mateu =
         TestMateu.withUis(
                 PlainCrud.class,
                 PlainDrawer.class,
                 LoadingCrud.class,
                 LoadingDrawer.class,
+                LoadingOneCrud.class,
+                InCodePage.class,
                 PlainView.class,
                 PlainWizard.class,
                 LoadingWizard.class,
@@ -284,15 +331,22 @@ class SaveChecksTest {
   @ParameterizedTest
   @MethodSource("plain")
   void aFormWithNothingThatLoadsIsSavedAsEver(Class<?> page, String path, String save) {
-    run(page, path, save, TYPED);
-    assertThat(SAVED).containsExactly("typed");
+    for (var renderer : new String[] {TestMateu.LOADS_LATER, null}) {
+      mateu.renderer(renderer);
+      SAVED.clear();
+      run(page, path, save, TYPED);
+      assertThat(SAVED).as("renderer %s", renderer).containsExactly("typed");
+    }
   }
 
   @ParameterizedTest
   @MethodSource("loading")
   void aFormWithSuchAPartIsNotSavedWhenItCannotBeChecked(Class<?> page, String path, String save) {
     broken = true;
-    assertThat(run(page, path, save, TYPED)).contains(UNCHECKED);
+    for (var renderer : new String[] {TestMateu.LOADS_LATER, null}) {
+      mateu.renderer(renderer);
+      assertThat(run(page, path, save, TYPED)).as("renderer %s", renderer).contains(UNCHECKED);
+    }
     assertThat(SAVED).isEmpty();
   }
 
@@ -344,5 +398,33 @@ class SaveChecksTest {
       }
     }
     assertThat(all.get(0).get(5)).contains("typed");
+  }
+
+  @Test
+  void aFormThatDeclaresOneKeyIsNotSavedUncheckedEither() {
+    broken = true;
+    mateu.renderer(null);
+    assertThat(run(LoadingOneCrud.class, "/G-1/edit", "save", TYPED)).contains(UNCHECKED);
+    assertThat(SAVED).isEmpty();
+  }
+
+  @Test
+  void whatIsSaidDrawingAFormWithNoLoadKeepsNobodyFromSaving() {
+    refusing = true;
+    mateu.renderer(null);
+    run(InCodePage.class, "", "store", Map.of("notes", "typed"));
+    assertThat(refusing).isFalse();
+    assertThat(SAVED).containsExactly("typed");
+  }
+
+  /** The app's code runs as often as in 3.3: once, for the save. */
+  @Test
+  void aViewWithNothingThatLoadsIsNotDrawnAgain() {
+    for (var renderer : new String[] {TestMateu.LOADS_LATER, null, "other/1 wire/3.0"}) {
+      mateu.renderer(renderer);
+      READ.set(0);
+      run(PlainView.class, "/edit", "save", TYPED);
+      assertThat(READ).as("renderer %s", renderer).hasValue(1);
+    }
   }
 }

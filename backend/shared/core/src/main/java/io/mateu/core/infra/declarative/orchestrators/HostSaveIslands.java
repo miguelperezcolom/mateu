@@ -2,6 +2,7 @@ package io.mateu.core.infra.declarative.orchestrators;
 
 import io.mateu.core.application.runaction.RunActionCommand;
 import io.mateu.core.domain.RequestOverride;
+import io.mateu.core.infra.declarative.orchestrators.editableview.AutoEditableView;
 import io.mateu.core.infra.declarative.orchestrators.editableview.EditableView;
 import io.mateu.core.infra.reflection.read.FieldByNameProvider;
 import io.mateu.dtos.RunActionRqDto;
@@ -166,7 +167,8 @@ public final class HostSaveIslands {
    * An island posted with this action: the field of {@code host} it is ({@code key}), and what its
    * user edits, as {@code request} — the island's own — has it.
    */
-  public record Posted(String key, Class<?> type, Supplier<Object> edited, HttpRequest request) {}
+  public record Posted(
+      String key, Class<?> type, Supplier<Object> edited, HttpRequest request, boolean level) {}
 
   /** The islands whose values this action would keep, levels and orchestrators. */
   @SuppressWarnings("unchecked")
@@ -208,9 +210,10 @@ public final class HostSaveIslands {
                 key,
                 editorOf(field.getType()),
                 () -> ((EditableView<?, ?>) made.get()).editor(request),
-                request));
+                request,
+                false));
       } else if (!MultiView.class.isAssignableFrom(field.getType())) {
-        out.add(new Posted(key, field.getType(), made, request));
+        out.add(new Posted(key, field.getType(), made, request, true));
       }
     }
     return out;
@@ -218,6 +221,9 @@ public final class HostSaveIslands {
 
   /** What an editable view edits, as it declares it. */
   public static Class<?> editorOf(Class<?> view) {
+    if (AutoEditableView.class.isAssignableFrom(view)) {
+      return AutoEditableView.entityClassOf(view);
+    }
     try {
       return view.getMethod("editor", HttpRequest.class).getReturnType();
     } catch (NoSuchMethodException e) {

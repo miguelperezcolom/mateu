@@ -307,6 +307,19 @@ class FrameworkSavesLoadTest {
     assertThat(SAVED).isEmpty();
   }
 
+  /** Validated or not, it would run on what nobody was shown. */
+  @ParameterizedTest
+  @MethodSource("cruds")
+  void noButtonOfTheFormRunsForARendererThatWasGivenANotice(
+      boolean resolvers, Class<?> page, String path, String open, String save) {
+    boot(resolvers);
+    var prefix = "create".equals(save) ? "action-on-creation-form-" : "action-on-editor-";
+    mateu.renderer(null);
+    assertThat(save(page, path, prefix + "look", "editor")).contains(NOTICE);
+    assertThat(save(page, path, prefix + "approve", "editor")).contains(NOTICE);
+    assertThat(SAVED).isEmpty();
+  }
+
   static Stream<Arguments> cruds() {
     return forms().filter(one -> AutoCrud.class.isAssignableFrom((Class<?>) one.get()[1]));
   }

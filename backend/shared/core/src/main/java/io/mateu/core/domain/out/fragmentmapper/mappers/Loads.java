@@ -8,6 +8,7 @@ import io.mateu.dtos.DivDto;
 import io.mateu.dtos.LoadDto;
 import io.mateu.uidl.data.GridColumn;
 import io.mateu.uidl.data.GridContent;
+import io.mateu.uidl.data.GridGroupColumn;
 import io.mateu.uidl.data.Load;
 import io.mateu.uidl.data.LoadedPart;
 import io.mateu.uidl.data.RestDataSource;
@@ -132,6 +133,16 @@ public final class Loads {
 
   /** A column of a form's grid field, which does not load after the page: it shows blank. */
   static GridContent notInAGridField(GridContent content, String fieldId) {
+    if (content instanceof GridGroupColumn group && group.columns() != null) {
+      return new GridGroupColumn(
+          group.id(),
+          group.label(),
+          group.style(),
+          group.cssClasses(),
+          group.columns().stream()
+              .map(column -> (GridColumn) notInAGridField(column, fieldId))
+              .toList());
+    }
     if (!(content instanceof GridColumn column) || column.load() == null) {
       return content;
     }
