@@ -565,6 +565,12 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   really closes it (it was only hidden), and a `Navigate` that follows a `CloseOverlay` opens from the
   page underneath.
 
+### Fixed
+
+- **Visual editor: editing a flow no longer strips the steps it does not know.** Changing any step of a flow
+  dropped `route`, `event` and `actionId` from a step of an unknown type and wrote `type: Navigate` into one
+  without a type. Both are now kept as written.
+
 ## [3.3.2] - 2026-12-24
 
 **Before you upgrade:**

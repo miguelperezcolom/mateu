@@ -110,3 +110,31 @@ describe('flowEditor: steps that wait (3.4)', () => {
         expect(written[2]).toEqual({ type: 'MarkClean' })
     })
 })
+
+describe('flowEditor: steps the editor does not know', () => {
+    const src = `actions:
+  - id: go
+    steps:
+      - {type: Notify, route: a, event: b, actionId: c, level: info}
+      - {route: no-type}
+      - {type: Navigate, route: orders, event: odd}
+      - refresh
+      - type: MarkClean
+`
+
+    it('an edit of one step leaves every other as it was written', () => {
+        let doc = parsePage(src)
+        const steps = actionSteps(doc, 'go')
+        doc = setActionSteps(doc, 'go', [...steps.slice(0, 4), { type: 'Emit', event: 'done', extra: {} }])
+        const written = parse(serializePage(doc)).actions[0].steps
+        expect(written.slice(0, 4)).toEqual(parse(src).actions[0].steps.slice(0, 4))
+        expect(written[4]).toEqual({ type: 'Emit', event: 'done' })
+    })
+
+    it('giving a step without a type a verb takes the param it already had', () => {
+        let doc = parsePage(src)
+        const steps = actionSteps(doc, 'go')
+        doc = setActionSteps(doc, 'go', [{ ...steps[1], type: 'Navigate' }, { ...steps[2], type: 'Emit', event: 'new' }])
+        expect(parse(serializePage(doc)).actions[0].steps).toEqual([{ type: 'Navigate', route: 'no-type' }, { type: 'Emit', event: 'new' }])
+    })
+})

@@ -106,6 +106,7 @@ export class ActionsEditor extends LitElement {
         const others: ComboOption[] = catalogueIds(this.doc).filter((x) => x !== id).map((x) => ({ value: x, hint: 'catalog' }))
         return html`<div class="step">
             <ve-select @change=${(e: Event) => this.setStep(id, steps, i, 'type', (e.target as HTMLSelectElement).value)}>
+                ${s.type && (STEP_TYPES as readonly string[]).includes(s.type) ? '' : html`<option value=${s.type} selected>${s.type || 'kept as written'}</option>`}
                 ${STEP_TYPES.map((t) => html`<option value=${t} ?selected=${t === s.type} ?disabled=${typeLocked(s) && t !== s.type}>${t}</option>`)}
             </ve-select>
             ${waitingNote(s) ? html`<span class="hint step-waits">${waitingNote(s)}</span>` : ''}

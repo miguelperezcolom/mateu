@@ -15,11 +15,15 @@ export const STEP_TYPES = ['Navigate', 'Emit', 'CloseOverlay', 'RunAction', 'Mar
 export type StepType = (typeof STEP_TYPES)[number]
 
 export interface FlowStep {
+    /** The verb; '' when the file does not say one. */
     type: string
     route?: string // Navigate
     event?: string // Emit / CloseOverlay
     actionId?: string // RunAction
+    /** Every key its verb does not take, as written (all of them for a verb the editor does not know). */
     extra: Record<string, unknown>
+    /** An entry that is not a mapping at all (`- refresh`): written back as it is. */
+    raw?: unknown
 }
 
 /** The param field a verb takes (or null for the no-arg MarkClean/MarkDirty). */
@@ -32,8 +36,6 @@ export function stepParam(type: string): { key: 'route' | 'event' | 'actionId'; 
         default: return null
     }
 }
-
-const STEP_KNOWN = ['type', 'route', 'event', 'actionId']
 
 /**
  * What a step that WAITS (3.4) carries beyond its verb, said in words: its `when:` and its
@@ -134,7 +136,7 @@ function withActions(doc: PageDoc, actions: RawAction[]): PageDoc {
 }
 
 /** Replace an action's steps, dropping the key when the flow is emptied (keeps a restAction-only action clean). */
-function withSteps(a: RawAction, steps: Record<string, unknown>[]): RawAction {
+function withSteps(a: RawAction, steps: unknown[]): RawAction {
     const next = { ...a }
     if (steps.length) next.steps = steps
     else delete next.steps
@@ -142,21 +144,26 @@ function withSteps(a: RawAction, steps: Record<string, unknown>[]): RawAction {
 }
 
 function toStep(raw: unknown): FlowStep {
-    const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { type: '', extra: {}, raw }
+    const r = raw as Record<string, unknown>
+    const type = typeof r.type === 'string' ? r.type : ''
+    // only what the verb takes is modelled; the rest stays in `extra`, so a verb the editor does not
+    // know keeps its route / event / actionId too
+    const p = stepParam(type)
     return {
-        type: typeof r.type === 'string' ? r.type : 'Navigate',
-        route: r.route as string | undefined,
-        event: r.event as string | undefined,
-        actionId: r.actionId as string | undefined,
-        extra: omit(r, STEP_KNOWN),
+        type,
+        ...(p && r[p.key] !== undefined ? { [p.key]: r[p.key] } : {}),
+        extra: omit(r, [...(type ? ['type'] : []), ...(p ? [p.key] : [])]),
     }
 }
 
-function stepToRaw(s: FlowStep): Record<string, unknown> {
-    const out: Record<string, unknown> = { type: s.type }
+function stepToRaw(s: FlowStep): unknown {
+    if (s.raw !== undefined && !s.type) return s.raw
     const p = stepParam(s.type)
-    if (p && s[p.key]) out[p.key] = s[p.key]
-    return { ...out, ...s.extra }
+    const own: Record<string, unknown> = s.type ? { type: s.type } : {}
+    if (p && s[p.key]) own[p.key] = s[p.key]
+    // what the step says now wins over a key of the same name its old verb did not take
+    return { ...own, ...s.extra, ...own }
 }
 
 function omit(obj: Record<string, unknown>, keys: string[]): Record<string, unknown> {
