@@ -968,6 +968,13 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     return listsOf(record, loader.openPages(httpRequest), httpRequest);
   }
 
+  /**
+   * Whether {@code type} is what some list served by the application, open or not, has forms of.
+   */
+  static boolean isOfAList(Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return !listsOf(type, served(httpRequest), null).isEmpty();
+  }
+
   private boolean mayOpen(Class<?> page, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var own = ownRoutesOf(page.getName());
     return io.mateu.core.application.security.WireTypePolicy.classLevelAccessGranted(

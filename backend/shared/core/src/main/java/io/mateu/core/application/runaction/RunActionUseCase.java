@@ -147,7 +147,9 @@ public class RunActionUseCase {
       var relative = asMountRootLoad(MountPrefixedRoutes.relativize(incoming));
       guarded = yamlUidlLoader != null ? yamlUidlLoader.guard(relative) : relative;
     } catch (io.mateu.core.application.security.MateuForbiddenException e) {
-      return Flux.error(e);
+      return RESTFETCH_ACTION.equals(incoming.actionId()) && LoadCalls.isLoad(incoming)
+          ? Flux.just(LoadCalls.refused()) // one answer, whatever closed it
+          : Flux.error(e);
     }
     if (LoadFallback.isAnActionLoad(guarded)) {
       return guarded(

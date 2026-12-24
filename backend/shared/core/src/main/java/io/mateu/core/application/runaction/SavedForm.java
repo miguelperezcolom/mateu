@@ -1,6 +1,5 @@
 package io.mateu.core.application.runaction;
 
-import io.mateu.core.application.security.MateuForbiddenException;
 import io.mateu.core.domain.ComponentState;
 import io.mateu.core.domain.out.UiIncrementMapperProvider;
 import io.mateu.core.infra.declarative.orchestrators.HostSaveIslands;
@@ -18,7 +17,6 @@ import io.mateu.uidl.annotations.WizardCompletionAction;
 import io.mateu.uidl.fluent.Component;
 import java.util.List;
 import java.util.function.Function;
-import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
 
 /**
@@ -29,7 +27,6 @@ import reactor.core.publisher.Mono;
  * @param drawn the form as its page draws it, in the mode it is saved in
  * @param saves whether the action is known to store it; if not, only when the form validates it
  */
-@Slf4j
 record SavedForm(
     Class<?> type, Function<RunActionCommand, Mono<UIIncrementDto>> drawn, boolean saves) {
 
@@ -83,10 +80,7 @@ record SavedForm(
         type, command -> Mono.fromSupplier(() -> formOf(crud, creation, command)), true);
   }
 
-  /**
-   * The part {@code id} of the form an editable view, or a crud at this route or in its drawer,
-   * has; null when it has none for this caller.
-   */
+  /** The part {@code id} of the form an editable view has; null when it has none. */
   static DrawnLoads.Part partOf(
       Object page, String id, RunActionCommand command, UiIncrementMapperProvider mappers) {
     if (page instanceof EditableView<?, ?> view) {
@@ -98,35 +92,22 @@ record SavedForm(
               .flatMap(part -> part)
               .orElse(null);
     }
-    return page instanceof Crud<?, ?, ?, ?, ?, ?> crud ? partOf(crud, id, command) : null;
-  }
-
-  private static DrawnLoads.Part partOf(
-      Crud<?, ?, ?, ?, ?, ?> crud, String id, RunActionCommand command) {
-    var path = String.valueOf(command.route()).split("\\?", 2)[0];
-    var modes = path.endsWith("/new") ? List.of(true) : List.of(false, true);
-    for (var creation : modes) {
-      if (creation ? !crud.canCreate() : !crud.canEdit() || crud.readOnly()) {
-        continue;
-      }
-      try {
-        var part = DrawnLoads.in(formOf(crud, creation, command), command.httpRequest()).part(id);
-        if (part != null) {
-          return part;
-        }
-      } catch (MateuForbiddenException notTheirs) {
-        // as if it were not there
-      } catch (RuntimeException noRecord) {
-        log.debug("no form to look for {} in: {}", id, noRecord.toString());
-      }
-    }
-    return null;
+    return null; // a crud's form is CrudForms'
   }
 
   private static UIIncrementDto formOf(
       Crud<?, ?, ?, ?, ?, ?> crud, boolean creation, RunActionCommand command) {
+    return drawnOf(
+        crud,
+        creation,
+        PersistActionHandler.formOf(creation, command.httpRequest(), crud),
+        command);
+  }
+
+  /** The form of {@code crud}, to create or to edit, as it is drawn over {@code editor}. */
+  static UIIncrementDto drawnOf(
+      Crud<?, ?, ?, ?, ?, ?> crud, boolean creation, Object editor, RunActionCommand command) {
     var httpRequest = command.httpRequest();
-    var editor = PersistActionHandler.formOf(creation, httpRequest, crud);
     Component form = CrudFormComponentBuilder.build(creation, httpRequest, editor, crud);
     var drawn =
         ComponentState.wrap(

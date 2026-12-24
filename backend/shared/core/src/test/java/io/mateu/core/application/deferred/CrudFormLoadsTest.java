@@ -1,0 +1,728 @@
+package io.mateu.core.application.deferred;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
+import io.mateu.core.infra.declarative.orchestrators.crud.AutoCrud;
+import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
+import io.mateu.core.testutil.SpecsDir;
+import io.mateu.core.testutil.TestIdentities;
+import io.mateu.core.testutil.TestMateu;
+import io.mateu.dtos.RunActionRqDto;
+import io.mateu.uidl.annotations.EditableOnlyWhenCreating;
+import io.mateu.uidl.annotations.EyesOnly;
+import io.mateu.uidl.annotations.HiddenInList;
+import io.mateu.uidl.annotations.Load;
+import io.mateu.uidl.annotations.Menu;
+import io.mateu.uidl.annotations.ReadOnly;
+import io.mateu.uidl.annotations.Subresource;
+import io.mateu.uidl.annotations.UI;
+import io.mateu.uidl.data.Card;
+import io.mateu.uidl.data.ListingData;
+import io.mateu.uidl.data.Page;
+import io.mateu.uidl.data.SearchRequest;
+import io.mateu.uidl.data.Text;
+import io.mateu.uidl.fluent.Component;
+import io.mateu.uidl.interfaces.CrudStore;
+import io.mateu.uidl.interfaces.HttpRequest;
+import io.mateu.uidl.interfaces.Identifiable;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/**
+ * Who may ask for a part of a crud's own form: whoever may open that form of that crud, now, on
+ * that record. Every refusal says the same and makes no call; each has its good case beside it.
+ */
+class CrudFormLoadsTest {
+
+  /** A form whose part is asked for with a value its user may not change. */
+  public abstract static class Contract implements Identifiable {
+    public String id;
+
+    @ReadOnly public String customerId;
+
+    public String notes;
+
+    @HiddenInList
+    @Load(url = "/customers/${state.customerId}", proxy = true, resultPath = "name", into = "notes")
+    public Component customer = Card.builder().id("customer").content(new Text("c")).build();
+
+    @Override
+    public String id() {
+      return id;
+    }
+  }
+
+  public static class Open extends Contract {}
+
+  public static class Secret extends Contract {}
+
+  public static class Keyed extends Contract {}
+
+  public static class Fixed extends Contract {}
+
+  public static class Existing extends Contract {}
+
+  public static class Drawered extends Contract {}
+
+  private static <T extends Contract> CrudStore<T> storeOf(java.util.function.Supplier<T> made) {
+    return new CrudStore<>() {
+      private T stored() {
+        var one = made.get();
+        one.id = "1";
+        one.customerId = "C-1";
+        one.notes = "stored notes";
+        return one;
+      }
+
+      @Override
+      public Optional<T> findById(String id) {
+        return "1".equals(id) ? Optional.of(stored()) : Optional.empty();
+      }
+
+      @Override
+      public String save(T one) {
+        return one.id();
+      }
+
+      @Override
+      public List<T> findAll() {
+        return List.of(stored());
+      }
+
+      @Override
+      public void deleteAllById(List<String> ids) {}
+    };
+  }
+
+  @UI("/open")
+  public static class OpenCrud extends AutoCrud<Open> {
+    @Override
+    public CrudStore<Open> store() {
+      return storeOf(Open::new);
+    }
+  }
+
+  @UI("/secret")
+  @EyesOnly(roles = "finance")
+  public static class SecretCrud extends AutoCrud<Secret> {
+    @Override
+    public CrudStore<Secret> store() {
+      return storeOf(Secret::new);
+    }
+  }
+
+  /** Its address asks for the role, in routes.yaml. */
+  @UI("/keyed")
+  public static class KeyedCrud extends AutoCrud<Keyed> {
+    @Override
+    public CrudStore<Keyed> store() {
+      return storeOf(Keyed::new);
+    }
+  }
+
+  @UI("/fixed")
+  public static class FixedCrud extends AutoCrud<Fixed> {
+    @Override
+    public boolean canEdit() {
+      return false;
+    }
+
+    @Override
+    public CrudStore<Fixed> store() {
+      return storeOf(Fixed::new);
+    }
+  }
+
+  @UI("/existing")
+  public static class ExistingCrud extends AutoCrud<Existing> {
+    @Override
+    public boolean canCreate() {
+      return false;
+    }
+
+    @Override
+    public CrudStore<Existing> store() {
+      return storeOf(Existing::new);
+    }
+  }
+
+  @UI("/drawered")
+  public static class DrawerCrud extends AutoCrud<Drawered> {
+    @Override
+    public boolean editInDrawer() {
+      return true;
+    }
+
+    @Override
+    public CrudStore<Drawered> store() {
+      return storeOf(Drawered::new);
+    }
+  }
+
+  public static class Lined extends Contract {
+    @ReadOnly public String ownerId;
+  }
+
+  /** Has no address of its own: a page embeds it, for the owner that page is of. */
+  public static class LinedCrud extends AutoCrud<Lined> {
+    public String ownerId;
+
+    @Override
+    public CrudStore<Lined> store() {
+      return storeOf(Lined::new);
+    }
+  }
+
+  @UI("/owner")
+  public static class Owner {
+    @ReadOnly public String id = "5";
+
+    @Subresource(context = "ownerId=id", load = Subresource.Load.EAGER)
+    public LinedCrud lines;
+  }
+
+  public static class Menued extends Contract {}
+
+  public static class MenuedCrud extends AutoCrud<Menued> {
+    @Override
+    public CrudStore<Menued> store() {
+      return storeOf(Menued::new);
+    }
+  }
+
+  @UI("/office")
+  public static class Office {
+    @Menu MenuedCrud contracts;
+  }
+
+  /** Also a page of its own, open to everybody; its list is not. */
+  @UI("/card")
+  public static class Carded extends Contract {}
+
+  @UI("/cards")
+  @EyesOnly(roles = "finance")
+  public static class CardedCrud extends AutoCrud<Carded> {
+    @Override
+    public CrudStore<Carded> store() {
+      return storeOf(Carded::new);
+    }
+  }
+
+  /** The page of an owner only some may open, with the same kind of list in it. */
+  public static class Private extends Contract {
+    @ReadOnly public String ownerId;
+  }
+
+  public static class PrivateCrud extends AutoCrud<Private> {
+    public String ownerId;
+
+    @Override
+    public CrudStore<Private> store() {
+      return storeOf(Private::new);
+    }
+  }
+
+  @UI("/private-owner")
+  @EyesOnly(roles = "finance")
+  public static class PrivateOwner {
+    @ReadOnly public String id = "5";
+
+    @Subresource(context = "ownerId=id", load = Subresource.Load.EAGER)
+    public PrivateCrud lines;
+  }
+
+  public static class NewOne extends Contract {}
+
+  public static class OldOne extends Contract {}
+
+  /** Declares only what its new one is of. */
+  @UI("/split")
+  public static class SplitCrud extends Crud<Object, Object, NewOne, Object, OldOne, String> {
+    @Override
+    public ListingData<OldOne> search(SearchRequest request, HttpRequest httpRequest) {
+      return new ListingData<>(new Page<>("", 1, 0, 1, List.of(old())));
+    }
+
+    private static OldOne old() {
+      var one = new OldOne();
+      one.id = "1";
+      one.customerId = "C-1";
+      return one;
+    }
+
+    @Override
+    public Object view(String id, HttpRequest httpRequest) {
+      return old();
+    }
+
+    @Override
+    public Object edit(String id, HttpRequest httpRequest) {
+      return old();
+    }
+
+    @Override
+    public NewOne creationForm(HttpRequest httpRequest) {
+      return new NewOne();
+    }
+
+    @Override
+    public String create(HttpRequest httpRequest) {
+      return "1";
+    }
+
+    @Override
+    public String save(HttpRequest httpRequest) {
+      return "1";
+    }
+
+    @Override
+    public void deleteAllById(List<String> ids, HttpRequest httpRequest) {}
+  }
+
+  /** Its user writes the id of a new one. */
+  public static class Coded implements Identifiable {
+    @EditableOnlyWhenCreating public String id;
+    public String notes;
+
+    @HiddenInList
+    @Load(url = "/codes/${state.id}", proxy = true, resultPath = "name", into = "notes")
+    public Component customer = Card.builder().id("customer").content(new Text("c")).build();
+
+    @Override
+    public String id() {
+      return id;
+    }
+  }
+
+  @UI("/coded")
+  public static class CodedCrud extends AutoCrud<Coded> {
+    @Override
+    public boolean editInDrawer() {
+      return true;
+    }
+
+    @Override
+    public CrudStore<Coded> store() {
+      return new CrudStore<>() {
+        @Override
+        public Optional<Coded> findById(String id) {
+          return Optional.empty();
+        }
+
+        @Override
+        public String save(Coded one) {
+          return one.id();
+        }
+
+        @Override
+        public List<Coded> findAll() {
+          return List.of();
+        }
+
+        @Override
+        public void deleteAllById(List<String> ids) {}
+      };
+    }
+  }
+
+  private static final ObjectMapper JSON = new ObjectMapper().findAndRegisterModules();
+  private static final List<String> CALLED = new CopyOnWriteArrayList<>();
+  private static HttpServer upstream;
+
+  @TempDir Path dir;
+
+  @BeforeAll
+  static void serve() throws Exception {
+    upstream = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    upstream.createContext(
+        "/",
+        exchange -> {
+          CALLED.add(exchange.getRequestURI().toString());
+          var bytes = "{\"name\":\"Ann\"}".getBytes(StandardCharsets.UTF_8);
+          exchange.sendResponseHeaders(200, bytes.length);
+          exchange.getResponseBody().write(bytes);
+          exchange.close();
+        });
+    upstream.start();
+    System.setProperty(
+        "mateu.self-base-url", "http://127.0.0.1:" + upstream.getAddress().getPort());
+  }
+
+  @AfterAll
+  static void stop() {
+    upstream.stop(0);
+    System.clearProperty("mateu.self-base-url");
+  }
+
+  @BeforeEach
+  void forget() {
+    CALLED.clear();
+  }
+
+  private <T> T over(boolean resolvers, java.util.function.Function<TestMateu, T> work) {
+    SpecsDir.write(
+        dir, Map.of("routes.yaml", "routes:\n  - route: keyed\n    access: {roles: [finance]}\n"));
+    return SpecsDir.over(
+        dir,
+        cl -> {
+          Class<?>[] uis = {
+            OpenCrud.class,
+            SecretCrud.class,
+            KeyedCrud.class,
+            FixedCrud.class,
+            ExistingCrud.class,
+            DrawerCrud.class,
+            Owner.class,
+            Office.class,
+            CodedCrud.class,
+            Carded.class,
+            CardedCrud.class,
+            PrivateOwner.class,
+            SplitCrud.class
+          };
+          try (var mateu =
+              resolvers ? TestMateu.withCompiledRouteResolvers(uis) : TestMateu.withUis(uis)) {
+            mateu.renderer(TestMateu.LOADS_LATER);
+            return work.apply(mateu);
+          }
+        });
+  }
+
+  private static JsonNode part(
+      TestMateu mateu, Class<?> type, String route, Map<String, Object> state, String... roles) {
+    return JSON.<JsonNode>valueToTree(
+            mateu.run(
+                RunActionRqDto.builder()
+                    .route(route)
+                    .consumedRoute("/" + route.split("/")[1])
+                    .serverSideType(type.getName())
+                    .actionId("__restfetch__")
+                    .componentState(state)
+                    .parameters(Map.of("_sourceKind", "part", "_sourceId", "customer"))
+                    .build(),
+                roles.length == 0 ? Map.of() : TestIdentities.headersWithRoles(roles)))
+        .path("appData");
+  }
+
+  /** The same request, with a value for a locked field among its parameters. */
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aParameterDoesNotChangeWhatIsLockedEither(boolean resolvers) {
+    for (var type : List.of(Open.class, OpenCrud.class)) {
+      isLoaded(
+          over(
+              resolvers,
+              mateu ->
+                  JSON.<JsonNode>valueToTree(
+                          mateu.run(
+                              RunActionRqDto.builder()
+                                  .route("/open/1/edit")
+                                  .consumedRoute("/open")
+                                  .serverSideType(type.getName())
+                                  .actionId("__restfetch__")
+                                  .componentState(RECORD)
+                                  .parameters(
+                                      Map.of(
+                                          "_sourceKind",
+                                          "part",
+                                          "_sourceId",
+                                          "customer",
+                                          "customerId",
+                                          "C-99"))
+                                  .build()))
+                      .path("appData")),
+          "/customers/C-1");
+    }
+  }
+
+  private JsonNode ask(
+      boolean resolvers, Class<?> form, String route, Map<String, Object> state, String... roles) {
+    return over(resolvers, mateu -> part(mateu, form, route, state, roles));
+  }
+
+  private static final Map<String, Object> RECORD =
+      Map.of("id", "1", "customerId", "C-1", "notes", "typed");
+
+  private static void isRefused(JsonNode answer) {
+    assertThat(answer.toString())
+        .isEqualTo(
+            "{\"_restfetchError\":{\"status\":403,\"reason\":\"refused\",\"message\":"
+                + "\"Not available.\"}}");
+    assertThat(CALLED).as("calls made for a refused request").isEmpty();
+  }
+
+  private static void isLoaded(JsonNode answer, String called) {
+    assertThat(answer.path("_restfetch").path("value").asText())
+        .as(answer.toString())
+        .isEqualTo("Ann");
+    assertThat(CALLED).containsExactly(called);
+    CALLED.clear();
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void theFormOfARecordLoadsForWhoMayOpenIt(boolean resolvers) {
+    isLoaded(ask(resolvers, Open.class, "/open/1/edit", RECORD), "/customers/C-1");
+    isLoaded(ask(resolvers, Drawered.class, "/drawered", RECORD), "/customers/C-1");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void theFormOfANewRecordLoadsForWhoMayCreateIt(boolean resolvers) {
+    ask(resolvers, Open.class, "/open/new", Map.of("notes", "typed", "customerId", "C-9"));
+    // what its user cannot change is what a new form has: nothing, here
+    assertThat(CALLED).hasSize(1).noneMatch(uri -> uri.contains("C-9"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void theClassAccessOfTheCrudHoldsWhateverRouteIsNamed(boolean resolvers) {
+    isRefused(ask(resolvers, Secret.class, "/open/1/edit", RECORD, "sales"));
+    isRefused(ask(resolvers, Secret.class, "/secret/1/edit", RECORD, "sales"));
+    isLoaded(ask(resolvers, Secret.class, "/secret/1/edit", RECORD, "finance"), "/customers/C-1");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aFormIsOfTheListAtItsAddress(boolean resolvers) {
+    // both lists are open to them: it is the address that is not this form's
+    isRefused(ask(resolvers, Existing.class, "/open/1/edit", RECORD));
+    isRefused(ask(resolvers, Existing.class, "/coded", RECORD));
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void theAccessKeyOfTheRouteHoldsWhateverRouteIsNamed(boolean resolvers) {
+    isRefused(ask(resolvers, Keyed.class, "/open/1/edit", RECORD, "sales"));
+    isLoaded(ask(resolvers, Keyed.class, "/keyed/1/edit", RECORD, "finance"), "/customers/C-1");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aCrudThatDoesNotEditOrCreateHasNoSuchForm(boolean resolvers) {
+    isRefused(ask(resolvers, Fixed.class, "/fixed/1/edit", RECORD));
+    isRefused(ask(resolvers, Existing.class, "/existing/new", Map.of("notes", "typed")));
+    isLoaded(ask(resolvers, Existing.class, "/existing/1/edit", RECORD), "/customers/C-1");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aRecordTheCrudDoesNotFindIsRefused(boolean resolvers) {
+    isRefused(
+        ask(
+            resolvers,
+            Open.class,
+            "/open/2/edit",
+            Map.of("id", "2", "customerId", "C-1", "notes", "typed")));
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void whatTheUserCannotChangeComesFromTheStoredRecord(boolean resolvers) {
+    var forged = Map.<String, Object>of("id", "1", "customerId", "C-99", "notes", "typed");
+    isLoaded(ask(resolvers, Open.class, "/open/1/edit", forged), "/customers/C-1");
+    isLoaded(ask(resolvers, Drawered.class, "/drawered", forged), "/customers/C-1");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void theRequestMayNameTheListInstead(boolean resolvers) {
+    var forged = Map.<String, Object>of("id", "1", "customerId", "C-99", "notes", "typed");
+    isLoaded(ask(resolvers, OpenCrud.class, "/open/1/edit", forged), "/customers/C-1");
+    isLoaded(ask(resolvers, DrawerCrud.class, "/drawered", forged), "/customers/C-1");
+    isRefused(ask(resolvers, FixedCrud.class, "/fixed/1/edit", forged));
+    isRefused(
+        ask(resolvers, DrawerCrud.class, "/drawered", Map.of("id", "2", "customerId", "C-1")));
+    isRefused(ask(resolvers, SecretCrud.class, "/secret/1/edit", RECORD, "sales"));
+    isRefused(ask(resolvers, KeyedCrud.class, "/keyed/1/edit", RECORD, "sales"));
+    isLoaded(ask(resolvers, KeyedCrud.class, "/keyed/1/edit", RECORD, "finance"), "/customers/C-1");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aRecordNobodyMayEditIsStillThereToBeRead(boolean resolvers) {
+    var forged = Map.<String, Object>of("id", "1", "customerId", "C-99", "notes", "typed");
+    isLoaded(ask(resolvers, Fixed.class, "/fixed/1", forged), "/customers/C-1");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aListUnderAMenuAnswersForItsForms(boolean resolvers) {
+    var forged = Map.<String, Object>of("id", "1", "customerId", "C-99", "notes", "typed");
+    isLoaded(ask(resolvers, Menued.class, "/office/contracts/1/edit", forged), "/customers/C-1");
+    isRefused(ask(resolvers, Menued.class, "/office/contracts/2/edit", Map.of("id", "2")));
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void theIdOfANewRecordIsTypedByItsUser(boolean resolvers) {
+    isLoaded(ask(resolvers, Coded.class, "/coded", Map.of("id", "N-7")), "/codes/N-7");
+    isLoaded(ask(resolvers, CodedCrud.class, "/coded", Map.of("id", "N-7")), "/codes/N-7");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void theFormOfAnEmbeddedListNeedsTheSealOfItsPage(boolean resolvers) {
+    over(
+        resolvers,
+        mateu -> {
+          var form = opened(mateu, "/owner", LinedCrud.class, Lined.class);
+          var own = "/" + form.path("route").asText().replaceFirst("^/", "");
+          var sent = state(form.path("initialData"));
+          assertThat(sent).as(form.toString()).containsKeys("_seal", "_embeddedMediator");
+          for (var route : own.length() > 1 ? List.of("/owner", own) : List.of("/owner")) {
+            var forged = new java.util.HashMap<>(sent);
+            forged.put("customerId", "C-99");
+            isLoaded(part(mateu, Lined.class, route, forged), "/customers/C-1");
+          }
+          sent.remove("id");
+          sent.remove("_recordId");
+          sent.put("customerId", "C-99"); // a new one: its user cannot give it a customer
+          isLoaded(part(mateu, Lined.class, "/owner", sent), "/customers/");
+          var without = new java.util.HashMap<>(sent);
+          without.remove("_seal");
+          isRefused(part(mateu, Lined.class, "/owner", without));
+          without.put("_seal", "made.up");
+          isRefused(part(mateu, Lined.class, "/owner", without));
+          without.remove("_seal");
+          without.remove("_embeddedMediator");
+          isRefused(part(mateu, Lined.class, "/owner", without));
+          isRefused(part(mateu, Lined.class, "/open/1/edit", without));
+          return null;
+        });
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Map<String, Object> state(JsonNode state) {
+    return JSON.convertValue(state, Map.class);
+  }
+
+  private static JsonNode first(JsonNode tree, Class<?> type) {
+    if (type.getName().equals(tree.path("serverSideType").asText()) && tree.has("initialData")) {
+      return tree;
+    }
+    for (var child : tree) {
+      var found = first(child, type);
+      if (found != null) {
+        return found;
+      }
+    }
+    return null;
+  }
+
+  /** The edit form of an embedded list, as the browser gets it. */
+  private static JsonNode opened(
+      TestMateu mateu, String page, Class<?> list, Class<?> form, String... roles) {
+    var headers =
+        roles.length == 0 ? Map.<String, String>of() : TestIdentities.headersWithRoles(roles);
+    var host =
+        mateu.run(
+            RunActionRqDto.builder()
+                .route(page)
+                .consumedRoute("_empty")
+                .actionId("")
+                .initiatorComponentId("_ux")
+                .componentState(Map.of())
+                .parameters(Map.of())
+                .build(),
+            headers);
+    var island = first(JSON.valueToTree(host), list);
+    var own = island.path("route").asText();
+    return first(
+        JSON.valueToTree(
+            mateu.run(
+                RunActionRqDto.builder()
+                    .route(own.replaceFirst("(\\?|$)", "/1/edit$1"))
+                    .consumedRoute(own.replaceFirst("\\?.*", ""))
+                    .serverSideType(list.getName())
+                    .actionId("")
+                    .initiatorComponentId("ux_lines")
+                    .componentState(state(island.path("initialData")))
+                    .parameters(Map.of())
+                    .build(),
+                headers)),
+        form);
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aListInAPageThatIsNotTheCallersOpensNothing(boolean resolvers) {
+    over(
+        resolvers,
+        mateu -> {
+          var sent =
+              state(
+                  opened(mateu, "/private-owner", PrivateCrud.class, Private.class, "finance")
+                      .path("initialData"));
+          assertThat(sent).containsKey("_seal");
+          isRefused(part(mateu, Private.class, "/owner", sent, "sales"));
+          isRefused(part(mateu, Private.class, "/private-owner", sent, "sales"));
+          isLoaded(part(mateu, Private.class, "/private-owner", sent, "finance"), "/customers/C-1");
+          return null;
+        });
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void anEmbeddedListWithAnOldSealIsOutOfDate(boolean resolvers) {
+    over(
+        resolvers,
+        mateu -> {
+          var sent =
+              state(opened(mateu, "/owner", LinedCrud.class, Lined.class).path("initialData"));
+          try {
+            var clock =
+                Class.forName("io.mateu.core.infra.uploads.UploadTickets")
+                    .getDeclaredField("clock");
+            clock.setAccessible(true);
+            var now = (java.time.Clock) clock.get(null);
+            try {
+              clock.set(null, java.time.Clock.offset(now, java.time.Duration.ofHours(9)));
+              var answer = part(mateu, Lined.class, "/owner", sent);
+              assertThat(answer.path("_restfetchError").path("reason").asText())
+                  .as(answer.toString())
+                  .isEqualTo("stale");
+              assertThat(CALLED).isEmpty();
+            } finally {
+              clock.set(null, now);
+            }
+          } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+          }
+          return null;
+        });
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aFormThatIsAlsoAPageIsThatPageOnlyAtItsAddress(boolean resolvers) {
+    isRefused(ask(resolvers, Carded.class, "/cards/1/edit", RECORD, "sales"));
+    isRefused(ask(resolvers, Carded.class, "/open/1/edit", RECORD, "sales"));
+    isLoaded(ask(resolvers, Carded.class, "/cards/1/edit", RECORD, "finance"), "/customers/C-1");
+    ask(resolvers, Carded.class, "/card", RECORD, "sales");
+    assertThat(CALLED).as("its own page, open to them").hasSize(1);
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void eachModeHasItsOwnForm(boolean resolvers) {
+    isLoaded(ask(resolvers, OldOne.class, "/split/1/edit", RECORD), "/customers/C-1");
+    isLoaded(ask(resolvers, NewOne.class, "/split/new", Map.of("notes", "n")), "/customers/");
+    isRefused(ask(resolvers, NewOne.class, "/split/1/edit", RECORD));
+    isRefused(ask(resolvers, OldOne.class, "/split/new", Map.of("notes", "n")));
+  }
+}

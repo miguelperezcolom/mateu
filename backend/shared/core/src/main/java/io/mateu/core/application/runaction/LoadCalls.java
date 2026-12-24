@@ -5,6 +5,7 @@ import io.mateu.core.domain.load.LoadPaths;
 import io.mateu.core.domain.load.LoadRules;
 import io.mateu.core.domain.out.UiIncrementMapperProvider;
 import io.mateu.core.domain.out.fragmentmapper.mappers.Loads;
+import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
 import io.mateu.core.infra.security.PageScope;
 import io.mateu.core.infra.uploads.UploadTickets;
 import io.mateu.dtos.UIIncrementDto;
@@ -46,6 +47,9 @@ final class LoadCalls {
   private final RestProxyCalls proxy;
   private final UiIncrementMapperProvider mappers;
 
+  /** The crud's form this request is of; one of these is made for each request. */
+  private CrudForms.Form form;
+
   LoadCalls(RestProxyCalls proxy, UiIncrementMapperProvider mappers) {
     this.proxy = proxy;
     this.mappers = mappers;
@@ -72,16 +76,16 @@ final class LoadCalls {
     var params = RestProxyCalls.parametersOf(command);
     var id = String.valueOf(params.getOrDefault("_sourceId", ""));
     try {
+      form =
+          instance instanceof Crud<?, ?, ?, ?, ?, ?>
+              ? null // the list's own; one of its forms, only when the part is not in the list
+              : CrudForms.of(instance, command); // refused here when it is not the caller's
+      if (form != null) {
+        form.fix(command.httpRequest());
+      }
       var drawn = DrawnLoads.of(instance, command, mappers).block(); // off the request's own thread
       return switch (String.valueOf(params.get("_sourceKind"))) {
-        case "part" ->
-            part(
-                drawn.part(id) != null
-                    ? drawn.part(id)
-                    : SavedForm.partOf(instance, id, command, mappers),
-                instance,
-                command,
-                params);
+        case "part" -> part(partOf(drawn, instance, id, command), instance, command, params);
         case "cell" -> cell(drawn.column(id), instance, command, params);
         default -> batch(drawn.column(id), instance, command, params);
       };
@@ -95,6 +99,27 @@ final class LoadCalls {
       }
       throw e;
     }
+  }
+
+  /** The part as whoever has it draws it: the page, or the form its page or its list opens. */
+  private DrawnLoads.Part partOf(
+      DrawnLoads drawn, Object instance, String id, RunActionCommand command) {
+    if (form != null && !form.isView()) {
+      return form.part(id, command);
+    }
+    var part = drawn.part(id);
+    if (part != null || form != null) {
+      return part;
+    }
+    if (!(instance instanceof Crud<?, ?, ?, ?, ?, ?>)) {
+      return SavedForm.partOf(instance, id, command, mappers);
+    }
+    form = CrudForms.of(instance, command);
+    if (form == null || form.isView()) {
+      return null;
+    }
+    form.fix(command.httpRequest());
+    return form.part(id, command);
   }
 
   private UIIncrementDto part(
@@ -237,7 +262,13 @@ final class LoadCalls {
     proxy.requireStepUp(source, command);
     var own = new LinkedHashMap<String, Object>(params);
     own.keySet().removeAll(NOT_STATE);
-    var state = proxy.stateOf(instance, command, own, new LinkedHashMap<>());
+    var fixed = new LinkedHashMap<String, Object>();
+    var state = proxy.stateOf(instance, command, own, fixed);
+    if (form != null) {
+      var typed = new LinkedHashMap<>(form.typed(command));
+      typed.keySet().removeAll(fixed.keySet());
+      state.putAll(typed);
+    }
     if (SampleSources.enabled() && source.carriesSample()) {
       return source.sample();
     }

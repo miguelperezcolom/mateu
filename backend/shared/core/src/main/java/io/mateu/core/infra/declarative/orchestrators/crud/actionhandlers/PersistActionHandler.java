@@ -192,9 +192,7 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
             orchestrator.creationForm(httpRequest), httpRequest)
         : io.mateu.core.infra.security.PageScope.fromServer(
             io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.editForm(
-                orchestrator,
-                CrudIdExtractor.extractId(orchestrator, httpRequest),
-                httpRequest),
+                orchestrator, CrudIdExtractor.extractId(orchestrator, httpRequest), httpRequest),
             httpRequest);
   }
 
