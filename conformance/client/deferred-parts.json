@@ -1,0 +1,1805 @@
+{
+  "about": "Parts that load after the page (Mateu 3.4): the rules every renderer follows, pinned for libs/mateu deferredParts.ts and its ports (React Native imports it; Redwood, IntelliJ). Templates are rendered with the case's `rendered` table (template -> text), so no renderer's own template engine is under test here: source-templates.json pins that. Numbers in keys go through keyText (7.0 is \"7\"); a missing value that is stored is null (no undefined).",
+  "problems": [
+    {
+      "name": "a part with a source",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/api/kpi"
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "a part with an action",
+      "where": "part",
+      "load": {
+        "action": "loadIncidents",
+        "into": [
+          "incidents",
+          "openCount"
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "both kinds",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "action": "a"
+      },
+      "expected": "load takes a source or an action, not both."
+    },
+    {
+      "name": "neither kind on a part",
+      "where": "part",
+      "load": {
+        "on": "shown"
+      },
+      "expected": "load needs a source or an action."
+    },
+    {
+      "name": "batch on a part",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "batch": {
+          "source": {
+            "url": "/y"
+          },
+          "key": "id"
+        }
+      },
+      "expected": "Only a column takes batch."
+    },
+    {
+      "name": "into not a list",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "into": "kpi"
+      },
+      "expected": "into is a list of state keys."
+    },
+    {
+      "name": "into empty",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "into": []
+      },
+      "expected": "into is a list of state keys."
+    },
+    {
+      "name": "a column with a source",
+      "where": "column",
+      "load": {
+        "source": {
+          "url": "/customers/${row.customerId}",
+          "valuePath": "name"
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "a column with a batch only",
+      "where": "column",
+      "load": {
+        "batch": {
+          "source": {
+            "url": "/customers?ids=${ids}"
+          },
+          "key": "id",
+          "valuePath": "name"
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "a column with an action",
+      "where": "column",
+      "load": {
+        "action": "x"
+      },
+      "expected": "A column loads from a source, not an action."
+    },
+    {
+      "name": "a column with into",
+      "where": "column",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "into": [
+          "a"
+        ]
+      },
+      "expected": "A column has no into: its value is the cell."
+    },
+    {
+      "name": "a column with resultPath",
+      "where": "column",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "resultPath": "a"
+      },
+      "expected": "A column reads its value with source.valuePath, not resultPath."
+    },
+    {
+      "name": "a batch without key",
+      "where": "column",
+      "load": {
+        "batch": {
+          "source": {
+            "url": "/x"
+          }
+        }
+      },
+      "expected": "batch needs a source and a key."
+    },
+    {
+      "name": "an unknown on",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "on": "hover"
+      },
+      "expected": "on is afterPaint or shown."
+    },
+    {
+      "name": "an unknown placeholder",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "placeholder": "blink"
+      },
+      "expected": "placeholder is skeleton, spinner or none."
+    },
+    {
+      "name": "not an object",
+      "where": "part",
+      "load": [
+        "x"
+      ],
+      "expected": "load must be an object."
+    },
+    {
+      "name": "reads on a part",
+      "where": "part",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "reads": [
+          "a"
+        ]
+      },
+      "expected": "Only a column takes reads."
+    },
+    {
+      "name": "reads not a list",
+      "where": "column",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "reads": "a"
+      },
+      "expected": "reads is a list of row fields."
+    },
+    {
+      "name": "a column with the server's reads",
+      "where": "column",
+      "load": {
+        "source": {
+          "ref": "customer",
+          "proxy": true
+        },
+        "reads": [
+          "customerId"
+        ]
+      },
+      "expected": null
+    }
+  ],
+  "into": [
+    {
+      "name": "default is the part id",
+      "load": {
+        "source": {
+          "url": "/x"
+        }
+      },
+      "partId": "openIncidents",
+      "expected": [
+        "openIncidents"
+      ]
+    },
+    {
+      "name": "declared keys",
+      "load": {
+        "action": "a",
+        "into": [
+          "a",
+          "b"
+        ]
+      },
+      "partId": "p",
+      "expected": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "requestKeys": [
+    {
+      "name": "equal rendered requests are one",
+      "a": {
+        "source": {
+          "url": "/c/${row.id}"
+        }
+      },
+      "b": {
+        "source": {
+          "url": "/c/${row.id}",
+          "method": "get"
+        }
+      },
+      "rendered": {
+        "/c/${row.id}": "/c/7"
+      },
+      "equal": true
+    },
+    {
+      "name": "a different rendered url is another",
+      "a": {
+        "source": {
+          "url": "/c/${row.a}"
+        }
+      },
+      "b": {
+        "source": {
+          "url": "/c/${row.b}"
+        }
+      },
+      "rendered": {
+        "/c/${row.a}": "/c/7",
+        "/c/${row.b}": "/c/8"
+      },
+      "equal": false
+    },
+    {
+      "name": "headers in any order",
+      "a": {
+        "source": {
+          "url": "/x",
+          "headers": {
+            "A": "1",
+            "B": "2"
+          }
+        }
+      },
+      "b": {
+        "source": {
+          "url": "/x",
+          "headers": {
+            "B": "2",
+            "A": "1"
+          }
+        }
+      },
+      "rendered": {},
+      "equal": true
+    },
+    {
+      "name": "proxied and direct differ",
+      "a": {
+        "source": {
+          "url": "/x",
+          "proxy": true
+        }
+      },
+      "b": {
+        "source": {
+          "url": "/x"
+        }
+      },
+      "rendered": {},
+      "equal": false
+    },
+    {
+      "name": "a rendered body counts",
+      "a": {
+        "source": {
+          "url": "/x",
+          "method": "POST",
+          "body": "{\"q\":\"${state.q}\"}"
+        }
+      },
+      "b": {
+        "source": {
+          "url": "/x",
+          "method": "POST",
+          "body": "{\"q\":\"other\"}"
+        }
+      },
+      "rendered": {
+        "{\"q\":\"${state.q}\"}": "{\"q\":\"a\"}"
+      },
+      "equal": false
+    },
+    {
+      "name": "an action is its id",
+      "a": {
+        "action": "load"
+      },
+      "b": {
+        "action": "load",
+        "into": [
+          "x"
+        ]
+      },
+      "rendered": {},
+      "equal": true
+    }
+  ],
+  "reloads": [
+    {
+      "name": "first load is not a reload",
+      "load": {
+        "source": {
+          "url": "/x"
+        }
+      },
+      "previous": null,
+      "next": "k1",
+      "action": null,
+      "expected": false
+    },
+    {
+      "name": "the request changed",
+      "load": {
+        "source": {
+          "url": "/x"
+        }
+      },
+      "previous": "k1",
+      "next": "k2",
+      "action": null,
+      "expected": true
+    },
+    {
+      "name": "same request, other action",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "reloadAfter": [
+          "save"
+        ]
+      },
+      "previous": "k1",
+      "next": "k1",
+      "action": "delete",
+      "expected": false
+    },
+    {
+      "name": "same request, a reloadAfter action",
+      "load": {
+        "source": {
+          "url": "/x"
+        },
+        "reloadAfter": [
+          "save"
+        ]
+      },
+      "previous": "k1",
+      "next": "k1",
+      "action": "save",
+      "expected": true
+    },
+    {
+      "name": "nothing changed",
+      "load": {
+        "source": {
+          "url": "/x"
+        }
+      },
+      "previous": "k1",
+      "next": "k1",
+      "action": null,
+      "expected": false
+    }
+  ],
+  "merges": [
+    {
+      "name": "one key takes the whole value",
+      "state": {
+        "name": "Ana"
+      },
+      "baseline": {
+        "name": "Ana"
+      },
+      "answer": {
+        "data": {
+          "open": 3
+        }
+      },
+      "resultPath": "data",
+      "into": [
+        "kpi"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {
+          "name": "Ana",
+          "kpi": {
+            "open": 3
+          }
+        },
+        "baseline": {
+          "name": "Ana",
+          "kpi": {
+            "open": 3
+          }
+        },
+        "written": [
+          "kpi"
+        ]
+      }
+    },
+    {
+      "name": "several keys take theirs; a missing one is left",
+      "state": {
+        "a": 1,
+        "b": 2
+      },
+      "baseline": {
+        "a": 1,
+        "b": 2
+      },
+      "answer": {
+        "a": 10,
+        "c": 30
+      },
+      "into": [
+        "a",
+        "b",
+        "c"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {
+          "a": 10,
+          "b": 2,
+          "c": 30
+        },
+        "baseline": {
+          "a": 10,
+          "b": 2,
+          "c": 30
+        },
+        "written": [
+          "a",
+          "c"
+        ]
+      }
+    },
+    {
+      "name": "a key the user typed in meanwhile is kept, and stays a change",
+      "state": {
+        "notes": "typed",
+        "total": 0
+      },
+      "baseline": {
+        "notes": "",
+        "total": 0
+      },
+      "answer": {
+        "notes": "server",
+        "total": 99
+      },
+      "into": [
+        "notes",
+        "total"
+      ],
+      "editedSince": [
+        "notes"
+      ],
+      "expected": {
+        "state": {
+          "notes": "typed",
+          "total": 99
+        },
+        "baseline": {
+          "notes": "",
+          "total": 99
+        },
+        "written": [
+          "total"
+        ]
+      }
+    },
+    {
+      "name": "an action's answer is read key by key, even with one key",
+      "fromAction": true,
+      "state": {},
+      "baseline": {},
+      "answer": {
+        "incidents": [
+          1,
+          2
+        ],
+        "other": "ignored"
+      },
+      "into": [
+        "incidents"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {
+          "incidents": [
+            1,
+            2
+          ]
+        },
+        "baseline": {
+          "incidents": [
+            1,
+            2
+          ]
+        },
+        "written": [
+          "incidents"
+        ]
+      }
+    },
+    {
+      "name": "several keys from a value that is not an object write nothing",
+      "state": {
+        "a": 1
+      },
+      "baseline": {
+        "a": 1
+      },
+      "answer": [
+        1,
+        2
+      ],
+      "into": [
+        "a",
+        "b"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {
+          "a": 1
+        },
+        "baseline": {
+          "a": 1
+        },
+        "written": []
+      }
+    },
+    {
+      "name": "a missing resultPath gives no value, written as such",
+      "state": {},
+      "baseline": {},
+      "answer": {
+        "x": 1
+      },
+      "resultPath": "data.items",
+      "into": [
+        "items"
+      ],
+      "editedSince": [],
+      "expected": {
+        "state": {
+          "items": null
+        },
+        "baseline": {
+          "items": null
+        },
+        "written": [
+          "items"
+        ]
+      }
+    }
+  ],
+  "saveGates": [
+    {
+      "name": "read-only parts never block",
+      "parts": [
+        {
+          "id": "kpi",
+          "label": "Open incidents",
+          "editable": false,
+          "status": "pending"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "editable": false,
+          "status": "failed"
+        }
+      ],
+      "expected": {
+        "kind": "go"
+      }
+    },
+    {
+      "name": "an editable part still loading makes the save wait",
+      "parts": [
+        {
+          "id": "addr",
+          "label": "Address",
+          "editable": true,
+          "status": "pending"
+        },
+        {
+          "id": "k",
+          "label": "K",
+          "editable": false,
+          "status": "pending"
+        }
+      ],
+      "expected": {
+        "kind": "wait",
+        "ids": [
+          "addr"
+        ]
+      }
+    },
+    {
+      "name": "an editable part that failed refuses the save",
+      "parts": [
+        {
+          "id": "a",
+          "label": "A",
+          "editable": true,
+          "status": "pending"
+        },
+        {
+          "id": "addr",
+          "label": "Address",
+          "editable": true,
+          "status": "failed"
+        }
+      ],
+      "expected": {
+        "kind": "refuse",
+        "id": "addr",
+        "label": "Address"
+      }
+    },
+    {
+      "name": "a refused editable part refuses the save",
+      "parts": [
+        {
+          "id": "x",
+          "label": "Billing",
+          "editable": true,
+          "status": "refused"
+        }
+      ],
+      "expected": {
+        "kind": "refuse",
+        "id": "x",
+        "label": "Billing"
+      }
+    },
+    {
+      "name": "all loaded",
+      "parts": [
+        {
+          "id": "x",
+          "label": "X",
+          "editable": true,
+          "status": "loaded"
+        }
+      ],
+      "expected": {
+        "kind": "go"
+      }
+    }
+  ],
+  "batchIds": [
+    {
+      "name": "distinct, in row order, empties skipped",
+      "rows": [
+        {
+          "c": 3
+        },
+        {
+          "c": 1
+        },
+        {
+          "c": 3
+        },
+        {
+          "c": null
+        },
+        {
+          "c": ""
+        },
+        {},
+        {
+          "c": "x"
+        }
+      ],
+      "key": "c",
+      "expected": "3,1,x"
+    },
+    {
+      "name": "no rows",
+      "rows": [],
+      "key": "c",
+      "expected": ""
+    },
+    {
+      "name": "numbers as keys, 7.0 is 7, booleans, objects skipped",
+      "rowsJson": "[{\"c\":7.0},{\"c\":7},{\"c\":1.5},{\"c\":true},{\"c\":{\"x\":1}},{\"c\":\"7\"}]",
+      "key": "c",
+      "expected": "7,1.5,true"
+    }
+  ],
+  "batchMatches": [
+    {
+      "name": "matched by key, value by path; first wins; unnamed is null",
+      "batch": {
+        "source": {
+          "url": "/c?ids=${ids}"
+        },
+        "key": "id",
+        "itemsPath": "items",
+        "valuePath": "name"
+      },
+      "answer": {
+        "items": [
+          {
+            "id": 1,
+            "name": "Ana"
+          },
+          {
+            "id": "2",
+            "name": "Bo"
+          },
+          {
+            "id": 1,
+            "name": "dup"
+          },
+          {
+            "name": "no id"
+          },
+          7
+        ]
+      },
+      "rows": [
+        {
+          "cid": 1
+        },
+        {
+          "cid": 2
+        },
+        {
+          "cid": 3
+        },
+        {
+          "cid": null
+        }
+      ],
+      "rowKey": "cid",
+      "expected": [
+        "Ana",
+        "Bo",
+        null,
+        null
+      ]
+    },
+    {
+      "name": "an answer that is not a list fails the page's cells",
+      "batch": {
+        "source": {
+          "url": "/c"
+        },
+        "key": "id"
+      },
+      "answer": {
+        "items": []
+      },
+      "rows": [
+        {
+          "cid": 1
+        }
+      ],
+      "rowKey": "cid",
+      "expected": null
+    },
+    {
+      "name": "no valuePath gives the whole item",
+      "batch": {
+        "source": {
+          "url": "/c"
+        },
+        "key": "id"
+      },
+      "answer": [
+        {
+          "id": "a",
+          "n": 1
+        }
+      ],
+      "rows": [
+        {
+          "k": "a"
+        }
+      ],
+      "rowKey": "k",
+      "expected": [
+        {
+          "id": "a",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "name": "a row's 7 matches an item's 7.0 and \"7\"; a missing value is null",
+      "batch": {
+        "source": {
+          "url": "/c"
+        },
+        "key": "id",
+        "valuePath": "name"
+      },
+      "answerJson": "[{\"id\":7.0,\"name\":\"Seven\"},{\"id\":\"8\"},{\"id\":true,\"name\":\"T\"}]",
+      "rowsJson": "[{\"k\":7},{\"k\":\"7\"},{\"k\":8.0},{\"k\":true}]",
+      "rowKey": "k",
+      "expected": [
+        "Seven",
+        "Seven",
+        null,
+        "T"
+      ]
+    }
+  ],
+  "queue": [
+    {
+      "name": "at most the limit at a time, the latest wanted first, equal keys once",
+      "limit": 2,
+      "ops": [
+        {
+          "want": [
+            "a",
+            "b",
+            "c",
+            "a"
+          ]
+        },
+        {
+          "expect": {
+            "started": [
+              "a",
+              "b"
+            ]
+          }
+        },
+        {
+          "want": [
+            "d"
+          ]
+        },
+        {
+          "answer": "a",
+          "ok": "A"
+        },
+        {
+          "expect": {
+            "started": [
+              "a",
+              "b",
+              "d"
+            ],
+            "told": [
+              [
+                "a",
+                "A"
+              ]
+            ]
+          }
+        },
+        {
+          "answer": "b",
+          "ok": "B"
+        },
+        {
+          "expect": {
+            "started": [
+              "a",
+              "b",
+              "d",
+              "c"
+            ],
+            "told": [
+              [
+                "a",
+                "A"
+              ],
+              [
+                "b",
+                "B"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "wanting a key again while it loads tells it once",
+      "limit": 6,
+      "ops": [
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "answer": "a",
+          "ok": 1
+        },
+        {
+          "expect": {
+            "started": [
+              "a"
+            ],
+            "told": [
+              [
+                "a",
+                1
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a known key is not fetched or told again; known() has it",
+      "limit": 6,
+      "ops": [
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "answer": "a",
+          "ok": 1
+        },
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "expect": {
+            "started": [
+              "a"
+            ],
+            "told": [
+              [
+                "a",
+                1
+              ]
+            ],
+            "known": {
+              "a": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a failure is not asked again on scroll, only on retry",
+      "limit": 6,
+      "ops": [
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "answer": "a",
+          "fail": "boom"
+        },
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "expect": {
+            "started": [
+              "a"
+            ],
+            "told": [
+              [
+                "a",
+                {
+                  "failed": "boom"
+                }
+              ]
+            ],
+            "known": {
+              "a": {
+                "failed": "boom"
+              }
+            }
+          }
+        },
+        {
+          "retry": "a"
+        },
+        {
+          "expect": {
+            "started": [
+              "a",
+              "a"
+            ]
+          }
+        },
+        {
+          "answer": "a",
+          "ok": "fine"
+        },
+        {
+          "expect": {
+            "told": [
+              [
+                "a",
+                {
+                  "failed": "boom"
+                }
+              ],
+              [
+                "a",
+                "fine"
+              ]
+            ],
+            "known": {
+              "a": "fine"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "retry of a key that did not fail does nothing",
+      "limit": 6,
+      "ops": [
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "answer": "a",
+          "ok": 1
+        },
+        {
+          "retry": "a"
+        },
+        {
+          "expect": {
+            "started": [
+              "a"
+            ],
+            "told": [
+              [
+                "a",
+                1
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a refusal is told as such",
+      "limit": 6,
+      "ops": [
+        {
+          "want": [
+            "a"
+          ]
+        },
+        {
+          "answer": "a",
+          "refuse": "Not available"
+        },
+        {
+          "expect": {
+            "told": [
+              [
+                "a",
+                {
+                  "refused": "Not available"
+                }
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a page change drops the waiting keys; what is in flight still lands",
+      "limit": 1,
+      "ops": [
+        {
+          "want": [
+            "a",
+            "b",
+            "c"
+          ]
+        },
+        {
+          "clearWaiting": true
+        },
+        {
+          "want": [
+            "x"
+          ]
+        },
+        {
+          "answer": "a",
+          "ok": 1
+        },
+        {
+          "expect": {
+            "started": [
+              "a",
+              "x"
+            ],
+            "told": [
+              [
+                "a",
+                1
+              ]
+            ],
+            "known": {
+              "a": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "after dispose nothing starts and nothing is told",
+      "limit": 1,
+      "ops": [
+        {
+          "want": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "dispose": true
+        },
+        {
+          "answer": "a",
+          "ok": 1
+        },
+        {
+          "want": [
+            "c"
+          ]
+        },
+        {
+          "expect": {
+            "started": [
+              "a"
+            ],
+            "told": []
+          }
+        }
+      ]
+    }
+  ],
+  "proxied": [
+    {
+      "name": "a server-backed listing's cell sends what its source reads, and the seal",
+      "listingId": "orders",
+      "columnId": "customerName",
+      "source": {
+        "ref": "customer",
+        "url": "/customers/${row.customerId}?r=${ row.region }",
+        "proxy": true
+      },
+      "row": {
+        "customerId": 7,
+        "region": "N",
+        "total": 99,
+        "_seals": {
+          "customerName": "SEAL",
+          "otherColumn": "OTHER"
+        }
+      },
+      "expected": {
+        "reads": [
+          "customerId",
+          "region"
+        ],
+        "origin": "_column:orders.customerName|customer",
+        "cell": {
+          "_sourceKind": "cell",
+          "_sourceId": "orders.customerName",
+          "_row": {
+            "customerId": 7,
+            "region": "N"
+          },
+          "_seal": "SEAL"
+        }
+      }
+    },
+    {
+      "name": "a REST rowsSource listing's cell carries no seal",
+      "listingId": "orders",
+      "columnId": "c",
+      "source": {
+        "url": "/customers/${row.customerId}",
+        "proxy": true
+      },
+      "row": {
+        "customerId": 7
+      },
+      "expected": {
+        "reads": [
+          "customerId"
+        ],
+        "origin": "_column:orders.c|",
+        "cell": {
+          "_sourceKind": "cell",
+          "_sourceId": "orders.c",
+          "_row": {
+            "customerId": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "a batch sends each row's values and seal",
+      "listingId": "orders",
+      "columnId": "c",
+      "source": {
+        "url": "/customers?ids=${ids}&x=${row.customerId}",
+        "proxy": true
+      },
+      "rows": [
+        {
+          "customerId": 7,
+          "_seals": {
+            "c": "S7"
+          }
+        },
+        {
+          "customerId": 8
+        }
+      ],
+      "expected": {
+        "batch": {
+          "_sourceKind": "cellBatch",
+          "_sourceId": "orders.c",
+          "_rows": [
+            {
+              "customerId": 7,
+              "_seal": "S7"
+            },
+            {
+              "customerId": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a row's seal for another column is not sent",
+      "listingId": "orders",
+      "columnId": "c",
+      "source": {
+        "url": "/x/${row.k}",
+        "proxy": true
+      },
+      "row": {
+        "k": 1,
+        "_seals": {
+          "other": "S"
+        }
+      },
+      "expected": {
+        "cell": {
+          "_sourceKind": "cell",
+          "_sourceId": "orders.c",
+          "_row": {
+            "k": 1
+          }
+        }
+      }
+    }
+  ],
+  "constants": {
+    "MAX_CONCURRENT_CELLS": 6,
+    "RELOAD_DEBOUNCE_MS": 300,
+    "COLUMN_SEAL_ORIGIN": "_column:",
+    "ROW_SEAL": "_seal",
+    "ROW_SEALS": "_seals"
+  },
+  "paths": [
+    {
+      "name": "nested own keys",
+      "value": {
+        "data": {
+          "items": [
+            1
+          ]
+        }
+      },
+      "path": "data.items",
+      "expected": [
+        1
+      ]
+    },
+    {
+      "name": "a list index",
+      "value": {
+        "items": [
+          {
+            "name": "Ana"
+          },
+          {
+            "name": "Bo"
+          }
+        ]
+      },
+      "path": "items.1.name",
+      "expected": "Bo"
+    },
+    {
+      "name": "an index past the end",
+      "value": {
+        "items": [
+          1
+        ]
+      },
+      "path": "items.3",
+      "expected": null
+    },
+    {
+      "name": "no length",
+      "value": {
+        "items": [
+          1,
+          2
+        ]
+      },
+      "path": "items.length",
+      "expected": null
+    },
+    {
+      "name": "no inherited keys",
+      "value": {
+        "a": {}
+      },
+      "path": "a.constructor",
+      "expected": null
+    },
+    {
+      "name": "no toString",
+      "value": {
+        "a": 1
+      },
+      "path": "toString",
+      "expected": null
+    },
+    {
+      "name": "no signed or padded index",
+      "value": {
+        "items": [
+          1,
+          2
+        ]
+      },
+      "path": "items.01",
+      "expected": null
+    },
+    {
+      "name": "blank is the value",
+      "value": {
+        "a": 1
+      },
+      "path": " ",
+      "expected": {
+        "a": 1
+      }
+    },
+    {
+      "name": "through a scalar",
+      "value": {
+        "a": "text"
+      },
+      "path": "a.b",
+      "expected": null
+    }
+  ],
+  "keyTexts": [
+    {
+      "name": "a string",
+      "value": "A-7",
+      "expected": "A-7"
+    },
+    {
+      "name": "an integer",
+      "value": 7,
+      "expected": "7"
+    },
+    {
+      "name": "a whole double",
+      "expected": "7",
+      "valueJson": "7.0"
+    },
+    {
+      "name": "the largest exact integer",
+      "expected": "9007199254740991",
+      "valueJson": "9007199254740991"
+    },
+    {
+      "name": "a decimal",
+      "value": 1.5,
+      "expected": "1.5"
+    },
+    {
+      "name": "a small decimal",
+      "value": 0.1,
+      "expected": "0.1"
+    },
+    {
+      "name": "a negative",
+      "value": -3,
+      "expected": "-3"
+    },
+    {
+      "name": "true",
+      "value": true,
+      "expected": "true"
+    },
+    {
+      "name": "false",
+      "value": false,
+      "expected": "false"
+    },
+    {
+      "name": "empty",
+      "value": "",
+      "expected": null
+    },
+    {
+      "name": "null",
+      "value": null,
+      "expected": null
+    },
+    {
+      "name": "an object",
+      "value": {
+        "a": 1
+      },
+      "expected": null
+    },
+    {
+      "name": "a list",
+      "value": [
+        1
+      ],
+      "expected": null
+    }
+  ],
+  "resolve": [
+    {
+      "name": "the catalogue entry under the inline fields",
+      "source": {
+        "ref": "customer",
+        "valuePath": "name"
+      },
+      "catalogue": {
+        "customer": {
+          "url": "/customers/${row.customerId}",
+          "valuePath": "id",
+          "method": "GET"
+        }
+      },
+      "expected": {
+        "url": "/customers/${row.customerId}",
+        "valuePath": "name",
+        "method": "GET",
+        "ref": "customer"
+      }
+    },
+    {
+      "name": "an unknown ref is the inline source",
+      "source": {
+        "ref": "nope",
+        "url": "/x"
+      },
+      "catalogue": {},
+      "expected": {
+        "ref": "nope",
+        "url": "/x"
+      }
+    },
+    {
+      "name": "no inherited entries",
+      "source": {
+        "ref": "constructor",
+        "url": "/x"
+      },
+      "catalogue": {},
+      "expected": {
+        "ref": "constructor",
+        "url": "/x"
+      }
+    }
+  ],
+  "cellKeys": [
+    {
+      "name": "two columns on one direct url share the request (and its raw answer)",
+      "a": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "url": "/c/${row.cid}",
+            "valuePath": "name"
+          }
+        },
+        "row": {
+          "cid": 7
+        }
+      },
+      "b": {
+        "columnId": "city",
+        "load": {
+          "source": {
+            "url": "/c/${row.cid}",
+            "valuePath": "city"
+          }
+        },
+        "row": {
+          "cid": 7
+        }
+      },
+      "rendered": {
+        "/c/${row.cid}": "/c/7"
+      },
+      "equal": true
+    },
+    {
+      "name": "two rows rendering other urls are two requests",
+      "a": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "url": "/c/${row.cid}"
+          }
+        },
+        "row": {
+          "cid": 7
+        },
+        "rendered": {
+          "/c/${row.cid}": "/c/7"
+        }
+      },
+      "b": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "url": "/c/${row.cid}"
+          }
+        },
+        "row": {
+          "cid": 8
+        },
+        "rendered": {
+          "/c/${row.cid}": "/c/8"
+        }
+      },
+      "equal": false
+    },
+    {
+      "name": "a proxied ref with no url on the client keys by the server's reads, per row",
+      "a": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          },
+          "reads": [
+            "cid"
+          ]
+        },
+        "row": {
+          "cid": 7
+        }
+      },
+      "b": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          },
+          "reads": [
+            "cid"
+          ]
+        },
+        "row": {
+          "cid": 8
+        }
+      },
+      "rendered": {},
+      "equal": false
+    },
+    {
+      "name": "proxied: equal rows of one column share, 7.0 being 7",
+      "a": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          },
+          "reads": [
+            "cid"
+          ]
+        },
+        "rowJson": "{\"cid\":7.0}"
+      },
+      "b": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          },
+          "reads": [
+            "cid"
+          ]
+        },
+        "row": {
+          "cid": 7,
+          "other": 1
+        }
+      },
+      "rendered": {},
+      "equal": true
+    },
+    {
+      "name": "proxied: two columns never share (each has its own seal and check)",
+      "a": {
+        "columnId": "name",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          },
+          "reads": [
+            "cid"
+          ]
+        },
+        "row": {
+          "cid": 7
+        }
+      },
+      "b": {
+        "columnId": "city",
+        "load": {
+          "source": {
+            "ref": "customer",
+            "proxy": true
+          },
+          "reads": [
+            "cid"
+          ]
+        },
+        "row": {
+          "cid": 7
+        }
+      },
+      "rendered": {},
+      "equal": false
+    },
+    {
+      "name": "proxied without the server's reads falls back to the source's placeholders",
+      "a": {
+        "columnId": "c",
+        "load": {
+          "source": {
+            "url": "/c/${row.cid}",
+            "proxy": true
+          }
+        },
+        "row": {
+          "cid": 7,
+          "x": 1
+        }
+      },
+      "b": {
+        "columnId": "c",
+        "load": {
+          "source": {
+            "url": "/c/${row.cid}",
+            "proxy": true
+          }
+        },
+        "row": {
+          "cid": 7,
+          "x": 2
+        }
+      },
+      "rendered": {},
+      "equal": true
+    }
+  ],
+  "cellValues": [
+    {
+      "name": "each column applies its own path to the shared answer",
+      "answer": {
+        "name": "Ana",
+        "city": "Oslo"
+      },
+      "sources": [
+        {
+          "valuePath": "name"
+        },
+        {
+          "valuePath": "city"
+        },
+        {
+          "valuePath": "zip"
+        },
+        {}
+      ],
+      "expected": [
+        "Ana",
+        "Oslo",
+        null,
+        {
+          "name": "Ana",
+          "city": "Oslo"
+        }
+      ]
+    }
+  ]
+}

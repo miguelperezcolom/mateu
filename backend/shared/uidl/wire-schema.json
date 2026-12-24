@@ -1340,6 +1340,9 @@
         "id" : {
           "type" : "string"
         },
+        "load" : {
+          "$ref" : "#/$defs/LoadDto"
+        },
         "metadata" : {
           "$ref" : "#/$defs/ComponentMetadataDto"
         },
@@ -3191,6 +3194,9 @@
         "line" : {
           "type" : "integer"
         },
+        "load" : {
+          "$ref" : "#/$defs/LoadDto"
+        },
         "priority" : {
           "type" : "integer"
         },
@@ -3697,6 +3703,67 @@
           "items" : {
             "type" : "string"
           }
+        }
+      }
+    },
+    "LoadBatchDto" : {
+      "type" : "object",
+      "properties" : {
+        "itemsPath" : {
+          "type" : "string"
+        },
+        "key" : {
+          "type" : "string"
+        },
+        "source" : {
+          "$ref" : "#/$defs/RestDataSourceDto"
+        },
+        "valuePath" : {
+          "type" : "string"
+        }
+      }
+    },
+    "LoadDto" : {
+      "type" : "object",
+      "properties" : {
+        "action" : {
+          "type" : "string"
+        },
+        "batch" : {
+          "$ref" : "#/$defs/LoadBatchDto"
+        },
+        "into" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "on" : {
+          "type" : "string"
+        },
+        "placeholder" : {
+          "type" : "string"
+        },
+        "placeholderCount" : {
+          "type" : "integer"
+        },
+        "reads" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "reloadAfter" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "resultPath" : {
+          "type" : "string"
+        },
+        "source" : {
+          "$ref" : "#/$defs/RestDataSourceDto"
         }
       }
     },
