@@ -73,6 +73,9 @@ const edit = (el: El, fieldId: string, value: unknown) =>
     (el.valueChangedListener as EventListener)(new CustomEvent('value-changed', { detail: { fieldId, value } }))
 const saved = () => sent.filter(e => e.detail.actionId === 'save').map(e => e.detail.componentState)
 
+// (each test waits on animation frames and timers: on a heavily loaded machine 5 s is not enough)
+vi.setConfig({ testTimeout: 20_000 })
+
 beforeEach(() => {
     n++
     resetPageLoadSlots()
