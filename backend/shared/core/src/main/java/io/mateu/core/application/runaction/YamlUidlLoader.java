@@ -2674,6 +2674,25 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     return command.withComponentState(narrowed);
   }
 
+  /**
+   * {@code command} without what the page's files keep from the caller, in every spelling its state
+   * has it once the levels are in it.
+   */
+  static RunActionCommand withoutKept(RunActionCommand command) {
+    if (command.componentState() == null
+        || command.httpRequest() == null
+        || !(command
+                .httpRequest()
+                .getAttribute(io.mateu.core.infra.security.PageScope.LOCKED_ELSEWHERE)
+            instanceof java.util.Collection<?> names)) {
+      return command;
+    }
+    var state = new java.util.LinkedHashMap<>(command.componentState());
+    names.forEach(
+        name -> io.mateu.core.domain.ComponentState.withoutHidden(state, String.valueOf(name)));
+    return state.equals(command.componentState()) ? command : command.withComponentState(state);
+  }
+
   /** The action catalogue, when there is a bean context to ask (null in a bare unit test). */
   private static ActionRegistry actionRegistry() {
     try {

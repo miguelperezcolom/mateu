@@ -167,7 +167,9 @@ public class RunActionUseCase {
     try {
       // the islands that take part in the host's save (design A2/A5): a lazy level's state joins
       // the host's under its path before the host is built
-      command = io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.mergeLevels(guarded);
+      command =
+          YamlUidlLoader.withoutKept(
+              io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.mergeLevels(guarded));
     } catch (io.mateu.core.application.security.MateuForbiddenException e) {
       return Flux.error(e);
     }

@@ -191,7 +191,7 @@ public final class ComponentState {
    * keys. Removing only the exact key left the nested value travelling (GA round 2, J5).
    */
   @SuppressWarnings("unchecked")
-  static void withoutHidden(Map<String, Object> state, String id) {
+  public static void withoutHidden(Map<String, Object> state, String id) {
     if (id == null || id.isEmpty()) {
       return;
     }
