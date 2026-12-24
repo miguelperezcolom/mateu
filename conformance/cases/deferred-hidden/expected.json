@@ -9,24 +9,52 @@
       "component" : {
         "children" : [ {
           "children" : [ {
+            "cssClasses" : "mateu-section",
             "metadata" : {
               "content" : {
+                "children" : [ {
+                  "children" : [ {
+                    "children" : [ {
+                      "children" : [ {
+                        "metadata" : {
+                          "colspan" : 1,
+                          "dataType" : "string",
+                          "fieldId" : "team",
+                          "label" : "Team",
+                          "optionsColumns" : 1,
+                          "sliderMax" : 100,
+                          "stereotype" : "regular",
+                          "type" : "FormField"
+                        },
+                        "type" : "ClientSide"
+                      } ],
+                      "metadata" : {
+                        "type" : "FormRow"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "autoResponsive" : true,
+                      "expandColumns" : true,
+                      "maxColumns" : 1,
+                      "type" : "FormLayout"
+                    },
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "type" : "VerticalLayout"
+                  },
+                  "style" : "width: 100%;",
+                  "type" : "ClientSide"
+                } ],
                 "metadata" : {
-                  "container" : "div",
-                  "text" : "Eight",
-                  "type" : "Text"
+                  "type" : "Div"
                 },
+                "style" : "flex: 1; min-width: 0; width:100%;",
                 "type" : "ClientSide"
               },
-              "title" : {
-                "metadata" : {
-                  "container" : "div",
-                  "text" : "Team",
-                  "type" : "Text"
-                },
-                "type" : "ClientSide"
-              },
-              "type" : "Card"
+              "type" : "Card",
+              "variants" : [ "outlined" ]
             },
             "type" : "ClientSide"
           } ],
@@ -38,9 +66,15 @@
           },
           "type" : "ClientSide"
         } ],
+        "initialData" : {
+          "team" : "Eight"
+        },
         "pageType" : "form",
         "route" : "_empty",
         "type" : "ServerSide"
+      },
+      "state" : {
+        "team" : "Eight"
       }
     } ],
     "wireVersion" : "3.0"
