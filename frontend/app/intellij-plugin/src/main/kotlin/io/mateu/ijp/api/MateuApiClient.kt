@@ -336,10 +336,13 @@ class MateuApiClient(
         }
         observeBuild(url, response.statusCode(), build, null)
         response.body().use { lines ->
-            for (raw in lines.iterator()) {
+            val iterator = lines.iterator()
+            for (raw in iterator) {
                 val line = raw.trim()
                 if (!line.startsWith("data:")) continue
-                val increment = runCatching { mapper.readTree(line.removePrefix("data:").trim()) }.getOrNull() ?: continue
+                val increment = runCatching { mapper.readTree(line.removePrefix("data:").trim()) }.getOrNull()
+                    // the last line, and not a whole answer: the connection was cut in the middle of it
+                    ?: if (iterator.hasNext()) continue else throw java.io.IOException("The connection was cut")
                 observeWireVersion(increment)
                 onIncrement(increment)
             }

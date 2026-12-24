@@ -731,16 +731,20 @@ class AppContext(val session: AppSession) {
             val taskIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
             val streamRoute = currentRoute
             val retry: () -> Unit = { runAction(actionId, parameters, silent, origin) }
-            // held until the user confirms who they are, and a stream asks for nothing: it did not run
-            val held = java.util.concurrent.atomic.AtomicBoolean()
+            // any error, a task that failed or that the user cancelled, or an answer held for a step-up (a
+            // stream cannot ask, so the action did not run): not a success, whatever came after it
+            val wentWrong = java.util.concurrent.atomic.AtomicBoolean()
             background(
                 work = {
                     apiClient.runActionStream(
                         currentRoute, currentConsumedRoute, actionId, serverSideType,
                         currentComponentId, currentComponentState, appState, parameters ?: emptyMap(), embeddedChrome, told,
                     ) { increment ->
-                        if (io.mateu.ijp.api.StepUp.challengeOf(increment) != null) held.set(true)
                         val reported = ProgressTasks.commandsOf(increment)
+                        if (io.mateu.ijp.api.StepUp.challengeOf(increment) != null ||
+                            increment.path("messages").any { it.path("variant").asText("") == "error" } ||
+                            reported.any { it.state == TaskState.FAILED || it.state == TaskState.CANCELLED }
+                        ) wentWrong.set(true)
                         reported.forEach { taskIds.add(it.taskId) }
                         // remembered for the IDE session: a reload or a broken stream picks it up again
                         session.observeTasks(reported, streamRoute, serverSideType)
@@ -756,7 +760,7 @@ class AppContext(val session: AppSession) {
                         // a task the stream left running is resumed (the server keeps it for a grace period)
                         session.streamEnded(taskIds)
                         releaseView(taskIds)
-                        if (!held.get()) {
+                        if (!wentWrong.get()) {
                             polling.actionSucceeded(generation, actionId)
                             onDone?.invoke(true)
                         }

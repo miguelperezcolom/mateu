@@ -5,7 +5,7 @@ import {
 } from '../core/stepUp.ts';
 import { handleSessionExpired } from '../core/sessionGuard.ts';
 import { checkWireVersion } from '../core/wireVersion.ts';
-import { parseSseChunk } from '../core/appShellExtras.ts';
+import { isCutAnswer, parseSseChunk } from '../core/appShellExtras.ts';
 import { CredentialScope, withoutCredentials } from '../core/credentialScope.ts';
 import {
   BUILD_HEADER,
@@ -186,12 +186,15 @@ export class MateuApiClient {
     devLog('[Mateu] --> POST (stream)', url);
     let buffer = '';
     const deliver = (final: boolean) => {
+      // closed in the middle of an answer: the connection broke, even if it closed politely
+      const cut = final && isCutAnswer(buffer);
       const { increments, rest } = parseSseChunk(final ? buffer + '\n\n' : buffer);
       buffer = final ? '' : rest;
       for (const increment of increments) {
         this.checkWire(increment);
         onIncrement(increment);
       }
+      if (cut) throw new TypeError('network error');
     };
     await this.postStream(
       url,

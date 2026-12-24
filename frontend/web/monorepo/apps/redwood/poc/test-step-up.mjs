@@ -143,6 +143,17 @@ test('a streamed action the server holds did not run (a stream asks for nothing)
     await new Promise((r) => setTimeout(r, 30))
     assert.deepEqual(ran, [])
     assert.deepEqual(increments.flatMap((i) => i.messages.map((m) => m.title)), ["Confirm it's you"])
+    // nor one that reports an error or that the user cancelled; one cut in the middle of an answer breaks
+    const ended = (state) => ({ messages: [], fragments: [], commands: [{ type: 'Progress', data: { taskId: 't1', title: 'Import', state } }] })
+    const stream = async (text) => {
+      globalThis.fetch = async () => new Response(text, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
+      return runMateuActionSse('', ctx, '/pay', 'import', {})
+    }
+    await stream(`data:${JSON.stringify({ messages: [{ variant: 'error', text: 'Row 2' }] })}\n\n`)
+    await stream(`data:${JSON.stringify(ended('cancelled'))}\n\n`)
+    await assert.rejects(stream('data:{"messa'))
+    await new Promise((r) => setTimeout(r, 30))
+    assert.deepEqual(ran, [])
   } finally {
     globalThis.fetch = realFetch
     setPollingRunner(null)

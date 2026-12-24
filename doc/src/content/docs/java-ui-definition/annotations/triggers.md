@@ -95,6 +95,8 @@ firing on every render, which is the polling idiom below. An action that fails (
 answer carries an error message) runs its `OnError` triggers and **not** its `OnSuccess` ones.
 An action with [step-up](/java-user-manual/advanced/step-up/) runs neither when the user closes the question:
 it did not run, and nothing failed. When every attempt is refused it failed, so `OnError` runs.
+A streamed action (`sse`, a `LongTask`) is judged once, at its end: any error message in it, or a task that ends
+failed, runs `OnError` and not `OnSuccess`; a task the user cancels runs neither.
 
 ---
 

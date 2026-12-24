@@ -30,6 +30,10 @@ class StepUpFollowUpsTest : RenderTestCase() {
     }
 
     /** Presses `pay` (held until a proof comes, only 123456 accepted): how the run ended, and what was sent. */
+    /** What `import` streams (null: the usual answer), and whether its connection breaks after it. */
+    @Volatile private var events: String? = null
+    @Volatile private var breaks = false
+
     /** What the user was told. */
     private val said = CopyOnWriteArrayList<String>()
 
@@ -47,9 +51,10 @@ class StepUpFollowUpsTest : RenderTestCase() {
                 action == StepUp.VERIFY_ACTION -> """{"fragments":[{"data":{"_stepUp":{"error":"Wrong"}}}]}"""
                 action in setOf("pay", "import", "__restfetch__") && ex.requestHeaders.getFirst(StepUp.HEADER) != "P" -> held
                 else -> """{"fragments":[],"messages":[],"commands":[]}"""
-            }.let { if (streamed) "data:${it.replace("\n", "")}\n\n" else it }.toByteArray()
+            }.let { if (action == "import" && events != null) events!! else if (streamed) "data:${it.replace("\n", "")}\n\n" else it }.toByteArray()
             ex.responseHeaders.add("Content-Type", if (streamed) "text/event-stream" else "application/json")
-            ex.sendResponseHeaders(200, body.size.toLong())
+            // a broken connection: less than what was promised
+            ex.sendResponseHeaders(200, body.size.toLong() + if (action == "import" && breaks) 100 else 0)
             ex.responseBody.use { it.write(body) }
         }
         http.start()
@@ -109,5 +114,23 @@ class StepUpFollowUpsTest : RenderTestCase() {
         // a stream asks for nothing: the action never ran
         assertEquals(false to listOf("import"), press("import") { "123456" })
         assertEquals(true to listOf("free", "receipt"), press("free") { "123456" })
+    }
+
+    fun testOnlyAStreamThatEndsWellIsASuccess() {
+        fun event(messages: String = "", commands: String = "") = """data:{"fragments":[],"messages":[$messages],"commands":[$commands]}""" + "\n\n"
+        fun progress(state: String) = event(commands = """{"type":"Progress","data":{"taskId":"t1","title":"Import","state":"$state"}}""")
+        val error = event("""{"variant":"error","text":"Row 2"}""")
+        fun followed(stream: String, broken: Boolean = false): Pair<Boolean, List<String>> {
+            events = stream
+            breaks = broken
+            return press("import") { null }.let { (went, sent) -> went to sent.filterNot { it.startsWith("_progress") } }
+        }
+        assertEquals("ends well", true to listOf("import", "receipt"), followed(progress("running") + progress("done")))
+        val nothing = false to listOf("import")
+        assertEquals("an error", nothing, followed(event() + error + event()))
+        assertEquals("a failed task", nothing, followed(progress("running") + progress("failed")))
+        assertEquals("cancelled", nothing, followed(progress("running") + progress("cancelled")))
+        assertEquals("cut in the middle of an answer", nothing, followed(event() + "data:{\"messa"))
+        assertEquals("broken", nothing, followed(event(), broken = true))
     }
 }

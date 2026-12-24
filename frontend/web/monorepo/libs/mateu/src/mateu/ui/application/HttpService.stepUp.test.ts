@@ -10,6 +10,7 @@ import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
 import { TriggerType } from '@mateu/shared/apiClients/dtos/componentmetadata/TriggerType'
 import { httpService } from './HttpService'
 import { sseService } from './SSEService'
+import { taskStore } from '@infra/progress/taskStore'
 import { setNotifier } from './Notifier'
 
 /**
@@ -151,6 +152,38 @@ describe('what follows a step-up', () => {
         streaming(nothing, nothing)
         await press(el, 'import')
         expect(sent).toEqual(['import', 'receipt'])
+    })
+
+    const progress = (state: string) => ({ ...nothing, commands: [{ type: 'Progress', data: { taskId: 't1', title: 'Import', state } }] })
+    const error = { ...nothing, messages: [{ variant: 'error', title: '', text: 'Row 2', duration: 0 }] }
+    const event = (a: unknown) => `data:${JSON.stringify(a)}\n\n`
+    /** Streams these chunks and closes, or breaks the connection after them. */
+    const chunked = (chunks: string[], breaks = false) => vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+        if (JSON.parse(String(init.body)).actionId !== 'import') return new Response('', { headers: { 'Content-Type': 'text/event-stream' } })
+        sent.push('import')
+        let n = 0
+        return new Response(new ReadableStream({
+            pull(c) {
+                if (n < chunks.length) c.enqueue(new TextEncoder().encode(chunks[n++]))
+                else if (breaks) c.error(new TypeError('network error'))
+                else c.close()
+            },
+        }), { headers: { 'Content-Type': 'text/event-stream' } })
+    }))
+    it.each([
+        ['a task that ends well', [event(progress('running')), event(progress('done'))], false, ['receipt']],
+        ['an error, and more after it', [event(nothing), event(error), event(nothing)], false, ['recover']],
+        ['two errors', [event(error), event(error)], false, ['recover']],
+        ['an error among other messages', [event({ ...error, messages: [...error.messages, { variant: 'success', text: '1 saved' }] })], false, ['recover']],
+        ['a task that fails', [event(progress('running')), event(progress('failed'))], false, ['recover']],
+        ['a task the user cancels', [event(progress('running')), event(progress('cancelled'))], false, []],
+        ['the connection breaks', [event(nothing)], true, ['recover']],
+        ['cut in the middle of an answer', [event(nothing), 'data:{"messa'], false, ['recover']],
+    ] as [string, string[], boolean, string[]][])('what follows a stream: %s', async (_name, chunks, breaks, follows) => {
+        taskStore.reset()
+        chunked(chunks, breaks)
+        await press(await mount(), 'import')
+        expect(sent.filter(a => !a.startsWith('_progress'))).toEqual(['import', ...follows])
     })
 
     it.each([['the user says no', null], ['every attempt refused', '000000']])('a card moved on a board goes back: %s', async (_name, typed) => {

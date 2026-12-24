@@ -58,7 +58,10 @@ async function press(asker: () => Promise<string | null>, actionId = 'pay', stre
   } }] });
   (session.api as any).runActionStream = async (rq: { actionId: string }, onIncrement: (i: unknown) => void) => {
     sent.push(rq.actionId);
-    streamed.forEach(onIncrement);
+    for (const increment of streamed) {
+      if (increment instanceof Error) throw increment;
+      onIncrement(increment);
+    }
   };
   const said: string[] = [];
   session.notify = ((_title: string | null, text: string) => { said.push(text); }) as typeof session.notify;
@@ -101,4 +104,28 @@ test('a REST action whose source asks for it says it worked only when it did', a
 test('a streamed action the server holds did not run (a stream asks for nothing): its OnError follows, once', async () => {
   assert.deepEqual(await press(async () => '123456', 'import', [held]), { went: false, sent: ['import', 'recover'] });
   assert.deepEqual(await press(async () => '123456', 'import', [nothing, nothing]), { went: true, sent: ['import', 'receipt'] });
+});
+
+const progress = (state: string) => ({ ...nothing, commands: [{ type: 'Progress', data: { taskId: 't1', title: 'Import', state } }] });
+const error = { ...nothing, messages: [{ variant: 'error', text: 'Row 2' }] };
+for (const [name, streamed, went, follows] of [
+  ['a task that ends well', [progress('running'), progress('done')], true, ['receipt']],
+  ['an error, and more after it', [nothing, error, nothing], false, ['recover']],
+  ['two errors', [error, error], false, ['recover']],
+  ['a task that fails', [progress('running'), progress('failed')], false, ['recover']],
+  ['a task the user cancels', [progress('running'), progress('cancelled')], false, []],
+  ['the connection breaks', [nothing, new TypeError('network error')], false, ['recover']],
+] as [string, unknown[], boolean, string[]][]) {
+  test(`what follows a stream: ${name}`, async () => {
+    const run = await press(async () => null, 'import', streamed);
+    assert.deepEqual({ ...run, sent: run.sent!.filter((a) => !a.startsWith('_progress')) }, { went, sent: ['import', ...follows] });
+  });
+}
+
+test('a stream cut in the middle of an answer is a broken connection, even if it closed politely', async () => {
+  globalThis.fetch = (async () => new Response(`data:${JSON.stringify(nothing)}\n\ndata:{"messa`, { headers: { 'Content-Type': 'text/event-stream' } })) as typeof fetch;
+  const received: unknown[] = [];
+  const request = { route: '/pay', actionId: 'import' } as Parameters<InstanceType<typeof MateuSession>['api']['runActionStream']>[0];
+  await assert.rejects(new MateuSession('http://srv', 'sid').api.runActionStream(request, (i) => received.push(i)), /network error/);
+  assert.deepEqual(received, [nothing]);
 });
