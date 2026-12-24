@@ -35,8 +35,38 @@ public record FoldoutPanel(
      * the available width (in declaration order) and folds it otherwise. Null/false = {@code open}
      * decides, as before. A YAML panel without {@code open:} gets {@code autoOpen: true}.
      */
-    @Experimental("foldout auto-open (since 3.0)") Boolean autoOpen)
+    @Experimental("foldout auto-open (since 3.0)") Boolean autoOpen,
+    /** How it loads after the page; null = with it. */
+    @io.mateu.uidl.annotations.Experimental("parts that load after the page (since 3.4)") Load load)
     implements Component {
+
+  /** The shape before {@code load}, kept so code compiled against it keeps linking. */
+  public FoldoutPanel(
+      String id,
+      String title,
+      String subtitle,
+      String icon,
+      boolean open,
+      String width,
+      Component content,
+      Component summary,
+      String style,
+      String cssClasses,
+      Boolean autoOpen) {
+    this(
+        id,
+        title,
+        subtitle,
+        icon,
+        open,
+        width,
+        content,
+        summary,
+        style,
+        cssClasses,
+        autoOpen,
+        null);
+  }
 
   /** The 3.0-alpha.409 shape (no autoOpen), kept so code compiled against it keeps linking. */
   public FoldoutPanel(
