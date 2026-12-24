@@ -97,7 +97,7 @@ const gateOfAll = (parts: readonly DeferredParts[]): SaveGate => {
     const gates = parts.map((p) => p.gate())
     return gates.find((g) => g.kind === 'refuse') ?? gates.find((g) => g.kind !== 'go') ?? { kind: 'go' }
 }
-import { FETCH_TIMEOUT_MS, type SaveGate, type StateChangeOrigin } from '@infra/ui/deferredParts.ts'
+import { FETCH_TIMEOUT_MS, intoKeys, type LoadDto, type SaveGate, type StateChangeOrigin } from '@infra/ui/deferredParts.ts'
 import { rowColumnsOf, rowErrors, rowGridsOf, rowValidationsOf, type RowErrors } from '@infra/ui/gridRows.ts'
 import { unreadableInputsOf } from '@infra/ui/unreadableInputs.ts'
 import { dirtyGuard, enclosingOverlay } from '@infra/ui/dirtyGuard.ts'
@@ -466,9 +466,23 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 for (const [k, until] of this._actionsInFlight) if (until < now) this._actionsInFlight.delete(k)
                 return this._actionsInFlight.size > 0
             },
-            onChange: () => this._partWatchers.forEach((w) => w()),
+            // the fields elsewhere that a part fills are drawn by this page: it redraws too
+            onChange: () => { this._partWatchers.forEach((w) => w()); this.requestUpdate() },
         })
+        this._partDefs = defs
         this._deferredParts.sync(defs)
+    }
+
+    private _partDefs: readonly { id: string, load: LoadDto }[] = []
+
+    deferredFieldWaits(fieldId: string): boolean {
+        const parts = this._deferredParts
+        if (!parts) return false
+        return this._partDefs.some((d) => {
+            if (!intoKeys(d.load, d.id).includes(fieldId)) return false
+            const v = parts.view(d.id)
+            return v?.status === 'pending' && !v.reloading
+        })
     }
 
     invalidDeferredPart(id: string): string | undefined {

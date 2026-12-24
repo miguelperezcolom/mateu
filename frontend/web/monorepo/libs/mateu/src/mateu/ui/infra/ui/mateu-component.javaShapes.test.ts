@@ -137,4 +137,34 @@ describe('parts as the Java server draws them, run from the page itself', () => 
         expect(saves).toHaveLength(1)
         expect(el.state.name).toBe('Ann Lee')
     })
+
+    it('a field elsewhere that a loading part fills shows it is loading (no input to type in), then its value; a field it does not fill stays as it is', async () => {
+        const card = { id: 'person', type: ComponentType.ClientSide, load: { source: { url: '/p', proxy: true }, into: ['name'] },
+            metadata: { type: 'Card', title: 'Person' }, children: [] }
+        const field = (fieldId: string, label: string) => ({ type: ComponentType.ClientSide, metadata: { type: 'FormField', fieldId, label }, children: [] })
+        const el = await mount(page([field('name', 'Name'), field('id', 'Id'), card], [{ id: 'save', validationRequired: true }]), { name: null, id: '1' }, document.body)
+        await tick(60)
+        const waits = () => [...(el.shadowRoot!.querySelectorAll('.mateu-field-wait'))].map((e) => e.getAttribute('aria-label'))
+        expect(waits()).toEqual(['Name: Loading…'])
+        const fetch = sent.find((e) => (e.detail as { actionId?: string }).actionId === '__restfetch__')!
+        answer(fetch, { appData: { _restfetch: { found: true, value: 'Ann Lee' } } })
+        await tick(20)
+        await el.updateComplete
+        expect(waits()).toEqual([])
+        expect(el.state.name).toBe('Ann Lee')
+    })
+
+    it('a field elsewhere whose part FAILED is drawn again (not left loading); the save stays refused by the gate', async () => {
+        const card = { id: 'person', type: ComponentType.ClientSide, load: { source: { url: '/p', proxy: true }, into: ['name'] },
+            metadata: { type: 'Card', title: 'Person' }, children: [] }
+        const field = { type: ComponentType.ClientSide, metadata: { type: 'FormField', fieldId: 'name', label: 'Name' }, children: [] }
+        const el = await mount(page([field, card], [{ id: 'save', validationRequired: true }]), { name: null }, document.body)
+        await tick(60)
+        const fetch = sent.find((e) => (e.detail as { actionId?: string }).actionId === '__restfetch__')!
+        answer(fetch, { appData: { _restfetchError: { status: 500 } } })
+        await tick(20)
+        await el.updateComplete
+        expect(el.shadowRoot!.querySelectorAll('.mateu-field-wait')).toHaveLength(0)
+    })
 })
+

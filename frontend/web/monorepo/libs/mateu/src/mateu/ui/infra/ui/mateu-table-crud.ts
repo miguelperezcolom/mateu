@@ -799,6 +799,7 @@ export class MateuTableCrud extends LitElement {
     private _runSearch(e?: Event) {
         this.beginLoading()
         const metadata = (this.component as ClientSideComponent).metadata as Crud
+        this._pageAsked = 0
         this.state = { ...this.state, size: this._pageSizeOf(metadata), page: 0, crud_selected_items: [] }
         // the selection was just reset: selection-gated toolbar buttons (here and in the page header)
         this.dispatchEvent(new CustomEvent(SELECTION_CHANGED_EVENT, { bubbles: true, composed: true }))
@@ -998,6 +999,7 @@ export class MateuTableCrud extends LitElement {
     }
 
     pageChanged(e: CustomEvent) {
+        this._pageAsked = e.detail.page
         this.state = { ...this.state, page: e.detail.page }
         this.handleSearchRequested(undefined)
     }
@@ -1007,6 +1009,7 @@ export class MateuTableCrud extends LitElement {
         const size = Number(e.detail?.size)
         if (!(size > 0)) return
         this._sizePicked = true
+        this._pageAsked = 0
         this.state = { ...this.state, size, page: 0 }
         this.handleSearchRequested(undefined)
     }
@@ -1298,11 +1301,34 @@ export class MateuTableCrud extends LitElement {
     protected willUpdate(_changedProperties: PropertyValues) {
         super.willUpdate(_changedProperties)
         if (_changedProperties.has("data") || _changedProperties.has("state")) this.keepSelectionOnScreen()
+        if (_changedProperties.has("state")) this._keepRestPaging(_changedProperties.get("state") as Record<string, unknown> | undefined)
         if (!_changedProperties.has("data")) return
         if (this.data?.[this.id] != undefined) return
         const kept = this._restRows
         if (!kept || kept.key !== MateuTableCrud._initKeyOf(this.component)) return
         this.data = { ...this.data, [this.id]: kept.listing }
+    }
+
+    /**
+     * A listing fed by an external endpoint pages HERE: its page, size and sort live only in its own
+     * state (no server answer carries them). A page around it that draws again hands it the page's
+     * state, which has none of them — the page the user went to was lost, and the rows fetched for
+     * it were cut as page 1 ("Page 1 of 3" after ›, a YAML page with a part that loads later). What
+     * the page's state does say still wins.
+     */
+    private _pageAsked: number | undefined
+
+    private _keepRestPaging(previous: Record<string, unknown> | undefined) {
+        const metadata = (this.component as ClientSideComponent | undefined)?.metadata as Crud | undefined
+        if (!metadata?.rowsSource || previous === this.state) return
+        const kept: Record<string, unknown> = {}
+        for (const key of ['page', 'size', 'sort'] as const) {
+            if (previous?.[key] !== undefined && (this.state ?? {})[key] === undefined) kept[key] = previous[key]
+        }
+        // the page the user asked for, when the page around drew again in the same turn (before
+        // this listing had drawn the page it was asked for)
+        if ((this.state ?? {}).page === undefined && this._pageAsked !== undefined) kept.page = this._pageAsked
+        if (Object.keys(kept).length) this.state = { ...(this.state ?? {}), ...kept }
     }
 
     /** The listing as it is on screen, for remembering an opening (collectionOpening). */

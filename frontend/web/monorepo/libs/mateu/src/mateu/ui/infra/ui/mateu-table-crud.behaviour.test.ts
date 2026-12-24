@@ -592,6 +592,21 @@ describe('listings fed by an external endpoint', () => {
         expect(root.querySelectorAll('.m-item')).toHaveLength(2)
     })
 
+    it.each([[false], [true]])('the page the user went to survives the page around it drawing again with its own state, which has no page (listing drawn in between: %s)', async (drawnBetween) => {
+        registerExternalJsonMock(() => remote)
+        const pageState = {}
+        const { el } = await mount(external(), undefined, { state: pageState })
+        await settle()
+        el.pageChanged(new CustomEvent('page-changed', { detail: { page: 1 } }))
+        // the page around it draws again: it binds ITS state, with no page in it
+        if (drawnBetween) await el.updateComplete
+        el.state = pageState
+        await settle()
+        await el.updateComplete
+        expect(el.state.page).toBe(1)
+        expect(el.data.crud.page.content.map((r: any) => r._rowNumber)).toEqual(['C3'])
+    })
+
     it('a slow answer to an EARLIER search does not overwrite the rows of the latest one', async () => {
         // type "ma", then "madrid": the broader search is the slower one, and its answer — landing
         // last — used to replace the rows of the search the box still shows

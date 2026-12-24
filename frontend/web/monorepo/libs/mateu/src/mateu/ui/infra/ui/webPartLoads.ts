@@ -98,6 +98,8 @@ export interface DeferredPartsHostElement extends PartViews {
     retryDeferredPart(id: string): void
     shownDeferredPart(id: string): void
     reloadStalePage(): void
+    /** Whether a part that has not answered yet fills this field (it shows that it's loading). */
+    deferredFieldWaits?(fieldId: string): boolean
 }
 
 const isPartsHost = (el: unknown): el is DeferredPartsHostElement =>
@@ -148,6 +150,25 @@ export function inPlaceOf(node: Component): TemplateResult | null {
     if (p.errorDrawn) return html``
     p.errorDrawn = true
     return p.error()
+}
+
+/**
+ * A field OUTSIDE a part that the part fills (its `into` names it: a card filling the form's Name),
+ * while the part is loading for the first time: its label, and a skeleton where the input goes. It
+ * can't be typed into, so a late answer never meets something typed; blank would read as "no data".
+ * Null to draw it as usual (no page holds parts, nothing loading fills it, or the part reloads: the
+ * field stays, and what the user types then is never overwritten — `editedSince`).
+ */
+export function waitingFieldOf(container: Element, node: Component): TemplateResult | null {
+    const meta = (node as Node).metadata
+    if ((node as Node).load || meta?.['type'] !== 'FormField' || typeof meta['fieldId'] !== 'string') return null
+    if (!partsHostOf(container)?.deferredFieldWaits?.(meta['fieldId'])) return null
+    const label = typeof meta['label'] === 'string' ? meta['label'] : ''
+    return html`<div class="mateu-field-wait" data-part-status="pending" aria-busy="true" role="status"
+        aria-label="${label ? `${label}: ${chromeText('loading')}` : chromeText('loading')}"
+        style="display: flex; flex-direction: column; gap: .25rem; padding: .5rem 0;">${label
+            ? html`<span style="font-size: var(--lumo-font-size-s, .875rem); color: var(--lumo-secondary-text-color, #666);">${label}</span>`
+            : nothing}<mateu-skeleton variant="text" count="1" style="min-width: 6rem; width: 100%;"></mateu-skeleton></div>`
 }
 
 /** Paints a part's content in place (see {@link inPlaceOf}); `hits` says whether it told anything. */

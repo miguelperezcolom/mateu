@@ -9,7 +9,7 @@ import { componentRenderer } from "@infra/ui/renderers/ComponentRenderer.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import { isNodeIdStamping, stampNode, stampNodeId } from "@infra/ui/renderers/nodeIdStamp.ts";
 import { guard } from "lit/directives/guard.js";
-import { inPlaceOf, renderDeferredPart } from "@infra/ui/webPartLoads.ts";
+import { inPlaceOf, renderDeferredPart, waitingFieldOf } from "@infra/ui/webPartLoads.ts";
 import { installRenderErrorBoundary, isNode, nodeTypeOf, renderFailure, reportRenderFailure, saneNode } from "@infra/ui/renderers/renderSafety.ts";
 
 // what a mateu-* element throws while updating is drawn as a readable error in it (renderSafety)
@@ -132,6 +132,9 @@ const renderNode = (container: LitElement, component: Component, baseUrl: string
     // inside a part that has not loaded yet: a node showing one of its values waits (webPartLoads)
     const waiting = inPlaceOf(component)
     if (waiting) return waiting
+    // a field elsewhere that a loading part fills: it shows that it's loading, and can't be typed in
+    const fieldWaits = component.type == ComponentType.ClientSide ? waitingFieldOf(container, component) : null
+    if (fieldWaits) return fieldWaits
     if (component.type == ComponentType.ClientSide ) {
         const paint = () => stamped(component as ClientSideComponent, componentRenderer.get()!.renderClientSideComponent(container, component as ClientSideComponent, baseUrl, state, data, appState, appData, labelAlreadyRendered))
         // a part that loads after the page (`load`): its placeholder, its error, or its content
