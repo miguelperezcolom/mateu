@@ -16,6 +16,8 @@ export interface OfflineUi {
     syncNow(): Promise<void>
     /** the page's language (texts) */
     locale(): string | undefined
+    /** a line the Sync panel shows first (changes kept that nobody can be named for) */
+    notice?: () => string | null
     /** opens the edit form of a record (the Sync panel's Edit of a refused change) */
     openRoute?(route: string): void
 }

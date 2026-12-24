@@ -139,8 +139,8 @@ const ACTIVE_KEY = (uiId: string, owner: string) => `mateu.offline.${uiId.replac
 /** The hub row's counts (pending / attention) of a UI and owner — numbers only. */
 export const countsKeyOf = (uiId: string, owner: string) => `mateu.offline.${uiId.replace(/[^A-Za-z0-9._-]/g, '_')}.counts.${digest(owner)}`;
 
-const MANIFEST_META = 'offline.manifest';
-const PACK_META = (route: string) => `offline.pack.${route}`;
+export const MANIFEST_META = 'offline.manifest';
+export const PACK_META = (route: string) => `offline.pack.${route}`;
 const SHELL_META = (route: string) => `offline.shell.${route}`;
 const MIGRATED_META = 'offline.legacyMigrated';
 

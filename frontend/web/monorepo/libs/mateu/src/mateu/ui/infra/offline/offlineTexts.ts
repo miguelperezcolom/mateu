@@ -34,6 +34,8 @@ export interface OfflineTexts {
   rejected: (message: string) => string;
   conflict: string;
   blocked: string;
+  /** changes kept with nobody's name while somebody is signed in: their number only */
+  unsentOfNobody: (n: number) => string;
   tryAgain: string;
   edit: string;
   discard: string;
@@ -96,6 +98,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
     rejected: (m) => `Not accepted: ${m}`,
     conflict: 'Changed by someone else in the meantime',
     blocked: 'You can no longer send this change',
+    unsentOfNobody: (n) => pl(n, "There is 1 change made offline on this device that can't be sent, because it isn't known who made it. It's kept on this device. If it's yours, make it again.", "There are {n} changes made offline on this device that can't be sent, because it isn't known who made them. They're kept on this device. If any are yours, make them again."),
     tryAgain: 'Try again',
     edit: 'Edit',
     discard: 'Discard',
@@ -153,6 +156,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
     rejected: (m) => `No aceptado: ${m}`,
     conflict: 'Otra persona lo cambió mientras tanto',
     blocked: 'Ya no puedes enviar este cambio',
+    unsentOfNobody: (n) => pl(n, "Hay 1 cambio hecho sin conexión en este dispositivo que no se puede enviar, porque no se sabe quién lo hizo. Se guarda en este dispositivo. Si es tuyo, vuelve a hacerlo.", "Hay {n} cambios hechos sin conexión en este dispositivo que no se pueden enviar, porque no se sabe quién los hizo. Se guardan en este dispositivo. Si alguno es tuyo, vuelve a hacerlo."),
     tryAgain: 'Reintentar',
     edit: 'Editar',
     discard: 'Descartar',
@@ -210,6 +214,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
     rejected: (m) => `Non accepté : ${m}`,
     conflict: 'Modifié par quelqu\'un d\'autre entre-temps',
     blocked: 'Vous ne pouvez plus envoyer cette modification',
+    unsentOfNobody: (n) => pl(n, "Il y a 1 modification faite hors ligne sur cet appareil qui ne peut pas être envoyée, car on ne sait pas qui l'a faite. Elle est conservée sur cet appareil. Si elle est de vous, refaites-la.", "Il y a {n} modifications faites hors ligne sur cet appareil qui ne peuvent pas être envoyées, car on ne sait pas qui les a faites. Elles sont conservées sur cet appareil. Si certaines sont de vous, refaites-les."),
     tryAgain: 'Réessayer',
     edit: 'Modifier',
     discard: 'Abandonner',
@@ -267,6 +272,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
     rejected: (m) => `Nicht angenommen: ${m}`,
     conflict: 'Inzwischen von jemand anderem geändert',
     blocked: 'Sie können diese Änderung nicht mehr senden',
+    unsentOfNobody: (n) => pl(n, "Auf diesem Gerät gibt es 1 offline gemachte Änderung, die nicht gesendet werden kann, weil nicht bekannt ist, wer sie gemacht hat. Sie bleibt auf diesem Gerät gespeichert. Wenn sie von Ihnen ist, machen Sie sie bitte noch einmal.", "Auf diesem Gerät gibt es {n} offline gemachte Änderungen, die nicht gesendet werden können, weil nicht bekannt ist, wer sie gemacht hat. Sie bleiben auf diesem Gerät gespeichert. Wenn welche von Ihnen sind, machen Sie sie bitte noch einmal."),
     tryAgain: 'Erneut versuchen',
     edit: 'Bearbeiten',
     discard: 'Verwerfen',
@@ -324,6 +330,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
     rejected: (m) => `Não aceite: ${m}`,
     conflict: 'Alterado por outra pessoa entretanto',
     blocked: 'Já não pode enviar esta alteração',
+    unsentOfNobody: (n) => pl(n, "Há 1 alteração feita sem ligação neste dispositivo que não pode ser enviada, porque não se sabe quem a fez. Fica guardada neste dispositivo. Se for sua, faça-a de novo.", "Há {n} alterações feitas sem ligação neste dispositivo que não podem ser enviadas, porque não se sabe quem as fez. Ficam guardadas neste dispositivo. Se alguma for sua, faça-a de novo."),
     tryAgain: 'Tentar de novo',
     edit: 'Editar',
     discard: 'Descartar',
@@ -381,6 +388,7 @@ const TEXTS: Record<ChromeLanguage, OfflineTexts> = {
     rejected: (m) => `Non accettato: ${m}`,
     conflict: 'Modificato da qualcun altro nel frattempo',
     blocked: 'Non puoi più inviare questa modifica',
+    unsentOfNobody: (n) => pl(n, "C'è 1 modifica fatta offline su questo dispositivo che non può essere inviata, perché non si sa chi l'ha fatta. Resta salvata su questo dispositivo. Se è tua, falla di nuovo.", "Ci sono {n} modifiche fatte offline su questo dispositivo che non possono essere inviate, perché non si sa chi le ha fatte. Restano salvate su questo dispositivo. Se qualcuna è tua, falla di nuovo."),
     tryAgain: 'Riprova',
     edit: 'Modifica',
     discard: 'Scarta',

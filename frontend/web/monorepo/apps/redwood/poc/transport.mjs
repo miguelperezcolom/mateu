@@ -21,7 +21,8 @@ import { noteDetachedMessages } from './inbox.mjs'
 import { withSurfaceSelection, clearNestedSelection } from './core/listing.mjs'
 import { pageFlowOf, isEmbeddedMediator } from './shellFlows.mjs'
 import { actionOriginOf } from './actionOrigin.mjs'
-import { viaOffline, offlineCallOf, setOfflinePorts, setOfflineModuleLoader } from './offline.mjs'
+import { viaOffline, afterFirstContent, offlineCallOf, setOfflinePorts, setOfflineModuleLoader } from './offline.mjs'
+import { offlineIdentityOf } from './offlineIdentity.mjs'
 import { STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, confirmStepUp, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf, withoutStepUpNotice } from './stepUp.mjs'
 
 /** An absolute base url on another origin than the page's (false outside a browser). */
@@ -116,7 +117,7 @@ function postSync(base, bare, query, body, headers, options) {
       ...body,
       route: bare ? `/${bare}` : '',
     }),
-  }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view: options.view, readsJson: true, offlineCovered: !!options.offlineCovered })
+  }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view: options.view, readsJson: true, offlineCovered: !!options.offlineCovered, stillTheirs: options.stillTheirs })
 }
 
 /** A failure that means "the server cannot be reached" (the offline copy answers it instead). */
@@ -133,15 +134,21 @@ export function isUnreachableFailure(error) {
  */
 export function offlinePortsFor(base, shell) {
   return {
-    async call(body, headers) {
+    async call(body, headers, stillTheirs) {
       const bare = routeForRemote(base, body.route || '').replace(/^\//, '')
-      const res = await postSync(underPublicBase(base), bare, '', body, headers || {}, { quiet: true, view: null })
+      const res = await postSync(underPublicBase(base), bare, '', body, headers || {}, { quiet: true, view: null, stillTheirs })
       return answeredBy(base, await res.json())
     },
+    // asked at every use: the module keeps no token and no answer of its own
+    identity: () => offlineIdentityOf(underPublicBase(base)),
     classify: (error) => (error && error.failure) || classifyRequestFailure(error, { online: connectivity.isOnline() }),
     connectivity: { isOnline: () => connectivity.isOnline(), subscribe: (l) => connectivity.subscribe(l) },
     locale: () => (shell && shell.locale ? shell.locale() : undefined),
-    notify: (text, tone) => { if (shell && shell.notify) shell.notify(text, tone) },
+    notify: (text, tone, stays) => {
+      if (!shell || !shell.notify) return
+      if (stays) afterFirstContent(() => shell.notify(text, tone, true))
+      else shell.notify(text, tone)
+    },
     openRoute: (route) => { if (shell && shell.openRoute) shell.openRoute(route) },
   }
 }

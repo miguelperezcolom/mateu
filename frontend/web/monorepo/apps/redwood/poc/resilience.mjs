@@ -18,6 +18,7 @@ import { clientErrors } from './clientLog.mjs'
 import { chromeText } from './i18n.mjs'
 import { withRendererHeader, buildOfHeaders, noteResponseBuild, reportAppUpdated, staleScreenMessage } from './versionSkew.mjs'
 import { readStoredToken } from './authStore.mjs'
+import { noteAnsweredNobody, noteUnauthorized } from './offlineIdentity.mjs'
 import { hostHeadersFor, lastHostHeadersOf, hostAuthorizes, hostCredentials, storedTokenMayGoTo, hasHostHeaderProvider } from './hostHeaders.mjs'
 
 // ── classification ────────────────────────────────────────────────────────────────────────
@@ -609,8 +610,16 @@ export async function fetchWithPolicy(url, init, options = {}) {
   let reauthenticated = false
   for (;;) {
     try {
-      const res = await sendOnce(url, await withAuth(), options.timeoutMillis)
+      const sent = await withAuth()
+      // a change made offline goes out only as whoever made it: a sign-in in the middle of a send
+      // may be somebody else's (libs/mateu MateuApiClient.ts, stillTheirs)
+      if (options.stillTheirs && !options.stillTheirs()) {
+        reauthenticated = true
+        throw Object.assign(new Error('HTTP 401: somebody else is signed in'), { status: 401 })
+      }
+      const res = await sendOnce(url, sent, options.timeoutMillis)
       if (!isolated) connectivity.noteReachable()
+      if (!isolated && !sentToken && !hasHostHeaderProvider() && !((sent && sent.headers) || {}).Authorization) noteAnsweredNobody(url)
       // another deployment answered than the one this page started with: «app updated», once
       reportAppUpdated(noteResponseBuild(url, buildOfHeaders(res.headers), { ok: true }))
       // `readsPastStale`: a stream only knows what it is at its first event (runMateuActionSse)
@@ -631,6 +640,7 @@ export async function fetchWithPolicy(url, init, options = {}) {
       // retry gets 401 again, it fails as always.
       if (error && error.status === 401 && !reauthenticated) {
         reauthenticated = true
+        if (!isolated) noteUnauthorized(url)
         if (await askForReauthentication(sentToken)) continue
       }
       let failure = classifyRequestFailure(error, { online: connectivity.isOnline() })

@@ -140,9 +140,10 @@ application/wasm`.
   for an app with offline data, plugged into Redwood's own transport. It opens the **same copy** as
   the other renderers. The sync indicator sits in the global header next to the bell, the offline band
   says how old the data is, the Sync panel opens over the page. One difference: Redwood's runtime
-  (JET, Spectra, Visual Builder) is always loaded from Oracle's CDN, so a Redwood page **cannot be
-  reloaded or opened with no network**; a page that is already open keeps working offline (screens
-  answered from the copy, changes kept and sent when the connection is back). Offline operation is not
+  (JET, Spectra, Visual Builder) always comes from Oracle's CDN. A Redwood page can be reloaded or
+  opened with no network once it has been opened with a connection, because the service worker keeps
+  those files too; we have tested it with Chromium only. If the application gives Mateu the token only
+  after a 401, the page opens but shows no data. Offline operation is not
   available in the embedded `<mateu-ui>` component, and files chosen offline (`fileFields`) are not
   kept on the device yet.
 

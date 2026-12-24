@@ -200,6 +200,13 @@ Java, .NET and Python backends; TypeScript may be affected too. A fix is planned
 
 **Workaround:** reload the page before you delete again, if you may need to undo it.
 
+### Redwood: after working offline, the menu can stop responding
+
+With no connection, a menu option whose screen isn't on the device shows "You're offline". After the connection comes back,
+the menu does nothing.
+
+**Workaround:** reload the page.
+
 ### Redwood: two lists that are fields of the same page aren't drawn
 
 When an ordinary page has two lists as plain fields, the Redwood renderer draws only some loose buttons in their place. We have seen
@@ -264,16 +271,22 @@ With the Vaadin renderer, if your application gives Mateu the token only after a
 handler, offline doesn't work from the second visit on. Changes made on the first one aren't sent, although the page says
 "Synced". They're still on the device.
 
+With the Redwood renderer it's different. In the same kind of application, a page opened or reloaded without a network is
+empty and says that you're offline, and its Retry button doesn't bring it back, even when the network is back. What was
+saved is still on the device. Reload the page once there's a connection. If it still shows as pending, wait half a minute and press
+"Sync now", in the panel that opens from the sync indicator.
+
 **Workaround:** give Mateu the token when the page loads. The changes are then sent when the person who made them signs in.
 A fix is planned for a later version.
 
 ### Offline in the browser: the Sync panel can say that everything has been sent when it hasn't
 
-With the Vaadin renderer, if somebody else signs in in another tab of the same browser while you have changes waiting and your
-session is over, the indicator still says "1 pending", but the Sync panel says "Everything has been sent." The change is still on
-the device, and it isn't sent in the other person's name.
+With the Vaadin and Redwood renderers, if somebody else signs in in another tab of the same browser while you have changes waiting
+and your session is over, the Sync panel in your tab says "Everything has been sent." while the indicator still shows them as
+pending. In Redwood, once somebody uses the menu in that tab, the indicator says "Synced" too. The changes are still on the
+device, and they aren't sent in the other person's name.
 
-**Workaround:** go by the indicator. Sign in again and reload the page, and the change is sent. A fix is planned for a later version.
+**Workaround:** sign in again and reload the page, and they are sent. A fix is planned for a later version.
 
 ### Desktop app: changes made offline, when somebody else signs in or the session is over
 
@@ -285,15 +298,15 @@ Offline changes can go out in another person's name:
   they sign in, and the changes are sent in their name.
 - If sign-in was set up while the UI was already open in the app. The next person then sees the pending changes, and they are sent in
   their name.
-- If a screen was left open. Tabs stay open after signing out: the next person can see what is in them, also what was typed and never
+- If a screen was left open, in this window or another. Tabs stay open after signing out: the next person can see what is in them, also what was typed and never
   saved, and if they save there, it can go out in their name. This happens with a connection too.
 
 If the session is over when the app synchronizes, changes that aren't sent yet can be blocked, and then they can only be discarded.
 
 **Workaround:**
 
-- Before anybody else signs in, let the person who made the changes sign in and wait until nothing is pending. Then close the open
-  tabs, and any drawer or dialog.
+- Before anybody else signs in, let the person who made the changes sign in and wait until nothing is pending. Then, in every window of the IDE,
+  close the open tabs, and any drawer or dialog.
 - If sign-in was set up while the app was open, wait until nothing is pending and restart the app before anybody else signs in.
   Changes still pending when it restarts stay on the device, but they are no longer shown or sent.
 - If your access tokens aren't JWTs with a `sub`, waiting isn't enough, because the downloaded records stay in the shared copy. Don't

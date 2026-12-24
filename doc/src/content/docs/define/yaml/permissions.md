@@ -99,7 +99,10 @@ put the role on the class itself:
 public class SalaryForm { /* … */ }
 ```
 
-Then opening it answers 403 before anything of it is created or loaded. For a list, put the role on the list's class: what
+Then opening it answers 403: nothing of it is sent, nothing is saved and none of its buttons runs.
+If more people can open another list, a button of that list or of its records can still show them that form: put the role
+on the button too.
+For a list, put the role on the list's class: what
 the list declares goes with it (see below).
 
 ### What the address of a record covers
@@ -151,22 +154,26 @@ only in a menu for example, has no such rule: put the role on its class or on it
 
 **What a list declares goes with it.** When a list is closed to somebody, by a role on its class or by its address, the
 classes it declares answer them 403 too, to open them and to use their buttons, options and calls: its rows, its detail
-page, its edit and creation forms and its filters, the classes that answer their lookup fields (`@Lookup`), the forms that
-its own buttons and those of its records open, and the objects and rows inside them. If what the method of a button
-returns doesn't name the form's class, the form needs a role of its own: put it on its class. That is so for a method that
-returns `Object`, or a `Dialog` or a `Drawer` with the form inside; in Python, also for one that doesn't say what it
-returns. In TypeScript no method says it, so a form that `view()`, `edit()`, `creationForm()` or a button returns needs a
-role on its own class. A list that is only inside its records, or in the dialog of one of their fields, is closed too when
-they can open none of those records. If a page they can open shows that list as well, or it has a route of its own, it
-stays open. A page doesn't show it to them if its file keeps that field, or the button that opens it, from them
-(`eyesOnly:`, or `access:` in `actions:`). If only the address of its records is closed (`recs/:id`), filters with a class
-of their own stay open to whoever can open the list. So do the forms that the list's own buttons open. In a crud, the
-filter bar and its lookup fields go on working for them too.
+page, its edit and creation forms and its filters, the classes that answer their lookup fields (in Java, .NET and
+Python, `@Lookup`), the forms that its own buttons and those of its records open, and the objects and rows inside them.
+If what the method of a button returns doesn't name the form's class, the form needs a role of its own: put it on its
+class, and on the classes of the objects and rows inside it. That is so for a method that returns `Object`, or a
+`Dialog` or a `Drawer` with the form inside; in Python, also for one that doesn't say what it returns. In TypeScript no
+method says it, so a form that `view()`, `edit()`, `creationForm()` or a button returns needs a role on its own class,
+and so do the classes of the objects and rows inside it. Without it, somebody who doesn't have the list's role may be
+able to open the form, see what it loads and use its buttons. A list that is only inside its records, or in the dialog
+of one of their fields, is closed too when they can open none of those records. If a page they can open shows that list
+as well, or it has a route of its own, it stays open. A page doesn't show it to them if its file keeps that field, or
+the button that opens it, from them (`eyesOnly:`, or `access:` in `actions:`). If only the address of its records is
+closed (`recs/:id`), filters with a class of their own stay open to whoever can open the list. So do the forms that the
+list's own buttons open. In a crud, the filter bar and its lookup fields go on working for them too. The objects inside
+the record's form go with that address too, unless a page they can open shows them. In TypeScript, only when the list is
+a crud: with a list whose `view()` returns the form, put the role on the classes of those objects.
 
 If only a role closes the list, one of those forms still works for them where a page they can open shows it, or has a
-button that says it answers it: declare the form as the return type of the method, not `Object`. The same goes for a list
-that is inside one of its records and that a button of another page opens. If an address closes the records, give the form
-a route of its own. An object inside a form keeps working wherever a page they can open shows it.
+button that says it answers it: declare the form as the return type of the method, not `Object`. The same goes for a
+list that is inside one of its records and that a button of another page opens. If an address closes the records, give
+the form a route of its own. An object inside a form keeps working wherever a page they can open shows it.
 
 In Java, if only a menu built in code shows the list, put the role on the classes of its forms too, not only on the
 class of the list.
