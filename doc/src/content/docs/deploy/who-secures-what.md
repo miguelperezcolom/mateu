@@ -24,7 +24,7 @@ is written:
 |---|---|---|
 | A lock on a field with a plain value | The field, read-only | Drops the value, with no error, and keeps its own |
 | `EyesOnly` on a field with a plain value | Nothing: the field is hidden | Drops the value, with no error, and keeps its own |
-| A lock on the class of a plain page | The page, read-only | Doesn't drop it everywhere. On the page itself, C# and Python drop it and Java doesn't |
+| A lock on the class of a plain page | The page, read-only | Doesn't drop it everywhere |
 | A lock on the class of a form or a list with its own save, or on the field that holds one | Usually the form or the list as if there were no lock | Doesn't check it everywhere |
 
 A lock on a whole class, or on the field that holds a form or a list, isn't checked everywhere on the server, and neither
