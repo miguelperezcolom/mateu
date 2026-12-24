@@ -438,6 +438,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     }
 
     private _autoSaveTimers: Map<string, ReturnType<typeof setTimeout>> = new Map()
+    /** AutoSave actions waiting for this view's parts (A20): a later tick doesn't queue a second one. */
+    private _autoSaveGated: Set<string> = new Set()
 
     onChange = () => {
         this.applyRules()
@@ -952,7 +954,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                             if (!this.isConnected
                                 || viewKeyOf(this.component as ServerSideComponent | undefined) !== view) return
                             this.manageActionRequestedEvent(new CustomEvent('action-requested', {
-                                detail: { actionId: trigger.actionId, _origin: { kind: 'trigger' } },
+                                // (`_autoSave`: it goes through the parts gate like a Save — A20)
+                                detail: { actionId: trigger.actionId, _origin: { kind: 'trigger' }, _autoSave: true },
                                 bubbles: true,
                                 composed: true
                             }))
@@ -1195,7 +1198,17 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
 
                 // an action LOAD (`_load`: a part filled by the page's own action) is not a save: the
                 // form isn't validated for it, nor gated on its parts (it would wait for itself)
-                if (action && action.validationRequired && !(detail as { _load?: string })._load) {
+                // An AutoSave is a save of the form even when its action is not validated (Java's
+                // `@AutoSave` adds a bare `*`): it waits for the parts like one, and validates
+                // only what its action asks to (A20)
+                const autoSave = !!(detail as { _autoSave?: boolean })._autoSave
+                if (action && (action.validationRequired || autoSave) && !(detail as { _load?: string })._load) {
+                    // one AutoSave waiting for the parts is enough: it sends what the form holds
+                    // when the parts are there, so a later tick adds nothing
+                    if (autoSave && !(detail as { _partsGated?: number })._partsGated && this._autoSaveGated.has(detail.actionId)) {
+                        flow?.settle('cancelled')
+                        return
+                    }
                     // the form the button lives on: remembered while the action bubbles, and carried
                     // by a save that waited for parts (the bubble is over when it is sent again)
                     const carried = (detail as { _initiatorElement?: MateuComponent })._initiatorElement
@@ -1234,8 +1247,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                             // the save is for this view and record: if either changes while it
                             // waits (A18), or the parts go away, it ends without being sent
                             const bindings = holders.map((h) => h._binding)
+                            if (autoSave) this._autoSaveGated.add(detail.actionId)
                             void Promise.all(gated.map((p) => p.gateSave())).then((all) => {
                                 clearPending(control)
+                                if (autoSave) this._autoSaveGated.delete(detail.actionId)
                                 if (holders.some((h, i) => bindings[i] !== h._binding || !h.isConnected) || all.some((one) => one.kind === 'cancelled')) {
                                     flow?.settle('cancelled')
                                     return
@@ -1259,14 +1274,16 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     }
                     // validated once the parts are there: a required field in a part not loaded
                     // yet (on: shown, never shown) is loaded for the save, not reported empty
-                    initiatorComponent.checkValidations(action.fieldsToValidate)
-                    if (!initiatorComponent.data._valid) {
-                        initiatorComponent.notifyValidationErrors()
-                        flow?.settle('error')
-                        return
+                    if (action.validationRequired) {
+                        initiatorComponent.checkValidations(action.fieldsToValidate)
+                        if (!initiatorComponent.data._valid) {
+                            initiatorComponent.notifyValidationErrors()
+                            flow?.settle('error')
+                            return
+                        }
+                        // what the last refusal said has been corrected
+                        dismissKeyedToast(VALIDATION_TOAST)
                     }
-                    // what the last refusal said has been corrected
-                    dismissKeyedToast(VALIDATION_TOAST)
                 }
                 _pendingInitiatorComponent = null
                 const finalDetail = {
@@ -2313,6 +2330,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
 
     disconnectedCallback() {
         super.disconnectedCallback();
+        this._autoSaveGated.clear()
         // the listeners registered in connectedCallback go with this.connection (ConnectedElement)
         // A component torn down mid-request will never see its outcome event: release its slots
         // now, or the same action would stay blocked if the component is mounted again.
