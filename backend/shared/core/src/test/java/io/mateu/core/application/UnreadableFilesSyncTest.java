@@ -2,6 +2,7 @@ package io.mateu.core.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -21,11 +22,14 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * A definition that cannot be read may have been closing something: what depends on it is refused,
@@ -50,6 +54,14 @@ class UnreadableFilesSyncTest {
     @Button
     public Message act() {
       return new Message("HUSH-acted");
+    }
+  }
+
+  @UI("/un-shown")
+  public static class UnShown {
+    @Button
+    public Message act() {
+      return new Message("ACTED");
     }
   }
 
@@ -142,7 +154,7 @@ class UnreadableFilesSyncTest {
     return SpecsDir.over(
         dir,
         cl -> {
-          try (var mateu = TestMateu.withUis(UnUi.class, UnSpec.class)) {
+          try (var mateu = TestMateu.withUis(UnUi.class, UnSpec.class, UnShown.class)) {
             return body.apply(
                 (route, type, action) -> {
                   var rq =
@@ -279,5 +291,64 @@ class UnreadableFilesSyncTest {
                 Map.of("offline.yaml", "datasets:"),
                 a -> a.of("/p-fine", "", "")))
         .isNotEqualTo("This page is not available.");
+  }
+
+  private static Stream<JsonNode> table(String of) throws Exception {
+    var corpus = Path.of("../../../conformance/client/unreadable-files.json");
+    return StreamSupport.stream(JSON.readTree(corpus.toFile()).get(of).spliterator(), false);
+  }
+
+  static Stream<JsonNode> kinds() throws Exception {
+    return table("files");
+  }
+
+  static Stream<JsonNode> views() throws Exception {
+    return table("views");
+  }
+
+  /** However the kind is written; a file that is something else closes nothing but itself. */
+  @ParameterizedTest
+  @MethodSource("kinds")
+  void itClosesWhatDependsOnItsKindAndOnlyThat(JsonNode one) throws Exception {
+    var changed =
+        Map.of(
+            "more.yaml",
+            one.get("text").asText(),
+            "uses-component.yaml",
+            stack("{type: ComponentRef, ref: bit}"),
+            "components.yaml",
+            "type: Components\ncomponents:\n  - {id: bit, name: bit, component: {type: VerticalLayout,"
+                + " content: [{type: Button, label: Act, actionId: act}, {type: FormField, id: pick,"
+                + " dataType: string, optionsSource: {ref: src}}]}}\n");
+    var asked = Stream.concat(PAGES.stream(), Stream.of("/uses-component")).toList();
+    var closed =
+        app(
+            "more.yaml",
+            "syntax",
+            changed,
+            ask ->
+                asked.stream()
+                    .filter(p -> ask.of(p, "", "").contains("This page is not available."))
+                    .toList());
+    var refused =
+        StreamSupport.stream(one.get("refused").spliterator(), false)
+            .map(JsonNode::asText)
+            .toList();
+    assertThat(closed).isEqualTo(refused.equals(List.of("all")) ? asked : refused);
+  }
+
+  /** The view it names is not served at another route either, and one it does not name is. */
+  @ParameterizedTest
+  @MethodSource("views")
+  void theViewItNamesWaitsForItHoweverItIsNamed(JsonNode one) throws Exception {
+    var name = UnShown.class.getName();
+    var text = one.get("text").asText().replace("{VIEW}", name) + "\nlayout: {";
+    assertThat(
+            answer(
+                "shown.yaml",
+                "syntax",
+                Map.of("shown.yaml", text),
+                a -> a.of("/un-shown", name, "act")))
+        .contains(one.get("binds").asBoolean() ? "This page is not available." : "ACTED");
   }
 }

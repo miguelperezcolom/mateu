@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
@@ -17,6 +17,13 @@ class UnPage {
 @ui("/p-ui")
 class UnUi {
   own = "HUSH-ui";
+}
+
+@ui("/un-shown")
+class UnShown {
+  @button() act() {
+    return new Message("ACTED");
+  }
 }
 
 const FILES: Record<string, string> = {
@@ -57,7 +64,7 @@ function app(file: string, how: "syntax" | "missing", changed: Record<string, st
     writeFileSync(join(dir, name), name === file ? `${text}\n  : [unclosed {\n` : text);
   }
   const log: string[] = [];
-  const http = new MateuHttp([UnPage, UnUi] as never, {
+  const http = new MateuHttp([UnPage, UnUi, UnShown] as never, {
     uploadsSecret: "s3cret",
     specsDirectory: dir,
     logger: { error: (m: string) => void log.push(m), warn: () => {} },
@@ -126,4 +133,25 @@ test.each(['"type": Routes', "type : Routes", "type: !!str Routes", "{type: Rout
 
 test("a file known by its name not to be one of routes closes nothing", async () => {
   expect(await app("offline.yaml", "syntax", { "offline.yaml": "datasets:" }).ask("/p-fine")).not.toContain("This page is not available.");
+});
+
+const TABLE = JSON.parse(readFileSync(new URL("../../../conformance/client/unreadable-files.json", import.meta.url), "utf8")) as {
+  files: { text: string; refused: string[] }[];
+  views: { text: string; binds: boolean }[];
+};
+const NOT_AVAILABLE = "This page is not available.";
+
+test.each(TABLE.files)("it closes what depends on its kind and only that: $text", async ({ text, refused }) => {
+  const uses = "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: bit}]}\n";
+  const components = "type: Components\ncomponents:\n  - {id: bit, name: bit, component: {type: VerticalLayout, content: [{type: Button, label: Act, actionId: act}, {type: FormField, id: pick, dataType: string, optionsSource: {ref: src}}]}}\n";
+  const { ask } = app("more.yaml", "syntax", { "more.yaml": text, "uses-component.yaml": uses, "components.yaml": components });
+  const asked = [...PAGES, "/uses-component"];
+  const closed: string[] = [];
+  for (const page of asked) if ((await ask(page)).includes(NOT_AVAILABLE)) closed.push(page);
+  expect(closed).toEqual(refused[0] === "all" ? asked : refused);
+});
+
+test.each(TABLE.views)("the view it names waits for it however it is named: $text", async ({ text, binds }) => {
+  const { ask } = app("shown.yaml", "syntax", { "shown.yaml": `${text.replaceAll("{VIEW}", "UnShown")}\nlayout: {` });
+  expect(await ask("/un-shown", "UnShown", "act")).toContain(binds ? NOT_AVAILABLE : "ACTED");
 });

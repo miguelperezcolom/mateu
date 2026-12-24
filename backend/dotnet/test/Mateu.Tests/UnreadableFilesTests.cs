@@ -21,6 +21,12 @@ public class UnUi
     [Button] public Message Act() => new("HUSH-acted");
 }
 
+[UI("/un-shown")]
+public class UnShown
+{
+    [Button] public Message Act() => new("ACTED");
+}
+
 /// <summary>A definition that cannot be read may have been closing something: what depends on it is refused,
 /// with the file and the line in the log, and the rest of the application works.</summary>
 [Collection(ProcessWideStateCollection.Name)]
@@ -89,7 +95,8 @@ public sealed class UnreadableFilesTests : IDisposable
             if (name == file && how == "missing") continue;
             var path = Path.Combine(_dir, name);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, name == file ? text + "\n  : [unclosed {\n" : text);
+            File.WriteAllText(path, name == file && how == "syntax" ? text + "\n  : [unclosed {\n" : text);
+            if (name == file && how == "locked" && !OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.None);
         }
         var handler = new SyncHandler(new MateuRegistry(typeof(UnPage).Assembly), specsDir: _dir,
             identity: () => new Identity(Roles: ["staff"]));
@@ -169,4 +176,84 @@ public sealed class UnreadableFilesTests : IDisposable
     [Fact]
     public void A_file_known_by_its_name_not_to_be_one_of_routes_closes_nothing() =>
         Assert.NotEqual("This page is not available.", App("offline.yaml", "syntax", ("offline.yaml", "datasets:"))("/p-fine", "", ""));
+
+    private const string NotAvailable = "This page is not available.";
+
+    private static JsonElement Table(string of)
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "conformance", "client", "unreadable-files.json"))) root = root.Parent!;
+        return JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "conformance", "client", "unreadable-files.json"))).RootElement.GetProperty(of);
+    }
+
+    public static TheoryData<string, string> Kinds()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var one in Table("files").EnumerateArray())
+            data.Add(one.GetProperty("text").GetString()!, string.Join(" ", one.GetProperty("refused").EnumerateArray().Select(r => r.GetString())));
+        return data;
+    }
+
+    /// <summary>What it closes is what its kind may have been closing, however the kind is written; a file that
+    /// is something else closes nothing but itself.</summary>
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void It_closes_what_depends_on_its_kind_and_only_that(string text, string refused)
+    {
+        const string uses = "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: bit}]}\n";
+        const string components = "type: Components\ncomponents:\n  - {id: bit, name: bit, component: {type: VerticalLayout, content: [{type: Button, label: Act, actionId: act}, {type: FormField, id: pick, dataType: string, optionsSource: {ref: src}}]}}\n";
+        var ask = App("more.yaml", "syntax", ("more.yaml", text), ("uses-component.yaml", uses), ("components.yaml", components));
+        string[] asked = [.. Pages, "/uses-component"];
+        var closed = asked.Where(p => ask(p, "", "") == NotAvailable);
+        Assert.Equal(refused == "all" ? asked : refused.Split(' ', StringSplitOptions.RemoveEmptyEntries), closed);
+    }
+
+    public static TheoryData<string, bool> Views()
+    {
+        var data = new TheoryData<string, bool>();
+        foreach (var one in Table("views").EnumerateArray()) data.Add(one.GetProperty("text").GetString()!, one.GetProperty("binds").GetBoolean());
+        return data;
+    }
+
+    /// <summary>The view it names is not served at another route either, and one it does not name is.</summary>
+    [Theory]
+    [MemberData(nameof(Views))]
+    public void The_view_it_names_waits_for_it_however_it_is_named(string text, bool binds)
+    {
+        var name = typeof(UnShown).FullName!;
+        var answer = App("shown.yaml", "syntax", ("shown.yaml", text.Replace("{VIEW}", name) + "\nlayout: {"))("/un-shown", name, "act");
+        if (binds) Assert.Equal(NotAvailable, answer);
+        else Assert.Contains("ACTED", answer);
+    }
+
+    [Theory]
+    [InlineData("{type: Select, id: pick, dataSource: src}", true)]
+    [InlineData("{type: Select, id: pick, datasource: src}", true)]
+    [InlineData("{type: Select, id: pick, SOURCE: src}", true)]
+    [InlineData("{type: Notifications, id: pick, markRead: src}", true)]
+    [InlineData("{type: Notifications, id: pick, MARKREAD: src}", true)]
+    [InlineData("{type: Select, id: pick, source: [src]}", false)]
+    [InlineData("{type: Text, id: pick, sourced: src}", false)]
+    [InlineData("{type: Text, id: pick, sourceOf: src}", false)]
+    [InlineData("{type: Text, id: pick, markReader: src}", false)]
+    [InlineData("{type: Text, id: pick, text: source}", false)]
+    [InlineData("{type: Text, id: pick, sou: src}", false)]
+    public void A_page_that_names_a_source_waits_for_the_file_of_sources(string component, bool closed) =>
+        Assert.Equal(closed, App("sources.yaml", "syntax", ("fine.yaml", $"layout: {component}\n"))("/p-fine", "", "") == NotAvailable);
+
+    /// <summary>One the process may not open is no different, and nothing can be read of it.</summary>
+    [Theory]
+    [InlineData("lay.yaml", "/p-layout")]
+    [InlineData("partials/bit.yaml", "/p-part")]
+    [InlineData("actions.yaml", "/p-act")]
+    [InlineData("sources.yaml", "/p-src")]
+    [InlineData("routes.yaml", "")]
+    public void One_the_process_may_not_read_is_no_different(string file, string page)
+    {
+        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess) return; // it may read every file
+        var ask = App(file, "locked");
+        Assert.Equal(page == "" ? Pages : [page], Pages.Where(p => ask(p, "", "") == NotAvailable));
+        Assert.Contains(_log.Errors, m => m.Contains($"{file}: the process may not read it"));
+        Assert.Null(UnreadableFiles.ViewModelIn(Path.Combine(_dir, file)));
+    }
 }

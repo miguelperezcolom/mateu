@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -32,6 +33,13 @@ class UnUi:
     @button
     def act(self):
         return Message("HUSH-acted")
+
+
+@ui("un-shown")
+class UnShown:
+    @button
+    def act(self):
+        return Message("ACTED")
 
 
 NAME = f"{__name__}.UnPage"
@@ -188,3 +196,23 @@ def test_a_folder_the_process_may_not_list_or_enter_is_no_different(app, tmp_pat
 def test_a_file_known_by_its_name_not_to_be_one_of_routes_closes_nothing(app):
     ask = app(**{"offline.yaml": "datasets: [unclosed\n: {\n"})
     assert "This page is not available." not in ask("/p-fine")
+
+
+TABLE = json.loads((Path(__file__).resolve().parents[3] / "conformance/client/unreadable-files.json").read_text(encoding="utf-8"))
+NOT_AVAILABLE = "This page is not available."
+
+
+@pytest.mark.parametrize("one", TABLE["files"], ids=lambda one: repr(one["text"]))
+def test_it_closes_what_depends_on_its_kind_and_only_that(app, one):
+    uses = "layout: {type: VerticalLayout, content: [{type: ComponentRef, ref: bit}]}\n"
+    components = "type: Components\ncomponents:\n  - {id: bit, name: bit, component: {type: VerticalLayout, content: [{type: Button, label: Act, actionId: act}, {type: FormField, id: pick, dataType: string, optionsSource: {ref: src}}]}}\n"
+    ask = app("more.yaml", **{"more.yaml": one["text"], "uses-component.yaml": uses, "components.yaml": components})
+    asked = [*PAGES, "/uses-component"]
+    assert [p for p in asked if NOT_AVAILABLE in ask(p)] == (asked if one["refused"] == ["all"] else one["refused"])
+
+
+@pytest.mark.parametrize("one", TABLE["views"], ids=lambda one: repr(one["text"]))
+def test_the_view_it_names_waits_for_it_however_it_is_named(app, one):
+    name = f"{__name__}.UnShown"
+    answer = app("shown.yaml", **{"shown.yaml": one["text"].replace("{VIEW}", name) + "\nlayout: {"})("/un-shown", name, "act")
+    assert (NOT_AVAILABLE if one["binds"] else "ACTED") in answer

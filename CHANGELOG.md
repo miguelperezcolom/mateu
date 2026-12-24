@@ -34,8 +34,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   - **The four backends, YAML files that cannot be read:** look in the log of your current version for warnings about
     files in `specs/ui`, and fix them before you upgrade. A page whose YAML cannot be read, or whose layout or partial
     does not exist, is now refused with "This page is not available." The log says `Refused request: a definition cannot be read`,
-    with the file and the line. If the file is one that declares routes, or may be, every page is refused until you fix it.
-    TypeScript did not log these files, so check there that each one is valid YAML.
+    with the file and the line. While a file that declares routes, or may be one, gives a syntax error, every page is refused.
+    TypeScript did not log these files, so check there that each one is valid YAML. The log does not show every mistake: check
+    these files with a YAML validator too, and that your routes open for the roles they should.
   - **Java, views with a YAML layout:** the layout's `eyesOnly`, `readOnlyUnless` and actions' `access:` now count for
     every view, wherever it is drawn. Users without the role no longer get those fields and buttons, and the actions
     answer 403. A view shown in a drawer or inside another page is now drawn with its own layout, as on its page:
@@ -175,10 +176,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **What a method says follows its role, in the four backends**: a banner, a key figure or the options of a context
   selector whose method has `@EyesOnly` are left out for users without the role, and so are an app's floating buttons
   and the buttons of a form inside a section that have it.
-- **A page whose YAML cannot be read is refused, in the four backends**, instead of being drawn without what the file
+- **A page whose YAML gives a syntax error is refused, in the four backends**, instead of being drawn without what the file
   says. It holds for its layout or a partial (also when the file is missing), `actions.yaml` or a source file that the page
-  uses; the other pages work. A file that declares routes (`routes.yaml`, `type: Routes`, `type: UI`), or one that
-  cannot be told from it, is for every page. The application starts, the log names the file and the line, and so does the page in development mode.
+  uses; the other pages work. While a file that declares routes (`routes.yaml`, `type: Routes`, `type: UI`), or one that
+  cannot be told from it, gives a syntax error, every page is refused. The application starts, the log names the file and the line, and so does the page in development mode.
 - **Java: `access:` on a route is for the page that opens**, by its class and its own route, also when an app's menu
   opens it. A page that several routes open stays open to whoever may open one of them.
 - **Java: a class's YAML layout says who sees and changes its fields also where the class is a record, a row, a
