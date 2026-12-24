@@ -8,6 +8,7 @@ from enum import Enum
 import inspect
 from typing import (
     Any,
+    Callable,
     get_args,
     get_origin,
 )
@@ -76,6 +77,40 @@ FROM_CONFLICT_DIALOG = "_conflictDialog"
 def _from_conflict_dialog(rq: RunActionRq) -> bool:
     v = (rq.parameters or {}).get(FROM_CONFLICT_DIALOG)
     return v is True or (v is not None and str(v).lower() == "true")
+
+
+def _shows(page: Any, list_type: type, field: str | None, depth: int = 4) -> bool:
+    """Whether a page, or a record of a list, shows the list, in that field when it is named."""
+    from ..scope_seals import _type_arguments
+
+    if not isinstance(page, type) or depth == 0 or (page.__module__ or "").split(".")[0] in ("mateu_ui", "builtins"):
+        return False
+    records = _type_arguments(page)
+    if records:
+        return field is not None and any(_shows(r, list_type, field, depth - 1) for r in records)
+    return any(
+        (f.type is list_type and (field is None or field.replace("-", "").lower() == f.name.replace("_", "").lower()))
+        or _shows(f.type, list_type, field, depth - 1)
+        for f in view_fields(page)
+    )
+
+
+def _real_id(find: Callable[[str], Any]) -> Callable[[str], Any]:
+    """``find``, for a list that may answer an id it does not know with an error: whoever needs it says so."""
+
+    def real_id(id_: str) -> Any:
+        try:
+            return find(id_)
+        except Exception:  # noqa: BLE001 - the same call, or the write, fails next
+            return None
+
+    return real_id
+
+
+def _alike(one: str, other: str) -> bool:
+    """Whether the two addresses may be the same one, whatever their parameters are."""
+    a, b = one.strip("/").split("/"), other.strip("/").split("/")
+    return len(a) == len(b) and all(x.startswith(":") or y.startswith(":") or x == y for x, y in zip(a, b))
 
 
 class CrudHandlerMixin(MixinBase):
@@ -152,9 +187,14 @@ class CrudHandlerMixin(MixinBase):
             or aid.startswith("action-on-view-")
             or (aid in ("view", "edit") and getattr(crud_type, "__mateu_edit_in_drawer__", False))
         )
+        writes = aid in ("create", "save", SAVE_AND_NEXT)
+        real_id = _real_id(lambda known: _id_of(crud, awaited(crud.get(known))))
         self.ensure_record_reachable(
-            crud_type, base_route, id_ if id_ is not None else self._row_id(rq) if names_a_record else None
+            crud_type, base_route, id_ if id_ is not None else self._row_id(rq) if names_a_record else None,
+            edits=writes or aid == "edit" or (aid in (None, "") and mode == "edit"), real_id=real_id,
         )
+        if aid == "new" or mode == "new" or (writes and id_ is None):
+            self.ensure_may_create(crud_type, base_route)
 
         # A Lookup() field on the entity form searches its options through the crud view.
         if aid and aid.startswith("search-"):
@@ -220,7 +260,7 @@ class CrudHandlerMixin(MixinBase):
             # the listing re-runs its search in place.
             deleted = self._selected_ids(rq)
             # all of them or none
-            self.ensure_record_reachable(crud_type, base_route, *deleted)
+            self.ensure_record_reachable(crud_type, base_route, *deleted, real_id=real_id)
             for row_id in deleted:
                 self.delete(crud, row_id)
             refreshed = self.crud_search(crud, element, rq)
@@ -574,26 +614,122 @@ class CrudHandlerMixin(MixinBase):
             return args[0] if args and isinstance(args[0], type) else element
         return None
 
-    def record_reachable(self, list_type: type, base_route: str, id_: str) -> bool:
-        """Whether the caller may open record ``id_`` of a list: its address, the list's and the id, is
-        reachable for them where the request opened the list, and at one of the addresses the list's
-        class has. A class with none says nothing."""
-        routes = self.routes
+    def record_reachable(self, list_type: type, base_route: str, id_: str, edits: bool = False) -> bool:
+        """Whether the caller may open record ``id_`` of a list. Only the addresses the application
+        gives the list count, never the one a request says: the ones the routes file or its ``@ui``
+        gives it, and one of them has to open the record. When it has none, no closed address may
+        hang from the page that shows it. ``base_route`` only fills the parameters of an address."""
+        closed = self._closed_routes()
+        return not closed or self.open_records_of(list_type, base_route, closed, edits)(id_)
+
+    def _closed_routes(self) -> list:
+        """The entries of the routes file whose address is closed to the caller."""
+        return [
+            e for e in self.routes.authored().routes
+            if e.route and not self.routes.is_reachable(e.route, self.mapper.authorized)
+        ]
+
+    def open_records_of(
+        self, list_type: type, base_route: str, closed: list, edits: bool = False
+    ) -> Callable[[str], bool]:
+        """:meth:`record_reachable` for many records: ``closed`` and the list's addresses are looked up once.
+        ``edits``: the address they are edited at has to be open too."""
+        own = self._addresses_of(list_type)
 
         def reachable(at: str) -> bool:
-            return routes.is_reachable(at.strip("/") + "/" + id_, self.mapper.authorized)
+            return self.routes.is_reachable(at, self.mapper.authorized)
 
+        def opens(at: str, id_: str) -> bool:
+            pattern = at.strip("/")
+            if ":" in pattern:
+                here = "/".join(base_route.strip("/").split("/")[: pattern.count("/") + 1])
+                if _alike(pattern, here):
+                    pattern = here
+                elif any(_alike(e.route, f"{pattern}/{id_}") for e in closed):
+                    return False
+            return reachable(f"{pattern}/{id_}")
+
+        def may_open(id_: str) -> bool:
+            names = [id_, f"{id_}/edit"] if edits else [id_]
+            if own:
+                return any(all(opens(at, name) for at in written for name in names) for written in own)
+            return not any(self._is_of(e, list_type, name) for e in closed for name in names)
+
+        return may_open
+
+    def _addresses_of(self, list_type: type) -> list[list[str]]:
+        """The addresses the routes file and its ``@ui`` give a list, each in the ways it is written."""
         name = type_name(list_type)
-        own = [e.route for e in routes.authored().routes if (e.view_model or "").strip() == name]
-        own += self.registry.routes_of(name)
-        return (base_route.strip("/") == "" or reachable(base_route)) and (
-            not own or any(reachable(r) for r in own)
-        )
+        own = [[e.route] for e in self.routes.authored().routes if (e.view_model or "").strip() == name]
+        # its @ui, also as the mount of an app serves it
+        declared, *mounted = self.registry.routes_of(name) or [None]
+        if declared is not None:
+            own += [[declared, at] for at in mounted] or [[declared]]
+        return own
 
-    def ensure_record_reachable(self, list_type: type, base_route: str, *ids: str | None) -> None:
+    def closed_addresses_of(self, list_type: type) -> list:
+        """The entries closed to the caller that say something of the records of a list."""
+        lists = [at.strip("/").split("/") for written in self._addresses_of(list_type) for at in written]
+
+        def matters(entry) -> bool:
+            segments = entry.route.strip("/").split("/")
+            if not lists:
+                return any(self._is_of(entry, list_type, "/".join(segments[-n:])) for n in (1, 2))
+            return any(_alike("/".join(segments[: len(at)]), "/".join(at[: len(segments)])) for at in lists)
+
+        return sorted((e for e in self._closed_routes() if matters(e)), key=lambda e: e.route)
+
+    def _is_of(self, entry, list_type: type, id_: str) -> bool:
+        """Whether a closed address is the one of record ``id_`` of a list nobody gives an address: it
+        hangs from the page that shows the list (``guests/:guest/rooms/:id``, where the guest's page
+        shows ``rooms``) and opens no page of its own."""
+        segments, length = entry.route.strip("/").split("/"), len(id_.split("/"))
+        if entry.view_model or entry.definition or not _alike("/".join(segments[-length:]), id_):
+            return False
+        if self.registry.resolve(None, entry.route) is not None:
+            return False
+        at = segments[:-length]
+        for n in range(len(at), -1, -1):
+            prefix = "/".join(at[:n])
+            match = self.routes.match(prefix)
+            bound = match.entry.view_model if match else None
+            page = self.registry.resolve(None, prefix) or (self.registry.resolve(bound, None) if bound else None)
+            if page is not None and _shows(page, list_type, at[-1] if n < len(at) else None):
+                return True
+        return False
+
+    def ensure_record_reachable(
+        self, list_type: type, base_route: str, *ids: str | None, edits: bool = False,
+        real_id: Callable[[str], Any] | None = None,
+    ) -> None:
+        """``real_id`` says the id of the record the list finds under one: its store may find record 7 under 07."""
+        closed = self._closed_routes()
+        if not closed:
+            return
+        may_open = self.open_records_of(list_type, base_route, closed, edits)
+        looks = real_id is not None and bool(self.closed_addresses_of(list_type))
         for id_ in ids:
-            if id_ and not self.record_reachable(list_type, base_route, id_):
+            if not id_:
+                continue
+            found = real_id(id_) if looks and may_open(id_) else None
+            if not may_open(id_) or (found not in (None, "") and not may_open(str(found))):
                 action_guard.deny(f"a record of {type_name(list_type)} declares access: not satisfied")
+
+    def ensure_may_create(self, list_type: type, base_route: str) -> None:
+        """Refuses the caller a create when the address for it (``recs/new``) is closed to them."""
+        closed = [e for e in self._closed_routes() if e.route.strip("/").split("/")[-1] == "new"]
+        if not closed:
+            return
+
+        def opens(at: str) -> bool:
+            pattern = at.strip("/")
+            here = "/".join(base_route.strip("/").split("/")[: pattern.count("/") + 1])
+            return not any(_alike(e.route, f"{here if _alike(pattern, here) else pattern}/new") for e in closed)
+
+        own = self._addresses_of(list_type)
+        if not (any(all(map(opens, written)) for written in own) if own
+                else not any(self._is_of(e, list_type, "new") for e in closed)):
+            action_guard.deny(f"creating in {type_name(list_type)} declares access: not satisfied")
 
     @staticmethod
     def parse_crud_route(base_route: str, route: str | None):
@@ -772,9 +908,9 @@ class CrudHandlerMixin(MixinBase):
             # write back to its default (GA round 2, N3; Java's FilteredAutoCrud.create, .NET's
             # crud create). Gated as an edit first (403), then refused: a New form never edits.
             chosen = _id_of(crud, entity)
-            if chosen is not None and str(chosen).strip() != "" and awaited(crud.get(str(chosen))) is not None:
+            if chosen is not None and str(chosen).strip() != "" and (taken := awaited(crud.get(str(chosen)))) is not None:
                 crud_type = type(crud)
-                self.ensure_record_reachable(crud_type, base_route, str(chosen))
+                self.ensure_record_reachable(crud_type, base_route, str(chosen), real_id=lambda _: _id_of(crud, taken))
                 if class_flag(crud_type, "__mateu_read_only__", False) or not _capable(crud, "can_edit"):
                     from ..action_guard import MateuForbiddenException
 
@@ -836,7 +972,7 @@ class CrudHandlerMixin(MixinBase):
             raise
         if in_drawer and rq.action_id == SAVE_AND_NEXT and id_ is not None:
             next_id = crud.next_id_after(id_)
-            if next_id is not None and self.record_reachable(type(crud), base_route, str(next_id)):
+            if next_id is not None and self.record_reachable(type(crud), base_route, str(next_id), edits=True):
                 # the drawer stays open and is re-sent with the same id for the next row (the Add
                 # fragment of an open overlay refreshes it in place) while the listing refreshes:
                 # the saved event (Java parity) + the search re-run (the port's listing refresh)

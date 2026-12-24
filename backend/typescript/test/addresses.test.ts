@@ -5,20 +5,27 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { finalAddress } from "../src/core/paths.js";
-import { app, Crud, editableOnlyWhenCreating, InMemoryPresenceStore, listToolbarButton, MateuHttp, text, ui, viewToolbarButton, type ActionRequest } from "../src/index.js";
+import { app, button, Crud, editableOnlyWhenCreating, InMemoryPresenceStore, Listing, listToolbarButton, MateuHttp, subresource, text, ui, viewToolbarButton, type ActionRequest } from "../src/index.js";
 
 type J = Record<string, any>;
 const TABLE = JSON.parse(readFileSync(new URL("../../../conformance/who-sees-what/addresses.json", import.meta.url), "utf8")) as J;
 const did: string[] = [];
 
+class AddressedExtra {
+  @text() note = "";
+  @button("Accept") accept(): void {
+    did.push("accept");
+  }
+}
+
 class AddressedRoom {
   @text() id = "";
   @text() name = "";
+  extra = new AddressedExtra();
 }
 const room = (id: string, name: string): AddressedRoom => Object.assign(new AddressedRoom(), { id, name });
 
-@ui("/addressed")
-class AddressedRooms extends Crud(AddressedRoom) {
+class AddressedList extends Crud(AddressedRoom) {
   fetch(): AddressedRoom[] {
     return [room("7", "SEVEN"), room("8", "EIGHT")];
   }
@@ -31,6 +38,10 @@ class AddressedRooms extends Crud(AddressedRoom) {
   delete(id: string): void {
     did.push(`delete ${id}`);
   }
+}
+
+@ui("/addressed")
+class AddressedRooms extends AddressedList {
   @listToolbarButton("Mark")
   mark(rq: ActionRequest): void {
     did.push(...(rq.selectedRows as AddressedRoom[]).map((r) => `mark ${r.id}`));
@@ -41,9 +52,9 @@ class AddressedRooms extends Crud(AddressedRoom) {
   }
 }
 
-class AddressedNested extends AddressedRooms {}
+class AddressedNested extends AddressedList {}
 
-class AddressedMounted extends AddressedRooms {}
+class AddressedMounted extends AddressedList {}
 
 class AddressedByHand {
   @text() @editableOnlyWhenCreating() id = "";
@@ -66,7 +77,79 @@ class AddressedTyped extends Crud(AddressedByHand) {
   }
 }
 
-const LISTS: Record<string, [string, string]> = { rooms: ["/addressed", "AddressedRooms"], typed: ["/addressed-typed", "AddressedTyped"], nested: ["/addressed-guests/3/rooms", "AddressedNested"], mounted: ["/addressed-shop/list", "AddressedMounted"] };
+/** The list that finds record 7 under 07, too. */
+@ui("/addressed-loose")
+class AddressedLoose extends AddressedTyped {
+  override get(id: string): AddressedByHand {
+    return super.get(id.trim().replace(/^[+0]+/, ""));
+  }
+}
+
+/** The list that writes its own save and create. */
+@ui("/addressed-hand")
+class AddressedHand extends Listing(AddressedByHand) {
+  search(): AddressedByHand[] {
+    return [byHand("7", "SEVEN"), byHand("8", "EIGHT")];
+  }
+  view(id: string): AddressedByHand | undefined {
+    return this.search().find((r) => r.id === id);
+  }
+  edit(id: string): AddressedByHand | undefined {
+    return this.view(id);
+  }
+  save(editor: AddressedByHand): string {
+    did.push(`save ${editor.id}`);
+    return editor.id;
+  }
+  creationForm(): AddressedByHand {
+    return new AddressedByHand();
+  }
+  create(form: AddressedByHand): string {
+    did.push(`create ${form.id}`);
+    return form.id;
+  }
+  deleteAllById(ids: string[]): void {
+    did.push(...ids.map((id) => `delete ${id}`));
+  }
+}
+const byHand = (id: string, name: string): AddressedByHand => Object.assign(new AddressedByHand(), { id, name });
+
+/** The list with two addresses in the routes file. */
+class AddressedTwice extends AddressedList {}
+
+/** The list inside a page. */
+class AddressedWithin extends AddressedList {}
+
+@ui("/addressed-page")
+class AddressedPage {
+  @text() name = "Page";
+  @subresource(AddressedWithin) rooms: AddressedWithin | null = null;
+}
+
+/** The only address that asks for the role. */
+const ALONE: Record<string, string> = { page: "addressed-closed/7", unknown: "addressed-stays/7", tied: "addressed-page/rooms/7", below: "addressed-people/:id/rooms/7" };
+const LISTS: Record<string, [string, string]> = { rooms: ["/addressed", "AddressedRooms"], typed: ["/addressed-typed", "AddressedTyped"], nested: ["/addressed-guests/3/rooms", "AddressedNested"], mounted: ["/addressed-shop/list", "AddressedMounted"], loose: ["/addressed-loose", "AddressedLoose"], byhand: ["/addressed-hand", "AddressedHand"], twice: ["/addressed-front/list", "AddressedTwice"], within: ["/_subresource/AddressedPage/rooms", "AddressedWithin"] };
+
+/** The record whose page shows the list. */
+class AddressedPerson {
+  @text() id = "";
+  @subresource(AddressedWithin) rooms: AddressedWithin | null = null;
+}
+
+@ui("/addressed-people")
+class AddressedPeople extends Crud(AddressedPerson) {
+  fetch(): AddressedPerson[] {
+    return [];
+  }
+  get(): undefined {}
+  save(): void {}
+  delete(): void {}
+}
+
+@ui("/addressed-closed/7")
+class AddressedClosed {
+  @text() name = "Closed";
+}
 
 @ui("/addressed-desk")
 @app("Desk", { presence: true })
@@ -76,12 +159,14 @@ const quiet = { error: () => {}, warn: () => {}, info: () => {} };
 
 async function send(closed: string, who: string, body: J): Promise<{ status: number; body: string }> {
   const specs = mkdtempSync(join(tmpdir(), "addresses-"));
-  const id = closed === "one" ? "7" : ":id";
+  const id = ({ one: "7", edit: ":id/edit", new: "new" } as Record<string, string>)[closed] ?? ":id";
   mkdirSync(join(specs, "shop"));
-  writeFileSync(join(specs, "shop", "routes.yaml"), `type: Routes\nbasePath: /addressed-shop\nroutes:\n  - {route: list, viewModel: AddressedMounted}\n  - {route: 'list/${id}', access: {roles: [boss]}}\n`);
-  writeFileSync(join(specs, "routes.yaml"), "type: Routes\nroutes:\n" + ["addressed", "addressed-typed"].map((list) => `  - {route: '${list}/${id}', access: {roles: [boss]}}\n`).join("")
+  const alone = ALONE[closed];
+  if (!alone) writeFileSync(join(specs, "shop", "routes.yaml"), `type: Routes\nbasePath: /addressed-shop\nroutes:\n  - {route: list, viewModel: AddressedMounted}\n  - {route: 'list/${id}', access: {roles: [boss]}}\n`);
+  writeFileSync(join(specs, "routes.yaml"), alone ? `type: Routes\nroutes:\n  - {route: '${alone}', access: {roles: [boss]}}\n` : "type: Routes\nroutes:\n" + ["addressed", "addressed-typed", "addressed-loose", "addressed-hand"].map((list) => `  - {route: '${list}/${id}', access: {roles: [boss]}}\n`).join("")
+    + ["front", "back"].map((at) => `  - {route: 'addressed-${at}/list', viewModel: AddressedTwice}\n`).join("") + `  - {route: 'addressed-back/list/${id}', access: {roles: [boss]}}\n`
     + `  - {route: 'addressed-guests/:guest/rooms', viewModel: AddressedNested}\n  - {route: 'addressed-guests/:guest/rooms/${id}', access: {roles: [boss]}}\n`);
-  const http = new MateuHttp([AddressedRooms, AddressedNested, AddressedMounted, AddressedTyped, AddressedDesk], { specsDirectory: specs, logger: quiet, presenceStore: new InMemoryPresenceStore() } as never);
+  const http = new MateuHttp([AddressedRooms, AddressedNested, AddressedMounted, AddressedTyped, AddressedLoose, AddressedHand, AddressedTwice, AddressedWithin, AddressedPage, AddressedClosed, AddressedPeople, AddressedDesk], { specsDirectory: specs, logger: quiet, presenceStore: new InMemoryPresenceStore() } as never);
   const answer = await http.handle({ method: "POST", path: "/mateu/v3/sync/x", headers: { "content-type": "application/json" }, principal: { name: who, roles: [who] }, body: JSON.stringify(body) } as never);
   return { status: answer.status, body: String(answer.body) };
 }
@@ -90,14 +175,14 @@ async function ask(closed: string, c: J, who: string): Promise<{ refused: boolea
   did.length = 0;
   const [list, type] = LISTS[c["list"]]!;
   const { status, body } = await send(closed, who, {
-    route: c["address"] ?? list, consumedRoute: list, serverSideType: type, actionId: c["action"] ?? "",
+    route: c["address"] ?? list, consumedRoute: "consumed" in c ? c["consumed"] : list, serverSideType: type, actionId: c["action"] ?? "",
     componentState: c["state"] ?? {}, parameters: c["parameters"] ?? {}, appState: {},
   });
   return { refused: status === 403, shows: body.includes("SEVEN") && !body.includes("EIGHT"), did: did.join(";") };
 }
 
 describe("the address of a record says who opens it", () => {
-  for (const closed of ["closed", "one"])
+  for (const closed of ["closed", "one", "edit", "new", ...Object.keys(ALONE)])
     for (const c of (TABLE[closed] as J[]).filter((x) => !(x["notIn"] ?? []).includes("typescript")))
       test(`${closed}: ${c["name"]}`, async () => {
         const boss = await ask(closed, c, "boss");
@@ -110,6 +195,15 @@ describe("the address of a record says who opens it", () => {
         else {
           expect(staff.shows).toBe(false);
           expect(staff.did).not.toContain("7");
+        }
+        for (const consumed of ["", "_empty", "/addressed-elsewhere", null]) {
+          const varied = { ...c, consumed };
+          const again = await ask(closed, varied, "staff");
+          if (c["staff"] === "allowed") expect(again).toEqual(await ask(closed, varied, "boss"));
+          else {
+            expect(again.shows).toBe(false);
+            expect(again.did).not.toContain("7");
+          }
         }
       });
 });

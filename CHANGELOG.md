@@ -12,11 +12,30 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 **Before you upgrade:** if a route in your routes file asks for a role to open the records of a list
 (`recs/:id` with `access:`) and the list itself is open to more people, those without the role can now get a 403,
-"You are not allowed to do this", in places where they did not: opening or saving such a record in the list's drawer,
-deleting ticked rows when one of them is such a record (nothing is deleted then), undoing that delete, and opening
-the record where the list is shown at another address. If they should be able to do it, give them the role, or take
-`access:` out of the records' route. Editing cells in the list and your own buttons on the ticked rows work as before:
-they are the list's, and their roles are declared there.
+"You are not allowed to do this", in places where they did not. If they should be able to do it, give them the role, or
+take `access:` out of the records' route.
+
+- **In the list:** opening or saving such a record in its drawer, deleting ticked rows when one of them is such a record
+  (nothing is deleted then), undoing that delete, and creating a record under the id of such a record. Editing cells in
+  the list and your own buttons on the ticked rows work as before: they are the list's, and their roles are declared
+  there.
+- **At another address:** the same where the list is shown at another address, in a menu or inside a page.
+- **Editing and creating:** if what asks for the role is the address where a record is edited (`recs/:id/edit`) or the
+  one for a new record (`recs/new`), saving it or creating one is refused in the list, wherever the list is shown.
+  Opening a record to read it, and deleting it, depend only on `recs/:id`.
+- **Your own code** that writes to your store has to check the role itself, as before: the `importRows` of an import
+  wizard, for example. Put the role on the wizard's class.
+- **A route for one record** (`recs/7`) now also counts when your application finds that record under another way of
+  writing its id (`07`).
+- **Offline (Java, .NET, Python):** devices no longer download such a record, and one that has it removes it the next
+  time it synchronizes. A change of it is now rejected when the device sends it: it stays on the device, with the
+  reason, and the changes after it wait until the user tries again, edits it or discards it. A dataset with its own
+  roles (`@EyesOnly` on its source) isn't affected: those roles decide. In Java, a dataset over a store that no list is
+  tied to needs its own role.
+- **Lists without a route:** in a list shown inside a page, the closed addresses that hang from that page count
+  (`guests/:guest/rooms/:id`, where the guest's page shows `rooms`). If users now get a 403 there, give that list a route
+  in the routes file. A closed address that nothing ties to the list changes nothing in it.
+
 See [What the address of a record covers](https://mateu.io/define/yaml/permissions/#what-the-address-of-a-record-covers).
 
 ### Fixed

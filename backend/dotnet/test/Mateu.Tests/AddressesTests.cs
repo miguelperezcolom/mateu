@@ -7,10 +7,17 @@ using Xunit;
 
 namespace Mateu.Tests;
 
+public class AddressedExtra
+{
+    public string Note { get; set; } = "";
+    [Button] public void Accept() => AddressedList.Did.Add("accept");
+}
+
 public class AddressedRoom
 {
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
+    public AddressedExtra Extra { get; set; } = new();
 }
 
 public abstract class AddressedList : Crud<AddressedRoom>
@@ -48,6 +55,8 @@ public class AddressedRooms : AddressedList, IRestorable<string>
 public class AddressedDrawer : AddressedList
 {
     public override bool EditInDrawer => true;
+    public override CrudDisplay Display => CrudDisplay.Defaults with { SaveAndNext = Toggle.On };
+    public override string? NextIdAfter(string currentId) => currentId == "7" ? "8" : "7";
 }
 
 public class AddressedNested : AddressedList;
@@ -74,6 +83,65 @@ public class AddressedTyped : Crud<AddressedByHand>
     public override void Delete(string id) => AddressedList.Did.Add("delete " + id);
 }
 
+/// <summary>The list that finds record 7 under 07, too.</summary>
+[UI("/addressed-loose")]
+public class AddressedLoose : AddressedTyped
+{
+    public override AddressedByHand? Get(string id) => base.Get(id.Trim().TrimStart('+', '0'));
+}
+
+/// <summary>The list that writes its own save and create.</summary>
+[UI("/addressed-hand")]
+public class AddressedHand : IListing<AddressedByHand>, INavigable<AddressedByHand, string>, IEditable<AddressedByHand, string>,
+    ICreatable<AddressedByHand, string>, IDeletable<string>
+{
+    public ListingData<AddressedByHand> Search(SearchRequest request) => ListingData<AddressedByHand>.From(new AddressedTyped().Fetch(null));
+    public AddressedByHand View(string id) => Edit(id);
+    public AddressedByHand Edit(string id) => new AddressedTyped().Get(id)!;
+    public string Save(AddressedByHand editor) => Written("save ", editor.Id);
+    public AddressedByHand CreationForm() => new();
+    public string Create(AddressedByHand form) => Written("create ", form.Id);
+    public void DeleteAllById(IReadOnlyList<string> ids) => AddressedList.Did.AddRange(ids.Select(id => "delete " + id));
+
+    private static string Written(string how, string id)
+    {
+        AddressedList.Did.Add(how + id);
+        return id;
+    }
+}
+
+/// <summary>The list with two addresses in the routes file.</summary>
+public class AddressedTwice : AddressedList;
+
+/// <summary>The list inside a page.</summary>
+public class AddressedWithin : AddressedList;
+
+[UI("/addressed-page")]
+public class AddressedPage
+{
+    public string Name { get; set; } = "Page";
+    [Subresource] public AddressedWithin? Rooms { get; set; }
+}
+
+/// <summary>The record whose page shows the list.</summary>
+public class AddressedPerson
+{
+    public string Id { get; set; } = "";
+    [Subresource] public AddressedWithin? Rooms { get; set; }
+}
+
+[UI("/addressed-people")]
+public class AddressedPeople : Crud<AddressedPerson>
+{
+    public override IEnumerable<AddressedPerson> Fetch(string? search) => [];
+}
+
+[UI("/addressed-closed/7")]
+public class AddressedClosed
+{
+    public string Name { get; set; } = "Closed";
+}
+
 [UI("/addressed-desk")]
 [App("Desk", Presence = true)]
 public class AddressedDesk;
@@ -84,10 +152,19 @@ public class AddressedDesk;
 public sealed class AddressesTests
 {
     private static readonly JsonObject Table = Read();
+    /// <summary>The only address that asks for the role.</summary>
+    private static readonly Dictionary<string, string> Alone = new()
+    {
+        ["page"] = "addressed-closed/7",
+        ["unknown"] = "addressed-stays/7",
+        ["tied"] = "addressed-page/rooms/7",
+        ["below"] = "addressed-people/:id/rooms/7",
+    };
     private static readonly Dictionary<string, Type> Lists = new()
     {
         ["rooms"] = typeof(AddressedRooms), ["drawer"] = typeof(AddressedDrawer), ["inline"] = typeof(AddressedInline), ["typed"] = typeof(AddressedTyped),
         ["nested"] = typeof(AddressedNested), ["mounted"] = typeof(AddressedMounted),
+        ["loose"] = typeof(AddressedLoose), ["byhand"] = typeof(AddressedHand), ["twice"] = typeof(AddressedTwice), ["within"] = typeof(AddressedWithin),
     };
 
     private static JsonObject Read()
@@ -98,24 +175,31 @@ public sealed class AddressesTests
     }
 
     public static IEnumerable<object[]> Cases() =>
-        from closed in new[] { "closed", "one" }
+        from closed in new[] { "closed", "one", "edit", "new" }.Concat(Alone.Keys)
         from c in Table[closed]!.AsArray()
         where c!["notIn"]?.AsArray().Any(n => $"{n}" == "dotnet") != true
         select new object[] { closed, $"{c!["name"]}" };
 
     private static SyncHandler Server(string closed, string who)
     {
-        var id = closed == "one" ? "7" : ":id";
+        var id = closed switch { "one" => "7", "edit" => ":id/edit", "new" => "new", _ => ":id" };
         var root = Directory.CreateTempSubdirectory("addresses-").FullName;
         File.WriteAllText(Path.Combine(root, "routes.yaml"), "type: Routes\nroutes:\n" + string.Concat(
-            new[] { "addressed", "addressed-drawer", "addressed-inline", "addressed-typed" }
+            new[] { "addressed", "addressed-drawer", "addressed-inline", "addressed-typed", "addressed-loose", "addressed-hand" }
                 .Select(list => $"  - {{route: '{list}/{id}', access: {{roles: [boss]}}}}\n"))
+            + string.Concat(new[] { "front", "back" }.Select(at => $"  - {{route: 'addressed-{at}/list', viewModel: {typeof(AddressedTwice).FullName}}}\n"))
+            + $"  - {{route: 'addressed-back/list/{id}', access: {{roles: [boss]}}}}\n"
             + $"  - {{route: 'addressed-guests/:guest/rooms', viewModel: {typeof(AddressedNested).FullName}}}\n"
             + $"  - {{route: 'addressed-guests/:guest/rooms/{id}', access: {{roles: [boss]}}}}\n");
         Directory.CreateDirectory(Path.Combine(root, "shop"));
         File.WriteAllText(Path.Combine(root, "shop", "routes.yaml"), "type: Routes\nbasePath: /addressed-shop\nroutes:\n"
             + $"  - {{route: list, viewModel: {typeof(AddressedMounted).FullName}}}\n"
             + $"  - {{route: 'list/{id}', access: {{roles: [boss]}}}}\n");
+        if (Alone.TryGetValue(closed, out var at))
+        {
+            Directory.Delete(Path.Combine(root, "shop"), true);
+            File.WriteAllText(Path.Combine(root, "routes.yaml"), $"type: Routes\nroutes:\n  - {{route: '{at}', access: {{roles: [boss]}}}}\n");
+        }
         return new SyncHandler(new MateuRegistry(typeof(AddressesTests).Assembly), specsDir: root, identity: () => new Identity(Roles: [who]))
         {
             Principal = () => who, PresenceStore = new InMemoryPresenceStore(),
@@ -132,6 +216,8 @@ public sealed class AddressesTests
         {
             "nested" => "/addressed-guests/3/rooms",
             "mounted" => "/addressed-shop/list",
+            "twice" => "/addressed-front/list",
+            "within" => "/_subresource/AddressedPage/rooms",
             _ => "/" + type.GetCustomAttributes(typeof(UIAttribute), true).Cast<UIAttribute>().Single().Route.Trim('/'),
         };
         AddressedList.Did.Clear();
@@ -139,7 +225,7 @@ public sealed class AddressesTests
         {
             var answer = JsonSerializer.Serialize(Server(closed, who).Handle(new RunActionRqDto
             {
-                Route = $"{c["address"] ?? list}", ConsumedRoute = list, ServerSideType = type.FullName, ActionId = $"{c["action"]}",
+                Route = $"{c["address"] ?? list}", ConsumedRoute = c is JsonObject o && o.ContainsKey("consumed") ? (string?)c["consumed"] : list, ServerSideType = type.FullName, ActionId = $"{c["action"]}",
                 ComponentState = Of(c["state"]), Parameters = Of(c["parameters"]),
             }));
             return (false, answer.Contains("SEVEN") && !answer.Contains("EIGHT"), string.Join(";", AddressedList.Did));
@@ -173,6 +259,14 @@ public sealed class AddressesTests
                 Assert.False(staff.Shows);
                 Assert.DoesNotContain("7", staff.Did);
                 break;
+        }
+        foreach (var consumed in new[] { "", "_empty", "/addressed-elsewhere", null })
+        {
+            var varied = c.DeepClone();
+            varied["consumed"] = consumed;
+            staff = Ask(closed, varied, "staff");
+            if ($"{c["staff"]}" == "allowed") Assert.Equal(Ask(closed, varied, "boss"), staff);
+            else Assert.True(!staff.Shows && !staff.Did.Contains('7'), consumed);
         }
     }
 

@@ -140,6 +140,12 @@ internal sealed partial class SyncHandler
 
     // ---------------------------------------------------------------------------- pull
 
+    /// <summary>The list whose addresses say which records the caller may hold: none when the source says who holds the
+    /// dataset ([EyesOnly]), or when no list is known.</summary>
+    private static Type? OfflineListOf(OfflineDatasetEntry dataset) =>
+        dataset.Source.Instance.GetType().Find<EyesOnlyAttribute>() is not null ? null
+            : dataset.BoundCrud ?? (dataset.Source.Instance as IStoredRecords)?.List;
+
     private Dictionary<string, object?> OfflinePull(ResolvedOffline resolved, Dictionary<string, object?> parameters)
     {
         var dataset = OfflineDatasetFor(resolved, parameters);
@@ -148,11 +154,24 @@ internal sealed partial class SyncHandler
         var limit = ToInt(GetState(parameters, "limit"), OfflineDefaultLimit);
         if (limit <= 0) limit = OfflineDefaultLimit;
         limit = Math.Min(limit, Math.Max(1, OfflineMaxPageSize));
+        var list = OfflineListOf(dataset);
+        // the address for editing one, or for a new one, closes none of them
+        var closed = list is null ? [] : ClosedAddressesOf(list).Where(e => e.Route.Trim('/').Split('/')[^1] is not ("edit" or "new")).ToList();
+        // what is closed to the caller, in the cursor: when it changes, the device's copy is sent again, whole
+        var mark = closed.Count == 0 ? "" : "~" + Convert.ToHexStringLower(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', closed.Select(e => e.Route)))))[..12] + "~";
+        var again = System.Text.RegularExpressions.Regex.Match(cursor ?? "", "^~[0-9a-f]{12}~").Value != mark;
+        cursor = again || cursor is null || cursor.Length == mark.Length ? null : cursor[mark.Length..];
+        var mayOpen = mark == "" ? null : OpenRecordsOf(list!, "", closed);
+        bool Open(string? key) => mayOpen is null || (key is not null && mayOpen(key));
+        bool Sent(object? record) => mark == "" || Open(OfflineRowOf(record)?.GetValueOrDefault(dataset.KeyField)?.ToString());
+        SentRecords.Open.Value = mark == "" ? null : Sent;
         SentRecords.Of.Value = OfflineRowOf;
         (IReadOnlyList<object?> Upserts, IReadOnlyList<string> DeletedKeys, string? NextCursor, bool More, bool Reset) page;
         try { page = dataset.Source.Pull(cursor, limit) ?? ([], [], cursor, false, false); }
-        finally { SentRecords.Of.Value = null; }
-        var upserts = page.Upserts.Where(r => r is not null).ToList();
+        finally { SentRecords.Of.Value = null; SentRecords.Open.Value = null; }
+        var upserts = page.Upserts.Where(r => r is not null && Sent(r)).ToList();
+        var deleted = page.DeletedKeys.Where(Open).ToList();
         var more = page.More;
         var cap = Math.Max(0, dataset.Definition.MaxRecords);
         if (upserts.Count > cap)
@@ -167,14 +186,14 @@ internal sealed partial class SyncHandler
         }
         var rows = upserts.Select(r => (object?)OfflineRowOf(r)).ToList();
         OfflineLog.LogInformation("Offline pull of {Dataset}: {Count} records, {Deleted} deleted, more={More}",
-            dataset.Name, rows.Count, page.DeletedKeys.Count, more);
+            dataset.Name, rows.Count, deleted.Count, more);
         return new Dictionary<string, object?>
         {
             ["upserts"] = rows,
-            ["deletedKeys"] = page.DeletedKeys.ToList(),
-            ["nextCursor"] = page.NextCursor,
+            ["deletedKeys"] = deleted,
+            ["nextCursor"] = mark == "" ? page.NextCursor : mark + page.NextCursor,
             ["more"] = more,
-            ["resetRequired"] = page.Reset,
+            ["resetRequired"] = again || page.Reset,
             ["versionField"] = dataset.VersionField,
         };
     }
@@ -199,6 +218,20 @@ internal sealed partial class SyncHandler
 
     // ---------------------------------------------------------------------------- push
 
+    /// <summary>What a device is answered for a change of a record whose address is closed to its user.</summary>
+    internal const string NotAllowed = "You are not allowed to do this.";
+
+    private bool MayChange(Type list, string key, ChangeOp op)
+    {
+        try
+        {
+            if (op == ChangeOp.Create) EnsureMayCreate(list, "");
+            else EnsureRecordReachable(list, "", [key], id => FindIn(Activator.CreateInstance(list)!)(id), edits: op == ChangeOp.Update);
+            return true;
+        }
+        catch (MateuForbiddenException) { return false; }
+    }
+
     private Dictionary<string, object?> OfflinePush(ResolvedOffline resolved, Dictionary<string, object?> parameters)
     {
         var dataset = OfflineDatasetFor(resolved, parameters);
@@ -220,6 +253,9 @@ internal sealed partial class SyncHandler
                 op switch { ChangeOp.Create => "create", ChangeOp.Delete => "delete", _ => "save" });
         if (op == ChangeOp.Create && !dataset.CanCreateOffline)
             throw OfflineRefused(OfflinePushAction, dataset.Name, "its key is not a UUID");
+        // the address of the record is closed to the caller: this change alone is refused, the device keeps it and says so
+        if (OfflineListOf(dataset) is { } list && !MayChange(list, key, op))
+            return new() { ["result"] = "rejected", ["message"] = _mapper.Translate(NotAllowed), ["fieldErrors"] = new SortedDictionary<string, string>() };
         var creation = op == ChangeOp.Create;
         var type = dataset.RecordType;
         object? record = null;

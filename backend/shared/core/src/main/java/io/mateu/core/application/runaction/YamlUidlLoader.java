@@ -450,49 +450,318 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
   }
 
   /**
-   * Refuses the caller record {@code id} of the list of class {@code type}, wherever the request
-   * names it, unless they may open its address: the list's and the id, at one of the addresses the
-   * class has. A class with none says nothing.
+   * Whether the caller may open record {@code id} of the list of class {@code type}. Only the
+   * addresses the application gives the list count, never the one a request says: its own, or else
+   * those of the menu entries that open it. One of them has to open the record. When it has none,
+   * no closed address may hang from the page that shows it. {@code edits}: the address it is edited
+   * at has to be open too.
    */
-  public static void judgeRecord(
-      Class<?> type, Object id, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+  public static boolean mayOpenRecord(
+      Class<?> type, String id, boolean edits, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     if (id == null
-        || String.valueOf(id).isEmpty()
+        || id.isEmpty()
         || httpRequest == null
         || !(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)) {
-      return;
+      return true;
     }
+    if (loader.recordReachable(classOf(type), id, edits, httpRequest)) {
+      return true;
+    }
+    log.warn("The caller may not open the address of a record of {}", type.getName());
+    return false;
+  }
+
+  /** The name of a list's class, without the proxy a container puts over it. */
+  private static String classOf(Class<?> type) {
     while (type.getName().contains("$$") && type.getSuperclass() != null) {
-      type = type.getSuperclass(); // a container's proxy
+      type = type.getSuperclass();
     }
-    if (!loader.recordReachable(type.getName(), String.valueOf(id), httpRequest)) {
-      log.warn("Refused request: the caller may not open the address of a record of {}", type);
-      throw new io.mateu.core.application.security.MateuForbiddenException(
-          "record not allowed for caller: " + type.getName());
+    return type.getName();
+  }
+
+  /**
+   * What is closed to a caller among the records of a list.
+   *
+   * @param addresses the addresses closed to them that say something of those records
+   * @param mayOpen {@link #mayOpenRecord} for many records: what it needs is looked up once
+   */
+  public record ClosedRecords(
+      java.util.List<String> addresses, java.util.function.Predicate<String> mayOpen) {}
+
+  /** Null when nothing is closed to the caller. */
+  public static ClosedRecords closedRecordsOf(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (!(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)) {
+      return null;
     }
+    // the address for editing one, or for a new one, closes none of them
+    var closed =
+        loader.closedOf(classOf(type), httpRequest).stream()
+            .filter(entry -> !entry.route().matches(".*/(edit|new)/?"))
+            .toList();
+    return closed.isEmpty()
+        ? null
+        : new ClosedRecords(
+            closed.stream().map(io.mateu.uidl.data.RouteEntry::route).toList(),
+            loader.openRecordsOf(classOf(type), closed, false, httpRequest));
+  }
+
+  /** Whether an address closed to the caller says something of the records of a list. */
+  public static boolean closesRecordsOf(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return httpRequest != null
+        && httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader
+        && !loader.closedOf(classOf(type), httpRequest).isEmpty();
+  }
+
+  /** The entries of the routes file whose address is closed to the caller. */
+  private java.util.List<io.mateu.uidl.data.RouteEntry> closedRoutes(
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return routeRegistry.authored().routes().stream()
+        .filter(entry -> entry.route() != null)
+        .filter(entry -> !routeRegistry.isReachable(entry.route(), httpRequest))
+        .toList();
+  }
+
+  private java.util.List<io.mateu.uidl.data.RouteEntry> closedOf(
+      String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var closed = closedRoutes(httpRequest);
+    if (closed.isEmpty()) {
+      return java.util.List.of();
+    }
+    var lists = new java.util.LinkedHashSet<>(ownRoutesOf(type));
+    if (lists.isEmpty()) {
+      menuPlaces(httpRequest)
+          .getOrDefault(type, java.util.List.of())
+          .forEach(place -> lists.addAll(place.addresses()));
+    }
+    return closed.stream()
+        .filter(
+            entry -> {
+              var address = normalize(entry.route());
+              var segments = java.util.Arrays.asList(address.split("/"));
+              return lists.isEmpty()
+                  ? java.util.stream.IntStream.rangeClosed(1, Math.min(2, segments.size()))
+                      .mapToObj(n -> segments.subList(segments.size() - n, segments.size()))
+                      .anyMatch(last -> isOf(entry, type, String.join("/", last)))
+                  : lists.stream()
+                      .anyMatch(list -> alike(start(address, list), start(list, address)));
+            })
+        .sorted(java.util.Comparator.comparing(io.mateu.uidl.data.RouteEntry::route))
+        .toList();
+  }
+
+  /** The first segments of an address, as many as the other one has. */
+  private static String start(String address, String other) {
+    return java.util.Arrays.stream(address.split("/"))
+        .limit(other.split("/").length)
+        .collect(java.util.stream.Collectors.joining("/"));
   }
 
   private boolean recordReachable(
-      String type, String id, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
-    if (routeRegistry.authored().routes().stream()
-        .noneMatch(io.mateu.uidl.data.RouteEntry::restrictsAccess)) {
+      String type, String id, boolean edits, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var closed = closedRoutes(httpRequest);
+    return closed.isEmpty() || openRecordsOf(type, closed, edits, httpRequest).test(id);
+  }
+
+  private java.util.function.Predicate<String> openRecordsOf(
+      String type,
+      java.util.List<io.mateu.uidl.data.RouteEntry> closed,
+      boolean edits,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    java.util.function.Function<String, java.util.List<String>> names =
+        id -> edits ? java.util.List.of(id, id + "/edit") : java.util.List.of(id);
+    var places = placesOf(type, httpRequest);
+    return id ->
+        places == null
+            ? closed.stream()
+                .noneMatch(entry -> names.apply(id).stream().anyMatch(n -> isOf(entry, type, n)))
+            : places.test(
+                list ->
+                    names.apply(id).stream().allMatch(n -> opens(list, n, closed, httpRequest)));
+  }
+
+  /**
+   * Whether the caller may create in the list of class {@code type}: the address for it ({@code
+   * recs/new}) is not closed to them.
+   */
+  public static boolean mayCreateIn(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return httpRequest == null
+        || !(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)
+        || loader.creatable(classOf(type), httpRequest);
+  }
+
+  private boolean creatable(String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var closed =
+        closedRoutes(httpRequest).stream()
+            .filter(entry -> ("/" + normalize(entry.route())).endsWith("/new"))
+            .toList();
+    if (closed.isEmpty()) {
       return true;
     }
-    java.util.function.Predicate<String> reachable =
-        list -> routeRegistry.isReachable(normalize(list) + "/" + id, httpRequest);
+    var places = placesOf(type, httpRequest);
+    return places == null
+        ? closed.stream().noneMatch(entry -> isOf(entry, type, "new"))
+        : places.test(
+            list -> {
+              var address = asAsked(normalize(list), httpRequest) + "/new";
+              return closed.stream().noneMatch(entry -> alike(normalize(entry.route()), address));
+            });
+  }
+
+  /**
+   * Whether one of the places the application gives a list passes: its own addresses, or else those
+   * of the menu entries that open it. Null when it has none.
+   */
+  private java.util.function.Predicate<java.util.function.Predicate<String>> placesOf(
+      String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var own = ownRoutesOf(type);
+    if (!own.isEmpty()) {
+      return opens -> own.stream().anyMatch(opens);
+    }
+    var places = menuPlaces(httpRequest).getOrDefault(type, java.util.List.of());
+    if (places.isEmpty()) {
+      return null;
+    }
+    return opens ->
+        places.stream()
+                .anyMatch(
+                    place ->
+                        place.seenBy(httpRequest) && place.addresses().stream().allMatch(opens))
+            || places.stream().allMatch(place -> place.addresses().stream().allMatch(opens));
+  }
+
+  /**
+   * Whether record {@code id} opens at {@code list}. With no parameters to go by, no closed address
+   * may be one of them.
+   */
+  private boolean opens(
+      String list,
+      String id,
+      java.util.List<io.mateu.uidl.data.RouteEntry> closed,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var address = asAsked(normalize(list), httpRequest) + "/" + id;
+    return routeRegistry.isReachable(address, httpRequest)
+        && (!address.contains(":")
+            || closed.stream().noneMatch(entry -> alike(normalize(entry.route()), address)));
+  }
+
+  /** The address of a list with the parameters of the request, when that is where it is. */
+  private String asAsked(String pattern, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var rq = httpRequest.runActionRq();
-    var at = rq == null || rq.route() == null ? null : authoredRouteFor(rq.route(), httpRequest);
-    var here = at == null ? null : normalize(at);
-    var opensHere =
-        here != null
-            && routeRegistry
-                .table()
-                .match(here)
-                .filter(match -> type.equals(match.entry().viewModel()))
-                .isPresent();
-    return (!opensHere || reachable.test(here))
-        && (own.isEmpty() || own.stream().anyMatch(reachable));
+    if (!pattern.contains(":") || rq == null || rq.route() == null) {
+      return pattern;
+    }
+    var at =
+        java.util.Arrays.asList(
+            normalize(authoredRouteFor(rq.route(), httpRequest)).split("[?]", 2)[0].split("/"));
+    var length = pattern.split("/").length;
+    var here = at.size() < length ? "" : String.join("/", at.subList(0, length));
+    return alike(pattern, here) ? here : pattern;
+  }
+
+  /**
+   * Whether a closed address is the one of record {@code id} of a list nobody gives an address: it
+   * hangs from the page that shows the list ({@code guests/:guest/rooms/:id}, where the guest's
+   * page shows {@code rooms}) and opens no page of its own.
+   */
+  private boolean isOf(io.mateu.uidl.data.RouteEntry entry, String type, String id) {
+    var segments = normalize(entry.route()).split("/");
+    var length = id.split("/").length;
+    if (segments.length < length
+        || (entry.viewModel() != null && !entry.viewModel().isBlank())
+        || (entry.definition() != null && !entry.definition().isBlank())
+        || pageAt(normalize(entry.route())) != null) {
+      return false;
+    }
+    var all = java.util.Arrays.asList(segments);
+    if (!alike(String.join("/", all.subList(all.size() - length, all.size())), id)) {
+      return false;
+    }
+    var at = all.subList(0, all.size() - length);
+    for (var n = at.size(); n >= 0; n--) {
+      var page = pageAt(String.join("/", at.subList(0, n)));
+      if (page != null && shows(page, type, n < at.size() ? at.get(at.size() - 1) : null, 4)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** The class of the page at that very address, or null. */
+  private Class<?> pageAt(String address) {
+    for (var page : menuApps()) {
+      if (declaredRoutesOf(page.getName()).stream().anyMatch(at -> normalize(at).equals(address))) {
+        return page;
+      }
+    }
+    return routeRegistry
+        .table()
+        .match(address)
+        .map(match -> match.entry().viewModel())
+        .filter(java.util.Objects::nonNull)
+        .map(YamlUidlLoader::classNamed)
+        .orElse(null);
+  }
+
+  /** Whether a page, or a record of a list, shows the list, in that field when it is named. */
+  private static boolean shows(Class<?> page, String list, String field, int depth) {
+    if (depth == 0 || page.isPrimitive() || page.isEnum() || page.getName().startsWith("java")) {
+      return false;
+    }
+    if (io.mateu.uidl.interfaces.Listing.class.isAssignableFrom(page)) {
+      return field != null
+          && recordsOf(page).stream().anyMatch(record -> shows(record, list, field, depth - 1));
+    }
+    return io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(page).stream()
+        .anyMatch(
+            f ->
+                (f.getType().getName().equals(list)
+                        && (field == null || field.replace("-", "").equalsIgnoreCase(f.getName())))
+                    || shows(f.getType(), list, field, depth - 1));
+  }
+
+  /** What a list is of: its row, its record's page and its forms. */
+  private static java.util.Set<Class<?>> recordsOf(Class<?> list) {
+    var out = new java.util.LinkedHashSet<Class<?>>();
+    for (Class<?> type = list; type != null; type = type.getSuperclass()) {
+      var above = new java.util.ArrayList<java.lang.reflect.Type>();
+      above.add(type.getGenericSuperclass());
+      above.addAll(java.util.Arrays.asList(type.getGenericInterfaces()));
+      for (var one : above) {
+        if (one instanceof java.lang.reflect.ParameterizedType generic) {
+          for (var argument : generic.getActualTypeArguments()) {
+            if (argument instanceof Class<?> record) {
+              out.add(record);
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /** Whether the two addresses may be the same one, whatever their parameters are. */
+  private static boolean alike(String one, String other) {
+    var a = one.split("/");
+    var b = other.split("/");
+    return a.length == b.length
+        && java.util.stream.IntStream.range(0, a.length)
+            .allMatch(i -> a[i].startsWith(":") || b[i].startsWith(":") || a[i].equals(b[i]));
+  }
+
+  private static final String MENU_PLACES = "mateu.menuPlaces";
+
+  @SuppressWarnings("unchecked")
+  private java.util.Map<String, java.util.List<MenuRoutes.Place>> menuPlaces(
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (httpRequest.getAttribute(MENU_PLACES) instanceof java.util.Map<?, ?> known) {
+      return (java.util.Map<String, java.util.List<MenuRoutes.Place>>) known;
+    }
+    var places = MenuRoutes.places(menuApps(), httpRequest);
+    httpRequest.setAttribute(MENU_PLACES, places);
+    return places;
   }
 
   private java.util.List<String> bindingsOf(String type, java.util.List<String> own) {

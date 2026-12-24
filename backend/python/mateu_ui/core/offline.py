@@ -83,6 +83,8 @@ KEYS = {
 TEMPLATE_ID = "__mateu_offline_record__"
 #: The text a change to a record that is no longer there is rejected with.
 GONE = "This record no longer exists."
+#: What a device is answered for a change of a record whose address is closed to its user.
+NOT_ALLOWED = "You are not allowed to do this."
 #: The text a create of a key that is already stored is rejected with.
 EXISTS = "A record with this key already exists."
 #: The text of a pack for a route that does not work offline.
@@ -110,6 +112,9 @@ from contextvars import ContextVar  # noqa: E402
 _template: ContextVar[bool] = ContextVar("mateu_offline_template", default=False)
 #: The handler of the offline request in flight (CrudSyncSource binds values with it).
 _handler: ContextVar[Any] = ContextVar("mateu_offline_handler", default=None)
+
+#: Whether a record is closed to the caller of the pull in flight; None when none is.
+_closed: ContextVar[Any] = ContextVar("mateu_offline_closed", default=None)
 #: The changed fields the source in flight was given, and the same as the device sent them (:func:`_as_sent`).
 _sent: ContextVar[tuple[dict, dict] | None] = ContextVar("mateu_offline_sent", default=None)
 
@@ -728,7 +733,7 @@ class CrudSyncSource(SyncSource):
         return self._crud() if isinstance(self._crud, type) else self._crud
 
     def pull(self, cursor, limit):
-        records = list(self.crud().fetch(None) or [])
+        records = _open_ones(self.crud().fetch(None) or [])
         digest = self._content_hash(records)
         if digest == cursor:
             return SyncPage.unchanged(cursor)
@@ -945,14 +950,83 @@ def _limit_of(value) -> int:
     return min(limit, _max_page_size())
 
 
+_MARK = re.compile("~[0-9a-f]{12}~")
+
+
+def _list_of(dataset) -> type | None:
+    """The list whose addresses say which records the caller may hold: none when the source says who holds
+    the dataset (``@eyes_only``), or when no list is known."""
+    if getattr(type(dataset.source), "__mateu_eyes_only__", None) is not None:
+        return None
+    crud = dataset.bound_crud or getattr(dataset.source, "_crud", None)
+    return crud if crud is None or isinstance(crud, type) else type(crud)
+
+
+def _may_change(handler, list_type: type, key: str, op) -> bool:
+    from .action_guard import MateuForbiddenException
+    from .sync_handler.crud import _id_of, _real_id
+
+    def id_found(id_: str):
+        crud = list_type()
+        return _id_of(crud, crud.get(id_))
+
+    try:
+        if op == ChangeOp.CREATE:
+            handler.ensure_may_create(list_type, "")
+        else:
+            handler.ensure_record_reachable(list_type, "", key, edits=op == ChangeOp.UPDATE, real_id=_real_id(id_found))
+        return True
+    except MateuForbiddenException:
+        return False
+
+
+def _closed_records(handler, dataset):
+    """The addresses closed to the caller among those of the dataset's records, and whether the one of a record
+    (or of its key) is; None when there are none."""
+    list_type = _list_of(dataset)
+    # the address for editing one, or for a new one, closes none of them
+    addresses = [
+        e for e in (handler.closed_addresses_of(list_type) if list_type is not None else [])
+        if e.route.strip("/").split("/")[-1] not in ("edit", "new")
+    ]
+    if not addresses:
+        return None
+    may_open = handler.open_records_of(list_type, "", addresses)
+
+    def closed(record) -> bool:
+        key = record if isinstance(record, str) else _attr(record, dataset.key_field)
+        return key is None or not may_open(str(key))
+
+    return [e.route for e in addresses], closed
+
+
+def _open_ones(records, closed=None) -> list:
+    closed = closed or _closed.get()
+    return list(records) if closed is None else [r for r in records if r is not None and not closed(r)]
+
+
 def pull(handler, resolved: Resolved, parameters: dict) -> dict:
     dataset = _dataset_for(handler, resolved, parameters)
     if not dataset.pulls():
         raise _refused(PULL, dataset.name, "the dataset is not pulled (UP)")
     cursor = parameters.get("cursor")
     cursor = None if cursor is None else str(cursor)
-    page = dataset.source.pull(cursor, _limit_of(parameters.get("limit"))) or SyncPage.unchanged(cursor)
+    closed = _closed_records(handler, dataset)
+    # what is closed to the caller, in the cursor: when it changes, the device's copy is sent again, whole
+    mark = f"~{sha256(chr(10).join(closed[0]))[:12]}~" if closed else ""
+    sent = _MARK.match(cursor or "")
+    again = (sent.group() if sent else "") != mark
+    cursor = None if again or cursor is None else cursor[len(mark):] or None
+    token = _closed.set(closed[1] if closed else None)
+    try:
+        page = dataset.source.pull(cursor, _limit_of(parameters.get("limit"))) or SyncPage.unchanged(cursor)
+    finally:
+        _closed.reset(token)
     upserts = list(page.upserts or [])
+    deleted_keys = [str(k) for k in page.deleted_keys or []]
+    if closed:
+        upserts = _open_ones(upserts, closed[1])
+        deleted_keys = [k for k in deleted_keys if not closed[1](k)]
     more = bool(page.more)
     cap = max(0, dataset.definition.max_records)
     if len(upserts) > cap:
@@ -968,13 +1042,13 @@ def pull(handler, resolved: Resolved, parameters: dict) -> dict:
         more = False
     rows = [row_of(handler, r) for r in upserts if r is not None]
     log.info("Offline pull of %s: %d records, %d deleted, more=%s", dataset.name, len(rows),
-             len(page.deleted_keys or []), more)
+             len(deleted_keys), more)
     return {
         "upserts": rows,
-        "deletedKeys": [str(k) for k in page.deleted_keys or []],
-        "nextCursor": page.next_cursor,
+        "deletedKeys": deleted_keys,
+        "nextCursor": mark + (page.next_cursor or "") if mark else page.next_cursor,
         "more": more,
-        "resetRequired": bool(page.reset_required),
+        "resetRequired": again or bool(page.reset_required),
         "versionField": dataset.version_field,
     }
 
@@ -1149,6 +1223,10 @@ def push(handler, resolved: Resolved, parameters: dict) -> dict:
     if op == ChangeOp.CREATE and not dataset.can_create_offline:
         raise _refused(PUSH, dataset.name, "its key is not a UUID")
     creating = op == ChangeOp.CREATE
+    # the address of the record is closed to the caller: this change alone is refused, the device keeps it and says so
+    list_type = _list_of(dataset)
+    if list_type is not None and not _may_change(handler, list_type, key, op):
+        return {"result": "rejected", "message": NOT_ALLOWED, "fieldErrors": {}}
     posted_record = change.get("record")
     posted: dict = dict(posted_record) if isinstance(posted_record, dict) else {}
     changed_fields = change.get("changedFields")

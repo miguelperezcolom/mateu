@@ -29,7 +29,6 @@ public final class StoredForm {
     }
     var state = httpRequest.runActionRq().componentState();
     if (state == null
-        || state.containsKey(EmbeddedOrchestratorFieldBuilder.EMBEDDED_MARKER)
         || !(state.get(RoutedPage.RECORD_KEY) instanceof String id)
         || !(state.get(RoutedPage.ROUTE_KEY) instanceof String route)) {
       return;
@@ -52,9 +51,21 @@ public final class StoredForm {
             String.valueOf(
                 io.mateu.core.infra.declarative.orchestrators.crud.actionhandlers.CrudIdExtractor
                     .ofThePage(crud, id, httpRequest));
+        io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.judge(
+            crud, named, httpRequest);
+        if (state.containsKey(EmbeddedOrchestratorFieldBuilder.EMBEDDED_MARKER)) {
+          return;
+        }
         PageScope.ofACrud(form, httpRequest);
-        PageScope.ofRecord(form, () -> crud.edit(crud.toId(named), httpRequest), httpRequest);
+        PageScope.ofRecord(
+            form,
+            () ->
+                io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.edit(
+                    crud, named, httpRequest),
+            httpRequest);
       }
+    } catch (io.mateu.core.application.security.MateuForbiddenException refused) {
+      throw refused;
     } catch (RuntimeException notFound) {
       log.debug("no crud at the page's own route: {}", notFound.toString());
     }

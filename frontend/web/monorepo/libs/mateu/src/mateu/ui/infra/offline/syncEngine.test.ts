@@ -107,6 +107,37 @@ describe('syncEngine — push', () => {
         expect(await store.getMeta(lastSyncedAtKey('wo'))).toBeTypeOf('number')
     })
 
+    it('a change of a record that is no longer sent keeps its text and its reason; the other records arrive', async () => {
+        const { store, server, ports, def, local } = setup()
+        for (const id of ['a', 'b', 'c']) server.put({ id, title: id, version: 1 })
+        await runSync(ports)
+        await recordLocalChange(local, def, { op: 'update', key: 'a', record: { id: 'a', title: 'Mine', version: 1 }, changedFields: { title: 'Mine' } })
+        // its address was closed to the user: the change is refused, and the copy is sent again without the record
+        server.reject = (c) => (c.key === 'a' ? { result: 'rejected', message: 'You are not allowed to do this.' } : null)
+        server.records.delete('a')
+        for (let sync = 0; sync < 2; sync++) {
+            await runSync(ports)
+            expect(await store.readLog()).toMatchObject([{ key: 'a', status: 'rejected', changedFields: { title: 'Mine' }, error: { message: 'You are not allowed to do this.' } }])
+            expect(await store.getRecord('wo', 'a')).toMatchObject({ record: { title: 'Mine' }, localStatus: 'rejected' })
+            expect((await store.getRecords('wo')).map((r) => r.key).sort()).toEqual(['a', 'b', 'c'])
+        }
+    })
+
+    it('an empty page with more after it is not the end: the records of the next one arrive', async () => {
+        const { store, server, ports } = setup()
+        for (const id of ['a', 'b', 'c', 'd', 'e']) server.put({ id, title: id, version: 1 })
+        // the server leaves records out of a page of the source's: the first and the third come empty
+        const pull = server.pull.bind(server)
+        server.pull = async (dataset, cursor, limit) => {
+            const page = await pull(dataset, cursor, limit)
+            return { ...page, upserts: page.upserts.filter((r) => ['c', 'd'].includes(String(r.id))) }
+        }
+        const result = await runSync(ports)
+        expect(server.pulls).toBe(3)
+        expect(result.pulled).toEqual({ wo: 2 })
+        expect((await store.getRecords('wo')).map((r) => r.key).sort()).toEqual(['c', 'd'])
+    })
+
     it('a rejected change stops the log there; the rest waits', async () => {
         const { store, server, ports, def, local } = setup()
         server.reject = (c) => (c.key === 'a' ? { result: 'rejected', message: 'Title required', fieldErrors: { title: 'Required' } } : null)

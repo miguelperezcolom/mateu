@@ -457,7 +457,16 @@ Offline only **delays** the server's verdict. It never replaces it.
   takes no push), the bound crud's write gates (`@ReadOnly`, `@Not*`, `canEdit()`…), the fields the
   caller could not write online are dropped, and bean validation runs (a failure is `rejected` with
   "There are validation errors" and the field errors, and your `push` is never called). A modified
-  app can only send what its user could have saved online.
+  app can only send what its user could have saved online. A change or a deletion of a record whose
+  [address is closed](/define/yaml/permissions/#what-the-address-of-a-record-covers) to its user is
+  `rejected` too.
+- **What a device downloads**: if the source declares who may hold the dataset (`@EyesOnly`), those roles decide. If it
+  doesn't, the records whose [address is closed](/define/yaml/permissions/#what-the-address-of-a-record-covers) to the
+  user are left out, without saying so. When an address is closed to them or opened again, the next synchronization
+  replaces the dataset's copy once; changes they haven't sent yet stay, with their reason if they are rejected. In Java,
+  a dataset over a store that no list is tied to has no addresses to go by: put the role on its source. If your own
+  source answers in pages, one can reach the device with fewer records than you put in it, or with none: the device goes
+  on to the next one while `more` is true.
 - **Idempotent**: each change carries its id as the `Idempotency-Key`, so a repeat (a lost answer, a
   retry) gets the first answer back and is never applied twice.
 - **On the device**: one encrypted database (SQLite with SQLCipher) per UI **and** per signed-in

@@ -85,8 +85,10 @@ internal sealed partial class SyncHandler
         // record from the drawer ran as a create and stored a copy under a new id.
         if (id is null && rq.ActionId == "save" && EditInDrawer(crud)) id = RowId(rq, element);
         // the record this action opens or writes, wherever the request names it
-        EnsureRecordReachable(crudType, baseRoute, id ?? (OfOneRecord(rq.ActionId) || (rq.ActionId is "view" or "edit" or "cancel-edit" && EditInDrawer(crud))
-            ? RowId(rq, element) : null));
+        var writes = rq.ActionId is "create" or "save" or "save-and-next";
+        var named = id ?? (OfOneRecord(rq.ActionId) || (rq.ActionId is "view" or "edit" or "cancel-edit" && EditInDrawer(crud)) ? RowId(rq, element) : null);
+        EnsureRecordReachable(crudType, baseRoute, [named], FindIn(crud), edits: writes || rq.ActionId == "edit" || (string.IsNullOrEmpty(rq.ActionId) && mode == "edit"));
+        if (rq.ActionId == "new" || mode == "new" || (writes && named is null)) EnsureMayCreate(crudType, baseRoute);
 
         // The row editing actions of a list property of the entity form (Java resolves the list on
         // the crud's entity class: FieldCrudActionRunner.getViewModelClass).
@@ -344,23 +346,147 @@ internal sealed partial class SyncHandler
         return rows;
     }
 
-    /// <summary>Whether the caller may open record <paramref name="id"/> of a list: its address, the
-    /// list's and the id, is reachable for them where the request opened the list, and at one of the
-    /// addresses the list's class has. A class with none says nothing.</summary>
-    private bool RecordReachable(Type listType, string baseRoute, string id)
+    /// <summary>Whether the caller may open record <paramref name="id"/> of a list. Only the addresses
+    /// the application gives the list count, never the one a request says: the ones the routes file or its
+    /// [UI] gives it, and one of them has to open the record. When it has none, no closed address may hang
+    /// from the page that shows it. <paramref name="baseRoute"/> only fills the parameters of an address.</summary>
+    private bool RecordReachable(Type listType, string baseRoute, string id, bool edits = false)
     {
-        bool Reachable(string at) => _routes.IsReachable(at.Trim('/') + "/" + id, ActionGuard.Authorized);
-        var own = _routes.Authored().Routes.Where(e => e.ViewModel == listType.FullName).Select(e => e.Route)
-            .Concat(registry.RoutesOf(listType.FullName!)).ToList();
-        return (baseRoute.Trim('/') == "" || Reachable(baseRoute)) && (own.Count == 0 || own.Any(Reachable));
+        var closed = ClosedRoutes().ToList();
+        return closed.Count == 0 || OpenRecordsOf(listType, baseRoute, closed, edits)(id);
     }
 
-    private void EnsureRecordReachable(Type listType, string baseRoute, params IEnumerable<string?> ids)
+    /// <summary>The entries of the routes file whose address is closed to the caller.</summary>
+    private IEnumerable<RouteEntry> ClosedRoutes() =>
+        _routes.Authored().Routes.Where(e => !string.IsNullOrEmpty(e.Route) && !_routes.IsReachable(e.Route, ActionGuard.Authorized));
+
+    /// <summary><see cref="RecordReachable"/> for many records: <paramref name="closed"/> and the list's addresses
+    /// are looked up once. <paramref name="edits"/>: the address they are edited at has to be open too.</summary>
+    private Func<string, bool> OpenRecordsOf(Type listType, string baseRoute, IReadOnlyList<RouteEntry> closed, bool edits = false)
     {
+        bool Reachable(string at) => _routes.IsReachable(at, ActionGuard.Authorized);
+
+        bool Opens(string at, string id)
+        {
+            var pattern = at.Trim('/');
+            if (pattern.Contains(':'))
+            {
+                var here = string.Join('/', baseRoute.Trim('/').Split('/').Take(pattern.Split('/').Length));
+                if (Alike(pattern, here)) pattern = here;
+                else if (closed.Any(e => Alike(e.Route, $"{pattern}/{id}"))) return false;
+            }
+            return Reachable($"{pattern}/{id}");
+        }
+
+        var own = AddressesOf(listType);
+        return id =>
+        {
+            string[] names = edits ? [id, $"{id}/edit"] : [id];
+            return own.Count > 0 ? own.Any(written => written.All(at => names.All(name => Opens(at, name))))
+                : !closed.Any(e => names.Any(name => IsOf(e, listType, name)));
+        };
+    }
+
+    /// <summary>The addresses the routes file and its [UI] give a list, each in the ways it is written.</summary>
+    private List<string[]> AddressesOf(Type listType)
+    {
+        var own = _routes.Authored().Routes.Where(e => e.ViewModel == listType.FullName).Select(e => new[] { e.Route }).ToList();
+        // its [UI], also as the mount of an app serves it
+        var declared = registry.RoutesOf(listType.FullName!);
+        own.AddRange(declared.Count == 1 ? [[declared[0]]] : declared.Skip(1).Select(at => new[] { declared[0], at }));
+        return own;
+    }
+
+    /// <summary>The entries closed to the caller that say something of the records of a list.</summary>
+    private List<RouteEntry> ClosedAddressesOf(Type listType)
+    {
+        var lists = AddressesOf(listType).SelectMany(written => written).Select(at => at.Trim('/').Split('/')).ToList();
+        bool Matters(RouteEntry entry)
+        {
+            var segments = entry.Route.Trim('/').Split('/');
+            return lists.Count == 0 ? new[] { 1, 2 }.Any(n => IsOf(entry, listType, string.Join('/', segments.TakeLast(n))))
+                : lists.Any(at => Alike(string.Join('/', segments.Take(at.Length)), string.Join('/', at.Take(segments.Length))));
+        }
+        return ClosedRoutes().Where(Matters).OrderBy(e => e.Route, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>Whether a closed address is the one of record <paramref name="id"/> of a list nobody gives an
+    /// address: it hangs from the page that shows the list (<c>guests/:guest/rooms/:id</c>, where the guest's page
+    /// shows <c>Rooms</c>) and opens no page of its own.</summary>
+    private bool IsOf(RouteEntry entry, Type listType, string id)
+    {
+        var segments = entry.Route.Trim('/').Split('/');
+        var length = id.Split('/').Length;
+        if (!string.IsNullOrWhiteSpace(entry.ViewModel) || !string.IsNullOrWhiteSpace(entry.Definition)
+            || !Alike(string.Join('/', segments.TakeLast(length)), id) || registry.Resolve(null, entry.Route) is not null) return false;
+        var at = segments.SkipLast(length).ToArray();
+        for (var n = at.Length; n >= 0; n--)
+        {
+            var prefix = string.Join('/', at.Take(n));
+            var page = registry.Resolve(null, prefix) ?? registry.TypeByName(_routes.Match(prefix)?.Entry.ViewModel);
+            if (page is not null && Shows(page, listType, n < at.Length ? at[^1] : null)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Whether a page, or a record of a list, shows the list, in that property when it is named.</summary>
+    private static bool Shows(Type page, Type listType, string? property, int depth = 4)
+    {
+        if (depth == 0 || page.Namespace?.StartsWith("System", StringComparison.Ordinal) != false) return false;
+        var records = OfflineCatalog.CrudElement(page) is { } element ? [element]
+            : CapabilityProfile.Of(page) is { } p ? new[] { p.DetailType, p.EditorType, p.RowType } : [];
+        if (records.Length > 0) return property is not null && records.Any(r => Shows(r, listType, property, depth - 1));
+        return page.GetProperties().Any(p =>
+            (p.PropertyType == listType && (property is null || p.Name.Equals(property.Replace("-", ""), StringComparison.OrdinalIgnoreCase)))
+            || Shows(p.PropertyType, listType, property, depth - 1));
+    }
+
+    /// <summary>Whether the two addresses may be the same one, whatever their parameters are.</summary>
+    private static bool Alike(string one, string other)
+    {
+        var (a, b) = (one.Trim('/').Split('/'), other.Trim('/').Split('/'));
+        return a.Length == b.Length && a.Zip(b).All(x => x.First.StartsWith(':') || x.Second.StartsWith(':') || x.First == x.Second);
+    }
+
+    private void EnsureRecordReachable(Type listType, string baseRoute, params IEnumerable<string?> ids) =>
+        EnsureRecordReachable(listType, baseRoute, ids, null);
+
+    /// <summary><paramref name="find"/> gives the record the list has under an id: its store may find record 7 under
+    /// 07.</summary>
+    private void EnsureRecordReachable(Type listType, string baseRoute, IEnumerable<string?> ids, Func<string, object?>? find, bool edits = false)
+    {
+        var closed = ClosedRoutes().ToList();
+        if (closed.Count == 0) return;
+        var mayOpen = OpenRecordsOf(listType, baseRoute, closed, edits);
+        var looks = find is not null && ClosedAddressesOf(listType).Count > 0;
         foreach (var id in ids)
-            if (!string.IsNullOrEmpty(id) && !RecordReachable(listType, baseRoute, id))
+            if (!string.IsNullOrEmpty(id) && (!mayOpen(id) || (looks && RealId(find!, id) is { Length: > 0 } real && !mayOpen(real))))
                 ActionGuard.Deny($"record of {listType.FullName} denied by access: of its route");
     }
+
+    private static string? RealId(Func<string, object?> find, string id)
+    {
+        try { return find(id) is { } record and not string and not Uri ? EntityIds.Of(record) : null; }
+        catch { return null; } // the same call, or the write, fails next
+    }
+
+    /// <summary>Refuses the caller a create when the address for it (<c>recs/new</c>) is closed to them.</summary>
+    private void EnsureMayCreate(Type listType, string baseRoute)
+    {
+        var closed = ClosedRoutes().Where(e => e.Route.Trim('/').Split('/')[^1] == "new").ToList();
+        if (closed.Count == 0) return;
+        bool Opens(string at)
+        {
+            var pattern = at.Trim('/');
+            var here = string.Join('/', baseRoute.Trim('/').Split('/').Take(pattern.Split('/').Length));
+            return !closed.Any(e => Alike(e.Route, $"{(Alike(pattern, here) ? here : pattern)}/new"));
+        }
+        var own = AddressesOf(listType);
+        if (!(own.Count > 0 ? own.Any(written => written.All(Opens)) : !closed.Any(e => IsOf(e, listType, "new"))))
+            ActionGuard.Deny($"creating in {listType.FullName} denied by access: of its route");
+    }
+
+    private static Func<string, object?> FindIn(object crud) => id => crud.GetType().GetMethod("Get")!.Invoke(crud, [id]);
 
     /// <summary>Whether the action is one of a record's page, which may name its record in its data.</summary>
     private static bool OfOneRecord(string? actionId) =>
@@ -549,7 +675,7 @@ internal sealed partial class SyncHandler
         else if (EntityIds.Of(entity) is { Length: > 0 } chosen
                  && crudType.GetMethod("Get")!.Invoke(crud, [chosen]) is not null)
         {
-            EnsureRecordReachable(crudType, baseRoute, chosen);
+            EnsureRecordReachable(crudType, baseRoute, [chosen], FindIn(crud));
             EnsureWriteAllowed(crud, crudType, "save");
             // …and refused even then: built from a creation form, it would REPLACE the record —
             // every field the user cannot see or write back to its default (GA round 2, N3; Java's
@@ -621,7 +747,7 @@ internal sealed partial class SyncHandler
         if (saveAndNext
             && (EntityIds.Of(entity) ?? id) is { } savedId
             && (crud as ICrudAffordances)?.NextIdAfter(savedId) is { } nextId
-            && RecordReachable(crudType, baseRoute, nextId))
+            && RecordReachable(crudType, baseRoute, nextId, edits: true))
         {
             // the drawer stays open and is re-sent with the same id for the next row — the Add
             // fragment of an open overlay refreshes it in place — while the listing refreshes
@@ -926,7 +1052,7 @@ internal sealed partial class SyncHandler
                     && StateString(idEl) is { } rowId)
                     deleted.Add(rowId);
         // all of them or none
-        EnsureRecordReachable(crud.GetType(), baseRoute, deleted);
+        EnsureRecordReachable(crud.GetType(), baseRoute, deleted, FindIn(crud));
         foreach (var rowId in deleted) Delete(crud, rowId);
         var refreshed = CrudSearch(crud, element, rq);
         return UIIncrementDto.Of(

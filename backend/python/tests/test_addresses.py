@@ -12,14 +12,23 @@ from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler, type_name
 from mateu_ui.core.action_guard import MateuForbiddenException
 from mateu_ui.core.route_registry import final_address
 from mateu_ui.uidl import (
+    Creatable,
     Crud,
+    CrudDisplay,
+    Deletable,
+    Editable,
     EditableOnlyWhenCreating,
     Identity,
     InMemoryPresenceStore,
+    Listing,
     Message,
+    Navigable,
     Restorable,
+    Subresource,
+    Toggle,
     UserFacingException,
     app,
+    button,
     edit_in_drawer,
     inline_editing,
     list_toolbar_button,
@@ -33,9 +42,21 @@ TABLE = json.loads(
 DID: list[str] = []
 
 
+class AddressedExtra:
+    note: str = ""
+
+    @button
+    def accept(self):
+        DID.append("accept")
+
+
 class AddressedRoom:
     id: str = ""
     name: str = ""
+    extra: AddressedExtra = None  # type: ignore[assignment]
+
+    def __init__(self):
+        self.extra = AddressedExtra()
 
 
 def _room(id_: str, name: str) -> AddressedRoom:
@@ -85,7 +106,11 @@ class AddressedMounted(_Store, Crud[AddressedRoom]):
 @ui("/addressed-drawer")
 @edit_in_drawer
 class AddressedDrawer(_Store, Crud[AddressedRoom]):
-    pass
+    def display(self):
+        return CrudDisplay(save_and_next=Toggle.on)
+
+    def next_id_after(self, current_id):
+        return "8" if current_id == "7" else "7"
 
 
 @ui("/addressed-inline")
@@ -104,6 +129,79 @@ class AddressedTyped(_Store, Crud[AddressedByHand]):
     pass
 
 
+@ui("/addressed-loose")
+class AddressedLoose(AddressedTyped):
+    """The list that finds record 7 under 07, too."""
+
+    def get(self, id):
+        return super().get(id.strip().lstrip("+0"))
+
+
+@ui("/addressed-hand")
+class AddressedHand(
+    Listing[AddressedByHand], Navigable[AddressedByHand, str], Editable[AddressedByHand, str],
+    Creatable[AddressedByHand, str], Deletable[str],
+):
+    """The list that writes its own save and create."""
+
+    def search(self, request):
+        return _Store().fetch(None)
+
+    def view(self, id):
+        return self.edit(id)
+
+    def edit(self, id):
+        stored = _Store().get(id)
+        found = AddressedByHand()
+        found.id, found.name = id, stored.name if stored else ""
+        return found if stored else None
+
+    def save(self, editor):
+        DID.append(f"save {editor.id}")
+        return editor.id
+
+    def creation_form(self):
+        return AddressedByHand()
+
+    def create(self, form):
+        DID.append(f"create {form.id}")
+        return form.id
+
+    def delete_all_by_id(self, ids):
+        DID.extend(f"delete {id_}" for id_ in ids)
+
+
+class AddressedTwice(_Store, Crud[AddressedRoom]):
+    """The list with two addresses in the routes file."""
+
+
+class AddressedWithin(_Store, Crud[AddressedRoom]):
+    """The list inside a page."""
+
+
+@ui("/addressed-page")
+class AddressedPage:
+    name: str = "Page"
+    rooms: Annotated[AddressedWithin, Subresource()] = None  # type: ignore[assignment]
+
+
+class AddressedPerson:
+    """The record whose page shows the list."""
+
+    id: str = ""
+    rooms: Annotated[AddressedWithin, Subresource()] = None  # type: ignore[assignment]
+
+
+@ui("/addressed-people")
+class AddressedPeople(_Store, Crud[AddressedPerson]):
+    pass
+
+
+@ui("/addressed-closed/7")
+class AddressedClosed:
+    name: str = "Closed"
+
+
 @ui("/addressed-desk")
 @app("Desk", presence=True)
 class AddressedDesk:
@@ -117,21 +215,39 @@ LISTS = {
     "typed": ("/addressed-typed", AddressedTyped),
     "nested": ("/addressed-guests/3/rooms", AddressedNested),
     "mounted": ("/addressed-shop/list", AddressedMounted),
+    "loose": ("/addressed-loose", AddressedLoose),
+    "byhand": ("/addressed-hand", AddressedHand),
+    "twice": ("/addressed-front/list", AddressedTwice),
+    "within": ("/_subresource/AddressedPage/rooms", AddressedWithin),
+}
+# the only address that asks for the role
+ALONE = {
+    "page": "addressed-closed/7",
+    "unknown": "addressed-stays/7",
+    "tied": "addressed-page/rooms/7",
+    "below": "addressed-people/:id/rooms/7",
 }
 
 
 def _server(closed: str, who: str, tmp_path, monkeypatch) -> SyncHandler:
-    id_ = "7" if closed == "one" else ":id"
+    id_ = {"one": "7", "edit": ":id/edit", "new": "new"}.get(closed, ":id")
     (tmp_path / "routes.yaml").write_text(
         "type: Routes\nroutes:\n"
         + "".join(f"  - {{route: '{at[1:]}/{id_}', access: {{roles: [boss]}}}}\n" for at, cls in LISTS.values()
-                  if cls not in (AddressedNested, AddressedMounted))
+                  if cls not in (AddressedNested, AddressedMounted, AddressedTwice, AddressedWithin))
+        + "".join(f"  - {{route: 'addressed-{at}/list', viewModel: {type_name(AddressedTwice)}}}\n" for at in ("front", "back"))
+        + f"  - {{route: 'addressed-back/list/{id_}', access: {{roles: [boss]}}}}\n"
         + f"  - {{route: 'addressed-guests/:guest/rooms', viewModel: {type_name(AddressedNested)}}}\n"
         + f"  - {{route: 'addressed-guests/:guest/rooms/{id_}', access: {{roles: [boss]}}}}\n",
         encoding="utf-8",
     )
+    alone = closed in ALONE
+    if alone:
+        (tmp_path / "routes.yaml").write_text(
+            f"type: Routes\nroutes:\n  - {{route: '{ALONE[closed]}', access: {{roles: [boss]}}}}\n", encoding="utf-8")
     (tmp_path / "shop").mkdir(exist_ok=True)
     (tmp_path / "shop" / "routes.yaml").write_text(
+        "type: Routes\n" if alone else
         "type: Routes\nbasePath: /addressed-shop\nroutes:\n"
         + f"  - {{route: list, viewModel: {type_name(AddressedMounted)}}}\n"
         + f"  - {{route: 'list/{id_}', access: {{roles: [boss]}}}}\n",
@@ -150,7 +266,7 @@ def _ask(server: SyncHandler, case: dict):
     DID.clear()
     try:
         answer = server.handle(RunActionRq(
-            route=case.get("address", at), consumed_route=at, server_side_type=type_name(cls),
+            route=case.get("address", at), consumed_route=case.get("consumed", at), server_side_type=type_name(cls),
             action_id=case.get("action", ""), component_state=case.get("state", {}),
             parameters=case.get("parameters", {}),
         )).model_dump_json()
@@ -161,7 +277,7 @@ def _ask(server: SyncHandler, case: dict):
     return "answered", "SEVEN" in answer and "EIGHT" not in answer, ";".join(DID)
 
 
-CASES = [(t, c) for t in ("closed", "one") for c in TABLE[t] if "python" not in c.get("notIn", [])]
+CASES = [(t, c) for t in ("closed", "one", "edit", "new", *ALONE) for c in TABLE[t] if "python" not in c.get("notIn", [])]
 
 
 @pytest.mark.parametrize("closed, case", CASES, ids=[f"{t}: {c['name']}" for t, c in CASES])
@@ -180,6 +296,13 @@ def test_the_address_of_a_record_says_who_opens_it(closed, case, tmp_path, monke
         assert staff == boss
     else:
         assert not staff[1] and "7" not in staff[2]
+    for consumed in ("", "_empty", "/addressed-elsewhere", None):
+        varied = {**case, "consumed": consumed}
+        staff = _ask(_server(closed, "staff", tmp_path, monkeypatch), varied)
+        if case["staff"] == "allowed":
+            assert staff == _ask(_server(closed, "boss", tmp_path, monkeypatch), varied), consumed
+        else:
+            assert not staff[1] and "7" not in staff[2], consumed
 
 
 def test_an_address_is_read_in_its_final_form():

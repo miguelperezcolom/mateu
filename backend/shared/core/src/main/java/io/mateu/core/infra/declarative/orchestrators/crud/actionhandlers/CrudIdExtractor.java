@@ -51,22 +51,6 @@ public class CrudIdExtractor {
     return decoded(named.split("/", 2)[0]);
   }
 
-  /** Refuses the caller record {@code id} of the list, unless they may open its address. */
-  public static void judge(Crud orchestrator, Object id, HttpRequest httpRequest) {
-    if (id == null) {
-      return;
-    }
-    var said = String.valueOf(id);
-    Object record;
-    try {
-      record = orchestrator.toId(said);
-    } catch (RuntimeException notAnId) {
-      record = said; // whoever looks for it says so
-    }
-    io.mateu.core.application.runaction.YamlUidlLoader.judgeRecord(
-        orchestrator.metadataSource(), record, httpRequest);
-  }
-
   /**
    * {@code item}, made of the request's state, is the record its address names, whatever it says.
    */

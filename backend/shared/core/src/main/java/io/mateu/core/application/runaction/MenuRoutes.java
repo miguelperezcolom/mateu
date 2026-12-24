@@ -7,6 +7,7 @@ import static io.mateu.core.infra.reflection.read.MethodProvider.getMethod;
 import io.mateu.core.domain.out.componentmapper.MenuEntryMapper;
 import io.mateu.core.infra.reflection.ClassLoaders;
 import io.mateu.core.infra.reflection.MetaAnnotations;
+import io.mateu.uidl.annotations.EyesOnly;
 import io.mateu.uidl.annotations.Menu;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.FieldLink;
@@ -89,6 +90,102 @@ final class MenuRoutes {
             app.getName(),
             e.getClass().getName());
       }
+    }
+    return out;
+  }
+
+  /** A menu entry: what its address may be written as, and who sees it, from the outside in. */
+  record Place(Set<String> addresses, List<EyesOnly> gates) {
+
+    boolean seenBy(HttpRequest httpRequest) {
+      return gates.stream()
+          .allMatch(gate -> io.mateu.core.domain.Authorizer.isAuthorized(gate, httpRequest));
+    }
+  }
+
+  /** Class name → the menu entries that open it: {@link #all} and {@link #inCode}, one by one. */
+  static Map<String, List<Place>> places(Set<Class<?>> apps, HttpRequest httpRequest) {
+    var out = new HashMap<String, List<Place>>();
+    for (var app : apps) {
+      try {
+        for (var ui : app.getAnnotationsByType(UI.class)) {
+          var home = io.mateu.core.infra.Slashes.trim(ui.value());
+          places(app, null, home, Set.of(home), List.of(), new ArrayDeque<>(), out);
+        }
+      } catch (RuntimeException | LinkageError e) {
+        log.warn("The menu of {} could not be read: {}", app.getName(), e.getClass().getName());
+      }
+    }
+    // built for this caller: the entries they do not see are not there
+    for (var app : apps) {
+      var paths = inCode(Set.of(app), httpRequest, new java.util.HashSet<>());
+      for (var ui : app.getAnnotationsByType(UI.class)) {
+        var home = io.mateu.core.infra.Slashes.trim(ui.value());
+        paths.forEach(
+            (type, all) ->
+                all.stream()
+                    .filter(at -> home.isEmpty() || at.startsWith(home + "/"))
+                    .map(at -> new Place(spelled(home, Set.of(at)), List.of()))
+                    .forEach(
+                        place ->
+                            out.computeIfAbsent(type, t -> new java.util.ArrayList<>())
+                                .add(place)));
+      }
+    }
+    return out;
+  }
+
+  private static void places(
+      Class<?> holder,
+      Object instance,
+      String home,
+      Set<String> above,
+      List<EyesOnly> gates,
+      Deque<Class<?>> chain,
+      Map<String, List<Place>> out) {
+    if (chain.contains(holder)
+        || chain.size() >= MAX_DEPTH
+        || holder.getName().startsWith("java.")
+        || menuFields(holder).isEmpty()) {
+      return;
+    }
+    chain.push(holder);
+    try {
+      var menu = instance != null ? instance : built(holder);
+      for (var field : menuFields(holder)) {
+        var value = menu == null ? null : held(field, menu);
+        var opens = new LinkedHashSet<Class<?>>(Set.of(field.getType()));
+        if (value != null) {
+          add(value.getClass(), opens);
+        }
+        var at = new LinkedHashSet<String>();
+        for (var path : above) {
+          for (var segment :
+              List.of(field.getName(), io.mateu.uidl.Humanizer.toKebabCase(field.getName()))) {
+            at.add(path.isEmpty() ? segment : path + "/" + segment);
+          }
+        }
+        var seen = new java.util.ArrayList<>(gates);
+        var gate = MetaAnnotations.find(field, EyesOnly.class);
+        if (gate != null) {
+          seen.add(gate);
+        }
+        for (var type : opens) {
+          out.computeIfAbsent(type.getName(), t -> new java.util.ArrayList<>())
+              .add(new Place(spelled(home, at), List.copyOf(seen)));
+          places(type, type.isInstance(value) ? value : null, home, at, seen, chain, out);
+        }
+      }
+    } finally {
+      chain.pop();
+    }
+  }
+
+  /** The same, and as the app's mount serves them. */
+  private static Set<String> spelled(String home, Set<String> paths) {
+    var out = new LinkedHashSet<>(paths);
+    if (!home.isEmpty()) {
+      paths.forEach(path -> out.add(path.substring(home.length() + 1)));
     }
     return out;
   }

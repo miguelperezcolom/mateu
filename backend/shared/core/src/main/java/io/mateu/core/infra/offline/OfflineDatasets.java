@@ -87,6 +87,11 @@ public final class OfflineDatasets {
       var eyesOnly = findOnHierarchy(source.getClass(), EyesOnly.class);
       return eyesOnly == null || Authorizer.isAuthorized(eyesOnly, httpRequest);
     }
+
+    /** Whether the source says who may hold the dataset. */
+    boolean saysWhoHoldsIt() {
+      return findOnHierarchy(source.getClass(), EyesOnly.class) != null;
+    }
   }
 
   /**

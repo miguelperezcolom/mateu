@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.mateu.core.infra.WireMapper;
 import io.mateu.core.infra.declarative.orchestrators.crud.AutoCrud;
+import io.mateu.core.testutil.SpecsDir;
 import io.mateu.core.testutil.TestIdentities;
 import io.mateu.core.testutil.TestMateu;
 import io.mateu.dtos.RunActionRqDto;
@@ -16,6 +17,7 @@ import io.mateu.uidl.interfaces.Identifiable;
 import io.mateu.uidl.offline.Offline;
 import io.mateu.uidl.offline.OfflineDataset;
 import io.mateu.uidl.offline.SyncDirection;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +25,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** What is edited offline inside an object of a record is saved, and nothing else of it changes. */
 class OfflineInnerObjectsSyncTest {
@@ -195,5 +200,133 @@ class OfflineInnerObjectsSyncTest {
     assertThat(cursor("boss")).isNotEqualTo(boss);
     held.address.geo.zone = "z2";
     assertThat(cursor("staff")).isNotEqualTo(staff);
+  }
+
+  /**
+   * A change of a record whose address is closed to its user is answered as rejected: the device
+   * keeps it and says so.
+   */
+  @ParameterizedTest
+  @CsvSource({
+    "update,visits/1",
+    "delete,visits/1",
+    "update,visits/:id",
+    "delete,visits/:id",
+    "update,visits/:id/edit"
+  })
+  void aChangeOfARecordClosedToItsUserIsRejected(String op, String closed, @TempDir Path specs) {
+    SpecsDir.write(
+        specs,
+        Map.of(
+            "routes.yaml",
+            "type: Routes\nroutes:\n  - {route: '" + closed + "', access: {roles: [boss]}}\n"));
+    SpecsDir.over(
+        specs,
+        cl -> {
+          try (var app = TestMateu.withUisAndBeans(List.of(new VisitsSync()), Field.class)) {
+            assertThat(changed(app, op, "staff"))
+                .contains("\"rejected\"", "You are not allowed to do this.");
+            // the store finds it under any id: the record says its own
+            assertThat(changed(app, "01", op, "staff")).contains("\"rejected\"");
+            assertThat(held.said()).startsWith("t/");
+            assertThat(changed(app, op, "boss")).contains("\"accepted\"");
+          }
+          return null;
+        });
+  }
+
+  private static String changed(TestMateu app, String op, String role) {
+    return changed(app, "1", op, role);
+  }
+
+  private static String changed(TestMateu app, String key, String op, String role) {
+    var change =
+        Map.of(
+            "key",
+            key,
+            "op",
+            op,
+            "record",
+            Map.of("id", "1", "title", "new"),
+            "changedFields",
+            Map.of("title", "new"),
+            "changeId",
+            op + role + key);
+    var answer =
+        app.run(
+            RunActionRqDto.builder()
+                .route("")
+                .consumedRoute("")
+                .serverSideType(Field.class.getName())
+                .actionId(OfflineActions.PUSH)
+                .initiatorComponentId("app")
+                .componentState(Map.of())
+                .parameters(Map.of("dataset", "visits", "change", change))
+                .build(),
+            TestIdentities.headersWithRoles(role));
+    return WireMapper.shared().valueToTree(answer).toString();
+  }
+
+  private static com.fasterxml.jackson.databind.JsonNode pulled(
+      Path specs, String closed, String role, String cursor) {
+    SpecsDir.write(
+        specs,
+        Map.of(
+            "routes.yaml",
+            "type: Routes\nroutes:\n  - {route: '" + closed + "', access: {roles: [boss]}}\n"));
+    var parameters = new HashMap<String, Object>(Map.of("dataset", "visits"));
+    parameters.put("cursor", cursor);
+    return SpecsDir.over(
+        specs,
+        cl -> {
+          try (var app = TestMateu.withUisAndBeans(List.of(new VisitsSync()), Field.class)) {
+            var answer =
+                app.run(
+                    RunActionRqDto.builder()
+                        .route("")
+                        .consumedRoute("")
+                        .serverSideType(Field.class.getName())
+                        .actionId(OfflineActions.PULL)
+                        .initiatorComponentId("app")
+                        .componentState(Map.of())
+                        .parameters(parameters)
+                        .build(),
+                    TestIdentities.headersWithRoles(role));
+            return WireMapper.shared().valueToTree(answer).findParent("nextCursor");
+          }
+        });
+  }
+
+  @Test
+  void aDeviceIsNotSentTheRecordsClosedToItsUser(@TempDir Path specs) {
+    var staff = pulled(specs, "visits/1", "staff", null);
+    assertThat(staff.get("upserts")).isEmpty();
+    assertThat(staff.get("deletedKeys")).isEmpty();
+    var again = pulled(specs, "visits/1", "staff", staff.get("nextCursor").asText());
+    assertThat(again.get("resetRequired").asBoolean()).isFalse();
+    assertThat(again.get("nextCursor")).isEqualTo(staff.get("nextCursor"));
+    held.title = "changed"; // nor is it told that one of them changed
+    assertThat(pulled(specs, "visits/1", "staff", staff.get("nextCursor").asText()))
+        .isEqualTo(again);
+
+    // a role taken away takes the record, and given back brings it
+    var boss = pulled(specs, "visits/1", "boss", null);
+    assertThat(boss.get("upserts")).hasSize(1);
+    var taken = pulled(specs, "visits/1", "staff", boss.get("nextCursor").asText());
+    assertThat(taken.get("resetRequired").asBoolean()).isTrue();
+    assertThat(taken.get("upserts")).isEmpty();
+    var back = pulled(specs, "visits/1", "boss", taken.get("nextCursor").asText());
+    assertThat(back.get("resetRequired").asBoolean()).isTrue();
+    assertThat(back.get("upserts")).hasSize(1);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"boss,visits/:id", "staff,visits/2", "staff,other/:id", "staff,visits/:id/edit"})
+  void whoHasNothingClosedGetsTheirCopyAndNoMore(String role, String closed, @TempDir Path specs) {
+    var first = pulled(specs, closed, role, null);
+    assertThat(first.get("upserts")).hasSize(1);
+    var again = pulled(specs, closed, role, first.get("nextCursor").asText());
+    assertThat(again.get("upserts")).isEmpty();
+    assertThat(again.get("resetRequired").asBoolean()).isFalse();
   }
 }

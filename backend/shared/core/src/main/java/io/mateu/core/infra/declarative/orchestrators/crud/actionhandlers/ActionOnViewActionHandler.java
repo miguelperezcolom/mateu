@@ -38,15 +38,21 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
       throw new RuntimeException(e);
     }
 
-    CrudIdExtractor.judge(orchestrator, savedId, httpRequest);
+    io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.judge(
+        orchestrator, savedId, httpRequest);
     io.mateu.core.infra.security.PageScope.ofRecord(
         item,
-        () -> orchestrator.view(orchestrator.toId(String.valueOf(savedId)), httpRequest),
+        () ->
+            io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.view(
+                orchestrator, savedId, httpRequest),
         !orchestrator.recordPageEdits(),
         httpRequest);
     // whose lists the record page embeds: the stored record's to say, not the request's
     io.mateu.core.infra.security.PageScope.keepStored(
-        item, () -> orchestrator.view(orchestrator.toId(String.valueOf(savedId)), httpRequest));
+        item,
+        () ->
+            io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.view(
+                orchestrator, savedId, httpRequest));
 
     var result = CrudViewMethodInvoker.invoke(methodName, item, orchestrator, httpRequest);
     var pageId = RoutedPage.id(httpRequest);
@@ -71,7 +77,8 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
       // message left the view on the values it had before the action.
       var reloaded =
           io.mateu.core.infra.security.PageScope.fromServer(
-              orchestrator.view(orchestrator.toId(String.valueOf(savedId)), httpRequest),
+              io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.view(
+                  orchestrator, savedId, httpRequest),
               httpRequest);
       var refreshed =
           CrudActionResult.of(actionId)
@@ -110,10 +117,11 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
               + orchestrator.getIdFieldForRow()
               + "': cannot tell which record this action is for");
     }
-    CrudIdExtractor.judge(orchestrator, id, httpRequest);
     return toView(
         httpRequest,
-        orchestrator.view(orchestrator.toId(String.valueOf(id)), httpRequest).getClass());
+        io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.view(
+                orchestrator, id, httpRequest)
+            .getClass());
   }
 
   /**

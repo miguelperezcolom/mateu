@@ -30,10 +30,10 @@ public class OfflineEditTests
 
     private static EditOrder One => EditOrders.Db[K1];
 
-    private static JsonNode Run(string action, JsonObject parameters, string role)
+    private static JsonNode Run(string action, JsonObject parameters, string role, string? specs = null)
     {
         var handler = new SyncHandler(new MateuRegistry(typeof(FieldShell).Assembly), identity: () => new Identity([role]) { Name = role },
-            specsDir: Path.Combine(Path.GetTempPath(), "mateu-offline-none-" + Guid.NewGuid().ToString("N")));
+            specsDir: specs ?? Path.Combine(Path.GetTempPath(), "mateu-offline-none-" + Guid.NewGuid().ToString("N")));
         var increment = handler.Handle(new RunActionRqDto
         {
             ServerSideType = typeof(EditShell).FullName, Route = "", ActionId = action, InitiatorComponentId = "app",
@@ -60,6 +60,81 @@ public class OfflineEditTests
     private static void Accepted(JsonNode answer) => Assert.True((string?)answer["result"] == "accepted", answer.ToJsonString());
 
     private static string Lines(EditOrder order) => string.Join(" ", order.Lines!);
+
+    /// <summary>A change of a record whose address is closed to its user is answered as rejected: the device keeps it
+    /// and says so. The other changes of the queue are judged one by one.</summary>
+    [Theory]
+    [InlineData("orders", "update")]
+    [InlineData("orders", "delete")]
+    [InlineData("screened", "update")]
+    public void A_change_of_a_record_closed_to_its_user_is_rejected(string dataset, string op)
+    {
+        var specs = Directory.CreateTempSubdirectory("offline-addresses-").FullName;
+        File.WriteAllText(Path.Combine(specs, "routes.yaml"),
+            $"type: Routes\nroutes:\n  - {{route: 'offline-edits/orders/{K1}', access: {{roles: [boss]}}}}\n");
+        JsonNode Change(string who, string key) => Run("_offline-push", new JsonObject
+        {
+            ["dataset"] = dataset,
+            ["change"] = new JsonObject
+            {
+                ["op"] = op, ["key"] = key, ["baseVersion"] = 3, ["record"] = JsonNode.Parse("""{"title":"OKT"}"""),
+                ["changedFields"] = JsonNode.Parse("""{"title":"OKT"}"""),
+            },
+        }, who, specs);
+
+        Assert.Equal("""{"result":"rejected","message":"You are not allowed to do this.","fieldErrors":{}}""", Change("staff", K1).ToJsonString());
+        // nor under another way to write its id that the list understands
+        EditOrders.Db[" " + K1] = One;
+        Assert.Equal("rejected", (string?)Change("staff", " " + K1)["result"]);
+        Assert.Equal("T1", One.Title);
+        Accepted(Change("staff", K2));
+        Accepted(Change("boss", K1));
+    }
+
+    private static JsonNode PullWith(string? closed, string who, string? cursor = null, string dataset = "orders")
+    {
+        var specs = Directory.CreateTempSubdirectory("offline-addresses-").FullName;
+        if (closed is not null)
+            File.WriteAllText(Path.Combine(specs, "routes.yaml"), $"type: Routes\nroutes:\n  - {{route: '{closed}', access: {{roles: [boss]}}}}\n");
+        return Run("_offline-pull", new JsonObject { ["dataset"] = dataset, ["cursor"] = cursor }, who, specs);
+    }
+
+    private static string Keys(JsonNode page) => string.Join(" ", page["upserts"]!.AsArray().Select(r => (string?)r!["id"]));
+
+    [Fact]
+    public void A_device_is_not_sent_the_records_closed_to_its_user()
+    {
+        const string closed = "offline-edits/orders/" + K1;
+        var staff = PullWith(closed, "staff");
+        var next = (string?)staff["nextCursor"];
+        Assert.Equal(K2, Keys(staff));
+        Assert.DoesNotContain(K1, staff.ToJsonString());
+        var again = PullWith(closed, "staff", next);
+        Assert.Equal(("", false, next), (Keys(again), (bool)again["resetRequired"]!, (string?)again["nextCursor"]));
+        // nor is it told that one of them changed
+        One.Title = "Changed";
+        Assert.Equal(again.ToJsonString(), PullWith(closed, "staff", next).ToJsonString());
+
+        // a role taken away takes the record, and given back brings it
+        var boss = PullWith(closed, "boss");
+        Assert.Equal($"{K1} {K2}", Keys(boss));
+        var taken = PullWith(closed, "staff", (string?)boss["nextCursor"]);
+        Assert.Equal((K2, true), (Keys(taken), (bool)taken["resetRequired"]!));
+        var back = PullWith(closed, "boss", (string?)taken["nextCursor"]);
+        Assert.Equal(($"{K1} {K2}", true), (Keys(back), (bool)back["resetRequired"]!));
+    }
+
+    [Theory]
+    [InlineData("boss", "offline-edits/orders/:id")]
+    [InlineData("staff", "other/:id")]
+    [InlineData("staff", "offline-edits/orders/:id/edit")]
+    public void Who_has_nothing_closed_gets_the_same_as_ever(string who, string closed)
+    {
+        var first = PullWith(closed, who);
+        Assert.Equal(PullWith(null, who).ToJsonString(), first.ToJsonString());
+        var again = PullWith(closed, who, (string?)first["nextCursor"]);
+        Assert.Equal(("", false), (Keys(again), (bool)again["resetRequired"]!));
+    }
 
     [Fact]
     public void The_key_of_a_record_is_not_one_of_its_changes()

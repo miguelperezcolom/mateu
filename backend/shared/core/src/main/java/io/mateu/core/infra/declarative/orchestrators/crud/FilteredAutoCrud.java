@@ -195,8 +195,6 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
       // write — never the posted state as it came
       return toCreatedEntity(httpRequest);
     }
-    io.mateu.core.application.runaction.YamlUidlLoader.judgeRecord(
-        metadataSource(), loaded.id(), httpRequest);
     return ClientWritableFields.entityFor(
         entityClass(), posted, loaded, getIdFieldForRow(), false, httpRequest);
   }
@@ -273,6 +271,10 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
     var stored = storedWith(entity.id());
     if (stored.isEmpty()) {
       CrudWriteGate.checkCreate(this);
+      RecordCalls.judgeCreate(this, httpRequest);
+    } else {
+      RecordCalls.judge(this, entity.id(), true, httpRequest);
+      RecordCalls.judgeFound(this, stored.get(), true, httpRequest);
     }
     // optimistic locking (@Version field): reject the save when someone else saved in between,
     // bump the version otherwise — both no-ops for entities without a version field. Both answer
@@ -319,9 +321,10 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
     // the id is the user's to choose on a creation form: one that names a stored record would
     // REPLACE it — built from a creation form, so every field the user cannot see or write would
     // go back to its default (GA round 2, N3). Refused: a New form creates, it never edits.
-    if (storedWith(entity.id()).isPresent()) {
-      io.mateu.core.application.runaction.YamlUidlLoader.judgeRecord(
-          metadataSource(), entity.id(), httpRequest);
+    var taken = storedWith(entity.id());
+    if (taken.isPresent()) {
+      RecordCalls.judge(this, entity.id(), httpRequest);
+      RecordCalls.judgeFound(this, taken.get(), false, httpRequest);
       CrudWriteGate.checkEdit(this);
       throw new io.mateu.uidl.UserFacingException(
           "A record with this id already exists. Choose another id, or open the record to edit"

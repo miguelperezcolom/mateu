@@ -103,12 +103,37 @@ Without the role, the list still shows its rows, and these answer 403:
 
 Two things belong to the list, not to the record, and still work: **editing cells in the list**, if you turned it on,
 in the columns that the list lets that user edit, and **your own buttons on the ticked rows**. Give the columns and the
-buttons their own roles. A list with no address of its own, only in a menu, has no such rule for what is done from
-the list: put the role on its class or on its buttons.
+buttons their own roles.
 
-**A rule for one record** (`recs/7`) compares the id as it's written, so it only suits an application that writes each id in
-one way. If yours also takes `07` or `7.0` as record 7, close all the records (`recs/:id`), which leaves the list open, or put
-the role on the list's class, which closes the list too.
+**Editing and creating have addresses of their own.** With `access:` on `recs/:id/edit`, those without the role can open
+the record to read it, but not save it in the list, wherever the list is shown. With `access:` on `recs/new`, they can't
+create one there. Deleting depends on `recs/:id`.
+
+**Your own code has its own roles.** The address covers what Mateu opens and writes for the list, not what your methods
+write to your store or answer: the `importRows` of an [import wizard](/ux-patterns/guided-import/#who-may-import), your
+buttons on ticked rows or on other pages, the handlers of your own events, the results of your
+[global search](/ux-patterns/global-search/). Put the role on the class or the button that runs them, or check each
+record there.
+
+**Which address counts** is the application's to say, never the browser's:
+
+- the list's own: the ones that name its class in the routes file, or its `@UI`. With several, one that lets the user
+  open the record is enough, except to open the closed page itself;
+- with none of its own (Java), the ones its menu entries give it, for who sees the entry;
+- with neither, in a list that is only shown inside a page, the ones that hang from that page
+  (`guests/:guest/rooms/:id`, where the guest's page shows `rooms`) and open no page of their own. If users get a 403
+  there, give the list a route in the routes file.
+
+A closed address that nothing ties to the list says nothing about its records. A list with no closed address for them,
+only in a menu for example, has no such rule: put the role on its class or on its buttons.
+
+**Offline** follows the same rule. A device isn't sent the records whose address is closed to its user, and a change of
+one is answered as rejected: it stays on the device, under "Needs your attention", with the reason. A
+[dataset](/native/offline-operation/#security) with its own roles follows those instead.
+
+**A rule for one record** (`recs/7`) goes by the id the request brings and by the one your list gives the record it
+finds, so it also covers `07` if your list finds record 7 under it. For a list whose deletes can be undone and whose store
+takes an id written in several ways, close all the records (`recs/:id`), which leaves the list open.
 
 **A file with access keys must name its class with `viewModel:`**, unless the class has a route of its own:
 

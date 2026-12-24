@@ -42,7 +42,8 @@ public class BackofficeApp implements GlobalSearchSupplier {
   matching **entities**, grouped by `category`; arrow keys navigate across both; Enter (or click)
   navigates to the hit's `route`.
 - The palette calls the app-level `_globalsearch` action with the typed `searchText` — per
-  request, so results can be permission-scoped (resolve the user from the request).
+  request, so results can be permission-scoped (resolve the user from the request). They are shown as you return them:
+  leave out the records and the values that this user may not see.
 - Keep it fast: search indexes, top-N per category. The palette shows at most 8 hits.
 
 ## Related

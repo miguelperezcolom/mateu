@@ -4,6 +4,7 @@ import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields
 
 import io.mateu.core.application.MateuService;
 import io.mateu.core.application.runaction.RunActionCommand;
+import io.mateu.core.application.runaction.YamlUidlLoader;
 import io.mateu.core.application.security.MateuForbiddenException;
 import io.mateu.core.domain.FieldAccess;
 import io.mateu.core.domain.act.ActionRunner;
@@ -14,6 +15,7 @@ import io.mateu.core.infra.WireMapper;
 import io.mateu.core.infra.declarative.orchestrators.crud.ClientWritableFields;
 import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
 import io.mateu.core.infra.declarative.orchestrators.crud.CrudWriteGate;
+import io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls;
 import io.mateu.core.infra.idempotency.IdempotencyKeys;
 import io.mateu.dtos.RunActionRqDto;
 import io.mateu.dtos.UIIncrementDto;
@@ -39,6 +41,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -216,6 +219,22 @@ public class OfflineActionRunner implements ActionRunner {
 
   // ---------------------------------------------------------------------------- pull
 
+  /** Which records the caller of the pull in flight is sent: a {@code Predicate}. */
+  static final String SENT = "mateu.offline.sent";
+
+  private static String markOf(String cursor) {
+    return cursor != null && cursor.matches("(?s)~[0-9a-f]{12}~.*") ? cursor.substring(0, 14) : "";
+  }
+
+  /**
+   * The list whose addresses say which records the caller may hold: none when the source says who
+   * holds the dataset ({@code @EyesOnly}), or when no list is known.
+   */
+  private static Crud<?, ?, ?, ?, ?, ?> listOf(
+      OfflineDatasets.Dataset dataset, HttpRequest httpRequest) {
+    return dataset.saysWhoHoldsIt() ? null : boundCrud(dataset, httpRequest);
+  }
+
   Map<String, Object> pull(
       OfflineManifests.Resolved resolved, Map<String, Object> parameters, HttpRequest httpRequest) {
     var dataset = datasetFor(resolved, parameters, httpRequest);
@@ -224,11 +243,35 @@ public class OfflineActionRunner implements ActionRunner {
     }
     var cursor = text(parameters.get("cursor"));
     var limit = limitOf(parameters.get("limit"));
+    var list = listOf(dataset, httpRequest);
+    var closed =
+        list == null ? null : YamlUidlLoader.closedRecordsOf(list.metadataSource(), httpRequest);
+    // what is closed to the caller, in the cursor: when it changes, the device's copy is sent
+    // again, whole
+    var mark =
+        closed == null
+            ? ""
+            : "~"
+                + OfflineDatasets.sha256(String.join("\n", closed.addresses())).substring(0, 12)
+                + "~";
+    var again = !mark.equals(markOf(cursor));
+    cursor =
+        again || cursor == null || cursor.length() == mark.length()
+            ? null
+            : cursor.substring(mark.length());
+    Predicate<Object> open = key -> closed == null || RecordCalls.mayOpen(list, key, closed);
+    Predicate<Object> sent =
+        record ->
+            closed == null
+                || (record != null
+                    && open.test(rowOf(record, httpRequest).get(dataset.keyField())));
+    httpRequest.setAttribute(SENT, sent);
     SyncPage<Object> page = dataset.source().pull(cursor, limit, httpRequest);
     if (page == null) {
       page = SyncPage.unchanged(cursor);
     }
-    var upserts = page.upserts();
+    var upserts = page.upserts().stream().filter(sent).toList();
+    var deletedKeys = page.deletedKeys().stream().filter(open).toList();
     var more = page.more();
     var cap = Math.max(0, dataset.definition().maxRecords());
     if (upserts.size() > cap) {
@@ -251,16 +294,20 @@ public class OfflineActionRunner implements ActionRunner {
     }
     var answer = new LinkedHashMap<String, Object>();
     answer.put("upserts", rows);
-    answer.put("deletedKeys", page.deletedKeys());
-    answer.put("nextCursor", page.nextCursor());
+    answer.put("deletedKeys", deletedKeys);
+    answer.put(
+        "nextCursor",
+        mark.isEmpty()
+            ? page.nextCursor()
+            : mark + (page.nextCursor() == null ? "" : page.nextCursor()));
     answer.put("more", more);
-    answer.put("resetRequired", page.resetRequired());
+    answer.put("resetRequired", again || page.resetRequired());
     answer.put("versionField", dataset.versionField());
     log.info(
         "Offline pull of {}: {} records, {} deleted, more={}",
         dataset.name(),
         rows.size(),
-        page.deletedKeys().size(),
+        deletedKeys.size(),
         more);
     return answer;
   }
@@ -299,6 +346,9 @@ public class OfflineActionRunner implements ActionRunner {
   }
 
   // ---------------------------------------------------------------------------- push
+
+  /** What a device is answered for a change of a record whose address is closed to its user. */
+  static final String NOT_ALLOWED = "You are not allowed to do this.";
 
   Map<String, Object> push(
       OfflineManifests.Resolved resolved, Map<String, Object> parameters, HttpRequest httpRequest) {
@@ -358,6 +408,18 @@ public class OfflineActionRunner implements ActionRunner {
       throw refused(OfflineActions.PUSH, dataset.name(), "its key is not a UUID");
     }
     var creation = op == ChangeOp.CREATE;
+    // the address of the record is closed to the caller: this change alone is refused, the device
+    // keeps it and says so
+    if (listOf(dataset, httpRequest) != null
+        && !(creation
+            ? RecordCalls.mayCreate(bound, httpRequest)
+            : RecordCalls.mayChange(bound, key, op == ChangeOp.UPDATE, httpRequest))) {
+      var answer = new LinkedHashMap<String, Object>();
+      answer.put("result", "rejected");
+      answer.put("message", NOT_ALLOWED);
+      answer.put("fieldErrors", new TreeMap<String, Object>());
+      return answer;
+    }
     var posted =
         change.get("record") instanceof Map<?, ?> r
             ? new LinkedHashMap<>((Map<String, Object>) r)

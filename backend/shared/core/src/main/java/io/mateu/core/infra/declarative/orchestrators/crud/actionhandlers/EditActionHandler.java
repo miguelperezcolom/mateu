@@ -15,12 +15,13 @@ public class EditActionHandler implements CrudOrchestratorActionHandler {
     io.mateu.core.infra.declarative.orchestrators.crud.CrudWriteGate.checkEdit(orchestrator);
     var id = CrudIdExtractor.extractId(orchestrator, httpRequest);
     if (orchestrator.editInDrawer()) {
-      CrudIdExtractor.judge(orchestrator, id, httpRequest);
       Object editor;
       try {
         editor =
             io.mateu.core.infra.security.PageScope.found(
-                () -> orchestrator.edit(orchestrator.toId(String.valueOf(id)), httpRequest),
+                () ->
+                    io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.editForm(
+                        orchestrator, id, httpRequest),
                 httpRequest);
       } catch (java.util.NoSuchElementException gone) {
         throw new io.mateu.uidl.UserFacingException(
@@ -30,6 +31,8 @@ public class EditActionHandler implements CrudOrchestratorActionHandler {
       return CrudDrawerBuilder.build(
           false, orchestrator.editLabel(), editor, orchestrator, httpRequest);
     }
+    io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.judge(
+        orchestrator, id, true, httpRequest);
     return CrudActionResult.of(actionId).withSavedId(id).withRoute("/" + id + "/edit");
   }
 }

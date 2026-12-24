@@ -101,9 +101,9 @@ public class CapabilityCrud extends Crud<Object, Object, Object, Object, Object,
     // round 2, N2)
     var idField = CrudAdapterHelper.getIdField(editorClass);
     var id = editedId(idField, httpRequest);
-    io.mateu.core.application.runaction.YamlUidlLoader.judgeRecord(
-        metadataSource(), id, httpRequest);
+    RecordCalls.judge(this, id, true, httpRequest);
     var baseline = id == null ? null : editBaseline(id, httpRequest);
+    RecordCalls.judgeFound(this, baseline, true, httpRequest);
     if (baseline == null) {
       // a save edits a record the listing holds: with none to start from, the posted state is not
       // laid over anything — refused, as an AutoCrud refuses a save of a record that is gone

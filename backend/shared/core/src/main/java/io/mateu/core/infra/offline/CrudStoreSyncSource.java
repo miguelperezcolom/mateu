@@ -14,6 +14,7 @@ import io.mateu.uidl.offline.SyncSource;
 import java.lang.reflect.Field;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * A {@link SyncSource} over a {@link CrudStore} — zero code for the simple case:
@@ -68,8 +69,12 @@ public class CrudStoreSyncSource<T extends Identifiable> implements SyncSource<T
   }
 
   @Override
+  @SuppressWarnings("unchecked")
   public SyncPage<T> pull(String cursor, int limit, HttpRequest httpRequest) {
     var all = store.findAll();
+    if (httpRequest.getAttribute(OfflineActionRunner.SENT) instanceof Predicate<?> sent) {
+      all = all.stream().filter((Predicate<Object>) sent).toList();
+    }
     var hash = contentHash(all, httpRequest);
     if (hash.equals(cursor)) {
       return SyncPage.unchanged(cursor);

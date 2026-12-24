@@ -45,15 +45,6 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
     } else {
       io.mateu.core.infra.declarative.orchestrators.crud.CrudWriteGate.checkEdit(orchestrator);
     }
-    if ("save".equals(persistAction)) {
-      // the record its address names, or the one the drawer shows
-      CrudIdExtractor.judge(
-          orchestrator,
-          orchestrator.editInDrawer()
-              ? CrudIdExtractor.extractId(orchestrator, httpRequest)
-              : CrudIdExtractor.idFromRoute(orchestrator, httpRequest),
-          httpRequest);
-    }
     // the write gates passed: a repeated Idempotency-Key may now answer from memory
     io.mateu.core.infra.security.stepup.StepUpGate.checkClass(
         orchestrator.metadataSource(), httpRequest);
@@ -66,8 +57,10 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
       }
       savedId =
           "save".equals(persistAction)
-              ? orchestrator.save(httpRequest)
-              : orchestrator.create(httpRequest);
+              ? io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.save(
+                  orchestrator, httpRequest)
+              : io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.create(
+                  orchestrator, httpRequest);
     } catch (
         io.mateu.core.infra.declarative.orchestrators.crud.OptimisticLock.StaleEditException
             conflict) {
@@ -174,14 +167,15 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
     if (nextId == null) {
       return null;
     }
-    try {
-      CrudIdExtractor.judge(orchestrator, nextId, httpRequest);
-    } catch (io.mateu.core.application.security.MateuForbiddenException closed) {
+    if (!io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.mayOpen(
+        orchestrator, nextId, true, httpRequest)) {
       return null; // not for this caller: the drawer closes, as after the last one
     }
     var editor =
         io.mateu.core.infra.security.PageScope.fromServer(
-            orchestrator.edit(orchestrator.toId(String.valueOf(nextId)), httpRequest), httpRequest);
+            io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.editForm(
+                orchestrator, nextId, httpRequest),
+            httpRequest);
     httpRequest.setAttribute("selectedItem", editor);
     return CrudDrawerBuilder.build(
         false, orchestrator.editLabel(), editor, orchestrator, httpRequest);
@@ -201,9 +195,9 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
               ? io.mateu.core.infra.security.PageScope.notStored(
                   orchestrator.creationForm(httpRequest), httpRequest)
               : io.mateu.core.infra.security.PageScope.fromServer(
-                  orchestrator.edit(
-                      orchestrator.toId(
-                          String.valueOf(CrudIdExtractor.extractId(orchestrator, httpRequest))),
+                  io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.editForm(
+                      orchestrator,
+                      CrudIdExtractor.extractId(orchestrator, httpRequest),
                       httpRequest),
                   httpRequest);
       Map<String, Object> typed =

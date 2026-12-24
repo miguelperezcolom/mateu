@@ -1033,7 +1033,10 @@ export class CrudHandler {
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
     const aid = rq.actionId ?? "";
     // the record this action opens or writes, wherever the request names it
-    this.handler.ensureRecordReachable(crudType, baseRoute, id ?? (aid.startsWith("action-on-view-") ? this.rowId(rq) : undefined));
+    const writes = aid === "create" || aid === "save";
+    const stored = { find: (known: string) => crud.get(known), idOf: (record: object) => crud.idOf(record) };
+    await this.handler.ensureRecordReachable(crudType, baseRoute, [id ?? (aid.startsWith("action-on-view-") ? this.rowId(rq) : undefined)], { ...stored, edits: writes || aid === "edit" || (aid === "" && mode === "edit") });
+    if (aid === "new" || mode === "new" || (writes && id === undefined)) this.handler.ensureMayCreate(crudType, baseRoute);
     if (aid === "search") return this.crudSearch(crud, element, rq);
     const display = crud.display();
     const readOnlyCrud = classMarker<boolean>(crudType, "readOnly") === true;
@@ -1066,7 +1069,7 @@ export class CrudHandler {
     if (aid === "delete" && id === undefined) {
       const selected = ((rq.componentState?.["crud_selected_items"] as Json[]) ?? []).filter((i) => i && i["id"] !== undefined).map((i) => String(i["id"]));
       // all of them or none
-      this.handler.ensureRecordReachable(crudType, baseRoute, ...selected);
+      await this.handler.ensureRecordReachable(crudType, baseRoute, selected, stored);
       observability.recordIds(selected);
       for (const rowId of selected) await crud.delete(rowId);
       const refreshed = await this.crudSearch(crud, element, rq);
@@ -1220,7 +1223,7 @@ export class CrudHandler {
     else {
       const chosen = crud.idOf(entity);
       if (chosen && chosen.trim() && (await crud.get(chosen))) {
-        this.handler.ensureRecordReachable(crud.constructor, baseRoute, chosen);
+        await this.handler.ensureRecordReachable(crud.constructor, baseRoute, [chosen], { find: (known) => crud.get(known), idOf: (record) => crud.idOf(record) });
         if (!crud.canEdit()) throw new MateuForbiddenException("Forbidden");
         throw new UserFacingException("A record with that id already exists. Open it to change it, or give this one another id.");
       }
@@ -1277,7 +1280,12 @@ export class CrudHandler {
     if (bulk) return this.actionOnRows(view, cls, lt.row, rq, aid);
     const base = trimTrailingSlashes(baseRoute);
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
-    this.handler.ensureRecordReachable(cls, baseRoute, id ?? (caps.editable && aid === "save" ? this.rowId(rq) : undefined));
+    const find = caps.navigable ? view["view"] : caps.editable ? view["edit"] : undefined;
+    const stored = { find: (known: string) => find?.call(view, known) };
+    await this.handler.ensureRecordReachable(cls, baseRoute, [id ?? (caps.editable && aid === "save" ? this.rowId(rq) : undefined)], {
+      ...stored, edits: aid === "save" || aid === "edit" || (aid === "" && mode === "edit"),
+    });
+    if (caps.creatable && (aid === "new" || aid === "create" || mode === "new")) this.handler.ensureMayCreate(cls, baseRoute);
     if (caps.navigable && aid === "view") {
       const rowId = this.rowId(rq);
       if (rowId !== undefined) return this.navigate(`${baseRoute}/${rowId}`, undefined, rq);
@@ -1300,6 +1308,8 @@ export class CrudHandler {
     if (caps.creatable && aid === "create") {
       const form = fromServer(await view["creationForm"]!()) as object;
       await withOverride({ crudMode: "new" }, async () => this.handler.bindState(form, withoutHiddenInputs(form.constructor as Function, rq.componentState ?? {}, "new"), { record: true, saves: "new" }));
+      const chosen = (form as Json)["id"];
+      if (chosen !== undefined && chosen !== null) await this.handler.ensureRecordReachable(cls, baseRoute, [String(chosen)], { ...stored, stored: true });
       idempotency.checkpoint(); // the capability is declared: the write may replay
       await view["create"]!(form);
       return this.navigateAfterCreate(baseRoute, rq);
@@ -1307,7 +1317,7 @@ export class CrudHandler {
     if (caps.deletable && aid === "delete") {
       const ids = ((rq.componentState?.["crud_selected_items"] as Json[]) ?? []).filter((i) => i && i["id"] !== undefined).map((i) => String(i["id"]));
       // all of them or none
-      this.handler.ensureRecordReachable(cls, baseRoute, ...ids);
+      await this.handler.ensureRecordReachable(cls, baseRoute, ids, stored);
       idempotency.checkpoint(); // the capability is declared: the write may replay
       await view["deleteAllById"]!(ids);
       const refreshed = await this.listingSearch(view, rq);

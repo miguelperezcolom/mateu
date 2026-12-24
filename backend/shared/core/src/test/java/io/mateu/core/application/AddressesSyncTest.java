@@ -9,18 +9,27 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.mateu.core.application.runaction.RunActionUseCase;
 import io.mateu.core.application.security.MateuForbiddenException;
 import io.mateu.core.infra.declarative.orchestrators.crud.AutoCrud;
+import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
+import io.mateu.core.infra.declarative.orchestrators.crud.CrudFormState;
 import io.mateu.core.testutil.FakeHttpRequest;
 import io.mateu.core.testutil.SpecsDir;
 import io.mateu.core.testutil.TestMateu;
 import io.mateu.dtos.RunActionRqDto;
 import io.mateu.uidl.annotations.App;
+import io.mateu.uidl.annotations.Button;
 import io.mateu.uidl.annotations.EditableOnlyWhenCreating;
+import io.mateu.uidl.annotations.EyesOnly;
 import io.mateu.uidl.annotations.InlineEditing;
 import io.mateu.uidl.annotations.ListToolbarButton;
 import io.mateu.uidl.annotations.Menu;
+import io.mateu.uidl.annotations.Subresource;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.annotations.ViewToolbarButton;
+import io.mateu.uidl.data.CrudDisplay;
+import io.mateu.uidl.data.ListingData;
 import io.mateu.uidl.data.Message;
+import io.mateu.uidl.data.SearchRequest;
+import io.mateu.uidl.data.Toggle;
 import io.mateu.uidl.interfaces.CrudStore;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.Identifiable;
@@ -39,6 +48,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -55,9 +65,19 @@ class AddressesSyncTest {
           .registerModule(new JavaTimeModule())
           .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
 
+  public static class Extra {
+    public String note;
+
+    @Button
+    public void accept() {
+      DID.add("accept");
+    }
+  }
+
   public static class Room implements Identifiable {
     public String id;
     public String name;
+    public Extra extra = new Extra();
 
     public Room() {}
 
@@ -170,6 +190,16 @@ class AddressesSyncTest {
     public boolean editInDrawer() {
       return true;
     }
+
+    @Override
+    public CrudDisplay display() {
+      return CrudDisplay.defaults().toBuilder().saveAndNext(Toggle.on).build();
+    }
+
+    @Override
+    public Object nextIdAfter(Object currentId, HttpRequest httpRequest) {
+      return "7".equals(currentId) ? "8" : "7";
+    }
   }
 
   @UI("/addressed-inline")
@@ -190,6 +220,137 @@ class AddressesSyncTest {
     }
   }
 
+  /** The list that finds record 7 under 07, too. */
+  @UI("/addressed-loose")
+  public static class Loose extends AutoCrud<RoomByHand> {
+    @Override
+    public CrudStore<RoomByHand> store() {
+      var rooms = List.of(new RoomByHand("7", "SEVEN"), new RoomByHand("8", "EIGHT"));
+      var store = AddressesSyncTest.store(rooms);
+      return new CrudStore<>() {
+        @Override
+        public Optional<RoomByHand> findById(String id) {
+          return store.findById(id.strip().replaceFirst("^[+0]+", ""));
+        }
+
+        @Override
+        public String save(RoomByHand room) {
+          return store.save(room);
+        }
+
+        @Override
+        public List<RoomByHand> findAll() {
+          return rooms;
+        }
+
+        @Override
+        public void deleteAllById(List<String> ids) {
+          store.deleteAllById(ids);
+        }
+      };
+    }
+  }
+
+  /** The list that writes its own save and create. */
+  public abstract static class WritesItsOwn extends Crud<Room, Room, Room, Object, Room, String> {
+    @Override
+    public ListingData<Room> search(SearchRequest request, HttpRequest httpRequest) {
+      return ListingData.from(rooms().findAll());
+    }
+
+    @Override
+    public Room view(String id, HttpRequest httpRequest) {
+      return rooms().findById(id).orElse(null);
+    }
+
+    @Override
+    public Room edit(String id, HttpRequest httpRequest) {
+      return rooms().findById(id).orElse(null);
+    }
+
+    @Override
+    public Room creationForm(HttpRequest httpRequest) {
+      return new Room();
+    }
+
+    @Override
+    public String save(HttpRequest httpRequest) {
+      return written("save ", httpRequest);
+    }
+
+    @Override
+    public String create(HttpRequest httpRequest) {
+      return written("create ", httpRequest);
+    }
+
+    private static String written(String how, HttpRequest httpRequest) {
+      var id = String.valueOf(CrudFormState.of(httpRequest).get("id"));
+      DID.add(how + id);
+      return id;
+    }
+
+    @Override
+    public void deleteAllById(List<String> ids, HttpRequest httpRequest) {
+      ids.forEach(id -> DID.add("delete " + id));
+    }
+  }
+
+  @UI("/addressed-hand")
+  public static class ByHand extends WritesItsOwn {}
+
+  /** The list with two addresses in the routes file. */
+  public static class Twice extends Nested {}
+
+  /** The list inside a page. */
+  public static class Within extends Nested {}
+
+  @UI("/addressed-page")
+  public static class Page {
+    public String name = "Page";
+    @Subresource public Within rooms;
+  }
+
+  /** The list that only menus open. */
+  public static class InMenus extends WritesItsOwn {}
+
+  @UI("/addressed-front-desk")
+  @App
+  public static class FrontDesk {
+    @Menu InMenus rooms;
+  }
+
+  @UI("/addressed-back-desk")
+  @App
+  public static class BackDesk {
+    @Menu InMenus rooms;
+  }
+
+  @UI("/addressed-boss-desk")
+  @App
+  public static class BossDesk {
+    @Menu
+    @EyesOnly(roles = "boss")
+    InMenus rooms;
+  }
+
+  /** The record whose page shows the list. */
+  public static class Person extends Room {
+    @Subresource public Within rooms;
+  }
+
+  @UI("/addressed-people")
+  public static class People extends AutoCrud<Person> {
+    @Override
+    public CrudStore<Person> store() {
+      return AddressesSyncTest.store(List.<Person>of());
+    }
+  }
+
+  @UI("/addressed-closed/7")
+  public static class Closed {
+    public String name = "Closed";
+  }
+
   @UI("/addressed-desk")
   @App(presence = true)
   public static class Desk {
@@ -197,26 +358,43 @@ class AddressesSyncTest {
   }
 
   static final Map<String, Class<?>> LISTS =
+      Map.ofEntries(
+          Map.entry("rooms", Rooms.class),
+          Map.entry("drawer", Drawer.class),
+          Map.entry("inline", Inline.class),
+          Map.entry("typed", Typed.class),
+          Map.entry("loose", Loose.class),
+          Map.entry("nested", Nested.class),
+          Map.entry("mounted", Mounted.class),
+          Map.entry("byhand", ByHand.class),
+          Map.entry("twice", Twice.class),
+          Map.entry("within", Within.class),
+          Map.entry("menus", InMenus.class));
+
+  /** The only address that asks for the role. */
+  private static final Map<String, String> ALONE =
       Map.of(
-          "rooms",
-          Rooms.class,
-          "drawer",
-          Drawer.class,
-          "inline",
-          Inline.class,
-          "typed",
-          Typed.class,
-          "nested",
-          Nested.class,
-          "mounted",
-          Mounted.class);
+          "page", "addressed-closed/7",
+          "unknown", "addressed-stays/7",
+          "tied", "addressed-page/rooms/7",
+          "below", "addressed-people/:id/rooms/7");
 
   private static final String SHOP = "/addressed-shop";
 
   private static String addressOf(Class<?> list) {
-    return list == Nested.class
-        ? "/addressed-guests/3/rooms"
-        : list == Mounted.class ? "/list" : list.getAnnotation(UI.class).value();
+    return Map.<Class<?>, String>of(
+            Nested.class,
+            "/addressed-guests/3/rooms",
+            Mounted.class,
+            "/list",
+            Twice.class,
+            "/addressed-front/list",
+            Within.class,
+            "/addressed-page",
+            InMenus.class,
+            "/rooms")
+        .getOrDefault(
+            list, list.isAnnotationPresent(UI.class) ? list.getAnnotation(UI.class).value() : null);
   }
 
   record Answer(boolean refused, boolean shows, String did) {}
@@ -236,18 +414,37 @@ class AddressesSyncTest {
   }
 
   static Stream<Arguments> cases() {
-    return Stream.of("closed", "one")
+    return Stream.of("closed", "one", "edit", "new", "unknown", "page", "tied", "below")
         .flatMap(
             closed ->
                 StreamSupport.stream(table().get(closed).spliterator(), false)
+                    .filter(c -> !c.path("notIn").toString().contains("\"java\""))
                     .map(c -> Arguments.of(closed, c.get("name").asText(), c)));
   }
 
   private <T> T served(String closed, Function<TestMateu, T> asked) throws Exception {
+    var alone = ALONE.get(closed);
+    if (alone != null) {
+      SpecsDir.write(
+          specs,
+          Map.of(
+              "routes.yaml",
+              "type: Routes\nroutes:\n"
+                  + "  - {route: '"
+                  + alone
+                  + "', access: {roles: [boss]}}\n"));
+      return over(asked);
+    }
     var routes = new StringBuilder("type: Routes\nroutes:\n");
-    var record = closed.equals("one") ? "/7" : "/:id";
+    var record =
+        switch (closed) {
+          case "one" -> "/7";
+          case "edit" -> "/:id/edit";
+          case "new" -> "/new";
+          default -> "/:id";
+        };
     for (var list : LISTS.values()) {
-      if (!list.isAnnotationPresent(UI.class)) {
+      if (list.getDeclaredAnnotation(UI.class) == null) {
         continue;
       }
       routes
@@ -262,6 +459,13 @@ class AddressesSyncTest {
         .append("'}\n  - {route: 'addressed-guests/:guest/rooms")
         .append(record)
         .append("', access: {roles: [boss]}}\n");
+    for (var at : List.of("addressed-front/list", "addressed-back/list")) {
+      routes.append("  - {route: '" + at + "', viewModel: '" + Twice.class.getName() + "'}\n");
+    }
+    routes
+        .append("  - {route: 'addressed-back/list")
+        .append(record)
+        .append("', access: {roles: [boss]}}\n");
     var shop =
         "type: Routes\nbasePath: "
             + SHOP
@@ -272,11 +476,85 @@ class AddressesSyncTest {
             + "', access: {roles: [boss]}}\n";
     SpecsDir.write(
         specs, Map.of("routes.yaml", routes.toString(), "addressed-shop/routes.yaml", shop));
+    return over(asked);
+  }
+
+  /** A list that only menus open: one entry that opens the record is enough. */
+  @ParameterizedTest(name = "{0} {1}: {2}")
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "front | | allowed",
+        "front | front | refused",
+        "front | elsewhere | allowed",
+        "front back | back | allowed",
+        "front back | front back | refused",
+        "back boss | back | refused",
+        "boss | | allowed",
+      })
+  void aListThatOnlyMenusOpen(String desks, String closed, String staff) throws Exception {
+    var routes =
+        new StringBuilder("type: Routes\nroutes:\n  - {route: other, viewModel: x.Other}\n");
+    for (var desk : closed == null ? new String[0] : closed.split(" ")) {
+      routes.append(
+          "  - {route: 'addressed-" + desk + "-desk/rooms/:id', access: {roles: [boss]}}\n");
+    }
+    SpecsDir.write(specs, Map.of("routes.yaml", routes.toString()));
+    var apps = Map.of("front", FrontDesk.class, "back", BackDesk.class, "boss", BossDesk.class);
+    var uis = Stream.of(desks.split(" ")).map(apps::get).toArray(Class<?>[]::new);
+    for (var how : List.of("save", "create", "delete")) {
+      for (var where : List.of("state", "parameters", "initiatorState")) {
+        for (var consumed : new String[] {"", "_empty", "/rooms", "/elsewhere", null}) {
+          Map<String, Object> record = Map.of("id", "7", "name", "X");
+          Map<String, Object> ticked = Map.of("crud_selected_items", List.of(record));
+          var data = how.equals("delete") ? ticked : record;
+          Map<String, Object> state = where.equals("state") ? data : Map.of();
+          Map<String, Object> parameters =
+              switch (where) {
+                case "state" -> Map.of();
+                case "parameters" -> data;
+                default -> Map.of("initiatorState", data);
+              };
+          var c = JSON.createObjectNode().put("action", how).put("consumed", consumed);
+          c.put("list", "menus").put("address", "/rooms");
+          c.set("state", JSON.valueToTree(state));
+          c.set("parameters", JSON.valueToTree(parameters));
+          var answers =
+              SpecsDir.over(
+                  specs,
+                  cl -> {
+                    try (var mateu = TestMateu.withUis(uis)) {
+                      return List.of(ask(mateu, c, "boss"), ask(mateu, c, "staff"));
+                    }
+                  });
+          if (answers.get(0).did().isEmpty()) {
+            assertThat(answers.get(1).did()).isEmpty(); // nothing reads the ticked rows there
+            continue;
+          }
+          var expected = staff.equals("refused") ? new Answer(true, false, "") : answers.get(0);
+          assertThat(answers.get(0).refused()).isFalse();
+          assertThat(answers.get(1)).as("%s %s %s", how, where, consumed).isEqualTo(expected);
+        }
+      }
+    }
+  }
+
+  private <T> T over(Function<TestMateu, T> asked) throws Exception {
     return SpecsDir.over(
         specs,
         cl -> {
           try (var mateu =
-              TestMateu.withUis(Rooms.class, Drawer.class, Inline.class, Typed.class, Desk.class)) {
+              TestMateu.withUis(
+                  Rooms.class,
+                  Drawer.class,
+                  Inline.class,
+                  Typed.class,
+                  Loose.class,
+                  ByHand.class,
+                  Page.class,
+                  Closed.class,
+                  People.class,
+                  Desk.class)) {
             return asked.apply(mateu);
           }
         });
@@ -300,8 +578,13 @@ class AddressesSyncTest {
                   base,
                   RunActionRqDto.builder()
                       .route(c.path("address").asText(base + list).substring(base.length()))
-                      .consumedRoute(c.path("consumed").asText(list))
-                      .serverSideType(type.getName())
+                      .consumedRoute(
+                          c.path("consumed").isNull() ? null : c.path("consumed").asText(list))
+                      // a button inside the record is sent to the record's own class
+                      .serverSideType(
+                          c.path("action").asText("").startsWith("nested-form-action-")
+                              ? Room.class.getName()
+                              : type.getName())
                       .actionId(c.path("action").asText(""))
                       .componentState(state)
                       .parameters(parameters)
@@ -338,6 +621,18 @@ class AddressesSyncTest {
         assertThat(staff.did()).doesNotContain("7");
       }
     }
+    for (var consumed : new String[] {"", "_empty", "/addressed-elsewhere", null}) {
+      var varied = ((com.fasterxml.jackson.databind.node.ObjectNode) c.deepCopy());
+      varied.put("consumed", consumed);
+      var again =
+          served(closed, mateu -> List.of(ask(mateu, varied, "boss"), ask(mateu, varied, "staff")));
+      if (c.get("staff").asText().equals("allowed")) {
+        assertThat(again.get(1)).as("consumed %s", consumed).isEqualTo(again.get(0));
+      } else {
+        assertThat(again.get(1).shows()).as("consumed %s", consumed).isFalse();
+        assertThat(again.get(1).did()).as("consumed %s", consumed).doesNotContain("7");
+      }
+    }
   }
 
   /** Meant: the address of the record is the list's, whichever address the list is shown at. */
@@ -355,6 +650,101 @@ class AddressesSyncTest {
       if (!consumed.equals("/addressed")) {
         assertThat(staff.refused()).isTrue();
         assertThat(served("closed", mateu -> ask(mateu, c, "boss")).shows()).isTrue();
+      }
+    }
+  }
+
+  /** The record is the one the form names, whatever else its page says of itself. */
+  @ParameterizedTest
+  @ValueSource(strings = {"rooms", "drawer", "byhand"})
+  void aSaveWithNoRouteIsOfTheRecordItsFormNames(String list) throws Exception {
+    for (var said : List.of("7", "8", "")) {
+      for (var page : List.of("", "/addressed", "/addressed/8", "/elsewhere")) {
+        Map<String, Object> form =
+            Map.of("id", "7", "name", "X", "_recordId", said, "_pageRoute", page);
+        for (var where : List.of("componentState", "parameters")) {
+          for (var route : new String[] {"", null}) {
+            var rq =
+                RunActionRqDto.builder()
+                    .route(route)
+                    .consumedRoute(route)
+                    .serverSideType(LISTS.get(list).getName())
+                    .actionId("save")
+                    .componentState(where.equals("componentState") ? form : Map.of())
+                    .parameters(
+                        where.equals("parameters") ? Map.of("initiatorState", form) : Map.of())
+                    .initiatorComponentId("x")
+                    .build();
+            DID.clear();
+            try {
+              served("closed", mateu -> sent(mateu, rq, "staff"));
+            } catch (IllegalStateException refused) {
+              assertThat(MateuForbiddenException.find(refused)).as("%s", refused).isNotNull();
+            }
+            assertThat(DID).as("%s %s %s %s", said, page, where, route).isEmpty();
+          }
+        }
+      }
+    }
+  }
+
+  /** The button of a form inside the record's, sent to its class from another address. */
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void aButtonInsideTheRecordIsOfTheRecordItsPageSays(boolean inATab) throws Exception {
+    var state =
+        new java.util.HashMap<String, Object>(
+            Map.of("id", "7", "name", "X", "_recordId", "7", "_pageRoute", "/addressed"));
+    if (inATab) {
+      state.put("_embeddedMediator", "1");
+    }
+    var rq =
+        RunActionRqDto.builder()
+            .route("")
+            .consumedRoute("")
+            .serverSideType(Room.class.getName())
+            .actionId("nested-form-action-extra-accept")
+            .componentState(state)
+            .parameters(Map.of())
+            .initiatorComponentId("x")
+            .build();
+    DID.clear();
+    served("closed", mateu -> sent(mateu, rq, "boss"));
+    assertThat(DID).containsExactly("accept");
+    DID.clear();
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> served("closed", mateu -> sent(mateu, rq, "staff")))
+        .satisfies(refused -> assertThat(MateuForbiddenException.find(refused)).isNotNull());
+    assertThat(DID).isEmpty();
+  }
+
+  @Test
+  void aCreateOverMcpGoesByTheAddressForIt() throws Exception {
+    for (var who : List.of("boss", "staff")) {
+      for (var route : List.of("addressed-typed/new", "addressed-typed")) {
+        DID.clear();
+        served(
+            "new",
+            mateu -> {
+              io.mateu.core.application.mcp.McpService.HttpRequestFactory requests =
+                  rq -> {
+                    var request = new FakeHttpRequest(rq).withAttribute("baseUrl", "");
+                    request.withPrincipal(
+                        new io.mateu.core.infra.security.AuthenticatedPrincipal(
+                            CallerIdentity.withRoles(who, List.of(who))));
+                    return request;
+                  };
+              try {
+                new io.mateu.core.application.mcp.McpService(mateu.service(), JSON)
+                    .runAction(route, "create", Map.of("id", "5", "name", "X"), "", requests);
+              } catch (RuntimeException refused) {
+                assertThat(who).as("%s", refused).isEqualTo("staff");
+              }
+              return null;
+            });
+        assertThat(DID)
+            .as(who + " " + route)
+            .isEqualTo(who.equals("boss") ? List.of("save 5") : List.of());
       }
     }
   }
@@ -393,6 +783,10 @@ class AddressesSyncTest {
             .parameters(Map.of("route", route, "view", "", "tab", who, "state", "viewing"))
             .initiatorComponentId("x")
             .build();
+    return sent(mateu, rq, who);
+  }
+
+  private static String sent(TestMateu mateu, RunActionRqDto rq, String who) {
     try {
       return JSON.writeValueAsString(runAt(mateu, "", rq, who));
     } catch (Throwable e) {

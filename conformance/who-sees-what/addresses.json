@@ -1,9 +1,9 @@
 {
   "about": [
     "What the address of a record says of who may open it, however the address is written and wherever the request names the record. Walked by the four servers' own tests.",
-    "Six lists hold the same two records, 7 (SEVEN) and 8 (EIGHT): rooms, at /addressed (an ordinary list, whose deletes can be undone, with a button on the ticked rows and one on the record's page), drawer, at /addressed-drawer (its records open in a drawer), and inline, at /addressed-inline (its cells are edited in the list), and typed, at /addressed-typed (who makes a record types its id), have an address of their own; nested, at /addressed-guests/3/rooms, and mounted, at /addressed-shop/list (a routes file with basePath: /addressed-shop), have the one the routes file gives them. All are open to everybody. closed: the address of the records asks for the role boss, given to boss and not to staff.",
+    "Ten lists hold the same two records, 7 (SEVEN) and 8 (EIGHT): rooms, at /addressed (an ordinary list, whose deletes can be undone, with a button on the ticked rows, one on the record's page and one in a form inside it), drawer, at /addressed-drawer (its records open in a drawer, where 7 comes after 8 too), and inline, at /addressed-inline (its cells are edited in the list), and typed, at /addressed-typed (who makes a record types its id), have an address of their own; nested, at /addressed-guests/3/rooms, and mounted, at /addressed-shop/list (a routes file with basePath: /addressed-shop), have the one the routes file gives them. byhand, at /addressed-hand, writes its own save and create; twice has two addresses in the routes file, /addressed-front/list and /addressed-back/list; within is shown inside a page, /addressed-page, and no address is known for it; loose, at /addressed-loose, finds record 7 under 07, +7 and \" 7\" too. All are open to everybody. closed: the address of the records asks for the role boss, given to boss and not to staff.",
     "final: an address and its final form, the one everything reads.",
-    "Each case is sent to its list, at its address (the list's when it has none), naming the list's class. staff: refused (403, nothing shown and nothing stored), allowed (the same as boss) or nothing (any answer that is not record 7 and does not change it). In one, only the address of record 7 asks for the role. boss: does is what the store or the button was asked, shows says that record 7 is on the screen. notIn: the servers that have no such thing."
+    "Each case is sent to its list, at its address (the list's when it has none), naming the list's class. staff: refused (403, nothing shown and nothing stored), allowed (the same as boss) or nothing (any answer that is not record 7 and does not change it). What is said of staff holds whatever consumedRoute the request has: empty, right, another or none. In one, only the address of record 7 asks for the role. Of twice only the second address asks for it. In edit it is the address where a record is edited (/addressed/:id/edit), and in new the one for a new record (/addressed/new). In unknown, page, tied and below only one address asks for it: in unknown, /addressed-stays/7, and nothing says whose records those are; in page, /addressed-closed/7, which is a page of its own; in tied, /addressed-page/rooms/7, which hangs from the page that shows within; in below, /addressed-people/:id/rooms/7, which hangs from the records of a list, whose page shows within. boss: does is what the store or the button was asked, shows says that record 7 is on the screen. notIn: the servers that have no such thing."
   ],
   "final": [
     ["", ""],
@@ -49,12 +49,75 @@
     {"name": "a record opened in the drawer", "list": "drawer", "action": "view", "state": {"id": "7", "name": "X"}, "shows": true, "staff": "refused", "notIn": ["typescript"]},
     {"name": "a record edited in the drawer", "list": "drawer", "action": "edit", "parameters": {"id": "7"}, "shows": true, "staff": "refused", "notIn": ["typescript"]},
     {"name": "a save from the drawer", "list": "drawer", "action": "save", "state": {"id": "7", "name": "X"}, "does": "save 7", "staff": "refused", "notIn": ["typescript"]},
-    {"name": "a cell edited in the list", "list": "inline", "action": "update-row", "parameters": {"_editedRow": {"id": "7", "name": "X"}, "_editedField": "name"}, "does": "save 7", "staff": "allowed", "notIn": ["typescript"]}
+    {"name": "a cell edited in the list", "list": "inline", "action": "update-row", "parameters": {"_editedRow": {"id": "7", "name": "X"}, "_editedField": "name"}, "does": "save 7", "staff": "allowed", "notIn": ["typescript"]},
+    {"name": "a save in a list that writes its own", "list": "byhand", "action": "save", "state": {"id": "7", "name": "X"}, "does": "save 7", "staff": "refused"},
+    {"name": "a create in a list that writes its own, under the id of another", "list": "byhand", "action": "create", "state": {"id": "7", "name": "X"}, "does": "create 7", "staff": "refused"},
+    {"name": "a create in a list that writes its own, under an id of its own", "list": "byhand", "action": "create", "state": {"id": "5", "name": "X"}, "does": "create 5", "staff": "allowed"},
+    {"name": "a delete in a list that writes its own", "list": "byhand", "action": "delete", "state": {"crud_selected_items": [{"id": "7", "name": "X"}]}, "does": "delete 7", "staff": "refused"},
+    {"name": "a record, at the open one of its two addresses", "list": "twice", "address": "/addressed-front/list/7", "shows": true, "staff": "allowed"},
+    {"name": "a record, at the closed one of its two addresses", "list": "twice", "address": "/addressed-back/list/7", "shows": true, "staff": "refused"},
+    {"name": "a delete in a list with two addresses, one open", "list": "twice", "address": "/addressed-back/list", "action": "delete", "state": {"crud_selected_items": [{"id": "7", "name": "X"}]}, "does": "delete 7", "staff": "allowed"},
+    {"name": "a delete in a list inside a page, every closed address another list's", "list": "within", "action": "delete", "state": {"crud_selected_items": [{"id": "7", "name": "X"}]}, "does": "delete 7", "staff": "allowed"},
+    {"name": "a save from the page of a record, as a browser sends it", "list": "rooms", "address": "", "action": "save", "state": {"id": "7", "name": "X", "_pageId": "x", "_pageRoute": "/addressed", "_recordId": "7", "crud_selected_items": []}, "parameters": {"crud_selected_items": [], "initiatorState": {"id": "7", "name": "X", "_pageId": "x", "_pageRoute": "/addressed", "_recordId": "7", "crud_selected_items": []}}, "does": "save 7", "staff": "refused", "notIn": ["dotnet", "python", "typescript"]},
+    {"name": "the same in a list that writes its own", "list": "byhand", "address": "", "action": "save", "state": {"id": "7", "name": "X", "_pageId": "x", "_pageRoute": "/addressed-hand", "_recordId": "7", "crud_selected_items": []}, "parameters": {"crud_selected_items": [], "initiatorState": {"id": "7", "name": "X", "_pageId": "x", "_pageRoute": "/addressed-hand", "_recordId": "7", "crud_selected_items": []}}, "staff": "refused", "notIn": ["dotnet", "python", "typescript"], "does": "save 7"},
+    {"name": "a save from a drawer, as a browser sends it", "list": "drawer", "address": "", "action": "save", "state": {"id": "7", "name": "X", "crud_selected_items": []}, "parameters": {"crud_selected_items": [], "initiatorState": {"id": "7", "name": "X", "crud_selected_items": []}}, "does": "save 7", "staff": "refused", "notIn": ["dotnet", "python", "typescript"]},
+    {"name": "a row opened in a drawer, as a browser sends it", "list": "drawer", "address": "", "action": "view", "state": {"_route": "list", "_componentRoute": "/addressed-drawer"}, "parameters": {"_rowNumber": 1, "id": "7", "name": "SEVEN", "initiatorState": {"_route": "list"}}, "shows": true, "staff": "refused", "notIn": ["dotnet", "python", "typescript"]},
+    {"name": "a delete in a list inside a record, as a browser sends it", "list": "nested", "action": "delete", "state": {"_route": "list", "crud_selected_items": [{"id": "7", "name": "SEVEN"}]}, "parameters": {"crud_selected_items": [{"id": "7", "name": "SEVEN"}], "initiatorState": {"_route": "list", "crud_selected_items": [{"id": "7", "name": "SEVEN"}]}}, "does": "delete 7", "staff": "refused", "notIn": ["dotnet", "python", "typescript"]},
+    {"name": "a save in a list inside a record, as a browser sends it", "list": "nested", "action": "save", "state": {"id": "7", "name": "X", "_pageId": "x", "_pageRoute": "/addressed-guests/3/rooms", "_recordId": "7", "crud_selected_items": []}, "parameters": {"crud_selected_items": [], "initiatorState": {"id": "7", "name": "X", "_pageId": "x", "_pageRoute": "/addressed-guests/3/rooms", "_recordId": "7", "crud_selected_items": []}}, "does": "save 7", "staff": "refused", "notIn": ["dotnet", "python", "typescript"]},
+    {"name": "a save in a list under a base path, as a browser sends it", "list": "mounted", "action": "save", "state": {"id": "7", "name": "X", "_pageId": "x", "_pageRoute": "/list", "_recordId": "7", "crud_selected_items": []}, "parameters": {"crud_selected_items": [], "initiatorState": {"id": "7", "name": "X", "_pageId": "x", "_pageRoute": "/list", "_recordId": "7", "crud_selected_items": []}}, "does": "save 7", "staff": "refused", "notIn": ["dotnet", "python", "typescript"]},
+    {"name": "an undo, as a browser sends it", "list": "rooms", "address": "", "action": "restore-deleted", "parameters": {"_restoreIds": ["7"]}, "does": "restore 7", "staff": "refused", "notIn": ["dotnet", "python", "typescript"]},
+    {"name": "the button of a form inside the record's", "list": "rooms", "address": "/addressed/7", "action": "nested-form-action-extra-accept", "state": {"id": "7", "name": "X"}, "does": "accept", "staff": "refused"},
+    {"name": "the button of a form inside the record's, two slashes", "list": "rooms", "address": "//addressed//7", "action": "nested-form-action-extra-accept", "state": {"id": "7", "name": "X"}, "does": "accept", "staff": "refused"},
+    {"name": "the button of a form inside the record's, in a tab", "list": "rooms", "action": "nested-form-action-extra-accept", "state": {"id": "7", "name": "X", "_embeddedMediator": true, "_islandRoute": "/7"}, "does": "accept", "staff": "refused", "notIn": ["java"]},
+    {"name": "the button of a form inside the record's, in a tab, two slashes", "list": "rooms", "action": "nested-form-action-extra-accept", "state": {"id": "7", "name": "X", "_embeddedMediator": true, "_islandRoute": "//7"}, "does": "accept", "staff": "refused", "notIn": ["java"]}
   ],
   "one": [
     {"name": "the other record", "list": "rooms", "address": "/addressed/8", "does": "", "staff": "allowed"},
     {"name": "ticked rows, one of them closed", "list": "rooms", "action": "delete", "state": {"crud_selected_items": [{"id": "8", "name": "X"}, {"id": "7", "name": "X"}]}, "does": "delete 8;delete 7", "staff": "refused"},
-    {"name": "ticked rows, none of them closed", "list": "rooms", "action": "delete", "state": {"crud_selected_items": [{"id": "8", "name": "X"}]}, "does": "delete 8", "staff": "allowed"}
+    {"name": "ticked rows, none of them closed", "list": "rooms", "action": "delete", "state": {"crud_selected_items": [{"id": "8", "name": "X"}]}, "does": "delete 8", "staff": "allowed"},
+    {"name": "a record under another way to write its id", "list": "loose", "address": "/addressed-loose/07", "shows": true, "staff": "refused"},
+    {"name": "its form under another way to write its id", "list": "loose", "address": "/addressed-loose/07/edit", "shows": true, "staff": "refused"},
+    {"name": "another record under another way to write its id", "list": "loose", "address": "/addressed-loose/08", "staff": "allowed"},
+    {"name": "the ticked rows deleted, the id written '07'", "list": "loose", "action": "delete", "state": {"crud_selected_items": [{"id": "07", "name": "X"}]}, "does": "delete 07", "staff": "refused"},
+    {"name": "the ticked rows deleted, the id written '+7'", "list": "loose", "action": "delete", "state": {"crud_selected_items": [{"id": "+7", "name": "X"}]}, "does": "delete +7", "staff": "refused"},
+    {"name": "the ticked rows deleted, the id written ' 7'", "list": "loose", "action": "delete", "state": {"crud_selected_items": [{"id": " 7", "name": "X"}]}, "does": "delete  7", "staff": "refused"},
+    {"name": "a new record under another way to write the id of one", "list": "loose", "action": "create", "state": {"id": "07", "name": "X"}, "does": "", "staff": "refused"},
+    {"name": "saved in the drawer, and the next one is closed", "list": "drawer", "address": "/addressed-drawer/8", "action": "save-and-next", "state": {"id": "8", "name": "X"}, "does": "save 8", "shows": true, "staff": "nothing", "notIn": ["typescript"]}
+  ],
+  "unknown": [
+    {"name": "a delete in a list inside a page, a closed address that nothing ties to it", "list": "within", "action": "delete", "state": {"crud_selected_items": [{"id": "7", "name": "X"}]}, "does": "delete 7", "staff": "allowed"},
+    {"name": "a delete in a list inside a page, of another record", "list": "within", "action": "delete", "state": {"crud_selected_items": [{"id": "8", "name": "X"}]}, "does": "delete 8", "staff": "allowed"},
+    {"name": "a delete in a list with an address of its own", "list": "rooms", "action": "delete", "state": {"crud_selected_items": [{"id": "7", "name": "X"}]}, "does": "delete 7", "staff": "allowed"}
+  ],
+  "page": [
+    {"name": "a delete in a list inside a page, the closed address another page's", "list": "within", "action": "delete", "state": {"crud_selected_items": [{"id": "7", "name": "X"}]}, "does": "delete 7", "staff": "allowed"}
+  ],
+  "tied": [
+    {"name": "a delete in a list inside a page, the closed address hangs from that page", "list": "within", "action": "delete", "state": {"crud_selected_items": [{"id": "7", "name": "X"}]}, "does": "delete 7", "staff": "refused"},
+    {"name": "a delete in a list inside a page, of another record of that page", "list": "within", "action": "delete", "state": {"crud_selected_items": [{"id": "8", "name": "X"}]}, "does": "delete 8", "staff": "allowed"}
+  ],
+  "below": [
+    {"name": "a delete in a list inside a record, the closed address hangs from that list", "list": "within", "action": "delete", "state": {"crud_selected_items": [{"id": "7", "name": "X"}]}, "does": "delete 7", "staff": "refused"}
+  ],
+  "edit": [
+    {"name": "a record, to read it", "list": "rooms", "address": "/addressed/7", "shows": true, "staff": "allowed"},
+    {"name": "its form", "list": "rooms", "address": "/addressed/7/edit", "shows": true, "staff": "refused"},
+    {"name": "its Edit button", "list": "rooms", "address": "/addressed/7", "action": "edit", "state": {"id": "7", "name": "X"}, "staff": "refused"},
+    {"name": "a save sent from the page of the record", "list": "rooms", "address": "/addressed/7", "action": "save", "state": {"id": "7", "name": "X"}, "does": "save 7", "staff": "refused"},
+    {"name": "a save sent from the page of a record of a list inside a record", "list": "nested", "address": "/addressed-guests/3/rooms/7", "action": "save", "state": {"id": "7", "name": "X"}, "does": "save 7", "staff": "refused"},
+    {"name": "a save in a list that writes its own", "list": "byhand", "address": "/addressed-hand/7", "action": "save", "state": {"id": "7", "name": "X"}, "does": "save 7", "staff": "refused"},
+    {"name": "the ticked rows deleted", "list": "rooms", "action": "delete", "state": {"crud_selected_items": [{"id": "7", "name": "X"}]}, "does": "delete 7", "staff": "allowed"},
+    {"name": "a new record", "list": "typed", "action": "create", "state": {"id": "5", "name": "X"}, "does": "save 5", "staff": "allowed"},
+    {"name": "a save from the page of the record, in a tab", "list": "rooms", "action": "save", "state": {"id": "7", "name": "X", "_embeddedMediator": true, "_islandRoute": "/7"}, "does": "save 7", "staff": "refused", "notIn": ["java"]},
+    {"name": "saved in the drawer to go on to the next one", "list": "drawer", "address": "/addressed-drawer/7", "action": "save-and-next", "state": {"id": "7", "name": "X"}, "does": "save 7", "staff": "refused", "notIn": ["typescript"]}
+  ],
+  "new": [
+    {"name": "a new record, sent to the list", "list": "typed", "action": "create", "state": {"id": "5", "name": "X"}, "does": "save 5", "staff": "refused"},
+    {"name": "a new record in a list that writes its own", "list": "byhand", "action": "create", "state": {"id": "5", "name": "X"}, "does": "create 5", "staff": "refused"},
+    {"name": "the New button", "list": "rooms", "action": "new", "staff": "refused"},
+    {"name": "a save of a record", "list": "rooms", "address": "/addressed/7", "action": "save", "state": {"id": "7", "name": "X"}, "does": "save 7", "staff": "allowed"},
+    {"name": "a new record, with no route", "list": "typed", "address": "", "action": "create", "state": {"id": "5", "name": "X"}, "does": "save 5", "staff": "refused"},
+    {"name": "a new record, in a tab", "list": "typed", "action": "create", "state": {"id": "5", "name": "X", "_embeddedMediator": true, "_islandRoute": "/new"}, "does": "save 5", "staff": "refused", "notIn": ["java"]}
   ],
   "presence": {
     "closed": ["/addressed/7", "/addressed//7", "//addressed/7/edit", "/addressed//7?x=1"],

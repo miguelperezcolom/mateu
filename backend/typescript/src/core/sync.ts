@@ -15,6 +15,7 @@ import { builtInActionIds } from "./mapper/view.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { WIRE_VERSION } from "../dtos/wire.js";
 import type { AccessGate } from "../uidl/decorators.js";
+import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, Message, PageBanner, PageBanners, UICommand, UserFacingException } from "../uidl/messages.js";
 import { Component } from "../uidl/components.js";
@@ -46,7 +47,7 @@ import { describeViolations, formViolations, VALIDATION_TITLE } from "./validati
 import { fromWire } from "./values.js";
 import { SyncExtensions } from "./extensions.js";
 import { supplier } from "../uidl/suppliers.js";
-import { hasUnsafeSegments } from "./yaml.js";
+import { hasUnsafeSegments, type RouteEntry } from "./yaml.js";
 import { referencedSourceNames } from "./restSources.js";
 
 export type Increment = Json;
@@ -136,6 +137,25 @@ export interface FieldActionEvent {
 export interface SyncHandlerOptions {
   translator?: Translator;
   logger?: Logger;
+}
+
+/** Whether a page, or a record of a list, shows the list, in that field when it is named. */
+function shows(page: Function, list: Function, field: string | undefined, depth = 4): boolean {
+  if (!depth) return false;
+  const listing = listingTypes(page);
+  const records = [crudElementType(page), listing?.row].filter((c) => c !== undefined);
+  if (records.length) return field !== undefined && records.some((r) => shows(r, list, field, depth - 1));
+  return viewFields(page).some((f) => {
+    const cls = fieldClass(f);
+    return cls !== undefined && ((cls === list && (!field || field.replace(/-/g, "").toLowerCase() === f.name.toLowerCase())) || shows(cls, list, field, depth - 1));
+  });
+}
+
+/** Whether the two addresses may be the same one, whatever their parameters are. */
+function alike(one: string, other: string): boolean {
+  const a = trimSlashes(one).split("/");
+  const b = trimSlashes(other).split("/");
+  return a.length === b.length && a.every((x, i) => x.startsWith(":") || b[i]!.startsWith(":") || x === b[i]);
 }
 
 export class SyncHandler {
@@ -366,19 +386,107 @@ export class SyncHandler {
     }
   }
 
-  /** Whether the caller may open record `id` of a list: its address, the list's and the id, is reachable
-   *  for them where the request opened the list, and at one of the addresses the list's class has. A
-   *  class with none says nothing. */
-  recordReachable(list: Function, baseRoute: string, id: string): boolean {
+  /** Whether the caller may open record `id` of a list. Only the addresses the application gives the list
+   *  count, never the one a request says: the ones the routes file or its `@ui` gives it, and one of them has
+   *  to open the record. When it has none, no closed address may hang from the page that shows it.
+   *  `baseRoute` only fills the parameters of an address. */
+  recordReachable(list: Function, baseRoute: string, id: string, edits = false): boolean {
     const routes = this.routes;
     if (!routes) return true;
-    const reachable = (at: string) => !routes.refusingEntry(`${trimSlashes(at)}/${id}`, (g) => this.mapper.authorized(g));
-    const own = [...routes.entries.filter((e) => e.viewModel === typeName(list)).map((e) => e.route), ...this.registry.routesOf(list)];
-    return (!trimSlashes(baseRoute) || reachable(baseRoute)) && (!own.length || own.some(reachable));
+    const reachable = (at: string) => !routes.refusingEntry(at, (g) => this.mapper.authorized(g));
+    const closed = this.closedRoutes();
+    if (!closed.length) return true;
+    const opens = (at: string, id: string): boolean => {
+      const pattern = trimSlashes(at);
+      if (pattern.includes(":")) {
+        const here = trimSlashes(baseRoute).split("/").slice(0, pattern.split("/").length).join("/");
+        if (alike(pattern, here)) return reachable(`${here}/${id}`);
+        if (closed.some((e) => alike(e.route, `${pattern}/${id}`))) return false;
+      }
+      return reachable(`${pattern}/${id}`);
+    };
+    const own = this.addressesOf(list);
+    const names = edits ? [id, `${id}/edit`] : [id];
+    if (own.length) return own.some((written) => written.every((at) => names.every((name) => opens(at, name))));
+    return !closed.some((e) => names.some((name) => this.isOf(e, list, name)));
   }
 
-  ensureRecordReachable(list: Function, baseRoute: string, ...ids: (string | undefined)[]): void {
-    if (ids.some((id) => id && !this.recordReachable(list, baseRoute, id))) this.refuseRoute(`a record of ${typeName(list)} declares access: the caller does not satisfy`);
+  /** The addresses the routes file and its `@ui` give a list, each in the ways it is written. */
+  private addressesOf(list: Function): string[][] {
+    const own = (this.routes?.entries ?? []).filter((e) => e.viewModel === typeName(list)).map((e) => [e.route]);
+    // its @ui, also as the mount of an app serves it
+    const [declared, ...mounted] = this.registry.routesOf(list);
+    if (declared !== undefined) own.push(...(mounted.length ? mounted.map((at) => [declared, at]) : [[declared]]));
+    return own;
+  }
+
+  /** Refuses the caller a create when the address for it (`recs/new`) is closed to them. */
+  ensureMayCreate(list: Function, baseRoute: string): void {
+    const closed = this.closedRoutes().filter((e) => trimSlashes(e.route).split("/").pop() === "new");
+    const opens = (at: string): boolean => {
+      const pattern = trimSlashes(at);
+      const here = trimSlashes(baseRoute).split("/").slice(0, pattern.split("/").length).join("/");
+      return !closed.some((e) => alike(e.route, `${alike(pattern, here) ? here : pattern}/new`));
+    };
+    const own = this.addressesOf(list);
+    const open = own.length ? own.some((written) => written.every(opens)) : !closed.some((e) => this.isOf(e, list, "new"));
+    if (!open) this.refuseRoute(`creating in ${typeName(list)} declares access: the caller does not satisfy`);
+  }
+
+  /** The entries of the routes file whose address is closed to the caller. */
+  private closedRoutes(): RouteEntry[] {
+    const routes = this.routes;
+    return routes ? routes.entries.filter((e) => e.route && routes.refusingEntry(e.route, (g) => this.mapper.authorized(g))) : [];
+  }
+
+  /** Whether a closed address is the one of record `id` of a list nobody gives an address: it hangs from the page
+   *  that shows the list (`guests/:guest/rooms/:id`, where the guest's page shows `rooms`) and opens no page of
+   *  its own. */
+  private isOf(entry: RouteEntry, list: Function, id: string): boolean {
+    const segments = trimSlashes(entry.route).split("/");
+    const length = id.split("/").length;
+    if (entry.viewModel || entry.layout || !alike(segments.slice(-length).join("/"), id) || this.registry.resolve(null, entry.route)) return false;
+    const at = segments.slice(0, -length);
+    for (let n = at.length; n >= 0; n--) {
+      const prefix = at.slice(0, n).join("/");
+      const page = this.registry.resolve(null, prefix) ?? this.registry.byTypeName(this.routes?.match(prefix)?.entry.viewModel);
+      if (page && shows(page, list, n < at.length ? at[at.length - 1] : undefined)) return true;
+    }
+    return false;
+  }
+
+  /** Whether an address closed to the caller says something of the records of a list. */
+  private closesRecordsOf(list: Function): boolean {
+    const lists = this.addressesOf(list).flat().map((at) => trimSlashes(at).split("/"));
+    return this.closedRoutes().some((e) => {
+      const segments = trimSlashes(e.route).split("/");
+      return lists.length
+        ? lists.some((at) => alike(segments.slice(0, at.length).join("/"), at.slice(0, segments.length).join("/")))
+        : [1, 2].some((n) => this.isOf(e, list, segments.slice(-n).join("/")));
+    });
+  }
+
+  /** `find` gives the record the list has under an id, `idOf` its own: a store may find record 7 under 07.
+   *  `stored`: only a record that is there counts. */
+  async ensureRecordReachable(
+    list: Function, baseRoute: string, ids: (string | undefined)[], how: { edits?: boolean; stored?: boolean; find?: (id: string) => unknown; idOf?: (record: object) => unknown } = {},
+  ): Promise<void> {
+    if (!this.closesRecordsOf(list)) return;
+    const refuse = () => this.refuseRoute(`a record of ${typeName(list)} declares access: the caller does not satisfy`);
+    for (const id of ids) {
+      if (!id) continue;
+      if (!how.stored && !this.recordReachable(list, baseRoute, id, how.edits)) refuse();
+      let real: unknown;
+      try {
+        const record = await how.find?.(id);
+        if (record && !this.recordReachable(list, baseRoute, id, how.edits)) refuse();
+        real = record && typeof record === "object" ? (how.idOf ?? ((r) => (r as Record<string, unknown>)["id"]))(record) : undefined;
+      } catch (failure) {
+        if (failure instanceof MateuForbiddenException) throw failure;
+        real = undefined; // the same call, or the write, fails next
+      }
+      if (real !== undefined && real !== null && real !== "" && !this.recordReachable(list, baseRoute, String(real), how.edits)) refuse();
+    }
   }
 
   /** Whether a route has a definition of its own (set by `createSyncHandler`). */

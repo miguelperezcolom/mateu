@@ -273,6 +273,9 @@ internal interface IStoredRecords
 {
     object? Stored(string key);
 
+    /// <summary>The list whose records they are.</summary>
+    Type List { get; }
+
     /// <summary>The conflict of a change made from <paramref name="baseVersion"/>; null when there is none.</summary>
     PushOutcome? Conflict(string key, object? baseVersion);
 }
@@ -281,6 +284,9 @@ internal interface IStoredRecords
 internal static class SentRecords
 {
     internal static readonly AsyncLocal<Func<object, object?>?> Of = new();
+
+    /// <summary>Whether the caller is sent a record; null when they are sent every one.</summary>
+    internal static readonly AsyncLocal<Func<object?, bool>?> Open = new();
 }
 
 /// <summary>An <see cref="ISyncSource{T}"/> over a <see cref="Crud{T}"/> — zero code for the simple
@@ -305,13 +311,15 @@ public class CrudSyncSource<T>(Crud<T> crud) : ISyncSource<T>, IStoredRecords wh
 
     object? IStoredRecords.Stored(string key) => Crud.Get(key);
 
+    Type IStoredRecords.List => Crud.GetType();
+
     PushOutcome? IStoredRecords.Conflict(string key, object? baseVersion) =>
         Crud.Get(key) is { } stored && VersionProperty() is { } version && IsStale(stored, version, baseVersion)
             ? PushOutcome.Conflicting(stored, version.GetValue(stored)) : null;
 
     public virtual SyncPage<T> Pull(string? cursor, int limit)
     {
-        var all = Crud.Fetch(null).ToList();
+        var all = Crud.Fetch(null).Where(r => SentRecords.Open.Value?.Invoke(r) != false).ToList();
         var hash = ContentHash(all);
         return hash == cursor ? SyncPage<T>.Unchanged(cursor) : SyncPage<T>.Full(all, hash);
     }

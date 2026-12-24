@@ -141,6 +141,13 @@ fields are shown empty too, but the change is stored. A fix is planned for 3.4.
 **Workaround:** put the fields directly in the class of the row, or edit the object on an ordinary page of its own that a
 button opens. We have seen both work in a crud with Java.
 
+### TypeScript: an app class's `globalSearch` isn't answered
+
+With the TypeScript backend, an app class that has a `globalSearch` method announces the search of the ⌘K palette, but the
+server answers it with a 403 to everybody, so its results never appear. A fix is planned for 3.4.
+
+**Workaround:** leave the method out until then. The palette searches the menu as before.
+
 ### Python: a button on a record's page gives its method a record with values missing
 
 The method of a button on a record's page receives the record without the values that its user can't see, and also without

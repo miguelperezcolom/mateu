@@ -33,11 +33,8 @@ public class DeleteEditActionHandler implements CrudOrchestratorActionHandler {
               .filter(java.util.Objects::nonNull)
               .map(id -> orchestrator.toId(String.valueOf(id)))
               .toList();
-      // all of them or none
-      for (Object id : selectedIds) {
-        CrudIdExtractor.judge(orchestrator, id, httpRequest);
-      }
-      orchestrator.deleteAllById(selectedIds, httpRequest);
+      io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.delete(
+          orchestrator, selectedIds, httpRequest);
       // the audit trail's "on what" (never the rows' values)
       io.mateu.core.infra.observability.RequestObservation.recordIds(httpRequest, selectedIds);
       if (orchestrator.restorable() && !selectedIds.isEmpty()) {
