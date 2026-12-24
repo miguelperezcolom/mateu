@@ -1,0 +1,98 @@
+/**
+ * The parts of a page's tree that load after it (`load`, 3.4), read off the wire tree — shared by
+ * every renderer (the Lit ones, the React ones on the React Native core, React Native itself): no
+ * DOM, no Lit, no aliases; imports only deferredParts.ts / deferredPartsHost.ts types.
+ */
+import type { LoadDto } from './deferredParts.ts'
+import type { PartDef } from './deferredPartsHost.ts'
+
+type Json = Record<string, unknown>
+type Node = Json & { id?: string, type?: string, load?: LoadDto | null, metadata?: Json, children?: unknown[] }
+
+const CLIENT_SIDE = 'ClientSide'
+const SERVER_SIDE = 'ServerSide'
+
+const labelOf = (node: Node): string => {
+    const m = node.metadata ?? {}
+    for (const k of ['title', 'label', 'header', 'caption']) {
+        const v = m[k]
+        if (typeof v === 'string' && v.trim()) return v
+    }
+    return node.id ?? ''
+}
+
+/** Whether a part holds a field the user can edit (only those gate a save). */
+const holdsEditableField = (node: unknown, seen = new Set<unknown>()): boolean => {
+    if (!node || typeof node !== 'object' || seen.has(node)) return false
+    seen.add(node)
+    if (Array.isArray(node)) return node.some((n) => holdsEditableField(n, seen))
+    const o = node as Json
+    if (o['type'] === 'FormField' && typeof o['fieldId'] === 'string' && !o['readOnly']) return true
+    return Object.values(o).some((v) => v && typeof v === 'object' && holdsEditableField(v, seen))
+}
+
+/**
+ * The parts with a `load` in a page's tree, down to (not into) the server-side components inside
+ * it: those are pages of their own, with their own parts.
+ */
+export function partsOf(root: unknown): PartDef[] {
+    const out: PartDef[] = []
+    const visit = (node: Node | undefined, top: boolean) => {
+        if (!node || typeof node !== 'object') return
+        if (!top && node.type !== CLIENT_SIDE) return
+        if (node.load && node.id && node.type === CLIENT_SIDE) {
+            out.push({ id: node.id, load: node.load, type: node.metadata?.['type'] as string | undefined,
+                label: labelOf(node), editable: holdsEditableField(node) })
+        }
+        for (const child of node.children ?? []) visit(child as Node, false)
+    }
+    visit(root as Node, true)
+    return out
+}
+
+/** A signature of a tree's parts: the controller is made again only when it changes. */
+export const partsSignature = (defs: readonly PartDef[]): string => JSON.stringify(defs.map((d) => [d.id, d.load, d.editable]))
+
+const isComponent = (v: unknown): boolean => !!v && typeof v === 'object' && 'type' in (v as Json)
+    && ((v as Json)['type'] === CLIENT_SIDE || (v as Json)['type'] === SERVER_SIDE)
+
+/** The state keys a node SHOWS, read off its OWN metadata (not its child components'). */
+export function shownKeys(node: unknown): string[] {
+    const m = ((node as Node | null)?.metadata ?? {}) as Json
+    const out: string[] = []
+    if (m['type'] === 'FormField' && typeof m['fieldId'] === 'string') out.push(m['fieldId'])
+    const own = JSON.stringify(m, (k, v) => (k !== '' && isComponent(v) ? undefined : v))
+    for (const match of own.matchAll(/\$\{\s*state\.([A-Za-z_$][A-Za-z0-9_$]*)/g)) out.push(match[1]!)
+    return out
+}
+
+/** Whether a node shows one of these keys (it waits while its part loads). */
+export const showsAny = (node: unknown, keys: ReadonlySet<string>): boolean => shownKeys(node).some((k) => keys.has(k))
+
+/**
+ * The first node, in drawing order, of a part's content that shows one of its keys (where a failed
+ * part's error goes), or null when none does — then the content tells nothing of what waits, and
+ * the whole part is its placeholder. Walks the children and the components in metadata; not into
+ * a nested part (it has its own) nor a server-side component.
+ */
+export function firstValueNode(part: unknown, keys: ReadonlySet<string>): Json | null {
+    const seen = new Set<unknown>()
+    const visit = (node: unknown, top: boolean): Json | null => {
+        if (!node || typeof node !== 'object' || seen.has(node)) return null
+        seen.add(node)
+        if (Array.isArray(node)) {
+            for (const n of node) { const hit = visit(n, false); if (hit) return hit }
+            return null
+        }
+        const o = node as Node
+        if (isComponent(o)) {
+            if (o.type === SERVER_SIDE || (!top && o.load)) return null
+            if (!top && showsAny(o, keys)) return o
+            for (const v of Object.values(o.metadata ?? {})) { const hit = visit(v, false); if (hit) return hit }
+            return visit(o.children ?? [], false)
+        }
+        for (const v of Object.values(o)) { const hit = visit(v, false); if (hit) return hit }
+        return null
+    }
+    return visit(part, true)
+}

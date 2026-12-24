@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest'
+import { firstValueNode, shownKeys } from './deferredPartsTree.ts'
+
+const cs = (metadata: Record<string, unknown>, children: unknown[] = [], extra: Record<string, unknown> = {}) =>
+    ({ type: 'ClientSide', metadata, children, ...extra })
+
+describe('deferredPartsTree', () => {
+    it('reads the keys a node shows off its own metadata, not its child components', () => {
+        expect(shownKeys(cs({ type: 'FormField', fieldId: 'rating' }))).toEqual(['rating'])
+        expect(shownKeys(cs({ type: 'Text', text: 'Score ${state.score}', header: cs({ type: 'Text', text: '${state.other}' }) })))
+            .toEqual(['score'])
+    })
+
+    it('finds the first node showing a key, not inside a nested part nor an island', () => {
+        const keys = new Set(['rating'])
+        const shows = cs({ type: 'Text', text: '${state.rating}' })
+        const part = cs({ type: 'VerticalLayout', title: 'Rating' }, [
+            cs({ type: 'VerticalLayout' }, [cs({ type: 'Text', text: '${state.rating}' })], { id: 'inner', load: { action: 'x' } }),
+            { type: 'ServerSide', metadata: {}, children: [shows] },
+            cs({ type: 'Text', text: 'Rating' }),
+            shows,
+        ])
+        expect(firstValueNode(part, keys)).toBe(shows)
+        expect(firstValueNode(cs({ type: 'Text', text: 'nothing' }), keys)).toBeNull()
+    })
+})

@@ -7,58 +7,19 @@
 import { html, nothing, type TemplateResult } from 'lit'
 import type Component from '../../../shared/apiClients/dtos/Component'
 import type RestDataSource from '../../../shared/apiClients/dtos/componentmetadata/RestDataSource'
-import { ComponentType } from '../../../shared/apiClients/dtos/ComponentType'
 import { fetchExternalJson } from '../http/externalOptions'
 import { resolveRestSource } from '../http/restSourceCatalogue'
 import { templateResolver } from './interpolation'
 import { chromeText } from './chromeTexts.ts'
 import { intoKeys, LOAD_SOURCE_KIND, placeholderOf, type LoadDto, type LoadSource } from './deferredParts.ts'
-import { DeferredParts, type ActionLoadAnswer, type DeferredPartsOptions, type PartDef, type PartView } from './deferredPartsHost.ts'
+import { DeferredParts, type ActionLoadAnswer, type DeferredPartsOptions, type PartView } from './deferredPartsHost.ts'
 import './mateu-deferred-part.ts'
+import { showsAny } from './deferredPartsTree.ts'
 import type { PartViews } from './mateu-deferred-part.ts'
 
 type Node = Component & { load?: LoadDto | null, metadata?: Record<string, unknown> }
 
-const labelOf = (node: Node): string => {
-    const m = node.metadata ?? {}
-    for (const k of ['title', 'label', 'header', 'caption']) {
-        const v = m[k]
-        if (typeof v === 'string' && v.trim()) return v
-    }
-    return node.id ?? ''
-}
-
-/** Whether a part holds a field the user can edit (only those gate a save). */
-const holdsEditableField = (node: unknown, seen = new Set<unknown>()): boolean => {
-    if (!node || typeof node !== 'object' || seen.has(node)) return false
-    seen.add(node)
-    if (Array.isArray(node)) return node.some((n) => holdsEditableField(n, seen))
-    const o = node as Record<string, unknown>
-    if (o['type'] === 'FormField' && typeof o['fieldId'] === 'string' && !o['readOnly']) return true
-    return Object.values(o).some((v) => v && typeof v === 'object' && holdsEditableField(v, seen))
-}
-
-/**
- * The parts with a `load` in a page's tree, down to (not into) the server-side components inside
- * it: those are pages of their own, with their own parts.
- */
-export function partsOf(root: Component | undefined): PartDef[] {
-    const out: PartDef[] = []
-    const visit = (node: Node | undefined, top: boolean) => {
-        if (!node || typeof node !== 'object') return
-        if (!top && node.type !== ComponentType.ClientSide) return
-        if (node.load && node.id && node.type === ComponentType.ClientSide) {
-            out.push({ id: node.id, load: node.load, type: node.metadata?.['type'] as string | undefined,
-                label: labelOf(node), editable: holdsEditableField(node) })
-        }
-        for (const child of node.children ?? []) visit(child as Node, false)
-    }
-    visit(root as Node, true)
-    return out
-}
-
-/** A signature of a tree's parts: the controller is made again only when it changes. */
-export const partsSignature = (defs: readonly PartDef[]): string => JSON.stringify(defs.map((d) => [d.id, d.load, d.editable]))
+export { partsOf, partsSignature } from './deferredPartsTree.ts'
 
 export interface WebPartLoadsHost {
     /** The element the proxied calls and action loads are dispatched from (the page). */
@@ -105,11 +66,11 @@ export function webPartLoads(host: WebPartLoadsHost): DeferredParts {
                 background: true,
                 _load: partId,
                 // how the run ended, when it ended without an answer (a transport error, a refusal)
-                _loadSettle: (outcome: string, answer?: { status?: number }) => {
+                _loadSettle: (_outcome: string, answer?: { status?: number }) => {
                     if (answered) return
                     // the app's own 401/403 on the call (as for the REST legs): refused, "Not available."
                     const refused = answer?.status === 401 || answer?.status === 403
-                    resolve({ ok: false, refused, message: refused ? chromeText('partNotAvailable') : outcome })
+                    resolve({ ok: false, refused, message: chromeText(refused ? 'partNotAvailable' : 'partFailed') })
                 },
             })
         }),
@@ -159,17 +120,6 @@ interface Painting {
 }
 const painting: Painting[] = []
 
-/** The keys a node shows, read off its OWN metadata (not its child components'). */
-const shownKeys = (node: Node): string[] => {
-    const m = node.metadata ?? {}
-    const out: string[] = []
-    if (m['type'] === 'FormField' && typeof m['fieldId'] === 'string') out.push(m['fieldId'])
-    const own = JSON.stringify(m, (k, v) => (k !== '' && v && typeof v === 'object' && 'type' in v
-        && ((v as { type?: unknown }).type === ComponentType.ClientSide || (v as { type?: unknown }).type === ComponentType.ServerSide) ? undefined : v))
-    for (const match of own.matchAll(/\$\{\s*state\.([A-Za-z_$][A-Za-z0-9_$]*)/g)) out.push(match[1])
-    return out
-}
-
 /**
  * Inside a part's in-place paint: what this node is drawn as instead of itself, when it shows one
  * of the part's values; null to draw it as usual. Called by renderComponent for every node.
@@ -177,7 +127,7 @@ const shownKeys = (node: Node): string[] => {
 export function inPlaceOf(node: Component): TemplateResult | null {
     const p = painting[painting.length - 1]
     if (!p || (node as Node).load) return null
-    if (!shownKeys(node as Node).some((k) => p.keys.has(k))) return null
+    if (!showsAny(node, p.keys)) return null
     p.hits++
     if (p.mode === 'loading') {
         const field = (node as Node).metadata?.['type'] === 'FormField'
