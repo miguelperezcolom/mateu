@@ -1,0 +1,8 @@
+type: Routes
+routes:
+  - route: ""
+    layout: yaml-parity-shell.yaml
+  - route: loaded
+    layout: deferred-parts-loaded.yaml
+  - route: bare
+    layout: yaml-parity-page.yaml
