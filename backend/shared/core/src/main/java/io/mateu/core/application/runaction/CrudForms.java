@@ -138,6 +138,11 @@ final class CrudForms {
     }
     try {
       return open(crud, mode, asked, id, httpRequest);
+    } catch (OtherForm other) {
+      if (over && mode == Mode.EDIT) {
+        return open(crud, Mode.VIEW, asked, id, httpRequest); // open to be read, by its class
+      }
+      throw other;
     } catch (NotThere notThere) {
       if (over && typesItsId(crud, id, httpRequest)) {
         return open(crud, Mode.CREATE, asked, null, httpRequest); // the id of a new one, typed
@@ -242,7 +247,7 @@ final class CrudForms {
     if (asked != null
         && !asked.getClass().equals(stored.getClass())
         && !asked.getClass().equals(classFor(crud, mode))) {
-      throw refused(asked.getClass());
+      throw new OtherForm(asked.getClass());
     }
     return new Form(crud, mode, asked, stored);
   }
@@ -298,6 +303,13 @@ final class CrudForms {
 
   private static MateuForbiddenException refused(Class<?> type) {
     return new MateuForbiddenException("no form of the caller's: " + type.getName());
+  }
+
+  /** The list opens the record in that mode, in a form of another class. */
+  private static final class OtherForm extends MateuForbiddenException {
+    OtherForm(Class<?> asked) {
+      super("not the form its list opens: " + asked.getName());
+    }
   }
 
   /** The list finds no such record: the same answer as for one that is not the caller's. */

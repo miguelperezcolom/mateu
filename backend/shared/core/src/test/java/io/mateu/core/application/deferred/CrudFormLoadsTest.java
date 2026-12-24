@@ -249,6 +249,8 @@ class CrudFormLoadsTest {
 
   public static class OldOne extends Contract {}
 
+  public static class ReadOne extends Contract {}
+
   /** Declares only what its new one is of. */
   @UI("/split")
   public static class SplitCrud extends Crud<Object, Object, NewOne, Object, OldOne, String> {
@@ -266,7 +268,10 @@ class CrudFormLoadsTest {
 
     @Override
     public Object view(String id, HttpRequest httpRequest) {
-      return old();
+      var one = new ReadOne();
+      one.id = "1";
+      one.customerId = "C-1";
+      return one;
     }
 
     @Override
@@ -291,6 +296,57 @@ class CrudFormLoadsTest {
 
     @Override
     public void deleteAllById(List<String> ids, HttpRequest httpRequest) {}
+  }
+
+  public static class ReadLine extends Contract {}
+
+  public static class EditLine extends Contract {}
+
+  /** Embedded in a page, with a class to read a record and another one to edit it. */
+  public static class ReadLines
+      extends Crud<ReadLine, EditLine, EditLine, Object, EditLine, String> {
+    public String ownerId;
+
+    @Override
+    public ListingData<EditLine> search(SearchRequest request, HttpRequest httpRequest) {
+      return new ListingData<>(new Page<>("", 1, 0, 1, List.of(edit("1", httpRequest))));
+    }
+
+    @Override
+    public ReadLine view(String id, HttpRequest httpRequest) {
+      return storeOf(ReadLine::new).findById(id).orElse(null);
+    }
+
+    @Override
+    public EditLine edit(String id, HttpRequest httpRequest) {
+      return storeOf(EditLine::new).findById(id).orElse(null);
+    }
+
+    @Override
+    public EditLine creationForm(HttpRequest httpRequest) {
+      return new EditLine();
+    }
+
+    @Override
+    public String create(HttpRequest httpRequest) {
+      return "1";
+    }
+
+    @Override
+    public String save(HttpRequest httpRequest) {
+      return "1";
+    }
+
+    @Override
+    public void deleteAllById(List<String> ids, HttpRequest httpRequest) {}
+  }
+
+  @UI("/reader")
+  public static class Reader {
+    @ReadOnly public String id = "5";
+
+    @Subresource(context = "ownerId=id", load = Subresource.Load.EAGER)
+    public ReadLines lines;
   }
 
   /** Its user writes the id of a new one. */
@@ -392,6 +448,7 @@ class CrudFormLoadsTest {
             Carded.class,
             CardedCrud.class,
             PrivateOwner.class,
+            Reader.class,
             SplitCrud.class
           };
           try (var mateu =
@@ -627,6 +684,11 @@ class CrudFormLoadsTest {
   /** The edit form of an embedded list, as the browser gets it. */
   private static JsonNode opened(
       TestMateu mateu, String page, Class<?> list, Class<?> form, String... roles) {
+    return openedAt("/1/edit", mateu, page, list, form, roles);
+  }
+
+  private static JsonNode openedAt(
+      String record, TestMateu mateu, String page, Class<?> list, Class<?> form, String... roles) {
     var headers =
         roles.length == 0 ? Map.<String, String>of() : TestIdentities.headersWithRoles(roles);
     var host =
@@ -646,7 +708,7 @@ class CrudFormLoadsTest {
         JSON.valueToTree(
             mateu.run(
                 RunActionRqDto.builder()
-                    .route(own.replaceFirst("(\\?|$)", "/1/edit$1"))
+                    .route(own.replaceFirst("(\\?|$)", record + "$1"))
                     .consumedRoute(own.replaceFirst("\\?.*", ""))
                     .serverSideType(list.getName())
                     .actionId("")
@@ -724,5 +786,35 @@ class CrudFormLoadsTest {
     isLoaded(ask(resolvers, NewOne.class, "/split/new", Map.of("notes", "n")), "/customers/");
     isRefused(ask(resolvers, NewOne.class, "/split/1/edit", RECORD));
     isRefused(ask(resolvers, OldOne.class, "/split/new", Map.of("notes", "n")));
+    isRefused(ask(resolvers, ReadOne.class, "/split/1/edit", RECORD));
+  }
+
+  /** Over its list, only the class says whether the record is open to be read or to be edited. */
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void overItsListARecordIsReadOrEdited(boolean resolvers) {
+    var forged = Map.<String, Object>of("id", "1", "customerId", "C-99", "notes", "typed");
+    isLoaded(ask(resolvers, OldOne.class, "/split", forged), "/customers/C-1");
+    isLoaded(ask(resolvers, ReadOne.class, "/split", forged), "/customers/C-1");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void insideAPageARecordIsReadOrEdited(boolean resolvers) {
+    over(
+        resolvers,
+        mateu -> {
+          for (var form : List.of(ReadLine.class, EditLine.class)) {
+            var at = form == ReadLine.class ? "/1" : "/1/edit";
+            var sent =
+                state(openedAt(at, mateu, "/reader", ReadLines.class, form).path("initialData"));
+            assertThat(sent).containsKey("_seal");
+            sent.put("customerId", "C-99");
+            isLoaded(part(mateu, form, "/reader", sent), "/customers/C-1");
+            sent.remove("_seal");
+            isRefused(part(mateu, form, "/reader", sent));
+          }
+          return null;
+        });
   }
 }
