@@ -460,6 +460,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     selectionOfKeySet,
     // a listing refreshed in place (delete, Undo) unchecks its rows: the keys are positions
     clearTableSelection,
+    sameRowsInPlace,
     // the rows marked on a listing nested in a page's content (nestedListingSelected chain)
     setNestedSelection,
     gateNestedToolbar,

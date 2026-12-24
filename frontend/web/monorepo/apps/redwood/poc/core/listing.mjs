@@ -1049,6 +1049,18 @@ export function clearTableSelection(table) {
   return true
 }
 
+/**
+ * Whether each row is where it was. The table's selection goes by position and an answer numbers its rows again: a delete in
+ * Python, .NET or TypeScript answers with the rows left (Java's runs a search after it), the row that moved up showed
+ * checked and the next Delete took it. When this is false nothing may stay checked. A row with no id is told by its values.
+ */
+export function sameRowsInPlace(rows, before) {
+  const told = (list) => (list || []).map((r) => JSON.stringify([r._rowNumber, r.id ?? rowAsArrived(r)]))
+  const was = told(before)
+  const now = told(rows)
+  return was.length === now.length && now.every((row, i) => row === was[i])
+}
+
 /** The checked rows, resolved against the CURRENT rows by their key (_rowNumber). What is
  *  sent is the row as it arrived: the precomputed badge of the @Status columns does not travel. */
 export function selectedRowsOf(rows, selection) {

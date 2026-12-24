@@ -66,11 +66,13 @@ define([
       // quick filters declared to fold are chips from here on (listingControls.mjs foldedFiltersOf)
       bridge.noteAppliedFilters($application.variables.mateuFilterValues);
       const refreshed = bridge.listingOf(reg.contexts[bridge.HOST_ID]);
+      const rowsMoved = !bridge.sameRowsInPlace(refreshed ? refreshed.rows : [], $application.variables.mateuListingRows);
       $application.variables.mateuListing = refreshed;
       $application.variables.mateuListingRows = refreshed ? refreshed.rows : [];
       bridge.forgetEditedRows(); // the rows are the server's again (inline editing, R-3)
-      // another page, other rows: the selection (the page's _rowNumber keys) is not inherited
-      if (page) {
+      // another page, another order, other rows: the selection (the page's _rowNumber keys) is not inherited
+      if (page || rowsMoved) {
+        bridge.clearTableSelection(document.getElementById('mateuTable'));
         $application.variables.mateuListingSelection = { all: false, keys: [], except: [] };
       }
       // the filter chips are NOT re-projected here: smart-filters itself carries them, being

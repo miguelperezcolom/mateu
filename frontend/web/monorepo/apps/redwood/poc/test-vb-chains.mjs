@@ -808,6 +808,48 @@ test('runMateuAction: an action answering RunAction search re-runs the listing\'
   assert.deepEqual(q.sort, [{ field: 'code', direction: 'descending' }], 'and its sort')
 })
 
+test('runMateuAction: a delete answered with the rows left ticks nobody else (Python, .NET, TypeScript)', async () => {
+  const crud = page('rl', 'x.Notes', 'Notes', [{ type: 'ClientSide', metadata: {
+    type: 'Crud', id: 'crud', title: 'Notes', pageSize: 10, toolbar: [], rowsSelectionEnabled: true,
+    columns: [{ metadata: { id: 'text', label: 'Text', dataType: 'string' } }],
+  } }], { triggers: [{ type: 'OnLoad', actionId: 'search' }] })
+  const rows = (...ids) => ({ commands: [], messages: [], fragments: [{ targetComponentId: 'rl', action: 'Replace', component: null, state: null,
+    data: { crud: { page: { pageSize: 10, pageNumber: 0, totalElements: ids.length, content: ids.map((id, i) => ({ _rowNumber: i, id, text: 'Note ' + id })) } } } }] })
+  answer(byRoute('/ticked-notes'), replace(crud))
+  answer(byRoute('/ticked-notes', 'search'), rows('1', '2', '3'))
+  let sent = null
+  answer((b) => b.route === '/ticked-notes' && b.actionId === 'delete', (b) => { sent = b.componentState.crud_selected_items; return rows('2', '3') })
+  const ctx = newContext()
+  await navigate(ctx, '/ticked-notes')
+  const v = ctx.$application.variables
+  v.mateuListingSelection = { all: false, keys: [0], except: [] }
+  await act(ctx, 'delete')
+  assert.deepEqual(sent.map((r) => r.id), ['1'])
+  assert.deepEqual(v.mateuListingRows.map((r) => r.id), ['2', '3'])
+  assert.deepEqual(v.mateuListingSelection, { all: false, keys: [], except: [] }, 'the row that moved up is not ticked')
+})
+
+test('runMateuSearch: a sort, a search or the way back to the first page ticks nobody else; the same rows keep theirs', async () => {
+  const crud = page('sl', 'x.Notes', 'Notes', [{ type: 'ClientSide', metadata: {
+    type: 'Crud', id: 'crud', title: 'Notes', pageSize: 10, toolbar: [], rowsSelectionEnabled: true,
+    columns: [{ metadata: { id: 'text', label: 'Text', dataType: 'string' } }],
+  } }], { triggers: [{ type: 'OnLoad', actionId: 'search' }] })
+  let ids = ['1', '2', '3']
+  answer(byRoute('/sorted-notes'), replace(crud))
+  answer(byRoute('/sorted-notes', 'search'), () => ({ commands: [], messages: [], fragments: [{ targetComponentId: 'sl', action: 'Replace', component: null, state: null,
+    data: { crud: { page: { pageSize: 10, pageNumber: 0, totalElements: 3, content: ids.map((id, i) => ({ _rowNumber: i, id, text: 'Note ' + id })) } } } }] }))
+  const ctx = newContext()
+  await navigate(ctx, '/sorted-notes')
+  const v = ctx.$application.variables
+  const search = chains.runMateuSearch || chain('flows/main/pages/main-start-page-chains/runMateuSearch.js')
+  v.mateuListingSelection = { all: false, keys: [0], except: [] }
+  await new search().run(ctx, { searchText: '', page: 0 })
+  assert.deepEqual(v.mateuListingSelection.keys, [0], 'the same rows, where they were')
+  ids = ['3', '2', '1']
+  await new search().run(ctx, { searchText: '', page: 0 })
+  assert.deepEqual(v.mateuListingSelection, { all: false, keys: [], except: [] }, 'sorted: the first row is another one')
+})
+
 test('runMateuAction: a LEAVE action (Cancel…) with unsaved changes asks first; «stay» sends nothing', async () => {
   answer(byRoute('/person'), fx('load-form'))
   const cancelled = []

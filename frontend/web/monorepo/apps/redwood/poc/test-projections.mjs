@@ -13,7 +13,7 @@ import {
   confirmOpenOf, confirmDialogAtomOf, returnedConfirmDialogsOf, workflowAtomOf, formEditorFieldsOf,
   componentHtmlOf, gridPageOf, autoFitColClass, carouselPagerAtomOf, progressBarAtomOf, customComponentAtomOf,
   registerCustomComponent, setDataProviderFactory, toneOf, cssColorOf,
-  targetPageOf, listingSearchStateOf, listingSortOf, selectionOfKeySet, clearTableSelection, selectedRowsOf, rowAsArrived, lineValueText,
+  targetPageOf, listingSearchStateOf, listingSortOf, selectionOfKeySet, clearTableSelection, sameRowsInPlace, selectedRowsOf, rowAsArrived, lineValueText,
   rowLinesSplit, rowLinesRows, statusTypeOfTone, statusTypeOfValue, humanizeConstant, filterDescriptorOf, filterChipsOf,
   navTargetOf, queryFiltersOf, splitListingQuery, listingQueryOf, listingUrlOf, listingUrlPagingOf, multiValuesOf,
   smartFilterSuggestionsOf, smartFilterValueOf, filterStateOfSmartFilters, suggestionFiltersProviderOf,
@@ -441,6 +441,17 @@ test('a listing refreshed in place (delete, Undo) unchecks its rows: the table k
   assert.equal(clearTableSelection(everything), true)
   assert.equal(clearTableSelection(null), false)
   assert.equal(clearTableSelection({}), false)
+})
+
+test('an answer that brings the rows left (a delete in Python, .NET, TypeScript) says whether each is where it was', () => {
+  const rows = (...ids) => ids.map((id, i) => ({ id, _rowNumber: i }))
+  assert.equal(sameRowsInPlace(rows('a', 'b'), rows('a', 'b')), true)
+  assert.equal(sameRowsInPlace([{ id: 'a', _rowNumber: 0, text: 'new' }], [{ id: 'a', _rowNumber: 0, text: 'old' }]), true, 'the same record, edited')
+  assert.equal(sameRowsInPlace(rows('b', 'c'), rows('a', 'b', 'c')), false, 'deleted')
+  assert.equal(sameRowsInPlace(rows('b', 'c'), rows('a', 'b')), false, 'deleted, and the next page\'s first came in')
+  assert.equal(sameRowsInPlace(rows('b', 'a'), rows('a', 'b')), false, 'in another order')
+  assert.equal(sameRowsInPlace([{ _rowNumber: 0, n: 2 }], [{ _rowNumber: 0, n: 1 }]), false, 'no id: told by its values')
+  assert.equal(sameRowsInPlace([], undefined), true)
 })
 
 test('a row\'s extra lines (@Line): columns split by line, values as text (lists, money, states, yes/no)', () => {

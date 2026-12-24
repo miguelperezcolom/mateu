@@ -176,6 +176,9 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 - **UI5, SLDS, Primer and React Native:** what the user types while an answer is on its way stays, on the screen and in the
   next save, unless the server changed that field; and the field keeps the focus. The answer put back the value from before.
   Tried in a browser with UI5, SLDS and Primer; in React Native with unit tests only.
+- **Redwood, the ticks of a list:** after a delete, a sort or a search, a row that takes the place of a ticked one is no longer
+  ticked, so the next Delete or list button acts only on the rows the user chose. After a delete it happened with .NET, Python
+  and TypeScript; after a sort or a search, with Java too. A cancelled or refused delete keeps the ticks.
 
 ## [3.3.2] - 2026-12-24
 
