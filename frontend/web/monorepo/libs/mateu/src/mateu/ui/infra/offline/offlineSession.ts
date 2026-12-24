@@ -927,7 +927,13 @@ export class OfflineSession {
       case 'create': {
         const write = changeForCreate(pack, request.componentState, this.ports.locale() ?? undefined);
         if (!write.ok) return validationAnswer(t.validation, write.fieldErrors);
-        const { key } = await recordLocalChange({ store, newId: this.ports.newId, clock: this.ports.clock }, def, await this.withLocalFiles(def, write.change));
+        // Saved again: a New form that stays open (.NET, Python) carries the _route of the record it created
+        const made = String(request.componentState[ROUTE_FIELD] ?? '').replace(/^\//, '');
+        const again = made ? await store.getRecord(pack.dataset, made) : null;
+        const change = again
+          ? { op: 'update' as const, key: made, record: { ...again.record, ...write.change.record, [keyField]: again.record[keyField] ?? made } }
+          : write.change;
+        const { key } = await recordLocalChange({ store, newId: this.ports.newId, clock: this.ports.clock }, def, await this.withLocalFiles(def, change));
         await this.refreshStatus();
         return flip(initiator, crudRoute, `/${key}`, `/${base}/${key}`, true, t.savedOffline);
       }

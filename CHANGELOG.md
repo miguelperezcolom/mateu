@@ -185,6 +185,8 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   user came back to the tab. With every backend.
 - **Working offline with Java:** after Save, Edit or Cancel in a record, the address is the one of the record (`/rooms/2`, not
   `/2`). Loading the page again there showed it empty, with a notice that the changes had not been sent.
+- **Working offline with .NET and Python:** Save pressed again in a New form that stayed open after "Saved on this device"
+  changes the record it created. It created another one, and both were sent.
 
 ## [3.3.2] - 2026-12-24
 
