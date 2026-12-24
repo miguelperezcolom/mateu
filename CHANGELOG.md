@@ -518,6 +518,52 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   a class, held by a page or a record, reached your code as a `dict` instead of its class, so what the class declares
   didn't apply to it. It now arrives as its class. If your code reads
   that `dict` (`page.pay["rate"]`), read the attribute instead (`page.pay.rate`).
+### Added
+
+- **Steps that wait.** A flow's `RunAction` step can wait for its action and go on with `onSuccess` or
+  `onError`. Any step can run only `when:` a condition holds; the condition is read when the step's
+  turn comes, so it sees the state the action left. A failed action runs `onError` and stops the flow;
+  a cancelled one (a declined confirmation or step-up, a second click, the page left) runs neither.
+  The button stays busy until the flow ends. Declared in YAML, and in code in Java
+  (`new Step.RunAction("save").withOnSuccess(...)`, `.when(...)`), Python (`on_success=`, `when=`), C#
+  (`OnSuccess`, `When`) and TypeScript. All renderers run them: Vaadin, Aura, Primer, SLDS, UI5,
+  Redwood, React Native, the IntelliJ plugin and the desktop app. See
+  [Steps that wait](https://mateu.io/concepts/steps-that-wait/).
+  - A condition that reads a value the page does not have is unknown, and the step is skipped. Only
+    `includes`, `startsWith`, `endsWith`, `toLowerCase`, `toUpperCase`, `trim` and `Math.abs/min/max/round/floor/ceil`
+    may be called. Rules, `visibleWhen:` and the other conditions keep their behaviour.
+  - A flow with these keys reaches the browser as one `Flow` command. A renderer older than 3.4 ignores
+    it, so that button does nothing; the server logs once per such renderer which version to upgrade to.
+    Flows without these keys work as before everywhere. Renderers that run them add `flows/1` to the
+    `X-Mateu-Renderer` header.
+  - A server method that returns waiting steps as its answer is refused with an error that says to
+    declare them on an action.
+  - **IntelliJ plugin and desktop app:** a menu flow can't wait for a server action yet. If a later step
+    depends on it, the flow stops before the action, nothing is sent, and the user is told.
+- **The authoring validators check a step's `when:`** (Java, .NET, Python, TypeScript): a call the
+  browser does not allow (`unsupported_condition`), and a menu flow that reads `state` or `data`, which
+  are empty there (`menu_condition_reads_page`). The schemas carry `when`, `onSuccess` and `onError`.
+- **The visual editor shows a step's `when:` and a `RunAction`'s branches** read-only, and keeps them as
+  written when it saves. It won't change the type of a step that has branches.
+
+### Changed
+
+- **IntelliJ plugin and desktop app: a null value counts as 0 in a numeric comparison or sum, as in the
+  browser.** A button with `visibleWhen: state.discount >= 0` and a null discount is now shown. A value
+  the screen does not have still counts as no number. This holds wherever the plugin evaluates an
+  expression: rules, `visibleWhen` / `enabledWhen`, validation conditions, tone rules, labels, REST
+  `url` / `body` templates and offline answers.
+- **Cancelling a step-up no longer counts as success**, so the action's OnSuccess triggers don't run
+  (Redwood, the IntelliJ plugin, React Native, Primer, SLDS, UI5). A streamed action whose answers carry
+  an error message now counts as failed, so its OnError triggers run instead of OnSuccess (the IntelliJ
+  plugin, React Native, Primer, SLDS, UI5).
+- **Redwood:** a flow of steps declared inside an island now runs in the browser; before, its id was sent
+  to the server. An event trigger, or a `RunAction` in an answer, that names a declared flow now runs
+  that flow in the browser too. With a drawer open, an action id that both the drawer's form and the
+  page declare is the drawer's.
+- **IntelliJ plugin and desktop app:** closing a drawer or dialog with its window's close button now
+  really closes it (it was only hidden), and a `Navigate` that follows a `CloseOverlay` opens from the
+  page underneath.
 
 ## [3.3.2] - 2026-12-24
 

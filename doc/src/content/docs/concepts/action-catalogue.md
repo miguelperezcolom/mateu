@@ -132,6 +132,11 @@ same way.
   **▶ Play** and its bundle export ship it too. It is not part of the bundle's `structureHash`, for
   the same reason the source catalogue is not.
 
+## Steps that wait
+
+A `RunAction` step can wait for its action and go on with `onSuccess` or `onError`, and any step can
+run only `when:` a condition holds (3.4). See [Steps that wait](/concepts/steps-that-wait/).
+
 ## What it deliberately is not
 
 **Only client-runnable actions belong here**: a flow (`steps`) or a REST call (`restAction`) — what

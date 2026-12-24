@@ -125,6 +125,7 @@ export default defineConfig({
 								{ slug: 'concepts/pages-and-components', label: 'Pages & components' },
 								{ slug: 'define/yaml/partials', label: 'Partials' },
 								{ slug: 'concepts/action-catalogue', label: 'Actions' },
+								{ slug: 'concepts/steps-that-wait', label: 'Steps that wait' },
 								{ slug: 'concepts/data-sources', label: 'Data sources' },
 								{ slug: 'concepts/state-and-triggers', label: 'State, scopes & triggers' },
 								{
