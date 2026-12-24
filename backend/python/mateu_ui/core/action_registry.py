@@ -154,7 +154,7 @@ class ActionRegistry:
                 continue
             known.add(action_id)
             found.append(entry)
-            pending.extend(s.action_id for s in entry.steps if isinstance(s, RunAction))
+            pending.extend(s.action_id for s in _run_actions(entry.steps))
         return found
 
 
@@ -310,6 +310,15 @@ def _rest_action(node: Any) -> CatalogRestAction | None:
         success_message=node.get("successMessage"),
         result_path=node.get("resultPath"),
     )
+
+
+def _run_actions(steps):
+    """Every RunAction of a flow, those inside its onSuccess / onError branches too."""
+    for s in steps or ():
+        if isinstance(s, RunAction):
+            yield s
+            yield from _run_actions(s.on_success)
+            yield from _run_actions(s.on_error)
 
 
 def _commands(steps) -> list[UICommand] | None:

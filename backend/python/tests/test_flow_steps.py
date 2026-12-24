@@ -121,3 +121,25 @@ def test_a_renderer_without_the_flows_token_predates_flows():
     warning = skew.flow_warning_for("vaadin/0.0.15 wire/3.0")
     assert warning is not None and "Mateu 3.4.0" in warning
     assert skew.flow_warning_for("vaadin/0.0.15 wire/3.0") is None  # once per renderer
+
+
+def test_the_catalogue_closure_follows_run_actions_inside_branches(tmp_path):
+    from mateu_ui.core.action_registry import ActionRegistry
+
+    (tmp_path / "actions.yaml").write_text(
+        "type: Actions\n"
+        "actions:\n"
+        "  - id: saveOrder\n"
+        "    steps:\n"
+        "      - type: RunAction\n"
+        "        actionId: save\n"
+        "        onSuccess:\n"
+        "          - type: RunAction\n"
+        "            actionId: refreshList\n"
+        "  - id: refreshList\n"
+        "    steps:\n"
+        "      - type: Emit\n"
+        "        event: refresh\n"
+    )
+    found = ActionRegistry(directory=str(tmp_path)).referenced_by(["saveOrder"], owned=[])
+    assert [a.id for a in found] == ["saveOrder", "refreshList"]
