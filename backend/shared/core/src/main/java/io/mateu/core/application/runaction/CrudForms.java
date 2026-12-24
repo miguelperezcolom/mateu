@@ -69,10 +69,6 @@ final class CrudForms {
     }
   }
 
-  /** What developers were told, once for each list and class. */
-  private static final java.util.Set<java.util.List<Class<?>>> TOLD =
-      java.util.concurrent.ConcurrentHashMap.newKeySet();
-
   private CrudForms() {}
 
   /**
@@ -98,17 +94,9 @@ final class CrudForms {
     if (crud != null && isFormOf(crud, type)) {
       return claimed(crud, instance, command);
     }
-    if (YamlUidlLoader.isOfAList(type, httpRequest)) {
-      if (TOLD.add(java.util.List.of(type))) {
-        log.warn(
-            "No part of {} is loaded away from a list that opens it: it is the form of a list, and"
-                + " the request says neither the list's address nor its page's seal. A list that a"
-                + " method returns has none: give it an address with @UI, or put it in a field.",
-            type.getName());
-      }
-      throw refused(type);
-    }
-    return null; // a view only code shows: what a button of it may do, its parts may
+    // what a button of it may do, its parts may: StoredForm already judged, as for any request,
+    // whether the class is of a list closed to the caller
+    return null;
   }
 
   private static Form embedded(Object instance, RunActionCommand command) {

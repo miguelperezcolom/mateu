@@ -70,11 +70,11 @@ class CrudFormLoadsTest {
 
   public static class Secret extends Pressed {}
 
-  public static class Keyed extends Contract {}
+  public static class Keyed extends Pressed {}
 
   public static class Fixed extends Contract {}
 
-  public static class Existing extends Contract {}
+  public static class Existing extends Pressed {}
 
   public static class Drawered extends Contract {}
 
@@ -223,7 +223,7 @@ class CrudFormLoadsTest {
   }
 
   /** The page of an owner only some may open, with the same kind of list in it. */
-  public static class Private extends Contract {
+  public static class Private extends Pressed {
     @ReadOnly public String ownerId;
   }
 
@@ -444,6 +444,7 @@ class CrudFormLoadsTest {
         Map.of(
             "routes.yaml",
             "routes:\n  - route: keyed\n    access: {roles: [finance]}\n"
+                + "  - route: recorded/2\n    access: {roles: [finance]}\n"
                 + "  - route: partly/:id/edit\n    access: {roles: [finance]}\n"));
     return SpecsDir.over(
         dir,
@@ -473,7 +474,12 @@ class CrudFormLoadsTest {
             ClosedBuilt.class,
             Shut.class,
             Buttoned.class,
-            Hub.class
+            Hub.class,
+            RecordedCrud.class,
+            SharedCrud.class,
+            SharedShutCrud.class,
+            OwnCrud.class,
+            Counted.class
           };
           if (!untold) {
             uis =
@@ -595,10 +601,20 @@ class CrudFormLoadsTest {
 
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
-  void aFormIsOfTheListAtItsAddress(boolean resolvers) {
-    // both lists are open to them: it is the address that is not this form's
-    isRefused(ask(resolvers, Existing.class, "/open/1/edit", RECORD));
-    isRefused(ask(resolvers, Existing.class, "/coded", RECORD));
+  void awayFromItsListAFormIsAskedForWithWhatTheRequestSays(boolean resolvers) {
+    // by decision, and no guarantee: as a button of it, whose use case checks the id it is given
+    var forged = Map.<String, Object>of("id", "99", "customerId", "C-99", "notes", "typed");
+    for (var route : List.of("/open/1/edit", "/coded", "/nowhere")) {
+      isLoaded(
+          over(
+              resolvers,
+              mateu -> partNamed("closed", mateu, Existing.class, route, forged, "finance")),
+          "/closed/99");
+      // what its user cannot change, and nobody sealed, is not taken from the request
+      isLoaded(ask(resolvers, Existing.class, route, forged), "/customers/");
+    }
+    isRefused(ask(resolvers, Existing.class, "/existing/99/edit", forged));
+    isLoaded(ask(resolvers, Existing.class, "/existing/1/edit", RECORD), "/customers/C-1");
   }
 
   @ParameterizedTest
@@ -697,8 +713,10 @@ class CrudFormLoadsTest {
           isRefused(part(mateu, Lined.class, "/owner", without));
           without.remove("_seal");
           without.remove("_embeddedMediator");
-          isRefused(part(mateu, Lined.class, "/owner", without));
-          isRefused(part(mateu, Lined.class, "/open/1/edit", without));
+          // with nothing of its list it is like any view (by decision: as a button of it), and
+          // what its user cannot change is still what it was drawn with
+          assertThat(without).containsKey("_pageSeal");
+          isLoaded(part(mateu, Lined.class, "/owner", without), "/customers/C-1");
           return null;
         });
   }
@@ -813,7 +831,7 @@ class CrudFormLoadsTest {
   @ValueSource(booleans = {false, true})
   void aFormThatIsAlsoAPageIsThatPageOnlyAtItsAddress(boolean resolvers) {
     isRefused(ask(resolvers, Carded.class, "/cards/1/edit", RECORD, "sales"));
-    isRefused(ask(resolvers, Carded.class, "/open/1/edit", RECORD, "sales"));
+    isLoaded(ask(resolvers, Carded.class, "/open/1/edit", RECORD, "sales"), "/customers/");
     isLoaded(ask(resolvers, Carded.class, "/cards/1/edit", RECORD, "finance"), "/customers/C-1");
     ask(resolvers, Carded.class, "/card", RECORD, "sales");
     assertThat(CALLED).as("its own page, open to them").hasSize(1);
@@ -1397,6 +1415,39 @@ class CrudFormLoadsTest {
     }
 
     @io.mateu.uidl.annotations.Button
+    public Object open() {
+      return one(new Open());
+    }
+
+    @io.mateu.uidl.annotations.Button
+    public Open openSaid() {
+      return one(new Open());
+    }
+
+    /** Not saved: its list does not have it. */
+    @io.mateu.uidl.annotations.Button
+    public Object draft() {
+      var draft = one(new Open());
+      draft.id = null;
+      return draft;
+    }
+
+    @io.mateu.uidl.annotations.Button
+    public Object secret() {
+      return one(new Secret());
+    }
+
+    @io.mateu.uidl.annotations.Button
+    public Object lined() {
+      return one(new Lined());
+    }
+
+    @io.mateu.uidl.annotations.Button
+    public Object openList() {
+      return new OpenCrud();
+    }
+
+    @io.mateu.uidl.annotations.Button
     public Object hidden() {
       return one(new HiddenEdit());
     }
@@ -1407,65 +1458,225 @@ class CrudFormLoadsTest {
     }
   }
 
-  private static JsonNode answered(TestMateu mateu, RunActionRqDto asked) {
-    return JSON.valueToTree(mateu.run(asked, TestIdentities.headersWithRoles("sales")));
+  private static JsonNode answered(TestMateu mateu, RunActionRqDto asked, String role) {
+    return JSON.valueToTree(mateu.run(asked, TestIdentities.headersWithRoles(role)));
   }
+
+  /** What a button of the hub drew: the view, or the form of the first record of the list. */
+  private static JsonNode drawnBy(
+      TestMateu mateu, String action, Class<?> list, Class<?> form, String role) {
+    var asked =
+        RunActionRqDto.builder()
+            .route("/hub")
+            .consumedRoute("/hub")
+            .serverSideType(Hub.class.getName())
+            .actionId(action)
+            .initiatorComponentId("page")
+            .componentState(Map.of())
+            .parameters(Map.of())
+            .build();
+    var node = first(answered(mateu, asked, role), list == null ? form : list);
+    assertThat(node).as(action).isNotNull();
+    if (list == null) {
+      return node;
+    }
+    var opened =
+        RunActionRqDto.builder()
+            .route(node.path("route").asText() + "/1/edit")
+            .consumedRoute(node.path("route").asText())
+            .serverSideType(list.getName())
+            .actionId("")
+            .initiatorComponentId("ux_lines")
+            .componentState(state(node.path("initialData")))
+            .parameters(Map.of())
+            .build();
+    node = first(answered(mateu, opened, role), form);
+    assertThat(node).as("the form of " + action).isNotNull();
+    return node;
+  }
+
+  private record Walk(String action, Class<?> list, Class<?> form, String role) {}
 
   /** The view a button answered with, and the form of a list it answered with. */
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
   void whatAButtonAnswersWithLoadsAsItWasDrawn(boolean resolvers) {
+    var walks =
+        List.of(
+            new Walk("returned", null, Returned.class, "sales"),
+            new Walk("hidden", null, HiddenEdit.class, "sales"),
+            new Walk("builtList", BuiltCrud.class, BuiltOne.class, "sales"),
+            new Walk("open", null, Open.class, "sales"),
+            new Walk("openSaid", null, Open.class, "sales"),
+            new Walk("draft", null, Open.class, "sales"),
+            new Walk("openList", OpenCrud.class, Open.class, "sales"),
+            new Walk("lined", null, Lined.class, "sales"),
+            new Walk("secret", null, Secret.class, "finance"));
     for (var untold : List.of(true, false)) {
       over(
           resolvers,
           untold,
           mateu -> {
-            var drawn =
-                Map.<String, Class<?>>of(
-                    "returned", Returned.class,
-                    "hidden", HiddenEdit.class,
-                    "builtList", BuiltCrud.class);
-            drawn.forEach(
-                (action, type) -> {
-                  var asked =
-                      RunActionRqDto.builder()
-                          .route("/hub")
-                          .consumedRoute("/hub")
-                          .serverSideType(Hub.class.getName())
-                          .actionId(action)
-                          .initiatorComponentId("page")
-                          .componentState(Map.of())
-                          .parameters(Map.of())
-                          .build();
-                  var node = first(answered(mateu, asked), type);
-                  assertThat(node).as(action).isNotNull();
-                  Class<?> form = type;
-                  if (type == BuiltCrud.class) {
-                    form = BuiltOne.class;
-                    node =
-                        first(
-                            answered(
-                                mateu,
-                                RunActionRqDto.builder()
-                                    .route(node.path("route").asText() + "/1/edit")
-                                    .consumedRoute(node.path("route").asText())
-                                    .serverSideType(type.getName())
-                                    .actionId("")
-                                    .initiatorComponentId("ux_lines")
-                                    .componentState(state(node.path("initialData")))
-                                    .parameters(Map.of())
-                                    .build()),
-                            form);
-                    assertThat(node).as("the form of " + action).isNotNull();
-                  }
-                  var sent = state(node.path("initialData"));
-                  assertThat(runs(mateu, "press", form, "/hub", sent, Map.of(), "sales"))
-                      .as(action)
-                      .isTrue();
-                  isLoaded(part(mateu, form, "/hub", sent, "sales"), "/customers/C-1");
-                });
+            for (var walk : walks) {
+              var sent =
+                  state(
+                      drawnBy(mateu, walk.action(), walk.list(), walk.form(), walk.role())
+                          .path("initialData"));
+              assertThat(runs(mateu, "press", walk.form(), "/hub", sent, Map.of(), walk.role()))
+                  .as(walk.action())
+                  .isTrue();
+              isLoaded(part(mateu, walk.form(), "/hub", sent, walk.role()), "/customers/C-1");
+            }
+            // drawn for whoever is not of that list, neither
+            var sent = Map.<String, Object>of("id", "1", "customerId", "C-1");
+            assertThat(runs(mateu, "press", Secret.class, "/hub", sent, Map.of(), "sales"))
+                .isFalse();
+            isRefused(part(mateu, Secret.class, "/hub", sent, "sales"));
             return null;
           });
     }
+  }
+
+  public static class Recorded extends Pressed {}
+
+  /** Open to everybody but its record 2, in routes.yaml. */
+  @UI("/recorded")
+  public static class RecordedCrud extends AutoCrud<Recorded> {
+    @Override
+    public CrudStore<Recorded> store() {
+      return storeOf(Recorded::new);
+    }
+  }
+
+  public static class Shared extends Pressed {}
+
+  @UI("/shared")
+  public static class SharedCrud extends AutoCrud<Shared> {
+    @Override
+    public CrudStore<Shared> store() {
+      return storeOf(Shared::new);
+    }
+  }
+
+  @UI("/shared-shut")
+  @EyesOnly(roles = "finance")
+  public static class SharedShutCrud extends AutoCrud<Shared> {
+    @Override
+    public CrudStore<Shared> store() {
+      return storeOf(Shared::new);
+    }
+  }
+
+  public static class Own extends Pressed {}
+
+  /** Opens only the record of whoever asks, by its own code: no role says it. */
+  @UI("/own")
+  public static class OwnCrud extends AutoCrud<Own> {
+    @Override
+    public CrudStore<Own> store() {
+      return storeOf(Own::new);
+    }
+
+    @Override
+    public Own edit(String id, HttpRequest httpRequest) {
+      if (!"1".equals(id)) {
+        throw new io.mateu.core.application.security.MateuForbiddenException("not theirs");
+      }
+      return super.edit(id, httpRequest);
+    }
+  }
+
+  /**
+   * The form of a list that says it has it, away from the list: part and button have one answer,
+   * for a record the list opens, one it does not, and a new one.
+   */
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void awayFromItsListAFormIsJudgedAsForAButton(boolean resolvers) {
+    var let = new java.util.TreeSet<String>();
+    over(
+        resolvers,
+        mateu -> {
+          for (var form :
+              List.of(
+                  Open.class,
+                  Existing.class,
+                  Secret.class,
+                  Keyed.class,
+                  Lined.class,
+                  Private.class,
+                  Recorded.class,
+                  Shared.class,
+                  Own.class)) {
+            for (var route : List.of("/hub", "/desk", "/nowhere")) {
+              for (var role : List.of("sales", "finance")) {
+                for (var id : List.of("1", "2", "")) {
+                  var state = new java.util.HashMap<String, Object>(Map.of("customerId", "C-99"));
+                  if (!id.isEmpty()) {
+                    state.put("id", id);
+                    state.put("_recordId", id);
+                  }
+                  var where = form.getSimpleName() + " " + id + " " + route + " " + role;
+                  var part = loads(mateu, "customer", form, route, state, role);
+                  assertThat(part)
+                      .as(where)
+                      .isEqualTo(runs(mateu, "press", form, route, state, Map.of(), role));
+                  if (part) {
+                    let.add(where);
+                  }
+                }
+              }
+            }
+          }
+          return null;
+        });
+    // by decision, and no guarantee: that its list refuses record 2 to them closes nothing here
+    assertThat(let).contains("Open 1 /hub sales", "Open  /hub sales", "Own 2 /hub sales");
+    assertThat(let)
+        .contains("Secret 1 /hub finance", "Shared 1 /hub sales", "Recorded 1 /hub sales");
+    assertThat(let).noneMatch(where -> where.matches("(Secret|Keyed) .* sales"));
+    assertThat(let).doesNotContain("Recorded 2 /hub sales");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void atItsListARecordTheListRefusesIsRefused(boolean resolvers) {
+    var other = Map.<String, Object>of("id", "2", "customerId", "C-99");
+    isRefused(ask(resolvers, Own.class, "/own/2/edit", other, "sales"));
+    isLoaded(ask(resolvers, Own.class, "/own/1/edit", RECORD, "sales"), "/customers/C-1");
+  }
+
+  private static final java.util.concurrent.atomic.AtomicInteger ASKED =
+      new java.util.concurrent.atomic.AtomicInteger();
+
+  /** Its menu is made in code, which may cost a query. */
+  @UI("/counted")
+  public static class Counted implements io.mateu.uidl.interfaces.MenuSupplier {
+    @Override
+    public List<io.mateu.uidl.interfaces.Actionable> menu(HttpRequest httpRequest) {
+      ASKED.incrementAndGet();
+      return List.of();
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aPartAsksForTheMenuNoMoreTimesThanAButton(boolean resolvers) {
+    over(
+        resolvers,
+        mateu -> {
+          var sent = Map.<String, Object>of("id", "1", "customerId", "C-1");
+          for (var form : List.of(Returned.class, Open.class, Secret.class)) {
+            for (var route : List.of("/hub", "/open/1/edit", "/counted")) {
+              ASKED.set(0);
+              runs(mateu, "press", form, route, sent, Map.of(), "finance");
+              var button = ASKED.getAndSet(0);
+              assertThat(button).as("the menu is asked for").isPositive();
+              loads(mateu, "customer", form, route, sent, "finance");
+              assertThat(ASKED.get()).as(form + route).isLessThanOrEqualTo(button);
+            }
+          }
+          return null;
+        });
   }
 }
