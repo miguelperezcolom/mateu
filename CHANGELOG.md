@@ -197,6 +197,9 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   the rows already there are of different classes or there are none. Mateu can't tell which class to create, so the save
   is refused with a message and nothing of the record is saved. Declare the list with a class that can be created, or
   keep rows of one class in it. The known issue is removed.
+- **Python: in a save, a field cleared in an object the user has just picked from a list, or typed as the object there
+  before had it, is saved.** It used to keep the picked object's value, with no message. A save now reads the fields of
+  the form as a page's action already did.
 
 ## [3.3.2] - 2026-12-24
 
