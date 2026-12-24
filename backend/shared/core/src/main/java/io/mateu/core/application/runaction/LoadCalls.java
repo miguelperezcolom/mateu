@@ -116,6 +116,7 @@ final class LoadCalls {
     }
     form = CrudForms.of(instance, command);
     if (form == null || form.isView()) {
+      // a record open to be read is drawn in its own class, and that is what the client names
       return null;
     }
     form.fix(command.httpRequest());

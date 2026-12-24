@@ -975,6 +975,35 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     return !listsOf(type, served(httpRequest), null).isEmpty();
   }
 
+  /** Every list in the pages the application serves, open or not. */
+  static java.util.Set<Class<?>> listsServed(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var lists = new java.util.LinkedHashSet<Class<?>>();
+    served(httpRequest).forEach(page -> lists.addAll(LISTS_IN.get(page)));
+    return lists;
+  }
+
+  /** The lists the pages the caller may open show them. */
+  static java.util.Set<Class<?>> listsOpen(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var lists = new java.util.LinkedHashSet<Class<?>>();
+    if (httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader) {
+      loader.openPages(httpRequest).forEach(page -> listsIn(page, lists, httpRequest, 4));
+    }
+    return lists;
+  }
+
+  /** Whether a page the caller may open, or a record of a list in one, says it has such objects. */
+  static boolean isDeclaredInAnOpenPage(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (!(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)) {
+      return false;
+    }
+    var from = loader.openPages(httpRequest);
+    listsOpen(httpRequest).forEach(list -> from.addAll(recordsOf(list)));
+    return from.contains(type)
+        || from.stream()
+            .anyMatch(page -> leadsTo(page, type, httpRequest, new java.util.HashSet<>(), 4));
+  }
+
   private boolean mayOpen(Class<?> page, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var own = ownRoutesOf(page.getName());
     return io.mateu.core.application.security.WireTypePolicy.classLevelAccessGranted(

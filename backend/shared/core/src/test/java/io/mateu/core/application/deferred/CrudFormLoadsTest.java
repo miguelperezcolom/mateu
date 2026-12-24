@@ -431,7 +431,11 @@ class CrudFormLoadsTest {
 
   private <T> T over(boolean resolvers, java.util.function.Function<TestMateu, T> work) {
     SpecsDir.write(
-        dir, Map.of("routes.yaml", "routes:\n  - route: keyed\n    access: {roles: [finance]}\n"));
+        dir,
+        Map.of(
+            "routes.yaml",
+            "routes:\n  - route: keyed\n    access: {roles: [finance]}\n"
+                + "  - route: partly/:id/edit\n    access: {roles: [finance]}\n"));
     return SpecsDir.over(
         dir,
         cl -> {
@@ -449,7 +453,14 @@ class CrudFormLoadsTest {
             CardedCrud.class,
             PrivateOwner.class,
             Reader.class,
-            SplitCrud.class
+            SplitCrud.class,
+            HiddenSplit.class,
+            PartlyCrud.class,
+            SplitOwner.class,
+            Desk.class,
+            Plain.class,
+            Built.class,
+            Holder.class
           };
           try (var mateu =
               resolvers ? TestMateu.withCompiledRouteResolvers(uis) : TestMateu.withUis(uis)) {
@@ -461,6 +472,16 @@ class CrudFormLoadsTest {
 
   private static JsonNode part(
       TestMateu mateu, Class<?> type, String route, Map<String, Object> state, String... roles) {
+    return partNamed("customer", mateu, type, route, state, roles);
+  }
+
+  private static JsonNode partNamed(
+      String id,
+      TestMateu mateu,
+      Class<?> type,
+      String route,
+      Map<String, Object> state,
+      String... roles) {
     return JSON.<JsonNode>valueToTree(
             mateu.run(
                 RunActionRqDto.builder()
@@ -469,7 +490,7 @@ class CrudFormLoadsTest {
                     .serverSideType(type.getName())
                     .actionId("__restfetch__")
                     .componentState(state)
-                    .parameters(Map.of("_sourceKind", "part", "_sourceId", "customer"))
+                    .parameters(Map.of("_sourceKind", "part", "_sourceId", id))
                     .build(),
                 roles.length == 0 ? Map.of() : TestIdentities.headersWithRoles(roles)))
         .path("appData");
@@ -814,6 +835,319 @@ class CrudFormLoadsTest {
             sent.remove("_seal");
             isRefused(part(mateu, form, "/reader", sent));
           }
+          return null;
+        });
+  }
+
+  public abstract static class Told extends Contract {
+    public String free;
+  }
+
+  public static class HiddenRead extends Told {}
+
+  public static class HiddenEdit extends Told {}
+
+  /** Says nothing of its forms: they are Object. */
+  public abstract static class Untold extends Crud<Object, Object, Object, Object, Object, String> {
+    abstract Told read();
+
+    abstract Told edited();
+
+    private Told stored(Told one) {
+      one.id = "1";
+      one.customerId = "C-1";
+      return one;
+    }
+
+    @Override
+    public ListingData<Object> search(SearchRequest request, HttpRequest httpRequest) {
+      return new ListingData<>(new Page<>("", 1, 0, 1, List.of(stored(read()))));
+    }
+
+    @Override
+    public Object view(String id, HttpRequest httpRequest) {
+      return "1".equals(id) ? stored(read()) : null;
+    }
+
+    @Override
+    public Object edit(String id, HttpRequest httpRequest) {
+      return "1".equals(id) ? stored(edited()) : null;
+    }
+
+    @Override
+    public Object creationForm(HttpRequest httpRequest) {
+      return edited();
+    }
+
+    @Override
+    public String create(HttpRequest httpRequest) {
+      return "1";
+    }
+
+    @Override
+    public String save(HttpRequest httpRequest) {
+      return "1";
+    }
+
+    @Override
+    public void deleteAllById(List<String> ids, HttpRequest httpRequest) {}
+  }
+
+  @UI("/hidden-split")
+  @EyesOnly(roles = "finance")
+  public static class HiddenSplit extends Untold {
+    @Override
+    HiddenRead read() {
+      return new HiddenRead();
+    }
+
+    @Override
+    HiddenEdit edited() {
+      return new HiddenEdit();
+    }
+  }
+
+  private static final Map<String, Object> FORGED =
+      Map.of("id", "99", "customerId", "C-99", "notes", "forged", "free", "F");
+
+  /**
+   * Nothing declares these classes: what is known of them is that no page of the caller has one.
+   */
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aFormNoListSaysItHasIsNobodysPage(boolean resolvers) {
+    var marked = new java.util.HashMap<>(FORGED);
+    marked.put("_embeddedMediator", "true");
+    for (var form : List.of(HiddenRead.class, HiddenEdit.class)) {
+      for (var route :
+          List.of("/open/1/edit", "/hidden-split/1/edit", "/hidden-split", "/nowhere", "/open")) {
+        isRefused(ask(resolvers, form, route, FORGED, "sales"));
+        isRefused(ask(resolvers, form, route, marked, "sales"));
+      }
+      isRefused(ask(resolvers, form, "/open/1/edit", FORGED, "finance"));
+    }
+    isLoaded(
+        ask(resolvers, HiddenEdit.class, "/hidden-split/1/edit", FORGED, "finance"),
+        "/customers/C-1");
+    isLoaded(
+        ask(resolvers, HiddenRead.class, "/hidden-split/1", FORGED, "finance"), "/customers/C-1");
+  }
+
+  /** Under the address of a list that is not the caller's nothing is, whatever its class. */
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void underAListThatIsNotTheCallersThereIsNothing(boolean resolvers) {
+    for (var route : List.of("/secret/1/edit", "/hidden-split/1/edit", "/keyed/1/edit")) {
+      isRefused(ask(resolvers, DeskPart.class, route, RECORD, "sales"));
+    }
+  }
+
+  public static class DeskPart extends Contract {}
+
+  /** A page that says which object it has. */
+  @UI("/desk")
+  public static class Desk {
+    public DeskPart part = new DeskPart();
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void whatAnOpenPageSaysItHasIsNotTakenForAnUntoldForm(boolean resolvers) {
+    assertThat(
+            ask(resolvers, DeskPart.class, "/desk", RECORD, "sales")
+                .path("_restfetch")
+                .path("value")
+                .asText())
+        .isEqualTo("Ann");
+  }
+
+  public static class SplitLineRead extends Told {}
+
+  public static class SplitLineEdit extends Told {}
+
+  public static class SplitLines extends Untold {
+    public String ownerId;
+
+    @Override
+    SplitLineRead read() {
+      return new SplitLineRead();
+    }
+
+    @Override
+    SplitLineEdit edited() {
+      return new SplitLineEdit();
+    }
+  }
+
+  @UI("/split-owner")
+  public static class SplitOwner {
+    @ReadOnly public String id = "5";
+
+    @Subresource(context = "ownerId=id", load = Subresource.Load.EAGER)
+    public SplitLines lines;
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void anEmbeddedListThatSaysNothingOfItsFormsNeedsItsSealToo(boolean resolvers) {
+    over(
+        resolvers,
+        mateu -> {
+          for (var form : List.of(SplitLineRead.class, SplitLineEdit.class)) {
+            var at = form == SplitLineRead.class ? "/1" : "/1/edit";
+            var sent =
+                state(
+                    openedAt(at, mateu, "/split-owner", SplitLines.class, form)
+                        .path("initialData"));
+            assertThat(sent).containsKey("_seal");
+            sent.put("customerId", "C-99");
+            isLoaded(part(mateu, form, "/split-owner", sent), "/customers/C-1");
+            sent.remove("_seal");
+            isRefused(part(mateu, form, "/split-owner", sent));
+          }
+          return null;
+        });
+  }
+
+  public static class Partly extends Contract {}
+
+  /** Anybody reads its records; only finance opens the address where they are edited. */
+  @UI("/partly")
+  public static class PartlyCrud extends AutoCrud<Partly> {
+    @Override
+    public boolean editInDrawer() {
+      return true;
+    }
+
+    @Override
+    public CrudStore<Partly> store() {
+      return storeOf(Partly::new);
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void whoMayOnlyReadTheRecordOfADrawerReadsIt(boolean resolvers) {
+    var forged = Map.<String, Object>of("id", "1", "customerId", "C-99", "notes", "typed");
+    for (var role : List.of("sales", "finance")) {
+      isLoaded(ask(resolvers, Partly.class, "/partly", forged, role), "/customers/C-1");
+      isLoaded(ask(resolvers, Partly.class, "/partly/1", forged, role), "/customers/C-1");
+    }
+    isRefused(ask(resolvers, Partly.class, "/partly/1/edit", forged, "sales"));
+    isLoaded(ask(resolvers, Partly.class, "/partly/1/edit", forged, "finance"), "/customers/C-1");
+  }
+
+  public static class Loosed extends Contract {}
+
+  /** A list its page gives nothing. */
+  public static class LoosedCrud extends AutoCrud<Loosed> {
+    @Override
+    public CrudStore<Loosed> store() {
+      return storeOf(Loosed::new);
+    }
+  }
+
+  @UI("/plain")
+  public static class Plain {
+    @Subresource(load = Subresource.Load.EAGER)
+    public LoosedCrud lines;
+  }
+
+  public static class BuiltOne extends Contract {}
+
+  /** Only code puts it in a page: no page says it has it. */
+  public static class BuiltCrud extends AutoCrud<BuiltOne> {
+    @Override
+    public CrudStore<BuiltOne> store() {
+      return storeOf(BuiltOne::new);
+    }
+  }
+
+  @UI("/built")
+  public static class Built implements io.mateu.uidl.interfaces.ComponentTreeSupplier {
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return io.mateu.uidl.data.VerticalLayout.builder()
+          .content(List.of(new io.mateu.uidl.data.EmbeddedView(new BuiltCrud())))
+          .build();
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aListItsPageGivesNothingNeedsItsSealToo(boolean resolvers) {
+    over(
+        resolvers,
+        mateu -> {
+          for (var page : List.of("/plain", "/built")) {
+            var plain = page.equals("/plain");
+            var form = plain ? Loosed.class : BuiltOne.class;
+            var sent =
+                state(
+                    opened(mateu, page, plain ? LoosedCrud.class : BuiltCrud.class, form)
+                        .path("initialData"));
+            assertThat(sent).as(page).containsKeys("_seal", "_embeddedMediator");
+            sent.put("customerId", "C-99");
+            isLoaded(part(mateu, form, page, sent), "/customers/C-1");
+            var other =
+                state(opened(mateu, "/owner", LinedCrud.class, Lined.class).path("initialData"));
+            for (var seal : new Object[] {null, "made.up", other.get("_seal")}) {
+              var without = new java.util.HashMap<>(sent);
+              without.remove("_seal");
+              if (seal != null) {
+                without.put("_seal", seal);
+              }
+              isRefused(part(mateu, form, page, without));
+            }
+          }
+          return null;
+        });
+  }
+
+  public static class Held extends Contract {
+    public String ownerId;
+
+    @HiddenInList
+    @Load(
+        url = "/owners/${state.ownerId}/${state.customerId}",
+        proxy = true,
+        resultPath = "name",
+        into = "notes")
+    public Component owner = Card.builder().id("owner").content(new Text("o")).build();
+  }
+
+  /** What its records belong to is said by its page. */
+  public static class HeldCrud extends AutoCrud<Held> {
+    public String ownerId;
+
+    @Override
+    public CrudStore<Held> store() {
+      return storeOf(Held::new);
+    }
+  }
+
+  @UI("/holder")
+  public static class Holder {
+    @ReadOnly public String id = "5";
+
+    @Subresource(context = "ownerId=id", load = Subresource.Load.EAGER)
+    public HeldCrud lines;
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void whatThePageFixedInItsListIsWhatAPartIsCalledWith(boolean resolvers) {
+    over(
+        resolvers,
+        mateu -> {
+          var sent =
+              state(opened(mateu, "/holder", HeldCrud.class, Held.class).path("initialData"));
+          sent.put("ownerId", "66");
+          sent.put("customerId", "C-99");
+          isLoaded(partNamed("owner", mateu, Held.class, "/holder", sent), "/owners/5/C-1");
+          sent.remove("id");
+          sent.remove("_recordId");
+          isLoaded(partNamed("owner", mateu, Held.class, "/holder", sent), "/owners/5/");
           return null;
         });
   }

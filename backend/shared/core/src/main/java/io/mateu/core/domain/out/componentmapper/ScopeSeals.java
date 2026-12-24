@@ -680,6 +680,46 @@ public final class ScopeSeals {
       return new Guard(null, null, state, true, hostNames, httpRequest);
     }
 
+    /**
+     * Refuses a request about an embedded list that does not carry the seal its page gave it, also
+     * when the page fixes nothing in the list, which {@link #enforce} has nothing to say about.
+     */
+    public void requireSeal(Class<?> type) {
+      var tokens = tokensOf(route, componentRoute, sent);
+      if (tokens.stream()
+          .map(token -> UploadTickets.openSeal(token, httpRequest))
+          .anyMatch(seal -> isOfItsPage(seal, type))) {
+        return;
+      }
+      if (tokens.stream()
+          .map(token -> UploadTickets.expiredSeal(token, httpRequest))
+          .anyMatch(seal -> isOfItsPage(seal, type))) {
+        throw new io.mateu.uidl.UserFacingException(io.mateu.core.infra.security.PageScope.RELOAD);
+      }
+      throw new MateuForbiddenException(
+          "Forbidden: " + type.getName() + " without the seal of its page");
+    }
+
+    /** The lists the seals of the request are of, each given to this caller by a page. */
+    public Set<Class<?>> sealedLists() {
+      var lists = new java.util.LinkedHashSet<Class<?>>();
+      for (var token : tokensOf(route, componentRoute, sent)) {
+        var seal = UploadTickets.openSeal(token, httpRequest);
+        var type = seal == null ? null : WireTypes.loadWithoutInit(seal.islandType());
+        if (type != null && isList(type) && isOfItsPage(seal, type)) {
+          lists.add(type);
+        }
+      }
+      return lists;
+    }
+
+    private static boolean isOfItsPage(UploadTickets.Seal seal, Class<?> type) {
+      return seal != null
+          && type.getName().equals(seal.islandType())
+          && !seal.origin().startsWith(PAGE_ORIGIN)
+          && !seal.origin().startsWith(OWN_ORIGIN);
+    }
+
     private Fixed fixed(Class<?> type) {
       var known = decided.get(type);
       if (known == null) {

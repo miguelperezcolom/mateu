@@ -62,6 +62,7 @@ application -> infra: io/mateu/core/application/runaction/ActionRegistry.java
 application -> infra: io/mateu/core/application/runaction/AppMenuResolver.java
 application -> infra: io/mateu/core/application/runaction/BlankSaves.java
 application -> infra: io/mateu/core/application/runaction/ComponentRegistry.java
+application -> infra: io/mateu/core/application/runaction/CrudFormClasses.java
 application -> infra: io/mateu/core/application/runaction/CrudForms.java
 application -> infra: io/mateu/core/application/runaction/CrudNavigationAdjuster.java
 application -> infra: io/mateu/core/application/runaction/CrudSubRouteNavigation.java

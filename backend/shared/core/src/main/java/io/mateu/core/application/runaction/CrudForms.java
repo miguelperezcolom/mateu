@@ -10,6 +10,7 @@ import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
 import io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls;
 import io.mateu.core.infra.security.PageScope;
 import io.mateu.uidl.interfaces.HttpRequest;
+import io.mateu.uidl.interfaces.Listing;
 import io.mateu.uidl.interfaces.MateuInstanceFactory;
 import java.util.Map;
 import java.util.Optional;
@@ -68,6 +69,10 @@ final class CrudForms {
     }
   }
 
+  /** The lists whose developer was told, once each. */
+  private static final java.util.Set<Class<?>> TOLD =
+      java.util.concurrent.ConcurrentHashMap.newKeySet();
+
   private CrudForms() {}
 
   /**
@@ -83,6 +88,9 @@ final class CrudForms {
     if (type.equals(pageAt(pathOf(command), command))) {
       return null; // a page of its own, at its own address
     }
+    if (isUnderAClosedList(command)) {
+      throw refused(type); // whatever it is, it is not there for the caller
+    }
     if (EmbeddedOrchestratorFieldBuilder.isEmbeddedRequest(httpRequest)) {
       return embedded(instance, command);
     }
@@ -90,26 +98,59 @@ final class CrudForms {
     if (crud != null && isFormOf(crud, type)) {
       return claimed(crud, instance, command);
     }
-    if (YamlUidlLoader.isOfAList(type, httpRequest)) {
+    if (YamlUidlLoader.isOfAList(type, httpRequest) || isOfAnUntoldList(type, httpRequest)) {
       throw refused(type);
     }
     return null;
   }
 
+  /**
+   * Whether it can be the form of a list that declares its forms as Object, so that nothing says
+   * which list has to open it, and no page the caller may open declares it either.
+   */
+  private static boolean isOfAnUntoldList(Class<?> type, HttpRequest httpRequest) {
+    var lists =
+        YamlUidlLoader.listsServed(httpRequest).stream()
+            .filter(list -> CrudFormClasses.mayHave(list, type))
+            .toList();
+    if (lists.isEmpty() || YamlUidlLoader.isDeclaredInAnOpenPage(type, httpRequest)) {
+      return false;
+    }
+    lists.stream()
+        .filter(TOLD::add)
+        .forEach(
+            list ->
+                log.warn(
+                    "{} does not say the classes of its forms, so no part of {} is loaded away from"
+                        + " a list that opens it. Declare them in its type arguments.",
+                    list.getName(),
+                    type.getName()));
+    return true;
+  }
+
   private static Form embedded(Object instance, RunActionCommand command) {
     var httpRequest = command.httpRequest();
     var type = instance.getClass();
-    if (!YamlUidlLoader.isOfAList(type, httpRequest)) {
+    var guard = ScopeSeals.guardOf(httpRequest);
+    var builtIn = guard == null ? java.util.Set.<Class<?>>of() : builtIn(guard, httpRequest);
+    if (!YamlUidlLoader.isOfAList(type, httpRequest)
+        && builtIn.stream().noneMatch(list -> CrudFormClasses.has(list, type))
+        && !isOfAnUntoldList(type, httpRequest)) {
       return null;
     }
-    var guard = ScopeSeals.guardOf(httpRequest);
-    for (var list : YamlUidlLoader.openListsOf(type, httpRequest)) {
+    var lists = new java.util.LinkedHashSet<>(YamlUidlLoader.openListsOf(type, httpRequest));
+    java.util.stream.Stream.concat(YamlUidlLoader.listsOpen(httpRequest).stream(), builtIn.stream())
+        .filter(list -> CrudFormClasses.has(list, type) || CrudFormClasses.mayHave(list, type))
+        .forEach(lists::add);
+    for (var list : lists) {
       try {
         var made = created(list, httpRequest);
         if (made != null && isFormOf(made, type)) {
-          if (guard != null) {
-            guard.enforce(made, list); // with the seal of its page, or not at all
+          if (guard == null) {
+            throw refused(type);
           }
+          guard.requireSeal(list); // of its page, or not at all
+          guard.enforce(made, list);
           return claimed(made, instance, command);
         }
       } catch (MateuForbiddenException notThatOne) {
@@ -117,6 +158,17 @@ final class CrudForms {
       }
     }
     throw refused(type);
+  }
+
+  /**
+   * The lists that code put in a page: no page declares them, and the seal the page gave this
+   * caller is what says which list it is. One that pages declare is found by those, not by a seal.
+   */
+  private static java.util.Set<Class<?>> builtIn(ScopeSeals.Guard guard, HttpRequest httpRequest) {
+    var lists = guard.sealedLists();
+    lists.removeAll(YamlUidlLoader.listsServed(httpRequest));
+    lists.removeIf(list -> !YamlUidlLoader.isListForTheCaller(list, httpRequest));
+    return lists;
   }
 
   private static Form claimed(Crud<?, ?, ?, ?, ?, ?> crud, Object asked, RunActionCommand command) {
@@ -138,16 +190,17 @@ final class CrudForms {
     }
     try {
       return open(crud, mode, asked, id, httpRequest);
-    } catch (OtherForm other) {
-      if (over && mode == Mode.EDIT) {
-        return open(crud, Mode.VIEW, asked, id, httpRequest); // open to be read, by its class
-      }
-      throw other;
     } catch (NotThere notThere) {
       if (over && typesItsId(crud, id, httpRequest)) {
         return open(crud, Mode.CREATE, asked, null, httpRequest); // the id of a new one, typed
       }
       throw notThere;
+    } catch (MateuForbiddenException notToEdit) {
+      if (over && mode == Mode.EDIT) {
+        // open to be read: by its class, or because this caller only reads it
+        return open(crud, Mode.VIEW, asked, id, httpRequest);
+      }
+      throw notToEdit;
     }
   }
 
@@ -267,12 +320,23 @@ final class CrudForms {
   }
 
   private static Crud<?, ?, ?, ?, ?, ?> crudAt(RunActionCommand command) {
+    var page = pageOver(command);
+    return page == null ? null : created(page, command.httpRequest());
+  }
+
+  private static boolean isUnderAClosedList(RunActionCommand command) {
+    var page = pageOver(command);
+    return page != null
+        && Listing.class.isAssignableFrom(page)
+        && !YamlUidlLoader.isListForTheCaller(page, command.httpRequest());
+  }
+
+  /** The page at the address, or the nearest one it is under. */
+  private static Class<?> pageOver(RunActionCommand command) {
     for (var at = pathOf(command); !at.isEmpty(); at = parentOf(at)) {
       var page = pageAt(at, command);
       if (page != null) {
-        return YamlUidlLoader.isListForTheCaller(page, command.httpRequest())
-            ? created(page, command.httpRequest())
-            : null;
+        return page;
       }
     }
     return null;
