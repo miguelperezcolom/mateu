@@ -19,7 +19,8 @@ export type PartAfter = 'keep' | 'settle' | 'goOn' | 'askAgain'
 export const isDefaultValue = (v: unknown): boolean =>
     v === null || v === undefined || v === '' || v === 0 || v === false || (Array.isArray(v) && v.length === 0)
 
-const idText = (v: unknown): string | undefined => (v === null || v === undefined || v === '' ? undefined : String(v))
+// (an unfilled id is none: null, "", and 0 — a primitive `long id` not saved yet)
+const idText = (v: unknown): string | undefined => (v === null || v === undefined || v === '' || v === 0 ? undefined : String(v))
 
 export function relationOf(sameRecord: boolean | undefined, sentId: unknown, answeredId: unknown): Relation {
     const sent = idText(sentId)

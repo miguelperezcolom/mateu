@@ -558,15 +558,18 @@ describe('a record without identity: an action waits for the one in flight (T43,
     const ended = async (el: El, actionId: string, kind = 'backend-succeeded-event') => {
         el.dispatchEvent(new CustomEvent(kind, { detail: { actionId } })); await tick(20)
     }
+    // (what a request was sent with is noted when it is SENT — with the record number of that moment)
+    const noted = new WeakMap<CustomEvent, ReturnType<typeof sentStates>>()
+    const sentNow = (el: El, id: string) => { const e = sent.filter((x) => x.detail.actionId === id).at(-1)!; noted.set(e, sentStates(el, e.detail.componentState, {})) }
     const answerTo = async (el: El, e: CustomEvent, state: any, extra: Record<string, unknown> = {}) => {
-        el.applyFragment(carrying({ targetComponentId: el.id, state, action: 'Replace', ...extra } as any, sentStates(el, e.detail.componentState, {}))); await tick(150)
+        el.applyFragment(carrying({ targetComponentId: el.id, state, action: 'Replace', ...extra } as any, noted.get(e)!)); await tick(150)
     }
     const of = (id: string) => sent.filter((e) => e.detail.actionId === id)
 
     it('a first save, a button that redraws pressed while it runs, a second save: one record, then an update', async () => {
         const el = await mount(page('g'), { id: null, name: 'A', notes: null }, document.body); await tick(150)
         await answer('/notes', 200, { notes: 'x' })
-        save(el); await tick(20)
+        save(el); await tick(20); sentNow(el, 'save')
         expect(of('save')).toHaveLength(1)
         // pressed while the first save runs: not sent yet
         press(el, 'refresh'); await tick(20)
@@ -576,6 +579,7 @@ describe('a record without identity: an action waits for the one in flight (T43,
         await ended(el, 'save')
         expect(of('refresh')).toHaveLength(1)
         expect(of('refresh')[0].detail.componentState).toMatchObject({ id: '7' })
+        sentNow(el, 'refresh')
         await answerTo(el, of('refresh')[0], { id: '7', name: 'A', notes: 'x' }, { component: page('g') })
         await ended(el, 'refresh')
         if (calls.length) await answer('/notes', 200, { notes: 'x' })
@@ -583,16 +587,7 @@ describe('a record without identity: an action waits for the one in flight (T43,
         expect(of('save').map((e) => e.detail.componentState.id)).toEqual([null, '7'])
     })
 
-    it('a failed first save lets the waiting action go, and a page with an id never waits', async () => {
-        const el = await mount(page('g'), { name: 'A', notes: null }, document.body); await tick(150)
-        await answer('/notes', 200, { notes: 'x' })
-        save(el); await tick(20)
-        press(el, 'refresh'); press(el, 'refresh'); await tick(20)
-        await ended(el, 'save', 'backend-failed-event')
-        // (pressed twice while waiting: sent once)
-        expect(of('refresh')).toHaveLength(1)
-
-        document.body.innerHTML = ''; sent.length = 0
+    it('a page with an id never waits', async () => {
         const withId = await mount(page('g'), { id: '1', name: 'A', notes: null }, document.body); await tick(150)
         await answer('/notes', 200, { notes: 'x' })
         save(withId); press(withId, 'refresh'); await tick(20)
@@ -649,5 +644,155 @@ describe('what an answer drew, and the record on screen when a late one comes (t
         await reply(el, slow2, { id: '2', name: 'B2' }, { sameRecord: true })
         save(el); await tick(20)
         expect(saved()[0]).toMatchObject({ id: '1', name: 'A', notes: 'one' })
+    })
+})
+
+describe('the press that waits for a new record\'s run: what it must never do (coordinator, 24 Dec)', () => {
+    const press = (el: El, actionId: string) => el.manageActionRequestedEvent(new CustomEvent('action-requested', {
+        detail: { actionId }, bubbles: true, composed: true,
+    }))
+    const ended = async (el: El, actionId: string, kind = 'backend-succeeded-event') => {
+        el.dispatchEvent(new CustomEvent(kind, { detail: { actionId } })); await tick(20)
+    }
+    const of = (id: string) => sent.filter((e) => e.detail.actionId === id)
+    const actions = [{ id: 'save', validationRequired: true }, { id: 'refresh' }, { id: 'remove' }, { id: 'cancel' }, { id: 'back' },
+        { id: 'report', sse: true }, { id: 'longJob', timeoutMillis: 300_000 }]
+    const start = async (state: Record<string, unknown> = { id: null, name: 'A', notes: null }) => {
+        const el = await mount(page('g', {}, { actions }), state, document.body); await tick(150)
+        await answer('/notes', 200, { notes: 'x' })
+        return el
+    }
+
+    it.each([['another view', (el: El) => el.applyFragment({ targetComponentId: el.id, component: page('list', {}, { actions }), state: { id: null }, action: 'Replace' } as any)],
+        ['another record', (el: El) => el.applyFragment({ targetComponentId: el.id, component: page('g', {}, { actions }), state: { id: '9', name: 'Z' }, sameRecord: false, action: 'Replace' } as any)],
+        ['the view closed', (el: El) => el.remove()]])(
+        '1. the first action leads to %s: the waiting press is dropped, never sent against it', async (_, how) => {
+            const el = await start()
+            save(el); await tick(20)
+            press(el, 'refresh'); await tick(20)
+            how(el); await tick(150)
+            await ended(el, 'save'); await tick(20)
+            expect(of('refresh')).toHaveLength(0)
+        })
+
+    it('1b. the first save answers with the id (state only): the waiting press goes, with the id', async () => {
+        const el = await start()
+        save(el); await tick(20)
+        const sentThen = sentStates(el, of('save')[0].detail.componentState, {})
+        press(el, 'refresh'); await tick(20)
+        el.applyFragment(carrying({ targetComponentId: el.id, state: { id: '7', name: 'A', notes: 'x' }, action: 'Replace' } as any, sentThen))
+        await ended(el, 'save'); await tick(20)
+        expect(of('refresh').map((e) => e.detail.componentState.id)).toEqual(['7'])
+    })
+
+    it.each([['backend-failed-event'], ['backend-cancelled-event']])('2. the first action ends with %s: the waiting press is dropped and its button is free', async (kind) => {
+        const el = await start()
+        const button = document.createElement('button'); el.appendChild(button)
+        save(el); await tick(20)
+        el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'refresh', _originElement: button }, bubbles: true, composed: true }))
+        await tick(20)
+        expect(button.hasAttribute('data-mateu-pending')).toBe(true)
+        await ended(el, 'save', kind)
+        expect(button.hasAttribute('data-mateu-pending')).toBe(false)
+        expect(of('refresh')).toHaveLength(0)
+        // pressed again after the error: it goes (nothing in flight)
+        press(el, 'refresh'); await tick(20)
+        expect(of('refresh')).toHaveLength(1)
+    })
+
+    it('2b. the first action never ends: past the ceiling the waiting press is dropped and its button freed', async () => {
+        const el = await start()
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+        try {
+            const button = document.createElement('button'); el.appendChild(button)
+            save(el); await vi.advanceTimersByTimeAsync(20)
+            el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'refresh', _originElement: button }, bubbles: true, composed: true }))
+            await vi.advanceTimersByTimeAsync(64_000)
+            expect(button.hasAttribute('data-mateu-pending')).toBe(true)
+            await vi.advanceTimersByTimeAsync(2_000)
+            expect(button.hasAttribute('data-mateu-pending')).toBe(false)
+            expect(of('refresh')).toHaveLength(0)
+        } finally { vi.useRealTimers() }
+    })
+
+    it.each([['cancel'], ['back']])('3. leaving (%s) is never held while a slow action runs', async (leave) => {
+        const el = await start()
+        save(el); await tick(20)
+        press(el, leave); await tick(20)
+        expect(of(leave)).toHaveLength(1)
+    })
+
+    it.each([['report'], ['longJob']])('4. a streaming or long run (%s) holds no other button', async (long) => {
+        const el = await start()
+        press(el, long); await tick(20)
+        expect(of(long)).toHaveLength(1)
+        press(el, 'refresh'); await tick(20)
+        expect(of('refresh')).toHaveLength(1)
+    })
+
+    it.each([['the parent binds record 2', 'parent'], ['the first save answers with record 2 (sameRecord false)', 'answer']])(
+        'W1: a press waiting on the new record is never sent for another record: %s', async (_, how) => {
+            const el = await start()
+            save(el); await tick(20)
+            const sentThen = sentStates(el, of('save')[0].detail.componentState, {})
+            const shown: string[] = []; setNotifier({ show: (m: ToastMessage) => { shown.push(m.text) } })
+            press(el, 'remove'); await tick(20)
+            if (how === 'parent') { el.component = page('h', {}, { actions }) as any; el.state = { id: '2', name: 'B', notes: null }; await tick(150) }
+            else el.applyFragment(carrying({ targetComponentId: el.id, state: { id: '2', name: 'B' }, component: page('g', {}, { actions }), sameRecord: false, action: 'Replace' } as any, sentThen))
+            await tick(150)
+            if (calls.length) await answer('/notes', 200, { notes: 'two' })
+            await ended(el, 'save'); await tick(20)
+            expect(of('remove')).toHaveLength(0)
+            // the person is told it wasn't sent
+            expect(shown.some((t) => /Not sent/.test(t))).toBe(true)
+        })
+
+    it('W2: Save pressed twice on a page with no id at all, its answer bringing none: one save', async () => {
+        const el = await start({ name: 'A', notes: null } as any)
+        save(el); await tick(20); save(el); await tick(20)
+        await ended(el, 'save'); await tick(20)
+        expect(of('save')).toHaveLength(1)
+    })
+
+    it('W5: id 0 (a primitive long not saved yet) counts as no identity: a press waits for the first save', async () => {
+        const el = await start({ id: 0, name: 'A', notes: null } as any)
+        save(el); await tick(20)
+        const sentThen = sentStates(el, of('save')[0].detail.componentState, {})
+        press(el, 'refresh'); await tick(20)
+        expect(of('refresh')).toHaveLength(0)
+        el.applyFragment(carrying({ targetComponentId: el.id, state: { id: 7, name: 'A', notes: 'x' }, action: 'Replace' } as any, sentThen)); await tick(150)
+        await ended(el, 'save'); await tick(20)
+        expect(of('refresh').map((e) => e.detail.componentState.id)).toEqual([7])
+        await ended(el, 'refresh')
+        save(el); await tick(20)
+        expect(of('save').map((e) => e.detail.componentState.id)).toEqual([0, 7])
+    })
+
+    it('W6: a waiting press from an inner form sends what that form holds when its turn comes', async () => {
+        const host = await mount(page('host', {}, { actions }), { name: 'A', notes: null }, document.body)
+        const slot = document.createElement('div'); (host.shadowRoot ?? host.attachShadow({ mode: 'open' })).appendChild(slot)
+        slot.addEventListener('action-requested', host.actionRequestedListener)
+        const inner = await mount({ id: 'inner', type: ComponentType.ServerSide, serverSideType: 'x.In', route: '', actions: [], triggers: [], children: [field('name')] }, { name: 'typed' }, slot)
+        await tick(150); await answer('/notes', 200, { notes: 'x' })
+        save(host); await tick(20)
+        press(inner, 'remove'); await tick(20)
+        expect(of('remove')).toHaveLength(0)
+        inner.state = { name: 'typed later' }; await tick(20)
+        await ended(host, 'save'); await tick(20)
+        expect(of('remove')).toHaveLength(1)
+        expect(of('remove')[0].detail.parameters.initiatorState.name).toBe('typed later')
+    })
+
+    it('Save pressed twice on a new record: one CREATE, then nothing until it ended; pressed after, one UPDATE', async () => {
+        const el = await start()
+        save(el); await tick(20)
+        const sentThen = sentStates(el, of('save')[0].detail.componentState, {})
+        save(el); await tick(20)
+        expect(of('save')).toHaveLength(1)
+        el.applyFragment(carrying({ targetComponentId: el.id, state: { id: '7', name: 'A', notes: 'x' }, action: 'Replace' } as any, sentThen))
+        await ended(el, 'save'); await tick(20)
+        expect(of('save')).toHaveLength(1)
+        save(el); await tick(20)
+        expect(of('save').map((e) => e.detail.componentState.id)).toEqual([null, '7'])
     })
 })

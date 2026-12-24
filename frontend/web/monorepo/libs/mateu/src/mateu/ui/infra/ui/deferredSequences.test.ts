@@ -81,7 +81,7 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
     // (a drawing may come without the part: its fields are plain, what the answer put there)
     const page = (withPart = true) => ({
         id: `p${++drawings}`, type: ComponentType.ServerSide, serverSideType: 'x.Guest', route: '/guest', triggers: [],
-        actions: [{ id: 'save', validationRequired: true }],
+        actions: [{ id: 'save', validationRequired: true }, { id: 'remove' }],
         children: [...(withPart ? [{ id: 'vPart', type: ComponentType.ClientSide, load: { source: { url }, into: K },
             metadata: { type: 'FormSection', title: 'V' }, children: K.map(field) }] : K.map(field)), field('name')],
     })
@@ -112,9 +112,26 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
     // saves sent and ended (a page without identity sends the next action once the one before ended)
     const savesSent = () => sent.filter((e) => e.detail.actionId === 'save').length
     let openSaves = 0
+    // the record each real press of `remove` was made on; the record each one was sent for
+    const removePresses: number[] = []
+    const removeSentFor: (number | 'gone')[] = []
+    const onSent = (e: Event) => {
+        if ((e as CustomEvent).detail.actionId !== 'remove') return
+        removeSentFor.push(R)
+    }
+    document.addEventListener('server-side-action-requested', onSent)
     let partless = false
     const check = () => {
         const saves = sent.filter((e) => e.detail.actionId === 'save').map((e) => e.detail.componentState as Record<string, unknown>)
+        // a press is sent at most once, and only for the record it was pressed on (presses go in order; dropped
+        // ones are skipped: each sent one matches a press made on the same record)
+        let p = 0
+        for (const rec of removeSentFor) {
+            while (p < removePresses.length && removePresses[p] !== rec) p++
+            if (p >= removePresses.length) throw new Error(`remove sent for record ${rec}, never pressed there (pressed on ${removePresses.join(', ')})`)
+            p++
+        }
+        if (removeSentFor.length > removePresses.length) throw new Error('remove sent more times than pressed')
         for (; checked < saves.length; checked++) {
             const body = saves[checked]
             log.push(`  SAVE ${JSON.stringify(body)}  (record ${R}, allowed ${K.map((k) => k + ': ' + [...allowed[k]].join(' | ')).join('; ')})`)
@@ -255,13 +272,23 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
             log.push('a save ends'); openSaves++
             el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'save' } }))
             await tick(10)
+        } else if (r() < 0.3) {
+            // a second action pressed for real (it may wait for a run of a record without identity): when it is sent,
+            // it must be for the record it was pressed on
+            log.push(`press remove for real (record ${R})`)
+            removePresses.push(R)
+            el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'remove' }, bubbles: true, composed: true }))
+            await tick(5)
+            if (r() < 0.5) { log.push('  …it ends'); el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'remove' } })); await tick(10) }
         } else {
-            log.push('save')
+            const twice = r() < 0.25
+            log.push(twice ? 'save, pressed twice' : 'save')
             el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'save' }, bubbles: true, composed: true }))
+            if (twice) el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'save' }, bubbles: true, composed: true }))
             await tick(5)
         }
         if (r() < 0.3) snapshots.push({ ...(el.state ?? {}) })
-        try { check() } catch (e) { log.push(`  ✗ ${(e as Error).message}`); return log }
+        try { check() } catch (e) { log.push(`  ✗ ${(e as Error).message}`); document.removeEventListener('server-side-action-requested', onSent); return log }
     }
     // the end: what was sent ends, a last save, everything lands, every waiting save goes or ends
     const endAll = async () => {
@@ -281,6 +308,7 @@ async function runSequence(seed: number, length: number): Promise<string[]> {
         c.answer(200, stored(rec)); await tick(10)
     }
     await endAll()
+    document.removeEventListener('server-side-action-requested', onSent)
     try { check() } catch (e) { log.push(`  ✗ ${(e as Error).message}`); return log }
     return []
 }

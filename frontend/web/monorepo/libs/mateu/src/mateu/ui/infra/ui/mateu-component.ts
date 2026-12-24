@@ -98,11 +98,17 @@ import { UIFragmentAction } from "@mateu/shared/apiClients/dtos/UIFragmentAction
 import { sameValue, sentInDrawing, sentWith } from "@infra/ui/echo";
 import { isDefaultValue, keySays, partAfter, relationOf } from "@infra/ui/answerKeys.ts";
 
-/** The record a page shows (its `id`), if it has one yet: part of what its parts were loaded for. */
+/**
+ * The record a page shows (its `id`), if it has one yet: part of what its parts were loaded for. An unfilled id is
+ * none (null, "", and 0: a primitive `long id` not saved yet), so its first save is the same record getting its id.
+ */
 const recordKeyOf = (state: Record<string, unknown> | undefined): string | undefined => {
     const id = state?.id
-    return id === null || id === undefined || id === '' ? undefined : String(id)
+    return id === null || id === undefined || id === '' || id === 0 ? undefined : String(id)
 }
+
+/** The transport's default ceiling for a call (AxiosMateuApiClient): a press waits for a run at most this long. */
+const NO_ID_WAIT_CEILING_MS = 60_000
 
 /** How many times one save goes back to its parts' gate (each pass waits) before it is refused. */
 const SAVE_GATE_PASSES = 3
@@ -1118,9 +1124,20 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     // (the pressed control shows the wait from now on: the press was heard)
                     const control = decorable(origin)
                     markPending(control, {})
-                    this._noIdQueue.push({ actionId: detail.actionId,
-                        run: () => { clearPending(control); this.manageActionRequestedEvent(new CustomEvent('action-requested', { detail, bubbles: true, composed: true })) },
-                        cancel: () => { clearPending(control); flow?.settle('cancelled') } })
+                    // the inner form a bubbled press came from: what it holds when the press's turn comes is sent
+                    const carriedFrom = (detail as { _initiatorElement?: MateuComponent })._initiatorElement ?? _pendingInitiatorComponent
+                    const initiator = carriedFrom && carriedFrom !== this ? carriedFrom : undefined
+                    this._waitForNoIdentity(detail.actionId,
+                        () => {
+                            clearPending(control)
+                            if (initiator && !initiator.isConnected) { flow?.settle('cancelled'); return false }
+                            const again = initiator
+                                ? { ...detail, _initiatorElement: initiator, parameters: { ...detail.parameters, initiatorState: heldBy(initiator, initiator.state) } }
+                                : detail
+                            this.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: again, bubbles: true, composed: true }))
+                            return true
+                        },
+                        () => { clearPending(control); flow?.settle('cancelled') })
                     return
                 }
 
@@ -2103,44 +2120,94 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const started = this._pendingToastMarks.get(actionId)
         if (e.type === 'backend-succeeded-event' && started !== undefined) dismissKeyedToast(VALIDATION_TOAST, started)
         this._releasePending(actionId)
-        this._noIdentityRunEnded(actionId)
+        this._noIdentityRunEnded(actionId, e.type)
         // the proxied leg of a REST write (`__restfetch__`) that failed in transport never reaches
         // its callback: what it held is given back here (an answer reaches it — no harm twice)
         if (actionId === '__restfetch__' && e.type !== 'backend-succeeded-event') this._releaseRestWrite()
     }
 
-    /** Actions in flight sent from a record without identity on a page with load parts, with when they left. */
+    /** Actions in flight sent from a record without identity on a page with load parts, with when they give up. */
     private _noIdRuns = new Map<string, number>()
-    /** Actions waiting for them, in the order pressed (one each). */
-    private _noIdQueue: { actionId: string, run: () => void, cancel: () => void }[] = []
+    /** Presses waiting for them, in the order pressed (one each), with the record and view they were pressed on. */
+    private _noIdQueue: { actionId: string, record: number, view: string, run: () => boolean, cancel: () => void }[] = []
+    private _noIdTimer: ReturnType<typeof setTimeout> | undefined
 
-    /** An action that changes something, from a page with load parts: what the wait for a record without identity is about. */
-    private _tracksNoIdentity(actionId: string, action: { idempotent?: boolean } | undefined): boolean {
+    /**
+     * A run a press waits for: one that changes something (it may be a first save assigning the id), bounded by the
+     * transport's default ceiling. A streaming run (`sse`) or one declared longer is not waited for: the other buttons
+     * of a new record's form would be held for minutes.
+     */
+    private _tracksNoIdentity(actionId: string, action: { idempotent?: boolean, sse?: boolean, timeoutMillis?: number } | undefined): boolean {
         return !!this._deferredParts && actionId !== '__restfetch__' && actionId !== '__restdata__'
-            && !isIdempotentAction(actionId, action?.idempotent) && recordKeyOf(this.state) === undefined
+            && !isIdempotentAction(actionId, action?.idempotent) && !action?.sse
+            && !((action?.timeoutMillis ?? 0) > NO_ID_WAIT_CEILING_MS)
+            // (0 too: a primitive `long id` not saved yet; a record whose id really is 0 only waits a little)
+            && isDefaultValue((this.state as Record<string, unknown> | undefined)?.id)
     }
 
-    private _waitsForNoIdentity(actionId: string, action: { idempotent?: boolean } | undefined, detail: { _load?: string }): boolean {
-        if (detail._load || !this._tracksNoIdentity(actionId, action)) return false
-        // (a run that never ends must not lock the page: past the pending guard's age it is not waited for)
+    private _waitsForNoIdentity(actionId: string, action: { idempotent?: boolean, sse?: boolean, timeoutMillis?: number } | undefined,
+                                detail: { _load?: string }): boolean {
+        // leaving is never held (Cancel, Back): it asks about unsaved changes as always and goes at once
+        if (detail._load || isLeaveAction(actionId, (this.component as ServerSideComponent | undefined)?.actions?.map((a) => a.id) ?? [])) return false
+        if (!this._tracksNoIdentity(actionId, action)) return false
         const now = Date.now()
-        for (const [id, at] of this._noIdRuns) if (now - at > 120_000) this._noIdRuns.delete(id)
+        for (const [id, until] of this._noIdRuns) if (now > until) this._noIdRuns.delete(id)
+        // the same action pressed again while it runs: the double-submit guard drops it (one CREATE, no UPDATE)
+        if (this._noIdRuns.has(actionId)) return false
         return this._noIdRuns.size > 0
     }
 
-    private _noteNoIdentityRun(actionId: string, action: { idempotent?: boolean } | undefined, background: boolean | undefined) {
-        if (!background && this._tracksNoIdentity(actionId, action)) this._noIdRuns.set(actionId, Date.now())
+    private _noteNoIdentityRun(actionId: string, action: { idempotent?: boolean, sse?: boolean, timeoutMillis?: number } | undefined,
+                               background: boolean | undefined) {
+        if (background || !this._tracksNoIdentity(actionId, action)) return
+        // (a run with no outcome past its ceiling isn't waited for)
+        this._noIdRuns.set(actionId, Date.now() + (action?.timeoutMillis ?? NO_ID_WAIT_CEILING_MS) + 5_000)
     }
 
-    /** A run ended (answered, failed, cancelled): the next action that waited for it goes, from the state now. */
-    private _noIdentityRunEnded(actionId: string | undefined) {
+    /** Queues a press until the runs in flight end; past their ceiling, it is dropped and its button freed. */
+    private _waitForNoIdentity(actionId: string, run: () => boolean, cancel: () => void) {
+        const view = viewKeyOf(this.component as ServerSideComponent | undefined) ?? ''
+        this._noIdQueue.push({ actionId, record: this._record, view, run, cancel })
+        const until = Math.max(...this._noIdRuns.values())
+        if (this._noIdTimer) clearTimeout(this._noIdTimer)
+        this._noIdTimer = setTimeout(() => this._dropWaiting(true), Math.max(0, until - Date.now()))
+    }
+
+    /** Drops what waits; `tell`: the person is told it wasn't sent (a failure shows its own error instead). */
+    private _dropWaiting(tell = false) {
+        if (this._noIdTimer) clearTimeout(this._noIdTimer)
+        this._noIdTimer = undefined
+        const dropped = this._noIdQueue.splice(0)
+        dropped.forEach((q) => q.cancel())
+        if (tell && dropped.length && this.isConnected) this.notify(chromeText('pressNotSent'))
+    }
+
+    /**
+     * A run ended. Answered: what waited goes, from the state then (with the id a first save assigned) — unless the
+     * screen it was pressed on is gone: another view, or another record (the number moved; a first save's state
+     * answer doesn't move it). Failed or cancelled: what waited is dropped — it was pressed expecting the run to have
+     * worked, and the person sees the error.
+     */
+    private _noIdentityRunEnded(actionId: string | undefined, how: string) {
         if (actionId === undefined) this._noIdRuns.clear()
         else this._noIdRuns.delete(actionId)
+        if (how !== 'backend-succeeded-event') { this._dropWaiting(); return }
         if (this._noIdRuns.size) return
         // after the answer is applied (the state the next one sends is the one with the id)
         setTimeout(() => {
+            if (this._noIdRuns.size) return
+            if (this._noIdTimer) clearTimeout(this._noIdTimer)
+            this._noIdTimer = undefined
+            const view = viewKeyOf(this.component as ServerSideComponent | undefined) ?? ''
             // (one that no longer leaves from a record without identity, or isn't sent, lets the next one go)
-            while (this.isConnected && !this._noIdRuns.size && this._noIdQueue.length) this._noIdQueue.shift()!.run()
+            let notSent = false
+            while (this._noIdQueue.length && !this._noIdRuns.size) {
+                const q = this._noIdQueue.shift()!
+                if (!this.isConnected || q.record !== this._record || q.view !== view) { q.cancel(); notSent = true }
+                else if (!q.run()) notSent = true
+            }
+            // pressed on a screen that is gone (another view, another record, a form closed): not sent, and said so
+            if (notSent && this.isConnected) this.notify(chromeText('pressNotSent'))
         })
     }
 
@@ -2251,7 +2318,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         this._releaseRestWrite()
         // what waited for a run of a record without identity goes with the view
         this._noIdRuns.clear()
-        this._noIdQueue.splice(0).forEach((q) => q.cancel())
+        this._dropWaiting()
         // the actions flows were waiting for: their view is gone, the flows end cancelled — after
         // the current task, so an answer that closes this component's own drawer is applied first
         // (it settles them `ok` and the cancel is then a no-op)
