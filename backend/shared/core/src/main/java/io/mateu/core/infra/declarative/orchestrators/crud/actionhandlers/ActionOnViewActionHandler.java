@@ -38,6 +38,7 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
       throw new RuntimeException(e);
     }
 
+    CrudIdExtractor.judge(orchestrator, savedId, httpRequest);
     io.mateu.core.infra.security.PageScope.ofRecord(
         item,
         () -> orchestrator.view(orchestrator.toId(String.valueOf(savedId)), httpRequest),
@@ -109,6 +110,7 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
               + orchestrator.getIdFieldForRow()
               + "': cannot tell which record this action is for");
     }
+    CrudIdExtractor.judge(orchestrator, id, httpRequest);
     return toView(
         httpRequest,
         orchestrator.view(orchestrator.toId(String.valueOf(id)), httpRequest).getClass());

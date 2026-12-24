@@ -34,7 +34,7 @@ from mateu_ui.uidl.messages import Message, UserFacingException
 from .. import action_enablement, action_guard, nested_forms
 from ..naming import camel_case
 from ..reflection import class_flag, view_fields
-from ..registry import normalize
+from ..registry import normalize, type_name
 from ..export import FORMATS
 from ..mapper.crud import _capable
 from ..mapper.crud_modes import crud_form_mode, without_hidden_inputs
@@ -146,6 +146,15 @@ class CrudHandlerMixin(MixinBase):
         # record from the drawer ran as a create and stored a copy under a new id.
         if id_ is None and aid == "save" and getattr(crud_type, "__mateu_edit_in_drawer__", False):
             id_ = self._row_id(rq)
+        # the record this action opens or writes, wherever the request names it
+        names_a_record = aid is not None and (
+            aid == SAVE_AND_NEXT
+            or aid.startswith("action-on-view-")
+            or (aid in ("view", "edit") and getattr(crud_type, "__mateu_edit_in_drawer__", False))
+        )
+        self.ensure_record_reachable(
+            crud_type, base_route, id_ if id_ is not None else self._row_id(rq) if names_a_record else None
+        )
 
         # A Lookup() field on the entity form searches its options through the crud view.
         if aid and aid.startswith("search-"):
@@ -210,6 +219,8 @@ class CrudHandlerMixin(MixinBase):
             # Delete on the LISTING: the rows selected in the grid (Java's DeleteActionHandler);
             # the listing re-runs its search in place.
             deleted = self._selected_ids(rq)
+            # all of them or none
+            self.ensure_record_reachable(crud_type, base_route, *deleted)
             for row_id in deleted:
                 self.delete(crud, row_id)
             refreshed = self.crud_search(crud, element, rq)
@@ -220,6 +231,7 @@ class CrudHandlerMixin(MixinBase):
             ]})
         if aid == Restorable.RESTORE_ACTION:
             ids = restore_ids(rq)
+            self.ensure_record_reachable(crud_type, base_route, *ids)
             if ids:
                 self._invoke(crud.restore_all_by_id, ids, rq)
                 observability.record_ids(ids)
@@ -562,11 +574,32 @@ class CrudHandlerMixin(MixinBase):
             return args[0] if args and isinstance(args[0], type) else element
         return None
 
+    def record_reachable(self, list_type: type, base_route: str, id_: str) -> bool:
+        """Whether the caller may open record ``id_`` of a list: its address, the list's and the id, is
+        reachable for them where the request opened the list, and at one of the addresses the list's
+        class has. A class with none says nothing."""
+        routes = self.routes
+
+        def reachable(at: str) -> bool:
+            return routes.is_reachable(at.strip("/") + "/" + id_, self.mapper.authorized)
+
+        name = type_name(list_type)
+        own = [e.route for e in routes.authored().routes if (e.view_model or "").strip() == name]
+        own += self.registry.routes_of(name)
+        return (base_route.strip("/") == "" or reachable(base_route)) and (
+            not own or any(reachable(r) for r in own)
+        )
+
+    def ensure_record_reachable(self, list_type: type, base_route: str, *ids: str | None) -> None:
+        for id_ in ids:
+            if id_ and not self.record_reachable(list_type, base_route, id_):
+                action_guard.deny(f"a record of {type_name(list_type)} declares access: not satisfied")
+
     @staticmethod
     def parse_crud_route(base_route: str, route: str | None):
         r = "/" + normalize(route)
         bp = base_route.rstrip("/")
-        suffix = r[len(bp):].strip("/") if len(r) > len(bp) and r.startswith(bp) else ""
+        suffix = r[len(bp):].strip("/") if r.startswith(bp + "/") else ""
         if suffix == "":
             return "list", None
         if suffix == "new":
@@ -741,6 +774,7 @@ class CrudHandlerMixin(MixinBase):
             chosen = _id_of(crud, entity)
             if chosen is not None and str(chosen).strip() != "" and awaited(crud.get(str(chosen))) is not None:
                 crud_type = type(crud)
+                self.ensure_record_reachable(crud_type, base_route, str(chosen))
                 if class_flag(crud_type, "__mateu_read_only__", False) or not _capable(crud, "can_edit"):
                     from ..action_guard import MateuForbiddenException
 
@@ -802,7 +836,7 @@ class CrudHandlerMixin(MixinBase):
             raise
         if in_drawer and rq.action_id == SAVE_AND_NEXT and id_ is not None:
             next_id = crud.next_id_after(id_)
-            if next_id is not None:
+            if next_id is not None and self.record_reachable(type(crud), base_route, str(next_id)):
                 # the drawer stays open and is re-sent with the same id for the next row (the Add
                 # fragment of an open overlay refreshes it in place) while the listing refreshes:
                 # the saved event (Java parity) + the search re-run (the port's listing refresh)

@@ -655,7 +655,7 @@ export function parseCrudRoute(baseRoute: string, route: string | null | undefin
   // an island's route carries its markers as a query string (`?_embeddedMediator=1…`)
   const r = "/" + normalizeRoute((route ?? "").split("?")[0]);
   const bp = trimTrailingSlashes(baseRoute);
-  const suffix = r.length > bp.length && r.startsWith(bp) ? trimSlashes(r.slice(bp.length)) : "";
+  const suffix = r.startsWith(bp + "/") ? trimSlashes(r.slice(bp.length)) : "";
   if (suffix === "") return ["list", undefined];
   if (suffix === "new") return ["new", undefined];
   const parts = suffix.split("/");
@@ -1032,6 +1032,8 @@ export class CrudHandler {
     bindList(crudType, crud, rq.componentState, fixed);
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
     const aid = rq.actionId ?? "";
+    // the record this action opens or writes, wherever the request names it
+    this.handler.ensureRecordReachable(crudType, baseRoute, id ?? (aid.startsWith("action-on-view-") ? this.rowId(rq) : undefined));
     if (aid === "search") return this.crudSearch(crud, element, rq);
     const display = crud.display();
     const readOnlyCrud = classMarker<boolean>(crudType, "readOnly") === true;
@@ -1063,6 +1065,8 @@ export class CrudHandler {
     if (persists) return this.crudSave(crud, element, id, rq, baseRoute);
     if (aid === "delete" && id === undefined) {
       const selected = ((rq.componentState?.["crud_selected_items"] as Json[]) ?? []).filter((i) => i && i["id"] !== undefined).map((i) => String(i["id"]));
+      // all of them or none
+      this.handler.ensureRecordReachable(crudType, baseRoute, ...selected);
       observability.recordIds(selected);
       for (const rowId of selected) await crud.delete(rowId);
       const refreshed = await this.crudSearch(crud, element, rq);
@@ -1216,6 +1220,7 @@ export class CrudHandler {
     else {
       const chosen = crud.idOf(entity);
       if (chosen && chosen.trim() && (await crud.get(chosen))) {
+        this.handler.ensureRecordReachable(crud.constructor, baseRoute, chosen);
         if (!crud.canEdit()) throw new MateuForbiddenException("Forbidden");
         throw new UserFacingException("A record with that id already exists. Open it to change it, or give this one another id.");
       }
@@ -1272,6 +1277,7 @@ export class CrudHandler {
     if (bulk) return this.actionOnRows(view, cls, lt.row, rq, aid);
     const base = trimTrailingSlashes(baseRoute);
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
+    this.handler.ensureRecordReachable(cls, baseRoute, id ?? (caps.editable && aid === "save" ? this.rowId(rq) : undefined));
     if (caps.navigable && aid === "view") {
       const rowId = this.rowId(rq);
       if (rowId !== undefined) return this.navigate(`${baseRoute}/${rowId}`, undefined, rq);
@@ -1300,6 +1306,8 @@ export class CrudHandler {
     }
     if (caps.deletable && aid === "delete") {
       const ids = ((rq.componentState?.["crud_selected_items"] as Json[]) ?? []).filter((i) => i && i["id"] !== undefined).map((i) => String(i["id"]));
+      // all of them or none
+      this.handler.ensureRecordReachable(cls, baseRoute, ...ids);
       idempotency.checkpoint(); // the capability is declared: the write may replay
       await view["deleteAllById"]!(ids);
       const refreshed = await this.listingSearch(view, rq);

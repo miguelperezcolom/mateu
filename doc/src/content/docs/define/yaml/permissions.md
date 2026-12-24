@@ -84,6 +84,28 @@ The title of a restricted shell can be read without the role: put nothing secret
 `access:` on a route does not keep its class out of other pages: if a page shows that class in a field, a dialog or a drawer, put the role on that field or button too. A key on
 a menu item does not protect the page it opens: put it on the route.
 
+### What the address of a record covers
+
+A list can be open to everybody and its records only to some:
+
+```yaml nocheck
+# specs/ui/routes.yaml
+routes:
+  - {route: 'recs/:id', access: {roles: [manager]}}
+```
+
+Without the role, the list still shows its rows, and these answer 403:
+
+- the record's page, its form, saving it, deleting it and the buttons of its page;
+- the record opened in the list's drawer, and a save from it;
+- the deletion of ticked rows if one of them is such a record (nothing is deleted then), and undoing it;
+- the same record where the list is shown at another address, inside another page for example.
+
+Two things belong to the list, not to the record, and still work: **editing cells in the list**, if you turned it on,
+in the columns that the list lets that user edit, and **your own buttons on the ticked rows**. Give the columns and the
+buttons their own roles. A list with no address of its own, only in a menu, has no such rule for what is done from
+the list: put the role on its class or on its buttons.
+
 **A file with access keys must name its class with `viewModel:`**, unless the class has a route of its own:
 
 ```yaml nocheck

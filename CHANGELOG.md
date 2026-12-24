@@ -8,6 +8,21 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.3.3] - 2026-12-24
+
+**Before you upgrade:** if a route in your routes file asks for a role to open the records of a list
+(`recs/:id` with `access:`) and the list itself is open to more people, those without the role can now get a 403,
+"You are not allowed to do this", in places where they did not: opening or saving such a record in the list's drawer,
+deleting ticked rows when one of them is such a record (nothing is deleted then), undoing that delete, and opening
+the record where the list is shown at another address. If they should be able to do it, give them the role, or take
+`access:` out of the records' route. Editing cells in the list and your own buttons on the ticked rows work as before:
+they are the list's, and their roles are declared there.
+See [What the address of a record covers](https://mateu.io/define/yaml/permissions/#what-the-address-of-a-record-covers).
+
+### Fixed
+
+- Hardening of address handling.
+
 ## [3.3.2] - 2026-12-24
 
 **Before you upgrade:**

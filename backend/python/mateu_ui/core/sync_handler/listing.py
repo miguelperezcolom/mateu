@@ -203,6 +203,7 @@ class ListingHandlerMixin(MixinBase):
             if aid in ("view", "edit"):
                 row_id = self._keyed_id(rq, [k for k in (record_id_field(row_type), "id") if k])
                 if row_id is not None:
+                    self.ensure_record_reachable(cls, base_route, row_id)
                     editor = page_scope.drawn_record(self._invoke(view.edit, row_id, rq))
                     if editor is None:
                         raise UserFacingException(RECORD_GONE)
@@ -248,6 +249,7 @@ class ListingHandlerMixin(MixinBase):
             _, routed_id = self.parse_crud_route(base_route, rq.route)
             keys = [k for k in (record_id_field(editor_type), record_id_field(row_type), "id") if k]
             row_id = routed_id if routed_id is not None else self._keyed_id(rq, keys)
+            self.ensure_record_reachable(cls, base_route, row_id)
             editor = self._invoke(view.edit, row_id, rq) if row_id is not None else None
             if editor is None:
                 raise UserFacingException(RECORD_GONE)
@@ -279,6 +281,8 @@ class ListingHandlerMixin(MixinBase):
             return self.navigate_after_create(base_route, rq)
         if deletable and aid == "delete":
             deleted = self._selected_ids(rq)
+            # all of them or none
+            self.ensure_record_reachable(cls, base_route, *deleted)
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             self._invoke(view.delete_all_by_id, deleted, rq)
@@ -290,6 +294,7 @@ class ListingHandlerMixin(MixinBase):
             ]})
         if deletable and is_restorable(view) and aid == Restorable.RESTORE_ACTION:
             ids = restore_ids(rq)
+            self.ensure_record_reachable(cls, base_route, *ids)
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             if ids:
@@ -299,6 +304,7 @@ class ListingHandlerMixin(MixinBase):
 
         if aid in (None, ""):
             mode, id_ = self.parse_crud_route(base_route, rq.route)
+            self.ensure_record_reachable(cls, base_route, id_)
             if mode == "new" and creatable:
                 form = page_scope.blank(self._invoke(view.creation_form, rq))
                 return self.fragment_response(

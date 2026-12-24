@@ -46,6 +46,9 @@ public class RestoreDeletedActionHandler implements CrudOrchestratorActionHandle
                 .toList()
             : List.of();
     if (!ids.isEmpty()) {
+      for (Object id : ids) {
+        CrudIdExtractor.judge(orchestrator, id, httpRequest);
+      }
       orchestrator.restoreDeleted(ids, httpRequest);
       io.mateu.core.infra.observability.RequestObservation.recordIds(httpRequest, ids);
     }

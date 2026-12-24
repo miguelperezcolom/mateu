@@ -84,6 +84,9 @@ internal sealed partial class SyncHandler
         // is the one the drawer's form state names. Read off the route alone, a save of an EXISTING
         // record from the drawer ran as a create and stored a copy under a new id.
         if (id is null && rq.ActionId == "save" && EditInDrawer(crud)) id = RowId(rq, element);
+        // the record this action opens or writes, wherever the request names it
+        EnsureRecordReachable(crudType, baseRoute, id ?? (OfOneRecord(rq.ActionId) || (rq.ActionId is "view" or "edit" or "cancel-edit" && EditInDrawer(crud))
+            ? RowId(rq, element) : null));
 
         // The row editing actions of a list property of the entity form (Java resolves the list on
         // the crud's entity class: FieldCrudActionRunner.getViewModelClass).
@@ -152,10 +155,10 @@ internal sealed partial class SyncHandler
             "delete" or "new" when !Allowed(DisplayOf(crud), rq.ActionId!) =>
                 Error($"Action not available: {rq.ActionId}"),
             // Delete on the LISTING: the rows selected in the grid (Java's DeleteActionHandler)
-            "delete" when id is null => DeleteSelected(crud, element, rq),
+            "delete" when id is null => DeleteSelected(crud, element, baseRoute, rq),
             // the Undo of an undoable delete (IRestorable): restore, then the listing searches again
             IRestorable<string>.RestoreAction => UIIncrementDto.Of(
-                fragments: CrudSearch(crud, element, rq).Fragments, messages: [Restore(crud, rq)]),
+                fragments: CrudSearch(crud, element, rq).Fragments, messages: [Restore(crud, baseRoute, rq)]),
             "delete" => Navigate(baseRoute, Delete(crud, id), rq),
             // Crud.CsvExportable / ExcelExportable / PdfExportable: only a crud that offers the
             // export answers its export-* action (the id is wire input).
@@ -341,11 +344,33 @@ internal sealed partial class SyncHandler
         return rows;
     }
 
+    /// <summary>Whether the caller may open record <paramref name="id"/> of a list: its address, the
+    /// list's and the id, is reachable for them where the request opened the list, and at one of the
+    /// addresses the list's class has. A class with none says nothing.</summary>
+    private bool RecordReachable(Type listType, string baseRoute, string id)
+    {
+        bool Reachable(string at) => _routes.IsReachable(at.Trim('/') + "/" + id, ActionGuard.Authorized);
+        var own = _routes.Authored().Routes.Where(e => e.ViewModel == listType.FullName).Select(e => e.Route)
+            .Concat(registry.RoutesOf(listType.FullName!)).ToList();
+        return (baseRoute.Trim('/') == "" || Reachable(baseRoute)) && (own.Count == 0 || own.Any(Reachable));
+    }
+
+    private void EnsureRecordReachable(Type listType, string baseRoute, params IEnumerable<string?> ids)
+    {
+        foreach (var id in ids)
+            if (!string.IsNullOrEmpty(id) && !RecordReachable(listType, baseRoute, id))
+                ActionGuard.Deny($"record of {listType.FullName} denied by access: of its route");
+    }
+
+    /// <summary>Whether the action is one of a record's page, which may name its record in its data.</summary>
+    private static bool OfOneRecord(string? actionId) =>
+        actionId == "save-and-next" || actionId?.StartsWith(ReflectionMapper.ActionOnViewPrefix, StringComparison.Ordinal) == true;
+
     private static (string Mode, string? Id) ParseCrudRoute(string baseRoute, string? route)
     {
         var r = "/" + MateuRegistry.Normalize(route);
         var bp = baseRoute.TrimEnd('/');
-        var suffix = r.Length > bp.Length && r.StartsWith(bp) ? r[bp.Length..].Trim('/') : "";
+        var suffix = r.Length > bp.Length && r.StartsWith(bp + "/", StringComparison.Ordinal) ? r[bp.Length..].Trim('/') : "";
         if (suffix == "") return ("list", null);
         if (suffix == "new") return ("new", null);
         var parts = suffix.Split('/');
@@ -524,6 +549,7 @@ internal sealed partial class SyncHandler
         else if (EntityIds.Of(entity) is { Length: > 0 } chosen
                  && crudType.GetMethod("Get")!.Invoke(crud, [chosen]) is not null)
         {
+            EnsureRecordReachable(crudType, baseRoute, chosen);
             EnsureWriteAllowed(crud, crudType, "save");
             // …and refused even then: built from a creation form, it would REPLACE the record —
             // every field the user cannot see or write back to its default (GA round 2, N3; Java's
@@ -594,7 +620,8 @@ internal sealed partial class SyncHandler
         }
         if (saveAndNext
             && (EntityIds.Of(entity) ?? id) is { } savedId
-            && (crud as ICrudAffordances)?.NextIdAfter(savedId) is { } nextId)
+            && (crud as ICrudAffordances)?.NextIdAfter(savedId) is { } nextId
+            && RecordReachable(crudType, baseRoute, nextId))
         {
             // the drawer stays open and is re-sent with the same id for the next row — the Add
             // fragment of an open overlay refreshes it in place — while the listing refreshes
@@ -887,7 +914,7 @@ internal sealed partial class SyncHandler
 
     /// <summary>Delete on the listing: every row selected in the grid (componentState
     /// crud_selected_items, by its id field), then the listing searches again in place.</summary>
-    private static UIIncrementDto DeleteSelected(object crud, Type element, RunActionRqDto rq)
+    private UIIncrementDto DeleteSelected(object crud, Type element, string baseRoute, RunActionRqDto rq)
     {
         var idField = EntityIds.FieldName(element);
         var deleted = new List<string>();
@@ -897,10 +924,10 @@ internal sealed partial class SyncHandler
                 if (row.ValueKind == JsonValueKind.Object
                     && row.TryGetProperty(idField, out var idEl)
                     && StateString(idEl) is { } rowId)
-                {
-                    Delete(crud, rowId);
                     deleted.Add(rowId);
-                }
+        // all of them or none
+        EnsureRecordReachable(crud.GetType(), baseRoute, deleted);
+        foreach (var rowId in deleted) Delete(crud, rowId);
         var refreshed = CrudSearch(crud, element, rq);
         return UIIncrementDto.Of(
             fragments: refreshed.Fragments,

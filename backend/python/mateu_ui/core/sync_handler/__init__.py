@@ -471,8 +471,13 @@ class SyncHandler(
 
         request = current_request()
         from .. import action_enablement
-        from ..route_registry import mount_relative_route
+        from ..route_registry import final_address, mount_relative_route
 
+        # the addresses in their final form, before anything reads them
+        rq = rq.model_copy(update={
+            name: final_address(getattr(rq, name))
+            for name in ("route", "consumed_route", "server_side_component_route")
+        })
         # a content load relative to the type: UI mount it consumed (route /badge, consumedRoute
         # /gallery) resolves the mount's own route (gallery/badge) — mount_relative_route
         absolute = mount_relative_route(getattr(self, "routes", None), rq.route, rq.consumed_route)

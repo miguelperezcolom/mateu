@@ -449,6 +449,52 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     }
   }
 
+  /**
+   * Refuses the caller record {@code id} of the list of class {@code type}, wherever the request
+   * names it, unless they may open its address: the list's and the id, at one of the addresses the
+   * class has. A class with none says nothing.
+   */
+  public static void judgeRecord(
+      Class<?> type, Object id, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (id == null
+        || String.valueOf(id).isEmpty()
+        || httpRequest == null
+        || !(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)) {
+      return;
+    }
+    while (type.getName().contains("$$") && type.getSuperclass() != null) {
+      type = type.getSuperclass(); // a container's proxy
+    }
+    if (!loader.recordReachable(type.getName(), String.valueOf(id), httpRequest)) {
+      log.warn("Refused request: the caller may not open the address of a record of {}", type);
+      throw new io.mateu.core.application.security.MateuForbiddenException(
+          "record not allowed for caller: " + type.getName());
+    }
+  }
+
+  private boolean recordReachable(
+      String type, String id, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (routeRegistry.authored().routes().stream()
+        .noneMatch(io.mateu.uidl.data.RouteEntry::restrictsAccess)) {
+      return true;
+    }
+    java.util.function.Predicate<String> reachable =
+        list -> routeRegistry.isReachable(normalize(list) + "/" + id, httpRequest);
+    var own = ownRoutesOf(type);
+    var rq = httpRequest.runActionRq();
+    var at = rq == null || rq.route() == null ? null : authoredRouteFor(rq.route(), httpRequest);
+    var here = at == null ? null : normalize(at);
+    var opensHere =
+        here != null
+            && routeRegistry
+                .table()
+                .match(here)
+                .filter(match -> type.equals(match.entry().viewModel()))
+                .isPresent();
+    return (!opensHere || reachable.test(here))
+        && (own.isEmpty() || own.stream().anyMatch(reachable));
+  }
+
   private java.util.List<String> bindingsOf(String type, java.util.List<String> own) {
     var out = new java.util.ArrayList<>(bindings().getOrDefault(type, java.util.List.<String>of()));
     own.stream().filter(route -> !out.contains(route)).forEach(out::add);

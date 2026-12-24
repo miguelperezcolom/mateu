@@ -45,6 +45,15 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
     } else {
       io.mateu.core.infra.declarative.orchestrators.crud.CrudWriteGate.checkEdit(orchestrator);
     }
+    if ("save".equals(persistAction)) {
+      // the record its address names, or the one the drawer shows
+      CrudIdExtractor.judge(
+          orchestrator,
+          orchestrator.editInDrawer()
+              ? CrudIdExtractor.extractId(orchestrator, httpRequest)
+              : CrudIdExtractor.idFromRoute(orchestrator, httpRequest),
+          httpRequest);
+    }
     // the write gates passed: a repeated Idempotency-Key may now answer from memory
     io.mateu.core.infra.security.stepup.StepUpGate.checkClass(
         orchestrator.metadataSource(), httpRequest);
@@ -164,6 +173,11 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
     var nextId = orchestrator.nextIdAfter(savedId, httpRequest);
     if (nextId == null) {
       return null;
+    }
+    try {
+      CrudIdExtractor.judge(orchestrator, nextId, httpRequest);
+    } catch (io.mateu.core.application.security.MateuForbiddenException closed) {
+      return null; // not for this caller: the drawer closes, as after the last one
     }
     var editor =
         io.mateu.core.infra.security.PageScope.fromServer(

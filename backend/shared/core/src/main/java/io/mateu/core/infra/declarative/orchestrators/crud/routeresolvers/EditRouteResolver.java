@@ -16,6 +16,8 @@ public class EditRouteResolver implements CrudOrchestratorRouteResolver {
   public OrchestrationResult resolve(String route, HttpRequest httpRequest, Crud orchestrator) {
     route = route.substring(0, route.lastIndexOf("/edit"));
     var id = route.substring(httpRequest.runActionRq().consumedRoute().length() + 1);
+    io.mateu.core.infra.declarative.orchestrators.crud.actionhandlers.CrudIdExtractor.judge(
+        orchestrator, id, httpRequest);
     io.mateu.core.infra.observability.RequestObservation.recordSegment(httpRequest, id);
     httpRequest.setAttribute(
         io.mateu.core.infra.declarative.orchestrators.RoutedPage.RECORD_ATTRIBUTE, id);

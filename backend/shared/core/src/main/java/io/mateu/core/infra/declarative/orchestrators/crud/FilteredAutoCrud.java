@@ -195,6 +195,8 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
       // write — never the posted state as it came
       return toCreatedEntity(httpRequest);
     }
+    io.mateu.core.application.runaction.YamlUidlLoader.judgeRecord(
+        metadataSource(), loaded.id(), httpRequest);
     return ClientWritableFields.entityFor(
         entityClass(), posted, loaded, getIdFieldForRow(), false, httpRequest);
   }
@@ -318,6 +320,8 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
     // REPLACE it — built from a creation form, so every field the user cannot see or write would
     // go back to its default (GA round 2, N3). Refused: a New form creates, it never edits.
     if (storedWith(entity.id()).isPresent()) {
+      io.mateu.core.application.runaction.YamlUidlLoader.judgeRecord(
+          metadataSource(), entity.id(), httpRequest);
       CrudWriteGate.checkEdit(this);
       throw new io.mateu.uidl.UserFacingException(
           "A record with this id already exists. Choose another id, or open the record to edit"

@@ -41,6 +41,8 @@ public class ViewRouteResolver implements CrudOrchestratorRouteResolver {
         route.startsWith(consumedRoute + "/")
             ? route.substring(consumedRoute.length() + 1)
             : route.substring(route.lastIndexOf('/') + 1);
+    io.mateu.core.infra.declarative.orchestrators.crud.actionhandlers.CrudIdExtractor.judge(
+        orchestrator, id, httpRequest);
     io.mateu.core.infra.observability.RequestObservation.recordSegment(httpRequest, id);
     httpRequest.setAttribute(
         io.mateu.core.infra.declarative.orchestrators.RoutedPage.RECORD_ATTRIBUTE, id);

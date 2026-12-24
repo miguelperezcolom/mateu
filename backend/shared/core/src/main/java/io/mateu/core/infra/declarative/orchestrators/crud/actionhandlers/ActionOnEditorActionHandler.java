@@ -65,20 +65,19 @@ public class ActionOnEditorActionHandler implements CrudOrchestratorActionHandle
       CrudIdExtractor.keepId(orchestrator, editor, httpRequest);
       io.mateu.core.infra.security.PageScope.ofACrud(editor, httpRequest);
     }
+    var record =
+        isCreation
+            ? null
+            : CrudIdExtractor.ofThePage(
+                orchestrator, CrudIdExtractor.extractId(orchestrator, httpRequest), httpRequest);
+    CrudIdExtractor.judge(orchestrator, record, httpRequest);
     io.mateu.core.infra.security.PageScope.onScreen(editor, isCreation, httpRequest);
     io.mateu.core.infra.security.PageScope.ofRecord(
         editor,
         () ->
             isCreation
                 ? orchestrator.creationForm(httpRequest)
-                : orchestrator.edit(
-                    orchestrator.toId(
-                        String.valueOf(
-                            CrudIdExtractor.ofThePage(
-                                orchestrator,
-                                CrudIdExtractor.extractId(orchestrator, httpRequest),
-                                httpRequest))),
-                    httpRequest),
+                : orchestrator.edit(orchestrator.toId(String.valueOf(record)), httpRequest),
         httpRequest);
     var before = FormViewModel.toMap(editor);
 

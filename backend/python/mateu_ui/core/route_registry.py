@@ -34,6 +34,15 @@ def _normalize(route: str | None) -> str:
     return "" if r in ("_empty", "_no_route", "_no_home_route") else r
 
 
+def final_address(address: str | None) -> str | None:
+    """An address in its final form, as everything that reads it takes it: what comes after ``?`` is
+    not touched, and no two slashes go together before it."""
+    if address is None:
+        return None
+    path, mark, query = address.partition("?")
+    return re.sub("/{2,}", "/", path) + mark + query
+
+
 def mount_relative_route(routes, route: str | None, consumed_route: str | None) -> str | None:
     """MOUNT-RELATIVE CONTENT LOAD: the absolute route a content load names relative to the base
     path of the ``type: UI`` mount it consumed, or None when ``route`` resolves as it is.

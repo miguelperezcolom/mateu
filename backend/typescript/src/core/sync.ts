@@ -40,6 +40,7 @@ import { LiveHeaderValues, type KeepAliveHandler } from "../uidl/live.js";
 import { describe as describeError } from "./errors.js";
 import type { FeatureFlags } from "../uidl/routes.js";
 import { withBackLinkBreadcrumbs, withRouteParams } from "./routedTabs.js";
+import { finalAddress, trimSlashes } from "./paths.js";
 import { editedInPlace, isBlankRow, newRow } from "./rowEditing.js";
 import { describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
 import { fromWire } from "./values.js";
@@ -212,6 +213,8 @@ export class SyncHandler {
 
   async handle(rq: RunActionRq): Promise<Increment> {
     if (rq.actionId === CONTENT_SLOTS_ACTION) return this.contentSlotsResponse();
+    // the addresses in their final form, before anything reads them
+    rq = { ...rq, route: finalAddress(rq.route), consumedRoute: finalAddress(rq.consumedRoute), serverSideComponentRoute: finalAddress(rq.serverSideComponentRoute) };
     // /hello/../admin, /./admin: a spelling the authored table never matches (so none of the
     // route's access: applies) that the file system resolves all the same — refused, as in Java
     if (hasUnsafeSegments(rq.route)) {
@@ -361,6 +364,21 @@ export class SyncHandler {
         this.refuseRoute(`${typeName(type)} is bound by routes the caller may not reach (${bound.join(", ")})`);
       }
     }
+  }
+
+  /** Whether the caller may open record `id` of a list: its address, the list's and the id, is reachable
+   *  for them where the request opened the list, and at one of the addresses the list's class has. A
+   *  class with none says nothing. */
+  recordReachable(list: Function, baseRoute: string, id: string): boolean {
+    const routes = this.routes;
+    if (!routes) return true;
+    const reachable = (at: string) => !routes.refusingEntry(`${trimSlashes(at)}/${id}`, (g) => this.mapper.authorized(g));
+    const own = [...routes.entries.filter((e) => e.viewModel === typeName(list)).map((e) => e.route), ...this.registry.routesOf(list)];
+    return (!trimSlashes(baseRoute) || reachable(baseRoute)) && (!own.length || own.some(reachable));
+  }
+
+  ensureRecordReachable(list: Function, baseRoute: string, ...ids: (string | undefined)[]): void {
+    if (ids.some((id) => id && !this.recordReachable(list, baseRoute, id))) this.refuseRoute(`a record of ${typeName(list)} declares access: the caller does not satisfy`);
   }
 
   /** Whether a route has a definition of its own (set by `createSyncHandler`). */
@@ -915,9 +933,11 @@ export class SyncHandler {
     if (!principal || !this.presenceEnabledFor(type)) return increment();
     const params = rq.parameters ?? {};
     const text = (k: string) => (params[k] === undefined || params[k] === null ? null : String(params[k]));
-    const record = presence.recordOf(text("route"), text("view"));
-    // a record the caller cannot open: who is on it is none of their business
-    if (!record || !this.mayReachRecord(text("route"), text("view"))) return increment();
+    const page = finalAddress(text("route"));
+    const record = presence.recordOf(page, text("view"));
+    // a record the caller cannot open: who is on it is none of their business — judged at the address
+    // it is kept under as well as at the page's
+    if (!record || ![page, record.slice(0, record.lastIndexOf("|"))].every((at) => this.mayReachRecord(at, text("view")))) return increment();
     const store = this.presenceStore;
     const scope = presence.scopeOf(currentRequest().baseUrl ?? "", rq.serverSideType || (type ? typeName(type) : ""));
     presence.sweep(store);
