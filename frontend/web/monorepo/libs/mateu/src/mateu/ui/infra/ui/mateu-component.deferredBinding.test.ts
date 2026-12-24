@@ -431,3 +431,68 @@ describe('what an answer says about a loaded key, read against its request (A19;
         expect(toasts).toEqual([])
     })
 })
+
+describe('the four faults the generated sequences found (A19), step by step', () => {
+    let url = ''
+    // the view as the server draws it (again): the part reads the record's code, or nothing
+    const view = (id: string) => page(id, { source: { url } })
+    const at = async (state: Record<string, unknown>, from = `http://svc/notes/\${state.code}?n=${n}`) => {
+        url = from
+        const el = await mount(view('g'), state, document.body); await tick(150); return el
+    }
+    const press = (el: El) => sentStates(el, el.state, {})
+    const reply = async (el: El, sentThen: ReturnType<typeof sentStates>, state: any, extra: Record<string, unknown> = {}) => {
+        el.applyFragment(carrying({ targetComponentId: el.id, state, action: 'Replace', ...extra } as any, sentThen)); await tick(150)
+    }
+
+    it('1. a state answer to a request from an older drawing does not put that record back (seed 29)', async () => {
+        // record 1 loaded; "touch" pressed on record 1; "next → 3" redraws record 3; then the touch answers
+        const el = await at({ code: '1', notes: null }); await answer('/notes/1', 200, { notes: 'stored 1' })
+        const touch = press(el)
+        await reply(el, press(el), { code: '3', notes: null }, { component: view('g2'), sameRecord: false })
+        await answer('/notes/3', 200, { notes: 'stored 3' })
+        await reply(el, touch, { code: '1', notes: 'stored 1' }, { sameRecord: true })
+        expect(el.state).toMatchObject({ code: '3', notes: 'stored 3' })
+        save(el); await tick(20)
+        expect(saved()).toEqual([expect.objectContaining({ code: '3', notes: 'stored 3' })])
+    })
+
+    it('2. a late redraw does not bring the record on screen\'s loaded value into its own record (seed 1134)', async () => {
+        // record 3 on screen; "clear" pressed on record 3 before it loaded; "other → 1" redraws record 1, which loads;
+        // then the clear answers, redrawing record 3: record 1's value must not be restored into it
+        const el = await at({ code: '3', notes: null })
+        const clear = press(el)
+        await reply(el, press(el), { code: '1', notes: null }, { component: view('g2'), sameRecord: false })
+        await answer('/notes/1', 200, { notes: 'stored 1' })
+        await reply(el, clear, { code: '3', notes: null }, { component: view('g3'), sameRecord: true })
+        expect(el.state.notes).not.toBe('stored 1')
+        save(el); await tick(20)
+        expect(saved()).toEqual([])
+        const late = calls.filter((c) => c.url.includes('/notes/3'))
+        late.forEach((c) => { calls.splice(calls.indexOf(c), 1); c.answer(200, { notes: 'stored 3' }) }); await tick(30)
+        expect(saved().every((b) => b.code === '3' && b.notes !== 'stored 1')).toBe(true)
+    })
+
+    it('3. on a page without identity, an edit typed during the wait does not follow a move to another record (seed 138)', async () => {
+        // "next → 2" (return this) pressed before the part landed; it lands and the user types while the press waits;
+        // the redraw is record 2 (not known as the same) and says back the null that was sent
+        const el = await at({ name: 'name 3', notes: null }, `http://svc/notes?n=${n}`)
+        const next = press(el)
+        await answer('/notes', 200, { notes: 'stored' })
+        edit(el, 'notes', 'typed b'); await tick(10)
+        await reply(el, next, { name: 'name 2', notes: null }, { component: view('g2') })
+        await answer('/notes', 200, { notes: 'stored' }); await tick(20)
+        save(el); await tick(20)
+        expect(saved()).toEqual([expect.objectContaining({ name: 'name 2', notes: 'stored' })])
+    })
+
+    it('4. another object\'s field initializer is not held over the reload (seed 5137)', async () => {
+        // "other → 2" on a server without sameRecord, ids not called `id`: the new object's notes are its initializer
+        const el = await at({ code: '1', notes: null }); await answer('/notes/1', 200, { notes: 'stored 1' })
+        await reply(el, press(el), { code: '2', notes: 'initial' }, { component: view('g2') })
+        save(el); await tick(20)
+        expect(saved()).toEqual([])
+        await answer('/notes/2', 200, { notes: 'stored 2' }); await tick(20)
+        expect(saved()).toEqual([expect.objectContaining({ code: '2', notes: 'stored 2' })])
+    })
+})

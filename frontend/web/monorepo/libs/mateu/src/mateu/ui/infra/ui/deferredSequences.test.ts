@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 import { html } from 'lit'
 import './mateu-component'
 import type { MateuComponent } from './mateu-component'
@@ -234,7 +234,13 @@ describe('generated sequences: what is saved is what the record on screen holds 
             sent.length = 0
             if (failures.length >= 3) break
         }
-        if (failures.length) console.error(failures.map((f) => f.join('\n')).join('\n\n'))
-        expect(failures.map((f) => f[0])).toEqual([])
+        // the seeds are fixed (MATEU_SEQUENCE_FROM, default 1): a red run is the same run every time; its steps are
+        // in the failure, and one sequence is replayed with MATEU_SEQUENCES=1 MATEU_SEQUENCE_FROM=<seed>
+        if (failures.length) {
+            const seedOf = (f: string[]) => f[0].match(/^seed (\d+)/)?.[1]
+            throw new Error(`${failures.length} generated sequence(s) saved a wrong value. Replay one with `
+                + `MATEU_SEQUENCES=1 MATEU_SEQUENCE_LENGTH=${length} MATEU_SEQUENCE_FROM=${seedOf(failures[0])}\n\n`
+                + failures.map((f) => f.join('\n')).join('\n\n'))
+        }
     }, 600_000)
 })
