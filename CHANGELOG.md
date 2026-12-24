@@ -179,6 +179,7 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 - **Redwood, the ticks of a list:** after a delete, a sort or a search, a row that takes the place of a ticked one is no longer
   ticked, so the next Delete or list button acts only on the rows the user chose. After a delete it happened with .NET, Python
   and TypeScript; after a sort or a search, with Java too. A cancelled or refused delete keeps the ticks.
+- **Redwood, lists with Undo** (`Restorable`): every delete shows its own Undo. Only the first one after loading the page did.
 
 ## [3.3.2] - 2026-12-24
 

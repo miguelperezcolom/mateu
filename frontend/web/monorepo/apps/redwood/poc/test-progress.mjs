@@ -552,6 +552,18 @@ test('toasts (DOM): one button per action, a route navigates, an action runs; th
   assert.equal(host.querySelectorAll('oj-message').length, 1, 'deduplicated by key')
 })
 
+test('toasts (DOM): every message is drawn by itself, also one that comes after the first (the second delete\'s Undo)', () => {
+  const { doc } = makeDom()
+  const run = sinkLog(); setUndoSink(run)
+  const deleted = (id) => ({ text: '1 record deleted', variant: 'contrast', undoActionId: 'restore-deleted', undoParameters: { _restoreIds: [id] } })
+  showUndoToasts([deleted('a')], doc)
+  showUndoToasts([deleted('b')], doc)
+  const messages = doc.getElementById('mateuUndoMessages').querySelectorAll('oj-message')
+  assert.deepEqual(messages.map((m) => m.getAttribute('data-oj-binding-provider')), ['none', 'none'], 'JET moves a message out of the wrapper that says so')
+  ojAction(messages[1].querySelector('oj-button'))
+  assert.deepEqual(run.calls, [['restore-deleted', { _restoreIds: ['b'] }, {}]], 'each Undo is its own delete\'s')
+})
+
 test('toasts: applyDomEffects puts an inbox message in the inbox and takes the actionable ones out of the plain toasts', () => {
   const reg = reduceContexts({ contexts: {}, stack: [], shell: null }, { messages: [
     { text: 'Export ready', variant: 'success', persistence: 'inbox' },
