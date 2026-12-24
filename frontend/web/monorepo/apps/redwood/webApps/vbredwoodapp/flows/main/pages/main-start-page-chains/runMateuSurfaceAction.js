@@ -35,20 +35,20 @@ define([
       const refusal = bridge.surfaceRefusalOf(before, surfaceId, actionId);
       if (refusal) {
         await bridge.showFieldErrors(refusal.missing, null, { messages: refusal.messages });
-        return;
+        return 'error';
       }
       // a list in a tab: its Delete asks for rows before asking whether to delete them
       if (bridge.surfaceNeedsRows((before.contexts || {})[surfaceId], surfaceId, actionId)) {
         $page.variables.mateuToastText = bridge.chromeText('selectRowsFirst');
         await Actions.callComponentMethod(context, { selector: '#mateuToast', method: 'open' });
-        return;
+        return 'error';
       }
       const confirmation = bridge.confirmationOf((before.contexts || {})[surfaceId], actionId, undefined, undefined, parameters);
       if (confirmation) {
         $page.variables.mateuConfirm = confirmation;
         const answer = bridge.awaitConfirmation();
         await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
-        if (!(await answer)) return;
+        if (!(await answer)) return 'cancelled';
       }
       // what the tab showed before (its list arms the history entry the answer may write)
       bridge.noteSurfaceMove(before, surfaceId, window);
@@ -57,9 +57,10 @@ define([
         reg = await bridge.runSurfaceAction(before, surfaceId, actionId, parameters,
           { appState: $application.variables.mateuAppState || {} });
       } catch (e) {
-        if (bridge.isStaleResponse(e)) return;
+        if (bridge.isStaleResponse(e)) return 'cancelled';
         throw e;
       }
+      let outcome = (reg.effects && reg.effects.outcome) || 'ok'; // how it ended: what the chain returns
       bridge.applyDomEffects(reg.effects || {}, reg);
       $application.variables.mateuRegistry = reg;
       // a list in a tab: opening a record writes a history entry, Back returns to its list
@@ -101,8 +102,9 @@ define([
         const answer = bridge.awaitConfirmation();
         await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
         const chosen = (await answer) ? ask.confirmActionId : ask.denyActionId;
-        if (chosen) {
-          await Actions.callChain(context, { chain: 'runMateuSurfaceAction', params: { surfaceId, actionId: chosen, parameters: {} } });
+        if (!chosen) outcome = 'cancelled';
+        else {
+          outcome = await Actions.callChain(context, { chain: 'runMateuSurfaceAction', params: { surfaceId, actionId: chosen, parameters: {} } });
         }
       }
       // a NavigateTo of the surface (its server answer, or a client flow it ran): the page's router
@@ -112,6 +114,7 @@ define([
       } else if (navigate && navigate.route && !bridge.leftMountFor(navigate, $application.variables.mateuRegistry)) {
         await Actions.fireEvent(context, { name: 'application:mateuNavigate', payload: { route: navigate.route, force: true, staleNotices: noticesBefore } });
       }
+      return outcome;
     }
   }
 

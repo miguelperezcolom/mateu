@@ -1303,6 +1303,79 @@ test('runMateuAction: a wizard\'s next with its required fields empty marks them
   assert.equal(nexts, 1)
 })
 
+test('runMateuAction returns how it ended: ok, error, or cancelled when nothing ran', async () => {
+  const p = page('po', 'x.Outcomes', 'Outcomes', [text('x')], { actions: [
+    { id: 'save' }, { id: 'warn' }, { id: 'refuse' }, { id: 'purge', confirmationRequired: true }, { id: 'scan', sse: true },
+    { id: 'goHome', commands: [{ type: 'NavigateTo', data: '/home' }] },
+    { id: 'later', commands: [{ type: 'SomethingNewer', data: { v: 1, steps: [{ type: 'RunAction', actionId: 'save' }, { type: 'Navigate', route: 'orders' }] } }] }] })
+  answer(byRoute('/outcomes'), replace(p))
+  const says = (...variants) => ({ fragments: [], commands: [], messages: variants.map((variant) => ({ variant, text: variant })) })
+  answer((b) => b.actionId === 'save', says('success'))
+  answer((b) => b.actionId === 'warn', says('warning'))
+  answer((b) => b.actionId === 'refuse', says('success', 'error'))
+  let stream = [says('info'), says('success')]
+  answer((b) => b.actionId === 'scan', () => ({ __sse: stream }))
+  const ctx = newContext()
+  await navigate(ctx, '/outcomes')
+  const run = (actionId) => new chains.runMateuAction().run(ctx, { actionId })
+  assert.equal(await run('save'), 'ok')
+  assert.equal(await run('warn'), 'ok', 'a warning is not a failure')
+  assert.equal(await run('refuse'), 'error', 'one error among its messages is')
+  confirmAnswer = false
+  assert.equal(await run('purge'), 'cancelled', '«No» is not a failure')
+  confirmAnswer = true
+  assert.equal(await run('scan'), 'ok')
+  stream = [says('info'), says('error'), says('success')]
+  assert.equal(await run('scan'), 'error', 'an error anywhere in the stream')
+  stream = [{ fragments: [], messages: [], commands: [{ type: 'StepUpRequired', data: { challenge: 'C' } }] }]
+  assert.equal(await run('scan'), 'error', 'a stream asks for no step-up: the action did not run')
+  assert.equal(await run('goHome'), 'ok')
+  // two presses: the second is dropped while the first is in flight
+  assert.deepEqual(await Promise.all([run('save'), run('save')]), ['ok', 'cancelled'])
+  // a command this version does not know does nothing at all, not even a part of it
+  const before = sent.length
+  const navs = () => calls.filter((c) => c[0] === 'event' && c[1] === 'application:mateuNavigate').length
+  const navsBefore = navs()
+  await run('later')
+  assert.deepEqual([sent.length, navs()], [before, navsBefore])
+})
+
+test('runMateuAction: a refusal before sending is an error', async () => {
+  answer(byRoute('/wizard'), fx('load-wizard'))
+  const ctx = newContext()
+  await navigate(ctx, '/wizard')
+  assert.equal(await new chains.runMateuAction().run(ctx, { actionId: 'next' }), 'error', 'its required fields are empty')
+})
+
+test('runMateuAction: an answer that comes when its screen is gone is cancelled', async () => {
+  const slow = page('pslow', 'x.Slow', 'Slow', [text('x')], { actions: [{ id: 'save' }] })
+  answer(byRoute('/slow'), replace(slow))
+  answer(byRoute('/other'), replace(page('pother', 'x.Other', 'Other', [text('y')])))
+  let release
+  answer((b) => b.actionId === 'save', () => new Promise((r) => { release = () => r({ fragments: [], messages: [], commands: [] }) }))
+  const ctx = newContext()
+  ctx.$application.constants.mateuBaseUrl = location.origin // a backend of another origin is tied to no screen
+  await navigate(ctx, '/slow')
+  const running = new chains.runMateuAction().run(ctx, { actionId: 'save' })
+  await settle()
+  await navigate(ctx, '/other')
+  release()
+  assert.equal(await running, 'cancelled')
+  assert.equal(ctx.$application.variables.mateuHostTitle, 'Other')
+})
+
+test('runMateuIslandAction returns how it ended', async () => {
+  serveIsland()
+  let messages = []
+  answer((b) => b.actionId === 'note', () => ({ fragments: [], commands: [], messages }))
+  const ctx = newContext()
+  await navigate(ctx, '/island-host')
+  const run = () => new chains.runMateuIslandAction().run(ctx, { actionId: 'note' })
+  assert.equal(await run(), 'ok')
+  messages = [{ variant: 'error', text: 'No' }]
+  assert.equal(await run(), 'error')
+})
+
 test('runMateuAction: a flow the page declares runs in the browser, with no server round trip', async () => {
   const p = page('pf', 'x.Flows', 'Flows', [text('x')], { actions: [
     { id: 'goHome', commands: [{ type: 'NavigateTo', data: '/home' }] }] })

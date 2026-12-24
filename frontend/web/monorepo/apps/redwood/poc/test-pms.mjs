@@ -1862,7 +1862,7 @@ test('polling: la shell lo arranca al navegar y el transporte avisa de cada éxi
   // the crud's route flip (row → detail, back → listing) is another screen too
   assert.match(webApp('flows/main/pages/main-start-page-chains/runMateuAction.js'), /applyInc\(await bridge\.loadRoute\(base, flipRoute[\s\S]*?bridge\.startPolling\(reg\.contexts\[bridge\.HOST_ID\]\)[\s\S]*?bridge\.onLoadTriggers\(reloaded\)/)
   assert.match(readFileSync(join(here, 'make-amd.mjs'), 'utf8'), /setAfterReduceHook\(\(reg\) => \{[\s\S]*?notePollingRegistry\(reg\)/)
-  assert.match(webApp('resources/js/mateu-bridge.js'), /isErrorAnswer\(inc\) \? actionFailed : actionSucceeded\)\(source, actionId\)/)
+  assert.match(webApp('resources/js/mateu-bridge.js'), /if \(outcome === 'ok'\) actionSucceeded\(source, actionId\)\n\s*if \(outcome === 'error'\) actionFailed\(source, actionId\)/)
 })
 
 // ── P1 #15 shortcuts and access keys ─────────────────────────────────────────────────────────

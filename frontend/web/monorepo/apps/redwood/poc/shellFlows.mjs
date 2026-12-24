@@ -1,7 +1,7 @@
 import { reduceContexts, HOST_ID, MENU_RULE_PREFIX, menuNodeIdOf, autoSaveOf, rangeEditOf, declaredActionOf, withContextState } from './reduceContexts.mjs'
 import { valueChangeActionOf } from './rules.mjs'
 import { chromeText } from './i18n.mjs'
-import { urlOfRoute } from './mount.mjs'
+import { requestPeerNavigation, urlOfRoute } from './mount.mjs'
 import { undoLastMove } from './historyIndex.mjs'
 import { interpolateRestUrl } from './restSources.mjs'
 
@@ -71,6 +71,26 @@ export function resolveFlowCommands(commands, scope) {
  */
 /** The reserved ids of the page header's navigations, which runMateuAction answers itself. */
 export const CHROME_NAVIGATION_ACTIONS = Object.freeze(['__goToParent', '__peerPrev', '__peerNext', '__notFoundBack'])
+
+/**
+ * Runs one of {@link CHROME_NAVIGATION_ACTIONS}; false when `actionId` is none of them. Each goes the
+ * way the menu's navigations go (navigation-requested, which the shell listens to), to where the
+ * page says: the automatic trail's parent, the route the server sent with the NOT FOUND page (the
+ * parent of the record that does not exist, or home), or the peer record (PeerNavigationSupplier / a
+ * YAML `peerNav:`; a side without a route is drawn disabled, so it never gets here).
+ */
+export function runChromeNavigation(actionId, vars, doc = document) {
+  if (!CHROME_NAVIGATION_ACTIONS.includes(actionId)) return false
+  const header = vars.mateuPageHeader || {}
+  if (actionId === '__peerPrev' || actionId === '__peerNext') {
+    const peer = actionId === '__peerPrev' ? header.prevRoute : header.nextRoute
+    if (peer) requestPeerNavigation(peer, vars.mateuRegistry)
+    return true
+  }
+  const route = actionId === '__goToParent' ? header.parentRoute : (vars.mateuNotFound || {}).backRoute
+  if (route) doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
+  return true
+}
 
 /**
  * Whether a content button's action is CLAIMED by something on screen — a context (page, overlay,

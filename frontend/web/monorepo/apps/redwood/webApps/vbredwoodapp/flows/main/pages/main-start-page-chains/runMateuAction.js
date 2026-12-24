@@ -25,6 +25,7 @@ define([
      * @param {Object} params.parameters  extra parameters (e.g. the row on the view click)
      * @param {Object} params.event       ojAction event (fallback: data-action-id)
      * @param {Object} params.increment   a READY answer (the chat's generated screen: the shell ran `__preview__`)
+     * @returns {'ok'|'error'|'cancelled'|undefined} how it ended (bridge.answerOutcomeOf); undefined: nothing to run
      */
     async run(context, { actionId, parameters, event, increment }) {
       const { $application, $page } = context;
@@ -34,7 +35,7 @@ define([
         return await this.dispatch(context, { actionId, parameters, event, increment });
       } catch (e) {
         // its screen is gone (navigated away while in flight): die silently
-        if (bridge.isStaleResponse(e)) return undefined;
+        if (bridge.isStaleResponse(e)) return 'cancelled';
         // "Retry" has to re-run the whole ACTION, not just the request: a response nobody
         // processes changes nothing on screen.
         bridge.setLastRetry({ kind: 'action', actionId: actionId || (event && event.target && event.target.dataset && event.target.dataset.actionId), parameters });
@@ -52,39 +53,15 @@ define([
       if (!id) return;
       // a RouteLink button ALWAYS navigates, from any surface (its id is the label's echo: 403)
       const routed = bridge.routedActionOf($application.variables.mateuRegistry, id, $page.variables.mateuDraft);
-      if (routed) return routed.navigate ? Actions.fireEvent(context, { name: 'application:mateuNavigate', payload: { route: routed.navigate, force: true } }) : undefined;
+      if (routed && !routed.navigate) return 'error';
+      if (routed) {
+        await Actions.fireEvent(context, { name: 'application:mateuNavigate', payload: { route: routed.navigate, force: true } });
+        return 'ok';
+      }
       // a LEAVE action (Cancel…) with unsaved changes asks as the menu does; «stay» sends nothing
-      if (!bridge.confirmLeaveAction(id, $application.variables, undefined, parameters)) return;
-      // «go to parent» without a back button: the automatic trail put it there, and it is a
-      // navigation — the same as the menu's (navigation-requested, which the shell listens to)
-      // the way back from the NOT FOUND page (navigationAction of the oj-sp-empty-state): navigate
-      // to the route the server sends (the parent of the record that does not exist, or home)
-      if (id === '__notFoundBack') {
-        const backRoute = ($application.variables.mateuNotFound || {}).backRoute;
-        if (backRoute) {
-          document.dispatchEvent(new CustomEvent('navigation-requested', {
-            detail: { route: backRoute }, bubbles: true, composed: true,
-          }));
-        }
-        return;
-      }
-      if (id === '__goToParent') {
-        const parentRoute = ($application.variables.mateuPageHeader || {}).parentRoute;
-        if (parentRoute) {
-          document.dispatchEvent(new CustomEvent('navigation-requested', {
-            detail: { route: parentRoute }, bubbles: true, composed: true,
-          }));
-        }
-        return;
-      }
-      // the header's PEER arrows (PeerNavigationSupplier / a YAML `peerNav:`): they navigate like
-      // a breadcrumb — a side without a route is drawn disabled, so it never gets here
-      if (id === '__peerPrev' || id === '__peerNext') {
-        const header = $application.variables.mateuPageHeader || {};
-        const peerRoute = id === '__peerPrev' ? header.prevRoute : header.nextRoute;
-        if (peerRoute) bridge.requestPeerNavigation(peerRoute, $application.variables.mateuRegistry);
-        return;
-      }
+      if (!bridge.confirmLeaveAction(id, $application.variables, undefined, parameters)) return 'cancelled';
+      // the header's own navigations (go to parent, the peer arrows, the not-found page's way back)
+      if (bridge.runChromeNavigation(id, $application.variables)) return 'ok';
 
       // The screen may come from another pod (federated menu): its loads and actions keep
       // talking to THAT backend, not to the shell's.
@@ -114,7 +91,7 @@ define([
       if (!preset && plan.stop === 'selectionRequired') {
         $page.variables.mateuToastText = bridge.chromeText('selectRowsFirst');
         await Actions.callComponentMethod(context, { selector: '#mateuToast', method: 'open' });
-        return;
+        return 'error';
       }
       if (!preset && plan.stop === 'fieldErrors') {
         // the required fields are marked as a Redwood form does (a failed bound or pattern with
@@ -126,14 +103,14 @@ define([
           try { await Actions.callComponentMethod(context, { selector: '#' + barId, method: 'refresh' }); } catch (ignored) { /* not mounted yet */ }
         }
         await bridge[revealed ? 'showFieldErrorsSoon' : 'showFieldErrors'](plan.missing, null, { messages: plan.messages, inOverlay: plan.inOverlay });
-        return;
+        return 'error';
       }
       if (!preset && plan.stop === 'rowErrors') {
         $page.variables.mateuRowErrors = plan.rowErrors;
         if (plan.rowEditor) {
           $page.variables.mateuRowEditor = plan.rowEditor;
         }
-        return;
+        return 'error';
       }
       const overlayBefore = plan.overlay;
       const listReq = plan.listReq;
@@ -151,7 +128,7 @@ define([
         const answer = bridge.awaitConfirmation();
         await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
         if (!(await answer)) {
-          return;
+          return 'cancelled';
         }
       }
       const draftSent = bridge.draftSent($page.variables.mateuDraft); const viewport = bridge.keepViewport(); // scroll + focus, restored after an in-place re-render (below)
@@ -187,6 +164,7 @@ define([
       // like any increment (NavigateTo / DispatchEvent / CloseModal / MarkAsClean …).
       // its placeholders (a Navigate route `x/${state._markerId}`) read the state + the parameters
       const clientFlow = preset ? null : bridge.pageFlowOf(before, id, { state: { ...(componentState || {}), ...(parameters || {}) }, appState });
+      let outcome = 'ok'; // what this run returns: answered here, unless a server answers it
       if (preset) {
         applyInc(preset);
       } else if (clientFlow) {
@@ -198,13 +176,15 @@ define([
           base, transportCtx, route, id, componentState, {
             ...transportExtra, parameters: parameters || {}, appState,
           });
-        if (bridge.isDuplicateAnswer(increments)) return; // a double press: the first one answers (R-4)
+        if (bridge.isDuplicateAnswer(increments)) return 'cancelled'; // a double press: the first one answers (R-4)
+        outcome = bridge.answerOutcomeOf(increments);
         increments.forEach(applyInc);
       } else {
         const answered = await bridge.runMateuAction(
           base, transportCtx, route, id, componentState,
           { ...transportExtra, parameters: parameters || {}, appState });
-        if (bridge.isDuplicateAnswer(answered)) return; // a double press: the first one answers (R-4)
+        if (bridge.isDuplicateAnswer(answered)) return 'cancelled'; // a double press: the first one answers (R-4)
+        outcome = bridge.answerOutcomeOf(answered);
         applyInc(answered);
       }
       // RE-RENDER of the host by the action (it returned the page: a new component, with another
@@ -332,8 +312,8 @@ define([
         const ask = $page.variables.mateuConfirm = returnedConfirms[returnedConfirms.length - 1];
         const answer = bridge.awaitConfirmation();
         await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
-        const chosen = (await answer) ? ask.confirmActionId : ask.denyActionId; if (chosen) await Actions.callChain(context, { chain: 'runMateuAction', params: { actionId: chosen } });
-        return;
+        const chosen = (await answer) ? ask.confirmActionId : ask.denyActionId; if (!chosen) return 'cancelled'; // the pick is what runs: its outcome is this one's
+        return Actions.callChain(context, { chain: 'runMateuAction', params: { actionId: chosen } });
       }
 
       // A response that ONLY brings messages (e.g. the «rate missing» with which a wizard
@@ -350,7 +330,7 @@ define([
           $page.variables.mateuToastText = toast.text;
           await Actions.callComponentMethod(context, { selector: '#mateuToast', method: 'open' });
         }
-        return;
+        return outcome;
       }
 
       // projections: drawer, listing, form
@@ -741,6 +721,7 @@ define([
           });
         }
       }
+      return flowStays ? 'cancelled' : outcome;
     }
   }
 
