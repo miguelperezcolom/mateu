@@ -461,12 +461,15 @@ export function unwrapProxied(answer: unknown): { ok: true; found: boolean; valu
  * `appData` holds EITHER
  * - `_restfetch`: the envelope ({@link ProxiedAnswer}; a batch's value is its `{keyText: value}`
  *   map), OR
- * - `_restfetchError`: `{ status, message?, detail?, reason? }` (the text: `message`, else `detail`). `reason` is set only for Mateu's OWN
+ * - `_restfetchError`: `{ status, message?, detail?, reason? }`. `reason` is set only for Mateu's OWN
  *   verdicts: `stale` (status 409: a missing, bad or expired seal, a restart — one text for all,
  *   {@link STALE_TEXT}), `refused` (status 403: not shown to this caller now, no access), `invalid`
  *   (status 400: an unknown `_sourceKind`, a `_rows` over the server's page size, an invalid load).
  *   Without `reason` it is the UPSTREAM service's failure (its status, 0 for transport): `failed`,
- *   whatever the status — an upstream 403 is never our refusal.
+ *   whatever the status — an upstream 403 is never our refusal. Its text: the first non-empty string of
+ *   `detail` (what the service said), `message` (the server's generic text), else `HTTP <status>`.
+ *   Our own verdicts never read `detail`: `stale` is always STALE_TEXT, `refused` / `invalid` read
+ *   `message` only.
  * An HTTP 401/403 on the call itself (the app's own security) is `refused`; any other non-2xx or a
  * transport error is `failed`. An action load answers like any action (its 403 is `refused`).
  */
@@ -475,11 +478,12 @@ export function answerOfFetch(httpStatus: number, appData: Record<string, unknow
     if (httpStatus < 200 || httpStatus >= 300) return { ok: false, refused: false, message: 'HTTP ' + httpStatus }
     const err = appData?.['_restfetchError'] as { status?: unknown, message?: unknown, detail?: unknown, reason?: unknown } | undefined
     if (err && typeof err === 'object') {
-        // `message`, else `detail`: today's servers write the service's words as `detail`
-        const message = typeof err.message === 'string' ? err.message : typeof err.detail === 'string' ? err.detail : ''
+        const text = (v: unknown) => (typeof v === 'string' && v !== '' ? v : undefined)
         if (err.reason === 'stale') return { ok: false, refused: false, stale: true, message: STALE_TEXT }
-        if (err.reason === 'refused') return { ok: false, refused: true, message: message || 'Not available.' }
-        return { ok: false, refused: false, message: message || 'HTTP ' + String(err.status ?? 0) }
+        if (err.reason === 'refused') return { ok: false, refused: true, message: text(err.message) ?? 'Not available.' }
+        if (err.reason !== undefined) return { ok: false, refused: false, message: text(err.message) ?? 'HTTP ' + String(err.status ?? 0) }
+        // an upstream failure: what the service said (`detail`) before the server's generic text
+        return { ok: false, refused: false, message: text(err.detail) ?? text(err.message) ?? 'HTTP ' + String(err.status ?? 0) }
     }
     const body = appData?.['_restfetch']
     if (!unwrapProxied(body).ok) return { ok: false, refused: false, message: 'Not a load answer.' }

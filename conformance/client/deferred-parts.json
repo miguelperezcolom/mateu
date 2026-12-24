@@ -4111,7 +4111,7 @@
       "status": "failed"
     },
     {
-      "name": "message wins over detail",
+      "name": "detail wins over the generic message",
       "http": 200,
       "appData": {
         "_restfetchError": {
@@ -4123,9 +4123,60 @@
       "expected": {
         "ok": false,
         "refused": false,
+        "message": "Name is taken"
+      },
+      "status": "failed"
+    },
+    {
+      "name": "an empty detail: the message",
+      "http": 200,
+      "appData": {
+        "_restfetchError": {
+          "status": 422,
+          "message": "Request failed (HTTP 422)",
+          "detail": ""
+        }
+      },
+      "expected": {
+        "ok": false,
+        "refused": false,
         "message": "Request failed (HTTP 422)"
       },
       "status": "failed"
+    },
+    {
+      "name": "an empty message: the detail",
+      "http": 200,
+      "appData": {
+        "_restfetchError": {
+          "status": 422,
+          "message": "",
+          "detail": "Name is taken"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "refused": false,
+        "message": "Name is taken"
+      },
+      "status": "failed"
+    },
+    {
+      "name": "our refusal never reads detail",
+      "http": 200,
+      "appData": {
+        "_restfetchError": {
+          "status": 403,
+          "reason": "refused",
+          "detail": "upstream words"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "refused": true,
+        "message": "Not available."
+      },
+      "status": "refused"
     },
     {
       "name": "an upstream transport error",
