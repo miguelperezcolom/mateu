@@ -323,6 +323,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Working offline with a JPA or Spring Data store** (`CrudStoreSyncSource`, a record with their `@Version`): an
   edit sent from the device failed with a locking error although nobody else had changed the record. It is saved now,
   and the device is told the version the store gave it, also for a new record. A real conflict is still reported.
+- **A calendar page whose events have no id:** clicking one could open another, and events with the same title on
+  the same day were drawn only once. Each one is drawn and opens itself (Java).
 
 ## [3.3.3] - 2026-12-25
 

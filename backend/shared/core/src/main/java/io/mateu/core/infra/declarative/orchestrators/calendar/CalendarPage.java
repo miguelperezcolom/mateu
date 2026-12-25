@@ -17,13 +17,15 @@ import io.mateu.uidl.fluent.Component;
 import io.mateu.uidl.fluent.Trigger;
 import io.mateu.uidl.fluent.TriggersSupplier;
 import io.mateu.uidl.interfaces.HttpRequest;
+import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 
 /**
@@ -174,16 +176,50 @@ public abstract class CalendarPage implements io.mateu.core.domain.RequestBound,
     };
   }
 
-  /** The events of the period: one {@link #events} call per month it touches, deduplicated. */
-  private List<CalendarEvent> eventsOf(LocalDate from, LocalDate to, HttpRequest httpRequest) {
-    Map<String, CalendarEvent> byKey = new LinkedHashMap<>();
+  /**
+   * The events of the period, one {@link #events} call per month it touches, keyed by the id each
+   * travels with: an event without one is given an id made of all it says, so the click that comes
+   * back names it and no other. An event answered for several months is there once; events a single
+   * month answers that are alike in everything are all there.
+   */
+  private Map<String, CalendarEvent> eventsOf(
+      LocalDate from, LocalDate to, HttpRequest httpRequest) {
+    Map<String, CalendarEvent> byId = new LinkedHashMap<>();
     for (var month = from.withDayOfMonth(1); !month.isAfter(to); month = month.plusMonths(1)) {
+      Map<String, Integer> alike = new HashMap<>();
       for (var event : events(month, httpRequest)) {
-        byKey.putIfAbsent(
-            event.id() != null ? event.id() : event.title() + "@" + event.date(), event);
+        var id = event.id();
+        if (id == null) {
+          var said = saidBy(event);
+          id = idOf(said, alike.merge(said, 1, Integer::sum));
+        }
+        byId.putIfAbsent(id, event);
       }
     }
-    return List.copyOf(byKey.values());
+    return byId;
+  }
+
+  private static String saidBy(CalendarEvent event) {
+    var said = new StringBuilder();
+    for (var part :
+        new Object[] {
+          event.title(),
+          event.date(),
+          event.endDate(),
+          event.startTime(),
+          event.endTime(),
+          event.color(),
+          event.actionId()
+        }) {
+      var text = part == null ? null : String.valueOf(part);
+      // each part with its length, so no two events read the same by moving text between parts
+      said.append(text == null ? -1 : text.length()).append(':').append(text).append(';');
+    }
+    return said.toString();
+  }
+
+  private static String idOf(String said, int occurrence) {
+    return "event-" + UUID.nameUUIDFromBytes((said + occurrence).getBytes(StandardCharsets.UTF_8));
   }
 
   private Component build() {
@@ -191,19 +227,21 @@ public abstract class CalendarPage implements io.mateu.core.domain.RequestBound,
     var view = currentView();
     var period = period(view, anchor);
     var events =
-        eventsOf(period[0], period[1], currentRequest).stream()
+        eventsOf(period[0], period[1], currentRequest).entrySet().stream()
             .map(
-                event ->
-                    CalendarEvent.builder()
-                        .id(event.id())
-                        .title(event.title())
-                        .date(event.date())
-                        .endDate(event.endDate())
-                        .startTime(event.startTime())
-                        .endTime(event.endTime())
-                        .color(event.color())
-                        .actionId("openCalendarEvent")
-                        .build())
+                entry -> {
+                  var event = entry.getValue();
+                  return CalendarEvent.builder()
+                      .id(entry.getKey())
+                      .title(event.title())
+                      .date(event.date())
+                      .endDate(event.endDate())
+                      .startTime(event.startTime())
+                      .endTime(event.endTime())
+                      .color(event.color())
+                      .actionId("openCalendarEvent")
+                      .build();
+                })
             .toList();
     List<Component> toolbarButtons =
         new ArrayList<>(
@@ -362,16 +400,13 @@ public abstract class CalendarPage implements io.mateu.core.domain.RequestBound,
   @io.mateu.uidl.annotations.Action
   public Object openCalendarEvent(HttpRequest httpRequest) {
     currentRequest = httpRequest;
-    if (httpRequest.runActionRq().parameters().get("_clickedEvent") instanceof Map<?, ?> clicked
-        && clicked.get("id") != null) {
-      _eventId = String.valueOf(clicked.get("id"));
+    if (httpRequest.runActionRq().parameters().get("_clickedEvent") instanceof Map<?, ?> clicked) {
+      // a click that names no event must not open the one clicked before
+      _eventId = clicked.get("id") != null ? String.valueOf(clicked.get("id")) : null;
     }
     var period = period(currentView(), currentMonth());
-    return eventsOf(period[0], period[1], httpRequest).stream()
-        .filter(event -> Objects.equals(event.id(), _eventId))
-        .findFirst()
-        .map(event -> actionOn(event, httpRequest))
-        .orElse(this);
+    var event = _eventId == null ? null : eventsOf(period[0], period[1], httpRequest).get(_eventId);
+    return event != null ? actionOn(event, httpRequest) : this;
   }
 
   @io.mateu.uidl.annotations.Action
