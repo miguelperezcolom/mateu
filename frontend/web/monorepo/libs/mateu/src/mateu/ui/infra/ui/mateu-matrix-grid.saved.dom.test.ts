@@ -326,6 +326,59 @@ describe('the pending edits of a matrix grid across saves', () => {
         })
     })
 
+    describe('a number half typed ("-", "1e"), which a number input reports as empty', () => {
+        const input = () => grid.shadowRoot!.querySelector('td.editing input') as HTMLInputElement
+        /** The input as the browser leaves it with text on screen that is no number yet: no value, bad input. */
+        const halfTyped = async () => {
+            const writes: string[] = []
+            const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
+            own.set!.call(input(), '')
+            Object.defineProperty(input(), 'value', { configurable: true, get() { return own.get!.call(this) }, set(v) { writes.push(v); own.set!.call(this, v) } })
+            Object.defineProperty(input(), 'validity', { configurable: true, value: { badInput: true } })
+            input().dispatchEvent(new Event('input'))
+            await grid.updateComplete
+            return writes
+        }
+
+        it('is left as it is on the screen while it is typed', async () => {
+            await open(gridOf(['d1'], cells('21')))
+            key(cell('Double · Allotment, d1'), 'Enter')
+            await grid.updateComplete
+            // writing the empty value back wiped the minus sign: -3 became 3
+            expect(await halfTyped()).toEqual([])
+        })
+
+        it('is refused, not taken for a cell left empty', async () => {
+            await open(gridOf(['d1'], cells('21')))
+            key(cell('Double · Allotment, d1'), 'Enter')
+            await grid.updateComplete
+            await halfTyped()
+            key(input(), 'Enter')
+            await grid.updateComplete
+            expect(input().getAttribute('aria-invalid')).toBe('true')
+            expect(grid.shadowRoot!.querySelector('[role="alert"]')!.textContent).toBe('Enter a whole number. Esc discards it.')
+            expect(pending()).toEqual({})
+            expect(grid.holdsRefusedValue()).toBe(true)
+        })
+
+        it('a sign or a separator that starts the edit is typed by the browser, in an empty editor that has the focus', async () => {
+            await open(gridOf(['d1'], cells('21')))
+            const press = (k: string) => {
+                const e = new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true })
+                cell('Double · Allotment, d1').dispatchEvent(e)
+                return e
+            }
+            // a letter starts no number: it used to open an empty editor, and Enter emptied the cell
+            press('x')
+            await grid.updateComplete
+            expect(input()).toBeNull()
+            const e = press('-')
+            expect(e.defaultPrevented).toBe(false)
+            expect(input().value).toBe('')
+            expect(grid.shadowRoot!.activeElement).toBe(input())
+        })
+    })
+
     it('equal is what a person reads as equal', () => {
         const number = { type: 'number' }
         expect(sameCellValue(number, '5.0', '5')).toBe(true)

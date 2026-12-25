@@ -142,6 +142,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   change), and the record is no longer marked as pending. If the first change was already on its way, the original is sent
   after it. Saving a form without changing anything no longer queues an empty change. In the browser and on the phone, with
   every backend.
+- **Matrix grid: typing `-3` in a cell that takes numbers left 3**, and 3 is what was saved: the minus sign was wiped as soon as it was
+  typed. The same happened in the plain number field a renderer without one of its own uses. A number left half typed (`-`,
+  `1e`) is now refused with a message; before, it emptied the cell. A letter no longer opens the editor of a cell that takes
+  numbers. Vaadin and Aura.
 - **Matrix grid edited in batch: a value outside the limits was dropped on pressing Save, and the save said it went well.** Now the
   cell keeps it with a message saying what it takes ("Enter a value from 0 to 50"), and the save waits, with the focus back in the
   cell, until the value is corrected or discarded with Escape. Cancel and going back work as before, and so does a grid that

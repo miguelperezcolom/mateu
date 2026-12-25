@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
+import { live } from 'lit/directives/live.js'
 import type MatrixGrid from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
 import type { MatrixCell, MatrixRow } from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
 import {
@@ -143,6 +144,8 @@ interface Editing {
     rowId: string, columnIndex: number, draft: string, invalid: boolean, typed: boolean
     /** The focus is elsewhere, with a refused value still in the editor. */
     left?: boolean
+    /** What is typed is no number yet ("-", "1e"): the input gives an empty value for it, which is not an emptied cell. */
+    unreadable?: boolean
 }
 
 @customElement('mateu-matrix-grid')
@@ -467,7 +470,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
     holdsRefusedValue(): boolean {
         const editing = this.editing
         const row = editing && this.batch ? this.drawnRow(editing.rowId) : undefined
-        if (!editing || !row || acceptValue(editorOf(row, this.grid!.columns![editing.columnIndex]), editing.draft).ok) return false
+        if (!editing || !row || !editing.unreadable && acceptValue(editorOf(row, this.grid!.columns![editing.columnIndex]), editing.draft).ok) return false
         // folded or filtered out meanwhile: its row comes back
         if (!this.visibleRows.some((r) => r.id === row.id)) {
             this.filterText = ''
@@ -480,12 +483,11 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
 
     /** Why the open editor refuses its value. */
     private refusal(): string {
-        const { rowId, columnIndex, draft } = this.editing!
+        const { rowId, columnIndex, draft, unreadable } = this.editing!
         const row = this.drawnRow(rowId)
         const { type, min, max } = (row && editorOf(row, this.grid!.columns![columnIndex])) ?? {}
-        const integer = type === 'integer' && !acceptValue({ type }, draft).ok
-        const reason = integer ? chromeText('matrixInvalidInteger')
-            : !acceptValue({ type }, draft).ok ? chromeText('matrixInvalidValue')
+        const readable = !unreadable && acceptValue({ type }, draft).ok
+        const reason = !readable ? chromeText(type === 'integer' ? 'matrixInvalidInteger' : 'matrixInvalidValue')
             : min != null && max != null ? chromeTextf('matrixInvalidRange', { min, max })
             : min != null ? chromeTextf('matrixInvalidMin', { min })
             : max != null ? chromeTextf('matrixInvalidMax', { max }) : chromeText('matrixInvalidValue')
@@ -497,7 +499,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         if (!this.editing) return true
         const grid = this.grid!
         const column = grid.columns![columnIndex]
-        const accepted = acceptValue(editorOf(row, column), raw)
+        const accepted = this.editing.unreadable ? { ok: false, value: '' } : acceptValue(editorOf(row, column), raw)
         if (!accepted.ok) { this.editing = { ...this.editing, draft: raw, invalid: true }; return false }
         this.editing = undefined
         const original = row.cells?.[columnIndex]?.value ?? ''
@@ -604,6 +606,15 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         }
         // typing on a focused editable cell starts the edit with that character
         if (editable && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const type = editorOf(row, column)?.type
+            if ((type === 'integer' || type === 'number') && !/\d/.test(e.key)) {
+                // A number input cannot be given a lone sign or separator, only have it typed: the editor opens empty
+                // and focused before this key is, and the browser types it there. Nothing else starts a number.
+                if (!/[-+.,]/.test(e.key)) return
+                this.startEdit(row, columnIndex, '')
+                this.performUpdate()
+                return
+            }
             e.preventDefault()
             this.startEdit(row, columnIndex, e.key)
         }
@@ -641,7 +652,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         const numeric = editor?.type === 'integer' || editor?.type === 'number'
         const editing = this.editing!
         return html`<td class="cell ${tone} ${mark} editing" role="gridcell" aria-label="${name}" data-r="${rowIndex}" data-c="${columnIndex}">
-            <input type="${numeric ? 'number' : 'text'}" aria-label="${name}" .value="${editing.draft}"
+            <input type="${numeric ? 'number' : 'text'}" aria-label="${name}" .value="${live(editing.draft)}"
                 min="${numeric && editor?.min != null ? editor.min : nothing}"
                 max="${numeric && editor?.max != null ? editor.max : nothing}"
                 step="${numeric ? (editor?.step ?? (editor?.type === 'integer' ? 1 : 'any')) : nothing}"
@@ -649,7 +660,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
                 title="${editing.invalid ? this.refusal() : nothing}"
                 aria-describedby="${editing.invalid ? 'refusal' : nothing}"
                 @focus="${() => { if (this.editing?.left) this.editing = { ...this.editing, left: false } }}"
-                @input="${(e: Event) => { this.editing = { ...this.editing!, draft: (e.target as HTMLInputElement).value, invalid: false } }}"
+                @input="${(e: Event) => { this.editing = { ...this.editing!, draft: (e.target as HTMLInputElement).value, unreadable: !!(e.target as HTMLInputElement).validity?.badInput, invalid: false } }}"
                 @keydown="${(e: KeyboardEvent) => this.onEditorKey(e, row, rowIndex, columnIndex)}"
                 @blur="${(e: Event) => this.onEditorBlur(row, columnIndex, e.target as HTMLInputElement)}" /></td>`
     }
