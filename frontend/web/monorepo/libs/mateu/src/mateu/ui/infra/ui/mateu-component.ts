@@ -769,7 +769,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     private _partRetries = 0
 
     /** Pressed runs in flight here, per action: the form pressed from, and the person's edits when it left. */
-    private _presses = new Map<string, { form: MateuComponent, edits: number }>()
+    private _presses = new Map<string, { form: MateuComponent, edits: number, record: number, id: unknown, view: string }>()
 
     private _isPress(detail: Record<string, unknown>): boolean {
         return !detail._autoSave && !detail.background && !detail.fromOnLoad && !detail._load
@@ -778,7 +778,12 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
 
     private _pressStarts(detail: Record<string, unknown> & { actionId: string }) {
         if (!this._isPress(detail)) return
-        this._presses.set(detail.actionId, { form: (detail._saveForm as MateuComponent | undefined) ?? this, edits: userEdits })
+        const form = (detail._saveForm as MateuComponent | undefined) ?? this
+        this._presses.set(detail.actionId, {
+            form, edits: userEdits, record: form._record,
+            id: (form.state as Record<string, unknown> | undefined)?.id,
+            view: viewKeyOf(form.component as ServerSideComponent | undefined),
+        })
     }
 
     /**
@@ -804,6 +809,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const form = run.form
         setTimeout(() => {
             if (!form.isConnected || !form.component?.confirmOnNavigationIfDirty) return
+            // only for the record and view it was pressed on: an answer that brought another record shows that one as
+            // the server sent it (a first save assigning the id is the same record)
+            if (form._record !== run.record || viewKeyOf(form.component as ServerSideComponent | undefined) !== run.view
+                || (!isDefaultValue(run.id) && String(run.id) !== String((form.state as Record<string, unknown> | undefined)?.id))) return
             form.dispatchEvent(new CustomEvent('dirty', { detail: { reason: 'typed-while-it-ran' }, bubbles: true, composed: true }))
         })
     }
