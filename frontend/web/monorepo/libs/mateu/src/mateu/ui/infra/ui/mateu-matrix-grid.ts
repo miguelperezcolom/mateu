@@ -1012,7 +1012,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         /* always in view: it sticks to the bottom of the window while any of the grid is on screen */
         /* over the grid's lower edge: showing it moves nothing, so a button being pressed stays under the pointer */
         .refusal-place { position: sticky; bottom: 0; z-index: 5; height: 0; }
-        .refusal { position: absolute; bottom: 4px; inset-inline-start: 4px; max-width: calc(100% - 8px); box-sizing: border-box; padding: 0.3rem 0.6rem; pointer-events: none;
+        .refusal { position: absolute; bottom: var(--lumo-space-xs, 4px); inset-inline-start: var(--lumo-space-xs, 4px); max-width: calc(100% - 8px); box-sizing: border-box; padding: 0.3rem 0.6rem; pointer-events: none;
             border-radius: var(--lumo-border-radius-s, 4px); border: 1px solid var(--lumo-error-color, #c62828); background: var(--lumo-base-color, #fff);
             color: var(--lumo-body-text-color, #1a1a1a); font-size: var(--lumo-font-size-s, 0.875rem); }
         .selection-bar { position: sticky; bottom: 0; z-index: 4; box-sizing: border-box; min-height: 2.5rem; margin-block-start: 0.5rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-block-end: 0.5rem; padding: 0.35rem 0.6rem;
