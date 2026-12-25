@@ -689,8 +689,6 @@ export class MateuComponent extends ComponentElement {
             serverNamed?: boolean
             // the leave question (unsaved changes) was already asked for this action
             _leaveChecked?: boolean
-            /** what asked for it, when it was not the user pressing something */
-            _origin?: { kind: string }
             /** an action-tree item already asked its own `confirm` (actionBar.ts runActionItem) */
             _confirmed?: boolean
         }
