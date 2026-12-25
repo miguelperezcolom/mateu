@@ -10,6 +10,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [3.4.0] - 2026-12-26
 
+**Before you upgrade:**
+
+- **Wizards:** a list or an object that the user emptied can now reach later steps as `null` or empty, where it used to
+  get its initial value back. A step's code must not assume it is there.
+
 ### Added
 
 - **Every component carries its wire type in the page: `data-mateu-type` (and `data-mateu-id`).** The

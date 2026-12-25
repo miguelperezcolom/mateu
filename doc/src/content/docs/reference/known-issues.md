@@ -127,6 +127,14 @@ has been sent. The synchronisation still sends the value you undid. A fix is pla
 **Workaround:** wait until the first change has been sent before you undo it. If you undid it earlier, check the record
 after synchronising and correct it again.
 
+### A very large whole number comes back rounded
+
+A browser holds whole numbers exactly only up to 9,007,199,254,740,991. A larger one, such as `Long.MAX_VALUE` used to
+mean "no limit", comes back rounded. If the rounded number no longer fits its type, the save is refused, even when the
+field isn't shown.
+
+**Workaround:** use `null` to mean "no limit", or a smaller number.
+
 ### A leaf of a YAML-only remote menu is refused (403)
 
 A `RemoteMenu` pointing at a remote served only from YAML (no Java view class behind its routes)
