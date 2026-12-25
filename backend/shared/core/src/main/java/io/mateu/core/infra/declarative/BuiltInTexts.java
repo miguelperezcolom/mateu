@@ -53,6 +53,10 @@ public final class BuiltInTexts {
               Map.entry("Overwrite", "Sobrescribir"),
               // the default text of @NotEmpty / @NotNull (ConstraintValidationMapper)
               Map.entry("Cannot be empty", "No puede estar vacío"),
+              // the CSV import wizard
+              Map.entry(
+                  "Several columns go to the field {0}: {1}. Choose one.",
+                  "Varias columnas van al campo {0}: {1}. Elige una."),
               // a number that a whole-number field can't hold (WholeNumbers)
               Map.entry("Must be a whole number", "Debe ser un número entero"),
               Map.entry(
@@ -92,6 +96,9 @@ public final class BuiltInTexts {
               Map.entry("Apply", "Appliquer"),
               Map.entry("Overwrite", "Écraser"),
               Map.entry("Cannot be empty", "Ne peut pas être vide"),
+              Map.entry(
+                  "Several columns go to the field {0}: {1}. Choose one.",
+                  "Plusieurs colonnes vont au champ {0} : {1}. Choisissez-en une."),
               Map.entry("Must be a whole number", "Doit être un nombre entier"),
               Map.entry(
                   "Must be a whole number between {0} and {1}",
@@ -128,6 +135,9 @@ public final class BuiltInTexts {
               Map.entry("Apply", "Übernehmen"),
               Map.entry("Overwrite", "Überschreiben"),
               Map.entry("Cannot be empty", "Darf nicht leer sein"),
+              Map.entry(
+                  "Several columns go to the field {0}: {1}. Choose one.",
+                  "Mehrere Spalten gehen in das Feld {0}: {1}. Wählen Sie eine aus."),
               Map.entry("Must be a whole number", "Muss eine ganze Zahl sein"),
               Map.entry(
                   "Must be a whole number between {0} and {1}",
@@ -164,6 +174,9 @@ public final class BuiltInTexts {
               Map.entry("Apply", "Aplicar"),
               Map.entry("Overwrite", "Sobrescrever"),
               Map.entry("Cannot be empty", "Não pode ficar vazio"),
+              Map.entry(
+                  "Several columns go to the field {0}: {1}. Choose one.",
+                  "Várias colunas vão para o campo {0}: {1}. Escolha uma."),
               Map.entry("Must be a whole number", "Deve ser um número inteiro"),
               Map.entry(
                   "Must be a whole number between {0} and {1}",
@@ -200,6 +213,9 @@ public final class BuiltInTexts {
               Map.entry("Apply", "Applica"),
               Map.entry("Overwrite", "Sovrascrivi"),
               Map.entry("Cannot be empty", "Non può essere vuoto"),
+              Map.entry(
+                  "Several columns go to the field {0}: {1}. Choose one.",
+                  "Più colonne vanno nel campo {0}: {1}. Scegline una."),
               Map.entry("Must be a whole number", "Deve essere un numero intero"),
               Map.entry(
                   "Must be a whole number between {0} and {1}",

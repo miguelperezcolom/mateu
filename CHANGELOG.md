@@ -161,6 +161,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   edited, or stays in the same one when there is none, and the arrows reach every cell. Vaadin and Aura.
 - **Matrix grid, large grids edited in batch:** the more rows a grid had, the slower each change was, because every cell went over
   the pending edits of the whole grid again. They are now read once per drawing. Vaadin and Aura.
+- **CSV import, two columns for one field.** With the headers `name,surname` both went to `name`, and every row kept the
+  surname. A column with the name of a field now has it for itself, two that only look like the same field are left for the
+  user to choose, and two columns set to the same field are refused, naming them, before anything is imported.
 - **A number that a whole-number field can't hold is refused, never saved as another one.** 2147483648 in an `int` was saved as
   0 with "Item saved successfully"; 3.75 lost its fraction, a `short` could get another number, and the row of a list could be
   left out. Now nothing is saved and the message names the field, or the list and the row: "Lines 2 · Quantity: Must be a whole

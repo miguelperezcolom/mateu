@@ -2,13 +2,17 @@ package io.mateu.core.infra.declarative.orchestrators.importwizard;
 
 import static io.mateu.uidl.reflection.GenericClassProvider.getGenericClass;
 
+import io.mateu.core.infra.declarative.BuiltInTexts;
 import io.mateu.core.infra.declarative.orchestrators.wizard.Wizard;
 import io.mateu.uidl.annotations.Label;
 import io.mateu.uidl.annotations.WizardCompletionAction;
+import io.mateu.uidl.data.Message;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.TitleSupplier;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 
@@ -88,6 +92,13 @@ public abstract class ImportWizard<Row> extends Wizard implements TitleSupplier 
     currentRequest = httpRequest;
     try {
       int before = currentStepNumber();
+      // past the upload step, which makes the mapping again
+      if (before > 0 && ("next".equals(actionId) || "doImport".equals(actionId))) {
+        var refused = fieldTakenTwice(httpRequest);
+        if (refused != null) {
+          return refused;
+        }
+      }
       var outcome = super.handleAction(actionId, httpRequest);
       if ("next".equals(actionId)) {
         if (before == 0 && currentStepNumber() == 1) {
@@ -102,6 +113,30 @@ public abstract class ImportWizard<Row> extends Wizard implements TitleSupplier 
       // cleared before the response state is serialized, so the stash never leaks into it
       currentRequest = null;
     }
+  }
+
+  /**
+   * An error naming the columns that go to the same field, or null: only one of their values would
+   * be kept, in every row.
+   */
+  private Message fieldTakenTwice(HttpRequest httpRequest) {
+    var columns = new LinkedHashMap<String, List<String>>();
+    for (var column : mapping.mappings == null ? List.<ColumnMapping>of() : mapping.mappings) {
+      if (column.targetField != null && !column.targetField.isBlank()) {
+        columns.computeIfAbsent(column.targetField, k -> new ArrayList<>()).add(column.csvColumn);
+      }
+    }
+    return columns.entrySet().stream()
+        .filter(field -> field.getValue().size() > 1)
+        .findFirst()
+        .map(
+            field ->
+                Message.error(
+                    BuiltInTexts.translate(
+                            "Several columns go to the field {0}: {1}. Choose one.", httpRequest)
+                        .replace("{0}", field.getKey())
+                        .replace("{1}", String.join(", ", field.getValue()))))
+        .orElse(null);
   }
 
   @WizardCompletionAction
@@ -126,29 +161,52 @@ public abstract class ImportWizard<Row> extends Wizard implements TitleSupplier 
     }
     var header = records.get(0);
     var sample = records.size() > 1 ? records.get(1) : List.<String>of();
-    var targets = ImportRowAssembler.assignableFields(currentRequest, rowClass());
+    var fields = autoMap(header, ImportRowAssembler.assignableFields(currentRequest, rowClass()));
     for (int i = 0; i < header.size(); i++) {
       var sampleValue = i < sample.size() ? sample.get(i) : "";
-      mapping.mappings.add(
-          new ColumnMapping(header.get(i), sampleValue, autoMap(header.get(i), targets)));
+      mapping.mappings.add(new ColumnMapping(header.get(i), sampleValue, fields.get(i)));
     }
   }
 
-  /** Exact case-insensitive name match first, then containment either way; blank = unmapped. */
-  private static String autoMap(String column, List<Field> targets) {
-    var normalized = column.trim().toLowerCase(Locale.ROOT);
-    for (var target : targets) {
-      if (target.getName().toLowerCase(Locale.ROOT).equals(normalized)) {
-        return target.getName();
+  /**
+   * The field each column goes to, blank = unmapped: the one of its name (case-insensitive) first;
+   * then, among the fields that are left, one whose name contains the column's or the other way
+   * round. A field takes one column: two that look equally like it are the user's to decide.
+   */
+  private static List<String> autoMap(List<String> header, List<Field> targets) {
+    var fields = new ArrayList<String>(Collections.nCopies(header.size(), ""));
+    var free = new ArrayList<>(targets.stream().map(Field::getName).toList());
+    for (int i = 0; i < header.size(); i++) {
+      var column = normalized(header.get(i));
+      var same = free.stream().filter(name -> normalized(name).equals(column)).findFirst();
+      if (same.isPresent()) {
+        fields.set(i, same.get());
+        free.remove(same.get());
       }
     }
-    for (var target : targets) {
-      var name = target.getName().toLowerCase(Locale.ROOT);
-      if (!normalized.isEmpty() && (name.contains(normalized) || normalized.contains(name))) {
-        return target.getName();
+    var alike = new LinkedHashMap<String, List<Integer>>();
+    for (int i = 0; i < header.size(); i++) {
+      var column = normalized(header.get(i));
+      if (!fields.get(i).isEmpty() || column.isEmpty()) {
+        continue;
       }
+      int position = i;
+      free.stream()
+          .filter(name -> normalized(name).contains(column) || column.contains(normalized(name)))
+          .findFirst()
+          .ifPresent(name -> alike.computeIfAbsent(name, k -> new ArrayList<>()).add(position));
     }
-    return "";
+    alike.forEach(
+        (name, columns) -> {
+          if (columns.size() == 1) {
+            fields.set(columns.get(0), name);
+          }
+        });
+    return fields;
+  }
+
+  private static String normalized(String name) {
+    return name.trim().toLowerCase(Locale.ROOT);
   }
 
   /** Re-parses and validates every data row when entering the validation step. */

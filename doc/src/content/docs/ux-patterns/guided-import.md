@@ -54,7 +54,8 @@ The four steps:
 2. **Mapping** — one grid row per CSV column showing a sample value from the first data row. The
    *target field* cell is an inline select over the row class's assignable fields, pre-filled by
    name similarity (exact case-insensitive match, then containment). Leave it blank to skip a
-   column.
+   column. A field takes one column: two columns that look equally like one are left blank for the
+   user to choose, and two that go to the same field can't be imported until one of them changes.
 3. **Validation** — the report: valid/invalid row counts plus one issue line per problem, with the
    CSV line number, column, offending value and reason — conversion failures (`"abc"` into an
    `int`, a non-ISO date) and constraint violations (`@NotNull`, `@NotEmpty`, `@NotBlank`,
