@@ -96,6 +96,37 @@ labels and YAML texts are translated.
 
 **Workaround:** give the app class a literal title, or translate it with a `TitleSupplier`.
 
+### Vaadin: a comma typed in a number cell of the matrix grid is lost in Chromium
+
+In a numeric cell of a `MatrixGrid`, Chromium browsers drop a typed comma, so `1,5` shows `15`, and `15` is what is saved.
+Vaadin and Aura. A fix is planned for a later version.
+
+**Workaround:** type the decimals with a point: `1.5`.
+
+### Matrix grid edited in batch: saved cells are sent again
+
+On Primer, UI5, SLDS, Redwood, React Native and the desktop app, a cell you saved stays pending: the next save sends it
+again, and can write over what somebody else changed since. `MatrixEdits.accepted` doesn't help there. With a .NET,
+Python or TypeScript server, Vaadin and Aura do the same when the save returns only a message or the grid pages its
+dates, because `MatrixEdits.accepted` is only in the Java server. A fix is planned for 3.5.
+
+**Workaround:** leave the page and open it again after saving, or have the grid save cell by cell instead of in batch.
+
+### React Native: an amount with a thousands separator is read as another amount
+
+In a money field of the React Native app, `1.234,56` and `1,234.56` are read as `1.234`. Text that is not a number
+leaves the field empty, or `0` in an `Amount` field. There is no message. A fix is planned for 3.5.
+
+**Workaround:** type amounts without thousands separators (`1234.56` or `1234,56`) and check the figure before saving.
+
+### Desktop app: offline, a value set back to what it was is still sent
+
+Working offline in the desktop app: change a field, save, put the old value back and save again before the first change
+has been sent. The synchronisation still sends the value you undid. A fix is planned for 3.5.
+
+**Workaround:** wait until the first change has been sent before you undo it. If you undid it earlier, check the record
+after synchronising and correct it again.
+
 ### A leaf of a YAML-only remote menu is refused (403)
 
 A `RemoteMenu` pointing at a remote served only from YAML (no Java view class behind its routes)
@@ -467,6 +498,36 @@ the port idioms (the same screen reached another way) are in
 
 Listing filters (ranges, multi-select) are applied in memory in both ports by default; override
 `find` (it receives the typed criteria) to push them to your database.
+
+### .NET: a number that doesn't fit a whole-number field isn't saved, without a message
+
+A decimal (`3.75`) or a number too big for an `int` or `long` field leaves the field with the value it had, and nobody
+is told. In a list, it can leave the whole list as it was. A fix is planned for 3.5.
+
+**Workaround:** check the value yourself before it reaches the field, for example by limiting it with a range, and
+open the record again after saving large figures.
+
+### Python and TypeScript: a whole-number field can lose a decimal without a message
+
+With TypeScript, `3.75` sent to a whole-number field is saved as `3`. With Python, a decimal sent as a number is cut in
+the same way, and one sent as text leaves the field with the value it had. A fix is planned for 3.5.
+
+**Workaround:** declare the field as a decimal if decimals can be typed, and check there that it is a whole number.
+
+### .NET, Python and TypeScript: calendar events without an id
+
+In a calendar page, two events with the same title on the same day are drawn as one if they have no id. Clicking an
+event without an id can open another one (.NET and Python) or do nothing (TypeScript). A fix is planned for 3.5.
+
+**Workaround:** give every event an id of its own.
+
+### .NET, Python and TypeScript: very large or very precise numbers in lists
+
+Lists handled in memory compare numbers as floating point. Numbers with more than about 15 digits can be sorted
+wrongly; with Python and TypeScript a filter can also match them wrongly, and with .NET a column total can be rounded.
+A fix is planned for 3.5.
+
+**Workaround:** filter and sort such lists in your database, by overriding `find`.
 
 ## Tooling
 
