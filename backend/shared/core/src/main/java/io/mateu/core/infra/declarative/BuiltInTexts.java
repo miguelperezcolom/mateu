@@ -53,6 +53,11 @@ public final class BuiltInTexts {
               Map.entry("Overwrite", "Sobrescribir"),
               // the default text of @NotEmpty / @NotNull (ConstraintValidationMapper)
               Map.entry("Cannot be empty", "No puede estar vacío"),
+              // a number that a whole-number field can't hold (WholeNumbers)
+              Map.entry("Must be a whole number", "Debe ser un número entero"),
+              Map.entry(
+                  "Must be a whole number between {0} and {1}",
+                  "Debe ser un número entero entre {0} y {1}"),
               // the toast of an undoable delete (Restorable)
               Map.entry("1 record deleted", "1 registro eliminado"),
               Map.entry("{0} records deleted", "{0} registros eliminados"),
@@ -87,6 +92,10 @@ public final class BuiltInTexts {
               Map.entry("Apply", "Appliquer"),
               Map.entry("Overwrite", "Écraser"),
               Map.entry("Cannot be empty", "Ne peut pas être vide"),
+              Map.entry("Must be a whole number", "Doit être un nombre entier"),
+              Map.entry(
+                  "Must be a whole number between {0} and {1}",
+                  "Doit être un nombre entier entre {0} et {1}"),
               Map.entry("1 record deleted", "1 enregistrement supprimé"),
               Map.entry("{0} records deleted", "{0} enregistrements supprimés"),
               Map.entry("1 record restored", "1 enregistrement restauré"),
@@ -119,6 +128,10 @@ public final class BuiltInTexts {
               Map.entry("Apply", "Übernehmen"),
               Map.entry("Overwrite", "Überschreiben"),
               Map.entry("Cannot be empty", "Darf nicht leer sein"),
+              Map.entry("Must be a whole number", "Muss eine ganze Zahl sein"),
+              Map.entry(
+                  "Must be a whole number between {0} and {1}",
+                  "Muss eine ganze Zahl zwischen {0} und {1} sein"),
               Map.entry("1 record deleted", "1 Datensatz gelöscht"),
               Map.entry("{0} records deleted", "{0} Datensätze gelöscht"),
               Map.entry("1 record restored", "1 Datensatz wiederhergestellt"),
@@ -151,6 +164,10 @@ public final class BuiltInTexts {
               Map.entry("Apply", "Aplicar"),
               Map.entry("Overwrite", "Sobrescrever"),
               Map.entry("Cannot be empty", "Não pode ficar vazio"),
+              Map.entry("Must be a whole number", "Deve ser um número inteiro"),
+              Map.entry(
+                  "Must be a whole number between {0} and {1}",
+                  "Deve ser um número inteiro entre {0} e {1}"),
               Map.entry("1 record deleted", "1 registro excluído"),
               Map.entry("{0} records deleted", "{0} registros excluídos"),
               Map.entry("1 record restored", "1 registro restaurado"),
@@ -183,6 +200,10 @@ public final class BuiltInTexts {
               Map.entry("Apply", "Applica"),
               Map.entry("Overwrite", "Sovrascrivi"),
               Map.entry("Cannot be empty", "Non può essere vuoto"),
+              Map.entry("Must be a whole number", "Deve essere un numero intero"),
+              Map.entry(
+                  "Must be a whole number between {0} and {1}",
+                  "Deve essere un numero intero compreso tra {0} e {1}"),
               Map.entry("1 record deleted", "1 record eliminato"),
               Map.entry("{0} records deleted", "{0} record eliminati"),
               Map.entry("1 record restored", "1 record ripristinato"),

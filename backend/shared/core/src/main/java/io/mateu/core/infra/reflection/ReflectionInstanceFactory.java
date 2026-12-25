@@ -209,6 +209,8 @@ public class ReflectionInstanceFactory implements InstanceFactory {
     if (!io.mateu.core.domain.FieldAccess.inServerScope()) {
       data = io.mateu.core.domain.FieldAccess.writable(c, data, httpRequest);
     }
+    // a number its field can't hold: refused, on any way in, before anything is built
+    data = io.mateu.core.infra.reflection.write.WholeNumbers.checked(c, data, httpRequest);
     // the rows the user added to a grid edited in place and never filled in
     data = io.mateu.core.domain.out.componentmapper.RowEditing.withoutBlankRows(c, data);
     try {

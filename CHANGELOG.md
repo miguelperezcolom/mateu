@@ -161,6 +161,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   edited, or stays in the same one when there is none, and the arrows reach every cell. Vaadin and Aura.
 - **Matrix grid, large grids edited in batch:** the more rows a grid had, the slower each change was, because every cell went over
   the pending edits of the whole grid again. They are now read once per drawing. Vaadin and Aura.
+- **A number that a whole-number field can't hold is refused, never saved as another one.** 2147483648 in an `int` was saved as
+  0 with "Item saved successfully"; 3.75 lost its fraction, a `short` could get another number, and the row of a list could be
+  left out. Now nothing is saved and the message names the field, or the list and the row: "Lines 2 · Quantity: Must be a whole
+  number between -2147483648 and 2147483647" (in Spanish, French, German, Portuguese and Italian too). It holds for `int`,
+  `long`, `short`, `byte` and `BigInteger`, in forms, rows, actions, wizards and changes made offline. An address (`?units=…`)
+  with such a number opens the page without it.
 - **Wizards, a field the user empties stays empty.** A field with an initial value got it back as soon as the wizard moved
   to another step, and the completion action received the value that the user had removed. A number, a date, an optional
   value or a field inside a nested object, going forward or back. A step not visited yet still has its initial values.

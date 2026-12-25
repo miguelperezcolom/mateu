@@ -120,6 +120,10 @@ final class FieldValueConverter {
     // numeric widening — the JS client integerizes whole doubles (343.0 travels as 343), so an
     // Integer/Long arriving in the state must pour into Double/Float/BigDecimal/long fields
     if (value instanceof Number number) {
+      if ((int.class.equals(targetType) || Integer.class.equals(targetType))
+          && WholeNumbers.fits(targetType, number)) {
+        return number.intValue();
+      }
       if (double.class.equals(targetType) || Double.class.equals(targetType)) {
         return number.doubleValue();
       }
