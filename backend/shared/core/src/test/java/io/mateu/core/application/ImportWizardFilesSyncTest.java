@@ -18,6 +18,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * The files people really have, through the whole import wizard: what reaches {@code importRows} is
@@ -132,6 +134,31 @@ class ImportWizardFilesSyncTest {
     assertThat(checked).containsEntry("columnsLeftOut", 1);
     doImport(checked);
     assertThat(imported).extracting(person -> person.name).containsExactly("Anita");
+  }
+
+  // ── limits ──────────────────────────────────────────────────────────────────
+
+  @ParameterizedTest
+  @CsvSource({
+    "0,true",
+    "0.00,true",
+    "0.01,true",
+    "9.99,true",
+    "10,true",
+    "10.00,true",
+    "10.01,false",
+    "-0.01,false",
+    "11,false",
+    "-1,false",
+    "99999999999999999999,false"
+  })
+  void aDecimalIsHeldToTheLimitsWithItsDecimals(String said, boolean valid) throws Exception {
+    for (var column : List.of("amount", "rate")) {
+      var checked = checked(mapping("name," + column + "\nA," + said + "\n"));
+      assertThat(checked).as(column).containsEntry("validRows", valid ? 1 : 0);
+      doImport(checked);
+      assertThat(imported).hasSize(valid ? 1 : 0);
+    }
   }
 
   // ── helpers ─────────────────────────────────────────────────────────────────

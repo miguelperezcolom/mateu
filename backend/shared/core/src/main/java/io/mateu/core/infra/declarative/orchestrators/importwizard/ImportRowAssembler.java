@@ -219,9 +219,12 @@ final class ImportRowAssembler {
         && (value == null || String.valueOf(value).isBlank())) {
       issues.add(new RowIssue(line, column, "", "Must not be blank"));
     }
-    if (value instanceof Number number) {
+    if (value instanceof Number number && decimal(number) != null) {
+      // with its decimals: 10.01 is over a maximum of 10
+      var decimal = decimal(number);
       if (MetaAnnotations.isPresent(field, Min.class)
-          && number.longValue() < MetaAnnotations.find(field, Min.class).value()) {
+          && decimal.compareTo(BigDecimal.valueOf(MetaAnnotations.find(field, Min.class).value()))
+              < 0) {
         issues.add(
             new RowIssue(
                 line,
@@ -230,7 +233,8 @@ final class ImportRowAssembler {
                 "Must be at least " + MetaAnnotations.find(field, Min.class).value()));
       }
       if (MetaAnnotations.isPresent(field, Max.class)
-          && number.longValue() > MetaAnnotations.find(field, Max.class).value()) {
+          && decimal.compareTo(BigDecimal.valueOf(MetaAnnotations.find(field, Max.class).value()))
+              > 0) {
         issues.add(
             new RowIssue(
                 line,
@@ -240,6 +244,14 @@ final class ImportRowAssembler {
       }
     }
     return issues;
+  }
+
+  private static BigDecimal decimal(Number number) {
+    try {
+      return new BigDecimal(number.toString());
+    } catch (NumberFormatException notFinite) {
+      return null;
+    }
   }
 
   /** The CSV column mapped onto the field (for issue reporting), or the field name itself. */
