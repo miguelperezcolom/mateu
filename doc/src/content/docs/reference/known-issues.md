@@ -119,6 +119,12 @@ leaves the field empty, or `0` in an `Amount` field. There is no message. A fix 
 
 **Workaround:** type amounts without thousands separators (`1234.56` or `1234,56`) and check the figure before saving.
 
+### Desktop app: a comma in a number is always the decimal one
+
+In a field that takes decimals, the desktop app reads `1,234` as 1.234, also in English. A fix is planned for 3.5.
+
+**Workaround:** type numbers without thousands separators.
+
 ### Desktop app: offline, a value set back to what it was is still sent
 
 Working offline in the desktop app: change a field, save, put the old value back and save again before the first change
@@ -521,6 +527,15 @@ With TypeScript, `3.75` sent to a whole-number field is saved as `3`. With Pytho
 the same way, and one sent as text leaves the field with the value it had. A fix is planned for 3.5.
 
 **Workaround:** declare the field as a decimal if decimals can be typed, and check there that it is a whole number.
+
+### .NET, Python and TypeScript: a CSV import can read some files wrongly
+
+In an import wizard, two columns with the same header both take the values of the first one, and two columns set to the same
+field leave only the last one, without a message. In a row with more values than headers the extra ones are left out, and a
+quote that is never closed takes the rows after it into one value. The Java server reports these files. A fix is planned for 3.5.
+
+**Workaround:** give every column its own header and its own field, export the file with a spreadsheet instead of writing it
+by hand, and compare the number of rows in the preview with the file's.
 
 ### .NET, Python and TypeScript: calendar events without an id
 

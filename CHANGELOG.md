@@ -188,7 +188,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   left out. Now nothing is saved and the message names the field, or the list and the row: "Lines 2 · Quantity: Must be a whole
   number between -2147483648 and 2147483647" (in Spanish, French, German, Portuguese and Italian too). It holds for `int`,
   `long`, `short`, `byte` and `BigInteger`, in forms, rows, actions, wizards and changes made offline. An address (`?units=…`)
-  with such a number opens the page without it.
+  with such a number opens the page without it. Vaadin's own whole-number field never sends a decimal:
+  typing 3.75 puts back, on leaving the field, the number it had.
 - **Wizards, a field the user empties stays empty.** A field with an initial value got it back as soon as the wizard moved
   to another step, and the completion action received the value that the user had removed. A number, a date, an optional
   value or a field inside a nested object, going forward or back. A step not visited yet still has its initial values.
