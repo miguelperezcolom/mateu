@@ -6428,6 +6428,9 @@
         "data" : {
           "description" : "Any JSON value."
         },
+        "sameRecord" : {
+          "type" : "boolean"
+        },
         "state" : {
           "description" : "Any JSON value."
         },
