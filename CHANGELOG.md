@@ -325,6 +325,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   and the device is told the version the store gave it, also for a new record. A real conflict is still reported.
 - **A calendar page whose events have no id:** clicking one could open another, and events with the same title on
   the same day were drawn only once. Each one is drawn and opens itself (Java).
+- **Lists filtered in memory (the default `CrudStore.find`):** a filter on a number could leave rows out by their
+  decimals alone (9.0 did not find 9.00), and very large integers could be filtered and sorted wrongly. Exact match,
+  ranges and sorting now compare numbers by value.
 
 ## [3.3.3] - 2026-12-25
 
