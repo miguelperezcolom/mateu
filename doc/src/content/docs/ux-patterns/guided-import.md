@@ -60,6 +60,12 @@ The four steps:
    CSV line number, column, offending value and reason — conversion failures (`"abc"` into an
    `int`, a non-ISO date) and constraint violations (`@NotNull`, `@NotEmpty`, `@NotBlank`,
    `@Min`, `@Max`). This step carries the **Import** button.
+
+   A row with fewer values than the header is fine: a spreadsheet leaves out the last empty cells,
+   and those fields keep their class's default. So are spare separators at the end of a row. A row
+   with **more** values than columns is a problem and isn't imported: it usually has a separator
+   inside a value that isn't in quotes (`9,25`). Quotes that are never closed stop the wizard at
+   the first step, with their line, since the rest of the file can't be told apart.
 4. **Result** — how many rows were imported and how many skipped.
 
 Only the valid rows reach `importRows`, already **typed** (`List<Product>`, coerced basics:

@@ -208,6 +208,56 @@ class ImportWizardFilesSyncTest {
     assertThat(imported.getFirst().active).isNull();
   }
 
+  // ── files that are not well written ─────────────────────────────────────────
+
+  @Test
+  void aRowWithMoreValuesThanColumnsIsNotImportedInPart() throws Exception {
+    var checked = checked(mapping("name,amount\nA,1\nB,9,25\nC,2\n"));
+    assertThat(checked).containsEntry("validRows", 2).containsEntry("invalidRows", 1);
+    assertThat(issues(checked))
+        .containsExactly("3||25|More values than columns: check the separators and the quotes");
+    doImport(checked);
+    assertThat(imported).extracting(person -> person.name).containsExactly("A", "C");
+  }
+
+  @Test
+  void whatASpreadsheetWritesForEmptyCellsIsNoError() throws Exception {
+    // short rows, spare separators at the end, a file with a byte order mark
+    doImport(checked(mapping("\uFEFFname,alias,amount\r\nA\r\nB,b\r\nC,c,3,,\r\nD,,4, \r\n")));
+    assertThat(imported)
+        .extracting(Person::toString)
+        .containsExactly("A/null/null", "B/b/null", "C/c/3", "D/null/4");
+  }
+
+  @Test
+  void aQuoteThatIsNeverClosedStopsTheImportSayingItsLine() throws Exception {
+    for (var csv : List.of("name,alias\nA,a\n\nB,\"uno\nC,dos\n", "name,alias\nA,a\n\nB,\"\n")) {
+      var state = state(mateu.sync("/people-import"));
+      state.put("pasted", csv);
+      var refused = run("next", state);
+      assertThat(refused.fragments()).isEmpty();
+      assertThat(String.valueOf(refused.messages())).contains("line 4");
+    }
+  }
+
+  @Test
+  void aQuoteInsideAValueIsPartOfIt() throws Exception {
+    doImport(checked(mapping("name,alias\nTV,24\"\nPhone,6\"\nCable, \"a, b\"\n")));
+    assertThat(imported)
+        .extracting(Person::toString)
+        .containsExactly("TV/24\"/null", "Phone/6\"/null", "Cable/a, b/null");
+  }
+
+  @Test
+  void aProblemIsSaidWithTheLineOfTheFile() throws Exception {
+    var checked =
+        checked(mapping("name,amount\r\nA,1\r\n\r\n\"B\nb\",XX\r\n,\r\nC,YY\r\n\n\nD,1,2,3\r\n"));
+    assertThat(checked).containsEntry("validRows", 1);
+    assertThat(issues(checked))
+        .extracting(issue -> issue.split("\\|")[0])
+        .containsExactly("4", "7", "10");
+  }
+
   // ── helpers ─────────────────────────────────────────────────────────────────
 
   private static Map<String, Object> mapping(String csv) throws Exception {

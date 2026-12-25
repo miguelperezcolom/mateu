@@ -161,6 +161,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   edited, or stays in the same one when there is none, and the arrows reach every cell. Vaadin and Aura.
 - **Matrix grid, large grids edited in batch:** the more rows a grid had, the slower each change was, because every cell went over
   the pending edits of the whole grid again. They are now read once per drawing. Vaadin and Aura.
+- **CSV import, files that aren't well written.** A row with more values than columns (`B,9,25`) is reported instead of being
+  imported without the last ones, and a quote that is never closed stops the import with its line instead of taking the rest of
+  the file into one cell. A quote inside a value (`24"`) is part of it, and problems name the line of the file, empty lines
+  included. Rows that leave out their last empty cells are still valid.
 - **CSV import, yes and no.** `yes`, `1` or a typo such as `tru` were imported as false, with no warning. The usual ways of
   writing them are read now (`true`/`false`, `yes`/`no`, `1`/`0`, `on`/`off`, and what a spreadsheet writes in Spanish, French,
   German, Portuguese or Italian), and any other word is reported with its line and column.

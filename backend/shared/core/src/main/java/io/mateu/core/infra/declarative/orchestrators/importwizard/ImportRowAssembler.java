@@ -103,8 +103,9 @@ final class ImportRowAssembler {
   static <Row> Preview<Row> assemble(
       HttpRequest httpRequest,
       Class<Row> rowClass,
-      List<List<String>> records,
+      CsvParser.Csv csv,
       List<ColumnMapping> mappings) {
+    var records = csv.rows();
     var validRows = new ArrayList<Row>();
     var issues = new ArrayList<RowIssue>();
     int invalidRowCount = 0;
@@ -113,7 +114,7 @@ final class ImportRowAssembler {
     }
     var header = records.get(0);
     for (int r = 1; r < records.size(); r++) {
-      int line = r + 1; // 1-based, counting the header line
+      int line = csv.lines().get(r);
       var record = records.get(r);
       var rowIssues = new ArrayList<RowIssue>();
       Row row;
@@ -130,6 +131,21 @@ final class ImportRowAssembler {
         throw new RuntimeException(cause);
       } catch (ReflectiveOperationException e) {
         throw new RuntimeException("Cannot instantiate " + rowClass.getName(), e);
+      }
+      // fewer values than columns are its last ones empty, as spreadsheets write them; one too many
+      // is a value cut in two, and the ones after it are in the wrong column
+      if (record.size() > header.size()) {
+        var spare = record.subList(header.size(), record.size());
+        if (!spare.stream().allMatch(String::isBlank)) {
+          invalidRowCount++;
+          issues.add(
+              new RowIssue(
+                  line,
+                  "",
+                  String.join(" ", spare).trim(),
+                  "More values than columns: check the separators and the quotes"));
+          continue;
+        }
       }
       for (var mapping : mappings) {
         if (mapping.targetField == null || mapping.targetField.isBlank()) {

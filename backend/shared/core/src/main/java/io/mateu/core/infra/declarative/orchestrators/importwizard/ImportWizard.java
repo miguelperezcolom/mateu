@@ -92,9 +92,11 @@ public abstract class ImportWizard<Row> extends Wizard implements TitleSupplier 
     currentRequest = httpRequest;
     try {
       int before = currentStepNumber();
-      // past the upload step, which makes the mapping again
-      if (before > 0 && ("next".equals(actionId) || "doImport".equals(actionId))) {
-        var refused = fieldTakenTwice(httpRequest);
+      if ("next".equals(actionId) || "doImport".equals(actionId)) {
+        var refused = quoteLeftOpen(httpRequest);
+        if (refused == null && before > 0) { // the upload step makes the mapping again
+          refused = fieldTakenTwice(httpRequest);
+        }
         if (refused != null) {
           return refused;
         }
@@ -113,6 +115,19 @@ public abstract class ImportWizard<Row> extends Wizard implements TitleSupplier 
       // cleared before the response state is serialized, so the stash never leaks into it
       currentRequest = null;
     }
+  }
+
+  /**
+   * An error with the line of a quote that is never closed, or null: what follows is unreadable.
+   */
+  private Message quoteLeftOpen(HttpRequest httpRequest) {
+    var line = CsvParser.read(upload.content()).openQuoteLine();
+    return line == null
+        ? null
+        : Message.error(
+            BuiltInTexts.translate(
+                    "The quotes opened on line {0} are never closed. Check the file.", httpRequest)
+                .replace("{0}", String.valueOf(line)));
   }
 
   /**
@@ -222,6 +237,6 @@ public abstract class ImportWizard<Row> extends Wizard implements TitleSupplier 
 
   private ImportRowAssembler.Preview<Row> buildPreview() {
     return ImportRowAssembler.assemble(
-        currentRequest, rowClass(), CsvParser.parse(upload.content()), mapping.mappings);
+        currentRequest, rowClass(), CsvParser.read(upload.content()), mapping.mappings);
   }
 }

@@ -55,6 +55,9 @@ public final class BuiltInTexts {
               Map.entry("Cannot be empty", "No puede estar vacío"),
               // the CSV import wizard
               Map.entry(
+                  "The quotes opened on line {0} are never closed. Check the file.",
+                  "Las comillas que se abren en la línea {0} no se cierran. Revisa el archivo."),
+              Map.entry(
                   "Several columns go to the field {0}: {1}. Choose one.",
                   "Varias columnas van al campo {0}: {1}. Elige una."),
               // a number that a whole-number field can't hold (WholeNumbers)
@@ -97,6 +100,9 @@ public final class BuiltInTexts {
               Map.entry("Overwrite", "Écraser"),
               Map.entry("Cannot be empty", "Ne peut pas être vide"),
               Map.entry(
+                  "The quotes opened on line {0} are never closed. Check the file.",
+                  "Les guillemets ouverts à la ligne {0} ne sont jamais fermés. Vérifiez le fichier."),
+              Map.entry(
                   "Several columns go to the field {0}: {1}. Choose one.",
                   "Plusieurs colonnes vont au champ {0} : {1}. Choisissez-en une."),
               Map.entry("Must be a whole number", "Doit être un nombre entier"),
@@ -135,6 +141,9 @@ public final class BuiltInTexts {
               Map.entry("Apply", "Übernehmen"),
               Map.entry("Overwrite", "Überschreiben"),
               Map.entry("Cannot be empty", "Darf nicht leer sein"),
+              Map.entry(
+                  "The quotes opened on line {0} are never closed. Check the file.",
+                  "Die in Zeile {0} geöffneten Anführungszeichen werden nicht geschlossen. Prüfen Sie die Datei."),
               Map.entry(
                   "Several columns go to the field {0}: {1}. Choose one.",
                   "Mehrere Spalten gehen in das Feld {0}: {1}. Wählen Sie eine aus."),
@@ -175,6 +184,9 @@ public final class BuiltInTexts {
               Map.entry("Overwrite", "Sobrescrever"),
               Map.entry("Cannot be empty", "Não pode ficar vazio"),
               Map.entry(
+                  "The quotes opened on line {0} are never closed. Check the file.",
+                  "As aspas abertas na linha {0} nunca são fechadas. Verifique o arquivo."),
+              Map.entry(
                   "Several columns go to the field {0}: {1}. Choose one.",
                   "Várias colunas vão para o campo {0}: {1}. Escolha uma."),
               Map.entry("Must be a whole number", "Deve ser um número inteiro"),
@@ -213,6 +225,9 @@ public final class BuiltInTexts {
               Map.entry("Apply", "Applica"),
               Map.entry("Overwrite", "Sovrascrivi"),
               Map.entry("Cannot be empty", "Non può essere vuoto"),
+              Map.entry(
+                  "The quotes opened on line {0} are never closed. Check the file.",
+                  "Le virgolette aperte alla riga {0} non vengono mai chiuse. Controlla il file."),
               Map.entry(
                   "Several columns go to the field {0}: {1}. Choose one.",
                   "Più colonne vanno nel campo {0}: {1}. Scegline una."),

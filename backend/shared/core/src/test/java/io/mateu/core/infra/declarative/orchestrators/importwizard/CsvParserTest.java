@@ -53,6 +53,21 @@ class CsvParserTest {
   }
 
   @Test
+  void aQuoteInsideAValueIsNoQuoteOfTheSeparatorEither() {
+    var rows = CsvParser.parse("size 24\",b;c;d\nx;y;z");
+    assertThat(rows.get(0)).containsExactly("size 24\",b", "c", "d");
+  }
+
+  @Test
+  void everyRecordKnowsTheLineItStartsOn() {
+    var csv = CsvParser.read("a,b\r\n\r\n\"1\r\n1\",2\r3,4\n\n5,6");
+    assertThat(csv.rows()).hasSize(4);
+    assertThat(csv.lines()).containsExactly(1, 3, 5, 7);
+    assertThat(csv.openQuoteLine()).isNull();
+    assertThat(CsvParser.read("a\n1\n\"2\n3").openQuoteLine()).isEqualTo(3);
+  }
+
+  @Test
   void blankContentParsesToNoRows() {
     assertThat(CsvParser.parse(null)).isEmpty();
     assertThat(CsvParser.parse("   ")).isEmpty();
