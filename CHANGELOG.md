@@ -320,7 +320,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   sheet with wider letter or word spacing cut one-word column headers ("Units", "Active", "Total") that
   cannot wrap. The columns are measured with that spacing, and measured again when it changes.
 - **Redwood: the URL box of an image field has a name.** It is the field's label (it had none, WCAG 4.1.2).
-
+- **Working offline with a JPA or Spring Data store** (`CrudStoreSyncSource`, a record with their `@Version`): an
+  edit sent from the device failed with a locking error although nobody else had changed the record. It is saved now,
+  and the device is told the version the store gave it, also for a new record. A real conflict is still reported.
 
 ## [3.3.3] - 2026-12-25
 

@@ -91,8 +91,7 @@ public class CrudStoreSyncSource<T extends Identifiable> implements SyncSource<T
         if (stored != null) {
           return PushOutcome.rejected(EXISTS);
         }
-        store.save(change.record());
-        return PushOutcome.accepted(versionOf(change.record(), versionField), change.record());
+        return saved(change.record(), versionField);
       }
       case DELETE -> {
         if (stored == null) {
@@ -112,20 +111,35 @@ public class CrudStoreSyncSource<T extends Identifiable> implements SyncSource<T
           return PushOutcome.conflict(stored, versionOf(stored, versionField));
         }
         var posted = new LinkedHashMap<String, Object>(change.changedFields());
-        Object next = null;
         if (versionField != null) {
-          next = nextVersion(versionOf(stored, versionField), versionField);
-          posted.put(versionField.getName(), next);
+          if (OptimisticLock.isStoreManaged(versionField)) {
+            // the provider increments it: the record is saved with the version it was read with
+            posted.remove(versionField.getName());
+          } else {
+            posted.put(
+                versionField.getName(), nextVersion(versionOf(stored, versionField), versionField));
+          }
         }
         var idField = ClientWritableFields.declaredIdOf(type);
         var entity =
             ClientWritableFields.entityFor(
                 type, posted, stored, idField != null ? idField : "id", false, httpRequest);
-        store.save(entity);
-        return PushOutcome.accepted(
-            versionField != null ? versionOf(entity, versionField) : null, entity);
+        return saved(entity, versionField);
       }
     }
+  }
+
+  /**
+   * Saves {@code entity} and answers it with its version. A store-managed one is read back: the
+   * provider may move the version on a copy of its own, leaving what was handed to it as it was.
+   */
+  private PushOutcome saved(T entity, Field versionField) {
+    var id = store.save(entity);
+    var kept = entity;
+    if (versionField != null && OptimisticLock.isStoreManaged(versionField) && id != null) {
+      kept = store.findById(id).orElse(entity);
+    }
+    return PushOutcome.accepted(versionOf(kept, versionField), kept);
   }
 
   private static boolean isStale(
