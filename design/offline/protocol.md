@@ -305,7 +305,12 @@ Portable by rule (`portable.test.ts`): runtime imports relative with `.ts`, alia
   update → merged changedFields (later wins), first baseVersion kept; delete after create → both
   dropped; delete after update → delete with the update's baseVersion. Never across an action entry
   (any action after the earlier change), never INTO an entry that was ever sent (`attempts > 0`: a
-  timed-out send may have landed, so its changeId keeps its body for every retry). `nextToSend`: the
+  timed-out send may have landed, so its changeId keeps its body for every retry). With `base` (the
+  record's, always given by `recordLocalChange`) a field set back to it leaves `changedFields` (`ignore`:
+  the key, the version), and an update left with none leaves the log — the record is `clean` again —
+  unless an EARLIER change of the record is still open: that one writes the undone value, so the later
+  entry stays, and `applyAccepted` of the earlier one adds the field to it (`discardEntry` too when the
+  discarded one was sent and never answered; otherwise the emptied entry goes with it). `nextToSend`: the
   head `pending`/`sending` entry; a `rejected`/`conflict` head blocks; `blocked` entries (dataset
   refused) are skipped — kept for the user, never sent. `applyAccepted` removes the entry and rebases
   the record's later changes on the answered version (and key). Plus `replaceEntry` (NEW changeId at

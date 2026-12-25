@@ -91,7 +91,10 @@ export const resolveConflict = async (ports: ResolvePorts, changeId: string, mer
         const theirs = entry.conflict?.current ?? {}
         const currentVersion = entry.conflict?.currentVersion
         const record = { ...theirs, ...merged }
-        const next = replaceEntry(log, changeId, {
+        // the decision is later than the changes that wait behind it: they keep what they change, on top of it
+        const rebased = log.map((e) => (e.seq > entry.seq && e.kind === 'change' && e.op === 'update' && e.dataset === entry.dataset && e.key === entry.key
+            ? { ...e, record: { ...record, ...(e.changedFields ?? {}) } } : e))
+        const next = replaceEntry(rebased, changeId, {
             op: entry.op === 'create' ? 'update' : entry.op,
             record,
             changedFields: changedFieldsBetween(theirs, record),

@@ -132,6 +132,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- **Working offline, a value set back to what it was:** the synchronisation saved the value that had been undone. Changing a
+  field, saving, putting the original back and saving again now leaves nothing to send (or only the other fields that did
+  change), and the record is no longer marked as pending. If the first change was already on its way, the original is sent
+  after it. Saving a form without changing anything no longer queues an empty change. In the browser and on the phone, with
+  every backend.
 - **TypeScript:** a crud declared `@inlineEditing()` no longer announces that its rows can be saved from the list. The
   TypeScript server does not have that yet: the list never drew the cells as editable, and the save was always refused.
   Edit the record in its form. `@inlineEditing()` on a list field of a form works as before.
