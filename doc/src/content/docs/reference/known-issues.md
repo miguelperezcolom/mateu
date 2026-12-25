@@ -24,27 +24,6 @@ limitation. The adapter warns about it once at startup.
 **Workaround:** run on JDK 24 or later, or set `micronaut.executors.blocking.virtual=false`. See
 [Micronaut](/java-create-your-project/micronaut/).
 
-### Micronaut starter: saving from a drawer fails
-
-In an app made from the Micronaut starter and run from its single jar, creating or editing a record in a drawer
-(`editInDrawer()`) ends in "An unexpected error occurred". Saving from the record's own page works.
-
-**Workaround:** add this to the `<plugins>` of your `pom.xml` and build again:
-
-```xml
-<plugin>
-  <groupId>org.apache.maven.plugins</groupId>
-  <artifactId>maven-jar-plugin</artifactId>
-  <configuration>
-    <archive>
-      <manifestEntries><Multi-Release>true</Multi-Release></manifestEntries>
-    </archive>
-  </configuration>
-</plugin>
-```
-
-The starter will have it from 3.3.4. A project you already have needs it added.
-
 ### Long-running actions and proxy read timeouts
 
 Streamed actions (server-sent events) send `X-Accel-Buffering: no` and
@@ -77,23 +56,6 @@ quarkus.jackson.fail-on-empty-beans=false
 ```
 
 Or give the class a public field, or a private one with a getter.
-
-### Helidon: Mateu's log lines don't appear
-
-Projects created from the Helidon starter have no SLF4J provider, so nothing Mateu logs is shown, its warnings about refused requests
-included. The application starts with `SLF4J(W): No SLF4J providers were found`. A fix of the starter is planned for 3.3.4; existing
-projects need the workaround.
-
-**Workaround:** add this to the `<dependencies>` of your `pom.xml`. The version comes from Helidon's parent
-(`io.helidon.applications:helidon-mp`), and the lines go to Helidon's own log.
-
-```xml
-<dependency>
-    <groupId>org.slf4j</groupId>
-    <artifactId>slf4j-jdk14</artifactId>
-    <scope>runtime</scope>
-</dependency>
-```
 
 ## Renderers
 
@@ -165,34 +127,6 @@ mixes its own sections with an island's, or embeds two islands, indexes only its
 **Workaround:** give the host page the sections, or open the island's screen on its own route when
 it needs its index.
 
-### Redwood: signing in with an `oidc` provider never finishes
-
-With the Redwood renderer, the built-in sign-in doesn't complete with an `oidc` provider. With one provider the browser keeps going
-back to it; with several, the list of providers comes up again. The other web renderers are not affected. A fix is planned for a
-later version.
-
-**Workaround:** declare a [`bff` provider](/deploy/sign-in/) instead, which is also the recommended one. It signs in as expected; only
-if the provider refuses the user does the browser keep going back to it.
-
-### Redwood: after sorting, searching or deleting, another row can appear ticked
-
-With the Redwood renderer, the tick stays in its place in the list and not with its record. If you sort or search a list with ticked
-rows, the row that takes a ticked row's place appears ticked instead, and Delete deletes that one. With Python, .NET and TypeScript it
-also happens after you delete a ticked row: if you then tick another one and press Delete, both are deleted. The confirmation gives the
-record's name, or how many there are, but a list with Undo (`Restorable`) deletes without asking, and Undo may not bring the record
-back (see the next entry). A fix is planned for 3.3.4.
-
-**Workaround:** sort and search first, and tick the rows afterwards. Before you press Delete, look at which rows are ticked. After a
-delete, untick the row that appears ticked, or reload the page.
-
-### Redwood, lists with Undo: only the first delete after loading the page can be undone
-
-In a list with Undo (`Restorable`), Redwood shows the Undo message only for the first delete after the page loads. Later deletes show
-no Undo of their own. If the first message is still on screen, its Undo brings back only the first delete. We have seen this with
-Java, .NET and Python backends; TypeScript may be affected too. A fix is planned.
-
-**Workaround:** reload the page before you delete again, if you may need to undo it.
-
 ### Redwood: after working offline, the menu can stop responding
 
 With no connection, a menu option whose screen isn't on the device shows "You're offline". After the connection comes back,
@@ -235,20 +169,6 @@ button opens. We have seen both work in a crud with Java.
 
 With a .NET or Python backend, the web client doesn't work offline: the data is downloaded, but with no network lists are
 empty and records don't open. It works with a Java backend.
-
-If the network drops while a New form is open, Save stores the record on the device but the form stays open, and saving again
-creates a second record. The same happens if the form is still open when the network comes back.
-
-**Workaround:** save once and then leave the form from the menu.
-
-### Offline in the browser: changes that stay pending, and an empty page after reloading
-
-- After the network comes back, the changes can stay as pending on the device until you go back to the app's tab, or open the
-  app again at least half a minute after closing it. Nothing is lost.
-- With Java, reloading the page after saving a record offline can show it empty, with a notice that the changes haven't been
-  sent. Open the record again from the list.
-
-A fix for both is planned for 3.3.4.
 
 ### Offline in the browser: changes aren't sent if the app gets the token only after a 401
 
@@ -299,17 +219,10 @@ If the session is over when the app synchronizes, changes that aren't sent yet c
 
 A fix is planned for a later version.
 
-### Python, .NET and TypeScript: a select in a record's form stays empty when the server fetches its options
+### Python, .NET and TypeScript: a list that can't delete rows draws no tick boxes
 
-In a crud's form, and in the view, edit and new forms of a `Listing` with `Navigable`, `Editable` or `Creatable`, a select
-whose options come from `RestOptions` with `proxy` has nothing in it, for every user. It works with Java. A fix is planned
-for a later version.
-
-### Python, .NET and TypeScript: a list's own buttons on ticked rows do nothing
-
-With the Vaadin renderer, pressing a button that your application adds to a list, to act on the ticked rows, does nothing: no
-request is sent and there is no message. It works with Java. A fix is planned for 3.3.4. In these three backends, a list that
-isn't a crud and can't delete rows draws no tick boxes either, so its own buttons stay disabled. That part is planned for a later version.
+In these three backends, a list that isn't a crud and can't delete rows draws no tick boxes, so the buttons that your application
+adds to it stay disabled. A fix is planned for a later version.
 
 **Workaround:** put the button on the record instead of the list (`@view_toolbar_button` in Python, `[ViewToolbarButton]` in
 .NET, `@viewToolbarButton` in TypeScript). The user opens the record and presses it there, one record at a time.
