@@ -48,7 +48,7 @@ package entry, which every app imports before declaring a class). No `experiment
 `reflect-metadata`.
 
 ```ts
-import { ui, title, section, required, button, Message } from "@mateu/server";
+import { ui, title, section, required, button, Message } from "@mateu-io/server";
 
 @ui("/person") @title("Person")
 class Person {
@@ -63,10 +63,10 @@ with the wire's member names, as in the ports.
 
 ## 3. Packaging and runtime
 
-- npm package **`@mateu/server`** (scope `@mateu` free on 2026-12-06; `mateu-ui` — the PyPI name —
+- npm package **`@mateu-io/server`** (scope `@mateu` free on 2026-12-06; `mateu-ui` — the PyPI name —
   is taken on npm by an older, unrelated-to-this-port package, and `mateu` reads like the web client
   lib `libs/mateu`). One package, subpath exports:
-  `@mateu/server` (authoring + core), `@mateu/server/node` (Node `http`), `/express`, `/fastify`,
+  `@mateu-io/server` (authoring + core), `@mateu-io/server/node` (Node `http`), `/express`, `/fastify`,
   `/hono`, `/fetch` (a Web `Request → Response` handler: Hono, Bun, Deno, workers).
   Framework packages are optional peer dependencies — an app installs only its own.
 - ESM only, Node ≥ 22, TypeScript `strict`, `vitest`, `eslint` (typescript-eslint). Runtime

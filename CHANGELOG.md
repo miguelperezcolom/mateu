@@ -112,6 +112,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   `CalendarPage` gains `rollingDays()` / `pastDays()`; its ‹ / › step by a year or by the window.
   Vaadin, Aura, Redwood, Primer, SLDS, UI5 and React Native; Java, .NET, Python and TypeScript
   backends; conformance case `calendar-views`.
+- **npm:** the Vaadin renderer is on npm again, as `@mateu-io/vaadin`, and the TypeScript server for the first time, as
+  `@mateu-io/server`. In a TypeScript project that takes the server from a clone, change `@mateu/server` to
+  `@mateu-io/server` in `package.json` and in the imports. The old `mateu-vaadin` package on npm stays at `0.0.15` and
+  doesn't work with 3.x.
 
 ### Changed
 

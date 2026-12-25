@@ -44,12 +44,12 @@ Fields appear in declaration order (ES2022 class fields). Methods are actions.
 
 ## Install
 
-:::caution[Not on npm yet]
-The TypeScript server isn't on npm yet; don't install a package with this name from npm. Build it from
-the repository, as below. It will be published as `@mateu-io/server`.
-:::
+```bash
+npm install @mateu-io/server
+```
 
-Build it from a clone of the repository at the release you want, next to your project:
+It's on npm since 3.4. For an earlier version, or to try a change of your own, build it from a clone of the
+repository next to your project:
 
 ```bash
 git clone --depth 1 --branch vMATEU_VERSION https://github.com/miguelperezcolom/mateu.git
@@ -57,16 +57,13 @@ cd mateu/backend/typescript
 npm ci && npm run build
 ```
 
-and point your project at that folder (your project next to `mateu/`):
+and point your project at that folder:
 
 ```json
 "dependencies": {
-  "@mateu/server": "file:../mateu/backend/typescript"
+  "@mateu-io/server": "file:../mateu/backend/typescript"
 }
 ```
-
-`npm install` then links the folder you built; nothing comes from the npm registry. The imports in
-this manual (`from "@mateu/server"`) work as written.
 
 ESM only, Node ≥ 22. Versions move in lockstep with the Java artifacts. The framework adapters
 (Express, Fastify, Hono) are optional peer dependencies: install only your own.
@@ -81,7 +78,7 @@ generate it as a project of your own. Build the server from the repository first
 
 ```ts
 // views.ts
-import { app, Crud, editableOnlyWhenCreating, enumOf, menuItem, money, required, title, ui } from "@mateu/server";
+import { app, Crud, editableOnlyWhenCreating, enumOf, menuItem, money, required, title, ui } from "@mateu-io/server";
 
 export enum ProductStatus { Available = "Available", OutOfStock = "OutOfStock" }
 
@@ -109,8 +106,8 @@ export class Shell {
 
 ```ts
 // main.ts
-import { MateuHttp } from "@mateu/server";
-import { mateuNodeServer } from "@mateu/server/node";
+import { MateuHttp } from "@mateu-io/server";
+import { mateuNodeServer } from "@mateu-io/server/node";
 import { Products, Shell } from "./views.js";
 
 mateuNodeServer(new MateuHttp([Shell, Products])).listen(8080);
@@ -122,11 +119,11 @@ mateuNodeServer(new MateuHttp([Shell, Products])).listen(8080);
 
 | Host | Import | Use |
 |---|---|---|
-| node:http | `@mateu/server/node` | `mateuNodeServer(mateu).listen(8080)` |
-| Express | `@mateu/server/express` | `app.use(mateuExpress(mateu))` |
-| Fastify | `@mateu/server/fastify` | `await app.register(mateuFastify(mateu))` |
-| Hono | `@mateu/server/hono` | `app.use("*", mateuHono(mateu))` |
-| Web `fetch` (Bun, Deno, workers) | `@mateu/server/fetch` | `mateuFetchHandler(mateu)` |
+| node:http | `@mateu-io/server/node` | `mateuNodeServer(mateu).listen(8080)` |
+| Express | `@mateu-io/server/express` | `app.use(mateuExpress(mateu))` |
+| Fastify | `@mateu-io/server/fastify` | `await app.register(mateuFastify(mateu))` |
+| Hono | `@mateu-io/server/hono` | `app.use("*", mateuHono(mateu))` |
+| Web `fetch` (Bun, Deno, workers) | `@mateu-io/server/fetch` | `mateuFetchHandler(mateu)` |
 
 To see the app in a browser, point `MATEU_UI` (or the `ui` option) at the `io.mateu:mateu-vaadin`
 jar of your Mateu version (or `mateu-redwood`, `mateu-primer`…) or its extracted `static/` folder:

@@ -1,4 +1,4 @@
-// @mateu/server/testing: the public harness that drives a UI like a renderer, with no browser
+// @mateu-io/server/testing: the public harness that drives a UI like a renderer, with no browser
 // (Python's test_testing_harness.py, Java's MateuTestTest).
 import { beforeEach, describe, expect, test } from "vitest";
 import { addressOf, MateuTest, MateuTestError } from "../../src/testing/index.js";

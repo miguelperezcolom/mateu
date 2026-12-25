@@ -416,7 +416,7 @@ last column says where the review (3.0-alpha.412) did converge, and why.
 
 ### TypeScript (preview)
 
-A fourth server, [TypeScript / Node](/typescript-user-manual/) (`@mateu/server`, `backend/typescript`),
+A fourth server, [TypeScript / Node](/typescript-user-manual/) (`@mateu-io/server`, `backend/typescript`),
 emits the same wire and runs the same conformance corpus. It is a **preview**: it is not a column of
 the table above yet. What it supports today: forms (sections, tabs, zones, field types, stereotypes,
 validation on both legs, client rules, nested and inline forms, grid fields); actions with their
@@ -454,7 +454,7 @@ their keys checked at registration, embedded chrome). The mobile UI manifest
 (the same manifest bytes, worker, registration script and icons as the other servers), the sign-in
 providers (the manifest's `auth` and `<meta name="mateu-auth">`, all of `conformance/client/sign-in.json`
 byte for byte), the public base path (`MATEU_PUBLIC_BASE_PATH`, a trusted `X-Forwarded-Prefix`) and
-the public test harness (`@mateu/server/testing`). It matches the whole conformance corpus. Not yet: the
+the public test harness (`@mateu-io/server/testing`). It matches the whole conformance corpus. Not yet: the
 offline sync protocol (the bundle exporter is Java-only).
 
 Port idiom (TypeScript): a supplier is a METHOD the view declares, found on the instance (the

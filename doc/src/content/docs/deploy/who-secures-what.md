@@ -69,7 +69,7 @@ def save_customer(customer: Customer, caller: Identity | None) -> None:
 ```
 
 ```ts
-import { UserFacingException } from "@mateu/server";
+import { UserFacingException } from "@mateu-io/server";
 
 export function saveCustomer(customer: Customer, caller: { roles?: string[] } | null): void {
   if (!caller?.roles?.includes("manager")) {

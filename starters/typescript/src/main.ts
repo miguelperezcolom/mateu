@@ -2,8 +2,8 @@
 //
 //   npm install && npm start      → the sync API on http://localhost:8080
 //   MATEU_UI=mateu-vaadin-<version>.jar npm start   → + the web page at http://localhost:8080
-import { MateuHttp } from "@mateu/server";
-import { mateuNodeServer } from "@mateu/server/node";
+import { MateuHttp } from "@mateu-io/server";
+import { mateuNodeServer } from "@mateu-io/server/node";
 import { Home, Products, Shell } from "./views.js";
 
 export const mateu = new MateuHttp([Shell, Home, Products], { title: "My app" });

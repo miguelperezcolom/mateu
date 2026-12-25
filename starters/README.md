@@ -26,7 +26,7 @@ Code and the tools that read `AGENTS.md` get the same guidance.
 | [`helidon-mp`](helidon-mp) | Helidon MP 4, Java 21 | `mvn package && java -jar target/mateu-starter-helidon-mp.jar` | http://localhost:8080 |
 | [`dotnet`](dotnet) | ASP.NET Core 10 (C#, .NET 10 SDK) | `MATEU_UI=mateu-vaadin-<version>.jar dotnet run` ([README](dotnet/README.md): where the jar comes from) | http://localhost:8080 |
 | [`python`](python) | FastAPI (Python 3.11+) | `pip install -r requirements.txt && MATEU_UI=mateu-vaadin-<version>.jar uvicorn main:app --port 8080` ([README](python/README.md)) | http://localhost:8080 |
-| [`typescript`](typescript) | Node 22+ (TypeScript, `@mateu/server`) | `npm install && npm start` | sync API on http://localhost:8080; the page too with `MATEU_UI=<mateu-vaadin jar or its static/>` |
+| [`typescript`](typescript) | Node 22+ (TypeScript, `@mateu-io/server`) | `npm install && npm start` | sync API on http://localhost:8080; the page too with `MATEU_UI=<mateu-vaadin jar or its static/>` |
 | [`yaml`](yaml) | Spring Boot 4 (MVC) serving YAML only | `mvn spring-boot:run` | http://localhost:8080 |
 | [`static`](static) | none — a static bundle | `mvn mateu-bundle:dev` (live reload; the finished bundle: `mvn package && npx serve -s target/mateu-bundle`) | http://localhost:3000 |
 
@@ -52,10 +52,8 @@ Inside the repository they build against the sources instead: `starters/Director
 swaps the NuGet references for `backend/dotnet` (`-p:MateuFromSources=false` opts out), and for
 Python put the sources first: `PYTHONPATH=../../backend/python uvicorn main:app --port 8080`.
 
-The TypeScript starter resolves `@mateu/server` to `backend/typescript` (a `file:` dependency; build
-that package first: `cd backend/typescript && npm ci && npm run build`). The TypeScript server isn't on
-npm yet; don't install a package with this name from npm. Build it from the repository
-([steps](https://mateu.io/typescript-user-manual/#install)); it will be published as `@mateu-io/server`.
+The TypeScript starter resolves `@mateu-io/server` to `backend/typescript` (a `file:` dependency; build
+that package first: `cd backend/typescript && npm ci && npm run build`).
 
 ## What CI checks
 

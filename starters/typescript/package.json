@@ -11,7 +11,7 @@
     "test": "npm run build && node --test dist/starter.test.js dist/products.ui.test.js"
   },
   "dependencies": {
-    "@mateu/server": "file:../../backend/typescript"
+    "@mateu-io/server": "file:../../backend/typescript"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

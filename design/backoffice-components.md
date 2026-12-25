@@ -650,7 +650,7 @@ is ~40% of the work; the other seven renderers, two (three with TS) ports and th
 
 Every item — A, B, §1–§9 — is supported in **all renderers** (Vaadin, Aura, Redwood, Primer, UI5,
 SLDS, React Native, IntelliJ) and **all backends** (Java on Spring MVC, WebFlux, Micronaut, Quarkus,
-Helidon MP; .NET; Python; the TypeScript backend `@mateu/server`, PR #1398, from the wave after it
+Helidon MP; .NET; Python; the TypeScript backend `@mateu-io/server`, PR #1398, from the wave after it
 merges — if it merges mid-wave, the open wave adds it before closing). Nothing is "done" in one
 renderer or one backend.
 

@@ -1,5 +1,5 @@
 // The whole UI: an app shell (Shell) with a menu, a home page (Home) and a CRUD over Product.
-import { app, Crud, editableOnlyWhenCreating, enumOf, menuItem, money, plainText, required, title, ui } from "@mateu/server";
+import { app, Crud, editableOnlyWhenCreating, enumOf, menuItem, money, plainText, required, title, ui } from "@mateu-io/server";
 
 export enum ProductStatus {
   Available = "Available",

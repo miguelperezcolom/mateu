@@ -3,7 +3,7 @@
 // `exports`, each load in a process of its own. A module that reads an imported class while it loads works or
 // not depending on which entry comes first, and the tests, which import from src, never see it.
 //
-// Each entry alone, every pair in both orders, and a page answered over HTTP with `@mateu/server` first.
+// Each entry alone, every pair in both orders, and a page answered over HTTP with `@mateu-io/server` first.
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
@@ -29,8 +29,8 @@ writeFileSync(
 );
 cases.push([
   "a page over HTTP",
-  `import { MateuHttp } from "@mateu/server";
-import { mateuNodeServer } from "@mateu/server/node";
+  `import { MateuHttp } from "@mateu-io/server";
+import { mateuNodeServer } from "@mateu-io/server/node";
 class Page { open = "OPEN-page"; kept = "HIDDEN-page"; }
 class Bare { open = "OPEN-bare"; }
 const server = mateuNodeServer(new MateuHttp([Page, Bare], { specsDirectory: ${JSON.stringify(specs)} })).listen(0, "127.0.0.1");

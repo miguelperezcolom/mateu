@@ -65,7 +65,7 @@ The harness ships in `mateu-ui` as `mateu_ui.testing`. It wires Mateu exactly as
 </TabItem>
 <TabItem label="TypeScript">
 
-The harness ships in `@mateu/server` as `@mateu/server/testing`. `MateuTest.start(classes, options)`
+The harness ships in `@mateu-io/server` as `@mateu-io/server/testing`. `MateuTest.start(classes, options)`
 takes what `createMateu` takes, with no server; use it from vitest, Jest or `node:test`. Every
 gesture (`open`, `set`, `press`, `search`, `open` a row) is async: `await` it.
 
@@ -171,7 +171,7 @@ def test_a_new_product_is_saved():
 
 ```ts
 import { expect, test } from "vitest";
-import { MateuTest } from "@mateu/server/testing";
+import { MateuTest } from "@mateu-io/server/testing";
 import { Home, Products, Shell } from "./views.js";
 
 test("a new product is saved", async () => {

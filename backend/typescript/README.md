@@ -1,4 +1,4 @@
-# Mateu server side for TypeScript / Node — `@mateu/server`
+# Mateu server side for TypeScript / Node — `@mateu-io/server`
 
 A TypeScript implementation of Mateu's **server side**: declare classes with decorators and serve the
 `/mateu/v3/sync` API, so every existing Mateu renderer (web, React Native, the desktop app) renders a
@@ -8,16 +8,13 @@ Node backend with **zero client changes**. Siblings: the Java reference, [.NET](
 > Status: **preview** (v1). The wire is held to the shared conformance corpus
 > (`conformance/cases`): all 142 cases match the Java goldens (`test/conformance.test.ts`).
 
-> **Not on npm yet.** The TypeScript server isn't on npm yet; don't install a package with this name
-> from npm. Build it from the repository (`cd backend/typescript && npm ci && npm run build` in a clone
-> at the release you want) and depend on the folder: `"@mateu/server": "file:<path>/backend/typescript"`.
-> It will be published as `@mateu-io/server`. Steps: [TypeScript manual](https://mateu.io/typescript-user-manual/#install).
+> On npm since 3.4: `npm install @mateu-io/server`. Steps: [TypeScript manual](https://mateu.io/typescript-user-manual/#install).
 
 ## Quickstart
 
 ```ts
-import { Crud, MateuHttp, Message, button, required, title, ui } from "@mateu/server";
-import { mateuNodeServer } from "@mateu/server/node";
+import { Crud, MateuHttp, Message, button, required, title, ui } from "@mateu-io/server";
+import { mateuNodeServer } from "@mateu-io/server/node";
 
 class Product {
   id = "";
@@ -83,11 +80,11 @@ guard (415). **CORS is off** unless `corsOrigins` / `MATEU_CORS_ALLOWED_ORIGINS`
 
 | Host | Import | Use |
 |---|---|---|
-| node:http | `@mateu/server/node` | `mateuNodeServer(mateu).listen(8080)` or `createMateuRequestListener(mateu)` |
-| Express | `@mateu/server/express` | `app.use(mateuExpress(mateu))` |
-| Fastify | `@mateu/server/fastify` | `await app.register(mateuFastify(mateu))` |
-| Hono | `@mateu/server/hono` | `app.use("*", mateuHono(mateu))` |
-| Web `fetch` (Bun, Deno, workers) | `@mateu/server/fetch` | `mateuFetchHandler(mateu)` |
+| node:http | `@mateu-io/server/node` | `mateuNodeServer(mateu).listen(8080)` or `createMateuRequestListener(mateu)` |
+| Express | `@mateu-io/server/express` | `app.use(mateuExpress(mateu))` |
+| Fastify | `@mateu-io/server/fastify` | `await app.register(mateuFastify(mateu))` |
+| Hono | `@mateu-io/server/hono` | `app.use("*", mateuHono(mateu))` |
+| Web `fetch` (Bun, Deno, workers) | `@mateu-io/server/fetch` | `mateuFetchHandler(mateu)` |
 
 **Identity**: Mateu never authenticates and never decodes a token. Every adapter takes
 `{ identity: (req) => ({ name, roles, groups, scopes, permissions }) | null }` — what YOUR
@@ -106,14 +103,14 @@ mobile" button). Every served page is a Progressive Web App (`…/mateu/v3/pwa/m
 `sw.js`, `register.js`, icons — the same bytes as the other servers); `MATEU_PWA_ENABLED=false` turns
 it off, and it is off with `MATEU_DEV=true`.
 
-## Testing your UIs (`@mateu/server/testing`)
+## Testing your UIs (`@mateu-io/server/testing`)
 
 The public test harness (experimental): it drives a UI like a renderer, with no browser and no
 server — open a route, read fields, buttons and listing rows, type, press, follow the shell to its
 home, a crud to `/new` and `/{id}/edit`, stack dialogs and drawers. Every gesture is async.
 
 ```ts
-import { MateuTest } from "@mateu/server/testing";
+import { MateuTest } from "@mateu-io/server/testing";
 
 const mateu = MateuTest.start([Shell, Products]);
 const products = await mateu.open("/products");

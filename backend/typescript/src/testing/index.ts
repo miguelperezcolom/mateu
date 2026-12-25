@@ -7,7 +7,7 @@
 // buttons. What a test reads is the /mateu/v3/sync answer every renderer receives, so a passing
 // test means the screen really looks and behaves that way:
 //
-//   import { MateuTest } from "@mateu/server/testing";
+//   import { MateuTest } from "@mateu-io/server/testing";
 //
 //   const mateu = MateuTest.start([Shell, Products]);
 //   const products = await mateu.open("/products");

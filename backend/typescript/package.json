@@ -1,5 +1,5 @@
 {
-  "name": "@mateu/server",
+  "name": "@mateu-io/server",
   "version": "0.0.0-dev",
   "description": "Mateu server side for TypeScript/Node: declare classes, serve the Mateu wire (/mateu/v3/sync) to any Mateu renderer.",
   "license": "Apache-2.0",
