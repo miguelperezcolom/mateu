@@ -119,6 +119,53 @@ class SignOutViewsTest : BasePlatformTestCase() {
         waitUntil("the end of the session") { !MateuAuthService.getInstance(project).isSignedIn() && tabs().isEmpty() }
     }
 
+    /** Two tabs, and the first one fails while it closes. */
+    private fun twoTabsTheFirstFails(): MateuVirtualFile {
+        val first = anaWorks()
+        service.session!!.openRemoteViewHandler!!("Fed job", "/jobs/1", "", null, null, "/fed")
+        waitUntil("the second tab") { tabs().size == 2 }
+        settle()
+        first.ctx!!.setDirtyState(true)
+        first.ctx.onDirtyChanged = { error("cannot close") }
+        return first
+    }
+
+    fun testATabThatFailsWhileClosingKeepsNothingElseOpen() {
+        twoTabsTheFirstFails()
+        val hers = service.session
+        hers!!.requestSignOut()
+        waitUntil("the UI started again") { service.session !== hers }
+        assertFalse(MateuAuthService.getInstance(project).isSignedIn())
+        assertEquals("tabs left", emptyList<String>(), tabs().map { it.presentableTitle })
+    }
+
+    fun testNorDoesItStopStartAgain() {
+        val notices = Collections.synchronizedList(ArrayList<com.intellij.notification.Notification>())
+        project.messageBus.connect(testRootDisposable).subscribe(com.intellij.notification.Notifications.TOPIC, object : com.intellij.notification.Notifications {
+            override fun notify(notification: com.intellij.notification.Notification) { notices += notification }
+        })
+        val tab = twoTabsTheFirstFails()
+        val hers = service.session
+        signIn("bernat")
+        tab.ctx!!.runAction("save", emptyMap())
+        val again = SyncIndicator.texts()["startAgain"]
+        fun notice() = notices.toList().firstOrNull { n -> n.actions.any { it.templatePresentation.text == again } }
+        waitUntil("the notice") { notice() != null }
+        assertSame(hers, service.session)
+        com.intellij.notification.Notification.fire(notice()!!, notice()!!.actions.first { it.templatePresentation.text == again }, null)
+        waitUntil("the UI started again") { service.session !== hers && service.session != null }
+        assertEquals("tabs left", emptyList<String>(), tabs().map { it.presentableTitle })
+    }
+
+    fun testATabThatStaysOpenShowsNothing() {
+        val tab = anaWorks()
+        closeMateuTabs(project) { error("cannot close") }
+        assertEquals(listOf(tab), tabs())
+        assertEquals(0, tab.ui.componentCount)
+        assertEquals("Mateu", tab.presentableTitle)
+        assertTrue(tab.ctx!!.isDisposed)
+    }
+
     fun testSigningOutWithSomethingUnsavedAsksFirst() {
         val tab = anaWorks()
         var asked = ""

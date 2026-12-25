@@ -258,12 +258,21 @@ class MateuViewManager(private val project: Project, private val session: AppSes
 }
 
 /** Closes the editor tabs that show Mateu views, without asking about unsaved changes; any other file stays. */
-internal fun closeMateuTabs(project: Project) {
+internal fun closeMateuTabs(project: Project, close: (MateuVirtualFile) -> Unit = { FileEditorManager.getInstance(project).closeFile(it) }) {
     val editors = FileEditorManager.getInstance(project)
+    val step = io.mateu.ijp.ui.UiWindows::step
     editors.openFiles.filterIsInstance<MateuVirtualFile>().forEach { file ->
-        file.ctx?.setDirtyState(false)
-        editors.closeFile(file)
-        file.ctx?.dispose()
+        step { file.ctx?.setDirtyState(false) }
+        step { close(file) }
+        step { file.ctx?.dispose() }
+        // it could not be closed: at least it shows nothing any more
+        if (editors.isFileOpen(file)) step {
+            file.ui.removeAll()
+            file.ui.revalidate()
+            file.ui.repaint()
+            file.presentableTitle = "Mateu"
+            editors.updateFilePresentation(file)
+        }
     }
 }
 

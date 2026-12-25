@@ -556,11 +556,11 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
 
     /** Closes what the open UI shows of whoever is signed in; the user's own files stay open. */
     private fun closeUiViews() {
-        closeMateuTabs(project)
-        io.mateu.ijp.ui.UiWindows.close(session, WindowManager.getInstance().getFrame(project))
-        MateuAssistantToolWindow.show(project, null, null)
-        navigatorRoot.removeAll()
-        navigatorRoot.repaint()
+        val step = io.mateu.ijp.ui.UiWindows::step
+        step { closeMateuTabs(project) }
+        step { io.mateu.ijp.ui.UiWindows.close(session, WindowManager.getInstance().getFrame(project)) }
+        step { MateuAssistantToolWindow.show(project, null, null) }
+        step { navigatorRoot.removeAll(); navigatorRoot.repaint() }
     }
 
     /** Closes the previous UI's screens: its editor tabs and its assistant. */
