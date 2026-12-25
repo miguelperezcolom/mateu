@@ -147,6 +147,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   change), and the record is no longer marked as pending. If the first change was already on its way, the original is sent
   after it. Saving a form without changing anything no longer queues an empty change. In the browser and on the phone, with
   every backend.
+- **Working offline, after discarding a change in conflict:** the next change to that record was still compared with the old
+  values and sent with the old version, so it was reported as a conflict again, or lost. It now starts from what the
+  server has. In the browser and on the phone.
 - **Matrix grid: typing `-3` in a cell that takes numbers left 3**, and 3 is what was saved: the minus sign was wiped as soon as it was
   typed. The same happened in the plain number field a renderer without one of its own uses. A number left half typed (`-`,
   `1e`) is now refused with a message; before, it emptied the cell. A letter no longer opens the editor of a cell that takes
