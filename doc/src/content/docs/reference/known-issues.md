@@ -193,6 +193,12 @@ device, and they aren't sent in the other person's name.
 
 **Workaround:** sign in again and reload the page, and they are sent. A fix is planned for a later version.
 
+### Python, .NET and TypeScript: a select in the forms of a `Listing` stays empty when the server fetches its options
+
+In the view, edit and new forms of a `Listing` with `Navigable`, `Editable` or `Creatable`, a select whose options come from
+`RestOptions` with `proxy` has nothing in it, for every user. It works in a crud's form, and with Java. A fix is planned for a
+later version.
+
 ### Python, .NET and TypeScript: a list that can't delete rows draws no tick boxes
 
 In these three backends, a list that isn't a crud and can't delete rows draws no tick boxes, so the buttons that your application

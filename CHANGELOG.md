@@ -8,7 +8,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
-## [3.4.0]
+## [3.4.0] - 2026-12-26
 
 ### Added
 
@@ -157,7 +157,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   `/2`). Loading the page again there showed it empty, with a notice that the changes had not been sent.
 - **Working offline with .NET and Python:** Save pressed again in a New form that stayed open after "Saved on this device"
   changes the record it created. It created another one, and both were sent.
-- **Python, .NET and TypeScript, a select in a record's form whose options the server fetches** (`RestOptions` with
+- **Python, .NET and TypeScript, a select in a crud's form whose options the server fetches** (`RestOptions` with
   `proxy`): it gets its options. It was empty for every user. With Java it already worked.
 - **Desktop app: changes made offline go out only in the name of the person who made them.** With several people on the same
   computer account, they could go out in the name of the next one to sign in. This is what changes:
@@ -293,7 +293,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Redwood: the URL box of an image field has a name.** It is the field's label (it had none, WCAG 4.1.2).
 
 
-## [3.3.3] - 2026-12-27
+## [3.3.3] - 2026-12-25
 
 **Roles declared in Mateu now cover more cases.** In 3.3.2 and earlier, a role on the address of a record or on the
 class of a list didn't cover every way of reaching the same records and forms: for example, a record could be deleted
