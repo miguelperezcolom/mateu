@@ -112,6 +112,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   `CalendarPage` gains `rollingDays()` / `pastDays()`; its ‹ / › step by a year or by the window.
   Vaadin, Aura, Redwood, Primer, SLDS, UI5 and React Native; Java, .NET, Python and TypeScript
   backends; conformance case `calendar-views`.
+- **Nine page templates composed from existing components**: record page, search with row actions, planning board page,
+  availability and restrictions calendar, settings with inherited levels, admin area, worklist, report catalogue with
+  scheduling, and multi-unit search with alternatives. Each has a guide, a Java demo and the same page in YAML. See
+  [Page templates](https://mateu.io/ux-patterns/page-templates/).
 - **npm:** the Vaadin renderer is on npm again, as `@mateu-io/vaadin`, and the TypeScript server for the first time, as
   `@mateu-io/server`. In a TypeScript project that takes the server from a clone, change `@mateu/server` to
   `@mateu-io/server` in `package.json` and in the imports. The old `mateu-vaadin` package on npm stays at `0.0.15` and
@@ -153,6 +157,20 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   `/2`). Loading the page again there showed it empty, with a notice that the changes had not been sent.
 - **Working offline with .NET and Python:** Save pressed again in a New form that stayed open after "Saved on this device"
   changes the record it created. It created another one, and both were sent.
+- **Python, .NET and TypeScript, a select in a record's form whose options the server fetches** (`RestOptions` with
+  `proxy`): it gets its options. It was empty for every user. With Java it already worked.
+- **Desktop app: changes made offline go out only in the name of the person who made them.** With several people on the same
+  computer account, they could go out in the name of the next one to sign in. This is what changes:
+  - Signing out closes every open screen of the UI in that window. It asks first when there are changes not sent yet.
+  - A window left open while somebody else signs in from another one sends nothing more, and says so.
+  - Changes that were blocked because the session was over are sent when their owner signs in again.
+  - The person is read from the access token or, if it doesn't say, from the id token. **If neither names the person, as with
+    a provider that only does OAuth (GitHub), the UI no longer works offline**, and the app says so.
+  - **Before you update, let the app send what is pending if your access tokens aren't JWTs with a `sub`, or if sign-in was
+    set up after the app had been used without it.** The changes left in that shared copy belong to nobody: they are never
+    sent, and the Mateu Sync window only lets you discard them.
+
+  See [Offline on the desktop](https://mateu.io/native/offline-desktop/).
 - **.NET: saving a record no longer drops a change to a `Queue<T>`, a `ReadOnlyDictionary<K,V>` or another collection that
   takes its rows in its constructor**, when its rows hold a value the user may not see. The change is saved and the hidden
   value is kept. A collection Mateu can't rebuild is refused with a message, and nothing of the record is saved.

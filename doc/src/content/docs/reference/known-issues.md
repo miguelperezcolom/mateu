@@ -193,32 +193,6 @@ device, and they aren't sent in the other person's name.
 
 **Workaround:** sign in again and reload the page, and they are sent. A fix is planned for a later version.
 
-### Desktop app: changes made offline, when somebody else signs in or the session is over
-
-Offline changes can go out in another person's name:
-
-- If somebody else signs in while the changes are being sent, or just before.
-- If your provider's access tokens aren't JWTs with a `sub`. Everybody who signs in to the UI under the same computer account then
-  shares [one offline copy](/native/offline-desktop/). The next person sees the pending changes and the downloaded records, whenever
-  they sign in, and the changes are sent in their name.
-- If sign-in was set up while the UI was already open in the app. The next person then sees the pending changes, and they are sent in
-  their name.
-- If a screen was left open, in this window or another. Tabs stay open after signing out: the next person can see what is in them, also what was typed and never
-  saved, and if they save there, it can go out in their name. This happens with a connection too.
-
-If the session is over when the app synchronizes, changes that aren't sent yet can be blocked, and then they can only be discarded.
-
-**Workaround:**
-
-- Before anybody else signs in, let the person who made the changes sign in and wait until nothing is pending. Then, in every window of the IDE,
-  close the open tabs, and any drawer or dialog.
-- If sign-in was set up while the app was open, wait until nothing is pending and restart the app before anybody else signs in.
-  Changes still pending when it restarts stay on the device, but they are no longer shown or sent.
-- If your access tokens aren't JWTs with a `sub`, waiting isn't enough, because the downloaded records stay in the shared copy. Don't
-  work offline on a computer account that several people use: give each person their own.
-
-A fix is planned for a later version.
-
 ### Python, .NET and TypeScript: a list that can't delete rows draws no tick boxes
 
 In these three backends, a list that isn't a crud and can't delete rows draws no tick boxes, so the buttons that your application
