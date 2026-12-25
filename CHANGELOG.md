@@ -161,6 +161,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   edited, or stays in the same one when there is none, and the arrows reach every cell. Vaadin and Aura.
 - **Matrix grid, large grids edited in batch:** the more rows a grid had, the slower each change was, because every cell went over
   the pending edits of the whole grid again. They are now read once per drawing. Vaadin and Aura.
+- **CSV import, yes and no.** `yes`, `1` or a typo such as `tru` were imported as false, with no warning. The usual ways of
+  writing them are read now (`true`/`false`, `yes`/`no`, `1`/`0`, `on`/`off`, and what a spreadsheet writes in Spanish, French,
+  German, Portuguese or Italian), and any other word is reported with its line and column.
 - **CSV import, decimals just outside the limits.** With `@Min(0)` and `@Max(10)`, 10.01 and -0.01 were imported: the check cut
   the decimals off. They are reported now, and 10.00 is still valid.
 - **CSV import, two columns with the same header.** Each one keeps its own values: with `name,name` sent to two different

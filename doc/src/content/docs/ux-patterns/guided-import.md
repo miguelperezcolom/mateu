@@ -65,6 +65,11 @@ The four steps:
 Only the valid rows reach `importRows`, already **typed** (`List<Product>`, coerced basics:
 strings, numbers, booleans, enums, ISO `LocalDate`/`LocalDateTime`/`LocalTime`).
 
+A boolean is read in the ways that spreadsheets and other systems write it, in capitals or not: `true`, `t`, `yes`, `y`, `1`
+and `on` are true; `false`, `f`, `no`, `n`, `0` and `off` are false; and so are their Spanish, French, German, Portuguese and
+Italian words (`VERDADERO`, `sí`, `FAUX`, `nein`…). Any other word is a problem of its row, never a false. An empty cell leaves
+the field with its class's default.
+
 ### Who may import
 
 `importRows` is your code and writes to your store, so the roles that you give to

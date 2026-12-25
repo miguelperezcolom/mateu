@@ -22,6 +22,8 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 /**
@@ -151,7 +153,9 @@ final class ImportRowAssembler {
           setValue(
               field,
               row,
-              TypeCoercionHelper.getActualValue(field.getType(), raw.trim(), null, null));
+              isBoolean(field.getType())
+                  ? yesOrNo(raw)
+                  : TypeCoercionHelper.getActualValue(field.getType(), raw.trim(), null, null));
         } catch (Exception e) {
           rowIssues.add(
               new RowIssue(
@@ -170,6 +174,49 @@ final class ImportRowAssembler {
       }
     }
     return new Preview<>(validRows, issues, invalidRowCount);
+  }
+
+  /** Yes and no as spreadsheets and other systems write them, in the languages Mateu speaks. */
+  private static final Set<String> YES =
+      Set.of(
+          "true",
+          "t",
+          "yes",
+          "y",
+          "1",
+          "on",
+          "verdadero",
+          "sí",
+          "si",
+          "s",
+          "vrai",
+          "oui",
+          "wahr",
+          "ja",
+          "verdadeiro",
+          "sim",
+          "vero",
+          "sì");
+
+  private static final Set<String> NO =
+      Set.of(
+          "false", "f", "no", "n", "0", "off", "falso", "faux", "non", "falsch", "nein", "não",
+          "nao");
+
+  private static boolean isBoolean(Class<?> type) {
+    return boolean.class.equals(type) || Boolean.class.equals(type);
+  }
+
+  /** Anything else is a problem of its row, never a no. */
+  private static boolean yesOrNo(String raw) {
+    var said = raw.trim().toLowerCase(Locale.ROOT);
+    if (YES.contains(said)) {
+      return true;
+    }
+    if (NO.contains(said)) {
+      return false;
+    }
+    throw new IllegalArgumentException("neither yes nor no");
   }
 
   /** The field of that name, or null: one the user may not write is as one that does not exist. */

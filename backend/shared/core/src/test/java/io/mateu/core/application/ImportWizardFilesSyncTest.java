@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The files people really have, through the whole import wizard: what reaches {@code importRows} is
@@ -159,6 +160,52 @@ class ImportWizardFilesSyncTest {
       doImport(checked);
       assertThat(imported).hasSize(valid ? 1 : 0);
     }
+  }
+
+  // ── yes and no ──────────────────────────────────────────────────────────────
+
+  @ParameterizedTest
+  @CsvSource({
+    "true,true",
+    "TRUE,true",
+    "yes,true",
+    "Y,true",
+    "1,true",
+    "on,true",
+    "sí,true",
+    "VERDADERO,true",
+    "vrai,true",
+    "Wahr,true",
+    "false,false",
+    "False,false",
+    "no,false",
+    "n,false",
+    "0,false",
+    "off,false",
+    "FALSO,false",
+    "faux,false",
+    "falsch,false",
+    "não,false"
+  })
+  void aYesOrANoIsReadInTheWaysASpreadsheetWritesIt(String said, boolean is) throws Exception {
+    doImport(checked(mapping("name,active,member\nA," + said + "," + said + "\n")));
+    assertThat(imported).hasSize(1);
+    assertThat(imported.getFirst().active).isEqualTo(is);
+    assertThat(imported.getFirst().member).isEqualTo(is);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"tru", "2", "maybe", "x", "yes!"})
+  void aWordThatIsNeitherIsSaidOnItsLineAndColumn(String said) throws Exception {
+    var checked = checked(mapping("name,active,member\nA,," + said + "\nB," + said + ",\nC,,\n"));
+    assertThat(checked).containsEntry("validRows", 1).containsEntry("invalidRows", 2);
+    assertThat(issues(checked))
+        .containsExactly(
+            "2|member|" + said + "|Cannot convert to boolean",
+            "3|active|" + said + "|Cannot convert to Boolean");
+    doImport(checked);
+    assertThat(imported).extracting(person -> person.name).containsExactly("C");
+    assertThat(imported.getFirst().active).isNull();
   }
 
   // ── helpers ─────────────────────────────────────────────────────────────────
