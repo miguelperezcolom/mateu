@@ -86,6 +86,8 @@ export const startWebOffline = async (baseUrl: string, app: OfflineApp): Promise
     const parts = webOfflineParts(uiId, owner)
     if (!parts) return null
     const { meta, databases, channel, leader, files } = parts
+    // asked again before every send: a sign-in in the middle of one may be somebody else's
+    const stillTheirs = () => currentOwner() === owner
     const session = new OfflineSession({
         uiId,
         owner,
@@ -94,13 +96,13 @@ export const startWebOffline = async (baseUrl: string, app: OfflineApp): Promise
         meta,
         call: (target, actionId, parameters, headers) => mateuApiClient.runAction(baseUrl, target.route, target.route || '_empty',
             actionId, 'mateu-offline', undefined, target.serverSideType ?? undefined, {}, parameters, document.createElement('span'),
-            true, { quiet: true, headers }),
+            true, { quiet: true, headers, stillTheirs }),
         sendAction: (action: QueuedAction, headers) => {
             const a = action as unknown as Record<string, unknown>
             return mateuApiClient.runAction(baseUrl, String(a['route'] ?? ''), String(a['consumedRoute'] ?? ''), String(a['actionId'] ?? ''),
                 String(a['initiatorComponentId'] ?? 'ux_main'), a['appState'] as Record<string, unknown> | undefined,
                 (a['serverSideType'] as string | undefined) ?? undefined, (a['componentState'] as Record<string, unknown>) ?? {},
-                (a['parameters'] as Record<string, unknown>) ?? {}, document.createElement('span'), true, { quiet: true, headers })
+                (a['parameters'] as Record<string, unknown>) ?? {}, document.createElement('span'), true, { quiet: true, headers, stillTheirs })
         },
         currentOwner: async () => currentOwner(),
         online: () => connectivity.isOnline(),

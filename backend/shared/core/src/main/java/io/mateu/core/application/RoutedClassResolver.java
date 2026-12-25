@@ -12,6 +12,16 @@ public interface RoutedClassResolver {
   Optional<ResolvedRoute> resolve(String route, RunActionCommand command);
 
   /**
+   * As {@link #resolve}, also for the classes that WebFlux, Quarkus and Helidon serve with a
+   * pre-compiled {@link io.mateu.uidl.interfaces.RouteResolver}: to know which class a route is of,
+   * never to choose what is answered. Those adapters answer with their own resolvers, and a page
+   * found here first would come with an app around it.
+   */
+  default Optional<ResolvedRoute> resolveAnyAdapter(String route, RunActionCommand command) {
+    return resolve(route, command);
+  }
+
+  /**
    * Whether routes.yaml authors this exact route WITHOUT a view model — a definition-only page.
    * Such a route has no class by design, so a shorter prefix's class (the root {@code @UI("")}
    * view) must not answer for it: the definition does.

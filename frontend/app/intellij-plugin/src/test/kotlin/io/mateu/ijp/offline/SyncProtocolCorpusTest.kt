@@ -40,6 +40,7 @@ class SyncProtocolCorpusTest : TestCase() {
             val key = action.replace('-', '_')
             script.answer = {
                 when {
+                    expect["status"] == 401 -> throw TransportException(401, "HTTP 401")
                     expect["status"] == 403 -> throw TransportException(403, "HTTP 403")
                     expect.containsKey("error") -> refusal(expect["error"].toString())
                     else -> increment(key, expect)
@@ -68,6 +69,7 @@ class SyncProtocolCorpusTest : TestCase() {
             if (action == "_offline-push" && sent.headers[WireTransport.IDEMPOTENCY_HEADER] != step["idempotencyKey"]) failures += "$name: Idempotency-Key ${sent.headers}"
             // how it was read
             val problem: String? = when {
+                expect["status"] == 401 -> if (outcome is TransportException && Failures.classify(outcome).kind == "unauthorized") null else "401 read as $outcome"
                 expect["status"] == 403 -> if (outcome is TransportException && Failures.classify(outcome).kind == "forbidden") null else "403 read as $outcome"
                 expect.containsKey("error") -> when {
                     action == "_offline-upload-ticket" -> if (outcome is TransportException && outcome.fileRefusal == expect["error"]) null else "file refusal read as $outcome"

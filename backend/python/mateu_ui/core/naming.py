@@ -3,6 +3,13 @@
 from __future__ import annotations
 
 
+def is_of(cls: object, *packages: str) -> bool:
+    """Whether the class is of one of the packages. One of the application may be in a module whose name only starts
+    like it (``collections_app``)."""
+    module = getattr(cls, "__module__", None) or ""
+    return any(module == p or module.startswith(p + ".") for p in packages)
+
+
 def camel_case(s: str) -> str:
     """``snake_case`` -> ``camelCase``; ``"name" -> "name"``, ``"first_name" -> "firstName"``."""
     if not s:

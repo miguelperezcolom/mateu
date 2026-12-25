@@ -522,6 +522,72 @@ class WhoSeesWhatSyncTest {
     assertEquals(List.of(), said, guard);
   }
 
+  /** A button of a page of the app mounted at {@code base}, as the browser sends it. */
+  private static void pressed(
+      TestMateu mateu, String role, String base, String route, String type) {
+    var rq =
+        RunActionRqDto.builder()
+            .route(route)
+            .consumedRoute("")
+            .serverSideType(type)
+            .actionId("act")
+            .initiatorComponentId("x")
+            .componentState(Map.of())
+            .build();
+    var request = new io.mateu.core.testutil.FakeHttpRequest(rq).withAttribute("baseUrl", base);
+    TestIdentities.headersWithRoles(role).forEach(request::withHeader);
+    try {
+      mateu.service().runAction("", rq, base, request).blockFirst();
+    } catch (Throwable refused) {
+      throw new AssertionError(refused);
+    }
+  }
+
+  /** And also when the first to ask is a button of the page, that sends its class. */
+  @ParameterizedTest
+  @org.junit.jupiter.params.provider.CsvSource({"entry,staff", "built,staff", "entry,boss"})
+  void theLogNamesTheFileThatProtectsNoClass(String entry, String role) {
+    var type = (entry.equals("built") ? BuiltPage.class : LeftOutPage.class).getName();
+    SpecsDir.write(
+        dir,
+        Map.of(
+            "left/" + entry + ".yaml",
+            "layout: {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}"));
+    var logger =
+        (ch.qos.logback.classic.Logger)
+            org.slf4j.LoggerFactory.getLogger(
+                io.mateu.core.application.runaction.YamlUidlLoader.class);
+    var log = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+    log.start();
+    logger.addAppender(log);
+    try {
+      SpecsDir.over(
+          dir,
+          cl -> {
+            try (var mateu = TestMateu.withUis(LeftOutMenu.class, OtherPage.class)) {
+              for (var i = 0; i < 2; i++) {
+                pressed(mateu, role, "/left", "/" + entry, type);
+              }
+              return null;
+            }
+          });
+    } finally {
+      logger.detachAppender(log);
+    }
+    assertEquals(
+        1,
+        log.list.stream()
+            .filter(event -> event.getLevel() == ch.qos.logback.classic.Level.WARN)
+            .map(ch.qos.logback.classic.spi.ILoggingEvent::getFormattedMessage)
+            .filter(
+                m ->
+                    m.contains("left/" + entry + ".yaml")
+                        && m.contains("isn't protecting the class")
+                        && m.contains("viewModel: "))
+            .count(),
+        log.list.toString());
+  }
+
   /** Without {@code viewModel:} it holds at the entry's own path, and the log says what to add. */
   @ParameterizedTest
   @org.junit.jupiter.params.provider.ValueSource(strings = {"entry", "built"})

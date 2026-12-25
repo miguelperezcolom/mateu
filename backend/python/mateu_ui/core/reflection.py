@@ -10,7 +10,7 @@ import sys
 import types
 import weakref
 from dataclasses import dataclass, field
-from typing import Annotated, Any, Generic, Union, get_args, get_origin
+from typing import Annotated, Any, Generic, Union, get_args, get_origin, get_type_hints
 
 from mateu_ui.uidl import Crud, Wizard
 
@@ -160,6 +160,14 @@ def view_fields(cls) -> list[FieldInfo]:
                 order.append(name)
             seen[name] = FieldInfo(name, _underlying(base), markers, cls)
     return [seen[n] for n in order]
+
+
+def return_type(fn) -> Any:
+    """What a method says it returns, None when it does not say."""
+    try:
+        return get_type_hints(fn).get("return")
+    except Exception:  # noqa: BLE001 - an unresolvable hint
+        return getattr(fn, "__annotations__", {}).get("return")
 
 
 def methods_with(cls, attr: str) -> list[tuple[str, Any]]:

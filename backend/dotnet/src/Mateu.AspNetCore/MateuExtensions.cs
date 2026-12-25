@@ -859,7 +859,7 @@ public static partial class MateuExtensions
         catch (Exception e)
         {
             var increment = ErrorIncrement(ctx, rq, e, out var forbidden);
-            if (forbidden) ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            if (forbidden) ctx.Response.StatusCode = ((MateuForbiddenException)MateuErrors.Unwrap(e)).Status;
             return increment;
         }
     }

@@ -47,6 +47,8 @@ public final class AppMapper {
       appRoute = appRoute.substring(baseUrl.length());
     }
     var appRouteForMenu = appRoute;
+    io.mateu.core.application.runaction.YamlUidlLoader.heardMenu(
+        app.serverSideType(), app.menu(), httpRequest);
     var menu = buildMenu(app, route, appRouteForMenu, baseUrl, httpRequest);
     app = withFirstMenuItemAsHome(app, menu);
     var selectedOption = getSelectedOption(appRoute, route, app.menu(), httpRequest);

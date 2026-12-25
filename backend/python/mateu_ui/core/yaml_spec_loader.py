@@ -25,6 +25,7 @@ import yaml
 from mateu_ui.core.unreadable import UnreadableFiles, view_model_in
 from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 from mateu_ui.core import yaml_access
+from mateu_ui.core.naming import is_of
 from mateu_ui.core.partial_registry import PartialRegistry
 from mateu_ui.core.route_registry import RouteRegistry, has_unsafe_segments
 from mateu_ui.core.translations import TranslationRegistry, mentions_i18n
@@ -623,7 +624,7 @@ def definition_sources(spec: Spec, resolve: Any = None) -> list:
             for item in node:
                 walk(item)
             return
-        if dataclasses.is_dataclass(node) and type(node).__module__.startswith("mateu_ui.uidl"):
+        if dataclasses.is_dataclass(node) and is_of(type(node), "mateu_ui.uidl"):
             for f in dataclasses.fields(node):
                 walk(getattr(node, f.name, None))
 

@@ -714,6 +714,20 @@ internal sealed class RouteRegistry : ISpecsCache
     }
 
     /// <summary>Routes are relative to the mount, so a leading or trailing slash carries no meaning.</summary>
+    /// <summary>An address in its final form, as everything that reads it takes it: what comes after
+    /// <c>?</c> is not touched, and no two slashes go together before it.</summary>
+    internal static string? Final(string? address)
+    {
+        if (address is null) return null;
+        var end = address.IndexOf('?');
+        if (end < 0) end = address.Length;
+        if (address.IndexOf("//", 0, end, StringComparison.Ordinal) < 0) return address;
+        var path = new System.Text.StringBuilder(address.Length);
+        for (var i = 0; i < end; i++)
+            if (address[i] != '/' || i == 0 || address[i - 1] != '/') path.Append(address[i]);
+        return path.Append(address, end, address.Length - end).ToString();
+    }
+
     internal static string Normalize(string? route)
     {
         var r = route ?? "";

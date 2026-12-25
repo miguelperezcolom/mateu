@@ -37,7 +37,9 @@ const T = Number(a.timeout)
 const SAMPLE_ROW = 'Espresso machine'
 
 const browser = await chromium.launch()
-const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+// Without the app's service worker: Playwright attaches a debugger to it, and then Chrome can stop a worker that a
+// new one is replacing in the middle of a page load, which never gets an answer.
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' })
 page.setDefaultTimeout(T)
 const pageErrors = []
 page.on('pageerror', (e) => pageErrors.push(e.message))

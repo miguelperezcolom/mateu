@@ -86,6 +86,11 @@ export class OfflineDatabases {
     return opening;
   }
 
+  /** Whether `uiId` has a database for `owner` on this device (it is not made to find out). */
+  async has(uiId: string, owner: string): Promise<boolean> {
+    return (await listOf(this.ports.meta, uiId)).includes(databaseNameOf(uiId, owner));
+  }
+
   private async openNamed(uiId: string, name: string): Promise<OpenOfflineStore | null> {
     const { keys, meta } = this.ports;
     let key = await keys.get(keyKeyOf(name));

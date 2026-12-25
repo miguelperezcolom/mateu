@@ -237,8 +237,14 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     return withLayoutAccess(rq, each, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
   };
   const said = new Set<Function>();
+  const keptByFiles = (cls: Function, route: string | null | undefined) =>
+    accessElsewhere(cls, registry.routesOf(cls), route, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
+  handler.keptFromTheCaller = (page, route) => [page, ...extendedBy(page)].flatMap((cls) => {
+    const kept = keptByFiles(cls, route);
+    return kept ? [...kept.hidden, ...kept.refused] : [];
+  });
   handler.openedElsewhere = (cls, route) => {
-    const kept = accessElsewhere(cls, registry.routesOf(cls), route, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
+    const kept = keptByFiles(cls, route);
     if (!kept) return;
     hide(cls, kept.hidden);
     lock(cls, kept.locked);

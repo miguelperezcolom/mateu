@@ -115,10 +115,20 @@ export function openOfflineSyncPanel() {
   if (offlineModule && offlineModule.openSyncPanel) offlineModule.openSyncPanel()
 }
 
+let offlineBannerOf = null
 const offlineAnswerers = new Map()
 const offlineStarting = new Map()
 
+/** Somebody else is signed in now: the copy that was open is not theirs, and theirs is opened instead. */
+function dropIfSomebodyElses(base) {
+  const ready = offlineAnswerers.get(base)
+  if (!ready || !ready.belongsTo || ready.belongsTo() !== 'somebody-else') return
+  offlineAnswerers.delete(base)
+  offlineStarting.delete(base)
+}
+
 function startOffline(base, app) {
+  dropIfSomebodyElses(base)
   let s = offlineStarting.get(base)
   if (!s) {
     s = (async () => {
@@ -128,7 +138,10 @@ function startOffline(base, app) {
       const answerer = await mod.startRedwoodOffline(base, app, offlinePortsOf(base))
       if (!answerer) return null
       rememberOfflineApp(base, app)
-      mod.onOfflineBannerText(() => setOfflineView({ text: mod.offlineBannerText() }))
+      if (offlineBannerOf !== mod) {
+        offlineBannerOf = mod
+        mod.onOfflineBannerText(() => setOfflineView({ text: mod.offlineBannerText() }))
+      }
       setOfflineView({ capable: true, text: mod.offlineBannerText() })
       return answerer
     })().then((a) => {
@@ -147,12 +160,31 @@ function startOffline(base, app) {
 
 /** The answerer of `base`, starting it first when this browser remembers the app works offline. */
 export async function offlineAnswererFor(base) {
+  dropIfSomebodyElses(base)
   const ready = offlineAnswerers.get(base)
   if (ready) return ready
   const pending = offlineStarting.get(base)
   if (pending) return pending
   const app = rememberedOfflineApps()[base]
   return app && offlineModuleLoader ? startOffline(base, app) : null
+}
+
+// A notice raised while the shell loads is never painted, and the first screen takes the earlier ones
+// away: one that must be seen waits for a screen's own answer, and a moment more for it to be painted.
+const CONTENT_PAINT_MS = 1500
+let contentAnswered = false
+let afterContent = []
+
+/** Runs `tell` once a screen of the app (not the shell) has been answered on this page. */
+export function afterFirstContent(tell) {
+  if (contentAnswered) setTimeout(tell, CONTENT_PAINT_MS)
+  else afterContent.push(tell)
+}
+
+function noteContent(call) {
+  if (contentAnswered || !call || call.consumedRoute === '_empty') return
+  contentAnswered = true
+  for (const tell of afterContent.splice(0)) setTimeout(tell, CONTENT_PAINT_MS)
 }
 
 /**
@@ -179,6 +211,7 @@ export async function viaOffline(base, call, send, isUnreachable) {
     }
     throw error
   }
+  noteContent(call)
   if (answerer) return answerer.observe(call, increment).catch(() => increment)
   const app = offlineModuleLoader ? offlineAppOf(increment) : null
   if (app) {
@@ -196,6 +229,9 @@ export function resetOfflineForTests() {
   offlineModuleLoader = null
   offlinePortsOf = null
   offlineModule = null
+  offlineBannerOf = null
+  contentAnswered = false
+  afterContent = []
   offlineListeners.clear()
   offlineView = { capable: false, text: null }
 }

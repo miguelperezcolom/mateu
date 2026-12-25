@@ -41,6 +41,53 @@ public final class TestMateu implements AutoCloseable {
     this.service = ctx.getBean(MateuService.class);
   }
 
+  /**
+   * {@code MATEU_TEST_ROUTES=compiled}: every backend here says its classes the way WebFlux,
+   * Quarkus and Helidon do, so that the same tests run for them.
+   */
+  private static final boolean ALWAYS_COMPILED =
+      "compiled".equals(System.getenv("MATEU_TEST_ROUTES"));
+
+  private static volatile boolean compiled = ALWAYS_COMPILED;
+
+  /**
+   * From now on {@link #withUis} registers the classes as WebFlux, Quarkus and Helidon do. A test
+   * class that asks for it gives it back when it ends.
+   */
+  public static void compiledRoutes(boolean on) {
+    compiled = on || ALWAYS_COMPILED;
+  }
+
+  /** What the annotation processors of WebFlux, Quarkus and Helidon generate for a mount. */
+  private static io.mateu.uidl.interfaces.RouteResolver compiledRoutesOf(Class<?> uiClass) {
+    var patterns =
+        java.util.Arrays.stream(uiClass.getAnnotationsByType(io.mateu.uidl.annotations.UI.class))
+            .map(io.mateu.uidl.annotations.UI::value)
+            .map(
+                path ->
+                    new io.mateu.uidl.interfaces.CompiledRouteValue(
+                        path,
+                        "_empty",
+                        java.util.regex.Pattern.compile(
+                            java.util.Arrays.stream(path.split("/"))
+                                .map(segment -> segment.startsWith(":") ? ".*" : segment)
+                                .collect(java.util.stream.Collectors.joining("/"))),
+                        java.util.regex.Pattern.compile("_empty")))
+            .toList();
+    return new io.mateu.uidl.interfaces.RouteResolver() {
+      @Override
+      public Class<?> resolveRoute(
+          String route, String consumedRoute, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+        return uiClass;
+      }
+
+      @Override
+      public List<io.mateu.uidl.interfaces.CompiledRouteValue> supportedRoutesPatterns() {
+        return patterns;
+      }
+    };
+  }
+
   /** Boot a backend whose registered routes are the given @UI fixture classes. */
   public static TestMateu withUis(Class<?>... uiClasses) {
     return withUisAndBeans(List.of(), uiClasses);
@@ -66,7 +113,12 @@ public final class TestMateu implements AutoCloseable {
     int i = 0;
     for (Class<?> uiClass : uiClasses) {
       var name = "routedClassProvider_" + (i++) + "_" + uiClass.getSimpleName();
-      ctx.registerBean(name, RoutedClassProvider.class, () -> () -> uiClass);
+      if (compiled && uiClass.isAnnotationPresent(io.mateu.uidl.annotations.UI.class)) {
+        ctx.registerBean(
+            name, io.mateu.uidl.interfaces.RouteResolver.class, () -> compiledRoutesOf(uiClass));
+      } else {
+        ctx.registerBean(name, RoutedClassProvider.class, () -> () -> uiClass);
+      }
     }
     ctx.scan("io.mateu.core");
     ctx.refresh();
@@ -89,33 +141,9 @@ public final class TestMateu implements AutoCloseable {
         () -> new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules());
     int i = 0;
     for (Class<?> uiClass : uiClasses) {
-      var path = uiClass.getAnnotation(io.mateu.uidl.annotations.UI.class).value();
-      var patterns =
-          List.of(
-              new io.mateu.uidl.interfaces.CompiledRouteValue(
-                  path,
-                  "_empty",
-                  java.util.regex.Pattern.compile(path),
-                  java.util.regex.Pattern.compile("_empty")));
       var name = "routeResolver_" + (i++) + "_" + uiClass.getSimpleName();
       ctx.registerBean(
-          name,
-          io.mateu.uidl.interfaces.RouteResolver.class,
-          () ->
-              new io.mateu.uidl.interfaces.RouteResolver() {
-                @Override
-                public Class<?> resolveRoute(
-                    String route,
-                    String consumedRoute,
-                    io.mateu.uidl.interfaces.HttpRequest httpRequest) {
-                  return uiClass;
-                }
-
-                @Override
-                public List<io.mateu.uidl.interfaces.CompiledRouteValue> supportedRoutesPatterns() {
-                  return patterns;
-                }
-              });
+          name, io.mateu.uidl.interfaces.RouteResolver.class, () -> compiledRoutesOf(uiClass));
     }
     ctx.scan("io.mateu.core");
     ctx.refresh();

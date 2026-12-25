@@ -83,6 +83,8 @@ KEYS = {
 TEMPLATE_ID = "__mateu_offline_record__"
 #: The text a change to a record that is no longer there is rejected with.
 GONE = "This record no longer exists."
+#: What a device is answered for a change of a record whose address is closed to its user.
+NOT_ALLOWED = "You are not allowed to do this."
 #: The text a create of a key that is already stored is rejected with.
 EXISTS = "A record with this key already exists."
 #: The text of a pack for a route that does not work offline.
@@ -110,6 +112,9 @@ from contextvars import ContextVar  # noqa: E402
 _template: ContextVar[bool] = ContextVar("mateu_offline_template", default=False)
 #: The handler of the offline request in flight (CrudSyncSource binds values with it).
 _handler: ContextVar[Any] = ContextVar("mateu_offline_handler", default=None)
+
+#: Whether a record is closed to the caller of the pull in flight; None when none is.
+_closed: ContextVar[Any] = ContextVar("mateu_offline_closed", default=None)
 #: The changed fields the source in flight was given, and the same as the device sent them (:func:`_as_sent`).
 _sent: ContextVar[tuple[dict, dict] | None] = ContextVar("mateu_offline_sent", default=None)
 
@@ -382,18 +387,11 @@ class OfflineRoute:
     screen: Any = None
 
 
-def _return_type(fn):
-    try:
-        return get_type_hints(fn).get("return")
-    except Exception:  # noqa: BLE001 - an unresolvable hint
-        return getattr(fn, "__annotations__", {}).get("return")
-
-
 def derived_routes(handler, app_cls, mount: str) -> list[OfflineRoute]:
     """The ``@offline`` screens the app reaches: its ``@menu_item`` entries (the entry's route, as
     the menu spells it: the view's own ``@ui`` route, else ``/<method>``), the app itself, and any
     registered ``@ui`` class under the app's mount."""
-    from .reflection import methods_with
+    from .reflection import methods_with, return_type
     from .registry import normalize
 
     found: dict[str, OfflineRoute] = {}
@@ -402,7 +400,7 @@ def derived_routes(handler, app_cls, mount: str) -> list[OfflineRoute]:
         if own and "__mateu_offline__" in app_cls.__dict__:
             found.setdefault("/", OfflineRoute("/", own, app_cls))
         for name, fn in methods_with(app_cls, "__mateu_menu_item__"):
-            target = _return_type(fn)
+            target = return_type(fn)
             dataset = getattr(target, "__mateu_offline__", None) if isinstance(target, type) else None
             if not dataset:
                 continue
@@ -609,16 +607,9 @@ def _resolve(handler, app_cls, mount: str) -> Resolved:
             previous = routes.get(route)
             routes[route] = OfflineRoute(route, screen.dataset, previous.screen if previous else None)
     named = {r.dataset for r in routes.values()}
-    from mateu_ui.uidl import Crud
-
     out: dict = {}
     for dataset in datasets.values():
         if not manifests or dataset.name in authored or dataset.name in named:
-            if dataset.bound_crud is None:
-                for r in routes.values():
-                    if r.dataset == dataset.name and isinstance(r.screen, type) and issubclass(r.screen, Crud):
-                        dataset = replace(dataset, bound_crud=r.screen)
-                        break
             out[dataset.name] = dataset
     screens = []
     for r in routes.values():
@@ -728,7 +719,7 @@ class CrudSyncSource(SyncSource):
         return self._crud() if isinstance(self._crud, type) else self._crud
 
     def pull(self, cursor, limit):
-        records = list(self.crud().fetch(None) or [])
+        records = _open_ones(self.crud().fetch(None) or [])
         digest = self._content_hash(records)
         if digest == cursor:
             return SyncPage.unchanged(cursor)
@@ -882,10 +873,27 @@ def _refused(action: str, dataset, why: str):
     return MateuForbiddenException(f"{action}: {why}")
 
 
+def _is_signed_in(handler) -> bool:
+    provider = getattr(handler.mapper, "identity_provider", None)
+    return provider is not None and provider() is not None
+
+
+def _until_signed_in(action: str, dataset):
+    """The device keeps the change as it is and asks its user to sign in."""
+    from .action_guard import MateuForbiddenException
+
+    log.info("%s of offline dataset %s waits for its user to sign in", action, dataset)
+    refusal = MateuForbiddenException(f"{action}: not signed in")
+    refusal.status = 401
+    return refusal
+
+
 def _dataset_for(handler, resolved: Resolved, parameters: dict) -> Dataset:
     name = parameters.get("dataset")
     dataset = resolved.datasets.get(str(name)) if name is not None else None
     if dataset is None or not dataset.may_be_held_by(handler.mapper):
+        if dataset is not None and not _is_signed_in(handler):
+            raise _until_signed_in("offline", dataset.name)
         # an unknown dataset and one the caller may not hold are answered alike
         raise _refused("offline", name, "no dataset the caller may hold")
     return dataset
@@ -924,7 +932,11 @@ def manifest(handler, resolved: Resolved) -> dict:
             "schema": dataset.schema,
         })
     routes = [{"route": r.route, "dataset": r.dataset} for r in resolved.routes if r.dataset in held]
-    return {"datasets": datasets, "routes": routes}
+    answer: dict[str, Any] = {"datasets": datasets, "routes": routes}
+    if len(held) < len(resolved.datasets) and not _is_signed_in(handler):
+        # what the device holds of the ones left out waits for its user to sign in
+        answer["signedOut"] = True
+    return answer
 
 
 def _max_page_size() -> int:
@@ -945,14 +957,139 @@ def _limit_of(value) -> int:
     return min(limit, _max_page_size())
 
 
+_MARK = re.compile("~[0-9a-f]{12}~")
+#: The cursor of a copy with nothing in it; another caller's own starts again from it.
+_NOTHING = "~000000000000~"
+
+
+def _says_who_holds_it(dataset) -> bool:
+    return getattr(type(dataset.source), "__mateu_eyes_only__", None) is not None
+
+
+def _is_open(handler, dataset) -> bool:
+    """Whether one of the lists of a dataset is for the caller. When none is, the dataset is still offered, with
+    nothing in it, so that a device that has changes to send shows them to whoever made them. One whose source says
+    who may hold it, or that no list shows, goes by itself."""
+    lists = [] if _says_who_holds_it(dataset) else _lists_of(handler, dataset)
+    return not lists or any(map(handler.is_for_the_caller, lists))
+
+
+def _lists_of(handler, dataset) -> list[type]:
+    """The lists of a dataset, by name: those its offline screens show in any of the apps, and the one it is served
+    from. Which app is asked for the dataset says nothing of them. One whose class is not for the caller says
+    nothing, unless none is."""
+    from mateu_ui.uidl import Crud
+
+    from .action_guard import class_access_granted
+    from .registry import type_name
+
+    served = dataset.bound_crud or getattr(dataset.source, "_crud", None)
+    if served is not None and not isinstance(served, type):
+        served = type(served)
+    classes = [c for c in getattr(handler.registry, "classes", []) if isinstance(c, type)]
+    tied = {c for c in classes if c.__dict__.get("__mateu_offline__") == dataset.name}
+    for app_cls in classes:
+        if "__mateu_app__" not in app_cls.__dict__:
+            continue
+        mount = app_mount(app_cls)
+        for r in resolve(handler, app_cls).routes:
+            if r.dataset == dataset.name:
+                tied.add(r.screen or _screen_at(handler, app_cls, mount, r.route))
+    lists = {c for c in (*tied, served) if isinstance(c, type) and issubclass(c, Crud)}
+    lists = {c for c in lists if handler.shown(c)} or lists  # nobody opens a record in one that is shown nowhere
+    theirs = [c for c in lists if class_access_granted(handler.mapper, c)]
+    return sorted(theirs or lists, key=type_name)
+
+
+def _screen_at(handler, app_cls, mount: str, route: str):
+    """The class of an offline screen that only a manifest names."""
+    from .reflection import methods_with, return_type
+
+    for name, fn in methods_with(app_cls, "__mateu_menu_item__"):
+        if normalise("/" + name) == normalise(route):
+            return return_type(fn)
+    address = normalise(mount.rstrip("/") + normalise(route))
+    match = handler.routes.match(address)
+    return handler.registry.resolve(None, address) or handler.registry.authored_type(match.entry.view_model if match else None)
+
+
+def _may_change(handler, list_type: type, key: str, op) -> bool:
+    from .action_guard import MateuForbiddenException
+    from .sync_handler.crud import _id_of, _real_id
+
+    def id_found(id_: str):
+        crud = list_type()
+        return _id_of(crud, crud.get(id_))
+
+    if not handler.is_for_the_caller(list_type):
+        return False
+    try:
+        if op == ChangeOp.CREATE:
+            handler.ensure_may_create(list_type, "")
+        else:
+            handler.ensure_record_reachable(list_type, "", key, edits=op == ChangeOp.UPDATE, real_id=_real_id(id_found))
+        return True
+    except MateuForbiddenException:
+        return False
+
+
+def _closed_records(handler, dataset):
+    """The addresses closed to the caller among those of the dataset's records, and whether the one of a record
+    (or of its key) is in every list of the dataset; None when one of them has nothing closed."""
+    from .registry import type_name
+
+    said: list[str] = []
+    opened = []
+    for list_type in [] if _says_who_holds_it(dataset) else _lists_of(handler, dataset):
+        # the address for editing one, or for a new one, closes none of them
+        addresses = [e for e in handler.closed_addresses_of(list_type)
+                     if e.route.strip("/").split("/")[-1] not in ("edit", "new")]
+        if not addresses:
+            return None
+        said += [type_name(list_type), *(e.route for e in addresses)]
+        opened.append(handler.open_records_of(list_type, "", addresses))
+    if not opened:
+        return None
+
+    def closed(record) -> bool:
+        key = record if isinstance(record, str) else _attr(record, dataset.key_field)
+        return key is None or not any(may_open(str(key)) for may_open in opened)
+
+    return said, closed
+
+
+def _open_ones(records, closed=None) -> list:
+    closed = closed or _closed.get()
+    return list(records) if closed is None else [r for r in records if r is not None and not closed(r)]
+
+
 def pull(handler, resolved: Resolved, parameters: dict) -> dict:
     dataset = _dataset_for(handler, resolved, parameters)
     if not dataset.pulls():
         raise _refused(PULL, dataset.name, "the dataset is not pulled (UP)")
     cursor = parameters.get("cursor")
     cursor = None if cursor is None else str(cursor)
-    page = dataset.source.pull(cursor, _limit_of(parameters.get("limit"))) or SyncPage.unchanged(cursor)
+    if not _is_open(handler, dataset):
+        # the copy goes, once; but not while its user is not signed in: who they are may give it back
+        next_ = _NOTHING if _is_signed_in(handler) else cursor
+        return {"upserts": [], "deletedKeys": [], "nextCursor": next_, "more": False,
+                "resetRequired": cursor != next_, "versionField": dataset.version_field}
+    closed = _closed_records(handler, dataset)
+    # what is closed to the caller, in the cursor: when it changes, the device's copy is sent again, whole
+    mark = f"~{sha256(chr(10).join(closed[0]))[:12]}~" if closed else ""
+    sent = _MARK.match(cursor or "")
+    again = (sent.group() if sent else "") != mark
+    cursor = None if again or cursor is None else cursor[len(mark):] or None
+    token = _closed.set(closed[1] if closed else None)
+    try:
+        page = dataset.source.pull(cursor, _limit_of(parameters.get("limit"))) or SyncPage.unchanged(cursor)
+    finally:
+        _closed.reset(token)
     upserts = list(page.upserts or [])
+    deleted_keys = [str(k) for k in page.deleted_keys or []]
+    if closed:
+        upserts = _open_ones(upserts, closed[1])
+        deleted_keys = [k for k in deleted_keys if not closed[1](k)]
     more = bool(page.more)
     cap = max(0, dataset.definition.max_records)
     if len(upserts) > cap:
@@ -968,13 +1105,13 @@ def pull(handler, resolved: Resolved, parameters: dict) -> dict:
         more = False
     rows = [row_of(handler, r) for r in upserts if r is not None]
     log.info("Offline pull of %s: %d records, %d deleted, more=%s", dataset.name, len(rows),
-             len(page.deleted_keys or []), more)
+             len(deleted_keys), more)
     return {
         "upserts": rows,
-        "deletedKeys": [str(k) for k in page.deleted_keys or []],
-        "nextCursor": page.next_cursor,
+        "deletedKeys": deleted_keys,
+        "nextCursor": mark + (page.next_cursor or "") if mark else page.next_cursor,
         "more": more,
-        "resetRequired": bool(page.reset_required),
+        "resetRequired": again or bool(page.reset_required),
         "versionField": dataset.version_field,
     }
 
@@ -997,17 +1134,6 @@ def _made_at(value):
         return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except ValueError:
         return None
-
-
-def _crud_gate(handler, crud_type, op: ChangeOp) -> None:
-    """The bound crud's write gates (a read-only crud, can_create/can_edit/can_delete, a disabled
-    New/Delete), as for an online save — 403 when refused."""
-    from .mapper.crud import _capable
-    from .reflection import class_flag
-
-    allowed, _ = _crud_may(handler, crud_type)
-    if not allowed[op]:
-        raise _refused(PUSH, crud_type.__name__, f"{op.value} not allowed by {crud_type.__name__}")
 
 
 def _crud_may(handler, crud_type):
@@ -1144,11 +1270,21 @@ def push(handler, resolved: Resolved, parameters: dict) -> dict:
     if key is None or not str(key).strip():
         raise UserFacingException("The change names no record.")
     key = str(key)
-    if dataset.bound_crud is not None:
-        _crud_gate(handler, dataset.bound_crud, op)
+    # one of its lists has to take the change
+    lists = _lists_of(handler, dataset)
+    taking = [c for c in lists if _crud_may(handler, c)[0][op]]
+    if lists and not taking:
+        raise _refused(PUSH, dataset.name, f"{op.value} not allowed by {lists[0].__name__}")
     if op == ChangeOp.CREATE and not dataset.can_create_offline:
         raise _refused(PUSH, dataset.name, "its key is not a UUID")
     creating = op == ChangeOp.CREATE
+    # the address of the record is closed to the caller: this change alone is refused, the device keeps it and says so
+    if taking and not _says_who_holds_it(dataset):
+        taking = [c for c in taking if _may_change(handler, c, key, op)]
+        if not taking and not _is_signed_in(handler):
+            raise _until_signed_in(PUSH, dataset.name)
+        if not taking:
+            return {"result": "rejected", "message": NOT_ALLOWED, "fieldErrors": {}}
     posted_record = change.get("record")
     posted: dict = dict(posted_record) if isinstance(posted_record, dict) else {}
     changed_fields = change.get("changedFields")
@@ -1184,7 +1320,7 @@ def push(handler, resolved: Resolved, parameters: dict) -> dict:
                 return {"result": "rejected", "message": VALIDATION_TITLE, "fieldErrors": errors}
             record = _new(type_)
             handler.bind_state(
-                record, writable, record=True, creating=creating, by=dataset.bound_crud() if dataset.bound_crud is not None else None)
+                record, writable, record=True, creating=creating, by=taking[0]() if taking else None)
         else:
             posted[dataset.key_field] = key
             record = posted
@@ -1253,6 +1389,10 @@ def upload_ticket(handler, resolved: Resolved, parameters: dict) -> dict:
     dataset = _dataset_for(handler, resolved, parameters)
     if not dataset.pushes():
         raise _refused(UPLOAD_TICKET, dataset.name, "the dataset takes no changes (DOWN)")
+    if not _is_open(handler, dataset):
+        if not _is_signed_in(handler):
+            raise _until_signed_in(UPLOAD_TICKET, dataset.name)
+        raise _refused(UPLOAD_TICKET, dataset.name, "its lists are not for the caller")
     field = parameters.get("field")
     if field is None or str(field) not in tuple(dataset.definition.file_fields or ()):
         raise _refused(UPLOAD_TICKET, dataset.name, "not one of its file fields")
@@ -1507,18 +1647,22 @@ def pack(handler, resolved: Resolved, rq, parameters: dict) -> dict:
     if route is None:
         raise UserFacingException(NOT_OFFLINE)
     dataset = resolved.datasets.get(route.dataset)
-    if dataset is None or not dataset.may_be_held_by(handler.mapper):
+    if dataset is None or not dataset.may_be_held_by(handler.mapper) or not _is_open(handler, dataset):
         raise _refused(PACK, route.dataset, "not a dataset the caller may hold")
     path = route.route
     base = path if path.endswith("/") else path + "/"
     may_create = dataset.pushes() and dataset.can_create_offline
     may_edit = dataset.pushes()
     may_delete = dataset.pushes()
-    if dataset.bound_crud is not None:
-        allowed, _ = _crud_may(handler, dataset.bound_crud)
-        may_create = may_create and allowed[ChangeOp.CREATE]
-        may_edit = may_edit and allowed[ChangeOp.UPDATE]
-        may_delete = may_delete and allowed[ChangeOp.DELETE]
+    # what the buttons of this screen say; the change itself is judged when it comes
+    from mateu_ui.uidl import Crud
+
+    own = isinstance(route.screen, type) and issubclass(route.screen, Crud)
+    allowed = [_crud_may(handler, c)[0] for c in ([route.screen] if own else _lists_of(handler, dataset))]
+    if allowed:
+        may_create = may_create and any(a[ChangeOp.CREATE] for a in allowed)
+        may_edit = may_edit and any(a[ChangeOp.UPDATE] for a in allowed)
+        may_delete = may_delete and any(a[ChangeOp.DELETE] for a in allowed)
     listing = _load(handler, rq, path, False)
     if listing is not None:
         _strip_rows(listing)

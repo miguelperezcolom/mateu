@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -21,12 +22,22 @@ namespace Mateu.Tests;
 [UI("reattach-jobs")]
 public class ReattachJobs
 {
-    public static volatile bool CancelledHook;
+    /// <summary>The tasks whose OnCancel ran, by id: other tests, of other classes too, cancel an
+    /// endless task of their own while one of these runs.</summary>
+    public static readonly ConcurrentDictionary<string, bool> Cancelled = new();
 
     [Button]
-    public LongTaskRun Endless() => LongTask.Create("Endless").Background().Cancellable()
-        .OnCancel(() => CancelledHook = true)
-        .Run((progress, ct) => Ticks(progress, ct));
+    public LongTaskRun Endless()
+    {
+        var taskId = "";
+        return LongTask.Create("Endless").Background().Cancellable()
+            .OnCancel(() => Cancelled[taskId] = true)
+            .Run((progress, ct) =>
+            {
+                taskId = progress.Current.TaskId;
+                return Ticks(progress, ct);
+            });
+    }
 
     private static async IAsyncEnumerable<object> Ticks(ProgressReporter progress,
         [EnumeratorCancellation] CancellationToken ct = default)
@@ -171,7 +182,6 @@ public class ProgressReattachTests
     [Fact]
     public async Task A_task_survives_its_stream_and_its_caller_resumes_it()
     {
-        ReattachJobs.CancelledHook = false;
         var handler = Handler("alice");
         using var close = new CancellationTokenSource();
         var (all, seen) = HotStream(handler, Rq("endless"), close.Token, TimeSpan.FromSeconds(30));
@@ -181,7 +191,7 @@ public class ProgressReattachTests
         await Task.Delay(100);
         // the stream is gone, the task is not
         Assert.True(ProgressTasks.IsRunning(taskId));
-        Assert.False(ReattachJobs.CancelledHook);
+        Assert.False(ReattachJobs.Cancelled.ContainsKey(taskId));
 
         var snapshot = handler.Handle(Rq(ProgressTasks.TasksAction,
             new() { ["taskIds"] = new List<object?> { taskId, "nope" } }));
@@ -201,7 +211,7 @@ public class ProgressReattachTests
         Assert.Equal(ProgressStates.Cancelled,
             Assert.Single(ProgressOf([handler.Handle(Rq(ProgressTasks.CancelAction, new() { ["taskId"] = taskId }))])).State);
         await Eventually(() => !ProgressTasks.IsRunning(taskId), "the task never stopped");
-        await Eventually(() => ReattachJobs.CancelledHook, "OnCancel never ran");
+        await Eventually(() => ReattachJobs.Cancelled.ContainsKey(taskId), "OnCancel never ran");
         var ended = await Collect(handler.ResumeTask(Rq(ProgressTasks.ResumeAction,
             new() { ["taskId"] = taskId }), CancellationToken.None), 5);
         Assert.Equal(ProgressStates.Cancelled, Assert.Single(ProgressOf(ended)).State);
@@ -237,7 +247,6 @@ public class ProgressReattachTests
     [Fact]
     public async Task With_nobody_following_it_the_task_is_cancelled_after_the_grace_period()
     {
-        ReattachJobs.CancelledHook = false;
         var handler = Handler("alice");
         using var close = new CancellationTokenSource();
         var (all, seen) = HotStream(handler, Rq("endless"), close.Token, TimeSpan.FromMilliseconds(150));
@@ -245,20 +254,19 @@ public class ProgressReattachTests
         close.Cancel();
         await all.WaitAsync(TimeSpan.FromSeconds(5));
         await Eventually(() => !ProgressTasks.IsRunning(taskId), "the grace period never ran out");
-        await Eventually(() => ReattachJobs.CancelledHook, "OnCancel never ran");
+        await Eventually(() => ReattachJobs.Cancelled.ContainsKey(taskId), "OnCancel never ran");
     }
 
     [Fact]
     public async Task A_zero_grace_cancels_when_the_stream_closes()
     {
-        ReattachJobs.CancelledHook = false;
         using var close = new CancellationTokenSource();
         var (all, seen) = HotStream(Handler("alice"), Rq("endless"), close.Token, TimeSpan.Zero);
         var taskId = await WaitForTask(seen);
         close.Cancel();
         await all.WaitAsync(TimeSpan.FromSeconds(5));
         await Eventually(() => !ProgressTasks.IsRunning(taskId), "closing the stream did not stop the task");
-        await Eventually(() => ReattachJobs.CancelledHook, "OnCancel never ran");
+        await Eventually(() => ReattachJobs.Cancelled.ContainsKey(taskId), "OnCancel never ran");
     }
 
     [Fact]

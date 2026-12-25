@@ -113,7 +113,10 @@ internal sealed partial class SyncHandler
         var routes = resolved.Routes.Where(r => held.Contains(r.Dataset))
             .Select(r => new Dictionary<string, object?> { ["route"] = r.Route, ["dataset"] = r.Dataset })
             .ToList();
-        return new Dictionary<string, object?> { ["datasets"] = datasets, ["routes"] = routes };
+        var answer = new Dictionary<string, object?> { ["datasets"] = datasets, ["routes"] = routes };
+        // what the device holds of the ones left out waits for its user to sign in
+        if (held.Count < resolved.Datasets.Count() && ActionGuard.CurrentIdentity() is null) answer["signedOut"] = true;
+        return answer;
     }
 
     private static long? Estimate(OfflineDatasetEntry dataset)
@@ -140,19 +143,81 @@ internal sealed partial class SyncHandler
 
     // ---------------------------------------------------------------------------- pull
 
+    private static bool SaysWhoHoldsIt(OfflineDatasetEntry dataset) =>
+        dataset.Source.Instance.GetType().Find<EyesOnlyAttribute>() is not null;
+
+    private static bool IsForTheCaller(Type type) => ActionGuard.Authorized(type.Find<EyesOnlyAttribute>());
+
+    /// <summary>Whether one of the lists of a dataset is for the caller. When none is, the dataset is still offered,
+    /// with nothing in it, so that a device that has changes to send shows them to whoever made them. One whose source
+    /// says who may hold it, or that no list shows, goes by itself.</summary>
+    private bool IsOpen(OfflineDatasetEntry dataset) => SaysWhoHoldsIt(dataset)
+        || OfflineListsOf(dataset) is var lists && (lists.Count == 0 || lists.Any(IsListForTheCaller));
+
+    /// <summary>The cursor of a copy with nothing in it; another caller's own starts again from it.</summary>
+    private const string NothingInIt = "~000000000000~";
+
+    /// <summary>Its class, and one of its own addresses, if it has any.</summary>
+    private bool IsListForTheCaller(Type list) => IsForTheCaller(list)
+        && (AddressesOf(list) is { Count: 0 } || AddressesOf(list).Any(at => _routes.IsReachable(at, ActionGuard.Authorized)));
+
+    /// <summary>The lists of a dataset, by name: those its offline screens show in any of the apps, and the one it is
+    /// served from. One whose class is not for the caller says nothing, unless none is.</summary>
+    private List<Type> OfflineListsOf(OfflineDatasetEntry dataset)
+    {
+        var all = OfflineCatalogue.ListsOf(dataset.Name, at => registry.Resolve(null, at) ?? registry.TypeByName(_routes.Match(at)?.Entry.ViewModel)).ToHashSet();
+        if ((dataset.BoundCrud ?? (dataset.Source.Instance as IStoredRecords)?.List) is { } served) all.Add(served);
+        // nobody opens a record in a list that is shown nowhere
+        var shown = all.Where(t => AddressesOf(t).Count > 0 || OfflineCatalogue.InAMenu(t)).ToList();
+        var lists = shown.Count > 0 ? shown : [.. all];
+        var theirs = lists.Where(IsForTheCaller).ToList();
+        return [.. (theirs.Count > 0 ? theirs : lists).OrderBy(t => t.FullName, StringComparer.Ordinal)];
+    }
+
+    /// <summary>What is closed to the caller in the lists whose addresses say which records they may hold: a record goes
+    /// out when one of them opens it. Empty when the source says who holds the dataset ([EyesOnly]), when no list is
+    /// known, or when one of them has nothing closed.</summary>
+    private List<(Type List, List<RouteEntry> Closed)> OfflineClosedOf(OfflineDatasetEntry dataset)
+    {
+        if (SaysWhoHoldsIt(dataset)) return [];
+        // the address for editing one, or for a new one, closes none of them
+        var all = OfflineListsOf(dataset).Select(list =>
+            (list, ClosedAddressesOf(list).Where(e => e.Route.Trim('/').Split('/')[^1] is not ("edit" or "new")).ToList())).ToList();
+        return all.Any(l => l.Item2.Count == 0) ? [] : all;
+    }
+
     private Dictionary<string, object?> OfflinePull(ResolvedOffline resolved, Dictionary<string, object?> parameters)
     {
         var dataset = OfflineDatasetFor(resolved, parameters);
         if (!dataset.Pulls) throw OfflineRefused(OfflinePullAction, dataset.Name, "the dataset is not pulled (UP)");
         var cursor = StateString(GetState(parameters, "cursor"));
+        // the copy goes, once; but not while its user is not signed in: who they are may give it back
+        var none = ActionGuard.CurrentIdentity() is null ? cursor : NothingInIt;
+        if (!IsOpen(dataset))
+            return new()
+            {
+                ["upserts"] = new List<object?>(), ["deletedKeys"] = new List<string>(), ["nextCursor"] = none,
+                ["more"] = false, ["resetRequired"] = cursor != none, ["versionField"] = dataset.VersionField,
+            };
         var limit = ToInt(GetState(parameters, "limit"), OfflineDefaultLimit);
         if (limit <= 0) limit = OfflineDefaultLimit;
         limit = Math.Min(limit, Math.Max(1, OfflineMaxPageSize));
+        var closed = OfflineClosedOf(dataset);
+        // what is closed to the caller, in the cursor: when it changes, the device's copy is sent again, whole
+        var mark = closed.Count == 0 ? "" : "~" + Convert.ToHexStringLower(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', closed.SelectMany(l => l.Closed.Select(e => e.Route).Prepend(l.List.FullName))))))[..12] + "~";
+        var again = System.Text.RegularExpressions.Regex.Match(cursor ?? "", "^~[0-9a-f]{12}~").Value != mark;
+        cursor = again || cursor is null || cursor.Length == mark.Length ? null : cursor[mark.Length..];
+        var mayOpen = closed.Select(l => OpenRecordsOf(l.List, "", l.Closed)).ToList();
+        bool Open(string? key) => mark == "" || (key is not null && mayOpen.Any(opens => opens(key)));
+        bool Sent(object? record) => mark == "" || Open(OfflineRowOf(record)?.GetValueOrDefault(dataset.KeyField)?.ToString());
+        SentRecords.Open.Value = mark == "" ? null : Sent;
         SentRecords.Of.Value = OfflineRowOf;
         (IReadOnlyList<object?> Upserts, IReadOnlyList<string> DeletedKeys, string? NextCursor, bool More, bool Reset) page;
         try { page = dataset.Source.Pull(cursor, limit) ?? ([], [], cursor, false, false); }
-        finally { SentRecords.Of.Value = null; }
-        var upserts = page.Upserts.Where(r => r is not null).ToList();
+        finally { SentRecords.Of.Value = null; SentRecords.Open.Value = null; }
+        var upserts = page.Upserts.Where(r => r is not null && Sent(r)).ToList();
+        var deleted = page.DeletedKeys.Where(Open).ToList();
         var more = page.More;
         var cap = Math.Max(0, dataset.Definition.MaxRecords);
         if (upserts.Count > cap)
@@ -167,14 +232,14 @@ internal sealed partial class SyncHandler
         }
         var rows = upserts.Select(r => (object?)OfflineRowOf(r)).ToList();
         OfflineLog.LogInformation("Offline pull of {Dataset}: {Count} records, {Deleted} deleted, more={More}",
-            dataset.Name, rows.Count, page.DeletedKeys.Count, more);
+            dataset.Name, rows.Count, deleted.Count, more);
         return new Dictionary<string, object?>
         {
             ["upserts"] = rows,
-            ["deletedKeys"] = page.DeletedKeys.ToList(),
-            ["nextCursor"] = page.NextCursor,
+            ["deletedKeys"] = deleted,
+            ["nextCursor"] = mark == "" ? page.NextCursor : mark + page.NextCursor,
             ["more"] = more,
-            ["resetRequired"] = page.Reset,
+            ["resetRequired"] = again || page.Reset,
             ["versionField"] = dataset.VersionField,
         };
     }
@@ -199,6 +264,31 @@ internal sealed partial class SyncHandler
 
     // ---------------------------------------------------------------------------- push
 
+    /// <summary>What a device is answered for a change of a record whose address is closed to its user.</summary>
+    internal const string NotAllowed = "You are not allowed to do this.";
+
+    private static bool MayWrite(Type list, string actionId)
+    {
+        try
+        {
+            EnsureWriteAllowed(Activator.CreateInstance(list)!, list, actionId);
+            return true;
+        }
+        catch (MateuForbiddenException) { return false; }
+    }
+
+    private bool MayChange(Type list, string key, ChangeOp op)
+    {
+        if (!IsListForTheCaller(list)) return false;
+        try
+        {
+            if (op == ChangeOp.Create) EnsureMayCreate(list, "");
+            else EnsureRecordReachable(list, "", [key], id => FindIn(Activator.CreateInstance(list)!)(id), edits: op == ChangeOp.Update);
+            return true;
+        }
+        catch (MateuForbiddenException) { return false; }
+    }
+
     private Dictionary<string, object?> OfflinePush(ResolvedOffline resolved, Dictionary<string, object?> parameters)
     {
         var dataset = OfflineDatasetFor(resolved, parameters);
@@ -215,11 +305,16 @@ internal sealed partial class SyncHandler
         };
         var key = StateString(Member(change, "key"));
         if (string.IsNullOrWhiteSpace(key)) throw new UserFacingException("The change names no record.");
-        if (dataset.BoundCrud is { } crudType)
-            EnsureWriteAllowed(Activator.CreateInstance(crudType)!, crudType,
-                op switch { ChangeOp.Create => "create", ChangeOp.Delete => "delete", _ => "save" });
+        // one of its lists has to take the change
+        var writes = op switch { ChangeOp.Create => "create", ChangeOp.Delete => "delete", _ => "save" };
+        var lists = OfflineListsOf(dataset);
+        var taking = lists.Where(l => MayWrite(l, writes)).ToList();
+        if (taking.Count == 0 && lists.Count > 0) EnsureWriteAllowed(Activator.CreateInstance(lists[0])!, lists[0], writes);
         if (op == ChangeOp.Create && !dataset.CanCreateOffline)
             throw OfflineRefused(OfflinePushAction, dataset.Name, "its key is not a UUID");
+        // the address of the record is closed to the caller: this change alone is refused, the device keeps it and says so
+        if (taking.Count > 0 && !SaysWhoHoldsIt(dataset) && !taking.Any(list => MayChange(list, key, op)))
+            return ActionGuard.CurrentIdentity() is null ? throw UntilSignedIn(OfflinePushAction, dataset.Name) : new() { ["result"] = "rejected", ["message"] = _mapper.Translate(NotAllowed), ["fieldErrors"] = new SortedDictionary<string, string>() };
         var creation = op == ChangeOp.Create;
         var type = dataset.RecordType;
         object? record = null;
@@ -316,6 +411,9 @@ internal sealed partial class SyncHandler
     {
         var dataset = OfflineDatasetFor(resolved, parameters);
         if (!dataset.Pushes) throw OfflineRefused(OfflineUploadTicketAction, dataset.Name, "the dataset takes no changes (DOWN)");
+        if (!IsOpen(dataset))
+            throw ActionGuard.CurrentIdentity() is null ? UntilSignedIn(OfflineUploadTicketAction, dataset.Name)
+                : OfflineRefused(OfflineUploadTicketAction, dataset.Name, "its lists are not for the caller");
         var field = StateString(GetState(parameters, "field"));
         if (field is null || !dataset.Definition.FileFields.Contains(field))
             throw OfflineRefused(OfflineUploadTicketAction, dataset.Name, "not one of its file fields");
@@ -371,7 +469,7 @@ internal sealed partial class SyncHandler
     /// save would store: what was sent laid over the stored record, which keeps what the caller can't see or change
     /// inside its objects and rows. A field of an object may come by its own name, <c>&lt;field&gt;-&lt;key&gt;</c>.
     /// Which record it is, the key says: neither it nor the record's id is one of them.</summary>
-    private static Dictionary<string, object?> ChangesOf(OfflineDatasetEntry dataset, string key,
+    private Dictionary<string, object?> ChangesOf(OfflineDatasetEntry dataset, string key,
         Dictionary<string, object?> sent, bool creating)
     {
         var type = dataset.RecordType;
@@ -392,10 +490,10 @@ internal sealed partial class SyncHandler
 
     /// <summary>The record a change is about, as its source has it or, of a source the application writes, the crud of
     /// its screen; null when there is none to ask.</summary>
-    private static object? StoredOf(OfflineDatasetEntry dataset, string key)
+    private object? StoredOf(OfflineDatasetEntry dataset, string key)
     {
         if (dataset.Source.Instance is IStoredRecords source) return source.Stored(key);
-        if (dataset.BoundCrud is not { } crud || !dataset.RecordType.IsAssignableFrom(OfflineCatalog.CrudElement(crud))) return null;
+        if (OfflineListsOf(dataset).FirstOrDefault(l => dataset.RecordType.IsAssignableFrom(OfflineCatalog.CrudElement(l))) is not { } crud) return null;
         try { return crud.GetMethod("Get")!.Invoke(Activator.CreateInstance(crud), [key]); }
         catch (TargetInvocationException e) when (e.InnerException is not null)
         {
@@ -447,28 +545,20 @@ internal sealed partial class SyncHandler
         var route = routeText is null ? null : resolved.Route(routeText);
         if (route is null) throw new UserFacingException("This screen does not work offline.");
         var dataset = resolved.Dataset(route.Dataset);
-        if (dataset is null || !dataset.MayBeHeld())
+        if (dataset is null || !dataset.MayBeHeld() || !IsOpen(dataset))
             throw OfflineRefused(OfflinePackAction, route.Dataset, "not a dataset the caller may hold");
         var path = route.Route;
         var basePath = path.EndsWith('/') ? path : path + "/";
         var mayCreate = dataset.Pushes && dataset.CanCreateOffline;
         var mayEdit = dataset.Pushes;
         var mayDelete = dataset.Pushes;
-        if (dataset.BoundCrud is { } crudType)
+        // what the buttons of this screen say; the change itself is judged when it comes
+        var lists = route.Screen is { } screen && OfflineCatalog.CrudElement(screen) is not null ? [screen] : OfflineListsOf(dataset);
+        if (lists.Count > 0)
         {
-            var crud = Activator.CreateInstance(crudType)!;
-            bool Allows(string actionId)
-            {
-                try
-                {
-                    EnsureWriteAllowed(crud, crudType, actionId);
-                    return true;
-                }
-                catch (MateuForbiddenException) { return false; }
-            }
-            mayCreate = mayCreate && Allows("create");
-            mayEdit = mayEdit && Allows("save");
-            mayDelete = mayDelete && Allows("delete");
+            mayCreate = mayCreate && lists.Any(l => MayWrite(l, "create"));
+            mayEdit = mayEdit && lists.Any(l => MayWrite(l, "save"));
+            mayDelete = mayDelete && lists.Any(l => MayWrite(l, "delete"));
         }
         var list = WithoutRows(OfflineLoad(path, rq, template: false));
         var view = OfflineLoad(basePath + OfflineTemplateId, rq, template: true);
@@ -695,9 +785,18 @@ internal sealed partial class SyncHandler
     {
         var name = StateString(GetState(parameters, "dataset"));
         var dataset = resolved.Dataset(name);
+        if (dataset is not null && !dataset.MayBeHeld() && ActionGuard.CurrentIdentity() is null)
+            throw UntilSignedIn("offline", dataset.Name);
         // an unknown dataset and one the caller may not hold are answered alike
         if (dataset is null || !dataset.MayBeHeld()) throw OfflineRefused("offline", name, "no dataset the caller may hold");
         return dataset;
+    }
+
+    /// <summary>The device keeps the change as it is and asks its user to sign in.</summary>
+    private static MateuForbiddenException UntilSignedIn(string action, string dataset)
+    {
+        OfflineLog.LogInformation("{Action} of offline dataset {Dataset} waits for its user to sign in", action, dataset);
+        return new MateuForbiddenException(action + ": not signed in") { Status = 401 };
     }
 
     private static MateuForbiddenException OfflineRefused(string action, string? dataset, string why)

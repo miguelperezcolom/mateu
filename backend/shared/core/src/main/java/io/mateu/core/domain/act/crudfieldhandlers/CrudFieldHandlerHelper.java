@@ -109,11 +109,18 @@ class CrudFieldHandlerHelper {
    * the list's element type.
    */
   static Class<?> rowClass(Field field, String fieldId, HttpRequest httpRequest) {
+    var declared = getGenericClass(field, field.getType(), "E");
     var stateRowClass = httpRequest.runActionRq().componentState().get(fieldId + "_rowClass");
-    return stateRowClass != null
-        ? io.mateu.core.application.security.WireTypes.rowClass(
-            stateRowClass.toString(), field.getDeclaringClass())
-        : getGenericClass(field, field.getType(), "E");
+    if (stateRowClass == null) {
+      return declared;
+    }
+    var named =
+        io.mateu.core.application.security.WireTypes.rowClass(
+            stateRowClass.toString(), field.getDeclaringClass());
+    if (!named.equals(declared)) {
+      io.mateu.core.application.runaction.YamlUidlLoader.ensureOpen(named, httpRequest);
+    }
+    return named;
   }
 
   /**

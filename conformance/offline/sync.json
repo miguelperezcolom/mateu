@@ -136,7 +136,8 @@
             "dataset": "parts",
             "route": "/parts"
           }
-        ]
+        ],
+        "signedOut": true
       }
     },
     {
@@ -412,13 +413,13 @@
       }
     },
     {
-      "name": "a dataset the caller may not hold",
+      "name": "a dataset the caller may not hold, and nobody is signed in",
       "action": "_offline-pull",
       "parameters": {
         "dataset": "payroll"
       },
       "expect": {
-        "status": 403
+        "status": 401
       }
     },
     {

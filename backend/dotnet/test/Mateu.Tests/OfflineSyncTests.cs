@@ -20,6 +20,24 @@ public class OfflineSyncTests
         new(new MateuRegistry(typeof(FieldShell).Assembly), identity: () => identity,
             specsDir: specsDir ?? Path.Combine(Path.GetTempPath(), "mateu-offline-none-" + Guid.NewGuid().ToString("N")));
 
+    /// <summary>Only for a role, and nobody signed in: the device waits for its user, it isn't told that it may not.</summary>
+    [Fact]
+    public void A_dataset_for_a_role_waits_for_its_user_to_sign_in()
+    {
+        (bool, bool) Offered(Identity? who)
+        {
+            var manifest = Run(Handler(identity: who), typeof(FieldShell), "_offline-manifest")!;
+            return (manifest["datasets"]!.AsArray().Any(d => (string?)d!["name"] == "payroll"), manifest["signedOut"] is not null);
+        }
+        Assert.Equal((true, false), Offered(new Identity(Roles: ["manager"])));
+        Assert.Equal((false, false), Offered(new Identity(Roles: ["other"])));
+        Assert.Equal((false, true), Offered(null));
+        int Said(Identity? who, string action, string dataset) => Assert.Throws<MateuForbiddenException>(() =>
+            Run(Handler(identity: who), typeof(FieldShell), action, new { dataset })).Status;
+        foreach (var action in new[] { "_offline-push", "_offline-upload-ticket", "_offline-pull" })
+            Assert.Equal((401, 403, 403), (Said(null, action, "payroll"), Said(new Identity(Roles: ["other"]), action, "payroll"), Said(null, action, "nothing")));
+    }
+
     private static JsonNode? Run(SyncHandler handler, Type app, string action, object? parameters = null)
     {
         var increment = handler.Handle(new RunActionRqDto

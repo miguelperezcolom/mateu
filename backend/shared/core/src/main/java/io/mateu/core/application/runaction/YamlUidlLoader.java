@@ -211,12 +211,18 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     bindings = null;
     menuRoutes = null;
     menuApps = null;
+    declaredPlaces = null;
     filesNoRouteNames = null;
     saidNamesNoClass.clear();
     restrictingFiles = null;
     homesNotKnown = null;
     menusMatter = null;
     askedMenus.clear();
+    heardInMenus.clear();
+    drawnEntries.clear();
+    entriesHeard.clear();
+    entriesFailed = null;
+    appsWithMenusInCode = null;
     menusSaid = null;
     menusHeard = null;
     specProblems.reset();
@@ -449,6 +455,1086 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     }
   }
 
+  /**
+   * Whether the caller may open record {@code id} of the list of class {@code type}. Only the
+   * addresses the application gives the list count, never the one a request says: its own, or else
+   * those of the menu entries that open it. One of them has to open the record. When it has none,
+   * no closed address may hang from the page that shows it. {@code edits}: the address it is edited
+   * at has to be open too.
+   */
+  public static boolean mayOpenRecord(
+      Class<?> type, String id, boolean edits, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (id == null
+        || id.isEmpty()
+        || httpRequest == null
+        || !(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)) {
+      return true;
+    }
+    if (loader.recordReachable(classOf(type), id, edits, httpRequest)) {
+      return true;
+    }
+    log.warn("The caller may not open the address of a record of {}", type.getName());
+    return false;
+  }
+
+  /** The name of a list's class, without the proxy a container puts over it. */
+  private static String classOf(Class<?> type) {
+    while (type.getName().contains("$$") && type.getSuperclass() != null) {
+      type = type.getSuperclass();
+    }
+    return type.getName();
+  }
+
+  /**
+   * What is closed to a caller among the records of a list.
+   *
+   * @param addresses the addresses closed to them that say something of those records
+   * @param mayOpen {@link #mayOpenRecord} for many records: what it needs is looked up once
+   */
+  public record ClosedRecords(
+      java.util.List<String> addresses, java.util.function.Predicate<String> mayOpen) {}
+
+  /** Null when nothing is closed to the caller. */
+  public static ClosedRecords closedRecordsOf(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (!(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)) {
+      return null;
+    }
+    // the address for editing one, or for a new one, closes none of them
+    var closed =
+        loader.closedOf(classOf(type), httpRequest).stream()
+            .filter(entry -> !entry.route().matches(".*/(edit|new)/?"))
+            .toList();
+    return closed.isEmpty()
+        ? null
+        : new ClosedRecords(
+            closed.stream().map(io.mateu.uidl.data.RouteEntry::route).toList(),
+            loader.openRecordsOf(classOf(type), closed, false, httpRequest));
+  }
+
+  /** Whether an address closed to the caller says something of the records of a list. */
+  public static boolean closesRecordsOf(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return httpRequest != null
+        && httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader
+        && !loader.closedOf(classOf(type), httpRequest).isEmpty();
+  }
+
+  /** The entries of the routes file whose address is closed to the caller. */
+  private java.util.List<io.mateu.uidl.data.RouteEntry> closedRoutes(
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return routeRegistry.authored().routes().stream()
+        .filter(entry -> entry.route() != null)
+        .filter(entry -> !routeRegistry.isReachable(entry.route(), httpRequest))
+        .toList();
+  }
+
+  private java.util.List<io.mateu.uidl.data.RouteEntry> closedOf(
+      String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var closed = closedRoutes(httpRequest);
+    if (closed.isEmpty()) {
+      return java.util.List.of();
+    }
+    var lists = new java.util.LinkedHashSet<>(ownRoutesOf(type));
+    if (lists.isEmpty()) {
+      menuPlaces(httpRequest)
+          .getOrDefault(type, java.util.List.of())
+          .forEach(place -> lists.addAll(place.addresses()));
+    }
+    return closed.stream()
+        .filter(
+            entry -> {
+              var address = normalize(entry.route());
+              var segments = java.util.Arrays.asList(address.split("/"));
+              return lists.isEmpty()
+                  ? java.util.stream.IntStream.rangeClosed(1, Math.min(2, segments.size()))
+                      .mapToObj(n -> segments.subList(segments.size() - n, segments.size()))
+                      .anyMatch(last -> isOf(entry, type, String.join("/", last)))
+                  : lists.stream()
+                      .anyMatch(list -> alike(start(address, list), start(list, address)));
+            })
+        .sorted(java.util.Comparator.comparing(io.mateu.uidl.data.RouteEntry::route))
+        .toList();
+  }
+
+  /**
+   * The classes the application serves, whichever the app is: those with an address of their own
+   * and those a menu opens.
+   */
+  public static java.util.Set<Class<?>> served(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var out = new java.util.LinkedHashSet<Class<?>>();
+    if (httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader) {
+      out.addAll(loader.menuApps());
+      loader.menuPlaces(httpRequest).keySet().stream()
+          .map(YamlUidlLoader::classNamed)
+          .filter(java.util.Objects::nonNull)
+          .forEach(out::add);
+    }
+    return out;
+  }
+
+  /**
+   * Whether some list that declares class {@code record} as a part of itself (its records' page or
+   * one of their forms, its filters, or a class nested in one of them) is closed to the caller, by
+   * an address or by a role on the class of the list. Not when the class is a page of its own, nor,
+   * unless an address closes the very class of the records, when a page they may open leads to it
+   * without that list.
+   */
+  public static boolean isOfAClosedList(
+      Class<?> record, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (!(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)) {
+      return false;
+    }
+    if (loader.isDeclaredPage(classOf(record)) || !loader.mayBeOfAClosedList(record, httpRequest)) {
+      return false;
+    }
+    var served = served(httpRequest);
+    if (served.contains(record)) {
+      return false;
+    }
+    var lists = listsOf(record, served, null);
+    if (lists.isEmpty()) {
+      return false;
+    }
+    return lists.stream()
+            .anyMatch(
+                list ->
+                    recordClassesOf(list).contains(record) && closesRecordsOf(list, httpRequest))
+        || (lists.stream().anyMatch(list -> closes(list, record, httpRequest))
+            && loader.openPages(httpRequest).stream()
+                .noneMatch(
+                    page -> leadsTo(page, record, httpRequest, new java.util.HashSet<>(), 4)));
+  }
+
+  /**
+   * Whether a class, a list or a view, is only within lists that open none of it to the caller: it
+   * has no page of its own, one of those lists declares it (its records, its filters, what its
+   * actions answer, what is nested in them, and the lists and selectors there), and no page they
+   * may open leads to it.
+   */
+  public static boolean isOnlyOfClosedLists(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (httpRequest == null
+        || !(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)) {
+      return false;
+    }
+    if (loader.isDeclaredPage(classOf(type)) || !loader.mayBeOfAClosedList(type, httpRequest)) {
+      return false;
+    }
+    var served = served(httpRequest);
+    var name = classOf(type);
+    if (isIn(served, name)) {
+      return false;
+    }
+    var lists = new java.util.LinkedHashSet<Class<?>>();
+    served.forEach(page -> lists.addAll(LISTS_IN.get(page)));
+    return lists.stream()
+            .anyMatch(
+                list ->
+                    (isIn(EVERYTHING_OF_ITS_RECORDS.get(list), name)
+                            && !loader.opensSomeRecord(list, httpRequest))
+                        || (isIn(EVERYTHING_BESIDE_ITS_RECORDS.get(list), name)
+                            && !isListForTheCaller(list, httpRequest)))
+        && !isIn(loader.openTo(httpRequest), name);
+  }
+
+  private static boolean isIn(java.util.Set<Class<?>> classes, String name) {
+    return classes.stream().anyMatch(one -> one.getName().equals(name));
+  }
+
+  /** Whether the caller may open one of its records: any other, or one with a rule of its own. */
+  private boolean opensSomeRecord(Class<?> list, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (!isListForTheCaller(list, httpRequest)) {
+      return false;
+    }
+    var closed = closedRecordsOf(list, httpRequest);
+    return closed == null
+        || java.util.stream.Stream.concat(
+                java.util.stream.Stream.of("any-other"),
+                routeRegistry.authored().routes().stream()
+                    .filter(entry -> entry.route() != null)
+                    .flatMap(entry -> java.util.Arrays.stream(entry.route().split("/")))
+                    .filter(id -> !id.isBlank() && !id.contains(":"))
+                    .filter(id -> !id.equals("new") && !id.equals("edit")))
+            .distinct()
+            .anyMatch(closed.mayOpen());
+  }
+
+  /** Every class that the pages the caller may open lead to. */
+  private java.util.Set<Class<?>> openTo(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return reachedFrom(
+        openPages(httpRequest),
+        type ->
+            io.mateu.core.application.security.WireTypePolicy.classLevelAccessGranted(
+                type, httpRequest),
+        type -> {
+          var next = new java.util.LinkedHashSet<Class<?>>();
+          for (var field : fieldsOf(type)) {
+            if (isShownTo(type, field, httpRequest)) {
+              next.addAll(namedBy(field));
+            }
+          }
+          var isList = io.mateu.uidl.interfaces.Listing.class.isAssignableFrom(type);
+          var opensRecords = isList && opensSomeRecord(type, httpRequest);
+          next.addAll(
+              answeredBy(
+                  type,
+                  method ->
+                      (!isList || opensRecords || !isOfARecord(method))
+                          && isAnAction(method, type)
+                          && isShownTo(type, method, httpRequest)));
+          if (isList) {
+            next.addAll(
+                opensRecords ? recordsOf(type) : java.util.Collections.singleton(filtersOf(type)));
+          }
+          return next;
+        });
+  }
+
+  /** Refuses a class that the state of a request names when nothing open to the caller has it. */
+  public static void ensureOpen(Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (!io.mateu.core.application.security.WireTypePolicy.classLevelAccessGranted(
+            type, httpRequest)
+        || isOnlyOfClosedLists(type, httpRequest)
+        || (isOfAClosedList(type, httpRequest) && openListsOf(type, httpRequest).isEmpty())) {
+      throw new io.mateu.core.application.security.MateuForbiddenException(
+          "nothing open to the caller has it: " + type.getName());
+    }
+  }
+
+  /** Whether a list is closed to the caller, or its records are when the class is of them. */
+  private static boolean closes(
+      Class<?> list, Class<?> part, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return isClosedByRole(list, httpRequest)
+        || (isOfTheFilters(list, part) && !isListForTheCaller(list, httpRequest))
+        || (RECORD_PARTS_OF.get(list).contains(part) && closesRecordsOf(list, httpRequest));
+  }
+
+  /** Whether the class is of the filters of a list: they are for whoever may open the list. */
+  public static boolean isOfTheFilters(Class<?> list, Class<?> part) {
+    return FILTER_PARTS_OF.get(list).contains(part);
+  }
+
+  /** Whether the class of a list asks for a role the caller does not have. */
+  public static boolean isClosedByRole(
+      Class<?> list, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    while (list.getName().contains("$$") && list.getSuperclass() != null) {
+      list = list.getSuperclass(); // a container's proxy
+    }
+    return !io.mateu.core.application.security.WireTypePolicy.classLevelAccessGranted(
+        list, httpRequest);
+  }
+
+  /** Whether a list is for the caller: its class, and one of the places it is at, if it has any. */
+  public static boolean isListForTheCaller(
+      Class<?> list, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return !isClosedByRole(list, httpRequest)
+        && (!(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)
+            || loader.isAtAnOpenPlace(classOf(list), httpRequest));
+  }
+
+  private boolean isAtAnOpenPlace(String list, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var places = placesOf(list, httpRequest);
+    return places == null || places.test(at -> routeRegistry.isReachable(at, httpRequest));
+  }
+
+  /** The lists in a page, whoever asks. */
+  private static final ClassValue<java.util.Set<Class<?>>> LISTS_IN =
+      new ClassValue<>() {
+        @Override
+        protected java.util.Set<Class<?>> computeValue(Class<?> page) {
+          var lists = new java.util.LinkedHashSet<Class<?>>();
+          listsIn(page, lists, null, 4);
+          return java.util.Collections.unmodifiableSet(lists);
+        }
+      };
+
+  private java.util.Set<Class<?>> openPages(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var pages = new java.util.LinkedHashSet<>(served(httpRequest));
+    pages.removeIf(page -> !mayOpen(page, httpRequest));
+    return pages;
+  }
+
+  /**
+   * Whether the class is of some list that may be closed to the caller, going by what is known
+   * without asking a menu built in code: what classes declare, and what those menus said when they
+   * were drawn or asked, to anybody. They are asked for it only when nobody has seen them since the
+   * application started.
+   */
+  private boolean mayBeOfAClosedList(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (appsWithMenusInCode().isEmpty()) {
+      return true;
+    }
+    if (!heardInMenus.keySet().containsAll(appsWithMenusInCode())) {
+      codeMenus(httpRequest);
+    }
+    hearDrawnEntries(httpRequest);
+    var pages = new java.util.LinkedHashSet<>(menuApps());
+    declaredPlaces().keySet().stream()
+        .map(YamlUidlLoader::classNamed)
+        .filter(java.util.Objects::nonNull)
+        .forEach(pages::add);
+    heardInMenus.values().forEach(pages::addAll);
+    var name = classOf(type);
+    var closesAddresses = !closedRoutes(httpRequest).isEmpty();
+    return pages.stream()
+        .flatMap(page -> LISTS_IN.get(page).stream())
+        .distinct()
+        .filter(
+            list ->
+                closesAddresses
+                    || isClosedByRole(list, httpRequest)
+                    || declaredPlaces().getOrDefault(classOf(list), java.util.List.of()).stream()
+                        .anyMatch(place -> !place.seenBy(httpRequest)))
+        .anyMatch(
+            list ->
+                isIn(PARTS_OF.get(list), name)
+                    || isIn(EVERYTHING_OF_ITS_RECORDS.get(list), name)
+                    || isIn(EVERYTHING_BESIDE_ITS_RECORDS.get(list), name));
+  }
+
+  /** App → the classes that its menu, drawn or asked, has said it opens. */
+  private final ConcurrentHashMap<Class<?>, java.util.Set<Class<?>>> heardInMenus =
+      new ConcurrentHashMap<>();
+
+  /** App → the entries that its menu had when it was drawn, by the field or method they open. */
+  private final ConcurrentHashMap<
+          Class<?>, java.util.Map<String, io.mateu.uidl.interfaces.Actionable>>
+      drawnEntries = new ConcurrentHashMap<>();
+
+  /** The drawn entries whose class is known already. */
+  private final java.util.Set<String> entriesHeard = ConcurrentHashMap.newKeySet();
+
+  /** When the class of some drawn entry was last tried in vain; null if it never was. */
+  private volatile Long entriesFailed;
+
+  /**
+   * The menu of an app is drawn: what it opens can be known then without asking it again. Its
+   * entries are only noted, and nothing that goes wrong here is for whoever draws the menu.
+   */
+  public static void heardMenu(
+      String app,
+      java.util.Collection<? extends io.mateu.uidl.interfaces.Actionable> menu,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    try {
+      if (httpRequest != null
+          && httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader) {
+        loader.appsWithMenusInCode().stream()
+            .filter(type -> type.getName().equals(app))
+            .forEach(
+                type -> {
+                  MenuRoutes.note(
+                      menu,
+                      loader.drawnEntries.computeIfAbsent(type, a -> new ConcurrentHashMap<>()));
+                  loader.heard(type, java.util.Set.of());
+                });
+      }
+    } catch (Exception | LinkageError | StackOverflowError | AssertionError e) {
+      log.debug("the menu of {} is drawn, but not noted: {}", app, e.toString());
+    }
+  }
+
+  /**
+   * The classes of the entries noted when a menu was drawn, worked out when a request first needs
+   * them. What holds them is created once. If it cannot be, the class that the field declares is
+   * what is known, and it is tried again after a while.
+   */
+  private void hearDrawnEntries(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var failed = entriesFailed;
+    if (failed != null && System.nanoTime() - failed < ASK_AGAIN) {
+      return;
+    }
+    MenuRoutes.Holders holders = null;
+    var someFailed = false;
+    for (var drawn : drawnEntries.entrySet()) {
+      for (var entry : drawn.getValue().entrySet()) {
+        if (entriesHeard.contains(entry.getKey())) {
+          continue;
+        }
+        if (holders == null) {
+          holders = new MenuRoutes.Holders(null, httpRequest);
+        }
+        var opens = MenuRoutes.openedBy(entry.getValue(), holders);
+        heard(
+            drawn.getKey(),
+            opens.stream().map(Class::getName).collect(java.util.stream.Collectors.toSet()));
+        if (holders.failed(entry.getValue())) {
+          someFailed = true;
+        } else {
+          entriesHeard.add(entry.getKey());
+        }
+      }
+    }
+    entriesFailed = someFailed ? (Long) System.nanoTime() : null;
+  }
+
+  private void heard(Class<?> app, java.util.Set<String> types) {
+    var known = heardInMenus.computeIfAbsent(app, a -> ConcurrentHashMap.newKeySet());
+    types.stream()
+        .map(YamlUidlLoader::classNamed)
+        .filter(java.util.Objects::nonNull)
+        .forEach(known::add);
+  }
+
+  private volatile java.util.Set<Class<?>> appsWithMenusInCode;
+
+  private java.util.Set<Class<?>> appsWithMenusInCode() {
+    var known = appsWithMenusInCode;
+    if (known == null) {
+      known =
+          menuApps().stream()
+              .filter(MenuRoutes::buildsMenusInCode)
+              .collect(java.util.stream.Collectors.toUnmodifiableSet());
+      appsWithMenusInCode = known;
+    }
+    return known;
+  }
+
+  /** Whether a page holds an object of that class, or one of its actions says it answers one. */
+  private static boolean leadsTo(
+      Class<?> page,
+      Class<?> target,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest,
+      java.util.Set<Class<?>> seen,
+      int depth) {
+    if (depth == 0
+        || page.isPrimitive()
+        || page.isEnum()
+        || isOfTheJdk(page)
+        || !seen.add(page)
+        || !io.mateu.core.application.security.WireTypePolicy.classLevelAccessGranted(
+            page, httpRequest)) {
+      return false;
+    }
+    // what closes the records of a list leaves its own actions open
+    var withoutRecords =
+        io.mateu.uidl.interfaces.Listing.class.isAssignableFrom(page)
+            && closesRecordsOf(page, httpRequest);
+    if (withoutRecords && !isListForTheCaller(page, httpRequest)) {
+      return false;
+    }
+    var next = new java.util.LinkedHashSet<Class<?>>();
+    for (var field : io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(page)) {
+      if (!withoutRecords && isShownTo(page, field, httpRequest)) {
+        next.addAll(classesIn(field.getGenericType(), field.getType()));
+      }
+    }
+    next.addAll(
+        answeredBy(
+            page,
+            method ->
+                !(withoutRecords && isOfARecord(method))
+                    && isAnAction(method, page)
+                    && isShownTo(page, method, httpRequest)));
+    return next.contains(target)
+        || next.stream().anyMatch(one -> leadsTo(one, target, httpRequest, seen, depth - 1));
+  }
+
+  /** Whether the page shows the field to the caller: its declaration, and the files of the page. */
+  private static boolean isShownTo(
+      Class<?> page,
+      java.lang.reflect.Field field,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return io.mateu.core.domain.FieldAccess.mayRead(page, field, httpRequest);
+  }
+
+  /** Whether the caller may run the action: its declaration, and the files of the page. */
+  private static boolean isShownTo(
+      Class<?> page,
+      java.lang.reflect.Method method,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (!io.mateu.core.application.security.ActionMethods.isForTheCaller(method, httpRequest)) {
+      return false;
+    }
+    for (Class<?> c = page;
+        io.mateu.core.domain.FieldAccess.isApplicationType(c);
+        c = c.getSuperclass()) {
+      var named = specOf(c, httpRequest);
+      if ((named != null && named.refusedActions().contains(method.getName()))
+          || keptElsewhere(c, httpRequest).refused().contains(method.getName())) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** The lists that declare class {@code record}, on the pages the caller may open. */
+  public static java.util.Set<Class<?>> openListsOf(
+      Class<?> record, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (!(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)) {
+      return java.util.Set.of();
+    }
+    return listsOf(record, loader.openPages(httpRequest), httpRequest);
+  }
+
+  private boolean mayOpen(Class<?> page, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var own = ownRoutesOf(page.getName());
+    return io.mateu.core.application.security.WireTypePolicy.classLevelAccessGranted(
+            page, httpRequest)
+        && (own.isEmpty()
+            || own.stream().anyMatch(at -> routeRegistry.isReachable(at, httpRequest)));
+  }
+
+  /** {@code asking}: only what the pages show to them; all of it when null. */
+  private static java.util.Set<Class<?>> listsOf(
+      Class<?> record, java.util.Set<Class<?>> pages, io.mateu.uidl.interfaces.HttpRequest asking) {
+    var lists = new java.util.LinkedHashSet<Class<?>>();
+    pages.forEach(
+        page -> {
+          if (asking == null) {
+            lists.addAll(LISTS_IN.get(page));
+          } else {
+            listsIn(page, lists, asking, 4);
+          }
+        });
+    lists.removeIf(list -> !PARTS_OF.get(list).contains(record));
+    return lists;
+  }
+
+  private static void listsIn(
+      Class<?> page,
+      java.util.Set<Class<?>> out,
+      io.mateu.uidl.interfaces.HttpRequest asking,
+      int depth) {
+    if (depth == 0
+        || page.isPrimitive()
+        || page.isEnum()
+        || isOfTheJdk(page)
+        || (asking != null
+            && !io.mateu.core.application.security.WireTypePolicy.classLevelAccessGranted(
+                page, asking))) {
+      return;
+    }
+    if (io.mateu.uidl.interfaces.Listing.class.isAssignableFrom(page)) {
+      if (out.add(page)) {
+        recordsOf(page).forEach(record -> listsIn(record, out, asking, depth - 1));
+      }
+      return;
+    }
+    for (var field : io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(page)) {
+      if (asking == null || isShownTo(page, field, asking)) {
+        classesIn(field.getGenericType(), field.getType())
+            .forEach(held -> listsIn(held, out, asking, depth - 1));
+      }
+    }
+  }
+
+  /** The class the application serves at that very address, or null. */
+  public static Class<?> servedAt(
+      String address, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (!(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)) {
+      return null;
+    }
+    var at = io.mateu.core.infra.Slashes.trim(address);
+    var page = loader.pageAt(at);
+    return page != null
+        ? page
+        : loader.menuPlaces(httpRequest).entrySet().stream()
+            .filter(of -> of.getValue().stream().anyMatch(p -> p.addresses().contains(at)))
+            .map(of -> classNamed(of.getKey()))
+            .filter(java.util.Objects::nonNull)
+            .findFirst()
+            .orElse(null);
+  }
+
+  /** The first segments of an address, as many as the other one has. */
+  private static String start(String address, String other) {
+    return java.util.Arrays.stream(address.split("/"))
+        .limit(other.split("/").length)
+        .collect(java.util.stream.Collectors.joining("/"));
+  }
+
+  /** An id is one segment of an address, whatever is written in it. */
+  private static String asSegment(String id) {
+    return id.matches("\\.+") ? "|" : id.replaceAll("[/?#%\\\\]", "|");
+  }
+
+  private boolean recordReachable(
+      String type, String id, boolean edits, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var closed = closedRoutes(httpRequest);
+    return closed.isEmpty() || openRecordsOf(type, closed, edits, httpRequest).test(id);
+  }
+
+  private java.util.function.Predicate<String> openRecordsOf(
+      String type,
+      java.util.List<io.mateu.uidl.data.RouteEntry> closed,
+      boolean edits,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    java.util.function.Function<String, java.util.List<String>> names =
+        id ->
+            java.util.stream.Stream.of(id, asSegment(id))
+                .distinct()
+                .flatMap(
+                    n ->
+                        edits
+                            ? java.util.stream.Stream.of(n, n + "/edit")
+                            : java.util.stream.Stream.of(n))
+                .toList();
+    var places = placesOf(type, httpRequest);
+    return id ->
+        places == null
+            ? closed.stream()
+                .noneMatch(entry -> names.apply(id).stream().anyMatch(n -> isOf(entry, type, n)))
+            : places.test(
+                list ->
+                    names.apply(id).stream().allMatch(n -> opens(list, n, closed, httpRequest)));
+  }
+
+  /**
+   * Whether the caller may create in the list of class {@code type}: the address for it ({@code
+   * recs/new}) is not closed to them.
+   */
+  public static boolean mayCreateIn(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return httpRequest == null
+        || !(httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader)
+        || loader.creatable(classOf(type), httpRequest);
+  }
+
+  private boolean creatable(String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var closed =
+        closedRoutes(httpRequest).stream()
+            .filter(entry -> ("/" + normalize(entry.route())).endsWith("/new"))
+            .toList();
+    if (closed.isEmpty()) {
+      return true;
+    }
+    var places = placesOf(type, httpRequest);
+    return places == null
+        ? closed.stream().noneMatch(entry -> isOf(entry, type, "new"))
+        : places.test(
+            list -> {
+              var address = asAsked(normalize(list), httpRequest) + "/new";
+              return closed.stream().noneMatch(entry -> alike(normalize(entry.route()), address));
+            });
+  }
+
+  /**
+   * Whether one of the places the application gives a list passes: its own addresses, or else those
+   * of the menu entries that open it. Null when it has none.
+   */
+  private java.util.function.Predicate<java.util.function.Predicate<String>> placesOf(
+      String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var own = ownRoutesOf(type);
+    if (!own.isEmpty()) {
+      return opens -> own.stream().anyMatch(opens);
+    }
+    var places = menuPlaces(httpRequest).getOrDefault(type, java.util.List.of());
+    if (places.isEmpty()) {
+      return null;
+    }
+    return opens ->
+        places.stream()
+                .anyMatch(
+                    place ->
+                        place.seenBy(httpRequest) && place.addresses().stream().allMatch(opens))
+            || places.stream().allMatch(place -> place.addresses().stream().allMatch(opens));
+  }
+
+  /**
+   * Whether record {@code id} opens at {@code list}. With no parameters to go by, no closed address
+   * may be one of them.
+   */
+  private boolean opens(
+      String list,
+      String id,
+      java.util.List<io.mateu.uidl.data.RouteEntry> closed,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var address = asAsked(normalize(list), httpRequest) + "/" + id;
+    return routeRegistry.isReachable(address, httpRequest)
+        && (!address.contains(":")
+            || closed.stream().noneMatch(entry -> alike(normalize(entry.route()), address)));
+  }
+
+  /** The address of a list with the parameters of the request, when that is where it is. */
+  private String asAsked(String pattern, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var rq = httpRequest.runActionRq();
+    if (!pattern.contains(":") || rq == null || rq.route() == null) {
+      return pattern;
+    }
+    var at =
+        java.util.Arrays.asList(
+            normalize(authoredRouteFor(rq.route(), httpRequest)).split("[?]", 2)[0].split("/"));
+    var length = pattern.split("/").length;
+    var here = at.size() < length ? "" : String.join("/", at.subList(0, length));
+    return alike(pattern, here) ? here : pattern;
+  }
+
+  /**
+   * Whether a closed address is the one of record {@code id} of a list nobody gives an address: it
+   * hangs from the page that shows the list ({@code guests/:guest/rooms/:id}, where the guest's
+   * page shows {@code rooms}) and opens no page of its own.
+   */
+  private boolean isOf(io.mateu.uidl.data.RouteEntry entry, String type, String id) {
+    var segments = normalize(entry.route()).split("/");
+    var length = id.split("/").length;
+    if (segments.length < length
+        || (entry.viewModel() != null && !entry.viewModel().isBlank())
+        || (entry.definition() != null && !entry.definition().isBlank())
+        || pageAt(normalize(entry.route())) != null) {
+      return false;
+    }
+    var all = java.util.Arrays.asList(segments);
+    if (!alike(String.join("/", all.subList(all.size() - length, all.size())), id)) {
+      return false;
+    }
+    var at = all.subList(0, all.size() - length);
+    for (var n = at.size(); n >= 0; n--) {
+      var page = pageAt(String.join("/", at.subList(0, n)));
+      if (page != null && shows(page, type, n < at.size() ? at.get(at.size() - 1) : null, 4)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** The class of the page at that very address, or null. */
+  private Class<?> pageAt(String address) {
+    for (var page : menuApps()) {
+      if (declaredRoutesOf(page.getName()).stream().anyMatch(at -> normalize(at).equals(address))) {
+        return page;
+      }
+    }
+    return routeRegistry
+        .table()
+        .match(address)
+        .map(match -> match.entry().viewModel())
+        .filter(java.util.Objects::nonNull)
+        .map(YamlUidlLoader::classNamed)
+        .orElse(null);
+  }
+
+  /** A class of Java's own, and not one of an application in a package like {@code javashop}. */
+  private static boolean isOfTheJdk(Class<?> type) {
+    return type.getName().startsWith("java.") || type.getName().startsWith("javax.");
+  }
+
+  /** Whether a page, or a record of a list, shows the list, in that field when it is named. */
+  private static boolean shows(Class<?> page, String list, String field, int depth) {
+    if (depth == 0 || page.isPrimitive() || page.isEnum() || isOfTheJdk(page)) {
+      return false;
+    }
+    if (io.mateu.uidl.interfaces.Listing.class.isAssignableFrom(page)) {
+      return field != null
+          && recordsOf(page).stream().anyMatch(record -> shows(record, list, field, depth - 1));
+    }
+    return io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(page).stream()
+        .anyMatch(
+            f ->
+                classesIn(f.getGenericType(), f.getType()).stream()
+                    .anyMatch(
+                        held ->
+                            (held.getName().equals(list)
+                                    && (field == null
+                                        || field.replace("-", "").equalsIgnoreCase(f.getName())))
+                                || shows(held, list, field, depth - 1)));
+  }
+
+  /** The class a field declares and the ones of what it holds ({@code List<House>}). */
+  private static java.util.Set<Class<?>> classesIn(
+      java.lang.reflect.Type declared, Class<?> field) {
+    var out = new java.util.LinkedHashSet<Class<?>>();
+    out.add(field.isArray() ? field.getComponentType() : field);
+    if (declared instanceof java.lang.reflect.ParameterizedType generic) {
+      for (var argument : generic.getActualTypeArguments()) {
+        if (argument instanceof java.lang.reflect.WildcardType wildcard) {
+          argument = wildcard.getUpperBounds()[0];
+        }
+        if (argument instanceof Class<?> held) {
+          out.addAll(classesIn(held, held));
+        } else if (argument instanceof java.lang.reflect.ParameterizedType inner
+            && inner.getRawType() instanceof Class<?> raw) {
+          out.addAll(classesIn(inner, raw));
+        }
+      }
+    }
+    return out;
+  }
+
+  /** What a list declares: its row, its record's page and its forms, and its filters. */
+  private static java.util.Set<Class<?>> recordsOf(Class<?> list) {
+    var out = new java.util.LinkedHashSet<Class<?>>();
+    var pending = new java.util.ArrayDeque<Class<?>>(java.util.List.of(list));
+    while (!pending.isEmpty()) {
+      var type = pending.pop();
+      var above = new java.util.ArrayList<java.lang.reflect.Type>();
+      if (type.getGenericSuperclass() != null) {
+        above.add(type.getGenericSuperclass());
+        pending.add(type.getSuperclass());
+      }
+      above.addAll(java.util.Arrays.asList(type.getGenericInterfaces()));
+      pending.addAll(java.util.Arrays.asList(type.getInterfaces()));
+      for (var one : above) {
+        if (one instanceof java.lang.reflect.ParameterizedType generic) {
+          for (var argument : generic.getActualTypeArguments()) {
+            if (argument instanceof Class<?> record) {
+              out.add(record);
+            } else if (argument instanceof java.lang.reflect.ParameterizedType inner
+                && inner.getRawType() instanceof Class<?> raw) {
+              out.addAll(classesIn(inner, raw));
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /** The same without its filters, unless they are the class of its records too. */
+  private static java.util.Set<Class<?>> recordClassesOf(Class<?> list) {
+    var out = recordsOf(list);
+    var filters = argumentOf(list, io.mateu.uidl.interfaces.Filterable.class, "Filters");
+    if (filters != null
+        && java.util.stream.Stream.of(
+                argumentOf(
+                    list, io.mateu.core.infra.declarative.orchestrators.crud.Crud.class, "Row"),
+                argumentOf(
+                    list, io.mateu.core.infra.declarative.orchestrators.crud.Crud.class, "View"),
+                argumentOf(
+                    list, io.mateu.core.infra.declarative.orchestrators.crud.Crud.class, "Editor"),
+                argumentOf(
+                    list,
+                    io.mateu.core.infra.declarative.orchestrators.crud.Crud.class,
+                    "CreationForm"),
+                argumentOf(list, io.mateu.uidl.interfaces.Listing.class, "Row"),
+                argumentOf(list, io.mateu.uidl.interfaces.Navigable.class, "Detail"),
+                argumentOf(list, io.mateu.uidl.interfaces.Editable.class, "Editor"),
+                argumentOf(list, io.mateu.uidl.interfaces.Creatable.class, "Form"))
+            .noneMatch(filters::equals)) {
+      out.remove(filters);
+    }
+    return out;
+  }
+
+  /** Null too when they are of the class of its records, as a crud's: then they go with those. */
+  private static Class<?> filtersOf(Class<?> list) {
+    var filters = argumentOf(list, io.mateu.uidl.interfaces.Filterable.class, "Filters");
+    return recordClassesOf(list).contains(filters) ? null : filters;
+  }
+
+  /** What a list gives a declaration for that parameter; null when it does not say. */
+  private static Class<?> argumentOf(Class<?> list, Class<?> declaration, String name) {
+    if (!declaration.isAssignableFrom(list)) {
+      return null;
+    }
+    try {
+      return io.mateu.uidl.reflection.GenericClassProvider.getGenericClass(list, declaration, name);
+    } catch (RuntimeException leftOpen) {
+      return null;
+    }
+  }
+
+  /** The classes a list declares and what is nested in them, without going into other lists. */
+  private static final ClassValue<java.util.Set<Class<?>>> PARTS_OF =
+      new ClassValue<>() {
+        @Override
+        protected java.util.Set<Class<?>> computeValue(Class<?> list) {
+          return nestedIn(recordsOf(list));
+        }
+      };
+
+  private static final ClassValue<java.util.Set<Class<?>>> RECORD_PARTS_OF =
+      new ClassValue<>() {
+        @Override
+        protected java.util.Set<Class<?>> computeValue(Class<?> list) {
+          return nestedIn(recordClassesOf(list));
+        }
+      };
+
+  private static final ClassValue<java.util.Set<Class<?>>> FILTER_PARTS_OF =
+      new ClassValue<>() {
+        @Override
+        protected java.util.Set<Class<?>> computeValue(Class<?> list) {
+          var filters = filtersOf(list);
+          return filters == null ? java.util.Set.of() : nestedIn(java.util.Set.of(filters));
+        }
+      };
+
+  /**
+   * What {@link #PARTS_OF} leaves out too: the lists and selectors in them, and what is of those.
+   */
+  private static final ClassValue<java.util.Set<Class<?>>> EVERYTHING_OF_ITS_RECORDS =
+      new ClassValue<>() {
+        @Override
+        protected java.util.Set<Class<?>> computeValue(Class<?> list) {
+          var records = recordClassesOf(list);
+          records.addAll(answeredBy(list, YamlUidlLoader::isOfARecord));
+          return everythingIn(records);
+        }
+      };
+
+  /** The same of its filters, and of what its own actions answer. */
+  private static final ClassValue<java.util.Set<Class<?>>> EVERYTHING_BESIDE_ITS_RECORDS =
+      new ClassValue<>() {
+        @Override
+        protected java.util.Set<Class<?>> computeValue(Class<?> list) {
+          var beside = answeredBy(list, method -> !isOfARecord(method));
+          beside.add(filtersOf(list));
+          return everythingIn(beside);
+        }
+      };
+
+  /** The methods of a class that may be its actions, whatever their visibility. */
+  private static final ClassValue<java.util.List<java.lang.reflect.Method>> ACTIONS_OF =
+      new ClassValue<>() {
+        @Override
+        protected java.util.List<java.lang.reflect.Method> computeValue(Class<?> type) {
+          return java.util.stream.Stream.concat(
+                  io.mateu.core.infra.reflection.read.AllMethodsProvider.getAllMethods(type)
+                      .stream(),
+                  java.util.Arrays.stream(type.getMethods()))
+              .distinct()
+              .filter(
+                  method ->
+                      io.mateu.core.application.security.ActionMethods.mayBeAnAction(method, type))
+              .toList();
+        }
+      };
+
+  private static boolean isAnAction(java.lang.reflect.Method method, Class<?> type) {
+    return io.mateu.core.application.security.ActionMethods.isInvocable(method, type);
+  }
+
+  /** What the methods that may be actions of a class say they answer. */
+  private static java.util.Set<Class<?>> answeredBy(
+      Class<?> type, java.util.function.Predicate<java.lang.reflect.Method> which) {
+    var out = new java.util.LinkedHashSet<Class<?>>();
+    for (var method : ACTIONS_OF.get(type)) {
+      if (which.test(method)) {
+        out.addAll(classesIn(method.getGenericReturnType(), method.getReturnType()));
+      }
+    }
+    return out;
+  }
+
+  /** Whether an action of a list is one of its records' page, and not of the list. */
+  private static boolean isOfARecord(java.lang.reflect.Method action) {
+    return action.isAnnotationPresent(io.mateu.uidl.annotations.ViewToolbarButton.class);
+  }
+
+  private static java.util.Set<Class<?>> everythingIn(java.util.Set<Class<?>> classes) {
+    return reachedFrom(
+        classes,
+        type -> true,
+        type -> {
+          var next = new java.util.LinkedHashSet<Class<?>>();
+          fieldsOf(type).forEach(field -> next.addAll(namedBy(field)));
+          next.addAll(answeredBy(type, method -> isAnAction(method, type)));
+          if (io.mateu.uidl.interfaces.Listing.class.isAssignableFrom(type)) {
+            next.addAll(recordsOf(type));
+          }
+          return next;
+        });
+  }
+
+  /** Those classes and every one their fields hold, at any depth. */
+  private static java.util.Set<Class<?>> nestedIn(java.util.Set<Class<?>> classes) {
+    return reachedFrom(
+        classes,
+        type -> !io.mateu.uidl.interfaces.Listing.class.isAssignableFrom(type),
+        type -> {
+          var next = new java.util.LinkedHashSet<Class<?>>();
+          fieldsOf(type)
+              .forEach(field -> next.addAll(classesIn(field.getGenericType(), field.getType())));
+          return next;
+        });
+  }
+
+  /** The classes that pass, among those and the ones each leads to, at any depth. */
+  private static java.util.Set<Class<?>> reachedFrom(
+      java.util.Set<Class<?>> classes,
+      java.util.function.Predicate<Class<?>> passes,
+      java.util.function.Function<Class<?>, java.util.Set<Class<?>>> next) {
+    var out = new java.util.LinkedHashSet<Class<?>>();
+    var pending = new java.util.LinkedList<>(classes);
+    while (!pending.isEmpty()) {
+      var type = pending.pop();
+      if (type != null
+          && !type.isPrimitive()
+          && !type.isEnum()
+          && !isOfTheJdk(type)
+          && !out.contains(type)
+          && passes.test(type)) {
+        out.add(type);
+        pending.addAll(next.apply(type));
+      }
+    }
+    return java.util.Collections.unmodifiableSet(out);
+  }
+
+  private static java.util.List<java.lang.reflect.Field> fieldsOf(Class<?> type) {
+    try {
+      return io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(type);
+    } catch (LinkageError notAllOfItIsHere) {
+      return java.util.List.of(); // a library's class, with something the application has not
+    }
+  }
+
+  /** What a field holds, and the classes its annotations name: a selector, a composition's rows. */
+  private static java.util.Set<Class<?>> namedBy(java.lang.reflect.Field field) {
+    var out = classesIn(field.getGenericType(), field.getType());
+    var searchable =
+        io.mateu.core.infra.reflection.MetaAnnotations.find(
+            field, io.mateu.uidl.annotations.Searchable.class);
+    if (searchable != null) {
+      out.add(searchable.selector());
+    }
+    var composition =
+        io.mateu.core.infra.reflection.MetaAnnotations.find(
+            field, io.mateu.uidl.annotations.Composition.class);
+    if (composition != null) {
+      out.add(composition.targetClass());
+    }
+    var lookup =
+        io.mateu.core.infra.reflection.MetaAnnotations.find(
+            field, io.mateu.uidl.annotations.Lookup.class);
+    if (lookup != null) {
+      out.add(lookup.search());
+      out.add(lookup.label());
+    }
+    return out;
+  }
+
+  /** Whether the two addresses may be the same one, whatever their parameters are. */
+  private static boolean alike(String one, String other) {
+    var a = one.split("/");
+    var b = other.split("/");
+    return a.length == b.length
+        && java.util.stream.IntStream.range(0, a.length)
+            .allMatch(i -> a[i].startsWith(":") || b[i].startsWith(":") || a[i].equals(b[i]));
+  }
+
+  /** What the menus declare, for whoever asks: what classes say, so read once. */
+  private volatile java.util.Map<String, java.util.List<MenuRoutes.Place>> declaredPlaces;
+
+  private static final String MENU_PLACES = "mateu.menuPlaces";
+
+  @SuppressWarnings("unchecked")
+  private java.util.Map<String, java.util.List<MenuRoutes.Place>> menuPlaces(
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (httpRequest.getAttribute(MENU_PLACES) instanceof java.util.Map<?, ?> known) {
+      return (java.util.Map<String, java.util.List<MenuRoutes.Place>>) known;
+    }
+    var places = MenuRoutes.places(declaredPlaces(), codeMenus(httpRequest).ofApp());
+    httpRequest.setAttribute(MENU_PLACES, places);
+    return places;
+  }
+
+  private java.util.Map<String, java.util.List<MenuRoutes.Place>> declaredPlaces() {
+    var declared = declaredPlaces;
+    if (declared == null) {
+      declared = MenuRoutes.places(menuApps());
+      declaredPlaces = declared;
+    }
+    return declared;
+  }
+
+  /** Whether a class is an app, or a menu entry that is a field: no menu has to be asked. */
+  private boolean isDeclaredPage(String type) {
+    return isIn(menuApps(), type) || declaredPlaces().containsKey(type);
+  }
+
   private java.util.List<String> bindingsOf(String type, java.util.List<String> own) {
     var out = new java.util.ArrayList<>(bindings().getOrDefault(type, java.util.List.<String>of()));
     own.stream().filter(route -> !out.contains(route)).forEach(out::add);
@@ -578,8 +1664,10 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     return kept;
   }
 
-  private record KeptElsewhere(java.util.Set<String> hidden, java.util.Set<String> locked) {
-    static final KeptElsewhere NOTHING = new KeptElsewhere(java.util.Set.of(), java.util.Set.of());
+  private record KeptElsewhere(
+      java.util.Set<String> hidden, java.util.Set<String> locked, java.util.Set<String> refused) {
+    static final KeptElsewhere NOTHING =
+        new KeptElsewhere(java.util.Set.of(), java.util.Set.of(), java.util.Set.of());
   }
 
   private KeptElsewhere keptWhereShown(
@@ -600,6 +1688,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     }
     var hidden = new java.util.TreeSet<String>();
     var locked = new java.util.TreeSet<String>();
+    var refused = new java.util.TreeSet<String>();
     var files = new java.util.ArrayList<String>();
     for (var each : at != null && every.contains(at) ? java.util.List.of(at) : every) {
       refuse(problemOf(each));
@@ -618,6 +1707,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       here.addAll(ofPieces.hidden());
       locked.addAll(personal.lockedFields());
       locked.addAll(ofPieces.locked());
+      refused.addAll(personal.refusedActions());
       if (!here.isEmpty()) {
         hidden.addAll(here);
         files.add(each);
@@ -632,7 +1722,8 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
           files);
     }
     locked.addAll(hidden);
-    return new KeptElsewhere(java.util.Set.copyOf(hidden), java.util.Set.copyOf(locked));
+    return new KeptElsewhere(
+        java.util.Set.copyOf(hidden), java.util.Set.copyOf(locked), java.util.Set.copyOf(refused));
   }
 
   /** Class name → the paths of the menu entries that open it; what classes say, so read once. */
@@ -678,7 +1769,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
   private static final int MAX_CALLERS = 1000;
 
   /** What one caller's menus said, for as long as they are not asked again. */
-  private record Asked(long at, java.util.Map<String, java.util.Set<String>> routes) {}
+  private record Asked(long at, CodeMenus said) {}
 
   private final ConcurrentHashMap<String, Asked> askedMenus = new ConcurrentHashMap<>();
 
@@ -710,6 +1801,36 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     if (!matter) {
       return java.util.Map.of();
     }
+    var said = codeMenus(httpRequest);
+    var routes = new java.util.HashMap<String, java.util.Set<String>>();
+    said.ofApp().values().forEach(one -> addAll(one, routes));
+    menusHeard = java.util.Map.copyOf(routes);
+    var good = menusSaid;
+    if (said.failed() && good != null) {
+      addAll(good, routes);
+    }
+    return routes;
+  }
+
+  private static void addAll(
+      java.util.Map<String, java.util.Set<String>> some,
+      java.util.Map<String, java.util.Set<String>> to) {
+    some.forEach(
+        (type, paths) ->
+            to.computeIfAbsent(type, t -> new java.util.LinkedHashSet<>()).addAll(paths));
+  }
+
+  /** What the menus built in code say to the caller of a request: asked once, whoever needs it. */
+  private CodeMenus codeMenus(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (httpRequest.getAttribute(CODE_MENUS) instanceof CodeMenus known) {
+      return known;
+    }
+    var said = askOrRemember(httpRequest);
+    httpRequest.setAttribute(CODE_MENUS, said);
+    return said;
+  }
+
+  private CodeMenus askOrRemember(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var caller =
         askedMenus.isEmpty()
             ? null
@@ -717,24 +1838,23 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     var before = caller == null ? null : askedMenus.get(caller);
     var now = System.nanoTime();
     if (before != null && now - before.at() < ASK_AGAIN) {
-      return before.routes();
+      return before.said();
     }
     var failed = new java.util.HashSet<String>();
-    var routes = MenuRoutes.inCode(menuApps(), httpRequest, failed);
+    var ofApp =
+        new java.util.LinkedHashMap<Class<?>, java.util.Map<String, java.util.Set<String>>>();
+    for (var app : menuApps()) {
+      ofApp.put(app, MenuRoutes.inCode(java.util.Set.of(app), httpRequest, failed));
+    }
+    ofApp.forEach((app, routes) -> heard(app, routes.keySet()));
+    var said = new CodeMenus(ofApp, !failed.isEmpty());
     var after = System.nanoTime();
-    menusHeard = routes;
     if (failed.isEmpty()) {
-      menusSaid = routes;
-    } else {
-      var good = menusSaid;
-      if (good == null) {
-        return routes;
-      }
-      for (var known : good.entrySet()) {
-        routes
-            .computeIfAbsent(known.getKey(), type -> new java.util.LinkedHashSet<>())
-            .addAll(known.getValue());
-      }
+      var all = new java.util.HashMap<String, java.util.Set<String>>();
+      ofApp.values().forEach(one -> addAll(one, all));
+      menusSaid = all;
+    } else if (menusSaid == null) {
+      return said;
     }
     if (!failed.isEmpty() || after - now > SLOW_MENU) {
       if (askedMenus.size() >= MAX_CALLERS) {
@@ -743,13 +1863,20 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       if (askedMenus.size() < MAX_CALLERS) {
         askedMenus.put(
             io.mateu.core.application.progress.ProgressTasks.ownerOf(httpRequest),
-            new Asked(after, routes));
+            new Asked(after, said));
       }
     } else if (before != null) {
       askedMenus.remove(caller);
     }
-    return routes;
+    return said;
   }
+
+  private static final String CODE_MENUS = "mateu.codeMenus";
+
+  /** App class → what its menu built in code says; and whether some menu failed to say it. */
+  private record CodeMenus(
+      java.util.Map<Class<?>, java.util.Map<String, java.util.Set<String>>> ofApp,
+      boolean failed) {}
 
   private record MenusInCode(java.util.Map<String, java.util.Set<String>> routes) {}
 
@@ -828,9 +1955,9 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       }
       if (saidNamesNoClass.add(file)) {
         log.warn(
-            "{}/{}.yaml says who sees or runs something, but not of which class. If a menu entry"
-                + " opens a class there, add this line to the file, so that it counts wherever the"
-                + " class is asked for: viewModel: {}",
+            "{}/{}.yaml says who sees or runs something, but not of which class: it isn't"
+                + " protecting the class that a menu entry opens there, only that address. If one"
+                + " does, add this line to the file: viewModel: {}",
             SpecsIndex.ROOT,
             file,
             classes.isEmpty() ? "<the full name of the class>" : String.join(" or ", classes));
@@ -1249,7 +2376,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
         return named;
       }
       return resolver
-          .resolve(command.route(), command)
+          .resolveAnyAdapter(command.route(), command)
           .map(io.mateu.core.application.ResolvedRoute::resolvedClass)
           .map(Class::getName)
           .orElse(named);

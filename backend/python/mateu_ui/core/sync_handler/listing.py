@@ -37,7 +37,7 @@ from ..mapper.crud_modes import record_id_field
 from ..naming import camel_case
 from ..registry import normalize
 from ._base import MixinBase
-from .crud import _messages_only, _with_messages_of
+from .crud import _messages_only, _real_id, _with_messages_of
 from . import island_lists
 from .record_not_found import RECORD_GONE, RecordNotFound
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
@@ -178,6 +178,15 @@ class ListingHandlerMixin(MixinBase):
         editor_type: Any = capability_class(cls, Editable) or row_type
         form_type: Any = capability_class(cls, Creatable) or row_type
 
+        find = view.view if navigable else view.edit if editable else None
+
+        def id_found(id_: str):
+            record = self._invoke(find, id_, rq) if find is not None else None
+            return None if record is None or isinstance(record, str) else getattr(
+                record, record_id_field(type(record)) or "id", None)
+
+        real_id = _real_id(id_found)
+
         if aid and aid.startswith("search-"):
             return self.field_search(view, rq)
         if aid and aid.startswith("codesearch-"):
@@ -203,6 +212,7 @@ class ListingHandlerMixin(MixinBase):
             if aid in ("view", "edit"):
                 row_id = self._keyed_id(rq, [k for k in (record_id_field(row_type), "id") if k])
                 if row_id is not None:
+                    self.ensure_record_reachable(cls, base_route, row_id, edits=True, real_id=real_id)
                     editor = page_scope.drawn_record(self._invoke(view.edit, row_id, rq))
                     if editor is None:
                         raise UserFacingException(RECORD_GONE)
@@ -211,6 +221,7 @@ class ListingHandlerMixin(MixinBase):
                         f"{base_route}/{row_id}/edit", rq, save_action_id="save",
                     )
             if creatable and aid == "new":
+                self.ensure_may_create(cls, base_route)
                 form = self._invoke(view.creation_form, rq)
                 return self.crud_drawer(
                     cls, form_type or type(form), form, "new", f"{base_route}/new", rq,
@@ -248,6 +259,7 @@ class ListingHandlerMixin(MixinBase):
             _, routed_id = self.parse_crud_route(base_route, rq.route)
             keys = [k for k in (record_id_field(editor_type), record_id_field(row_type), "id") if k]
             row_id = routed_id if routed_id is not None else self._keyed_id(rq, keys)
+            self.ensure_record_reachable(cls, base_route, row_id, edits=True, real_id=real_id)
             editor = self._invoke(view.edit, row_id, rq) if row_id is not None else None
             if editor is None:
                 raise UserFacingException(RECORD_GONE)
@@ -264,12 +276,20 @@ class ListingHandlerMixin(MixinBase):
             back = f"{base_route}/{saved_id}" if saved_id is not None else base_route
             return self.navigate(back, "Saved", rq)
         if creatable and aid == "create":
+            self.ensure_may_create(cls, base_route)
             # the create starts from creation_form() (its server-side defaults survive) and takes
             # only what the creation form lets the user write
             from ..mapper.crud_modes import without_hidden_inputs
 
             form = self._invoke(view.creation_form, rq)
             self.bind_state(form, without_hidden_inputs(form_type or type(form), rq.component_state or {}, True), record=True, creating=True, by=view)
+            chosen = getattr(form, record_id_field(type(form)) or "id", None)
+            if chosen not in (None, "") and find is not None:
+                try:
+                    self.ensure_record_reachable(cls, base_route, str(chosen), real_id=real_id)
+                except action_guard.MateuForbiddenException:
+                    if self._invoke(find, str(chosen), rq) is not None:
+                        raise
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             self._invoke(view.create, form, rq)
@@ -279,6 +299,8 @@ class ListingHandlerMixin(MixinBase):
             return self.navigate_after_create(base_route, rq)
         if deletable and aid == "delete":
             deleted = self._selected_ids(rq)
+            # all of them or none
+            self.ensure_record_reachable(cls, base_route, *deleted, real_id=real_id)
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             self._invoke(view.delete_all_by_id, deleted, rq)
@@ -290,6 +312,7 @@ class ListingHandlerMixin(MixinBase):
             ]})
         if deletable and is_restorable(view) and aid == Restorable.RESTORE_ACTION:
             ids = restore_ids(rq)
+            self.ensure_record_reachable(cls, base_route, *ids)
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             if ids:
@@ -299,7 +322,9 @@ class ListingHandlerMixin(MixinBase):
 
         if aid in (None, ""):
             mode, id_ = self.parse_crud_route(base_route, rq.route)
+            self.ensure_record_reachable(cls, base_route, id_, edits=mode == "edit", real_id=real_id)
             if mode == "new" and creatable:
+                self.ensure_may_create(cls, base_route)
                 form = page_scope.blank(self._invoke(view.creation_form, rq))
                 return self.fragment_response(
                     self.record_title(form_type or type(form), form),

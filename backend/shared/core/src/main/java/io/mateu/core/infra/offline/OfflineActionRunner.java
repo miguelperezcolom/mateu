@@ -4,6 +4,7 @@ import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields
 
 import io.mateu.core.application.MateuService;
 import io.mateu.core.application.runaction.RunActionCommand;
+import io.mateu.core.application.runaction.YamlUidlLoader;
 import io.mateu.core.application.security.MateuForbiddenException;
 import io.mateu.core.domain.FieldAccess;
 import io.mateu.core.domain.act.ActionRunner;
@@ -14,6 +15,7 @@ import io.mateu.core.infra.WireMapper;
 import io.mateu.core.infra.declarative.orchestrators.crud.ClientWritableFields;
 import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
 import io.mateu.core.infra.declarative.orchestrators.crud.CrudWriteGate;
+import io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls;
 import io.mateu.core.infra.idempotency.IdempotencyKeys;
 import io.mateu.dtos.RunActionRqDto;
 import io.mateu.dtos.UIIncrementDto;
@@ -39,6 +41,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -188,6 +191,10 @@ public class OfflineActionRunner implements ActionRunner {
     var manifest = new LinkedHashMap<String, Object>();
     manifest.put("datasets", datasets);
     manifest.put("routes", routes);
+    if (held.size() < resolved.datasets().size() && !isSignedIn(httpRequest)) {
+      // what the device holds of the ones left out waits for its user to sign in
+      manifest.put("signedOut", true);
+    }
     return manifest;
   }
 
@@ -216,6 +223,40 @@ public class OfflineActionRunner implements ActionRunner {
 
   // ---------------------------------------------------------------------------- pull
 
+  /** Which records the caller of the pull in flight is sent: a {@code Predicate}. */
+  static final String SENT = "mateu.offline.sent";
+
+  private static String markOf(String cursor) {
+    return cursor != null && cursor.matches("(?s)~[0-9a-f]{12}~.*") ? cursor.substring(0, 14) : "";
+  }
+
+  /** What is closed to the caller in one of the lists of a dataset. */
+  private record ListClosed(Crud<?, ?, ?, ?, ?, ?> list, YamlUidlLoader.ClosedRecords closed) {}
+
+  /**
+   * The lists whose addresses say which records the caller may hold: a record goes out when one of
+   * them opens it. None when the source says who holds the dataset ({@code @EyesOnly}), when no
+   * list is known, or when one of them has nothing closed.
+   */
+  private static List<ListClosed> closedOf(
+      OfflineDatasets.Dataset dataset, HttpRequest httpRequest) {
+    if (dataset.saysWhoHoldsIt()) {
+      return List.of();
+    }
+    var out = new ArrayList<ListClosed>();
+    for (var list : listsOf(dataset, httpRequest)) {
+      var closed = YamlUidlLoader.closedRecordsOf(list.metadataSource(), httpRequest);
+      if (closed == null) {
+        return List.of();
+      }
+      out.add(new ListClosed(list, closed));
+    }
+    return out;
+  }
+
+  /** The cursor of a copy with nothing in it; another caller's own starts again from it. */
+  private static final String NOTHING = "~000000000000~";
+
   Map<String, Object> pull(
       OfflineManifests.Resolved resolved, Map<String, Object> parameters, HttpRequest httpRequest) {
     var dataset = datasetFor(resolved, parameters, httpRequest);
@@ -223,12 +264,43 @@ public class OfflineActionRunner implements ActionRunner {
       throw refused(OfflineActions.PULL, dataset.name(), "the dataset is not pulled (UP)");
     }
     var cursor = text(parameters.get("cursor"));
+    if (!OfflineManifests.isOpenTo(dataset, httpRequest)) {
+      return nothingOf(dataset, isSignedIn(httpRequest) ? NOTHING : cursor, cursor);
+    }
     var limit = limitOf(parameters.get("limit"));
+    var closed = closedOf(dataset, httpRequest);
+    var said =
+        closed.stream()
+            .map(
+                of ->
+                    of.list().getClass().getName()
+                        + "\n"
+                        + String.join("\n", of.closed().addresses()))
+            .collect(java.util.stream.Collectors.joining("\n"));
+    // what is closed to the caller, in the cursor: when it changes, the device's copy is sent
+    // again, whole
+    var mark = closed.isEmpty() ? "" : "~" + OfflineDatasets.sha256(said).substring(0, 12) + "~";
+    var again = !mark.equals(markOf(cursor));
+    cursor =
+        again || cursor == null || cursor.length() == mark.length()
+            ? null
+            : cursor.substring(mark.length());
+    Predicate<Object> open =
+        key ->
+            closed.isEmpty()
+                || closed.stream().anyMatch(of -> RecordCalls.mayOpen(of.list(), key, of.closed()));
+    Predicate<Object> sent =
+        record ->
+            closed.isEmpty()
+                || (record != null
+                    && open.test(rowOf(record, httpRequest).get(dataset.keyField())));
+    httpRequest.setAttribute(SENT, sent);
     SyncPage<Object> page = dataset.source().pull(cursor, limit, httpRequest);
     if (page == null) {
       page = SyncPage.unchanged(cursor);
     }
-    var upserts = page.upserts();
+    var upserts = page.upserts().stream().filter(sent).toList();
+    var deletedKeys = page.deletedKeys().stream().filter(open).toList();
     var more = page.more();
     var cap = Math.max(0, dataset.definition().maxRecords());
     if (upserts.size() > cap) {
@@ -251,16 +323,20 @@ public class OfflineActionRunner implements ActionRunner {
     }
     var answer = new LinkedHashMap<String, Object>();
     answer.put("upserts", rows);
-    answer.put("deletedKeys", page.deletedKeys());
-    answer.put("nextCursor", page.nextCursor());
+    answer.put("deletedKeys", deletedKeys);
+    answer.put(
+        "nextCursor",
+        mark.isEmpty()
+            ? page.nextCursor()
+            : mark + (page.nextCursor() == null ? "" : page.nextCursor()));
     answer.put("more", more);
-    answer.put("resetRequired", page.resetRequired());
+    answer.put("resetRequired", again || page.resetRequired());
     answer.put("versionField", dataset.versionField());
     log.info(
         "Offline pull of {}: {} records, {} deleted, more={}",
         dataset.name(),
         rows.size(),
-        page.deletedKeys().size(),
+        deletedKeys.size(),
         more);
     return answer;
   }
@@ -299,6 +375,9 @@ public class OfflineActionRunner implements ActionRunner {
   }
 
   // ---------------------------------------------------------------------------- push
+
+  /** What a device is answered for a change of a record whose address is closed to its user. */
+  static final String NOT_ALLOWED = "You are not allowed to do this.";
 
   Map<String, Object> push(
       OfflineManifests.Resolved resolved, Map<String, Object> parameters, HttpRequest httpRequest) {
@@ -346,18 +425,50 @@ public class OfflineActionRunner implements ActionRunner {
             "its REST binding has no " + op.name().toLowerCase() + " source");
       }
     }
-    var bound = boundCrud(dataset, httpRequest);
-    if (bound != null) {
+    // one of its lists has to take the change
+    var lists = listsOf(dataset, httpRequest);
+    var taking =
+        lists.stream()
+            .filter(
+                list ->
+                    switch (op) {
+                      case CREATE -> CrudWriteGate.mayCreate(list);
+                      case UPDATE -> CrudWriteGate.mayEdit(list);
+                      case DELETE -> CrudWriteGate.mayDelete(list);
+                    })
+            .toList();
+    if (taking.isEmpty() && !lists.isEmpty()) {
       switch (op) {
-        case CREATE -> CrudWriteGate.checkCreate(bound);
-        case UPDATE -> CrudWriteGate.checkEdit(bound);
-        case DELETE -> CrudWriteGate.checkDelete(bound);
+        case CREATE -> CrudWriteGate.checkCreate(lists.get(0));
+        case UPDATE -> CrudWriteGate.checkEdit(lists.get(0));
+        case DELETE -> CrudWriteGate.checkDelete(lists.get(0));
       }
     }
     if (op == ChangeOp.CREATE && !dataset.canCreateOffline()) {
       throw refused(OfflineActions.PUSH, dataset.name(), "its key is not a UUID");
     }
     var creation = op == ChangeOp.CREATE;
+    // the address of the record is closed to the caller: this change alone is refused, the device
+    // keeps it and says so
+    if (!dataset.saysWhoHoldsIt()
+        && !taking.isEmpty()
+        && taking.stream()
+            .noneMatch(
+                list ->
+                    YamlUidlLoader.isListForTheCaller(list.metadataSource(), httpRequest)
+                        && (creation
+                            ? RecordCalls.mayCreate(list, httpRequest)
+                            : RecordCalls.mayChange(
+                                list, key, op == ChangeOp.UPDATE, httpRequest)))) {
+      if (!isSignedIn(httpRequest)) {
+        throw untilSignedIn(OfflineActions.PUSH, dataset.name());
+      }
+      var answer = new LinkedHashMap<String, Object>();
+      answer.put("result", "rejected");
+      answer.put("message", NOT_ALLOWED);
+      answer.put("fieldErrors", new TreeMap<String, Object>());
+      return answer;
+    }
     var posted =
         change.get("record") instanceof Map<?, ?> r
             ? new LinkedHashMap<>((Map<String, Object>) r)
@@ -513,15 +624,26 @@ public class OfflineActionRunner implements ActionRunner {
     }
   }
 
-  /** The crud a dataset's offline screen is bound to ({@code @Offline}), for its write gates. */
-  static Crud<?, ?, ?, ?, ?, ?> boundCrud(
+  /**
+   * The lists of a dataset, wherever the application shows them. One whose class is not for the
+   * caller says nothing, unless none is.
+   */
+  static List<Crud<?, ?, ?, ?, ?, ?>> listsOf(
       OfflineDatasets.Dataset dataset, HttpRequest httpRequest) {
-    if (dataset.boundCrud() == null) {
-      return null;
+    var types = OfflineManifests.listsOf(dataset, httpRequest);
+    var theirs =
+        types.stream().filter(type -> !YamlUidlLoader.isClosedByRole(type, httpRequest)).toList();
+    var out = new ArrayList<Crud<?, ?, ?, ?, ?, ?>>();
+    for (var type : theirs.isEmpty() ? types : theirs) {
+      out.add(listOf(type, httpRequest));
     }
+    return out;
+  }
+
+  private static Crud<?, ?, ?, ?, ?, ?> listOf(Class<?> type, HttpRequest httpRequest) {
     return (Crud<?, ?, ?, ?, ?, ?>)
         MateuBeanProvider.getSingletonBean(InstanceFactory.class)
-            .newInstance(dataset.boundCrud(), Map.of(), httpRequest);
+            .newInstance(type, Map.of(), httpRequest);
   }
 
   // ---------------------------------------------------------------------------- files
@@ -532,6 +654,12 @@ public class OfflineActionRunner implements ActionRunner {
     if (!dataset.pushes()) {
       throw refused(
           OfflineActions.UPLOAD_TICKET, dataset.name(), "the dataset takes no changes (DOWN)");
+    }
+    if (!OfflineManifests.isOpenTo(dataset, httpRequest)) {
+      throw isSignedIn(httpRequest)
+          ? refused(
+              OfflineActions.UPLOAD_TICKET, dataset.name(), "its lists are not for the caller")
+          : untilSignedIn(OfflineActions.UPLOAD_TICKET, dataset.name());
     }
     var field = text(parameters.get("field"));
     if (field == null || !dataset.definition().fileFields().contains(field)) {
@@ -556,12 +684,18 @@ public class OfflineActionRunner implements ActionRunner {
       throw new UserFacingException("This screen does not work offline.");
     }
     var dataset = resolved.datasets().get(route.dataset());
-    if (dataset == null || !dataset.mayBeHeldBy(httpRequest)) {
+    if (dataset == null
+        || !dataset.mayBeHeldBy(httpRequest)
+        || !OfflineManifests.isOpenTo(dataset, httpRequest)) {
       throw refused(OfflineActions.PACK, route.dataset(), "not a dataset the caller may hold");
     }
     var path = route.route();
     var base = path.endsWith("/") ? path : path + "/";
-    var bound = boundCrud(dataset, httpRequest);
+    // what the buttons of this screen say; the change itself is judged when it comes
+    var lists =
+        route.screen() != null && Crud.class.isAssignableFrom(route.screen())
+            ? List.<Crud<?, ?, ?, ?, ?, ?>>of(listOf(route.screen(), httpRequest))
+            : listsOf(dataset, httpRequest);
     var mayCreate = dataset.pushes() && dataset.canCreateOffline();
     var mayEdit = dataset.pushes();
     var mayDelete = dataset.pushes();
@@ -570,10 +704,10 @@ public class OfflineActionRunner implements ActionRunner {
       mayEdit = mayEdit && rest.update() != null;
       mayDelete = mayDelete && rest.delete() != null;
     }
-    if (bound != null) {
-      mayCreate = mayCreate && CrudWriteGate.mayCreate(bound);
-      mayEdit = mayEdit && CrudWriteGate.mayEdit(bound);
-      mayDelete = mayDelete && CrudWriteGate.mayDelete(bound);
+    if (!lists.isEmpty()) {
+      mayCreate = mayCreate && lists.stream().anyMatch(CrudWriteGate::mayCreate);
+      mayEdit = mayEdit && lists.stream().anyMatch(CrudWriteGate::mayEdit);
+      mayDelete = mayDelete && lists.stream().anyMatch(CrudWriteGate::mayDelete);
     }
     var list = load(command, path, false);
     var view = load(command, base + OfflineTemplates.TEMPLATE_ID, true);
@@ -1049,6 +1183,22 @@ public class OfflineActionRunner implements ActionRunner {
     return out;
   }
 
+  /**
+   * What a device gets of a dataset none of whose lists is for the caller: the copy goes, once; but
+   * not while they are not signed in: who they are may give it back.
+   */
+  private static Map<String, Object> nothingOf(
+      OfflineDatasets.Dataset dataset, String next, String cursor) {
+    var answer = new LinkedHashMap<String, Object>();
+    answer.put("upserts", List.of());
+    answer.put("deletedKeys", List.of());
+    answer.put("nextCursor", next);
+    answer.put("more", false);
+    answer.put("resetRequired", !java.util.Objects.equals(next, cursor));
+    answer.put("versionField", dataset.versionField());
+    return answer;
+  }
+
   // ---------------------------------------------------------------------------- shared
 
   private static OfflineDatasets.Dataset datasetFor(
@@ -1056,10 +1206,24 @@ public class OfflineActionRunner implements ActionRunner {
     var name = text(parameters.get("dataset"));
     var dataset = name == null ? null : resolved.datasets().get(name);
     if (dataset == null || !dataset.mayBeHeldBy(httpRequest)) {
+      if (dataset != null && !isSignedIn(httpRequest)) {
+        throw untilSignedIn("offline", dataset.name());
+      }
       // an unknown dataset and one the caller may not hold are answered alike
       throw refused("offline", name, "no dataset the caller may hold");
     }
     return dataset;
+  }
+
+  private static boolean isSignedIn(HttpRequest httpRequest) {
+    return !io.mateu.uidl.security.CallerIdentity.anonymous()
+        .equals(io.mateu.core.infra.security.IdentityResolver.resolve(httpRequest));
+  }
+
+  /** The device keeps the change as it is and asks its user to sign in. */
+  private static MateuForbiddenException untilSignedIn(String action, String dataset) {
+    log.info("{} of offline dataset {} waits for its user to sign in", action, dataset);
+    return MateuForbiddenException.untilSignedIn(action + ": not signed in");
   }
 
   private static MateuForbiddenException refused(String action, String dataset, String why) {

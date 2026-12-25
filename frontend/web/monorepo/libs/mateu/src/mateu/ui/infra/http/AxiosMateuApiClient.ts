@@ -58,6 +58,11 @@ export class AxiosMateuApiClient implements MateuApiClient {
             if (!mayCarryCredentials(this.axiosInstance.getUri(config))) return config
             // an app's async token provider (refreshes before answering) is awaited on each call
             if (hasAuthTokenProvider()) await resolveAuthToken()
+            // a change made offline goes out only as whoever made it (RunActionOptions.stillTheirs)
+            const stillTheirs = (config as { __mateuStillTheirs?: () => boolean }).__mateuStillTheirs
+            if (stillTheirs && !stillTheirs()) {
+                throw Object.assign(new Error('HTTP 401: somebody else is signed in'), { response: { status: 401 } })
+            }
             this.addAuthToken(config)
             // NOT held back for the duplicated-tab check (tabSession.ts): delaying the first
             // requests of a page by its wait let them overtake each other (a listing's search
@@ -266,7 +271,7 @@ export class AxiosMateuApiClient implements MateuApiClient {
 
     async post(uri: string, data: unknown, timeoutMillis?: number,
                isStale?: () => boolean, loopSignature?: string,
-               headers?: Record<string, string>): Promise<AxiosResponse<any>> {
+               headers?: Record<string, string>, stillTheirs?: () => boolean): Promise<AxiosResponse<any>> {
         const abortController =  new AbortController();
         abortControllers = [...abortControllers, abortController]
         if (loopSignature) signatureOf.set(abortController, loopSignature)
@@ -276,6 +281,7 @@ export class AxiosMateuApiClient implements MateuApiClient {
             headers: { ...rendererHeaders(), ...headers },
             // read by the 401 interceptor (no re-authentication for a view no longer on screen)
             ...(isStale ? {__mateuIsStale: isStale} : {}),
+            ...(stillTheirs ? {__mateuStillTheirs: stillTheirs} : {}),
             ...(timeoutMillis && timeoutMillis > 0 ? {timeout: timeoutMillis} : {})
         }).finally(() => this.release(abortController));
     }
@@ -408,7 +414,7 @@ export class AxiosMateuApiClient implements MateuApiClient {
         const idempotent = isIdempotentAction(actionId, options.idempotent)
         // the retry of a request a cached screen made (cachedLayoutRecovery.ts) claims no structure
         const sendOnce = (fresh: boolean) => this.post(uri, fresh ? { ...payload, knownStructureHash: undefined } : payload,
-            options.timeoutMillis, options.isStale, loopSignature, options.headers)
+            options.timeoutMillis, options.isStale, loopSignature, options.headers, options.stillTheirs)
             .then((response) => {
                 observeWireVersion(response.data)
                 // redeployed while the page was open? (buildWatch.ts)

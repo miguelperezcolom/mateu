@@ -33,6 +33,10 @@ internal static class Meta
         return FindOnComposed<TA>(element.GetCustomAttributes(), []) is { } composed ? [composed] : [];
     }
 
+    /// <summary>A class of .NET's own. One of the application may have no namespace, or one like <c>SystemsApp</c>.</summary>
+    internal static bool IsOfTheRuntime(Type type) =>
+        type.Namespace is "System" || type.Namespace?.StartsWith("System.", StringComparison.Ordinal) == true;
+
     private static TA? FindOnComposed<TA>(IEnumerable<Attribute> attributes, HashSet<Type> visited)
         where TA : Attribute
     {
@@ -40,7 +44,7 @@ internal static class Meta
         {
             var type = attribute.GetType();
             // Skip system attributes ([AttributeUsage], …) and break cycles.
-            if (type.Namespace?.StartsWith("System") == true || !visited.Add(type)) continue;
+            if (IsOfTheRuntime(type) || !visited.Add(type)) continue;
             if (type.GetCustomAttribute<TA>() is { } direct) return direct;
             if (FindOnComposed<TA>(type.GetCustomAttributes(), visited) is { } nested) return nested;
         }

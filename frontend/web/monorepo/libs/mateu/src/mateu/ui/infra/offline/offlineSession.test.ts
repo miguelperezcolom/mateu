@@ -291,6 +291,65 @@ test('only ever as the owner: someone else signed in → nothing is sent', async
   assert.equal(result?.outcome, 'signInNeeded');
   assert.equal(server.calls.length, before);
   assert.equal(session.status.pending, 1);
+  // it waits for its owner, and isn't shown to anybody else
+  assert.deepEqual(await session.entries(), []);
+  who = 'ana';
+  assert.equal((await session.entries()).length, 1);
+});
+
+test('a file goes up only as whoever attached it: someone else signing in after the ticket sends nothing', async () => {
+  let who = 'ana';
+  const uploads: string[] = [];
+  const server = new FieldServer();
+  server.datasets = server.datasets.map((d) => (d['name'] === 'inspections' ? { ...d, fileFields: ['customer'] } : d));
+  let signsIn = 'bernat';
+  const { session } = await setup({
+    currentOwner: async () => who,
+    call: async (target, actionId, parameters, headers) => {
+      if (actionId !== '_offline-upload-ticket') return server.call(target, actionId, parameters, headers);
+      who = signsIn;
+      return { commands: [], messages: [], fragments: [{ data: { _offline_upload_ticket: { uploadUrl: '/u', ticket: 't' } } }] };
+    },
+    offlineFiles: { upload: async (ref) => { uploads.push(ref); return 'stored:1'; }, release: async () => undefined },
+  }, { server });
+  await session.activate(app, false);
+  await session.sync();
+  server.down = true;
+  await session.answer(rq('/inspections/new', 'create', { consumedRoute: '/inspections', serverSideType: 'Inspections', componentState: { title: 'Leak', customer: 'mateu-local-file:p-1?name=leak.jpg' } }));
+  server.down = false;
+  assert.equal(session.status.pending, 1);
+  assert.equal((await session.sync())?.outcome, 'signInNeeded');
+  assert.deepEqual(uploads, []);
+  assert.equal(session.status.pending, 1);
+  signsIn = who = 'ana';
+  await session.sync();
+  assert.equal(uploads.length, 1);
+  assert.equal(session.status.pending, 0);
+});
+
+test('the session is over and the dataset is only for a role: its changes wait, and are sent after signing in', async () => {
+  const { session, server } = await setup({
+    call: async (target, actionId, parameters, headers) => {
+      if (signedIn) return server.call(target, actionId, parameters, headers);
+      if (actionId === '_offline-manifest') return { commands: [], messages: [], fragments: [{ data: { _offline_manifest: { datasets: [], routes: [], signedOut: true } } }] };
+      throw Object.assign(new Error('401'), { response: { status: 401 } });
+    },
+  });
+  let signedIn = true;
+  await session.activate(app, false);
+  await session.sync();
+  server.down = true;
+  await session.answer(rq('/workOrders/a/edit', 'save', { componentState: { id: 'a', title: 'Mine', version: 1 } }));
+  server.down = false;
+  signedIn = false;
+  assert.equal((await session.sync())?.outcome, 'signInNeeded');
+  assert.equal(session.status.pending, 1);
+  assert.equal(session.status.attention, 0);
+  assert.equal(session.status.datasets.find((d) => d.name === 'work-orders')?.records, 2);
+  signedIn = true;
+  assert.equal((await session.sync())?.outcome, 'synced');
+  assert.equal(server.workOrders.get('a')?.['title'], 'Mine');
+  assert.equal(session.status.pending, 0);
 });
 
 test('a conflict waits for the user, opens as a RecordMerge, and the decision is sent on the current version', async () => {

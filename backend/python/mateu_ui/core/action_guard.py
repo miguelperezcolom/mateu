@@ -29,7 +29,7 @@ import dataclasses
 import inspect
 import logging
 from contextvars import ContextVar
-from typing import Any, Callable, NoReturn
+from typing import Any, Callable, Iterator, NoReturn
 
 from mateu_ui.uidl import (
     AppActionsSupplier,
@@ -58,6 +58,9 @@ class MateuForbiddenException(Exception):
     """A request the caller may not perform: an action gated by ``eyes_only``/``disabled_unless``
     the caller does not satisfy. The FastAPI adapter answers it with HTTP 403
     and a generic body; the reason is only logged server-side."""
+
+    #: 401 for a refusal that signing in may change: a device waits on it, keeping what it has.
+    status = 403
 
 
 def _is_framework_class(klass) -> bool:
@@ -126,6 +129,17 @@ def resolve_row_action(type_, name: str | None):
 
 
 VIEW_ACTION_MARKER = "__mateu_view_toolbar_button__"
+
+
+def answers(type_, of_a_list: bool = False) -> Iterator[tuple[str, Any, bool]]:
+    """``(name, function, of a record)`` for the actions of a class; those with no decorator too, which only a layout
+    advertises, when they are asked for ``of_a_list``. Those of a record are the buttons that a list puts on its page."""
+    marked = (*ACTION_MARKERS, ROW_ACTION_MARKER, GROUP_ACTION_MARKER, VIEW_ACTION_MARKER)
+    contract = {name for klass in type_.__mro__ if _is_framework_class(klass) for name in vars(klass)}
+    for name, val, klass in _members(type_):
+        if inspect.isfunction(val) and not _is_framework_class(klass) and (
+                any(hasattr(val, marker) for marker in marked) or of_a_list and name not in contract):
+            yield name, val, hasattr(val, VIEW_ACTION_MARKER)
 
 
 def resolve_view_action(type_, name: str | None):

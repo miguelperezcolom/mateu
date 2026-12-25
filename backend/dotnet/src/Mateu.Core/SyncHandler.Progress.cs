@@ -195,12 +195,14 @@ internal sealed partial class SyncHandler
     {
         var principal = Principal?.Invoke();
         if (string.IsNullOrWhiteSpace(principal) || !PresenceEnabledFor(type)) return UIIncrementDto.Of();
-        var route = StateString(GetState(rq.Parameters, "route"));
+        var route = RouteRegistry.Final(StateString(GetState(rq.Parameters, "route")));
         var view = StateString(GetState(rq.Parameters, "view"));
         var record = Presence.RecordOf(route, view);
         // a record the caller may not open: they learn nothing about it and are not shown there
         // (GA review S9) — answered exactly like a page that is no record
-        if (record is null || !MayOpenRecord(route, view)) return UIIncrementDto.Of();
+        // — judged at the address it is kept under as well as at the page's
+        if (record is null || !MayOpenRecord(route, view) || !MayOpenRecord(record[..record.LastIndexOf('|')], view))
+            return UIIncrementDto.Of();
         var scope = Presence.ScopeOf(RequestBaseUrl.Value, rq.ServerSideType ?? type.FullName);
         var tab = StateString(GetState(rq.Parameters, "tab"));
         var state = StateString(GetState(rq.Parameters, "state"));

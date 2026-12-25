@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The lists of conformance/who-sees-what/ways.json, in an assembly of their own for the same reason as
+       Mateu.OfflineFixtures: their datasets would join the manifest of every app of the suite. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Mateu.Uidl/Mateu.Uidl.csproj" />
+  </ItemGroup>
+</Project>

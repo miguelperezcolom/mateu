@@ -173,7 +173,13 @@ by route (the derived ones = `@Offline` classes the app's `@Menu` reaches, `/<fi
 has an authored manifest (YAML or supplier), only its datasets plus the derived ones one of its
 screens names travel. pull/push/pack are resolved against the same manifest (the app the request
 targets): an unknown dataset, one of another app, one the caller may not hold, an UP pull and a DOWN
-push are all a 403.
+push are all a 403. A dataset whose source says nothing of who may hold it and whose lists are all closed to the caller
+stays in the manifest: a pull is empty (once with `resetRequired`), a push is `rejected`, its pack and its upload tickets
+are a 403. For a caller who is not signed in, that pull changes nothing (same cursor), and a push or a ticket refused for
+who they are is a **401**, not `rejected`: the device keeps the change as it is and asks its user to sign in.
+A dataset whose source says who may hold it is a 401 as well for that caller (pull, push, ticket), and the manifest that
+leaves it out carries `"signedOut": true`: the device then keeps what it holds of the datasets it isn't told of, and
+wipes nothing. The flag names none, and is absent for anybody signed in or when nothing is left out.
 
 ### `_offline-pack {route}` → `data._offline_pack`
 ```json

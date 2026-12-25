@@ -64,7 +64,7 @@ public class OfflineSyncCorpusTests
         if (role is not null) request.Headers.Add("X-Test-Role", role);
         if (idempotencyKey is not null) request.Headers.Add(IdempotencyKeys.Header, idempotencyKey);
         using var response = await http.SendAsync(request);
-        if (response.StatusCode == HttpStatusCode.Forbidden) return new JsonObject { ["status"] = 403 };
+        if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized) return new JsonObject { ["status"] = (int)response.StatusCode };
         var json = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
         if (json["fragments"] is not JsonArray { Count: > 0 } fragments)
             return new JsonObject

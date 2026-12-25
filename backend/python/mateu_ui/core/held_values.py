@@ -18,7 +18,7 @@ from typing import Any, get_args, get_origin
 from uuid import UUID
 
 from . import action_guard
-from .naming import camel_case
+from .naming import camel_case, is_of
 from .reflection import view_fields
 
 _PLAIN = (str, int, float, bool, bytes, complex, Decimal, date, datetime, time, Enum, type)
@@ -89,7 +89,7 @@ def fields_of(cls: Any) -> list:
     """The fields of an application class; none for anything else."""
     if not isinstance(cls, type) or issubclass(cls, (*_PLAIN, list, tuple, set, frozenset, dict)):
         return []
-    if (getattr(cls, "__module__", "") or "").startswith(("builtins", "typing", "collections", "mateu_ui.uidl")):
+    if is_of(cls, "builtins", "typing", "collections", "mateu_ui.uidl"):
         return []
     try:
         return view_fields(cls)

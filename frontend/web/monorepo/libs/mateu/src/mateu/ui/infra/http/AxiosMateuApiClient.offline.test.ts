@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 import { AxiosMateuApiClient } from './AxiosMateuApiClient'
 import { loopGuard } from '@infra/ui/loopGuard'
+import { onSessionExpired } from '@infra/http/sessionGuard'
 import { rememberOfflineApp, setOfflineStarter, type OfflineAnswerer, type OfflineCall } from '@infra/offline/web/offlineHook'
 
 /**
@@ -21,6 +22,7 @@ const failing = (client: AxiosMateuApiClient, headersSeen: Record<string, unknow
 
 afterEach(() => {
     setOfflineStarter(null)
+    onSessionExpired(undefined)
     localStorage.clear()
     loopGuard.reset()
 })
@@ -58,5 +60,20 @@ describe('the api client through the offline copy', () => {
         }
         await client.runAction('/base', '', '_empty', '_offline-push', 'mateu-offline', undefined, 'Shell', {}, {}, document.createElement('span'), true, { quiet: true, headers: { 'Idempotency-Key': 'k1' } })
         expect(headers[0]['Idempotency-Key']).toBe('k1')
+    })
+
+    it.each([['the same person', true, 2], ['somebody else', false, 1]])('a change refused with 401 is sent again only if %s signs in', async (_who, same, sends) => {
+        let sent = 0
+        let theirs = true
+        onSessionExpired(({ retry }) => { theirs = same as boolean; retry() })
+        const client = new AxiosMateuApiClient()
+        client.axiosInstance.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+            if (++sent === 1) throw Object.assign(new Error('401'), { isAxiosError: true, config, response: { status: 401, config } })
+            return { data: { fragments: [] }, status: 200, statusText: '200', headers: {}, config, request: {} } as AxiosResponse
+        }
+        const push = client.runAction('/base', '', '_empty', '_offline-push', 'mateu-offline', undefined, 'Shell', {}, {}, document.createElement('span'), true, { quiet: true, stillTheirs: () => theirs })
+        if (same) await push
+        else await expect(push).rejects.toMatchObject({ response: { status: 401 } })
+        expect(sent).toBe(sends)
     })
 })

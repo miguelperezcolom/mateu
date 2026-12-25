@@ -7,7 +7,6 @@ import io.mateu.core.domain.ports.BeanProvider;
 import io.mateu.core.infra.adapters.AdapterRegistry;
 import io.mateu.uidl.annotations.EyesOnly;
 import io.mateu.uidl.interfaces.HttpRequest;
-import io.mateu.uidl.interfaces.RoutedClassProvider;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
@@ -21,11 +20,12 @@ import lombok.extern.slf4j.Slf4j;
  * the application exposes — and nothing else is loaded, instantiated or asked of the container:
  *
  * <ol>
- *   <li><b>registered</b>: the routed classes ({@link RoutedClassProvider}s — every {@code @UI} and
- *       {@code @Route} the annotation processors generated), the {@code ui-registrations} index,
- *       the {@code viewModel}s of the route registry ({@code routes.yaml}, {@code
- *       RouteEntrySupplier}), the {@code modelView} of the request route's YAML page, and the types
- *       a {@code ComponentAdapter} is registered for;
+ *   <li><b>registered</b>: the routed classes ({@link
+ *       io.mateu.core.application.runaction.RoutedClasses} — every {@code @UI} and {@code @Route}
+ *       the annotation processors generated), the {@code ui-registrations} index, the {@code
+ *       viewModel}s of the route registry ({@code routes.yaml}, {@code RouteEntrySupplier}), the
+ *       {@code modelView} of the request route's YAML page, and the types a {@code
+ *       ComponentAdapter} is registered for;
  *   <li><b>reachable</b> from a registered type: the views it nests (fields), the rows of its cruds
  *       and listings (generic arguments), what its annotated methods return, its member classes —
  *       see {@link WireTypes#closure};
@@ -212,18 +212,10 @@ public class WireTypePolicy implements io.mateu.core.infra.dev.SpecsCache {
   private Set<String> computeRegistered() {
     var out = new java.util.LinkedHashSet<String>();
     try {
-      for (var provider : beanProvider.getBeans(RoutedClassProvider.class)) {
-        try {
-          var routed = provider.routedClass();
-          if (routed != null) {
-            out.add(routed.getName());
-          }
-        } catch (Throwable t) {
-          log.debug("skipping routed class provider {}: {}", provider.getClass(), t.toString());
-        }
-      }
+      io.mateu.core.application.runaction.RoutedClasses.all(beanProvider)
+          .forEach(routed -> out.add(routed.getName()));
     } catch (RuntimeException e) {
-      log.debug("no routed class providers: {}", e.toString());
+      log.debug("no routed classes: {}", e.toString());
     }
     try {
       var cl = Thread.currentThread().getContextClassLoader();

@@ -37,6 +37,24 @@ public final class RequestOverride {
         rq.origin());
   }
 
+  /** {@code rq} with its addresses as {@code form} gives them. */
+  public static RunActionRqDto withAddresses(
+      RunActionRqDto rq, java.util.function.UnaryOperator<String> form) {
+    return new RunActionRqDto(
+        rq.componentState(),
+        rq.appState(),
+        rq.parameters(),
+        rq.initiatorComponentId(),
+        form.apply(rq.consumedRoute()),
+        rq.actionId(),
+        form.apply(rq.route()),
+        rq.serverSideType(),
+        form.apply(rq.serverSideComponentRoute()),
+        rq.knownStructureHash(),
+        rq.embeddedChrome(),
+        rq.origin());
+  }
+
   public static HttpRequest withRunActionRq(HttpRequest httpRequest, RunActionRqDto rq) {
     if (httpRequest == null || rq == null) {
       return httpRequest;

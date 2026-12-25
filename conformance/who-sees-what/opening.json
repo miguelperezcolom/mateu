@@ -1,0 +1,11 @@
+{
+  "about": [
+    "Who can open a form by the name of its class, with no action, and what it loads: \"the same\" as with the role, or \"nothing\" (refused before anything of it is created or read). Each server's own test (OpeningAPart) asks with the role (boss) and without it (staff), and with a form that counts its reads.",
+    "What a list declares goes with the list: parts.json has the classes, and the same tests open them.",
+    "\"held by a closed page\" is a form that only a page holds, not a list, when the address of that page is closed. Java opens any class of the application by its name, as it does its buttons, so the rule of the page is not the form's there: the role goes on the class of the form too, as the permissions page says. The other three find such a form only through its page (the content of a lazy tab), unless the application registers it. Not a new case: it is the one of ways.json, \"address of the page\", and may change in a later version."
+  ],
+  "java": {"held by an open page": "the same", "held by a closed page": "the same", "held by a closed page, and registered": "the same", "held by a closed page, with a role of its own": "nothing"},
+  "dotnet": {"held by an open page": "the same", "held by a closed page": "nothing", "held by a closed page, and registered": "the same", "held by a closed page, with a role of its own": "nothing"},
+  "python": {"held by an open page": "the same", "held by a closed page": "nothing", "held by a closed page, and registered": "the same", "held by a closed page, with a role of its own": "nothing"},
+  "typescript": {"held by an open page": "the same", "held by a closed page": "nothing", "held by a closed page, and registered": "the same", "held by a closed page, with a role of its own": "nothing"}
+}

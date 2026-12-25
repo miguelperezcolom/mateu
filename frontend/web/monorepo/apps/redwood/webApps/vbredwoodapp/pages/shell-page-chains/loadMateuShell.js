@@ -122,9 +122,9 @@ define([
         ? new URL(requirejs.toUrl('resources/offline/mateu-offline.js'), document.baseURI).href : null;
       bridge.enableOffline(offlineModuleUrl, {
         locale: () => document.documentElement.lang || navigator.language,
-        notify: (text, tone) => Actions.fireEvent(window.__mateuShellContext || context, {
+        notify: (text, tone, stays) => Actions.fireEvent(window.__mateuShellContext || context, {
           name: 'application:mateuChatPreview',
-          payload: { increment: { messages: [{ variant: tone, text, duration: tone === 'error' ? 0 : 4000 }], fragments: [], commands: [] } },
+          payload: { increment: { messages: [{ variant: tone, text, duration: stays || tone === 'error' ? 0 : 4000 }], fragments: [], commands: [] } },
         }),
         openRoute: navigateToRoute,
       });

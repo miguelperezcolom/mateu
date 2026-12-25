@@ -169,6 +169,11 @@ public final class ActionMethods {
     return isEligible(method) && (isMarked(method) || isConventional(method, instanceClass));
   }
 
+  /** Whether some view may offer the method as an action, whatever the mode asks to run it. */
+  public static boolean mayBeAnAction(Method method, Class<?> type) {
+    return isEligible(method) && (isMarked(method) || isConventional(method, type));
+  }
+
   /** The structural refusals of {@link #isInvocable}, before markers and conventions. */
   private static boolean isEligible(Method method) {
     if (method == null) {
@@ -317,6 +322,12 @@ public final class ActionMethods {
         || Supplier.class.isAssignableFrom(type)
         || Function.class.isAssignableFrom(type)
         || Consumer.class.isAssignableFrom(type);
+  }
+
+  /** Whether what the member says of who it is for leaves the caller in. */
+  public static boolean isForTheCaller(AnnotatedElement member, HttpRequest httpRequest) {
+    var eyesOnly = MetaAnnotations.find(member, EyesOnly.class);
+    return eyesOnly == null || Authorizer.isAuthorized(eyesOnly, httpRequest);
   }
 
   /**

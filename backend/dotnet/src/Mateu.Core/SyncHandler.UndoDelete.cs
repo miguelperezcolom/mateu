@@ -40,13 +40,14 @@ internal sealed partial class SyncHandler
 
     /// <summary>Restores the ids an Undo carries on <paramref name="target"/> (its IRestorable),
     /// refused (403) when it declares none. Answers the "restored" toast.</summary>
-    private static MessageDto Restore(object target, RunActionRqDto rq)
+    private MessageDto Restore(object target, string baseRoute, RunActionRqDto rq)
     {
         var restorable = RestorableOf(target.GetType())
             ?? throw ActionGuard.NoSuchAction(IRestorable<string>.RestoreAction);
         var idType = restorable.GetGenericArguments()[0];
         var ids = (System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(idType))!;
         foreach (var raw in RestoreIdsOf(rq)) ids.Add(ToId(raw, idType));
+        EnsureRecordReachable(target.GetType(), baseRoute, ids.Cast<object?>().Select(i => i?.ToString()));
         if (ids.Count > 0)
         {
             restorable.GetMethod("RestoreAllById")!.Invoke(target, [ids]);

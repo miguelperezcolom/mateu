@@ -7,17 +7,16 @@ import static io.mateu.core.infra.reflection.read.MethodProvider.getMethod;
 import io.mateu.core.domain.out.componentmapper.MenuEntryMapper;
 import io.mateu.core.infra.reflection.ClassLoaders;
 import io.mateu.core.infra.reflection.MetaAnnotations;
+import io.mateu.uidl.annotations.EyesOnly;
 import io.mateu.uidl.annotations.Menu;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.FieldLink;
 import io.mateu.uidl.data.MethodLink;
-import io.mateu.uidl.di.MateuBeanProvider;
 import io.mateu.uidl.fluent.AppSupplier;
 import io.mateu.uidl.interfaces.Actionable;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.MateuInstanceFactory;
 import io.mateu.uidl.interfaces.MenuSupplier;
-import io.mateu.uidl.interfaces.RoutedClassProvider;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
@@ -77,18 +76,183 @@ final class MenuRoutes {
       }
       try {
         var instance = MateuInstanceFactory.newInstance(app, Map.of(), httpRequest);
+        var holders = new Holders(instance, httpRequest);
         for (var ui : app.getAnnotationsByType(UI.class)) {
           var home = io.mateu.core.infra.Slashes.trim(ui.value());
           var at = home.isEmpty() ? "" : "/" + home;
-          entries(MenuEntryMapper.menuOf(at, instance, httpRequest), home, "", out, instance);
+          entries(MenuEntryMapper.menuOf(at, instance, httpRequest), home, "", out, holders);
         }
-      } catch (RuntimeException | LinkageError e) {
+      } catch (Exception | LinkageError | StackOverflowError | AssertionError e) {
         failed.add(app.getName());
         log.warn(
             "The menu of {} could not be built to see which files are of its pages: {}",
             app.getName(),
             e.getClass().getName());
       }
+    }
+    return out;
+  }
+
+  /**
+   * Notes the entries of a menu already built whose class can be known. Nothing is created for it:
+   * the menu is being drawn.
+   */
+  static void note(Collection<? extends Actionable> menu, Map<String, Actionable> entries) {
+    if (menu == null) {
+      return;
+    }
+    for (var entry : menu) {
+      if (entry instanceof io.mateu.uidl.data.Menu group) {
+        note(group.submenu(), entries);
+      } else if (entry instanceof FieldLink link) {
+        entries.putIfAbsent(link.serverSideType() + "#" + link.fieldName(), entry);
+      } else if (entry instanceof MethodLink link) {
+        entries.putIfAbsent(link.serverSideType() + "#" + link.methodName() + "()", entry);
+      }
+    }
+  }
+
+  /** What holds the pages of some entries: each class is created once at most, if it can be. */
+  static final class Holders {
+    private final Object app;
+    private final HttpRequest httpRequest;
+    private final Map<Class<?>, java.util.Optional<Object>> created = new HashMap<>();
+
+    Holders(Object app, HttpRequest httpRequest) {
+      this.app = app;
+      this.httpRequest = httpRequest;
+    }
+
+    /** Null when it cannot be created. */
+    Object of(Class<?> holder) {
+      if (holder.isInstance(app)) {
+        return app;
+      }
+      var known = created.get(holder);
+      if (known == null) {
+        known = java.util.Optional.empty();
+        try {
+          known =
+              java.util.Optional.ofNullable(
+                  MateuInstanceFactory.newInstance(holder, Map.of(), httpRequest));
+        } catch (Exception | LinkageError | StackOverflowError | AssertionError e) {
+          log.debug("{} could not be created: {}", holder.getName(), e.toString());
+        }
+        created.put(holder, known);
+      }
+      return known.orElse(null);
+    }
+
+    boolean failed(Actionable entry) {
+      return entry instanceof FieldLink link
+          && created.entrySet().stream()
+              .anyMatch(
+                  one ->
+                      one.getValue().isEmpty()
+                          && one.getKey().getName().equals(link.serverSideType()));
+    }
+  }
+
+  /** A menu entry: what its address may be written as, and who sees it, from the outside in. */
+  record Place(Set<String> addresses, List<EyesOnly> gates) {
+
+    boolean seenBy(HttpRequest httpRequest) {
+      return gates.stream()
+          .allMatch(gate -> io.mateu.core.domain.Authorizer.isAuthorized(gate, httpRequest));
+    }
+  }
+
+  /** Class name → the menu entries that open it, one by one: {@link #all}, whoever asks. */
+  static Map<String, List<Place>> places(Set<Class<?>> apps) {
+    var out = new HashMap<String, List<Place>>();
+    for (var app : apps) {
+      try {
+        for (var ui : app.getAnnotationsByType(UI.class)) {
+          var home = io.mateu.core.infra.Slashes.trim(ui.value());
+          places(app, null, home, Set.of(home), List.of(), new ArrayDeque<>(), out);
+        }
+      } catch (RuntimeException | LinkageError e) {
+        log.warn("The menu of {} could not be read: {}", app.getName(), e.getClass().getName());
+      }
+    }
+    return out;
+  }
+
+  /** {@code declared}, and {@link #inCode} of each app, without what its caller does not see. */
+  static Map<String, List<Place>> places(
+      Map<String, List<Place>> declared, Map<Class<?>, Map<String, Set<String>>> inCode) {
+    var out = new HashMap<String, List<Place>>();
+    declared.forEach((type, places) -> out.put(type, new java.util.ArrayList<>(places)));
+    for (var each : inCode.entrySet()) {
+      var app = each.getKey();
+      var paths = each.getValue();
+      for (var ui : app.getAnnotationsByType(UI.class)) {
+        var home = io.mateu.core.infra.Slashes.trim(ui.value());
+        paths.forEach(
+            (type, all) ->
+                all.stream()
+                    .filter(at -> home.isEmpty() || at.startsWith(home + "/"))
+                    .map(at -> new Place(spelled(home, Set.of(at)), List.of()))
+                    .forEach(
+                        place ->
+                            out.computeIfAbsent(type, t -> new java.util.ArrayList<>())
+                                .add(place)));
+      }
+    }
+    return out;
+  }
+
+  private static void places(
+      Class<?> holder,
+      Object instance,
+      String home,
+      Set<String> above,
+      List<EyesOnly> gates,
+      Deque<Class<?>> chain,
+      Map<String, List<Place>> out) {
+    if (chain.contains(holder)
+        || chain.size() >= MAX_DEPTH
+        || holder.getName().startsWith("java.")
+        || menuFields(holder).isEmpty()) {
+      return;
+    }
+    chain.push(holder);
+    try {
+      var menu = instance != null ? instance : built(holder);
+      for (var field : menuFields(holder)) {
+        var value = menu == null ? null : held(field, menu);
+        var opens = new LinkedHashSet<Class<?>>(Set.of(field.getType()));
+        if (value != null) {
+          add(value.getClass(), opens);
+        }
+        var at = new LinkedHashSet<String>();
+        for (var path : above) {
+          for (var segment :
+              List.of(field.getName(), io.mateu.uidl.Humanizer.toKebabCase(field.getName()))) {
+            at.add(path.isEmpty() ? segment : path + "/" + segment);
+          }
+        }
+        var seen = new java.util.ArrayList<>(gates);
+        var gate = MetaAnnotations.find(field, EyesOnly.class);
+        if (gate != null) {
+          seen.add(gate);
+        }
+        for (var type : opens) {
+          out.computeIfAbsent(type.getName(), t -> new java.util.ArrayList<>())
+              .add(new Place(spelled(home, at), List.copyOf(seen)));
+          places(type, type.isInstance(value) ? value : null, home, at, seen, chain, out);
+        }
+      }
+    } finally {
+      chain.pop();
+    }
+  }
+
+  /** The same, and as the app's mount serves them. */
+  private static Set<String> spelled(String home, Set<String> paths) {
+    var out = new LinkedHashSet<>(paths);
+    if (!home.isEmpty()) {
+      paths.forEach(path -> out.add(path.substring(home.length() + 1)));
     }
     return out;
   }
@@ -110,6 +274,11 @@ final class MenuRoutes {
       }
     }
     return out;
+  }
+
+  /** Whether an app builds its menu, or part of it, in code. */
+  static boolean buildsMenusInCode(Class<?> app) {
+    return buildsMenusInCode(app, new ArrayDeque<>());
   }
 
   private static boolean buildsMenusInCode(Class<?> holder, Deque<Class<?>> chain) {
@@ -166,17 +335,17 @@ final class MenuRoutes {
       String home,
       String above,
       Map<String, Set<String>> out,
-      Object app) {
+      Holders holders) {
     if (menu == null) {
       return;
     }
     for (var entry : menu) {
       var at = above + (entry.path() == null ? "" : entry.path());
       if (entry instanceof io.mateu.uidl.data.Menu group) {
-        entries(group.submenu(), home, at, out, app);
+        entries(group.submenu(), home, at, out, holders);
         continue;
       }
-      for (var opens : openedBy(entry, app)) {
+      for (var opens : openedBy(entry, holders)) {
         var relative = io.mateu.core.infra.Slashes.trim(at);
         var paths = out.computeIfAbsent(opens.getName(), t -> new LinkedHashSet<>());
         paths.add(relative); // as its mount serves it
@@ -211,7 +380,7 @@ final class MenuRoutes {
    * The classes an entry may open: what its field or its method declares, and the class of what the
    * field holds, which may be a subclass or anything at all.
    */
-  private static Set<Class<?>> openedBy(Actionable entry, Object app) {
+  static Set<Class<?>> openedBy(Actionable entry, Holders holders) {
     var out = new LinkedHashSet<Class<?>>();
     try {
       if (entry instanceof FieldLink link) {
@@ -219,12 +388,8 @@ final class MenuRoutes {
         var field = getFieldByName(holder, link.fieldName());
         if (field != null) {
           add(field.getType(), out);
-          var value =
-              held(
-                  field,
-                  holder.isInstance(app)
-                      ? app
-                      : MateuInstanceFactory.newInstance(holder, Map.of(), null));
+          var instance = holders.of(holder);
+          var value = instance == null ? null : held(field, instance);
           if (value != null) {
             add(value.getClass(), out);
           }
@@ -236,7 +401,7 @@ final class MenuRoutes {
           add(method.getReturnType(), out);
         }
       }
-    } catch (RuntimeException | LinkageError e) {
+    } catch (Exception | LinkageError | StackOverflowError | AssertionError e) {
       log.debug("no class behind {}: {}", entry.path(), e.toString());
     }
     return out;
@@ -244,17 +409,7 @@ final class MenuRoutes {
 
   /** The view classes whose menus count: the routed ones, and those the authored routes name. */
   static Set<Class<?>> apps(Iterable<String> alsoClasses) {
-    var apps = new LinkedHashSet<Class<?>>();
-    if (MateuBeanProvider.isInitialized()) {
-      var providers = MateuBeanProvider.getBeans(RoutedClassProvider.class);
-      if (providers != null) {
-        for (var provider : providers) {
-          if (provider.routedClass() != null) {
-            apps.add(provider.routedClass());
-          }
-        }
-      }
-    }
+    var apps = new LinkedHashSet<>(RoutedClasses.all());
     var context = Thread.currentThread().getContextClassLoader();
     for (var name : alsoClasses) {
       try {

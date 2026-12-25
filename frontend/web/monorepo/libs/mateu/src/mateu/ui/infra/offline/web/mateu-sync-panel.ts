@@ -177,6 +177,7 @@ export class MateuSyncPanel extends LitElement {
         const status = this.status
         const attention = this.entries.filter((e) => e.status === 'rejected' || e.status === 'conflict' || e.status === 'blocked')
         const pending = this.entries.filter((e) => e.status === 'pending' || e.status === 'sending')
+        const notice = this.ui.notice?.() ?? null
         const datasets = (status?.datasets ?? []).filter((d) => d.direction.toLowerCase() !== 'up')
         return html`<div class="backdrop" @click="${(e: Event) => { if (e.target === e.currentTarget) this.close() }}">
             <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="sync-title" data-testid="sync-screen"
@@ -192,9 +193,10 @@ export class MateuSyncPanel extends LitElement {
                     <footer><button type="button" @click="${() => { this.merge = null }}">${t.close}</button></footer>
                 ` : html`
                     <div class="body">
+                        ${notice ? html`<p class="meta" data-testid="sync-notice">${notice}</p>` : nothing}
                         ${attention.length ? html`<h3>${t.attentionHeading}</h3><ul>${attention.map((e) => this.item(e, true))}</ul>` : nothing}
                         <h3>${t.pendingHeading}</h3>
-                        ${pending.length ? html`<ul>${pending.map((e) => this.item(e, false))}</ul>` : html`<p class="meta">${t.nothingPending}</p>`}
+                        ${pending.length ? html`<ul>${pending.map((e) => this.item(e, false))}</ul>` : notice ? nothing : html`<p class="meta">${t.nothingPending}</p>`}
                         <h3>${t.datasetsHeading}</h3>
                         <ul>${datasets.map((d) => html`<li class="item" data-testid="sync-dataset-${d.name}">
                             <div class="what">${d.name}</div>

@@ -172,6 +172,7 @@ class AppHandlerMixin(MixinBase):
         no record (mirrors Java's PresenceActionRunner)."""
         from mateu_ui.core import presence
         from mateu_ui.core.request_context import current_request
+        from mateu_ui.core.route_registry import final_address
 
         principal = self._inbox_principal()
         if principal is None or not presence.enabled_for(type_, self.registry):
@@ -182,8 +183,12 @@ class AppHandlerMixin(MixinBase):
             value = params.get(key)
             return None if value is None else str(value)
 
-        record = presence.record_of(text("route"), text("view"))
-        if record is None or not self._may_reach_record(text("route"), text("view"), type_):
+        page = final_address(text("route"))
+        record = presence.record_of(page, text("view"))
+        # judged at the address it is kept under as well as at the page's
+        if record is None or not all(
+            self._may_reach_record(at, text("view"), type_) for at in (page, record.rpartition("|")[0])
+        ):
             # a record the caller cannot open: who is on it is none of their business, and they
             # may not show themselves there either
             return UIIncrement.of()

@@ -9,7 +9,7 @@ import re
 from enum import Enum
 from typing import Any
 
-from .naming import camel_case, humanize_constant
+from .naming import camel_case, humanize_constant, is_of
 
 EMBEDDED_MARKER = "_embeddedMediator"
 INLINE_MARKER = "_inline"
@@ -222,7 +222,7 @@ def own_fields(cls) -> dict[str, str]:
     Mateu's own base classes) — what the request state hydrates on an orchestrator."""
     names: dict[str, str] = {}
     for klass in reversed(getattr(cls, "__mro__", ())):
-        if (getattr(klass, "__module__", "") or "").startswith("mateu_ui"):
+        if is_of(klass, "mateu_ui"):
             continue
         for name in getattr(klass, "__annotations__", {}) or {}:
             if not name.startswith("_"):

@@ -74,18 +74,17 @@ public final class OfflineDatasets {
       return direction() != SyncDirection.DOWN;
     }
 
-    /** The same dataset, bound to the crud of its offline screen (for the write gates). */
-    public Dataset boundTo(Class<?> crud) {
-      return new Dataset(
-          definition, source, type, keyField, versionField, canCreateOffline, schema, origin, crud);
-    }
-
     /**
      * Whether the caller may hold it: the source class's {@code @EyesOnly}, if any, admits them.
      */
     public boolean mayBeHeldBy(HttpRequest httpRequest) {
       var eyesOnly = findOnHierarchy(source.getClass(), EyesOnly.class);
       return eyesOnly == null || Authorizer.isAuthorized(eyesOnly, httpRequest);
+    }
+
+    /** Whether the source says who may hold the dataset. */
+    boolean saysWhoHoldsIt() {
+      return findOnHierarchy(source.getClass(), EyesOnly.class) != null;
     }
   }
 

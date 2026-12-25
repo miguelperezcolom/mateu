@@ -26,6 +26,7 @@ Extend `ImportWizard<Row>` and implement `importRows` — the wizard contributes
 
 ```java
 @UI("/product-import")
+@EyesOnly(roles = "stock-manager")   // who may import
 public class ProductImport extends ImportWizard<Product> {
 
     @Override
@@ -62,6 +63,13 @@ The four steps:
 
 Only the valid rows reach `importRows`, already **typed** (`List<Product>`, coerced basics:
 strings, numbers, booleans, enums, ISO `LocalDate`/`LocalDateTime`/`LocalTime`).
+
+### Who may import
+
+`importRows` is your code and writes to your store, so the roles that you give to
+[the address of a record](/define/yaml/permissions/#what-the-address-of-a-record-covers) or to a list don't reach it: a
+row with the id of an existing record can change that record. Put the role on the wizard's class, as above. If those who may
+import can't change every record, check each row in `importRows` too.
 
 ### Fields with roles
 

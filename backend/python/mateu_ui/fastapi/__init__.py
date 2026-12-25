@@ -694,11 +694,11 @@ def add_mateu(
             # leaving (its timeout drops the connection; Starlette cancels this await) does not
             # stop, and it settles its key on its real outcome — a retry joins it.
             increment = await run_in_threadpool(run_bound, mateu_request, keyed_run)
-        except MateuForbiddenException as refused:
+        except MateuForbiddenException as refusal:
             # A denied action (disabled_unless/audience not satisfied at invocation): 403 with a
             # generic error message; the reason was logged by the guard and the method never ran.
-            observability.failed(refused, forbidden=True)
-            return JSONResponse(status_code=403, content=_FORBIDDEN_BODY)
+            observability.failed(refusal, forbidden=True)
+            return JSONResponse(status_code=refusal.status, content=_FORBIDDEN_BODY)
         except Exception as error:  # noqa: BLE001 - the error boundary: never a raw 500
             return failed(error, mateu_request, rq.action_id if rq is not None else None)
         finally:
@@ -806,10 +806,10 @@ def add_mateu(
                         return handler.handle(parsed, mateu_request.base_url), streams
 
             first, task_streams = await run_in_threadpool(run_bound, mateu_request, first_increment)
-        except MateuForbiddenException as refused:
-            observability.failed(refused, forbidden=True)
+        except MateuForbiddenException as refusal:
+            observability.failed(refusal, forbidden=True)
             await observed_end(observability.current(), mateu_request)
-            return JSONResponse(status_code=403, content=_FORBIDDEN_BODY)
+            return JSONResponse(status_code=refusal.status, content=_FORBIDDEN_BODY)
         except Exception as error:  # noqa: BLE001 - the error boundary: never a raw 500
             failure = failed(error, mateu_request, rq.action_id if rq is not None else None)
             await observed_end(observability.current(), mateu_request)

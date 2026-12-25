@@ -44,6 +44,12 @@ export interface RunActionOptions {
      */
     isStale?: () => boolean
     /**
+     * Whether whoever is signed in now is who this request is from: a change made offline, sent when the
+     * connection is back. Asked before every send, the one after a new sign-in included; when it is
+     * somebody else it is not sent, and fails as the 401 it is.
+     */
+    stillTheirs?: () => boolean
+    /**
      * Sent by an EMBEDDED micro frontend (`MicroFrontend.chrome`): NONE, COMPACT or PAGE. Travels as
      * the request's `embeddedChrome`, so the remote's server sends no window commands (title,
      * history, favicon) — the window belongs to the host page. Undefined for a top-level request.

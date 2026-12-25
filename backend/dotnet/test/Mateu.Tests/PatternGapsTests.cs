@@ -432,6 +432,14 @@ public class PatternGapsTests
     }
 
     [Fact]
+    public void Save_and_next_without_a_route_edits_the_record_of_the_form()
+    {
+        var rows = PgRoomsBase.Rooms.Count;
+        Run("/pg-rooms-drawer", typeof(PgRoomsCrud), "save-and-next", new() { ["id"] = "r1", ["name"] = "Sea" });
+        Assert.Equal((rows, "Sea"), (PgRoomsBase.Rooms.Count, PgRoomsBase.Rooms[0].Name));
+    }
+
+    [Fact]
     public void Save_and_next_on_the_last_row_closes_the_drawer()
     {
         var inc = Run("/pg-rooms-drawer/r3/edit", typeof(PgRoomsCrud), "save-and-next",

@@ -10,13 +10,25 @@ public class MateuForbiddenException extends RuntimeException {
 
   public static final int STATUS = 403;
 
+  private final int status;
+
   public MateuForbiddenException(String message) {
+    this(message, STATUS);
+  }
+
+  private MateuForbiddenException(String message, int status) {
     super(message);
+    this.status = status;
+  }
+
+  /** A refusal that signing in may change: 401, which a device waits on, keeping what it has. */
+  public static MateuForbiddenException untilSignedIn(String message) {
+    return new MateuForbiddenException(message, 401);
   }
 
   /** The HTTP status adapters answer with. */
   public int status() {
-    return STATUS;
+    return status;
   }
 
   /** What travels to the client: deliberately generic. */

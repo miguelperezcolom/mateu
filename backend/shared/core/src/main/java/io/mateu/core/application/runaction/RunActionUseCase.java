@@ -88,7 +88,8 @@ public class RunActionUseCase {
 
   // ── Main entry point ──────────────────────────────────────────────────────
 
-  public Flux<UIIncrementDto> handle(RunActionCommand incoming) {
+  public Flux<UIIncrementDto> handle(RunActionCommand received) {
+    var incoming = addressed(received);
     // one span + metrics per request (OpenTelemetry, when the app has it) and the audit listeners
     return io.mateu.core.infra.observability.Observability.observe(
         incoming.route(),
@@ -96,6 +97,37 @@ public class RunActionUseCase {
         incoming.serverSideType(),
         incoming.httpRequest(),
         () -> handleRequest(incoming));
+  }
+
+  /** The request with its addresses in their final form, for everything that reads them. */
+  private static RunActionCommand addressed(RunActionCommand command) {
+    var httpRequest = command.httpRequest();
+    var rq = httpRequest == null ? null : httpRequest.runActionRq();
+    if (rq != null) {
+      var addressed =
+          io.mateu.core.domain.RequestOverride.withAddresses(rq, RunActionUseCase::finalAddress);
+      if (!addressed.equals(rq)) {
+        httpRequest = io.mateu.core.domain.RequestOverride.withRunActionRq(httpRequest, addressed);
+      }
+    }
+    return command
+        .withRoute(finalAddress(command.route()))
+        .withConsumedRoute(finalAddress(command.consumedRoute()))
+        .withServerSideComponentRoute(finalAddress(command.serverSideComponentRoute()))
+        .withHttpRequest(httpRequest);
+  }
+
+  /**
+   * An address in its final form, as everything that reads it takes it: what comes after {@code ?}
+   * is not touched, and no two slashes go together before it.
+   */
+  public static String finalAddress(String address) {
+    if (address == null) {
+      return null;
+    }
+    var query = address.indexOf('?');
+    var end = query < 0 ? address.length() : query;
+    return address.substring(0, end).replaceAll("/{2,}", "/") + address.substring(end);
   }
 
   private Flux<UIIncrementDto> handleRequest(RunActionCommand incoming) {
@@ -428,6 +460,7 @@ public class RunActionUseCase {
   private Mono<?> resolveInstance(RunActionCommand command) {
     return Mono.just(command)
         .doOnNext(this::guardScope)
+        .doOnNext(io.mateu.core.infra.security.StoredForm::judgeNamed)
         .flatMap(ignored -> actionInstanceCreator.createInstance(command))
         .map(instance -> enforceClassLevelAccess(instance, command))
         .map(instance -> enforceSealedScope(instance, command))
@@ -462,7 +495,13 @@ public class RunActionUseCase {
               // access is judged on the view that finally opened, whatever the request said
               var again =
                   yamlUidlLoader == null ? null : yamlUidlLoader.guardOpened(command, instance);
-              return again == null ? Mono.just(instance) : resolveInstance(again);
+              if (again != null) {
+                return resolveInstance(again);
+              }
+              if (command.actionId() != null && !command.actionId().isBlank()) {
+                io.mateu.core.infra.security.StoredForm.judgeOpened(instance, command);
+              }
+              return Mono.just(instance);
             });
   }
 

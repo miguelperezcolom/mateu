@@ -40,6 +40,11 @@ internal sealed partial class SyncHandler
         // what the page it is embedded in fixes (its booking): whose rows it lists
         ApplyScope(listing, rq, IslandFlags(rq).Embedded);
         var (mode, id) = ParseCrudRoute(baseRoute, rq.Route);
+        var inDrawer = rq.ActionId is "view" or "edit" && profile.EditInDrawer;
+        EnsureRecordReachable(profile.ListingType, baseRoute,
+            [AsTyped(id ?? (inDrawer ? CapabilityRowId(rq, profile) : null), profile.IdType)], FindIn(profile, listing),
+            edits: inDrawer || rq.ActionId is "edit" or "save" || (string.IsNullOrEmpty(rq.ActionId) && mode == "edit"));
+        if (profile.CanCreate && (rq.ActionId is "new" or "create" || mode == "new")) EnsureMayCreate(profile.ListingType, baseRoute);
 
         // Reference fields on the detail/edit/create forms keep working like on cruds.
         if (rq.ActionId?.StartsWith("search-") == true) return FieldSearch(listing, rq);
@@ -79,9 +84,9 @@ internal sealed partial class SyncHandler
             // a declared write: a repeated Idempotency-Key may answer from memory only from here on
             "save" when profile.CanEdit => AfterCheckpoint(profile.ListingType, rq.ActionId, () => CapabilitySave(profile, listing, baseRoute, rq)),
             "create" when profile.CanCreate => AfterCheckpoint(profile.ListingType, rq.ActionId, () => CapabilityCreate(profile, listing, baseRoute, rq)),
-            "delete" when profile.CanDelete => AfterCheckpoint(profile.ListingType, rq.ActionId, () => CapabilityDelete(profile, listing, rq)),
+            "delete" when profile.CanDelete => AfterCheckpoint(profile.ListingType, rq.ActionId, () => CapabilityDelete(profile, listing, baseRoute, rq)),
             IRestorable<string>.RestoreAction when profile.CanDelete => AfterCheckpoint(profile.ListingType, rq.ActionId, () => UIIncrementDto.Of(
-                fragments: CapabilitySearch(profile, listing, rq).Fragments, messages: [Restore(listing, rq)])),
+                fragments: CapabilitySearch(profile, listing, rq).Fragments, messages: [Restore(listing, baseRoute, rq)])),
             "cancel-new" or "cancel-edit" or "cancel-view" when profile.EditInDrawer =>
                 UIIncrementDto.Of(commands: [UICommandDto.CloseModal() with { TargetComponentId = Target(rq) },
                     new UICommandDto(Target(rq), "MarkAsClean", null)]),
@@ -209,6 +214,7 @@ internal sealed partial class SyncHandler
         // record to start from it is refused — never run as a creation laid over nothing, which
         // zeroed every read-only field (GA round 2, N2; Java's CapabilityCrud.save, Python's).
         var recordId = ParseCrudRoute(baseRoute, rq.Route).Id ?? CapabilityEditedId(rq, profile);
+        EnsureRecordReachable(profile.ListingType, baseRoute, [AsTyped(recordId, profile.IdType)], FindIn(profile, listing), edits: true);
         var editor = recordId is null ? null : CapabilityEditOrNull(profile, listing, recordId);
         if (editor is null)
             throw new UserFacingException(RecordNoLongerExists);
@@ -220,12 +226,21 @@ internal sealed partial class SyncHandler
         return CapabilityPersisted(profile, baseRoute, id, rq);
     }
 
+    /// <summary>What the listing shows of a record, or the one it edits when it has no page for it.</summary>
+    private static Func<string, object?> FindIn(CapabilityProfile profile, object listing) => id =>
+        (profile.CanView ? profile.NavigableInterface!.GetMethod("View") : profile.EditableInterface?.GetMethod("Edit"))
+            ?.Invoke(listing, [ToId(id, profile.IdType)]);
+
     private UIIncrementDto CapabilityCreate(
         CapabilityProfile profile, object listing, string baseRoute, RunActionRqDto rq)
     {
         // laid over the creation form the user was shown, binding only what it let them write
         var form = CapabilityCreationForm(profile, listing);
         BindState(form, ReflectionMapper.WritableOnSave(profile.FormType, rq.ComponentState, creating: true), record: true, creating: true);
+        if (EntityIds.PropertyOf(form.GetType())?.GetValue(form)?.ToString() is { Length: > 0 } chosen
+            && ClosedAddressesOf(profile.ListingType).Count > 0
+            && Found(() => FindIn(profile, listing)(chosen)) is not null)
+            EnsureRecordReachable(profile.ListingType, baseRoute, [chosen], FindIn(profile, listing));
         var id = profile.CreatableInterface!.GetMethod("Create")!.Invoke(listing, [form]);
         // a create's confirmation offers "Add another" (the drawer closes onto the listing's New)
         if (!profile.EditInDrawer)
@@ -253,7 +268,7 @@ internal sealed partial class SyncHandler
         return Navigate(profile.CanView && id is not null ? $"{baseRoute}/{id}" : baseRoute, "Saved", rq);
     }
 
-    private static UIIncrementDto CapabilityDelete(CapabilityProfile profile, object listing, RunActionRqDto rq)
+    private UIIncrementDto CapabilityDelete(CapabilityProfile profile, object listing, string baseRoute, RunActionRqDto rq)
     {
         var idField = EntityIds.FieldName(profile.RowType);
         var ids = (System.Collections.IList)Activator.CreateInstance(
@@ -269,6 +284,8 @@ internal sealed partial class SyncHandler
                     ids.Add(ToId(raw, profile.IdType));
                     deleted.Add(raw);
                 }
+        // all of them or none
+        EnsureRecordReachable(profile.ListingType, baseRoute, ids.Cast<object?>().Select(i => i?.ToString()), FindIn(profile, listing));
         profile.DeletableInterface!.GetMethod("DeleteAllById")!.Invoke(listing, [ids]);
         var refreshed = CapabilitySearch(profile, listing, rq);
         return UIIncrementDto.Of(
@@ -337,6 +354,13 @@ internal sealed partial class SyncHandler
         var idField = EntityIds.FieldName(profile.RowType);
         return StateString(GetState(rq.Parameters, idField))
             ?? StateString(GetState(rq.ComponentState, idField));
+    }
+
+    /// <summary>The id as the listing takes it (<c>07</c> is record 7 of one whose ids are numbers).</summary>
+    private static string? AsTyped(string? raw, Type idType)
+    {
+        try { return raw is null ? null : ToId(raw, idType).ToString(); }
+        catch (Exception) { return raw; } // no id of this listing: whoever looks for it says so
     }
 
     /// <summary>Maps the raw route/state id into the listing's declared TId (mirrors Java's

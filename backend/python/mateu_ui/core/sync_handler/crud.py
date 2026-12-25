@@ -6,8 +6,12 @@ import base64
 from mateu_ui.core import observability
 from enum import Enum
 import inspect
+import re
+import typing
 from typing import (
     Any,
+    Callable,
+    Iterable,
     get_args,
     get_origin,
 )
@@ -31,16 +35,16 @@ from mateu_ui.uidl import components as fluent
 from mateu_ui.uidl.export import ListingExport
 from mateu_ui.uidl.messages import Message, UserFacingException
 
-from .. import action_enablement, action_guard, nested_forms
+from .. import action_enablement, action_guard, nested_forms, subresources
 from ..naming import camel_case
-from ..reflection import class_flag, view_fields
-from ..registry import normalize
+from ..reflection import class_flag, methods_with, return_type, view_fields
+from ..registry import normalize, type_name
 from ..export import FORMATS
 from ..mapper.crud import _capable
 from ..mapper.crud_modes import crud_form_mode, without_hidden_inputs
 from ..awaiting import awaited
 from ._base import MixinBase
-from mateu_ui.uidl import Restorable, UserFacingError
+from mateu_ui.uidl import Restorable, Searchable, UserFacingError
 from . import island_lists
 from ..validation import editable
 from .record_not_found import RecordNotFound
@@ -76,6 +80,132 @@ FROM_CONFLICT_DIALOG = "_conflictDialog"
 def _from_conflict_dialog(rq: RunActionRq) -> bool:
     v = (rq.parameters or {}).get(FROM_CONFLICT_DIALOG)
     return v is True or (v is not None and str(v).lower() == "true")
+
+
+def _classes_in(declared: Any) -> list[type]:
+    """The class a field declares, or the ones of what it holds (``list[House]``, ``House | None``)."""
+    arguments = typing.get_args(declared)
+    if arguments:
+        return [cls for argument in arguments for cls in _classes_in(argument)]
+    return [declared] if isinstance(declared, type) else []
+
+
+def _shows(page: Any, list_type: type, field: str | None, depth: int = 4) -> bool:
+    """Whether a page, or a record of a list, shows the list, in that field when it is named."""
+    from ..scope_seals import _type_arguments
+
+    if not isinstance(page, type) or depth == 0 or (page.__module__ or "").split(".")[0] in ("mateu_ui", "builtins"):
+        return False
+    for name, item in methods_with(page, "__mateu_menu_item__"):  # the menu of an app shows it too
+        opened = return_type(item)
+        if (opened is list_type and (field is None or field.replace("-", "").lower() == name.replace("_", "").lower())) \
+                or _shows(opened, list_type, field, depth - 1):
+            return True
+    records = _type_arguments(page)
+    if records:
+        return field is not None and any(_shows(r, list_type, field, depth - 1) for r in records)
+    return any(
+        (cls is list_type and (field is None or field.replace("-", "").lower() == f.name.replace("_", "").lower()))
+        or _shows(cls, list_type, field, depth - 1)
+        for f in view_fields(page) for cls in _classes_in(f.type)
+    )
+
+
+def _is_list(cls: type) -> bool:
+    from mateu_ui.uidl import Crud, Listing
+
+    return issubclass(cls, (Crud, Listing))
+
+
+def _shown_by(cls: type, mapper=None, records: bool = True, kept: frozenset = frozenset()) -> list[type]:
+    """What a class shows: the classes of its fields and the selectors they open, what its menu and its actions say
+    they answer, and the records and filters of a list. With a ``mapper``, only the ones that are for its caller, and not
+    those of the members in ``kept``, by their wire names."""
+    if (cls.__module__ or "").split(".")[0] in ("mateu_ui", "builtins"):
+        return []
+    fields = [f for f in view_fields(cls) if mapper is None or action_guard.shown(mapper, f) and camel_case(f.name) not in kept]
+    declared = [f.type for f in fields] + [m.selector for f in fields if (m := f.marker(Searchable)) and m.selector]
+    methods = dict(methods_with(cls, "__mateu_menu_item__"))
+    methods.update((name, fn) for name, fn, of_a_record in action_guard.answers(cls) if records or not of_a_record)
+    declared += [return_type(fn) for name, fn in methods.items()
+                 if mapper is None or mapper.authorized(getattr(fn, "__mateu_eyes_only__", None)) and camel_case(name) not in kept]
+    if _is_list(cls):
+        declared += [*(_records_of(cls) if records else ()), *_filters_of(cls)]
+    return [held for each in declared for held in _classes_in(each)]
+
+
+def _records_of(list_type: type) -> list[type]:
+    """The records of a list: its rows, and what it opens and edits."""
+    from mateu_ui.uidl import Creatable, Crud, Editable, Listing, Navigable
+
+    from ..mapper._common import capability_class, filterable_filters_type
+    from ..scope_seals import _type_arguments
+
+    filters = filterable_filters_type(list_type)
+    # its filters are no record of it, unless they are of the class of one
+    declared = [a for a in _type_arguments(list_type) if a is not filters]
+    declared += [capability_class(list_type, each) for each in (Crud, Listing, Navigable, Editable, Creatable)]
+    declared += [return_type(fn) for name in ("view", "edit", "creation_form") if (fn := getattr(list_type, name, None))]
+    return [held for each in declared for held in _classes_in(each)]
+
+
+def _filters_of(list_type: type) -> list[type]:
+    """The filters of a list, for whoever may open it, whatever closes its records."""
+    from ..mapper._common import filterable_filters_type
+
+    filters = filterable_filters_type(list_type)
+    return [] if filters is None or filters in _records_of(list_type) else [filters]
+
+
+def _answered_by(list_type: type, of_a_record: bool = False) -> list[type]:
+    """What the actions of a list say they answer: its own ones, or those that it puts on the page of a record."""
+    declared = [return_type(fn) for _, fn, theirs in action_guard.answers(list_type, of_a_list=True) if theirs is of_a_record]
+    return [held for each in declared for held in _classes_in(each)]
+
+
+def _within(classes: Iterable[type], into_lists: bool = True) -> set[type]:
+    """Those classes and everything they show, at any depth."""
+    seen: set[type] = set()
+    pending = list(classes)
+    while pending:
+        cls = pending.pop()
+        if cls not in seen:
+            seen.add(cls)
+            if into_lists or not _is_list(cls):
+                pending += _shown_by(cls)
+    return seen
+
+
+def _finds_in(list_type: type) -> Callable[[str], Any]:
+    """The id of the record a list finds under one."""
+    def find(id_: str) -> Any:
+        found = list_type()
+        return _id_of(found, awaited((getattr(found, "get", None) or found.view)(id_)))
+
+    return find
+
+
+def _real_id(find: Callable[[str], Any]) -> Callable[[str], Any]:
+    """``find``, for a list that may answer an id it does not know with an error: whoever needs it says so."""
+
+    def real_id(id_: str) -> Any:
+        try:
+            return find(id_)
+        except Exception:  # noqa: BLE001 - the same call, or the write, fails next
+            return None
+
+    return real_id
+
+
+def _as_segment(id_: str) -> str:
+    """An id is one segment of an address, whatever is written in it."""
+    return "|" if id_.strip(".") == "" else re.sub(r"[/?#%\\]", "|", id_)
+
+
+def _alike(one: str, other: str) -> bool:
+    """Whether the two addresses may be the same one, whatever their parameters are."""
+    a, b = one.strip("/").split("/"), other.strip("/").split("/")
+    return len(a) == len(b) and all(x.startswith(":") or y.startswith(":") or x == y for x, y in zip(a, b))
 
 
 class CrudHandlerMixin(MixinBase):
@@ -146,6 +276,22 @@ class CrudHandlerMixin(MixinBase):
         # record from the drawer ran as a create and stored a copy under a new id.
         if id_ is None and aid == "save" and getattr(crud_type, "__mateu_edit_in_drawer__", False):
             id_ = self._row_id(rq)
+        # the record this action opens or writes, wherever the request names it
+        names_a_record = aid is not None and (
+            aid == SAVE_AND_NEXT
+            or (aid in ("view", "edit") and getattr(crud_type, "__mateu_edit_in_drawer__", False))
+        )
+        writes = aid in ("create", "save", SAVE_AND_NEXT)
+        real_id = _real_id(lambda known: _id_of(crud, awaited(crud.get(known))))
+        if aid is not None and aid.startswith(("action-on-view-", nested_forms.NESTED_ACTION_PREFIX)):
+            of_a_form = aid.startswith(nested_forms.NESTED_ACTION_PREFIX)
+            self._ensure_page_reachable(crud_type, base_route, id_, mode == "new", of_a_form, rq, real_id)
+        self.ensure_record_reachable(
+            crud_type, base_route, id_ if id_ is not None else self._row_id(rq) if names_a_record else None,
+            edits=writes or aid == "edit" or (aid in (None, "") and mode == "edit"), real_id=real_id,
+        )
+        if aid == "new" or mode == "new" or (writes and id_ is None):
+            self.ensure_may_create(crud_type, base_route)
 
         # A Lookup() field on the entity form searches its options through the crud view.
         if aid and aid.startswith("search-"):
@@ -210,6 +356,8 @@ class CrudHandlerMixin(MixinBase):
             # Delete on the LISTING: the rows selected in the grid (Java's DeleteActionHandler);
             # the listing re-runs its search in place.
             deleted = self._selected_ids(rq)
+            # all of them or none
+            self.ensure_record_reachable(crud_type, base_route, *deleted, real_id=real_id)
             for row_id in deleted:
                 self.delete(crud, row_id)
             refreshed = self.crud_search(crud, element, rq)
@@ -220,6 +368,7 @@ class CrudHandlerMixin(MixinBase):
             ]})
         if aid == Restorable.RESTORE_ACTION:
             ids = restore_ids(rq)
+            self.ensure_record_reachable(crud_type, base_route, *ids)
             if ids:
                 self._invoke(crud.restore_all_by_id, ids, rq)
                 observability.record_ids(ids)
@@ -562,11 +711,275 @@ class CrudHandlerMixin(MixinBase):
             return args[0] if args and isinstance(args[0], type) else element
         return None
 
+    def record_reachable(self, list_type: type, base_route: str, id_: str, edits: bool = False) -> bool:
+        """Whether the caller may open record ``id_`` of a list. Only the addresses the application
+        gives the list count, never the one a request says: the ones the routes file or its ``@ui``
+        gives it, and one of them has to open the record. When it has none, no closed address may
+        hang from the page that shows it. ``base_route`` only fills the parameters of an address."""
+        closed = self._closed_routes()
+        return not closed or self.open_records_of(list_type, base_route, closed, edits)(id_)
+
+    def _closed_routes(self) -> list:
+        """The entries of the routes file whose address is closed to the caller."""
+        return [
+            e for e in self.routes.authored().routes
+            if e.route and not self.routes.is_reachable(e.route, self.mapper.authorized)
+        ]
+
+    def open_records_of(
+        self, list_type: type, base_route: str, closed: list, edits: bool = False
+    ) -> Callable[[str], bool]:
+        """:meth:`record_reachable` for many records: ``closed`` and the list's addresses are looked up once.
+        ``edits``: the address they are edited at has to be open too."""
+        own = self._addresses_of(list_type)
+
+        def reachable(at: str) -> bool:
+            return self.routes.is_reachable(at, self.mapper.authorized)
+
+        def opens(at: str, id_: str) -> bool:
+            pattern = at.strip("/")
+            if ":" in pattern:
+                here = "/".join(base_route.strip("/").split("/")[: pattern.count("/") + 1])
+                if _alike(pattern, here):
+                    pattern = here
+                elif any(_alike(e.route, f"{pattern}/{id_}") for e in closed):
+                    return False
+            return reachable(f"{pattern}/{id_}")
+
+        def may_open(id_: str) -> bool:
+            names = [n for i in (id_, _as_segment(id_)) for n in ([i, f"{i}/edit"] if edits else [i])]
+            if own:
+                return any(all(opens(at, name) for name in names) for at in own)
+            return not any(self._is_of(e, list_type, name) for e in closed for name in names)
+
+        return may_open
+
+    def _addresses_of(self, list_type: type) -> list[str]:
+        """The addresses the routes file and its ``@ui`` give a list. Where an app serves it is not one of them."""
+        name = type_name(list_type)
+        own = [e.route for e in self.routes.authored().routes if (e.view_model or "").strip() == name]
+        return own + self.registry.routes_of(name)[:1]
+
+    def shown(self, list_type: type) -> bool:
+        """Whether the application shows a list: at an address of its own or in the menu of an app."""
+        return bool(self._addresses_of(list_type)) or any(
+            return_type(item) is list_type
+            for cls in self.registry.classes if isinstance(cls, type)
+            for _, item in methods_with(cls, "__mateu_menu_item__")
+        )
+
+    def is_for_the_caller(self, list_type: type) -> bool:
+        """Its class, and one of its own addresses, if it has any."""
+        own = self._addresses_of(list_type)
+        return action_guard.class_access_granted(self.mapper, list_type) and (
+            not own or any(self.routes.is_reachable(at, self.mapper.authorized) for at in own)
+        )
+
+    def closed_addresses_of(self, list_type: type) -> list:
+        """The entries closed to the caller that say something of the records of a list."""
+        lists = [at.strip("/").split("/") for at in self._addresses_of(list_type)]
+
+        def matters(entry) -> bool:
+            segments = entry.route.strip("/").split("/")
+            if not lists:
+                return any(self._is_of(entry, list_type, "/".join(segments[-n:])) for n in (1, 2))
+            return any(_alike("/".join(segments[: len(at)]), "/".join(at[: len(segments)])) for at in lists)
+
+        return sorted((e for e in self._closed_routes() if matters(e)), key=lambda e: e.route)
+
+    def _is_of(self, entry, list_type: type, id_: str) -> bool:
+        """Whether a closed address is the one of record ``id_`` of a list nobody gives an address: it
+        hangs from the page that shows the list (``guests/:guest/rooms/:id``, where the guest's page
+        shows ``rooms``) and opens no page of its own."""
+        segments, length = entry.route.strip("/").split("/"), len(id_.split("/"))
+        if entry.view_model or entry.definition or not _alike("/".join(segments[-length:]), id_):
+            return False
+        if self.registry.resolve(None, entry.route) is not None:
+            return False
+        at = segments[:-length]
+        for n in range(len(at), -1, -1):
+            prefix = "/".join(at[:n])
+            match = self.routes.match(prefix)
+            bound = match.entry.view_model if match else None
+            page = self.registry.resolve(None, prefix) or self.registry.authored_type(bound)
+            if page is not None and _shows(page, list_type, at[-1] if n < len(at) else None):
+                return True
+        return False
+
+    def ensure_record_reachable(
+        self, list_type: type, base_route: str, *ids: str | None, edits: bool = False,
+        real_id: Callable[[str], Any] | None = None,
+    ) -> None:
+        """``real_id`` says the id of the record the list finds under one: its store may find record 7 under 07."""
+        closed = self._closed_routes()
+        if not closed:
+            return
+        may_open = self.open_records_of(list_type, base_route, closed, edits)
+        find = real_id if real_id is not None and self.closed_addresses_of(list_type) else None
+        for id_ in ids:
+            if not id_:
+                continue
+            found = find(id_) if find is not None and may_open(id_) else None
+            if not may_open(id_) or (found not in (None, "") and not may_open(str(found))):
+                action_guard.deny(f"a record of {type_name(list_type)} declares access: not satisfied")
+
+    def _ensure_page_reachable(
+        self, list_type: type, base_route: str, id_: str | None, new: bool, of_a_form: bool, rq: RunActionRq,
+        real_id: Callable[[str], Any],
+    ) -> None:
+        """A record's page runs a method of the application: every id the request names has to be of a record
+        the caller may open. One that names none is a new record's form (``of_a_form``), or nobody knows which it is."""
+        if not self.closed_addresses_of(list_type):
+            return
+        state, parameters = rq.component_state or {}, rq.parameters or {}
+        initiator = parameters.get("initiatorState")
+        named = [id_, parameters.get("id"), state.get("id"), state.get("_recordId")]
+        if isinstance(initiator, dict):
+            named += [initiator.get("id"), initiator.get("_recordId")]
+        ids = [str(i) for i in named if i is not None and str(i).strip() != ""]
+        if new:
+            ids = [i for i in ids if real_id(i) is not None]  # the id a new one is going to have
+        elif not ids and not of_a_form:
+            action_guard.deny(f"nothing says which record of {type_name(list_type)} it is")
+        if new or not ids:
+            self.ensure_may_create(list_type, base_route)
+        self.ensure_record_reachable(list_type, base_route, *ids, real_id=real_id)
+
+    def ensure_record_of_an_open_list(self, rq: RunActionRq) -> None:
+        """A request may name a class that some list declares as a part of itself (its records' page or one of their
+        forms, its filters, or a class nested in one of them) when the application registers it (a component adapter
+        draws it): having no page of its own, it is judged by those lists. When one of them is closed to the caller, by
+        an address or by a role on its class, another has to open the record to them, or be open to them when it is of
+        its filters; or, unless an address closes the very class of the records, a page they may open has to show the
+        class or say an action answers it.
+
+        A list is judged too, when it is only within others (inside a record, at any depth, or in the dialog of a
+        field): with nothing of those open to the caller, something else open to them has to show it. So is a form the
+        application doesn't register, which the server finds through the page that holds it: an open one has to."""
+        if not rq.server_side_type:
+            return
+        # a list inside a page, or the form of a lazy tab, goes by its host's name, registered or not
+        registered = self.registry.known_type(rq.server_side_type)
+        island = subresources.island_crud(self.registry, rq.route, rq.server_side_type)
+        level = self._level_island(rq)
+        form = registered or (island and island[0]) or (level and level[1])
+        if form is None or self._every_address_of(form):
+            return
+        known = self._known_lists()
+        lists = {} if _is_list(form) else self._lists_that_declare(form, known)
+
+        def granted(cls: type) -> bool:
+            return action_guard.class_access_granted(self.mapper, cls)
+
+        def is_open(cls: type) -> bool:  # where an app serves it is no address of its own: it is closed there too
+            at = [*self._addresses_of(cls), *self._bindings_of(type_name(cls))[0]]
+            return not at or any(self.routes.is_reachable(a, self.mapper.authorized) for a in at)
+
+        def kept_from_them(page: type) -> frozenset:  # what its files hide, or refuse to run, and those of what it extends
+            by_files = [self._kept_by_files(cls, rq.route or "") for cls in page.__mro__ if cls is not object]
+            return frozenset(name for hidden, _, refused, _ in by_files for name in hidden | refused)
+
+        def opens_none(each: type) -> bool:
+            return not granted(each) or not is_open(each) or not self._opens_some_record(each)
+
+        within = any(
+            form in _within([*_records_of(each), *_answered_by(each, True)]) and opens_none(each)
+            or form in _within([*_filters_of(each), *_answered_by(each)]) and not (granted(each) and is_open(each))
+            for each in known if each is not form)
+        within = within or registered is None and not _is_list(form) and any(
+            form in _within([page]) and self._every_address_of(page) for page in self._pages())
+        if not within and all(granted(each) and not (of_records and self.closed_addresses_of(each)) and not (of_filters and not is_open(each))
+               for each, (of_records, of_filters) in lists.items()):
+            return
+        by_address = any(form in _records_of(each) and self.closed_addresses_of(each) for each in lists)
+        # what the pages they may open show: in a list, or as a record of one, and what is in none
+        theirs: set[type] = set()
+        shown: set[type] = set()
+
+        def look(cls: type, of_a_list: bool) -> None:
+            seen = theirs if of_a_list or _is_list(cls) else shown
+            if cls in seen or not granted(cls):
+                return
+            seen.add(cls)
+            kept, a_list = kept_from_them(cls), _is_list(cls)
+            opens = not a_list or not opens_none(cls)
+            if a_list:  # what its own actions answer is no record of it
+                for name, fn, of_a_record in action_guard.answers(cls):
+                    if not of_a_record and camel_case(name) not in kept and self.mapper.authorized(getattr(fn, "__mateu_eyes_only__", None)):
+                        for held in _classes_in(return_type(fn)):
+                            look(held, of_a_list)
+            for held in _shown_by(cls, self.mapper, opens, kept):
+                look(held, of_a_list or a_list)
+
+        for page in self._pages():
+            if self._every_address_of(page) and is_open(page):
+                look(page, False)
+        if within and form not in theirs | shown:
+            action_guard.deny(f"nothing open to the caller shows {type_name(form)}")
+        if _is_list(form) or not lists or not by_address and form in shown:
+            return
+        of_a_form = (rq.action_id or "").startswith(nested_forms.NESTED_ACTION_PREFIX)
+        for each, (of_records, of_filters) in lists.items():
+            if each not in theirs:
+                continue
+            if of_filters and is_open(each):
+                return
+            if not of_records:
+                continue
+            try:
+                self._ensure_page_reachable(each, "", None, False, of_a_form, rq, _real_id(_finds_in(each)))
+                return
+            except action_guard.MateuForbiddenException:
+                continue
+        action_guard.deny(f"no list opens this {type_name(form)} to the caller")
+
+    def _pages(self) -> list[type]:
+        """The registered classes, and those that the authored routes open."""
+        bound = [self.registry.authored_type(e.view_model) for e in self.routes.authored().routes if e.view_model]
+        return list(dict.fromkeys([*self.registry.classes, *(cls for cls in bound if cls is not None)]))
+
+    def _every_address_of(self, page: type) -> list[str]:
+        name = type_name(page)
+        return [*self._bindings_of(name)[0], *self.registry.routes_of(name)]
+
+    def _opens_some_record(self, list_type: type) -> bool:
+        """Whether the caller may open one of its records: any other, or one with an address of its own."""
+        named = [id_ for e in self.routes.authored().routes for id_ in (e.route or "").strip("/").split("/")]
+        may_open = self.open_records_of(list_type, "", self._closed_routes())
+        return any(may_open(id_) for id_ in dict.fromkeys(["any-other", *named])
+                   if id_ and id_[0] != ":" and id_ not in ("new", "edit"))
+
+    def _known_lists(self) -> list[type]:
+        classes = self.registry.classes
+        return sorted((cls for cls in {*classes, *_within(classes)} if _is_list(cls)), key=type_name)
+
+    @staticmethod
+    def _lists_that_declare(form: type, known: list[type]) -> dict[type, tuple[bool, bool]]:
+        """The lists that declare that class: whether it is of their records, and of their filters."""
+        lists = {cls: tuple(form in _within(of(cls), into_lists=False) for of in (_records_of, _filters_of)) for cls in known}
+        return {cls: (of[0], of[1]) for cls, of in lists.items() if any(of)}
+
+    def ensure_may_create(self, list_type: type, base_route: str) -> None:
+        """Refuses the caller a create when the address for it (``recs/new``) is closed to them."""
+        closed = [e for e in self._closed_routes() if e.route.strip("/").split("/")[-1] == "new"]
+        if not closed:
+            return
+
+        def opens(at: str) -> bool:
+            pattern = at.strip("/")
+            here = "/".join(base_route.strip("/").split("/")[: pattern.count("/") + 1])
+            return not any(_alike(e.route, f"{here if _alike(pattern, here) else pattern}/new") for e in closed)
+
+        own = self._addresses_of(list_type)
+        if not (any(map(opens, own)) if own
+                else not any(self._is_of(e, list_type, "new") for e in closed)):
+            action_guard.deny(f"creating in {type_name(list_type)} declares access: not satisfied")
+
     @staticmethod
     def parse_crud_route(base_route: str, route: str | None):
         r = "/" + normalize(route)
         bp = base_route.rstrip("/")
-        suffix = r[len(bp):].strip("/") if len(r) > len(bp) and r.startswith(bp) else ""
+        suffix = r[len(bp):].strip("/") if r.startswith(bp + "/") else ""
         if suffix == "":
             return "list", None
         if suffix == "new":
@@ -739,8 +1152,9 @@ class CrudHandlerMixin(MixinBase):
             # write back to its default (GA round 2, N3; Java's FilteredAutoCrud.create, .NET's
             # crud create). Gated as an edit first (403), then refused: a New form never edits.
             chosen = _id_of(crud, entity)
-            if chosen is not None and str(chosen).strip() != "" and awaited(crud.get(str(chosen))) is not None:
+            if chosen is not None and str(chosen).strip() != "" and (taken := awaited(crud.get(str(chosen)))) is not None:
                 crud_type = type(crud)
+                self.ensure_record_reachable(crud_type, base_route, str(chosen), real_id=lambda _: _id_of(crud, taken))
                 if class_flag(crud_type, "__mateu_read_only__", False) or not _capable(crud, "can_edit"):
                     from ..action_guard import MateuForbiddenException
 
@@ -802,7 +1216,7 @@ class CrudHandlerMixin(MixinBase):
             raise
         if in_drawer and rq.action_id == SAVE_AND_NEXT and id_ is not None:
             next_id = crud.next_id_after(id_)
-            if next_id is not None:
+            if next_id is not None and self.record_reachable(type(crud), base_route, str(next_id), edits=True):
                 # the drawer stays open and is re-sent with the same id for the next row (the Add
                 # fragment of an open overlay refreshes it in place) while the listing refreshes:
                 # the saved event (Java parity) + the search re-run (the port's listing refresh)

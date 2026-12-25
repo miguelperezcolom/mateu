@@ -8,6 +8,162 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.3.3] - 2026-12-25
+
+**Roles declared in Mateu now cover more cases.** In 3.3.2 and earlier, a role on the address of a record or on the
+class of a list didn't cover every way of reaching the same records and forms: for example, a record could be deleted
+from a list open to more people, or opened at an address written in another way. In some of those cases, somebody
+without the role could read, change or delete it. The role now counts there too. If your application relied only on
+those roles, upgrade, and check the permission in your backend, in each use case. In Mateu you choose what is shown,
+and your backend decides, in this version too: see [What Mateu secures and what your application
+secures](https://mateu.io/deploy/who-secures-what/).
+
+**Before you upgrade:** this section is for applications with any of these:
+
+- `access:` on the route of a list or of its records
+- a role on the class of a list
+- a page closed by its route or by a role on its class, with forms or lists inside
+- a closed list with a button, its own or a record's, that opens a form without saying which: its method returns
+  `Object`, a `Dialog` or a `Drawer` (in Python, also one that doesn't say what it returns; in TypeScript, any form that
+  `view()`, `edit()`, `creationForm()` or a button returns)
+- an open page that shows a form that a closed list also uses: its buttons may answer 403. Declare the form as the method's
+  return type (not in TypeScript), or give it a route with `access:`
+- people who work offline, in the browser or in the phone or desktop app
+- WebFlux, Quarkus or Helidon: a YAML file with access keys, named after a menu entry
+- WebFlux, Quarkus or Helidon: a menu built in code, and a `routes.yaml`, `components.yaml`, `sources.yaml` or `actions.yaml`, or a YAML
+  page with access keys
+- .NET: roles inside attributes of your own
+- Python: classes in modules whose name begins with "collections" or "typing"
+
+Otherwise, there's nothing to do.
+
+**Records whose route asks for a role.** If a route in your routes file asks for a role to open the records of a list
+(`recs/:id` with `access:`) and the list itself is open to more people, those without the role can now get a 403,
+"You are not allowed to do this", in places where they did not. If they should be able to do it, give them the role, or
+take `access:` out of the records' route.
+
+- **In the list:** opening or saving such a record in its drawer, deleting ticked rows when one of them is such a record
+  (nothing is deleted then), undoing that delete, and creating a record under the id of such a record. Editing cells in
+  the list and your own buttons on the ticked rows work as before: they are the list's, and their roles are declared
+  there.
+- **What a closed page shows is not closed with it.** Closing a page, by its route or by a role on its class, does not
+  close the forms and lists inside it. They can still be opened without the page's role, with what they load, and their
+  buttons used: in Java, all those without a rule of their own; in .NET, Python and TypeScript, those the application
+  registers. Put the role on the class of the form, or of the list, too.
+  Then opening it answers 403: nothing of it is sent, nothing is saved and none of its buttons runs.
+  If more people can open another list, a button of that list or of its records can still show them that form: put the role
+  on the button too.
+- **At another address:** the same where the list is shown at another address, in a menu or inside a page.
+- **Editing and creating:** if what asks for the role is the address where a record is edited (`recs/:id/edit`) or the
+  one for a new record (`recs/new`), saving it or creating one is refused in the list, wherever the list is shown.
+  Opening a record to read it, and deleting it, depend only on `recs/:id`. In Java, .NET and Python, a change made
+  offline by somebody without the role is rejected in the same way, also one that was waiting on a device before the
+  upgrade: it stays there, with the reason. If they aren't signed in, the app asks them to sign in first.
+- **Your own code** that writes to your store has to check the role itself, as before: the `importRows` of an import
+  wizard, for example. Put the role on the wizard's class.
+- **A route for one record** (`recs/7`) now also counts when your application finds that record under another way of
+  writing its id (`07`).
+- **Offline (Java, .NET, Python):** devices no longer download such a record, and one that has it removes it the next
+  time it synchronizes. A change of it is now rejected when the device sends it: it stays on the device, with the
+  reason, and the changes after it wait until the user tries again, edits it or discards it. If the user isn't
+  signed in, it isn't rejected: the app asks them to sign in, and then sends it. A dataset with its own
+  roles (`@EyesOnly` on its source) isn't affected: those roles decide. In Java, a dataset of your own that no
+  list shows or serves needs its own role, even if it reads the same store as a list.
+- **A dataset with its own roles, when the session is over (Java, .NET, Python):** the device now keeps its records and
+  the changes it hasn't sent, and asks the user to sign in if it has changes to send. Before, it dropped the records
+  and marked those changes as not sendable. The desktop app still does.
+- **A role on the class of a list** (`@EyesOnly`), or `access:` on the list's own route:
+  - **What the list declares goes with it:** the classes of its rows, its detail page, its edit and creation forms and
+    its filters, those that answer their lookup fields (in Java, .NET and Python, `@Lookup`), the forms that its own
+    buttons and those of its records open, and those of the objects and rows inside them. If what the method of a
+    button returns doesn't name the form's class, the form needs a role of its own: put it on its class, and on the
+    classes of the objects and rows inside it. That is so for a method that returns `Object`, or a `Dialog` or a
+    `Drawer` with the form inside; in Python, also for one that doesn't say what it returns. In TypeScript no method
+    says it, so a form that `view()`, `edit()`, `creationForm()` or a button returns needs a role on its own class,
+    and so do the classes of the objects and rows inside it. Without it, somebody who doesn't have the list's role may
+    be able to open the form, see what it loads and use its buttons. The lists that are only inside its records, or in
+    the dialog of one of their fields, also go with it, when the user can open none of those records. If a page that
+    more people can open has a button that answers one of those forms or lists, declare it as the return type of the
+    method (`public OrderForm open()`, not `Object`), or give it a route of its own. Otherwise, whoever doesn't have
+    the role sees what the button answers, but its buttons, its searches and anything it loads afterwards answer "You
+    are not allowed to do this". If what closes the records is `access:` on their route, only a list that opens that
+    record to them, or a route of the form's own, keeps it working. Filters with a class of their own stay open to
+    whoever can open the list. So do the forms that the list's own buttons open. In a crud, the filter bar and its
+    lookup fields go on working for them too. If only the address of its records is closed, the objects inside the
+    record's form go with it too, unless a page they can open shows them. In TypeScript, only when the list is a crud:
+    with a list whose `view()` returns the form, put the role on the classes of those objects.
+  - **Opening counts as using.** Opening one of those classes is refused too: nothing of it is
+    sent, nothing is saved and none of its buttons runs. A page doesn't count as showing a class to a user if its YAML file keeps that
+    field, or the button that opens it, from them. The content of a lazy tab opens for whoever can open the page
+    that has the tab.
+  - **Offline (Java, .NET, Python):** the devices of whoever can't open any of the lists of a dataset get none of its
+    records, and remove those they have the next time they synchronize. A change they send is rejected, a new record
+    too: it stays on the device, with the reason, until they try again or discard it. If they aren't signed in, the
+    device keeps everything, and asks them to sign in if it has changes to send. If the dataset is for more people
+    than the list, say so with a role on its source.
+- **A page that shows a form of a closed list.** If a page that more people can open shows a form that a closed list
+  also uses, and shows it from a method that returns `Object` or from `component()`, the form still appears for whoever
+  doesn't have the list's role, but its buttons, and anything it loads afterwards, answer 403. Before, they worked. If
+  a method shows it, declare the form as the method's return type (`public OrderForm open()`), or give the form a route
+  of its own. If `component()` shows it, give it a route. Put `access:` on that route for the people who use the page:
+  without it, the form is open to everybody. With the route, those people can ask for that form with any record: which
+  ones they may have is for your use case to check. In TypeScript this happens with the classes of the list's rows and
+  filters and the objects inside them, and the way out is always the route: the return type of a method doesn't count
+  there.
+- **In the web client, a change made offline is sent only by whoever made it**, also after signing in again. If
+  somebody else signs in on the same page while it is being sent, it waits on the device for its owner, and the Sync
+  panel doesn't show it to them. The desktop app doesn't have this yet.
+- **If people work offline with the Redwood renderer:** in applications where people sign in, changes made offline
+  with 3.3.2 or earlier may have been saved without the name of who made them. They stay on the device and can't be
+  sent, because it isn't known who made them. A notice says how many there are. Whoever made changes that weren't sent
+  has to make them again. If your application gives Mateu the token only after a 401, a page opened or reloaded
+  without a network no longer shows the offline data: it's empty, says that you're offline, and its Retry button
+  doesn't bring it back. Reload the page once there's a connection: what was saved is still on the device. If it still
+  shows as pending, wait half a minute and press "Sync now", in the panel that opens from the sync indicator. In an
+  application that can be used with and without signing in, once somebody signs in on a browser, or is only asked to
+  sign in, changes that a visitor made offline on it are no longer sent, and visitors can't work offline on it any
+  more. Only the number of those changes is shown. This lasts until the site's data is cleared in that browser, which
+  also deletes those changes. Before you upgrade, have them sent.
+- **If people work offline in the browser:** The safe way is to have nothing pending when you upgrade. Before you
+  upgrade, ask people to connect and send their pending changes, each signed in as themselves. Afterwards, somebody
+  who still sees a change under "Needs your attention" can press "Try again". If it only offers "Discard", the change
+  can't be sent any more: note down what it says, discard it and make the change again. After upgrading the server,
+  reload every page that was already open, while connected and before anybody else signs in on it. A page opened or
+  reloaded without a network still runs the old version until it's reloaded with one. On the old version, if somebody
+  else signs in, a change made offline can still be sent in their name: on computers that several people share, don't
+  skip this. A phone app keeps the old version until people install one built with this release.
+- **Lists without a route:** in a list shown inside a page, the closed addresses that hang from that page count
+  (`guests/:guest/rooms/:id`, where the guest's page shows `rooms`). If users now get a 403 there, give that list a route
+  in the routes file. A closed address that nothing ties to the list changes nothing in it.
+- **WebFlux, Quarkus and Helidon, a YAML file named after a menu entry** (`shop/orders.yaml`): its access keys now count
+  for the class that the entry opens, where the menu says which class that is, as on Spring MVC and Micronaut since
+  3.3.2. Otherwise, name the class in the file with `viewModel:`. This doesn't need `access:` on any route.
+- **WebFlux, Quarkus and Helidon, a menu built in code:** if your app has a `routes.yaml`, `components.yaml`,
+  `sources.yaml` or `actions.yaml`, or a YAML page with access keys, and its menu is built in code, your app will feel
+  slower the longer that menu takes to build. Mateu now asks the menus of all your apps on that server and waits for
+  them, as it already did on Spring MVC and Micronaut: in every request if together they take less than a quarter of a
+  second, and otherwise about every 30 seconds for each person, when opening a page or pressing a button. If a menu reads
+  a database or calls a service, keep its result in your own code. A later version will ask them less.
+- **.NET, attributes of your own:** a role inside an attribute of your own whose namespace starts with "System" without
+  being one of .NET's (`SystemsApp`) now counts.
+- **Python, classes in modules whose name begins with "collections" or "typing":** an object of such a class now reaches
+  your code as its class, not as a `dict`. If your code reads the `dict`, change it (see below).
+
+See [What the address of a record covers](https://mateu.io/define/yaml/permissions/#what-the-address-of-a-record-covers).
+
+### Fixed
+
+- An address written with extra slashes (`/recs//7`) is now the same as `/recs/7`, also for the roles on its route.
+- The role on the address of a record now counts wherever the list opens, saves or deletes that record.
+- Deleting ticked rows in a list no longer hangs the browser tab. It happened in Python, .NET and TypeScript with the
+  Vaadin renderer, and in Python with Aura too.
+- **A button of a record's form is enabled by the record as it is stored**, also on WebFlux, Quarkus and Helidon: a
+  page left open could still run one that the stored record no longer allows.
+- **Python: classes in modules whose name begins with "collections" or "typing"** (`collections_app`). An object of such
+  a class, held by a page or a record, reached your code as a `dict` instead of its class, so what the class declares
+  didn't apply to it. It now arrives as its class. If your code reads
+  that `dict` (`page.pay["rate"]`), read the attribute instead (`page.pay.rate`).
+
 ## [3.3.2] - 2026-12-24
 
 **Before you upgrade:**

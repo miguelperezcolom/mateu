@@ -8,8 +8,10 @@ import {
   REMEMBERED_OFFLINE_KEY, offlineAppOf, offlineCallOf, rememberedOfflineApps, rememberOfflineApp, resetOfflineForTests,
   loadOfflineModule, openOfflineSyncPanel, setOfflineModuleLoader, setOfflinePorts, subscribeOffline, viaOffline, offlineAnswererFor,
 } from './offline.mjs'
+import { SIGN_IN_KIND_KEY, offlineIdentityOf, noteAnsweredNobody, noteUnauthorized, resetOfflineIdentityForTests } from './offlineIdentity.mjs'
+import { readFileSync } from 'node:fs'
 import { callMateu, isUnreachableFailure, offlinePortsFor } from './transport.mjs'
-import { connectivity } from './resilience.mjs'
+import { connectivity, setBuiltInReauthentication } from './resilience.mjs'
 
 let passed = 0
 const queue = []
@@ -157,6 +159,96 @@ test('the ports: the machinery\'s calls go straight to the server with its heade
   } finally {
     globalThis.fetch = realFetch
   }
+})
+
+test('the ports: a change refused with 401 is sent again only if the same person signs in', async () => {
+  resetOfflineForTests()
+  const { fetch: realFetch, document: realDocument, CustomEvent: realEvent } = globalThis
+  globalThis.document = { dispatchEvent: () => true }
+  globalThis.CustomEvent = class {}
+  try {
+    for (const same of [true, false]) {
+      let sent = 0
+      let theirs = true
+      globalThis.fetch = async () => (++sent === 1
+        ? { ok: false, status: 401, headers: { get: () => null }, json: async () => ({}), text: async () => '' }
+        : { ok: true, status: 200, headers: { get: () => null }, json: async () => plainAnswer })
+      setBuiltInReauthentication(({ retry }) => { theirs = same; retry() })
+      const push = offlinePortsFor('', {}).call({ route: '', actionId: '_offline-push', parameters: {} }, {}, () => theirs)
+      if (same) assert.deepEqual(await push, plainAnswer)
+      else await assert.rejects(push, (e) => e.status === 401)
+      assert.equal(sent, same ? 2 : 1)
+    }
+  } finally {
+    setBuiltInReauthentication(null)
+    Object.assign(globalThis, { fetch: realFetch, document: realDocument, CustomEvent: realEvent })
+  }
+})
+
+const jwt = (sub) => `x.${Buffer.from(JSON.stringify({ iss: 'https://idp.test', sub })).toString('base64url')}.x`
+
+test('who the offline copy belongs to: the bridge\'s own token, asked each time; unknown is never "nobody"', () => {
+  resetOfflineIdentityForTests()
+  globalThis.localStorage.removeItem('__mateu_auth_token')
+  // nothing answered yet: a sign-in may be coming
+  assert.equal(offlineIdentityOf('/a').signedIn, true)
+  assert.equal(offlineIdentityOf('/a').someone, false)
+  // answered with nobody signed in: an app without a sign-in
+  noteAnsweredNobody('/a/mateu/v3/sync/_no_route')
+  assert.equal(offlineIdentityOf('/a').signedIn, false)
+  assert.equal(offlineIdentityOf('/b').signedIn, true)
+  // a 401: people sign in there, and a later public answer does not undo it
+  noteUnauthorized('/a/mateu/v3/sync/rooms')
+  noteAnsweredNobody('/a/mateu/v3/sync/_no_route')
+  assert.equal(offlineIdentityOf('/a').signedIn, true)
+  // remembered for the next visit, by address and never who
+  assert.deepEqual(JSON.parse(globalThis.localStorage.getItem(SIGN_IN_KIND_KEY)), { '/a': 'signed' })
+  resetOfflineIdentityForTests()
+})
+
+test('a notice that must be seen waits for a screen of the app, not the shell', async () => {
+  resetOfflineForTests()
+  const said = []
+  const ports = offlinePortsFor('', { notify: (...a) => said.push(a) })
+  const realTimeout = globalThis.setTimeout
+  globalThis.setTimeout = (f) => { f(); return 0 }
+  try {
+    ports.notify('kept', 'warning', true)
+    await viaOffline('/n', { actionId: '', consumedRoute: '_empty', route: '' }, async () => ({}), () => false)
+    assert.deepEqual(said, [])
+    await viaOffline('/n', { actionId: '', consumedRoute: '', route: '/rooms' }, async () => ({}), () => false)
+    assert.deepEqual(said, [['kept', 'warning', true]])
+  } finally {
+    globalThis.setTimeout = realTimeout
+    resetOfflineForTests()
+  }
+})
+
+test('the built bridge carries the identity port (make-amd.mjs lists its modules by hand)', () => {
+  const bridge = readFileSync(new URL('../webApps/vbredwoodapp/resources/js/mateu-bridge.js', import.meta.url), 'utf8')
+  for (const name of ['offlineIdentityOf', 'noteUnauthorized', 'noteAnsweredNobody']) assert.match(bridge, new RegExp(`function ${name}\\(`))
+})
+
+test('another person on the page: the first one\'s copy is left and theirs is started', async () => {
+  resetOfflineForTests()
+  let now = 'ana'
+  const started = []
+  setOfflineModuleLoader(async () => ({
+    startRedwoodOffline: async () => { const owner = now; started.push(owner); return { owner, belongsTo: () => (now === owner ? 'them' : now ? 'somebody-else' : 'nobody-known') } },
+    offlineBannerText: () => null, onOfflineBannerText: () => () => {},
+  }))
+  setOfflinePorts(() => ({}))
+  rememberOfflineApp('/two', { route: '' })
+  assert.equal((await offlineAnswererFor('/two')).owner, 'ana')
+  now = null // signed out: kept until it is known who comes
+  assert.equal((await offlineAnswererFor('/two')).owner, 'ana')
+  now = 'eva'
+  assert.equal((await offlineAnswererFor('/two')).owner, 'eva')
+  now = 'ana'
+  assert.equal((await offlineAnswererFor('/two')).owner, 'ana')
+  assert.deepEqual(started, ['ana', 'eva', 'ana'])
+  rememberOfflineApp('/two', null)
+  resetOfflineForTests()
 })
 
 /** A document whose scripts load (handing the module over) or fail when they are appended. */

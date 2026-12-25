@@ -53,9 +53,15 @@ public class PresenceActionRunner implements ActionRunner {
         httpRequest.runActionRq() != null && httpRequest.runActionRq().parameters() != null
             ? httpRequest.runActionRq().parameters()
             : Map.of();
-    var record = Presence.recordOf(text(parameters.get("route")), text(parameters.get("view")));
+    var page =
+        io.mateu.core.application.runaction.RunActionUseCase.finalAddress(
+            text(parameters.get("route")));
+    var view = text(parameters.get("view"));
+    var record = Presence.recordOf(page, view);
+    // judged at the address it is kept under as well as at the page's
     if (record == null
-        || !mayOpen(text(parameters.get("route")), text(parameters.get("view")), command)) {
+        || !mayOpen(page, view, command)
+        || !mayOpen(record.substring(0, record.lastIndexOf('|')), view, command)) {
       // a record the caller may not open: they learn nothing about it and are not shown there
       // (GA review S9) — answered exactly like a page that is no record
       return Flux.just(UIIncrementDto.builder().build());

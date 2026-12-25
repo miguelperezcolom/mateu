@@ -522,14 +522,9 @@ public final class MateuBundleExporter {
           }
         }
       }
-      var providers = MateuBeanProvider.getBeans(RoutedClassProvider.class);
-      if (providers != null) {
-        for (RoutedClassProvider p : providers) {
-          var owner = p.routedClass();
-          if (owner == null) continue;
-          for (String r : routesOf(owner)) {
-            if (r != null) byRoute.putIfAbsent(normalizedRoute(r), owner.getName());
-          }
+      for (var owner : io.mateu.core.application.runaction.RoutedClasses.all()) {
+        for (String r : routesOf(owner)) {
+          if (r != null) byRoute.putIfAbsent(normalizedRoute(r), owner.getName());
         }
       }
     } catch (Throwable t) {
@@ -552,12 +547,9 @@ public final class MateuBundleExporter {
       }
       // Root @UI("") / @Route / @HomeRoute → a RoutedClassProvider; the route lives on the class's
       // routing annotations (a blank @UI("") is the valid root route).
-      var providers = MateuBeanProvider.getBeans(RoutedClassProvider.class);
-      if (providers != null) {
-        for (RoutedClassProvider p : providers) {
-          for (String r : routesOf(p.routedClass())) {
-            addRoute(out, r, staticOnly);
-          }
+      for (var owner : io.mateu.core.application.runaction.RoutedClasses.all()) {
+        for (String r : routesOf(owner)) {
+          addRoute(out, r, staticOnly);
         }
       }
     } catch (Throwable t) {

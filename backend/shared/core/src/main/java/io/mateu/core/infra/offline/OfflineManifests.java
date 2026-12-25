@@ -4,12 +4,15 @@ import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.mateu.core.application.runaction.SpecsIndex;
+import io.mateu.core.application.runaction.YamlUidlLoader;
 import io.mateu.core.infra.declarative.orchestrators.crud.FilteredAutoCrud;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Lookup;
 import io.mateu.uidl.di.MateuBeanProvider;
+import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.InstanceFactory;
 import io.mateu.uidl.offline.ConflictPolicy;
+import io.mateu.uidl.offline.Offline;
 import io.mateu.uidl.offline.OfflineDatasetDefinition;
 import io.mateu.uidl.offline.OfflineManifest;
 import io.mateu.uidl.offline.OfflineManifestSupplier;
@@ -159,7 +162,7 @@ public final class OfflineManifests {
       if (manifests.isEmpty()
           || authored.contains(dataset.name())
           || named.contains(dataset.name())) {
-        out.put(dataset.name(), withBoundCrud(dataset, routes.values()));
+        out.put(dataset.name(), dataset);
       }
     }
     var screens = new ArrayList<OfflineRoutes.OfflineRoute>();
@@ -178,21 +181,54 @@ public final class OfflineManifests {
     return resolved;
   }
 
-  /** The dataset bound to the crud its offline screen shows, when it has none yet. */
-  private static OfflineDatasets.Dataset withBoundCrud(
-      OfflineDatasets.Dataset dataset, java.util.Collection<OfflineRoutes.OfflineRoute> routes) {
-    if (dataset.boundCrud() != null) {
-      return dataset;
-    }
-    for (var route : routes) {
-      if (route.dataset().equals(dataset.name())
-          && route.screen() != null
-          && io.mateu.core.infra.declarative.orchestrators.crud.Crud.class.isAssignableFrom(
-              route.screen())) {
-        return dataset.boundTo(route.screen());
+  /**
+   * The lists of a dataset, by class name: those its offline screens show in any of the apps, and
+   * the one it is served from. Which app is asked for the dataset says nothing of them.
+   */
+  static List<Class<?>> listsOf(OfflineDatasets.Dataset dataset, HttpRequest httpRequest) {
+    var out = new java.util.TreeMap<String, Class<?>>();
+    for (var served : YamlUidlLoader.served(httpRequest)) {
+      var type = OfflineDatasets.userClass(served);
+      if (type == dataset.boundCrud()) {
+        out.put(type.getName(), type);
+      }
+      var offline = MetaAnnotations.find(type, Offline.class);
+      if (offline != null && offline.dataset().equals(dataset.name())) {
+        out.put(type.getName(), type);
+      }
+      var mount = OfflineActionRunner.mountOf(type, null);
+      for (var route : of(type, mount).routes()) {
+        if (!route.dataset().equals(dataset.name())) {
+          continue;
+        }
+        var screen =
+            route.screen() != null
+                ? route.screen()
+                : YamlUidlLoader.servedAt(mount + "/" + route.route(), httpRequest);
+        if (screen != null) {
+          out.put(screen.getName(), screen);
+        }
       }
     }
-    return dataset;
+    var lists =
+        out.values().stream()
+            .filter(io.mateu.core.infra.declarative.orchestrators.crud.Crud.class::isAssignableFrom)
+            .toList();
+    return lists.isEmpty() && dataset.boundCrud() != null ? List.of(dataset.boundCrud()) : lists;
+  }
+
+  /**
+   * Whether one of the lists of a dataset is for the caller. When none is, the dataset is still
+   * offered, with nothing in it, so that a device that has changes to send shows them to whoever
+   * made them. One whose source says who may hold it, or that no list shows, goes by itself.
+   */
+  static boolean isOpenTo(OfflineDatasets.Dataset dataset, HttpRequest httpRequest) {
+    if (dataset.saysWhoHoldsIt()) {
+      return true;
+    }
+    var lists = listsOf(dataset, httpRequest);
+    return lists.isEmpty()
+        || lists.stream().anyMatch(list -> YamlUidlLoader.isListForTheCaller(list, httpRequest));
   }
 
   private static OfflineManifest supplied(Class<?> appClass) {

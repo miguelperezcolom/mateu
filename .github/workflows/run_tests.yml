@@ -487,7 +487,7 @@ jobs:
     if: needs.changes.outputs.e2e == 'true'
     name: e2e (${{ matrix.leg }})
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 45 || 30 }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 60 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -629,7 +629,7 @@ jobs:
     if: needs.changes.outputs.python == 'true'
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     # the tables of cases of the objects of a record make some 20,000 saves, slow under coverage before Python 3.14
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -760,7 +760,7 @@ jobs:
     # Back on the self-hosted VMs: the Redwood catalogue pages that ran past the 30 s test timeout there were
     # waiting out settle()'s cap on a hidden, finished progress circle that keeps aria-busy (e2e/tests/ux/renderers.ts).
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 60 || 45 }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 75 || 45 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1188,7 +1188,7 @@ jobs:
     # "Self-hosted runners"); with SELF_HOSTED_TMP 'true' too it asks for the 14 GB hetzner-tmp runners, else the
     # 6 GB hetzner ones. mateu-core's surefire fork takes -XX:MaxRAMPercentage=60 of that memory.
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(vars.SELF_HOSTED_TMP == 'true' && '["self-hosted","hetzner-tmp"]' || '["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 50 || 35 }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 75 || 35 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

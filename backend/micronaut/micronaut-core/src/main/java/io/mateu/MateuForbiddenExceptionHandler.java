@@ -23,7 +23,7 @@ public class MateuForbiddenExceptionHandler
 
   @Override
   public HttpResponse<String> handle(HttpRequest request, MateuForbiddenException exception) {
-    return HttpResponse.<String>status(HttpStatus.FORBIDDEN)
+    return HttpResponse.<String>status(HttpStatus.valueOf(exception.status()))
         .contentType(MediaType.TEXT_PLAIN_TYPE)
         .body(MateuForbiddenException.publicMessage());
   }

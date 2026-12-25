@@ -1,7 +1,6 @@
 package io.mateu;
 
 import io.mateu.core.application.security.MateuForbiddenException;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -17,7 +16,7 @@ public class MateuForbiddenExceptionHandler {
 
   @ExceptionHandler(MateuForbiddenException.class)
   public ResponseEntity<String> forbidden(MateuForbiddenException e) {
-    return ResponseEntity.status(HttpStatus.FORBIDDEN)
+    return ResponseEntity.status(e.status())
         .contentType(MediaType.TEXT_PLAIN)
         .body(MateuForbiddenException.publicMessage());
   }

@@ -22542,6 +22542,89 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // Who the OFFLINE copy of an app belongs to on this renderer: the bridge owns the token (authStore.mjs,
+  // hostHeaders.mjs) and tells the offline module (offline.mjs) each time it asks. The module never reads
+  // a storage: it kept a token memory of its own, so the two disagreed about who was signed in — a change
+  // one person made offline went out with the next person's token, and a token the module moved out of
+  // sessionStorage first left the user signed out.
+
+
+  /** localStorage: base url → 'open' (it answers with nobody signed in) or 'signed' (people sign in). Never who. */
+  const SIGN_IN_KIND_KEY = 'mateu-offline-sign-in'
+
+  const signInStorage = () => { try { return globalThis.localStorage || null } catch (e) { return null } }
+  /** Kept here too: a browser that blocks localStorage still knows it while the page lives. */
+  const signInKinds = new Map()
+
+  function rememberedSignInKinds() {
+    try {
+      const all = JSON.parse((signInStorage() && signInStorage().getItem(SIGN_IN_KIND_KEY)) || '{}')
+      return all && typeof all === 'object' && !Array.isArray(all) ? all : {}
+    } catch (e) {
+      return {}
+    }
+  }
+
+  const signInKindOf = (base) => signInKinds.get(base) || rememberedSignInKinds()[base] || null
+
+  /** 'signed' wins for good: an app with a public first screen and a sign-in is an app people sign in to. */
+  function noteSignInKind(base, kind) {
+    const key = String(base || '')
+    const known = signInKindOf(key)
+    if (known === kind || known === 'signed') { signInKinds.set(key, known); return }
+    signInKinds.set(key, kind)
+    try { if (signInStorage()) signInStorage().setItem(SIGN_IN_KIND_KEY, JSON.stringify({ ...rememberedSignInKinds(), [key]: kind })) } catch (e) { /* blocked: this page only */ }
+  }
+
+  const signInBaseOf = (url) => {
+    const at = String(url || '').indexOf('/mateu/')
+    return at < 0 ? null : String(url).slice(0, at)
+  }
+
+  /** A server answered 401 to `url`: the app it belongs to asks who the user is. */
+  function noteUnauthorized(url) {
+    if (signInBaseOf(url) !== null) noteSignInKind(signInBaseOf(url), 'signed')
+  }
+
+  /** A request that named nobody was answered: until somebody signs in, this is an app without a sign-in. */
+  function noteAnsweredNobody(url) {
+    if (signInBaseOf(url) !== null && !readStoredSession()) noteSignInKind(signInBaseOf(url), 'open')
+  }
+
+  const signInBearerOf = (headers) => {
+    const value = headers && (headers.Authorization || headers.authorization)
+    return typeof value === 'string' && /^bearer /i.test(value) ? value.slice(7).trim() : null
+  }
+
+  /**
+   * The identity the requests of `base` carry NOW, in the shape libs/mateu's `webOwnerOf` names an owner
+   * from. `signedIn` with no readable token is "somebody, not known who": nothing is downloaded, sent or
+   * shown for them.
+   */
+  function offlineIdentityOf(base) {
+    const host = lastHostHeadersOf()
+    if (hasHostHeaderProvider() || hostAuthorizes(host)) return { idToken: null, accessToken: signInBearerOf(host), issuer: null, signedIn: true, someone: hostAuthorizes(host) }
+    const session = readStoredSession()
+    const accessToken = readStoredToken()
+    if (session || accessToken) noteSignInKind(base, 'signed')
+    return {
+      idToken: (session && session.idToken) || null,
+      accessToken,
+      issuer: (session && session.issuer) || null,
+      // somebody is signed in now, whether or not the page can tell who
+      someone: !!session || !!accessToken,
+      // nothing answered yet, or people sign in here: not "nobody", but "not known"
+      signedIn: !!session || !!accessToken || signInKindOf(String(base || '')) !== 'open',
+    }
+  }
+
+  /** Tests: a page that knows nothing. */
+  function resetOfflineIdentityForTests() {
+    signInKinds.clear()
+    try { if (signInStorage()) signInStorage().removeItem(SIGN_IN_KIND_KEY) } catch (e) { /* nothing kept */ }
+  }
+
+
   // Transport resilience — the same contract as the web renderers (libs/mateu:
   // requestPolicy + retryPolicy + connectivity + pendingActions), rewritten for THIS core,
   // which shares nothing with them: here the transport is bare `fetch`, not axios.
@@ -22557,6 +22640,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   //
   // Everything here is pure except `fetchWithPolicy`, so that test.mjs can exercise it in
   // Node with no browser and no backend.
+
 
 
 
@@ -23152,8 +23236,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     let reauthenticated = false
     for (;;) {
       try {
-        const res = await sendOnce(url, await withAuth(), options.timeoutMillis)
+        const sent = await withAuth()
+        // a change made offline goes out only as whoever made it: a sign-in in the middle of a send
+        // may be somebody else's (libs/mateu MateuApiClient.ts, stillTheirs)
+        if (options.stillTheirs && !options.stillTheirs()) {
+          reauthenticated = true
+          throw Object.assign(new Error('HTTP 401: somebody else is signed in'), { status: 401 })
+        }
+        const res = await sendOnce(url, sent, options.timeoutMillis)
         if (!isolated) connectivity.noteReachable()
+        if (!isolated && !sentToken && !hasHostHeaderProvider() && !((sent && sent.headers) || {}).Authorization) noteAnsweredNobody(url)
         // another deployment answered than the one this page started with: «app updated», once
         reportAppUpdated(noteResponseBuild(url, buildOfHeaders(res.headers), { ok: true }))
         // `readsPastStale`: a stream only knows what it is at its first event (runMateuActionSse)
@@ -23174,6 +23266,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // retry gets 401 again, it fails as always.
         if (error && error.status === 401 && !reauthenticated) {
           reauthenticated = true
+          if (!isolated) noteUnauthorized(url)
           if (await askForReauthentication(sentToken)) continue
         }
         let failure = classifyRequestFailure(error, { online: connectivity.isOnline() })
@@ -38574,10 +38667,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (offlineModule && offlineModule.openSyncPanel) offlineModule.openSyncPanel()
   }
 
+  let offlineBannerOf = null
   const offlineAnswerers = new Map()
   const offlineStarting = new Map()
 
+  /** Somebody else is signed in now: the copy that was open is not theirs, and theirs is opened instead. */
+  function dropIfSomebodyElses(base) {
+    const ready = offlineAnswerers.get(base)
+    if (!ready || !ready.belongsTo || ready.belongsTo() !== 'somebody-else') return
+    offlineAnswerers.delete(base)
+    offlineStarting.delete(base)
+  }
+
   function startOffline(base, app) {
+    dropIfSomebodyElses(base)
     let s = offlineStarting.get(base)
     if (!s) {
       s = (async () => {
@@ -38587,7 +38690,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const answerer = await mod.startRedwoodOffline(base, app, offlinePortsOf(base))
         if (!answerer) return null
         rememberOfflineApp(base, app)
-        mod.onOfflineBannerText(() => setOfflineView({ text: mod.offlineBannerText() }))
+        if (offlineBannerOf !== mod) {
+          offlineBannerOf = mod
+          mod.onOfflineBannerText(() => setOfflineView({ text: mod.offlineBannerText() }))
+        }
         setOfflineView({ capable: true, text: mod.offlineBannerText() })
         return answerer
       })().then((a) => {
@@ -38606,12 +38712,31 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** The answerer of `base`, starting it first when this browser remembers the app works offline. */
   async function offlineAnswererFor(base) {
+    dropIfSomebodyElses(base)
     const ready = offlineAnswerers.get(base)
     if (ready) return ready
     const pending = offlineStarting.get(base)
     if (pending) return pending
     const app = rememberedOfflineApps()[base]
     return app && offlineModuleLoader ? startOffline(base, app) : null
+  }
+
+  // A notice raised while the shell loads is never painted, and the first screen takes the earlier ones
+  // away: one that must be seen waits for a screen's own answer, and a moment more for it to be painted.
+  const CONTENT_PAINT_MS = 1500
+  let contentAnswered = false
+  let afterContent = []
+
+  /** Runs `tell` once a screen of the app (not the shell) has been answered on this page. */
+  function afterFirstContent(tell) {
+    if (contentAnswered) setTimeout(tell, CONTENT_PAINT_MS)
+    else afterContent.push(tell)
+  }
+
+  function noteContent(call) {
+    if (contentAnswered || !call || call.consumedRoute === '_empty') return
+    contentAnswered = true
+    for (const tell of afterContent.splice(0)) setTimeout(tell, CONTENT_PAINT_MS)
   }
 
   /**
@@ -38638,6 +38763,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
       throw error
     }
+    noteContent(call)
     if (answerer) return answerer.observe(call, increment).catch(() => increment)
     const app = offlineModuleLoader ? offlineAppOf(increment) : null
     if (app) {
@@ -38655,6 +38781,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     offlineModuleLoader = null
     offlinePortsOf = null
     offlineModule = null
+    offlineBannerOf = null
+    contentAnswered = false
+    afterContent = []
     offlineListeners.clear()
     offlineView = { capable: false, text: null }
   }
@@ -39419,6 +39548,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   /** An absolute base url on another origin than the page's (false outside a browser). */
   function isForeignBase(base) {
     if (!base || !/^https?:\/\//i.test(String(base))) return false
@@ -39511,7 +39641,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         ...body,
         route: bare ? `/${bare}` : '',
       }),
-    }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view: options.view, readsJson: true, offlineCovered: !!options.offlineCovered })
+    }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view: options.view, readsJson: true, offlineCovered: !!options.offlineCovered, stillTheirs: options.stillTheirs })
   }
 
   /** A failure that means "the server cannot be reached" (the offline copy answers it instead). */
@@ -39528,15 +39658,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    */
   function offlinePortsFor(base, shell) {
     return {
-      async call(body, headers) {
+      async call(body, headers, stillTheirs) {
         const bare = routeForRemote(base, body.route || '').replace(/^\//, '')
-        const res = await postSync(underPublicBase(base), bare, '', body, headers || {}, { quiet: true, view: null })
+        const res = await postSync(underPublicBase(base), bare, '', body, headers || {}, { quiet: true, view: null, stillTheirs })
         return answeredBy(base, await res.json())
       },
+      // asked at every use: the module keeps no token and no answer of its own
+      identity: () => offlineIdentityOf(underPublicBase(base)),
       classify: (error) => (error && error.failure) || classifyRequestFailure(error, { online: connectivity.isOnline() }),
       connectivity: { isOnline: () => connectivity.isOnline(), subscribe: (l) => connectivity.subscribe(l) },
       locale: () => (shell && shell.locale ? shell.locale() : undefined),
-      notify: (text, tone) => { if (shell && shell.notify) shell.notify(text, tone) },
+      notify: (text, tone, stays) => {
+        if (!shell || !shell.notify) return
+        if (stays) afterFirstContent(() => shell.notify(text, tone, true))
+        else shell.notify(text, tone)
+      },
       openRoute: (route) => { if (shell && shell.openRoute) shell.openRoute(route) },
     }
   }
