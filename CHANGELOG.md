@@ -161,6 +161,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   edited, or stays in the same one when there is none, and the arrows reach every cell. Vaadin and Aura.
 - **Matrix grid, large grids edited in batch:** the more rows a grid had, the slower each change was, because every cell went over
   the pending edits of the whole grid again. They are now read once per drawing. Vaadin and Aura.
+- **Wizards, a field the user empties stays empty.** A field with an initial value got it back as soon as the wizard moved
+  to another step, and the completion action received the value that the user had removed. A number, a date, an optional
+  value or a field inside a nested object, going forward or back. A step not visited yet still has its initial values.
 - **TypeScript:** a crud declared `@inlineEditing()` no longer announces that its rows can be saved from the list. The
   TypeScript server does not have that yet: the list never drew the cells as editable, and the save was always refused.
   Edit the record in its form. `@inlineEditing()` on a list field of a form works as before.
