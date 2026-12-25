@@ -113,6 +113,9 @@ const NO_ID_WAIT_CEILING_MS = 60_000
 /** How many times one save goes back to its parts' gate (each pass waits) before it is refused. */
 const SAVE_GATE_PASSES = 3
 
+/** Edits the person made (value-changed, not seeds, loads or rules), anywhere on the page: "typed since". */
+let userEdits = 0
+
 /** What a form holds, as compared between two of its saves (an AutoSave whose turn comes goes only if it changed). */
 const formText = (form: { state?: unknown }): string => {
     try { return JSON.stringify(form.state ?? {}) } catch { return String(Math.random()) }
@@ -765,6 +768,46 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     /** How many Retries were pressed on this view's parts (A20: a failure after one is said again). */
     private _partRetries = 0
 
+    /** Pressed runs in flight here, per action: the form pressed from, and the person's edits when it left. */
+    private _presses = new Map<string, { form: MateuComponent, edits: number }>()
+
+    private _isPress(detail: Record<string, unknown>): boolean {
+        return !detail._autoSave && !detail.background && !detail.fromOnLoad && !detail._load
+            && (detail._origin as { kind?: string } | undefined)?.kind !== 'trigger'
+    }
+
+    private _pressStarts(detail: Record<string, unknown> & { actionId: string }) {
+        if (!this._isPress(detail)) return
+        this._presses.set(detail.actionId, { form: (detail._saveForm as MateuComponent | undefined) ?? this, edits: userEdits })
+    }
+
+    /**
+     * A press the double-submit guard dropped behind the same action's pressed run: one request, as always. If the
+     * person typed since that run left, it says it was not sent — press again when the first ends; a plain double
+     * click, or values only a load or a rule changed, say nothing.
+     */
+    private _pressDropped(detail: Record<string, unknown> & { actionId: string }) {
+        if (!this._isPress(detail)) return
+        const run = this._presses.get(detail.actionId)
+        if (run && run.edits !== userEdits) this.notify(chromeText('pressAgainLater'))
+    }
+
+    /**
+     * A pressed run ended. What the person typed while it ran is still unsaved: an answer that cleaned the form (its
+     * MarkAsClean, a redraw) does not make leaving silent — the form is marked dirty again where it tracks it.
+     */
+    private _pressEnded(actionId: string) {
+        const run = this._presses.get(actionId)
+        if (!run) return
+        this._presses.delete(actionId)
+        if (run.edits === userEdits) return
+        const form = run.form
+        setTimeout(() => {
+            if (!form.isConnected || !form.component?.confirmOnNavigationIfDirty) return
+            form.dispatchEvent(new CustomEvent('dirty', { detail: { reason: 'typed-while-it-ran' }, bubbles: true, composed: true }))
+        })
+    }
+
     /** Saves of a form in flight, per action, from when the request left until its outcome (or a ceiling). */
     private _saveRuns = new Map<string, { form: MateuComponent, autoSave: boolean, afterFailure: boolean, text: string, ceiling: ReturnType<typeof setTimeout> }>()
     /** Saves waiting for the run of their action, in the order they came: one per form. */
@@ -777,18 +820,19 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     }
 
     /**
-     * A save of a form (past its gate) while a run of the same action is in flight here: it waits its turn — one per
-     * form, a pressed Save in place of an AutoSave — and goes when that run ends, with what the form holds then. A
-     * pressed Save that would send what the run in flight is already sending, for the same form, is the double press
-     * the guard is for: dropped. True when it waits (nothing is sent now).
+     * A save of a form (past its gate) while a run of the same action is in flight here: an AutoSave waits its turn —
+     * one per form — and goes when that run ends, with what the form holds then; a pressed Save waits behind an
+     * AutoSave only (it takes the place of that form's waiting AutoSave). True when it waits (nothing is sent now).
      */
     private _saveTurn(detail: SaveDetail, origin: Element | undefined): boolean {
         const form = detail._saveForm
         if (!form || !this._saveBusy(detail.actionId)) return false
         const run = this._saveRuns.get(detail.actionId)
         const pressed = !detail._autoSave
-        if (pressed && run && run.form === form && !run.autoSave && run.text === formText(form)) return false
-        if (pressed && !run) return false // a run not of a form (or of before this element): the guard decides, as always
+        // a press behind another pressed run (a second click on Create, Pay pressed again): the double-submit guard
+        // decides, as always — one request; the client can't know that sending it twice is safe (`_pressDropped`
+        // says it when the person typed since the first). Only an AutoSave in flight is waited behind.
+        if (pressed && (!run || !run.autoSave)) return false
         const others = this._saveTurns.filter((t) => t.actionId === detail.actionId && t.form === form)
         // a pressed Save waiting already sends what the form holds at its turn: an AutoSave adds nothing
         if (!pressed && others.some((t) => t.pressed)) return true
@@ -1170,6 +1214,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             }
             if (e.type == 'value-changed') {
                 // the user's own edit: a part's late answer never overwrites it
+                userEdits++
                 this._deferredParts?.userEdited([detail.fieldId])
                 this._stateOrigin = 'user'
                 const newState = {...this.state}
@@ -2138,7 +2183,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             }
             if (exclusive) {
                 const key = pendingKey(this.id, action.id)
-                if (!pendingActions.begin(key)) { flow?.settle('cancelled'); return }
+                if (!pendingActions.begin(key)) { this._pressDropped(detail); flow?.settle('cancelled'); return }
+                this._pressStarts(detail)
                 const control = decorable(origin)
                 const busyLabel = detail._busyLabel ?? action.busyLabel
                 markPending(control, { busyLabel })
@@ -2146,6 +2192,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 this._pendingRestWrites.set(key, control)
                 settled = (ok: boolean, why?: UnconfirmedStepUp) => {
                     this._releaseRestWrite(key)
+                    this._pressEnded(action.id)
                     outerSettled?.(ok, why)
                     flow?.settle(ok ? 'ok' : why === 'cancelled' ? 'cancelled' : 'error')
                 }
@@ -2207,9 +2254,11 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             const exclusive = !isIdempotentAction(detail.actionId, action?.idempotent)
             if (exclusive && !pendingActions.begin(pendingKey(this.id, detail.actionId))) {
                 // refused by its own double-submit guard: a flow waiting for it ends cancelled
+                this._pressDropped(detail)
                 flow?.settle('cancelled')
                 return
             }
+            if (exclusive) this._pressStarts(detail)
             // The busy affordance applies either way — a slow read should still show that the
             // press was heard.
             const control = decorable(origin)
@@ -2457,7 +2506,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         if (e.type === 'backend-succeeded-event' && started !== undefined) dismissKeyedToast(VALIDATION_TOAST, started)
         this._releasePending(actionId)
         this._noIdentityRunEnded(actionId, e.type)
-        if (typeof actionId === 'string') this._saveRunEnded(actionId, e.type === 'backend-succeeded-event' ? 'ok' : 'failed')
+        if (typeof actionId === 'string') {
+            this._pressEnded(actionId)
+            this._saveRunEnded(actionId, e.type === 'backend-succeeded-event' ? 'ok' : 'failed')
+        }
         // the proxied leg of a REST write (`__restfetch__`) that failed in transport never reaches
         // its callback: what it held is given back here (an answer reaches it — no harm twice)
         if (actionId === '__restfetch__' && e.type !== 'backend-succeeded-event') this._releaseRestWrite()
@@ -2659,6 +2711,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         // kept and go when the view is back, if still for their record and view)
         this._saveRuns.forEach((r) => clearTimeout(r.ceiling))
         this._saveRuns.clear()
+        this._presses.clear()
         // (a refused AutoSave is kept, like what was loaded: put back on the page with the same binding, it runs
         // when its parts load again; another binding drops it — see _autoSaveRefused's `again`)
         // the listeners registered in connectedCallback go with this.connection (ConnectedElement)

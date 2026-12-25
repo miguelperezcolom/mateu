@@ -355,24 +355,28 @@ describe('a pressed Save always sends what is on screen, or waits and sends it, 
 
     const noAutoSave = (actions: Record<string, unknown>[]) => page(actions, false, { triggers: [] })
 
-    it('a double press with nothing changed is the double press the guard is for: one request', async () => {
+    const notSentNotices = () => toastTexts().filter((t) => t.startsWith('Not sent: the previous one')).length
+
+    it('a double press with nothing changed: one request, nothing said', async () => {
         const el = await mount(noAutoSave([{ id: 'save', validationRequired: true }]), { id: '42', name: 'Ann' })
         type(el, 'Bob')
         await pressSave(el)
         await pressSave(el)
         await reply(el, savesSent()[0], { id: '42', name: 'Bob' })
         expect(names()).toEqual(['Bob'])
+        expect(notSentNotices()).toBe(0)
     })
 
-    it('pressed again after typing, while the first Save runs: the second goes after it', async () => {
+    it('pressed again after typing, while the first Save runs: not sent a second time, and it says so', async () => {
         const el = await mount(noAutoSave([{ id: 'save', validationRequired: true }]), { id: '42', name: 'Ann' })
         type(el, 'Bob')
         await pressSave(el)
         type(el, 'Carl')
         await pressSave(el)
-        expect(names()).toEqual(['Bob'])
         await reply(el, savesSent()[0], { id: '42', name: 'Bob' })
-        expect(names()).toEqual(['Bob', 'Carl'])
+        expect(names()).toEqual(['Bob'])
+        expect(notSentNotices()).toBe(1)
+        expect(el.state.name).toBe('Carl') // still on screen
     })
 
     it('waiting, and the record changes: not sent, and it says so', async () => {
@@ -500,5 +504,76 @@ describe('an answer with another id, whatever it says about the record', () => {
         await reply(el, savesSent()[0], { id: '77', name: 'Bob' })
         await tick(120)
         expect(savesSent().map((e) => e.detail.componentState)).toEqual([{ id: null, name: 'Bob' }, { id: '77', name: 'Carl' }])
+    })
+})
+
+describe('a pressed action pressed again while its own run is in flight: one request', () => {
+    const press = async (el: El, actionId: string) => {
+        el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId }, bubbles: true, composed: true }))
+        await tick(20)
+    }
+    const of = (actionId: string) => sent.filter((e) => e.detail.actionId === actionId)
+    const notSentNotices = () => toastTexts().filter((t) => t.startsWith('Not sent: the previous one')).length
+    /** A read-only part: a figure no field edits (it never gates a save). */
+    const figurePage = (actions: Record<string, unknown>[]) => ({
+        id: 'own', type: ComponentType.ServerSide, serverSideType: 'x.Own', route: '/own', actions, triggers: [],
+        children: [{
+            id: 'figures', type: ComponentType.ClientSide, load: { source: { url: `http://svc/figures?n=${n}` }, resultPath: 'total', into: ['total'] },
+            metadata: { type: 'Card', title: 'Figures' }, children: [],
+        }],
+    })
+
+    for (const id of ['42', null, undefined])
+    it(`a double click on Create while a read-only part loads, the figure landing between the clicks (id ${id}): one request, nothing said`, async () => {
+        const el = await mount(figurePage([{ id: 'create', validationRequired: true }]), { ...(id === undefined ? {} : { id }), name: 'Ann' })
+        await press(el, 'create')
+        await answer('/figures', 200, { total: 3 })
+        await press(el, 'create')
+        await tick(50)
+        // the first one's answer: nothing goes after it either
+        el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'create' }, bubbles: true, composed: true }))
+        await tick(50)
+        expect(of('create')).toHaveLength(1)
+        expect(notSentNotices()).toBe(0)
+    })
+
+    for (const id of ['42', null, undefined])
+    it(`Pay, typing in another field, Pay again before the answer (id ${id}): one request, and it says so`, async () => {
+        const el = await mount(page([{ id: 'pay', validationRequired: true }], false, { triggers: [] }), { ...(id === undefined ? {} : { id }), name: 'Ann', note: '' })
+        await press(el, 'pay')
+        el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
+        await press(el, 'pay')
+        await tick(50)
+        el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'pay' }, bubbles: true, composed: true }))
+        await tick(50)
+        expect(of('pay')).toHaveLength(1)
+        expect(notSentNotices()).toBe(1)
+    })
+
+    it('what was typed while it ran stays unsaved: an answer that cleans the form does not make leaving silent', async () => {
+        const { dirtyGuard } = await import('./dirtyGuard')
+        dirtyGuard.install(); dirtyGuard.markClean()
+        const el = await mount(page([{ id: 'pay', validationRequired: true }], false, { triggers: [], confirmOnNavigationIfDirty: true }), { id: '42', name: 'Ann', note: '' })
+        await press(el, 'pay')
+        el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
+        expect(dirtyGuard.dirty).toBe(true)
+        // the answer: the server's MarkAsClean, then the outcome
+        el.dispatchEvent(new CustomEvent('clean', { bubbles: true, composed: true }))
+        el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'pay' }, bubbles: true, composed: true }))
+        await tick(20)
+        expect(dirtyGuard.dirty).toBe(true)
+        dirtyGuard.markClean()
+    })
+
+    it('control: nothing typed while it ran, the answer cleans it: clean', async () => {
+        const { dirtyGuard } = await import('./dirtyGuard')
+        dirtyGuard.install(); dirtyGuard.markClean()
+        const el = await mount(page([{ id: 'pay', validationRequired: true }], false, { triggers: [], confirmOnNavigationIfDirty: true }), { id: '42', name: 'Ann', note: '' })
+        el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
+        await press(el, 'pay')
+        el.dispatchEvent(new CustomEvent('clean', { bubbles: true, composed: true }))
+        el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'pay' }, bubbles: true, composed: true }))
+        await tick(20)
+        expect(dirtyGuard.dirty).toBe(false)
     })
 })
