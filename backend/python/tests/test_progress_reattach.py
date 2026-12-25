@@ -245,7 +245,7 @@ def test_progress_tasks_looks_at_fifty_ids_at_most():
         GATE.set()
 
 
-def test_sse_resume_streams_the_task_and_is_empty_for_a_foreign_one():
+def test_sse_resume_streams_the_task_and_is_empty_for_a_foreign_one(monkeypatch):
     fastapi = pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
 
@@ -261,7 +261,15 @@ def test_sse_resume_streams_the_task_and_is_empty_for_a_foreign_one():
     foreign = client.post("/mateu/v3/sse/reattach", json={"actionId": "_progress-resume", "parameters": {"taskId": task_id}})
     assert foreign.status_code == 200 and "data:" not in foreign.text
     caller["identity"] = ANA
-    threading.Timer(0.2, GATE.set).start()
+    resume = progress.resume
+
+    def resume_then_open(*args):
+        # the task ends only once the resumed tab has its first state: by event, not by the clock
+        answer = resume(*args)
+        GATE.set()
+        return answer
+
+    monkeypatch.setattr(progress, "resume", resume_then_open)
     rs = client.post("/mateu/v3/sse/reattach", json={"actionId": "_progress-resume", "parameters": {"taskId": task_id}})
     events = [json.loads(c[len("data:"):].strip()) for c in rs.text.split("\n\n") if c.startswith("data:")]
     states = [c["data"]["state"] for e in events for c in e["commands"] if c["type"] == "Progress"]
