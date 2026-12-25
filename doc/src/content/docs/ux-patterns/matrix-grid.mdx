@@ -163,7 +163,7 @@ On a phone (React Native) there is no menu: each action of a group is a button t
 
 ### A matrix editor
 
-Rows can nest **sub-rows** (`MatrixRow.children`), drawn indented and shaded under their parent, which folds them. Cells are edited with a typed editor (`MatrixEditor.integer(min, max)`, `.number()`, `.text()` — on the column or the row, the column's wins); a refused value keeps the editor open.
+Rows can nest **sub-rows** (`MatrixRow.children`), drawn indented and shaded under their parent, which folds them. Cells are edited with a typed editor (`MatrixEditor.integer(min, max)`, `.number()`, `.text()` — on the column or the row, the column's wins); a refused value keeps the editor open. In batch mode it also stays, with a message saying what the cell takes, when the user leaves the cell, and the page's actions (Save included) wait and go back to the cell until it is corrected or discarded with Escape (Vaadin and Aura).
 
 With `editMode(MatrixEditMode.batch)` edits do not run an action each: they stay on the page (marked as changed, and the page counts as having unsaved changes) and travel with the page's own **Save**, where `MatrixEdits.from(rq, id)` reads them. Pasting a block copied from a spreadsheet (Ctrl/⌘+V) fills the cells from the selected one.
 

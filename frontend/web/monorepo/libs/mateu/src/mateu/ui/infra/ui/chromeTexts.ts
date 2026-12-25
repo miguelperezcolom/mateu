@@ -507,6 +507,11 @@ const en = {
     matrixNextWindow: 'Next period',
     matrixChanged: 'changed',
     matrixInvalidValue: 'The value is not valid',
+    matrixInvalidInteger: 'Enter a whole number',
+    matrixInvalidRange: 'Enter a value from {min} to {max}',
+    matrixInvalidMin: 'Enter {min} or more',
+    matrixInvalidMax: 'Enter {max} or less',
+    matrixInvalidDiscard: 'Esc discards it.',
     matrixGrid: 'Matrix',
 }
 
@@ -969,6 +974,11 @@ const es: Catalogue = {
     matrixNextWindow: 'Periodo siguiente',
     matrixChanged: 'cambiada',
     matrixInvalidValue: 'El valor no es válido',
+    matrixInvalidInteger: 'Escribe un número entero',
+    matrixInvalidRange: 'Escribe un valor de {min} a {max}',
+    matrixInvalidMin: 'Escribe {min} o más',
+    matrixInvalidMax: 'Escribe {max} o menos',
+    matrixInvalidDiscard: 'Esc lo descarta.',
     matrixGrid: 'Matriz',
 }
 
@@ -1432,6 +1442,11 @@ const fr: Catalogue = {
     matrixNextWindow: 'Période suivante',
     matrixChanged: 'modifiée',
     matrixInvalidValue: 'La valeur n\'est pas valide',
+    matrixInvalidInteger: 'Saisissez un nombre entier',
+    matrixInvalidRange: 'Saisissez une valeur de {min} à {max}',
+    matrixInvalidMin: 'Saisissez {min} ou plus',
+    matrixInvalidMax: 'Saisissez {max} ou moins',
+    matrixInvalidDiscard: 'Échap l\'annule.',
     matrixGrid: 'Matrice',
 }
 
@@ -1895,6 +1910,11 @@ const de: Catalogue = {
     matrixNextWindow: 'Nächster Zeitraum',
     matrixChanged: 'geändert',
     matrixInvalidValue: 'Der Wert ist ungültig',
+    matrixInvalidInteger: 'Geben Sie eine ganze Zahl ein',
+    matrixInvalidRange: 'Geben Sie einen Wert von {min} bis {max} ein',
+    matrixInvalidMin: 'Geben Sie {min} oder mehr ein',
+    matrixInvalidMax: 'Geben Sie {max} oder weniger ein',
+    matrixInvalidDiscard: 'Esc verwirft ihn.',
     matrixGrid: 'Matrix',
 }
 
@@ -2358,6 +2378,11 @@ const pt: Catalogue = {
     matrixNextWindow: 'Próximo período',
     matrixChanged: 'alterada',
     matrixInvalidValue: 'O valor não é válido',
+    matrixInvalidInteger: 'Introduza um número inteiro',
+    matrixInvalidRange: 'Introduza um valor de {min} a {max}',
+    matrixInvalidMin: 'Introduza {min} ou mais',
+    matrixInvalidMax: 'Introduza {max} ou menos',
+    matrixInvalidDiscard: 'Esc descarta-o.',
     matrixGrid: 'Matriz',
 }
 
@@ -2821,6 +2846,11 @@ const it: Catalogue = {
     matrixNextWindow: 'Periodo successivo',
     matrixChanged: 'modificata',
     matrixInvalidValue: 'Il valore non è valido',
+    matrixInvalidInteger: 'Inserisci un numero intero',
+    matrixInvalidRange: 'Inserisci un valore da {min} a {max}',
+    matrixInvalidMin: 'Inserisci {min} o più',
+    matrixInvalidMax: 'Inserisci {max} o meno',
+    matrixInvalidDiscard: 'Esc lo annulla.',
     matrixGrid: 'Matrice',
 }
 

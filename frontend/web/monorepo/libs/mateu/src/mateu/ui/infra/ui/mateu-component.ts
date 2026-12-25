@@ -88,6 +88,7 @@ import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { rowColumnsOf, rowErrors, rowGridsOf, rowValidationsOf, type RowErrors } from '@infra/ui/gridRows.ts'
 import { unreadableInputsOf } from '@infra/ui/unreadableInputs.ts'
 import { dirtyGuard, enclosingOverlay } from '@infra/ui/dirtyGuard.ts'
+import { refusedValueIn } from '@infra/ui/matrixRefused.ts'
 import { showAcceptedValues, withoutAccepted } from '@infra/ui/matrixAccepted.ts'
 import { isConflictDialogAnswer, isLeaveAction } from '@infra/ui/leaveActions.ts'
 import { hasSelection, SELECTION_CHANGED_EVENT } from '@infra/ui/selectionGate.ts'
@@ -677,6 +678,8 @@ export class MateuComponent extends ComponentElement {
             // A trigger (OnLoad/OnSuccess) can force the call to run as a silent background refresh
             // even when the action itself is not declared background — a status poll wants no veil.
             background?: boolean,
+            /** set by what is not the user asking: a trigger, a subscribed event, the server */
+            _origin?: { kind: string },
             _originElement?: Element,
             // set by the shell for an id IT declares: the catalogue must not answer it (owner first)
             skipCatalogue?: boolean
@@ -745,6 +748,14 @@ export class MateuComponent extends ComponentElement {
                     }
                     // a bubbling leave action must not be asked about again by the ancestor
                     detail._leaveChecked = true
+                }
+
+                // What the user asks for waits while a matrix grid of this page holds a value it refuses: a save
+                // would go without it and say it went well. Leaving, and what the page does by itself, go on.
+                if (!detail._origin && !(detail.background ?? action.background) && !isLocalRequest(detail.actionId)
+                    && !isLeaveAction(detail.actionId, serverSideComponent.actions?.map(a => a.id) ?? [])
+                    && refusedValueIn(this)) {
+                    return
                 }
 
                 if (action && action.rowsSelectedRequired) {

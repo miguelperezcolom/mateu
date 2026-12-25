@@ -207,6 +207,125 @@ describe('the pending edits of a matrix grid across saves', () => {
         expect(page.state).toEqual({})
     })
 
+    describe('a value its cell refuses', () => {
+        const input = () => grid.shadowRoot!.querySelector('td.editing input') as HTMLInputElement | null
+        const alert = () => grid.shadowRoot!.querySelector('[role="alert"]')?.textContent
+        const focused = () => grid.shadowRoot!.activeElement
+        let ran: string[]
+        let elsewhere: HTMLButtonElement
+
+        const typeAndLeave = async (value: string) => {
+            key(cell('Double · Allotment, d1'), 'Enter')
+            await grid.updateComplete
+            input()!.value = value
+            input()!.dispatchEvent(new Event('input'))
+            elsewhere.focus()
+            await grid.updateComplete
+        }
+        const ask = async (actionId: string, more: object = {}) => {
+            page.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId, parameters: {}, ...more } }))
+            await grid.updateComplete
+        }
+        const openInPage = async (metadata: unknown) => {
+            await open(metadata)
+            page.component.actions = ['save', 'cancel', 'poll'].map((id) => ({ id }))
+            ran = []
+            page.requestActionCallToServerOrBubble = (d: any) => { ran.push(d.actionId) }
+            // as the page has it: inside, across a shadow root
+            const island = document.createElement('div')
+            island.attachShadow({ mode: 'open' }).appendChild(grid)
+            elsewhere = document.createElement('button')
+            document.body.append(page, elsewhere)
+            page.shadowRoot.appendChild(island)
+            await grid.updateComplete
+        }
+
+        it('is kept with its reason when the user leaves it, without taking the focus back by itself', async () => {
+            await openInPage(gridOf(['d1', 'd2'], cells('21', '12')))
+            await typeAndLeave('-3')
+            expect(input()!.value).toBe('-3')
+            expect(input()!.getAttribute('aria-invalid')).toBe('true')
+            expect(input()!.getAttribute('aria-describedby')).toBe('refusal')
+            expect(alert()).toBe('Enter 0 or more. Esc discards it.')
+            expect(document.activeElement).toBe(elsewhere)
+            expect(pending()).toEqual({})
+        })
+
+        it('the save waits, with the focus back in the cell, until it is corrected', async () => {
+            await openInPage(gridOf(['d1', 'd2'], cells('21', '12')))
+            await typeAndLeave('-3')
+            await ask('save')
+            expect(ran).toEqual([])
+            expect(focused()).toBe(input())
+            // neither another cell nor another layer drops it
+            cell('Double · Allotment, d2').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+            ;(grid.shadowRoot!.querySelector('[data-layer="sold"]') as HTMLElement).click()
+            await grid.updateComplete
+            expect(input()!.value).toBe('-3')
+            input()!.value = '3'
+            input()!.dispatchEvent(new Event('input'))
+            key(input()!, 'Enter')
+            await grid.updateComplete
+            expect(alert()).toBeUndefined()
+            await ask('save')
+            expect(ran).toEqual(['save'])
+            expect(pending()).toEqual({ dbl: { d1: '3' } })
+        })
+
+        it('Escape discards it, and what is not the user asking to save goes on', async () => {
+            await openInPage(gridOf(['d1'], cells('21')))
+            await typeAndLeave('-3')
+            await ask('poll', { _origin: { kind: 'trigger' } })
+            await ask('poll', { background: true })
+            await ask('cancel')
+            expect(ran).toEqual(['poll', 'poll', 'cancel'])
+            // a refresh of the page does not lose it
+            await answer(send(), gridOf(['d1'], cells('22')))
+            expect(input()!.value).toBe('-3')
+            page.component.actions = [{ id: 'save' }]
+            await ask('save')
+            key(input()!, 'Escape')
+            await grid.updateComplete
+            await ask('save')
+            expect(ran).toEqual(['poll', 'poll', 'cancel', 'save'])
+            expect(cell('Double · Allotment, d1').getAttribute('aria-label')).toBe('Double · Allotment, d1: 22')
+        })
+
+        it('its row comes back when it was filtered out', async () => {
+            await openInPage(gridOf(['d1'], cells('21'), { rowFilter: true }))
+            await typeAndLeave('-3')
+            grid.filterText = 'nothing like it'
+            await grid.updateComplete
+            expect(input()).toBeNull()
+            await ask('save')
+            expect(ran).toEqual([])
+            expect(focused()).toBe(input())
+        })
+
+        it('says the limits, or that it takes whole numbers', async () => {
+            for (const [editor, value, text] of [
+                [{ type: 'integer', min: 0, max: 10 }, '11', 'Enter a value from 0 to 10'],
+                [{ type: 'integer', min: 0, max: 10 }, '2.5', 'Enter a whole number'],
+                [{ type: 'number', max: 9.5 }, '10', 'Enter 9.5 or less'],
+            ] as const) {
+                document.body.innerHTML = ''
+                const metadata = gridOf(['d1'], cells('1'))
+                metadata.layers[0].editor = editor as any
+                await openInPage(metadata)
+                await typeAndLeave(value)
+                expect(alert()).toBe(`${text}. Esc discards it.`)
+            }
+        })
+
+        it('cell by cell it is cancelled on leaving, as before', async () => {
+            await openInPage(gridOf(['d1'], cells('21'), { editMode: undefined, editActionId: 'edit' }))
+            await typeAndLeave('-3')
+            expect(input()).toBeNull()
+            await ask('save')
+            expect(ran).toEqual(['save'])
+        })
+    })
+
     it('equal is what a person reads as equal', () => {
         const number = { type: 'number' }
         expect(sameCellValue(number, '5.0', '5')).toBe(true)

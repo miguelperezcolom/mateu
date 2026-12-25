@@ -19,6 +19,8 @@ import {
 } from './matrixLayers'
 import type { LayerRef, LayerEdits, WindowDirection } from './matrixLayers'
 import { departureOf, lastDeparture } from './echo'
+import { refusingGrids } from './matrixRefused'
+import type { RefusingGrid } from './matrixRefused'
 
 /**
  * A MATRIX of values (`MatrixGrid` on the wire): rows — metrics or types, grouped in collapsible
@@ -137,10 +139,14 @@ export const stacksHeadings = (labels: string[]): boolean =>
 /** What a cell's edit is compared with when its value was sent since the grid was drawn: nothing typed equals it. */
 const UNKNOWN = '\u0000'
 
-interface Editing { rowId: string, columnIndex: number, draft: string, invalid: boolean, typed: boolean }
+interface Editing {
+    rowId: string, columnIndex: number, draft: string, invalid: boolean, typed: boolean
+    /** The focus is elsewhere, with a refused value still in the editor. */
+    left?: boolean
+}
 
 @customElement('mateu-matrix-grid')
-export class MateuMatrixGrid extends LitElement {
+export class MateuMatrixGrid extends LitElement implements RefusingGrid {
 
     @property({ attribute: false }) grid: MatrixGrid | undefined
     /** The client-side component id: names the host state keys `<id>_selection` / `<id>_edits`. */
@@ -177,6 +183,7 @@ export class MateuMatrixGrid extends LitElement {
 
     connectedCallback() {
         super.connectedCallback()
+        refusingGrids.add(this)
         window.addEventListener('pointerup', this.stopDrag)
         window.addEventListener('resize', this.fit)
         if (typeof ResizeObserver !== 'undefined') {
@@ -186,6 +193,7 @@ export class MateuMatrixGrid extends LitElement {
     }
 
     disconnectedCallback() {
+        refusingGrids.delete(this)
         window.removeEventListener('pointerup', this.stopDrag)
         window.removeEventListener('resize', this.fit)
         this.resizes?.disconnect()
@@ -265,17 +273,21 @@ export class MateuMatrixGrid extends LitElement {
         return e && typeof e === 'object' ? e as MatrixEdits : {}
     }
 
-    private stillEditable(editing: Editing, before: MatrixGrid | undefined): boolean {
-        const column = this.grid?.columns?.[editing.columnIndex]
-        if (!column || column.id !== before?.columns?.[editing.columnIndex]?.id || (!this.batch && !this.grid?.editActionId)) return false
+    private drawnRow(rowId: string): MatrixRow | undefined {
         const find = (rows: MatrixRow[]): MatrixRow | undefined => {
             for (const row of rows) {
-                const found = row.id === editing.rowId ? row : find(row.children ?? [])
+                const found = row.id === rowId ? row : find(row.children ?? [])
                 if (found) return found
             }
             return undefined
         }
-        const row = find((this.drawn?.sections ?? []).flatMap((s) => s.rows ?? []))
+        return find((this.drawn?.sections ?? []).flatMap((s) => s.rows ?? []))
+    }
+
+    private stillEditable(editing: Editing, before: MatrixGrid | undefined): boolean {
+        const column = this.grid?.columns?.[editing.columnIndex]
+        if (!column || column.id !== before?.columns?.[editing.columnIndex]?.id || (!this.batch && !this.grid?.editActionId)) return false
+        const row = this.drawnRow(editing.rowId)
         return !!row && isEditableCell([row], this.grid!.columns!, 0, editing.columnIndex)
     }
 
@@ -344,7 +356,7 @@ export class MateuMatrixGrid extends LitElement {
 
     private toggleLayerShown(layerId: string) {
         const next = toggleLayer(layersOf(this.grid), this.visibleLayerIds, layerId)
-        if (next === this.visibleLayerIds) return
+        if (next === this.visibleLayerIds || this.holdsRefusedValue()) return
         this.visibleLayerIds = next
         this.editing = undefined
         writeLayerChoice(browserStorage(), this.gridId ?? 'matrix', next)
@@ -447,7 +459,37 @@ export class MateuMatrixGrid extends LitElement {
     }
 
     private startEdit(row: MatrixRow, columnIndex: number, typed?: string) {
+        if (this.holdsRefusedValue()) return
         this.editing = { rowId: row.id, columnIndex, draft: typed ?? this.displayed(row, columnIndex), invalid: false, typed: typed !== undefined }
+    }
+
+    /** Batch mode: whether the open editor has a value its cell refuses; it says why and takes the focus back. */
+    holdsRefusedValue(): boolean {
+        const editing = this.editing
+        const row = editing && this.batch ? this.drawnRow(editing.rowId) : undefined
+        if (!editing || !row || acceptValue(editorOf(row, this.grid!.columns![editing.columnIndex]), editing.draft).ok) return false
+        // folded or filtered out meanwhile: its row comes back
+        if (!this.visibleRows.some((r) => r.id === row.id)) {
+            this.filterText = ''
+            this.collapsed = new Set()
+            this.collapsedRows = new Set()
+        }
+        this.editing = { ...editing, invalid: true, left: false }
+        return true
+    }
+
+    /** Why the open editor refuses its value. */
+    private refusal(): string {
+        const { rowId, columnIndex, draft } = this.editing!
+        const row = this.drawnRow(rowId)
+        const { type, min, max } = (row && editorOf(row, this.grid!.columns![columnIndex])) ?? {}
+        const integer = type === 'integer' && !acceptValue({ type }, draft).ok
+        const reason = integer ? chromeText('matrixInvalidInteger')
+            : !acceptValue({ type }, draft).ok ? chromeText('matrixInvalidValue')
+            : min != null && max != null ? chromeTextf('matrixInvalidRange', { min, max })
+            : min != null ? chromeTextf('matrixInvalidMin', { min })
+            : max != null ? chromeTextf('matrixInvalidMax', { max }) : chromeText('matrixInvalidValue')
+        return `${reason}. ${chromeText('matrixInvalidDiscard')}`
     }
 
     /** Commits the open editor; false (editor kept open, aria-invalid) when the editor refuses the value. */
@@ -487,8 +529,10 @@ export class MateuMatrixGrid extends LitElement {
 
     private onEditorBlur(row: MatrixRow, columnIndex: number, input: HTMLInputElement) {
         if (!this.editing || this.editing.rowId !== row.id || this.editing.columnIndex !== columnIndex) return
-        // leaving a refused value behind cancels it: nothing half-typed is kept
-        if (!this.commit(row, columnIndex, input.value)) this.editing = undefined
+        if (this.commit(row, columnIndex, input.value)) return
+        // A refused value left behind: cell by cell it is cancelled. In a batch it stays, with its message, and the
+        // page's Save waits for it — cancelled, the save would go without it and say it went well. Escape cancels it.
+        this.editing = this.batch ? { ...this.editing, left: true } : undefined
     }
 
     private onPaste(e: ClipboardEvent) {
@@ -569,7 +613,7 @@ export class MateuMatrixGrid extends LitElement {
         if (changed.has('grid') && this.grid) this.settleEdits()
         this.fitHeight()
         const input = this.renderRoot.querySelector('td.editing input') as HTMLInputElement | null
-        if (input) {
+        if (input && !this.editing?.left) {
             if (this.shadowRoot?.activeElement !== input) input.focus()
             // a cell that has just opened its editor: the old value is selected, so typing replaces it
             // (a spreadsheet's edit — "4" then "25" is 25, not 425); one opened by typing keeps the caret
@@ -602,7 +646,9 @@ export class MateuMatrixGrid extends LitElement {
                 max="${numeric && editor?.max != null ? editor.max : nothing}"
                 step="${numeric ? (editor?.step ?? (editor?.type === 'integer' ? 1 : 'any')) : nothing}"
                 aria-invalid="${editing.invalid ? 'true' : 'false'}"
-                title="${editing.invalid ? chromeText('matrixInvalidValue') : nothing}"
+                title="${editing.invalid ? this.refusal() : nothing}"
+                aria-describedby="${editing.invalid ? 'refusal' : nothing}"
+                @focus="${() => { if (this.editing?.left) this.editing = { ...this.editing, left: false } }}"
                 @input="${(e: Event) => { this.editing = { ...this.editing!, draft: (e.target as HTMLInputElement).value, invalid: false } }}"
                 @keydown="${(e: KeyboardEvent) => this.onEditorKey(e, row, rowIndex, columnIndex)}"
                 @blur="${(e: Event) => this.onEditorBlur(row, columnIndex, e.target as HTMLInputElement)}" /></td>`
@@ -840,6 +886,7 @@ export class MateuMatrixGrid extends LitElement {
                     </tbody>
                 </table>
             </div>
+            <div class="refusal-place">${this.editing?.invalid ? html`<div id="refusal" class="refusal" role="alert">${this.refusal()}</div>` : nothing}</div>
             ${this.renderSelectionBar()}
             ${this.renderLegend()}
         `
@@ -934,6 +981,11 @@ export class MateuMatrixGrid extends LitElement {
 
         .row-filter { font: inherit; padding: 0.3rem 0.5rem; min-width: 14rem; border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); border-radius: var(--lumo-border-radius-s, 4px); background: var(--lumo-base-color, #fff); color: inherit; }
         /* always in view: it sticks to the bottom of the window while any of the grid is on screen */
+        /* over the grid's lower edge: showing it moves nothing, so a button being pressed stays under the pointer */
+        .refusal-place { position: sticky; bottom: 0; z-index: 5; height: 0; }
+        .refusal { position: absolute; bottom: 4px; inset-inline-start: 4px; max-width: calc(100% - 8px); box-sizing: border-box; padding: 0.3rem 0.6rem; pointer-events: none;
+            border-radius: var(--lumo-border-radius-s, 4px); border: 1px solid var(--lumo-error-color, #c62828); background: var(--lumo-base-color, #fff);
+            color: var(--lumo-body-text-color, #1a1a1a); font-size: var(--lumo-font-size-s, 0.875rem); }
         .selection-bar { position: sticky; bottom: 0; z-index: 4; box-sizing: border-box; min-height: 2.5rem; margin-block-start: 0.5rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-block-end: 0.5rem; padding: 0.35rem 0.6rem;
             border-radius: var(--lumo-border-radius-m, 6px); 
             background: linear-gradient(var(--lumo-primary-color-10pct, rgba(11,107,203,.1)), var(--lumo-primary-color-10pct, rgba(11,107,203,.1))), var(--lumo-base-color, #fff); }
