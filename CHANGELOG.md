@@ -382,6 +382,78 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
   - **Titles from a generated `toString()`:** a record or a Lombok `@Data` class without a `toString()` of your own
     no longer titles its page. Write one, or name a title field. Whatever you write is shown to everyone who can
     open the record.
+- **Going back from a record leaves the list's address in the browser.** With some ways of mounting a list
+  (seen on WebFlux, with the list in the app's menu), the arrow beside the record's title showed the list and
+  left the record's address: a reload opened the record again. Java.
+- **Primer and UI5: the buttons of a dialog's footer are drawn when there is room.** They all went under
+  "More": the row shrinks to its content, and it measured itself instead of the footer that holds it.
+  UI5's footer buttons are at the end of the bar, as in Fiori, and no longer in its middle; a row of
+  buttons without `spacing` keeps a small gap on Primer, SLDS and UI5.
+- **Primer, UI5 and SLDS: a listing row with `@DragRows` is dragged from anywhere in it**, as on Vaadin;
+  only the text of its naming cell did. Links, buttons, text fields and double-click selection inside the
+  row keep working. A drop zone's "Move the selected rows here" button is in the page's language.
+- **Primer, UI5 and SLDS: a planning board block dropped straight down on another resource is moved.** Only
+  the horizontal distance counted, so keeping the same days was taken for a click. Blocks can also be moved
+  and resized without dragging, as on Vaadin: arrow keys, or the buttons under the board.
+- **An accordion keeps one panel open, or none, on every web renderer.** On Primer, UI5, SLDS and Redwood
+  opening a panel left the other one open; the documentation and Vaadin close it. On the first three a
+  `disabled` panel no longer opens, the open panel follows an answer that changes the active one, and a
+  rejected save opens the panel with the first invalid field. On Redwood, two accordions without an id on
+  one page no longer open and close together.
+- **Every icon of `IconKey` draws on every web renderer.** Primer, UI5 and SLDS drew nothing for 421 of the
+  641 names (Bed, Car and Coffee among them): 369 now have an icon that says the same and the other 52 a
+  generic one. Vaadin and Aura drew nothing for five misspelt names (`Buss`, `Funcion`, `Megafone`,
+  `Palete`, `TrendindDown`). On Redwood a name with no glyph left a badge empty and showed as text in a
+  matrix cell. A test per renderer goes over the whole list.
+  On Primer, UI5 and SLDS an avatar without a name is announced in the page's language.
+- **Primer, UI5 and SLDS: the action panel's switch reads "Hide unpopulated"**, as documented; it read "Hide
+  empty". On Vaadin and Aura it is now in the page's language.
+- **Primer, UI5 and SLDS: a custom component with no registered renderer shows the `<mateu-unsupported>`
+  notice**, with the same words as Vaadin; its children are still drawn under it.
+- **Primer, UI5 and SLDS: an indeterminate progress bar shows its text**; only a screen reader got it. A
+  bar's `theme` (success, warning, error, contrast) colours it, as on Vaadin, and so do a meter's
+  thresholds on UI5 and SLDS.
+- **A record route under a menu entry opens the record, not the menu entry's list.** A route an author
+  registered for a record (`runtime/runs/:id` in routes.yaml or a `RouteEntrySupplier`), under a menu
+  entry's route (`runtime/runs`, the runs list), opened the list on Redwood. Redwood's content load names
+  the app by type, and the app's menu matched the route by prefix. The authored record route answers
+  now. The rule is narrow: only an authored entry with a path parameter and a view model other than the
+  app, longer than the app's route. A crud's own sub-routes, embedded levels and the menu entries
+  themselves resolve as before. Java and .NET had the bug; Python and TypeScript already resolved the
+  route. Every backend has a test.
+- **One date locale on a screen: the user's.** A timeline's or a notification's time could read
+  "22 dic, 21:50" (formatted on the server in the JVM's locale) beside a listing's "12/21/2026 11:01 PM"
+  (formatted in the UI's locale), and a few client widgets (chat, planning board, Gantt, inbox, offline
+  outbox) used the browser's default instead of the UI locale. Every client date now goes through the
+  UI locale, and an ISO date, date-time or time handed over as text (a `TimelineItem.timestamp`, a
+  notification's `when`) is written in it like a date column (`conformance/client/iso-text.json`).
+  Vaadin, Aura, Redwood, Primer, SLDS, UI5, React Native and IntelliJ.
+- **KPI trends: an arrow and a colour only for a real change.** A `MetricCard` with `trend: up`
+  beside a count drew "▲ of 5" in green. The trend label must now read as a change (a signed number
+  or a percentage) for its arrow and colour to show; context such as "of 5" is drawn plain. With no
+  trend, a signed label gives the direction. A `Stat` no longer treats a missing trend as up (any
+  delta used to be a green ▲). Every renderer follows one rule, held to
+  `conformance/client/kpi-trend.json`: Vaadin, Aura, Redwood, Primer, SLDS, UI5, React Native and
+  IntelliJ (which now also draws MetricCard's arrow).
+- **A `@Status` field in a read-only form is a badge, as in its listing.** A read-only form showed the
+  raw constant as plain text ("Failed") beside a listing that drew the same value as a red badge.
+  The read-only field is now `dataType: status` and carries its `tones`, so every renderer paints the
+  badge in the tone `@Status` maps the value to. Before this, the renderers guessed the tone from the
+  word, so `QUEUED` had none and `CANCELLED` was red even when mapped to neutral. Editable `@Status`
+  fields do not change. Java, .NET, Python and TypeScript backends; Vaadin, Aura, Redwood, Primer,
+  SLDS, UI5, React Native and IntelliJ (conformance case `status-field`).
+- **A `@Lookup` column in a listing shows the label, not the id.** "t-2" now reads "Billing". Each row
+  carries the field's label beside its id, resolved by the field's label supplier as on a form
+  (`@Lookup(label = …)`, or the listing when it is a `LookupLabelSupplier`), and the column draws it
+  (`GridColumn.labelPath`, experimental). The id stays the row's value for sorting, selection, actions
+  and editing. Java, .NET, Python and TypeScript backends; Vaadin, Aura, Redwood, Primer, SLDS, UI5,
+  React Native and IntelliJ (conformance cases `lookup-column`, `lookup-column-search`).
+- **Redwood: a listing's columns make room for the reader's own text spacing** (WCAG 1.4.12). A user style
+  sheet with wider letter or word spacing cut one-word column headers ("Units", "Active", "Total") that
+  cannot wrap. The columns are measured with that spacing, and measured again when it changes.
+- **Redwood: the URL box of an image field has a name.** It is the field's label (it had none, WCAG 4.1.2).
+- **Python: a field with an unconditional `Hidden()` is no longer drawn in a form**, as in Java
+  (the column count already left it out); a field rule by scope can still show it.
 
 ### Changed
 

@@ -526,6 +526,28 @@ class RoutedMasterTabsSyncTest {
   }
 
   @Test
+  void goingBackFromARecordInsideATabLandsOnTheTabsList() {
+    // the consumed route is the tab's own, or the master's
+    for (var consumed : List.of("/_mdt/customers/7/orders", "/_mdt/customers/7")) {
+      var back =
+          mateu.run(
+              RunActionRqDto.builder()
+                  .route("/_mdt/customers/7/orders/7-2")
+                  .consumedRoute(consumed)
+                  .serverSideType(CustomerOrders.class.getName())
+                  .actionId("cancel-view")
+                  .initiatorComponentId("ux")
+                  .componentState(Map.of("_route", "/7-2", "idFieldForRow", "id", "id", "7-2"))
+                  .parameters(Map.of())
+                  .build());
+      // relative to the consumed route when that is where the list is: the browser joins them
+      assertThat(pushedPath(back))
+          .as(consumed)
+          .isEqualTo(consumed.endsWith("/orders") ? "" : "/_mdt/customers/7/orders");
+    }
+  }
+
+  @Test
   void aNewRecordCreatedInsideATabBelongsToTheMasterAndLandsUnderTheTab() {
     // what the browser sends from the New form of a tab's crud: the master's consumed route, and
     // the FORM's state — the entity, whose own customerId is still empty

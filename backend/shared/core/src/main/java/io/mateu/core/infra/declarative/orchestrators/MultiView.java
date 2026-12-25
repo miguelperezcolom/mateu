@@ -478,11 +478,32 @@ public abstract class MultiView
         break;
       }
     }
-    var record = recordOf(route);
+    // going back to the list, the destination names no record: the one to take off is the one left
+    var record = "/list".equals(route) ? recordLeft(httpRequest) : null;
+    if (record == null || !mount.endsWith("/" + record)) {
+      record = recordOf(route);
+    }
     if (record != null && mount.endsWith("/" + record)) {
       mount = mount.substring(0, mount.length() - record.length() - 1);
     }
     return mount;
+  }
+
+  /**
+   * The record on screen when the request was made, slashes and all: the view's own route, which
+   * the page sends back in its state, else the id of the row the page says it shows. Null when
+   * neither is there.
+   */
+  private static String recordLeft(HttpRequest httpRequest) {
+    var state = httpRequest.runActionRq().componentState();
+    if (state == null) {
+      return null;
+    }
+    if (state.get("_route") instanceof String left && !left.isBlank()) {
+      return recordOf(withoutQuery(left));
+    }
+    var id = state.get("idFieldForRow") instanceof String field ? state.get(field) : null;
+    return id == null || String.valueOf(id).isBlank() ? null : String.valueOf(id);
   }
 
   /** The record a crud route points at — {@code /<id>} or {@code /<id>/edit} — slashes and all. */
