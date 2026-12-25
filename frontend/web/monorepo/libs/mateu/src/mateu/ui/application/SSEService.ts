@@ -1,3 +1,4 @@
+import { applyAcceptedEdits } from "@infra/ui/matrixAccepted";
 import { streamOutcomeReader } from "@infra/progress/streamOutcome.ts";
 import { carrying, sentStates, type SentStates } from "@infra/ui/echo";
 import { Service } from "@application/service.ts";
@@ -370,6 +371,7 @@ export class SSEService implements Service {
                 initiator
             })
         })
+        applyAcceptedEdits(uiIncrement, sent)
         if (uiIncrement?.appState) {
             appState.value = {...uiIncrement.appState}
             const litElement = initiator as LitElement

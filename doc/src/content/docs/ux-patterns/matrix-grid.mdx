@@ -182,13 +182,22 @@ MatrixGrid allotment() {
         .build();
 }
 
-public Message save(HttpRequest rq) {
+public Object save(HttpRequest rq) {
     for (var edit : MatrixEdits.from(rq, "allotment")) {
         allotments.put(edit.rowId(), edit.columnId(), edit.value());   // your own store
     }
-    return Message.success("Allotment saved");
+    return List.of(MatrixEdits.accepted(rq, "allotment"),              // these are stored
+        Message.success("Allotment saved"));
 }
 ```
+
+**Tell the page what you stored.** Since 3.4, `MatrixEdits.accepted(rq, id)` in the save's answer says that every edit the request carried is stored, in all the layers and date windows, and the page stops sending them. A save that returns only a message needs it: without it the same cells go again with every later save, over what somebody else may have saved in the meantime. When the save returns the page (`this`), the cells it draws with the value that was sent are taken as stored on their own; those of another date window are not.
+
+- A cell the user edits again while the save is on its way stays pending.
+- To store some cells and refuse others, name the ones you stored: `MatrixEdits.accepted("allotment", null, stored)`, with the edits you read (the second argument is the layer, `null` in a grid without layers). The others stay on the page, marked as changed.
+- A cell for which the page draws another value than the one sent (the server rounded it, or refused it) stays pending unless it is accepted.
+
+The Java backend only for now: C#, Python and TypeScript do not have `accepted` yet. And it works in Vaadin and Aura only for now: the other renderers ignore `accepted` and keep every edit pending after a save.
 
 `toneRules` colour a cell from its value as the user types (`value` is a number when the text reads as one; `row` and `column` are the ids); the first rule that matches wins over the server's tone. A section can carry free text on its header line (`MatrixSection.header`).
 
@@ -256,11 +265,11 @@ MatrixGrid stock(LocalDate from) {
 public Object save(HttpRequest rq) {
     for (var e : MatrixEdits.from(rq, "stock", "allotment")) allotments.put(e.rowId(), e.columnId(), e.value());
     for (var e : MatrixEdits.from(rq, "stock", "rate")) rates.put(e.rowId(), e.columnId(), e.value());
-    return List.of(this, Message.success("Saved"));
+    return List.of(this, MatrixEdits.accepted(rq, "stock"), Message.success("Saved"));
 }
 ```
 
-  The edits of a layer you have turned off stay where they are, and are saved with the rest. A selection always names the real rows (`MatrixSelection.from` works as before): selecting a cell in any layer's sub-row selects that row's cell.
+  `accepted` (Java only for now) covers the layers turned off and the other windows too. To accept part of a layer: `MatrixEdits.accepted("stock", "rate", stored)`. The edits of a layer you have turned off stay where they are, and are saved with the rest. A selection always names the real rows (`MatrixSelection.from` works as before): selecting a cell in any layer's sub-row selects that row's cell.
 - **Paging the window.** `windowActionId` draws **«** and **»** (named *Previous period* and *Next period*) around `windowLabel`. A click runs the action with `_direction` (`previous` or `next`) and the grid's `windowStart` as `_windowStart`. `MatrixWindow.step(rq)` returns -1 or +1 and `MatrixWindow.start(rq)` returns the start. The action answers with the page drawn for the new window, like any refresh: keep the window start in the page's state, move it and return `this`. The layers the user picked stay picked.
 
 ```java
@@ -278,6 +287,7 @@ public Object moveWindow(HttpRequest rq) {
 | `MatrixCell.values` | `layerId → value`; `value` is the first layer's when absent |
 | `MatrixGrid.windowActionId`, `windowStart`, `windowLabel` | « / » run the action with `_direction` and `_windowStart`; the label between them |
 | `MatrixEdits.from(rq, gridId, layerId)`, `MatrixEdits.stateKey(gridId, layerId)` | a layer's batch edits, kept under `<gridId>_edits_<layerId>` |
+| `MatrixEdits.accepted(rq, gridId)`, `MatrixEdits.accepted(gridId, layerId, stored)` | returned by the save: the page stops sending all the edits it carried, or only `stored` (Java only for now) |
 | `MatrixWindow.step(rq)`, `MatrixWindow.start(rq)` | -1 / +1 (0 when not paging), the window start the grid was drawn with |
 
 C#: `new MatrixLayer("allotment", "Allotment") { Editable = true }`, `MatrixCell.OfLayers(…)`, `MatrixEdits.From(rq, "stock", "allotment")`, `MatrixWindow.Step(rq)` / `Start(rq)`. Python: `fluent.MatrixLayer("allotment", "Allotment", editable=True)`, `MatrixCell.of_layers(…)`, `MatrixEdits.from_request(request, "stock", "allotment")`, `MatrixWindow.step(request)` / `start(request)`. TypeScript: `{ id: "allotment", label: "Allotment", editable: true }`, `MatrixCell.ofLayers(…)`, `MatrixEdits.from(rq, "stock", "allotment")`, `MatrixWindow.step(rq)` / `start(rq)`.

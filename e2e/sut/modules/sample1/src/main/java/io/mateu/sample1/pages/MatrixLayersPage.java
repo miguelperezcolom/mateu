@@ -146,6 +146,10 @@ public class MatrixLayersPage implements ComponentTreeSupplier {
         count++;
       }
     }
-    return List.of(this, new Message("Saved " + count + " cells"));
+    // the page stops sending them, those of other weeks and hidden layers too
+    return List.of(
+        this,
+        MatrixEdits.accepted(httpRequest, "stock"),
+        new Message("Saved " + count + " cells"));
   }
 }

@@ -36,5 +36,11 @@ public enum UICommandTypeDto {
    * and, on the live-updates stream, a change of a record the caller has open.
    */
   PresenceChanged,
-  StepUpRequired
+  StepUpRequired,
+  /**
+   * The cells of a matrix grid's batch edits a save stored: data is {@code {edits: {stateKey:
+   * {rowId: {columnId: value}}}}}, under the state keys they came in. The client stops holding as
+   * pending each cell that still has that value.
+   */
+  MatrixEditsAccepted
 }

@@ -7,8 +7,14 @@ import io.mateu.dtos.MatrixGridDto;
 import io.mateu.dtos.MatrixLayerDto;
 import io.mateu.dtos.MessageDto;
 import io.mateu.dtos.RunActionRqDto;
+import io.mateu.dtos.UICommandDto;
+import io.mateu.dtos.UICommandTypeDto;
+import io.mateu.uidl.annotations.Action;
+import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.MatrixCell;
 import io.mateu.uidl.data.MatrixEdits;
+import io.mateu.uidl.data.Message;
+import io.mateu.uidl.interfaces.HttpRequest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,11 +29,21 @@ import org.junit.jupiter.api.Test;
  */
 class MatrixLayersSyncTest {
 
+  /** A save as the guide writes it: the page again, what it stored, and a message. */
+  @UI("/saved-stock")
+  public static class SavedStockPage extends MatrixConformanceFixtures.StockLayersPage {
+    @Action
+    public Object store(HttpRequest httpRequest) {
+      return List.of(this, MatrixEdits.accepted(httpRequest, "stock"), Message.success("Saved"));
+    }
+  }
+
   static TestMateu mateu;
 
   @BeforeAll
   static void boot() {
-    mateu = TestMateu.withUis(MatrixConformanceFixtures.StockLayersPage.class);
+    mateu =
+        TestMateu.withUis(MatrixConformanceFixtures.StockLayersPage.class, SavedStockPage.class);
   }
 
   @AfterAll
@@ -102,6 +118,31 @@ class MatrixLayersSyncTest {
         .containsExactly("Saved allotment: dbl@2026-05-12=12; rate: dbl@2026-05-13=140.50");
     assertThat(MatrixEdits.stateKey("stock", null)).isEqualTo("stock_edits");
     assertThat(MatrixEdits.stateKey("stock", "sold")).isEqualTo("stock_edits_sold");
+  }
+
+  @Test
+  void aSaveSaysWhichEditsItStored() {
+    var increment =
+        mateu.run(
+            RunActionRqDto.builder()
+                .route("/saved-stock")
+                .actionId("store")
+                .serverSideType(SavedStockPage.class.getName())
+                .initiatorComponentId("cmp-1")
+                .componentState(
+                    Map.of("stock_edits_rate", Map.of("dbl", Map.of("2026-05-20", "140.50"))))
+                .parameters(Map.of())
+                .build());
+    assertThat(increment.fragments()).hasSize(1);
+    assertThat(increment.messages()).extracting(MessageDto::text).containsExactly("Saved");
+    assertThat(increment.commands())
+        .filteredOn(c -> c.type() == UICommandTypeDto.MatrixEditsAccepted)
+        .singleElement()
+        .extracting(UICommandDto::data)
+        .isEqualTo(
+            Map.of(
+                "edits",
+                Map.of("stock_edits_rate", Map.of("dbl", Map.of("2026-05-20", "140.50")))));
   }
 
   @Test

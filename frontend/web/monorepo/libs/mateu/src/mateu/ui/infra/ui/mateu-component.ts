@@ -88,6 +88,7 @@ import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { rowColumnsOf, rowErrors, rowGridsOf, rowValidationsOf, type RowErrors } from '@infra/ui/gridRows.ts'
 import { unreadableInputsOf } from '@infra/ui/unreadableInputs.ts'
 import { dirtyGuard, enclosingOverlay } from '@infra/ui/dirtyGuard.ts'
+import { showAcceptedValues, withoutAccepted } from '@infra/ui/matrixAccepted.ts'
 import { isConflictDialogAnswer, isLeaveAction } from '@infra/ui/leaveActions.ts'
 import { hasSelection, SELECTION_CHANGED_EVENT } from '@infra/ui/selectionGate.ts'
 import { humanizeFieldId } from '@infra/ui/humanize.ts'
@@ -580,6 +581,23 @@ export class MateuComponent extends ComponentElement {
                 this.onChange()
                  */
             }
+        }
+    }
+
+    /**
+     * The server accepted these edits of a matrix grid, which this component's state carried: they are pending no more,
+     * nor an unsaved change. An answer without the page leaves the grid as it was: it shows them as its own.
+     */
+    matrixEditsAccepted = (accepted: Record<string, unknown>, redrawn: boolean) => {
+        for (const [key, edits] of Object.entries(accepted)) {
+            const left = withoutAccepted(this.state?.[key], edits)
+            if (left === this.state?.[key]) continue
+            this.adoptEditedState(key, { ...this.state, [key]: left })
+            this.formerState = { ...this.formerState, [key]: left }
+        }
+        if (!redrawn) {
+            showAcceptedValues(this.component, accepted)
+            this.requestUpdate()
         }
     }
 

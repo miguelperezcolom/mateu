@@ -1,0 +1,229 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import './mateu-component'
+import './mateu-matrix-grid'
+import type { MateuMatrixGrid } from './mateu-matrix-grid'
+import { sentStates } from './echo'
+import { httpService } from '@application/HttpService'
+import { sseService } from '@application/SSEService'
+import { sameCellValue } from './matrixLayers'
+import { withoutAccepted } from './matrixAccepted'
+import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
+import { ComponentMetadataType } from '@mateu/shared/apiClients/dtos/ComponentMetadataType'
+
+/**
+ * A matrix grid edited in batch, across the saves of its page: what the server has already stored is not sent again
+ * (it would write over what somebody else saved since), and what it may not have stays pending.
+ */
+describe('the pending edits of a matrix grid across saves', () => {
+    const cells = (...allotments: string[]) => allotments.map((v) => ({ values: { allotment: v, sold: '1', rate: '100.00' } }))
+    const gridOf = (days: string[], double: unknown[], extra: object = {}) => ({
+        type: ComponentMetadataType.MatrixGrid,
+        columns: days.map((id) => ({ id, label: id })),
+        layers: [
+            { id: 'allotment', label: 'Allotment', editable: true, editor: { type: 'integer', min: 0 } },
+            { id: 'sold', label: 'Sold' },
+            { id: 'rate', label: 'Rate', editable: true, hidden: true, editor: { type: 'number' } },
+        ],
+        sections: [{ id: 's', rows: [{ id: 'dbl', label: 'Double', editable: true, cells: double }] }],
+        editMode: 'batch',
+        ...extra,
+    })
+    const pageOf = (grid: unknown) => ({
+        id: crypto.randomUUID(), type: ComponentType.ServerSide, serverSideType: 'Stock', initialData: {}, actions: [], triggers: [], rules: [],
+        validations: [], children: [{ id: 'stock', type: ComponentType.ClientSide, metadata: grid, children: [] }],
+    })
+    let page: any
+    let grid: MateuMatrixGrid
+
+    /** The page as the host holds it, with the grid bound to it as its renderer binds it. */
+    const bind = async () => {
+        grid.state = page.state
+        grid.grid = page.component.children[0].metadata
+        await grid.updateComplete
+        grid.state = page.state
+        await grid.updateComplete
+    }
+    const open = async (metadata: unknown, state: Record<string, unknown> = {}) => {
+        page = document.createElement('mateu-component')
+        page.id = 'page'
+        page.component = pageOf(metadata)
+        page.state = state
+        grid = document.createElement('mateu-matrix-grid') as MateuMatrixGrid
+        grid.gridId = 'stock'
+        grid.addEventListener('value-changed', (e) => { page.valueChangedListener(e); grid.state = page.state })
+        document.body.appendChild(grid)
+        await bind()
+    }
+    const send = () => sentStates(page, page.state, undefined)
+    const answer = async (sent: ReturnType<typeof send>, drawn: unknown | undefined, commands: unknown[] = [], service: any = httpService) => {
+        const fragment = { targetComponentId: 'page', action: 'Replace', component: drawn && pageOf(drawn), state: {} }
+        // what the page's own subscription does with a fragment
+        const { upstream } = await import('@domain/state')
+        const subscription = upstream.subscribe((m: any) => { if (m.fragment) page.applyFragment(m.fragment) })
+        const increment = { fragments: drawn ? [fragment] : [], commands, messages: [] }
+        if (service === httpService) service.handleUIIncrement(increment, page, '', sent)
+        else service.handleUIIncrement(increment, page, '', undefined, false, sent)
+        subscription.unsubscribe()
+        await bind()
+    }
+    const accepted = (edits: object) => ({ type: 'MatrixEditsAccepted', data: { edits } })
+    const cell = (name: string) => Array.from(grid.shadowRoot!.querySelectorAll('td[role="gridcell"]'))
+        .find((c) => c.getAttribute('aria-label')!.startsWith(name)) as HTMLElement
+    const key = (target: HTMLElement, k: string) =>
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }))
+    const type = async (name: string, value: string) => {
+        key(cell(name), 'Enter')
+        await grid.updateComplete
+        const input = grid.shadowRoot!.querySelector('td.editing input') as HTMLInputElement
+        input.value = value
+        key(input, 'Enter')
+        await grid.updateComplete
+    }
+    const pending = () => page.state.stock_edits_allotment ?? {}
+
+    beforeEach(() => localStorage.clear())
+    afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks() })
+
+    it('a cell the page shows saved is not sent with the next one', async () => {
+        await open(gridOf(['d1', 'd2'], cells('12', '12')))
+        await type('Double · Allotment, d1', '51')
+        expect(pending()).toEqual({ dbl: { d1: '51' } })
+        await answer(send(), gridOf(['d1', 'd2'], cells('51', '12')))
+        expect(pending()).toEqual({})
+        expect(cell('Double · Allotment, d1').getAttribute('aria-label')).toBe('Double · Allotment, d1: 51')
+        await type('Double · Allotment, d2', '33')
+        expect(pending()).toEqual({ dbl: { d2: '33' } })
+    })
+
+    it('taking a saved cell out is not a change of the user: the page is neither dirty nor saved again', async () => {
+        await open(gridOf(['d1'], cells('12')))
+        await type('Double · Allotment, d1', '51')
+        page.component.confirmOnNavigationIfDirty = true
+        const dirty = vi.fn()
+        page.addEventListener('dirty', dirty)
+        const run = vi.spyOn(page, 'manageActionRequestedEvent')
+        page.component.triggers = [{ type: 'OnValueChange', actionId: 'x' }]
+        await answer(send(), gridOf(['d1'], cells('51')))
+        expect(pending()).toEqual({})
+        expect(dirty).not.toHaveBeenCalled()
+        expect(run).not.toHaveBeenCalled()
+    })
+
+    it('a cell edited again while the save is on its way stays pending, also when it goes back to what it was', async () => {
+        await open(gridOf(['d1', 'd2'], cells('12', '12')))
+        await type('Double · Allotment, d1', '51')
+        await type('Double · Allotment, d2', '33')
+        const sent = send()
+        await type('Double · Allotment, d1', '60')
+        await type('Double · Allotment, d2', '12')
+        await answer(sent, gridOf(['d1', 'd2'], cells('51', '33')), [accepted({ stock_edits_allotment: { dbl: { d1: '51', d2: '33' } } })])
+        expect(pending()).toEqual({ dbl: { d1: '60', d2: '12' } })
+        // drawn again: from here on the value shown is the one to go back to
+        await type('Double · Allotment, d1', '51')
+        expect(pending()).toEqual({ dbl: { d2: '12' } })
+    })
+
+    it('what is being typed when the answer comes goes on', async () => {
+        await open(gridOf(['d1', 'd2'], cells('12', '12')))
+        await type('Double · Allotment, d1', '51')
+        const sent = send()
+        key(cell('Double · Allotment, d2'), '3')
+        await grid.updateComplete
+        await answer(sent, gridOf(['d1', 'd2'], cells('51', '12')))
+        const input = grid.shadowRoot!.querySelector('td.editing input') as HTMLInputElement
+        expect(input.value).toBe('3')
+        key(input, 'Enter')
+        await grid.updateComplete
+        expect(pending()).toEqual({ dbl: { d2: '3' } })
+    })
+
+    it('an error, no answer, or a value the server changed or did not take leaves the edit pending', async () => {
+        await open(gridOf(['d1'], cells('12')))
+        await type('Double · Allotment, d1', '51')
+        await answer(send(), undefined)
+        expect(pending()).toEqual({ dbl: { d1: '51' } })
+        await answer(send(), gridOf(['d1'], cells('12')))
+        expect(pending()).toEqual({ dbl: { d1: '51' } })
+        await answer(send(), gridOf(['d1'], cells('40')))
+        expect(pending()).toEqual({ dbl: { d1: '51' } })
+    })
+
+    it('a hidden layer is confirmed by its values; another date window waits', async () => {
+        await open(gridOf(['d1'], cells('12')), {
+            stock_edits_rate: { dbl: { d1: '140.5', d9: '99' } },
+            stock_edits_allotment: { dbl: { d9: '7' } },
+        })
+        await answer(send(), gridOf(['d1'], [{ values: { allotment: '12', sold: '1', rate: '140.50' } }]))
+        expect(page.state.stock_edits_rate).toEqual({ dbl: { d9: '99' } })
+        expect(pending()).toEqual({ dbl: { d9: '7' } })
+    })
+
+    it('paging the window confirms nothing', async () => {
+        await open(gridOf(['d1'], cells('12')))
+        await type('Double · Allotment, d1', '51')
+        await answer(send(), gridOf(['d2'], cells('8')))
+        await answer(send(), gridOf(['d1'], cells('12')))
+        expect(pending()).toEqual({ dbl: { d1: '51' } })
+        // and going back to the value shown still takes the edit out
+        await type('Double · Allotment, d1', '12')
+        expect(pending()).toEqual({})
+    })
+
+    it.each([['fetch', httpService], ['stream', sseService]])('the cells the save accepted go out in every window, also without the page (%s)', async (_, service) => {
+        await open(gridOf(['d1', 'd2'], cells('12', '12')), { stock_edits_allotment: { dbl: { d1: '51', d2: '33', d9: '7' } } })
+        const sent = send()
+        await type('Double · Allotment, d2', '34')
+        await answer(sent, undefined, [accepted({ stock_edits_allotment: { dbl: { d1: '51', d2: '33', d9: '7' } } })], service)
+        expect(pending()).toEqual({ dbl: { d2: '34' } })
+        // the page did not come again: the grid shows what was saved
+        expect(cell('Double · Allotment, d1').getAttribute('aria-label')).toBe('Double · Allotment, d1: 51')
+        await type('Double · Allotment, d2', '33')
+        expect(pending()).toEqual({})
+    })
+
+    it('some cells accepted, the others not', async () => {
+        await open(gridOf(['d1', 'd2'], cells('12', '12')), { stock_edits_allotment: { dbl: { d1: '51', d2: '33' } } })
+        await answer(send(), gridOf(['d1', 'd2'], cells('51', '12')), [accepted({ stock_edits_allotment: { dbl: { d1: '51' } } })])
+        expect(pending()).toEqual({ dbl: { d2: '33' } })
+        expect(cell('Double · Allotment, d2').getAttribute('aria-label')).toBe('Double · Allotment, d2: 33, changed')
+    })
+
+    it('a grid without layers, and one that saves cell by cell', async () => {
+        const plain = (v: string, extra: object = {}) => gridOf(['d1'], [{ value: v }], { layers: undefined, ...extra })
+        await open(plain('12'))
+        await type('Double, d1', '51')
+        expect(page.state.stock_edits).toEqual({ dbl: { d1: '51' } })
+        await answer(send(), plain('51'))
+        expect(page.state.stock_edits).toEqual({})
+        const actions: unknown[] = []
+        const immediate = { editMode: undefined, editActionId: 'edit' }
+        document.body.innerHTML = ''
+        await open(plain('12', immediate))
+        grid.addEventListener('action-requested', (e) => actions.push((e as CustomEvent).detail))
+        await type('Double, d1', '51')
+        await answer(send(), plain('51', immediate))
+        expect(actions).toEqual([{ actionId: 'edit', parameters: { _rowId: 'dbl', _columnId: 'd1', _value: '51' } }])
+        expect(page.state).toEqual({})
+    })
+
+    it('equal is what a person reads as equal', () => {
+        const number = { type: 'number' }
+        expect(sameCellValue(number, '5.0', '5')).toBe(true)
+        expect(sameCellValue(number, '.5', '0.50')).toBe(true)
+        expect(sameCellValue(number, '-0', '0')).toBe(true)
+        expect(sameCellValue(number, '-5', '5')).toBe(false)
+        expect(sameCellValue(number, '9007199254740993', '9007199254740992')).toBe(false)
+        expect(sameCellValue(number, '', '0')).toBe(false)
+        // a text is what is written: a code 007 is not 7
+        expect(sameCellValue({ type: 'text' }, '007', '7')).toBe(false)
+        expect(sameCellValue(null, '5.0', '5')).toBe(false)
+    })
+
+    it('an accepted number is the one that was sent as text', () => {
+        const edits = { a: { x: '51', y: '1' }, b: { x: '2' } }
+        expect(withoutAccepted(edits, { a: { x: 51 }, b: { x: '2' }, c: { x: '1' } })).toEqual({ a: { y: '1' } })
+        expect(withoutAccepted(edits, { a: { x: '52' } })).toBe(edits)
+        expect(withoutAccepted(undefined, { a: {} })).toBeUndefined()
+    })
+})

@@ -14,9 +14,11 @@ import type Action from '@mateu/shared/apiClients/dtos/componentmetadata/Action'
 import { chromeText, chromeTextf } from './chromeTexts'
 import {
     browserStorage, cellActionParameters, drawnEdits, editsByLayer, hasWindow, layerEditsKey, layeredGrid, layersOf,
-    readLayerChoice, refOfRow, selectionOfRows, selectionOnDrawnRows, toggleLayer, visibleLayers, windowParameters, writeLayerChoice,
+    readLayerChoice, refOfRow, selectionOfRows, selectionOnDrawnRows, toggleLayer, visibleLayers, settledEdits, windowParameters,
+    writeLayerChoice,
 } from './matrixLayers'
 import type { LayerRef, LayerEdits, WindowDirection } from './matrixLayers'
+import { departureOf, lastDeparture } from './echo'
 
 /**
  * A MATRIX of values (`MatrixGrid` on the wire): rows — metrics or types, grouped in collapsible
@@ -132,6 +134,9 @@ const DENSE_COLUMNS = 13
 export const stacksHeadings = (labels: string[]): boolean =>
     labels.length >= DENSE_COLUMNS && labels.every((l) => l.length <= 12 && /^\S+ \S+$/.test(l))
 
+/** What a cell's edit is compared with when its value was sent since the grid was drawn: nothing typed equals it. */
+const UNKNOWN = '\u0000'
+
 interface Editing { rowId: string, columnIndex: number, draft: string, invalid: boolean, typed: boolean }
 
 @customElement('mateu-matrix-grid')
@@ -158,6 +163,10 @@ export class MateuMatrixGrid extends LitElement {
     private drawn: MatrixGrid | undefined
     private refs: Record<string, LayerRef> = {}
     private seenGrid: MatrixGrid | undefined
+    /** The last request that had left when this grid came, and the edits sent since then (by state key): their cells
+     *  may hold on the server something else than the grid shows, so typing the shown value again is an edit too. */
+    private drawnAt = 0
+    private sentSince: Record<string, LayerEdits> = {}
     private dragFrom: CellRef | undefined
     private shape: SelectionShape = { rows: [], columns: [] }
     private visibleRows: MatrixRow[] = []
@@ -223,7 +232,13 @@ export class MateuMatrixGrid extends LitElement {
             const stored = this.state?.[this.key('selection')]
             if (stored) this.selection = selectionFromEntries(this.layered ? selectionOnDrawnRows(this.refs, stored) : stored)
         }
-        if (changed.has('grid')) { this.seenGrid = this.grid; this.editing = undefined }
+        if (changed.has('grid')) {
+            this.seenGrid = this.grid
+            this.drawnAt = lastDeparture()
+            this.sentSince = {}
+            // what is being typed goes on, if its cell is still there (the answer to a save, a refresh)
+            if (this.editing && !this.stillEditable(this.editing, changed.get('grid') as MatrixGrid | undefined)) this.editing = undefined
+        }
         this.toggleAttribute('has-attributes', !!this.grid?.attributeColumns?.length)
         this.toggleAttribute('selecting', this.selecting)
         this.toggleAttribute('dense', (this.grid?.columns?.length ?? 0) >= DENSE_COLUMNS)
@@ -248,6 +263,51 @@ export class MateuMatrixGrid extends LitElement {
         if (!this.state) return this.localEdits
         const e = this.state[this.key('edits')]
         return e && typeof e === 'object' ? e as MatrixEdits : {}
+    }
+
+    private stillEditable(editing: Editing, before: MatrixGrid | undefined): boolean {
+        const column = this.grid?.columns?.[editing.columnIndex]
+        if (!column || column.id !== before?.columns?.[editing.columnIndex]?.id || (!this.batch && !this.grid?.editActionId)) return false
+        const find = (rows: MatrixRow[]): MatrixRow | undefined => {
+            for (const row of rows) {
+                const found = row.id === editing.rowId ? row : find(row.children ?? [])
+                if (found) return found
+            }
+            return undefined
+        }
+        const row = find((this.drawn?.sections ?? []).flatMap((s) => s.rows ?? []))
+        return !!row && isEditableCell([row], this.grid!.columns!, 0, editing.columnIndex)
+    }
+
+    /** A grid drawn again: the edits it now shows have nothing left to save (not a change of the user's: a seed). */
+    private settleEdits() {
+        if (!this.batch) return
+        const gridId = this.gridId ?? 'matrix'
+        const plain = this.key('edits')
+        const stateOf = (key: string) => (!this.state && key === plain ? this.localEdits : this.stateValue(key))
+        for (const [key, value] of Object.entries(settledEdits(this.grid!, gridId, stateOf))) {
+            if (!this.state && key === plain) this.localEdits = value
+            else if (!this.state) this.localLayerEdits = { ...this.localLayerEdits, [key]: value }
+            this.dispatchEvent(new CustomEvent('value-changed', {
+                detail: { fieldId: key, value, seed: true, replace: true },
+                bubbles: true,
+                composed: true,
+            }))
+        }
+    }
+
+    /** The value an edit of the cell is compared with: the one shown, unless another one was sent since it was drawn. */
+    private originalOf(row: MatrixRow, columnIndex: number): string {
+        const ref = refOfRow(this.refs, row.id)
+        const key = ref.layerId ? layerEditsKey(this.gridId ?? 'matrix', ref.layerId) : this.key('edits')
+        const pending = this.stateValue(key)
+        if (departureOf(pending) > this.drawnAt) {
+            const sent = { ...this.sentSince[key] }
+            for (const [rowId, columns] of Object.entries(pending as LayerEdits)) sent[rowId] = { ...sent[rowId], ...columns }
+            this.sentSince[key] = sent
+        }
+        const columnId = this.grid!.columns![columnIndex].id
+        return columnId in (this.sentSince[key]?.[ref.rowId] ?? {}) ? UNKNOWN : row.cells?.[columnIndex]?.value ?? ''
     }
 
     private writeEdits(next: MatrixEdits) {
@@ -400,7 +460,7 @@ export class MateuMatrixGrid extends LitElement {
         this.editing = undefined
         const original = row.cells?.[columnIndex]?.value ?? ''
         if (this.batch) {
-            const next = withEdit(this.edits, row.id, column.id, accepted.value, original)
+            const next = withEdit(this.edits, row.id, column.id, accepted.value, this.originalOf(row, columnIndex))
             if (JSON.stringify(next) !== JSON.stringify(this.edits)) this.writeEdits(next)
         } else if (accepted.value !== original && grid.editActionId) {
             this.dispatch(grid.editActionId, row.id, columnIndex, accepted.value)
@@ -441,7 +501,7 @@ export class MateuMatrixGrid extends LitElement {
         e.preventDefault()
         const columns = this.grid!.columns ?? []
         const next = pasteEdits(this.visibleRows, columns, anchor, text, this.edits,
-            (r, c) => this.visibleRows[r]?.cells?.[c]?.value ?? '')
+            (r, c) => this.originalOf(this.visibleRows[r], c))
         if (JSON.stringify(next) !== JSON.stringify(this.edits)) this.writeEdits(next)
     }
 
@@ -506,6 +566,7 @@ export class MateuMatrixGrid extends LitElement {
     }
 
     updated(changed: Map<string, unknown>) {
+        if (changed.has('grid') && this.grid) this.settleEdits()
         this.fitHeight()
         const input = this.renderRoot.querySelector('td.editing input') as HTMLInputElement | null
         if (input) {

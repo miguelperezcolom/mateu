@@ -193,6 +193,51 @@ export const editsByLayer = (refs: Record<string, LayerRef>, edits: LayerEdits):
     return out
 }
 
+/** A number as a person reads it: `5.0`, `05` and `5` are the same one. */
+const plainNumber = (text: string): string => {
+    const negative = text.startsWith('-')
+    const [whole, decimals = ''] = text.replace(/^-/, '').split('.')
+    const figure = [whole.replace(/^0+(?=.)/, '') || '0', decimals.replace(/0+$/, '')].filter((part) => part !== '').join('.')
+    return negative && figure !== '0' ? `-${figure}` : figure
+}
+
+/** Whether two values of a cell are the same one: as text, or as a number where the cell's editor types numbers. */
+export const sameCellValue = (editor: MatrixLayerEditor | null | undefined, a: string, b: string): boolean => {
+    if (a === b) return true
+    const numeric = editor?.type === 'integer' || editor?.type === 'number'
+    const number = /^-?(\d+(\.\d*)?|\.\d+)$/
+    return numeric && number.test(a) && number.test(b) && plainNumber(a) === plainNumber(b)
+}
+
+/**
+ * The batch edits a grid drawn again leaves without anything to save, because it now shows the same value: by state
+ * key, what is left of each key that changes. Every layer counts, shown or not; the edits of cells the grid does not
+ * bring (another date window, another page) are not touched.
+ */
+export const settledEdits = (grid: LayeredGrid & { columns?: { id: string, editor?: MatrixLayerEditor | null }[] | null },
+    gridId: string, stateOf: (key: string) => unknown): Record<string, LayerEdits> => {
+    const { grid: all, refs } = layeredGrid(grid, layersOf(grid).map((l) => l.id))
+    const out: Record<string, LayerEdits> = {}
+    const pending = new Map<string, LayerEdits>()
+    const visit = (row: LayeredRow) => {
+        const ref = refOfRow(refs, row.id)
+        const key = ref.layerId ? layerEditsKey(gridId, ref.layerId) : `${gridId}_edits`
+        if (!pending.has(key)) pending.set(key, editsIn(stateOf(key)))
+        const edits = pending.get(key)![ref.rowId]
+        if (edits) (grid.columns ?? []).forEach((column, i) => {
+            const cell = row.cells?.[i]
+            if (!cell || !(column.id in edits)) return
+            if (!sameCellValue(column.editor ?? row.editor, edits[column.id], String(cell.value ?? ''))) return
+            const left = (out[key] ??= { ...pending.get(key)! })
+            const { [column.id]: _, ...others } = left[ref.rowId]
+            if (Object.keys(others).length) left[ref.rowId] = others; else delete left[ref.rowId]
+        })
+        ;(row.children ?? []).forEach(visit)
+    }
+    for (const section of all.sections ?? []) (section.rows ?? []).forEach(visit)
+    return out
+}
+
 /** The parameters of an immediate edit or a cell action: the real row, and the layer when there is one. */
 export const cellActionParameters = (refs: Record<string, LayerRef>, drawnRowId: string, columnId: string | undefined, value: string): Record<string, unknown> => {
     const ref = refOfRow(refs, drawnRowId)

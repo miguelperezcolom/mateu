@@ -1,5 +1,6 @@
 import { unconfirmedStepUpOf } from "@infra/http/stepUp.ts";
 import { carrying, sentStates, type SentStates } from "@infra/ui/echo";
+import { applyAcceptedEdits } from "@infra/ui/matrixAccepted";
 import {AxiosMateuApiClient} from "@infra/http/AxiosMateuApiClient";
 import { addReferencedRestSources } from "@infra/http/restSourceCatalogue.ts";
 import {appData, appState, upstream} from "@domain/state";
@@ -32,6 +33,7 @@ export class HttpService implements Service {
                 initiator
             })
         })
+        applyAcceptedEdits(uiIncrement, sent)
         if (uiIncrement?.appState) {
             appState.value = {...uiIncrement.appState}
             const litElement = initiator as LitElement

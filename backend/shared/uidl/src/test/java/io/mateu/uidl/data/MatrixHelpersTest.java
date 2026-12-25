@@ -166,4 +166,35 @@ class MatrixHelpersTest {
     assertThat(MatrixEdits.editsOf("x")).isEmpty();
     assertThat(MatrixEdits.stateKey("g")).isEqualTo("g_edits");
   }
+
+  @Test
+  void acceptedNamesEveryEditTheRequestCarriedOrOnlyThoseGiven() {
+    var state = new LinkedHashMap<String, Object>();
+    state.put("g_edits", Map.of("r", Map.of("c1", 5)));
+    state.put("g_edits_rate", Map.of("r", Map.of("c9", "7.50")));
+    state.put("g_edits_empty", Map.of());
+    state.put("g_selection", List.of());
+    state.put("other_edits", Map.of("r", Map.of("c1", "1")));
+    var all =
+        MatrixEdits.accepted(fake(RunActionRqDto.builder().componentState(state).build()), "g");
+    assertThat(all.type()).isEqualTo(UICommandType.MatrixEditsAccepted);
+    var expected =
+        Map.of(
+            "edits",
+            Map.of(
+                "g_edits", Map.of("r", Map.of("c1", "5")),
+                "g_edits_rate", Map.of("r", Map.of("c9", "7.50"))));
+    assertThat(all.data()).isEqualTo(expected);
+    // sent by a form through the page that has it
+    var byInitiator =
+        fake(RunActionRqDto.builder().parameters(Map.of("initiatorState", state)).build());
+    assertThat(MatrixEdits.accepted(byInitiator, "g").data()).isEqualTo(expected);
+    assertThat(MatrixEdits.accepted(null, "g").data()).isEqualTo(Map.of("edits", Map.of()));
+
+    var one = List.of(new MatrixEdits.Edit("r", "c1", "5"));
+    assertThat(MatrixEdits.accepted("g", "rate", one).data())
+        .isEqualTo(Map.of("edits", Map.of("g_edits_rate", Map.of("r", Map.of("c1", "5")))));
+    assertThat(MatrixEdits.accepted("g", null, one).data())
+        .isEqualTo(Map.of("edits", Map.of("g_edits", Map.of("r", Map.of("c1", "5")))));
+  }
 }
