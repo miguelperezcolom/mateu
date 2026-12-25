@@ -164,7 +164,7 @@ public abstract class ImportWizard<Row> extends Wizard implements TitleSupplier 
     var fields = autoMap(header, ImportRowAssembler.assignableFields(currentRequest, rowClass()));
     for (int i = 0; i < header.size(); i++) {
       var sampleValue = i < sample.size() ? sample.get(i) : "";
-      mapping.mappings.add(new ColumnMapping(header.get(i), sampleValue, fields.get(i)));
+      mapping.mappings.add(new ColumnMapping(i, header.get(i), sampleValue, fields.get(i)));
     }
   }
 

@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * Builds typed rows from parsed CSV records per the {@link ColumnMapping}s: coerces each cell into
@@ -58,15 +59,16 @@ final class ImportRowAssembler {
     if (records.isEmpty()) {
       return 0;
     }
+    var header = records.get(0);
     return (int)
-        records.get(0).stream()
+        IntStream.range(0, header.size())
             .filter(
                 column ->
                     mappings == null
                         || mappings.stream()
                             .noneMatch(
                                 mapping ->
-                                    column.equals(mapping.csvColumn)
+                                    mapping.positionIn(header) == column
                                         && fieldByName(httpRequest, rowClass, mapping.targetField)
                                             != null))
             .count();
@@ -131,7 +133,7 @@ final class ImportRowAssembler {
         if (mapping.targetField == null || mapping.targetField.isBlank()) {
           continue;
         }
-        int index = header.indexOf(mapping.csvColumn);
+        int index = mapping.positionIn(header);
         if (index < 0 || index >= record.size()) {
           continue;
         }

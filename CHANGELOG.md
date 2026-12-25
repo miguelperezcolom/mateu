@@ -161,6 +161,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   edited, or stays in the same one when there is none, and the arrows reach every cell. Vaadin and Aura.
 - **Matrix grid, large grids edited in batch:** the more rows a grid had, the slower each change was, because every cell went over
   the pending edits of the whole grid again. They are now read once per drawing. Vaadin and Aura.
+- **CSV import, two columns with the same header.** Each one keeps its own values: with `name,name` sent to two different
+  fields, both got the values of the first column. "Columns left out" counts the second one too.
 - **CSV import, two columns for one field.** With the headers `name,surname` both went to `name`, and every row kept the
   surname. A column with the name of a field now has it for itself, two that only look like the same field are left for the
   user to choose, and two columns set to the same field are refused, naming them, before anything is imported.

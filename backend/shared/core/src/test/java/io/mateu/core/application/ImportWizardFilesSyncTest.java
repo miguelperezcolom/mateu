@@ -107,6 +107,33 @@ class ImportWizardFilesSyncTest {
     assertThat(imported).extracting(Person::toString).containsExactly("Ana/Luna/null");
   }
 
+  // ── two columns with the same header ────────────────────────────────────────
+
+  @Test
+  void twoColumnsWithTheSameHeaderKeepTheirOwnValues() throws Exception {
+    var mapping = mapping("name,name\nAna,Anita\nLuis,Lucho\n");
+    assertThat(rows(mapping)).extracting(row -> row.get("sample")).containsExactly("Ana", "Anita");
+    assertThat(targets(mapping)).containsExactly("name", "");
+    rows(mapping).get(1).put("targetField", "alias");
+    var checked = checked(mapping);
+    assertThat(checked).containsEntry("columnsLeftOut", 0);
+    doImport(checked);
+    assertThat(imported)
+        .extracting(Person::toString)
+        .containsExactly("Ana/Anita/null", "Luis/Lucho/null");
+  }
+
+  @Test
+  void theSecondOfTwoEqualHeadersCanBeTheOnlyOneImported() throws Exception {
+    var mapping = mapping("name,name\nAna,Anita\n");
+    rows(mapping).get(0).put("targetField", "");
+    rows(mapping).get(1).put("targetField", "name");
+    var checked = checked(mapping);
+    assertThat(checked).containsEntry("columnsLeftOut", 1);
+    doImport(checked);
+    assertThat(imported).extracting(person -> person.name).containsExactly("Anita");
+  }
+
   // ── helpers ─────────────────────────────────────────────────────────────────
 
   private static Map<String, Object> mapping(String csv) throws Exception {
