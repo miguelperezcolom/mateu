@@ -142,6 +142,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   change), and the record is no longer marked as pending. If the first change was already on its way, the original is sent
   after it. Saving a form without changing anything no longer queues an empty change. In the browser and on the phone, with
   every backend.
+- **Matrix grid, keyboard:** in a grid without selection, Enter after an edit lost the focus when the cell below could not be edited
+  (a layer that is only read), and the arrows did not reach those cells. Enter now goes to the next cell of the column that can be
+  edited, or stays in the same one when there is none, and the arrows reach every cell. Vaadin and Aura.
 - **Matrix grid, large grids edited in batch:** the more rows a grid had, the slower each change was, because every cell went over
   the pending edits of the whole grid again. They are now read once per drawing. Vaadin and Aura.
 - **TypeScript:** a crud declared `@inlineEditing()` no longer announces that its rows can be saved from the list. The

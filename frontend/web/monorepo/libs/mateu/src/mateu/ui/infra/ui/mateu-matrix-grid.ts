@@ -23,7 +23,7 @@ import type { LayerRef, LayerEdits, WindowDirection } from './matrixLayers'
  * sections and nested in sub-rows — by columns, typically dates (an availability grid, a month ×
  * day strip, a spreadsheet). A column group (the month) spans its columns; a tone fills a column or
  * a cell and a MARK rings it; a link cell runs `cellActionId`; an editable cell is edited in place
- * (Enter/F2/double click/typing, Enter commits and moves down, Tab right, Escape cancels) and
+ * (Enter/F2/double click/typing, Enter commits and moves down to the next editable cell, Tab right, Escape cancels) and
  * commits through `editActionId` — or, in `batch` mode, into the host state `<gridId>_edits`.
  * Cells can be selected (`selection`), the selection is written into the host state as
  * `<gridId>_selection` (a seed: never dirty) and the "Selection" bar runs actions on it.
@@ -412,7 +412,7 @@ export class MateuMatrixGrid extends LitElement {
         const input = e.target as HTMLInputElement
         if (e.key === 'Enter') {
             e.preventDefault()
-            if (this.commit(row, columnIndex, input.value)) this.moveFocus(rowIndex + 1, columnIndex)
+            if (this.commit(row, columnIndex, input.value)) this.moveFocus(this.nextEditableRow(rowIndex, columnIndex), columnIndex)
         } else if (e.key === 'Tab' && !e.shiftKey) {
             e.preventDefault()
             if (this.commit(row, columnIndex, input.value)) this.moveFocus(rowIndex, columnIndex + 1)
@@ -455,6 +455,12 @@ export class MateuMatrixGrid extends LitElement {
         if (!row || !column) return
         this.focusCell = { rowId: row.id, columnId: column.id }
         this.focusAfterRender = true
+    }
+
+    /** The next row whose cell in this column can be edited (a layer only read is passed over); the same row when there is none. */
+    private nextEditableRow(rowIndex: number, columnIndex: number): number {
+        for (let r = rowIndex + 1; r < this.visibleRows.length; r++) if (this.canEdit(r, columnIndex)) return r
+        return rowIndex
     }
 
     private onCellKey(e: KeyboardEvent, row: MatrixRow, rowIndex: number, columnIndex: number) {
@@ -560,8 +566,10 @@ export class MateuMatrixGrid extends LitElement {
         const selected = this.selection.cells.has(key)
         const focused = this.focusCell ? this.focusCell.rowId === row.id && this.focusCell.columnId === column.id
             : firstFocusable?.rowId === row.id && firstFocusable.columnId === column.id
-        // with selection on, every cell is reachable (roving tab stop); without it, editable cells as before
-        const tabindex = this.selecting ? (focused ? '0' : '-1') : (editable ? '0' : nothing)
+        // with selection on, every cell is reachable (roving tab stop); without it Tab stops at the editable
+        // cells, and the arrows also reach the others of a grid that is edited
+        const edited = !!grid.editActionId || this.batch
+        const tabindex = this.selecting ? (focused ? '0' : '-1') : (editable ? '0' : edited ? '-1' : nothing)
         const classes = ['cell', tone, mark, editable ? 'editable' : '', past ? 'past' : '', cell.disabled ? 'disabled' : '',
             selected ? 'selected' : '', changed ? 'changed' : '', cell.icon && !value ? 'icon-only' : ''].filter(Boolean).join(' ')
         const icon = !cell.disabled && cell.icon ? html`<span class="icon" aria-hidden="true">${iconGlyph(cell.icon)}</span>` : nothing

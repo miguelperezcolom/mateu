@@ -163,6 +163,40 @@ describe('mateu-matrix-grid layers (DOM)', () => {
         expect(reads).toBe(1)
     })
 
+    it('without selection the keyboard keeps its place: arrows reach a read-only layer, Enter goes to the next editable cell', async () => {
+        const row = GRID.sections[0].rows[0]
+        await mount({ ...GRID, selection: undefined, sections: [{ id: 's', rows: [row, { ...row, id: 'sgl', label: 'Single' }] }] })
+        const focused = () => el.shadowRoot!.activeElement?.getAttribute('aria-label')
+        const edit = async (name: string, value: string) => {
+            key(cell(name), 'Enter')
+            await flush()
+            const input = $('td.editing input') as HTMLInputElement
+            input.value = value
+            key(input, 'Enter')
+            await flush()
+        }
+        cell('Double · Allotment, Mon 11').focus()
+        key(cell('Double · Allotment, Mon 11'), 'ArrowDown')
+        await flush()
+        expect(focused()).toBe('Double · Sold, Mon 11: 6')
+        key(cell('Double · Sold, Mon 11'), 'ArrowRight')
+        await flush()
+        expect(focused()).toBe('Double · Sold, Tue 12: 9')
+        // only the editable cells are Tab stops
+        expect(cell('Double · Sold, Mon 11').getAttribute('tabindex')).toBe('-1')
+        expect(cell('Double · Allotment, Mon 11').getAttribute('tabindex')).toBe('0')
+        await edit('Double · Allotment, Mon 11', '7')
+        expect(focused()).toBe('Single · Allotment, Mon 11: 10')
+        // the last one of its column: the focus stays in it
+        await edit('Single · Allotment, Mon 11', '8')
+        expect(focused()).toBe('Single · Allotment, Mon 11: 8, changed')
+    })
+
+    it('a grid that is only read has no focusable cells', async () => {
+        await mount({ ...GRID, selection: undefined, editMode: undefined })
+        expect($$('td[role="gridcell"][tabindex]')).toEqual([])
+    })
+
     it('a grid without layers or window draws no toolbar and keeps <id>_edits', async () => {
         await mount({ ...GRID, layers: undefined, windowActionId: undefined, sections: [{ id: 's', rows: [{ id: 'dbl', label: 'Double', editable: true, cells: [{ value: '1' }, { value: '2' }] }] }] })
         expect($('.toolbar')).toBeNull()
