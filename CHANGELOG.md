@@ -142,6 +142,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   change), and the record is no longer marked as pending. If the first change was already on its way, the original is sent
   after it. Saving a form without changing anything no longer queues an empty change. In the browser and on the phone, with
   every backend.
+- **Matrix grid, large grids edited in batch:** the more rows a grid had, the slower each change was, because every cell went over
+  the pending edits of the whole grid again. They are now read once per drawing. Vaadin and Aura.
 - **TypeScript:** a crud declared `@inlineEditing()` no longer announces that its rows can be saved from the list. The
   TypeScript server does not have that yet: the list never drew the cells as editable, and the save was always refused.
   Edit the record in its form. `@inlineEditing()` on a list field of a form works as before.

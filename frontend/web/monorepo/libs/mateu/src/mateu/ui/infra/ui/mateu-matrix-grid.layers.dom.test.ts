@@ -153,6 +153,16 @@ describe('mateu-matrix-grid layers (DOM)', () => {
         ])
     })
 
+    it('reads the pending edits once per layer to draw, however many rows there are', async () => {
+        const rows = Array.from({ length: 30 }, (_, i) => ({ ...GRID.sections[0].rows[0], id: `r${i}`, label: `Room ${i}` }))
+        await mount({ ...GRID, sections: [{ id: 's', rows }] })
+        let reads = 0
+        el.state = { get stock_edits_allotment() { reads++; return { r7: { d1: '3' } } } }
+        await flush()
+        expect(cell('Room 7 · Allotment, Mon 11').getAttribute('aria-label')).toBe('Room 7 · Allotment, Mon 11: 3, changed')
+        expect(reads).toBe(1)
+    })
+
     it('a grid without layers or window draws no toolbar and keeps <id>_edits', async () => {
         await mount({ ...GRID, layers: undefined, windowActionId: undefined, sections: [{ id: 's', rows: [{ id: 'dbl', label: 'Double', editable: true, cells: [{ value: '1' }, { value: '2' }] }] }] })
         expect($('.toolbar')).toBeNull()

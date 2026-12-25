@@ -380,9 +380,9 @@ export class MateuMatrixGrid extends LitElement {
         return isEditableCell(this.visibleRows, grid.columns ?? [], rowIndex, columnIndex)
     }
 
-    private displayed(row: MatrixRow, columnIndex: number): string {
+    private displayed(row: MatrixRow, columnIndex: number, edits = this.edits): string {
         const column = this.grid?.columns?.[columnIndex]
-        const edited = column ? this.edits[row.id]?.[column.id] : undefined
+        const edited = column ? edits[row.id]?.[column.id] : undefined
         return edited ?? row.cells?.[columnIndex]?.value ?? ''
     }
 
@@ -541,16 +541,15 @@ export class MateuMatrixGrid extends LitElement {
                 @blur="${(e: Event) => this.onEditorBlur(row, columnIndex, e.target as HTMLInputElement)}" /></td>`
     }
 
-    private renderCell(row: MatrixRow, rowIndex: number, columnIndex: number, firstFocusable: CellRef | undefined) {
+    private renderCell(row: MatrixRow, rowIndex: number, columnIndex: number, firstFocusable: CellRef | undefined, edits: MatrixEdits) {
         const grid = this.grid!
         const cell: MatrixCell = row.cells?.[columnIndex] ?? {}
         const column = grid.columns![columnIndex]
         const ref = { rowId: row.id, columnId: column.id }
         const key = cellKey(row.id, column.id)
-        const edits = this.edits
         const isEditing = this.editing && this.editing.rowId === row.id && this.editing.columnIndex === columnIndex
         const changed = !!edits[row.id] && column.id in edits[row.id]
-        const value = cell.disabled ? '' : (isEditing ? this.editing!.draft : this.displayed(row, columnIndex))
+        const value = cell.disabled ? '' : (isEditing ? this.editing!.draft : this.displayed(row, columnIndex, edits))
         const ruleTone = cell.disabled ? '' : toneByRules(grid.toneRules, value, refOfRow(this.refs, row.id).rowId, column.id, '')
         const tone = toneOf(ruleTone || cell.tone, column.tone)
         const mark = !cell.disabled && cell.mark && TONES.has(cell.mark) ? `mark-${cell.mark}` : ''
@@ -727,6 +726,8 @@ export class MateuMatrixGrid extends LitElement {
         const extraCells = (cls: string) => html`${attributeColumns.map((_, i) => html`<td class="${cls} attr" style="left: calc(12rem + ${i * 8}rem)"></td>`)}`
         const totalAfterHead = columns.length + (grid.addColumnActionId ? 1 : 0)
         const rowIndexOf = new Map(rowLines.map((l, i) => [l, i]))
+        // read once: it goes over every row of every layer shown
+        const edits = this.edits
         return html`
             ${this.renderToolbar()}
             ${grid.rowFilter ? html`<div class="filter"><input type="text" class="row-filter"
@@ -764,7 +765,7 @@ export class MateuMatrixGrid extends LitElement {
                                                 @click="${() => this.toggleRow(line.row.id)}"><span class="chevron" aria-hidden="true">${line.expanded ? '▾' : '▸'}</span>${this.rowLabel(line.row)}</button>`
                                         : this.rowLabel(line.row)}</th>
                                     ${attributeColumns.map((a, i) => html`<td class="attr" role="gridcell" style="left: calc(12rem + ${i * 8}rem)">${line.row.attributes?.[a.id] ?? ''}</td>`)}
-                                    ${columns.map((_, i) => this.renderCell(line.row, rowIndexOf.get(line)!, i, firstFocusable))}
+                                    ${columns.map((_, i) => this.renderCell(line.row, rowIndexOf.get(line)!, i, firstFocusable, edits))}
                                     ${grid.addColumnActionId ? html`<td class="cell add-cell"></td>` : nothing}
                                 </tr>`)}
                     </tbody>
