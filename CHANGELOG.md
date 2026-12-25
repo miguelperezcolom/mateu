@@ -19,6 +19,11 @@ take `access:` out of the records' route.
   (nothing is deleted then), undoing that delete, and creating a record under the id of such a record. Editing cells in
   the list and your own buttons on the ticked rows work as before: they are the list's, and their roles are declared
   there.
+- **What a closed page shows is not closed with it.** Closing a page, by its route or by a role on its class, does not
+  close the forms and lists inside it. They can still be opened without the page's role, with what they load, and their
+  buttons used: in Java, all those without a rule of their own; in .NET, Python and TypeScript, those the application
+  registers. Put the role on the class of the form, or of the list, too: then opening it answers 403 before anything is
+  loaded.
 - **At another address:** the same where the list is shown at another address, in a menu or inside a page.
 - **Editing and creating:** if what asks for the role is the address where a record is edited (`recs/:id/edit`) or the
   one for a new record (`recs/new`), saving it or creating one is refused in the list, wherever the list is shown.
@@ -29,18 +34,71 @@ take `access:` out of the records' route.
   writing its id (`07`).
 - **Offline (Java, .NET, Python):** devices no longer download such a record, and one that has it removes it the next
   time it synchronizes. A change of it is now rejected when the device sends it: it stays on the device, with the
-  reason, and the changes after it wait until the user tries again, edits it or discards it. A dataset with its own
-  roles (`@EyesOnly` on its source) isn't affected: those roles decide. In Java, a dataset over a store that no list is
-  tied to needs its own role.
+  reason, and the changes after it wait until the user tries again, edits it or discards it. If the user isn't
+  signed in, it isn't rejected: the app asks them to sign in, and then sends it. A dataset with its own
+  roles (`@EyesOnly` on its source) isn't affected: those roles decide. In Java, a dataset of your own that no
+  list shows or serves needs its own role, even if it reads the same store as a list.
+- **A dataset with its own roles, when the session is over (Java, .NET, Python):** the device now keeps its records and
+  the changes it hasn't sent, and asks the user to sign in if it has changes to send. Before, it dropped the records
+  and marked those changes as not sendable. The Redwood renderer and the desktop app still do.
+- **A role on the class of a list** (`@EyesOnly`), or `access:` on the list's own route:
+  - **What the list declares goes with it:** the classes of its rows, its detail page, its edit and creation forms and
+    its filters, those that answer their lookup fields (`@Lookup`), the forms that its own buttons and those of its
+    records open, and those of the objects and rows inside them. If what the method of a button returns doesn't name
+    the form's class, the form needs a role of its own: put it on its class. That is so for a method that returns
+    `Object`, or a `Dialog` or a `Drawer` with the form inside; in Python, also for one that doesn't say what it
+    returns. In TypeScript no method says it, so a form that `view()`, `edit()`, `creationForm()` or a button returns
+    needs a role on its own class. The lists that are only inside its records, or in the dialog of one of their fields,
+    also go with it, when the user can open none of those records. If a page that more people can open has a button
+    that answers one of those forms or lists, declare it as the return type of the method (`public OrderForm open()`,
+    not `Object`), or give it a route of its own. Otherwise, whoever doesn't have the role sees what the button
+    answers, but its buttons, its searches and anything it loads afterwards answer "You are not allowed to do this". If
+    what closes the records is `access:` on their route, only a list that opens that record to them, or a route of the
+    form's own, keeps it working. Filters with a class of their own stay open to whoever can open the list. So do the
+    forms that the list's own buttons open. In a crud, the filter bar and its lookup fields go on working for them too.
+  - **Opening counts as using.** Opening one of those classes is refused too, before anything of it is
+    created or loaded. A page doesn't count as showing a class to a user if its YAML file keeps that
+    field, or the button that opens it, from them. The content of a lazy tab opens for whoever can open the page
+    that has the tab.
+  - **Offline (Java, .NET, Python):** the devices of whoever can't open any of the lists of a dataset get none of its
+    records, and remove those they have the next time they synchronize. A change they send is rejected, a new record
+    too: it stays on the device, with the reason, until they try again or discard it. If they aren't signed in, the
+    device keeps everything, and asks them to sign in if it has changes to send. If the dataset is for more people
+    than the list, say so with a role on its source.
+- **A page that shows a form of a closed list.** If a page that more people can open shows a form that a closed list
+  also uses, and shows it from a method that returns `Object` or from `component()`, the form still appears for whoever
+  doesn't have the list's role, but its buttons, and anything it loads afterwards, answer 403. Before, they worked. If
+  a method shows it, declare the form as the method's return type (`public OrderForm open()`), or give the form a route
+  of its own. If `component()` shows it, give it a route. Put `access:` on that route for the people who use the page:
+  without it, the form is open to everybody. With the route, those people can ask for that form with any record: which
+  ones they may have is for your use case to check. In TypeScript this happens with the classes of the list's rows and
+  filters and the objects inside them, and the way out is always the route: the return type of a method doesn't count
+  there.
+- **In the web client, a change made offline is sent only by whoever made it**, also after signing in again. If
+  somebody else signs in on the same page while it is being sent, it waits on the device for its owner, and the Sync
+  panel doesn't show it to them. The Redwood renderer and the desktop app don't have this yet.
 - **Lists without a route:** in a list shown inside a page, the closed addresses that hang from that page count
   (`guests/:guest/rooms/:id`, where the guest's page shows `rooms`). If users now get a 403 there, give that list a route
   in the routes file. A closed address that nothing ties to the list changes nothing in it.
+- **WebFlux, Quarkus and Helidon, a YAML file named after a menu entry** (`shop/orders.yaml`): its access keys now count
+  for the class that the entry opens, where the menu says which class that is, as on Spring MVC and Micronaut since
+  3.3.2. Otherwise, name the class in the file with `viewModel:`. This doesn't need `access:` on any route.
+- **.NET, attributes of your own:** a role inside an attribute of your own whose namespace starts with "System" without
+  being one of .NET's (`SystemsApp`) now counts.
+- **Python, classes in modules whose name begins with "collections" or "typing":** an object of such a class now reaches
+  your code as its class, not as a `dict`. If your code reads the `dict`, change it (see below).
 
 See [What the address of a record covers](https://mateu.io/define/yaml/permissions/#what-the-address-of-a-record-covers).
 
 ### Fixed
 
 - Hardening of address handling.
+- **A button of a record's form is enabled by the record as it is stored**, also on WebFlux, Quarkus and Helidon: a
+  page left open could still run one that the stored record no longer allows.
+- **Python: classes in modules whose name begins with "collections" or "typing"** (`collections_app`). An object of such
+  a class, held by a page or a record, reached your code as a `dict` instead of its class, and the fields locked or
+  hidden in it weren't kept from the request. It now arrives as its class, with those fields kept. If your code reads
+  that `dict` (`page.pay["rate"]`), read the attribute instead (`page.pay.rate`).
 
 ## [3.3.2] - 2026-12-24
 

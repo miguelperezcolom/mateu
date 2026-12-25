@@ -1,6 +1,5 @@
 package io.mateu.core.infra;
 
-import io.mateu.uidl.di.MateuBeanProvider;
 import io.mateu.uidl.interfaces.RoutedClassProvider;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
@@ -51,12 +50,7 @@ public final class NothingToServeCheck {
    * "Mateu found no UI to serve … every Mateu URL will answer 404" at every start.
    */
   static int servedUis() {
-    if (!MateuBeanProvider.isInitialized()) {
-      return 0;
-    }
-    var providers = MateuBeanProvider.getBeans(RoutedClassProvider.class);
-    var resolvers = MateuBeanProvider.getBeans(io.mateu.uidl.interfaces.RouteResolver.class);
-    return (providers != null ? providers.size() : 0) + (resolvers != null ? resolvers.size() : 0);
+    return io.mateu.core.application.runaction.RoutedClasses.count();
   }
 
   /** Logs {@link #message} once per JVM, reading the routed classes from the bean container. */

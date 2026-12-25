@@ -2,11 +2,11 @@ package io.mateu.core.infra.offline;
 
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 
+import io.mateu.core.application.runaction.RoutedClasses;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Menu;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.di.MateuBeanProvider;
-import io.mateu.uidl.interfaces.RoutedClassProvider;
 import io.mateu.uidl.offline.Offline;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -37,9 +37,8 @@ public final class OfflineRoutes {
     }
     if (MateuBeanProvider.isInitialized()) {
       var mountPath = normalise(mount);
-      for (var provider : MateuBeanProvider.getSingletonBeans(RoutedClassProvider.class)) {
-        var type = provider.routedClass();
-        if (type == null || type == appClass) {
+      for (var type : RoutedClasses.all()) {
+        if (type == appClass) {
           continue;
         }
         var offline = MetaAnnotations.find(type, Offline.class);

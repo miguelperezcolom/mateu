@@ -325,7 +325,7 @@ internal sealed class PageScope
     {
         if (ReferenceEquals(root, wanted)) return true;
         if (root is null or string or System.Collections.IEnumerable or Type or Delegate || root.GetType().IsValueType
-            || root.GetType().Namespace?.StartsWith("System", StringComparison.Ordinal) == true || !seen.Add(root)) return false;
+            || Meta.IsOfTheRuntime(root.GetType()) || !seen.Add(root)) return false;
         return ReflectionMapper.EditableProperties(root.GetType()).Any(p => Holds(ValueOf(p, root), wanted, seen));
     }
 

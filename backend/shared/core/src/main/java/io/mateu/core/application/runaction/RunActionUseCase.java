@@ -460,6 +460,7 @@ public class RunActionUseCase {
   private Mono<?> resolveInstance(RunActionCommand command) {
     return Mono.just(command)
         .doOnNext(this::guardScope)
+        .doOnNext(io.mateu.core.infra.security.StoredForm::judgeNamed)
         .flatMap(ignored -> actionInstanceCreator.createInstance(command))
         .map(instance -> enforceClassLevelAccess(instance, command))
         .map(instance -> enforceSealedScope(instance, command))
@@ -494,7 +495,13 @@ public class RunActionUseCase {
               // access is judged on the view that finally opened, whatever the request said
               var again =
                   yamlUidlLoader == null ? null : yamlUidlLoader.guardOpened(command, instance);
-              return again == null ? Mono.just(instance) : resolveInstance(again);
+              if (again != null) {
+                return resolveInstance(again);
+              }
+              if (command.actionId() != null && !command.actionId().isBlank()) {
+                io.mateu.core.infra.security.StoredForm.judgeOpened(instance, command);
+              }
+              return Mono.just(instance);
             });
   }
 

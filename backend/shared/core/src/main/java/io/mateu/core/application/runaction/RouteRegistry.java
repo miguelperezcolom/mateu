@@ -787,9 +787,9 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
 
   /**
    * The mounts the container serves, normalized like a {@code basePath}: the base url of every
-   * generated {@link io.mateu.core.infra.MateuController} and the {@code @UI} path of every {@link
-   * io.mateu.uidl.interfaces.RoutedClassProvider}'s class. Empty when the container is not up yet
-   * (a unit test, a bundle build) — never fails.
+   * generated {@link io.mateu.core.infra.MateuController} and the {@code @UI} paths of every {@link
+   * RoutedClasses routed class}. Empty when the container is not up yet (a unit test, a bundle
+   * build) — never fails.
    */
   static Set<String> registeredMounts() {
     var mounts = new LinkedHashSet<String>();
@@ -806,15 +806,9 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
           }
         }
       }
-      var providers =
-          MateuBeanProvider.getBeans(io.mateu.uidl.interfaces.RoutedClassProvider.class);
-      if (providers != null) {
-        for (var provider : providers) {
-          var type = provider.routedClass();
-          var ui = type == null ? null : type.getAnnotation(io.mateu.uidl.annotations.UI.class);
-          if (ui != null) {
-            mounts.add(normalize(ui.value()));
-          }
+      for (var type : RoutedClasses.all()) {
+        for (var ui : type.getAnnotationsByType(io.mateu.uidl.annotations.UI.class)) {
+          mounts.add(normalize(ui.value()));
         }
       }
     } catch (Throwable t) {

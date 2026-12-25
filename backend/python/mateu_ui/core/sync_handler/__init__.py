@@ -705,6 +705,7 @@ class SyncHandler(
         elsewhere_token = elsewhere.set(None)
         try:
             asked, rq = rq, self._guard_yaml_access(rq)
+            self.ensure_record_of_an_open_list(rq)
             known = set(self._view_model_names(rq))
             seen: set[type] = set()
 
@@ -957,19 +958,35 @@ class SyncHandler(
 
     def _opened_elsewhere(self, cls: type, route: str) -> None:
         """Hides what the layouts of the routes that open ``cls`` hide from the caller, where ANOTHER
-        page shows it: at one of its own routes, that one's; anywhere else, all of them."""
+        page shows it."""
+        name = type_name(cls)
+        hidden, locked, _, files = self._kept_by_files(cls, route)
+        shut(cls, hidden, locked)
+        if not hidden:
+            return
+        if name not in self._said_elsewhere:
+            self._said_elsewhere.add(name)
+            action_guard.log.warning(
+                "%s: another page shows it, without %s: the file of %s hides it from this caller. "
+                "(Said once per class.)", name, ", ".join(sorted(hidden)), ", ".join(f"'{f}'" for f in files),
+            )
+
+    def _kept_by_files(self, cls: type, route: str) -> tuple[set[str], set[str], set[str], list[str]]:
+        """What the layouts of the routes that open ``cls`` hide from the caller, lock for them and refuse them to run
+        (and which hide something): at one of its own routes, that one's; anywhere else, all of them."""
         from ..translations import locale_of
 
         name = type_name(cls)
+        hidden: set[str] = set()
+        locked: set[str] = set()
+        refused: set[str] = set()
+        files: list[str] = []
         every, _, _ = self._bindings_of(name)
         if not every:
-            return
+            return hidden, locked, refused, files
         foreign = self._foreign_bindings_of(name, route)
         at = route if self._has_definition(route) else self._deepest_spec_prefix(route)
         components = getattr(self, "components", None)
-        hidden: set[str] = set()
-        locked: set[str] = set()
-        files = []
         for each in foreign if foreign is not None else [at] if at in every else every:
             if (problem := self.yaml_specs.problem_of(each)) is not None:
                 refuse_unreadable(problem)
@@ -985,6 +1002,7 @@ class SyncHandler(
                 continue
             here = set(personal.hidden_fields)
             locked |= set(personal.locked_fields)
+            refused |= set(personal.refused_actions)
             if components is not None:
                 # what the business components it is made of keep from the caller
                 kept, unseen = components.of_layout(spec.layout, personal.layout, self.mapper.authorized)
@@ -993,15 +1011,7 @@ class SyncHandler(
             if here:
                 hidden |= here
                 files.append(each)
-        shut(cls, hidden, locked)
-        if not hidden:
-            return
-        if name not in self._said_elsewhere:
-            self._said_elsewhere.add(name)
-            action_guard.log.warning(
-                "%s: another page shows it, without %s: the file of %s hides it from this caller. "
-                "(Said once per class.)", name, ", ".join(sorted(hidden)), ", ".join(f"'{f}'" for f in files),
-            )
+        return hidden, locked, refused, files
 
     def _view_model_names(self, rq: RunActionRq) -> list[str]:
         """The view models a request may run, by type name: the one it NAMES (as before), and the

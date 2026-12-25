@@ -15,6 +15,7 @@ import io.mateu.core.testutil.FakeHttpRequest;
 import io.mateu.core.testutil.SpecsDir;
 import io.mateu.core.testutil.TestMateu;
 import io.mateu.dtos.RunActionRqDto;
+import io.mateu.uidl.annotations.Action;
 import io.mateu.uidl.annotations.App;
 import io.mateu.uidl.annotations.Button;
 import io.mateu.uidl.annotations.EditableOnlyWhenCreating;
@@ -23,6 +24,8 @@ import io.mateu.uidl.annotations.InlineEditing;
 import io.mateu.uidl.annotations.ListToolbarButton;
 import io.mateu.uidl.annotations.Menu;
 import io.mateu.uidl.annotations.Subresource;
+import io.mateu.uidl.annotations.Trigger;
+import io.mateu.uidl.annotations.TriggerType;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.annotations.ViewToolbarButton;
 import io.mateu.uidl.data.CrudDisplay;
@@ -74,6 +77,7 @@ class AddressesSyncTest {
     }
   }
 
+  @Trigger(type = TriggerType.OnValueChange, actionId = "changed", propertyName = "name")
   public static class Room implements Identifiable {
     public String id;
     public String name;
@@ -89,6 +93,16 @@ class AddressesSyncTest {
     @Override
     public String id() {
       return id;
+    }
+
+    @Button
+    public void ring() {
+      DID.add("ring");
+    }
+
+    @Action
+    public void changed() {
+      DID.add("changed");
     }
 
     @ViewToolbarButton
@@ -298,6 +312,60 @@ class AddressesSyncTest {
   @UI("/addressed-hand")
   public static class ByHand extends WritesItsOwn {}
 
+  public static class Numbered {
+    public Integer id;
+    public String name;
+
+    public Numbered() {}
+
+    Numbered(Integer id, String name) {
+      this.id = id;
+      this.name = name;
+    }
+  }
+
+  /** The list that writes its own save, whose ids are numbers. */
+  @UI("/addressed-numbers")
+  public static class Numbers
+      extends Crud<Numbered, Numbered, Numbered, Object, Numbered, Integer> {
+    @Override
+    public ListingData<Numbered> search(SearchRequest request, HttpRequest httpRequest) {
+      return ListingData.from(List.of(view(7, httpRequest), view(8, httpRequest)));
+    }
+
+    @Override
+    public Numbered view(Integer id, HttpRequest httpRequest) {
+      return id == 7 ? new Numbered(7, "SEVEN") : id == 8 ? new Numbered(8, "EIGHT") : null;
+    }
+
+    @Override
+    public Numbered edit(Integer id, HttpRequest httpRequest) {
+      return view(id, httpRequest);
+    }
+
+    @Override
+    public Numbered creationForm(HttpRequest httpRequest) {
+      return new Numbered();
+    }
+
+    @Override
+    public Integer create(HttpRequest httpRequest) {
+      return null;
+    }
+
+    @Override
+    public void deleteAllById(List<Integer> ids, HttpRequest httpRequest) {}
+
+    @Override
+    public Integer save(HttpRequest httpRequest) {
+      // in its own way, as an application may
+      var said = String.valueOf(httpRequest.getComponentState(Map.class).get("id"));
+      var id = Integer.valueOf(said.trim());
+      DID.add("save " + id);
+      return id;
+    }
+  }
+
   /** The list with two addresses in the routes file. */
   public static class Twice extends Nested {}
 
@@ -311,7 +379,12 @@ class AddressesSyncTest {
   }
 
   /** The list that only menus open. */
-  public static class InMenus extends WritesItsOwn {}
+  public static class InMenus extends WritesItsOwn implements Restorable<String> {
+    @Override
+    public void restoreAllById(List<String> ids, HttpRequest httpRequest) {
+      ids.forEach(id -> DID.add("restore " + id));
+    }
+  }
 
   @UI("/addressed-front-desk")
   @App
@@ -331,6 +404,21 @@ class AddressesSyncTest {
     @Menu
     @EyesOnly(roles = "boss")
     InMenus rooms;
+  }
+
+  /** The page that only the routes file names. */
+  public static class Folder {
+    @Subresource public Within rooms;
+  }
+
+  /** The page whose items show the list. */
+  @UI("/addressed-street")
+  public static class Street {
+    public List<House> houses = new java.util.ArrayList<>();
+  }
+
+  public static class House {
+    @Subresource public Within rooms;
   }
 
   /** The record whose page shows the list. */
@@ -367,6 +455,7 @@ class AddressesSyncTest {
           Map.entry("nested", Nested.class),
           Map.entry("mounted", Mounted.class),
           Map.entry("byhand", ByHand.class),
+          Map.entry("numbered", Numbers.class),
           Map.entry("twice", Twice.class),
           Map.entry("within", Within.class),
           Map.entry("menus", InMenus.class));
@@ -377,7 +466,11 @@ class AddressesSyncTest {
           "page", "addressed-closed/7",
           "unknown", "addressed-stays/7",
           "tied", "addressed-page/rooms/7",
-          "below", "addressed-people/:id/rooms/7");
+          "below", "addressed-people/:id/rooms/7",
+          "bound", "addressed-folders/:folder/rooms/:id",
+          "deep", "addressed-street/houses/:house/rooms/:id",
+          "menu", "addressed-front-desk/rooms/:id",
+          "served", "addressed-desk/addressed/:id");
 
   private static final String SHOP = "/addressed-shop";
 
@@ -414,7 +507,9 @@ class AddressesSyncTest {
   }
 
   static Stream<Arguments> cases() {
-    return Stream.of("closed", "one", "edit", "new", "unknown", "page", "tied", "below")
+    return Stream.of(
+            "closed", "one", "edit", "new", "unknown", "page", "tied", "below", "bound", "deep",
+            "menu", "served")
         .flatMap(
             closed ->
                 StreamSupport.stream(table().get(closed).spliterator(), false)
@@ -432,7 +527,10 @@ class AddressesSyncTest {
               "type: Routes\nroutes:\n"
                   + "  - {route: '"
                   + alone
-                  + "', access: {roles: [boss]}}\n"));
+                  + "', access: {roles: [boss]}}\n"
+                  + "  - {route: 'addressed-folders/:folder', viewModel: '"
+                  + Folder.class.getName()
+                  + "'}\n"));
       return over(asked);
     }
     var routes = new StringBuilder("type: Routes\nroutes:\n");
@@ -459,7 +557,11 @@ class AddressesSyncTest {
         .append("'}\n  - {route: 'addressed-guests/:guest/rooms")
         .append(record)
         .append("', access: {roles: [boss]}}\n");
-    for (var at : List.of("addressed-front/list", "addressed-back/list")) {
+    // the first of the two opens every record of its class
+    for (var at :
+        onlyItsList
+            ? List.of("addressed-back/list")
+            : List.of("addressed-front/list", "addressed-back/list")) {
       routes.append("  - {route: '" + at + "', viewModel: '" + Twice.class.getName() + "'}\n");
     }
     routes
@@ -539,22 +641,51 @@ class AddressesSyncTest {
     }
   }
 
+  /** What the application serves. */
+  private Class<?>[] uis = {
+    Street.class,
+    Rooms.class,
+    Drawer.class,
+    Inline.class,
+    Typed.class,
+    Loose.class,
+    ByHand.class,
+    Numbers.class,
+    Page.class,
+    Closed.class,
+    People.class,
+    FrontDesk.class,
+    Desk.class,
+  };
+
+  private boolean onlyItsList;
+
+  private void only(Class<?>... lists) {
+    onlyItsList = true;
+    uis = Stream.concat(Stream.of(lists), Stream.of(Desk.class)).toArray(Class<?>[]::new);
+  }
+
+  /**
+   * One list that opens the record is enough, and most of the lists here are of the same class. A
+   * case that names the class of the record is of its own list only. Without this they fail: which
+   * list the request says does not count there, only whether some list opens the record.
+   */
+  private void onlyFor(JsonNode c) {
+    if (sentToTheRecord(c)) {
+      only(LISTS.get(c.get("list").asText()));
+    }
+  }
+
+  /** A button inside the record is sent to the record's own class. */
+  private static boolean sentToTheRecord(JsonNode c) {
+    return c.has("entity") || c.path("action").asText("").startsWith("nested-form-action-");
+  }
+
   private <T> T over(Function<TestMateu, T> asked) throws Exception {
     return SpecsDir.over(
         specs,
         cl -> {
-          try (var mateu =
-              TestMateu.withUis(
-                  Rooms.class,
-                  Drawer.class,
-                  Inline.class,
-                  Typed.class,
-                  Loose.class,
-                  ByHand.class,
-                  Page.class,
-                  Closed.class,
-                  People.class,
-                  Desk.class)) {
+          try (var mateu = TestMateu.withUis(uis)) {
             return asked.apply(mateu);
           }
         });
@@ -565,7 +696,9 @@ class AddressesSyncTest {
     var type = LISTS.get(c.get("list").asText());
     var list = addressOf(type);
     // a browser under a base path sends the address without it
-    var base = type == Mounted.class ? SHOP : "";
+    var base = type == Mounted.class ? SHOP : c.path("mount").asText("");
+    var sent =
+        c.path("address").asText((c.has("mount") ? "" : base) + list + c.path("under").asText(""));
     var state = c.has("state") ? JSON.convertValue(c.get("state"), Map.class) : Map.of();
     var parameters =
         c.has("parameters") ? JSON.convertValue(c.get("parameters"), Map.class) : Map.of();
@@ -577,14 +710,13 @@ class AddressesSyncTest {
                   mateu,
                   base,
                   RunActionRqDto.builder()
-                      .route(c.path("address").asText(base + list).substring(base.length()))
+                      .route(
+                          c.path("address").isNull()
+                              ? null
+                              : c.has("mount") ? sent : sent.substring(base.length()))
                       .consumedRoute(
                           c.path("consumed").isNull() ? null : c.path("consumed").asText(list))
-                      // a button inside the record is sent to the record's own class
-                      .serverSideType(
-                          c.path("action").asText("").startsWith("nested-form-action-")
-                              ? Room.class.getName()
-                              : type.getName())
+                      .serverSideType(sentToTheRecord(c) ? Room.class.getName() : type.getName())
                       .actionId(c.path("action").asText(""))
                       .componentState(state)
                       .parameters(parameters)
@@ -602,6 +734,7 @@ class AddressesSyncTest {
   @ParameterizedTest(name = "{0}: {1}")
   @MethodSource("cases")
   void theAddressOfARecordSaysWhoOpensIt(String closed, String name, JsonNode c) throws Exception {
+    onlyFor(c);
     var answers = served(closed, mateu -> List.of(ask(mateu, c, "boss"), ask(mateu, c, "staff")));
     var boss = answers.get(0);
     var staff = answers.get(1);
@@ -692,6 +825,7 @@ class AddressesSyncTest {
   @ParameterizedTest
   @ValueSource(booleans = {true, false})
   void aButtonInsideTheRecordIsOfTheRecordItsPageSays(boolean inATab) throws Exception {
+    only(Rooms.class);
     var state =
         new java.util.HashMap<String, Object>(
             Map.of("id", "7", "name", "X", "_recordId", "7", "_pageRoute", "/addressed"));
@@ -718,35 +852,62 @@ class AddressesSyncTest {
     assertThat(DID).isEmpty();
   }
 
+  /** The record is in two lists, and one that they may open shows it. */
+  @Test
+  void aMethodOfARecordThatAnotherListOpensRuns() throws Exception {
+    only(Rooms.class, Page.class);
+    var c = JSON.createObjectNode().put("list", "rooms").put("action", "ring").put("entity", true);
+    c.putObject("state").put("id", "7");
+    assertThat(served("closed", mateu -> ask(mateu, c, "staff")).did()).isEqualTo("ring");
+  }
+
   @Test
   void aCreateOverMcpGoesByTheAddressForIt() throws Exception {
-    for (var who : List.of("boss", "staff")) {
-      for (var route : List.of("addressed-typed/new", "addressed-typed")) {
-        DID.clear();
-        served(
-            "new",
-            mateu -> {
-              io.mateu.core.application.mcp.McpService.HttpRequestFactory requests =
-                  rq -> {
-                    var request = new FakeHttpRequest(rq).withAttribute("baseUrl", "");
-                    request.withPrincipal(
-                        new io.mateu.core.infra.security.AuthenticatedPrincipal(
-                            CallerIdentity.withRoles(who, List.of(who))));
-                    return request;
-                  };
-              try {
-                new io.mateu.core.application.mcp.McpService(mateu.service(), JSON)
-                    .runAction(route, "create", Map.of("id", "5", "name", "X"), "", requests);
-              } catch (RuntimeException refused) {
-                assertThat(who).as("%s", refused).isEqualTo("staff");
-              }
-              return null;
-            });
-        assertThat(DID)
-            .as(who + " " + route)
-            .isEqualTo(who.equals("boss") ? List.of("save 5") : List.of());
-      }
+    Map<String, Object> form = Map.of("id", "5", "name", "X");
+    for (var route : List.of("addressed-typed/new", "addressed-typed")) {
+      assertThat(overMcp("new", "boss", route, "create", form)).containsExactly("save 5");
+      assertThat(overMcp("new", "staff", route, "create", form)).isEmpty();
     }
+  }
+
+  /** The list that only the menu of an app shows. */
+  @Test
+  void anAgentOpensNoMoreThanTheCaller() throws Exception {
+    Map<String, Object> form = Map.of("id", "7", "name", "X");
+    var at = "addressed-front-desk/rooms";
+    for (var how : List.of("save", "delete")) {
+      Map<String, Object> state =
+          how.equals("save") ? form : Map.of("crud_selected_items", List.of(form));
+      var route = how.equals("save") ? at + "/7/edit" : at;
+      assertThat(overMcp("menu", "boss", route, how, state)).containsExactly(how + " 7");
+      assertThat(overMcp("menu", "staff", route, how, state)).isEmpty();
+    }
+  }
+
+  private List<String> overMcp(
+      String closed, String who, String route, String action, Map<String, Object> state)
+      throws Exception {
+    DID.clear();
+    served(
+        closed,
+        mateu -> {
+          io.mateu.core.application.mcp.McpService.HttpRequestFactory requests =
+              rq -> {
+                var request = new FakeHttpRequest(rq).withAttribute("baseUrl", "");
+                request.withPrincipal(
+                    new io.mateu.core.infra.security.AuthenticatedPrincipal(
+                        CallerIdentity.withRoles(who, List.of(who))));
+                return request;
+              };
+          try {
+            new io.mateu.core.application.mcp.McpService(mateu.service(), JSON)
+                .runAction(route, action, state, "", requests);
+          } catch (RuntimeException refused) {
+            assertThat(who).as("%s", refused).isEqualTo("staff");
+          }
+          return null;
+        });
+    return List.copyOf(DID);
   }
 
   @Test

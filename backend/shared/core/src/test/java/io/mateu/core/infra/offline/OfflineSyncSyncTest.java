@@ -175,6 +175,24 @@ class OfflineSyncSyncTest {
 
   // ------------------------------------------------------------------ pull
 
+  /** Nobody signed in: the device waits for its user, it isn't told that they may not. */
+  @Test
+  void aDatasetForARoleWaitsForItsUserToSignIn() {
+    var other = TestIdentities.headersWithRoles("other");
+    assertThat(manifest(TestIdentities.headersWithRoles("manager"))).doesNotContainKey("signedOut");
+    assertThat(manifest(other)).doesNotContainKey("signedOut");
+    assertThat(manifest(Map.of())).containsEntry("signedOut", true);
+    assertThat(statusOf("payroll", Map.of())).isEqualTo(401);
+    assertThat(statusOf("payroll", other)).isEqualTo(403);
+    assertThat(statusOf("nothing", Map.of())).isEqualTo(403);
+  }
+
+  private int statusOf(String dataset, Map<String, String> headers) {
+    return org.assertj.core.api.Assertions.catchThrowableOfType(
+            MateuForbiddenException.class, () -> pull(dataset, null, headers))
+        .status();
+  }
+
   @Test
   void aPullAnswersEveryRecordAsAListingRowWithoutTheFieldsTheCallerMayNotRead() {
     var page = pull("jobs", null, Map.of());

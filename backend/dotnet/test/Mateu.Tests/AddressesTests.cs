@@ -110,6 +110,26 @@ public class AddressedHand : IListing<AddressedByHand>, INavigable<AddressedByHa
     }
 }
 
+public class AddressedNumber
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+}
+
+/// <summary>The list that writes its own save, whose ids are numbers.</summary>
+[UI("/addressed-numbers")]
+public class AddressedNumbered : IListing<AddressedNumber>, INavigable<AddressedNumber, int>, IEditable<AddressedNumber, int>
+{
+    public ListingData<AddressedNumber> Search(SearchRequest request) => ListingData<AddressedNumber>.From([Edit(7), Edit(8)]);
+    public AddressedNumber View(int id) => Edit(id);
+    public AddressedNumber Edit(int id) => id is 7 or 8 ? new() { Id = id, Name = id == 7 ? "SEVEN" : "EIGHT" } : null!;
+    public int Save(AddressedNumber editor)
+    {
+        AddressedList.Did.Add("save " + editor.Id);
+        return editor.Id;
+    }
+}
+
 /// <summary>The list with two addresses in the routes file.</summary>
 public class AddressedTwice : AddressedList;
 
@@ -121,6 +141,34 @@ public class AddressedPage
 {
     public string Name { get; set; } = "Page";
     [Subresource] public AddressedWithin? Rooms { get; set; }
+}
+
+public class AddressedHouse
+{
+    [Subresource] public AddressedWithin? Rooms { get; set; }
+}
+
+/// <summary>The page whose items show the list.</summary>
+[UI("/addressed-street")]
+public class AddressedStreet
+{
+    public List<AddressedHouse> Houses { get; set; } = [];
+}
+
+/// <summary>The page that only the routes file names.</summary>
+public class AddressedFolder
+{
+    [Subresource] public AddressedWithin? Rooms { get; set; }
+}
+
+/// <summary>The list that only a menu shows.</summary>
+public class AddressedInMenus : AddressedList;
+
+[UI("/addressed-front-desk")]
+[App("Front desk")]
+public class AddressedFrontDesk
+{
+    [MenuItem("Rooms")] public AddressedInMenus Rooms() => new();
 }
 
 /// <summary>The record whose page shows the list.</summary>
@@ -159,12 +207,17 @@ public sealed class AddressesTests
         ["unknown"] = "addressed-stays/7",
         ["tied"] = "addressed-page/rooms/7",
         ["below"] = "addressed-people/:id/rooms/7",
+        ["bound"] = "addressed-folders/:folder/rooms/:id",
+        ["deep"] = "addressed-street/houses/:house/rooms/:id",
+        ["menu"] = "addressed-front-desk/rooms/:id",
+        ["served"] = "addressed-desk/addressed/:id",
     };
     private static readonly Dictionary<string, Type> Lists = new()
     {
         ["rooms"] = typeof(AddressedRooms), ["drawer"] = typeof(AddressedDrawer), ["inline"] = typeof(AddressedInline), ["typed"] = typeof(AddressedTyped),
         ["nested"] = typeof(AddressedNested), ["mounted"] = typeof(AddressedMounted),
-        ["loose"] = typeof(AddressedLoose), ["byhand"] = typeof(AddressedHand), ["twice"] = typeof(AddressedTwice), ["within"] = typeof(AddressedWithin),
+        ["loose"] = typeof(AddressedLoose), ["byhand"] = typeof(AddressedHand), ["numbered"] = typeof(AddressedNumbered), ["twice"] = typeof(AddressedTwice), ["within"] = typeof(AddressedWithin),
+        ["menus"] = typeof(AddressedInMenus),
     };
 
     private static JsonObject Read()
@@ -185,7 +238,7 @@ public sealed class AddressesTests
         var id = closed switch { "one" => "7", "edit" => ":id/edit", "new" => "new", _ => ":id" };
         var root = Directory.CreateTempSubdirectory("addresses-").FullName;
         File.WriteAllText(Path.Combine(root, "routes.yaml"), "type: Routes\nroutes:\n" + string.Concat(
-            new[] { "addressed", "addressed-drawer", "addressed-inline", "addressed-typed", "addressed-loose", "addressed-hand" }
+            new[] { "addressed", "addressed-drawer", "addressed-inline", "addressed-typed", "addressed-loose", "addressed-hand", "addressed-numbers" }
                 .Select(list => $"  - {{route: '{list}/{id}', access: {{roles: [boss]}}}}\n"))
             + string.Concat(new[] { "front", "back" }.Select(at => $"  - {{route: 'addressed-{at}/list', viewModel: {typeof(AddressedTwice).FullName}}}\n"))
             + $"  - {{route: 'addressed-back/list/{id}', access: {{roles: [boss]}}}}\n"
@@ -198,7 +251,8 @@ public sealed class AddressesTests
         if (Alone.TryGetValue(closed, out var at))
         {
             Directory.Delete(Path.Combine(root, "shop"), true);
-            File.WriteAllText(Path.Combine(root, "routes.yaml"), $"type: Routes\nroutes:\n  - {{route: '{at}', access: {{roles: [boss]}}}}\n");
+            File.WriteAllText(Path.Combine(root, "routes.yaml"), $"type: Routes\nroutes:\n  - {{route: '{at}', access: {{roles: [boss]}}}}\n"
+                + $"  - {{route: 'addressed-folders/:folder', viewModel: {typeof(AddressedFolder).FullName}}}\n");
         }
         return new SyncHandler(new MateuRegistry(typeof(AddressesTests).Assembly), specsDir: root, identity: () => new Identity(Roles: [who]))
         {
@@ -209,7 +263,7 @@ public sealed class AddressesTests
     private static Dictionary<string, object?> Of(JsonNode? values) =>
         values is null ? [] : JsonSerializer.Deserialize<Dictionary<string, object?>>(values.ToJsonString())!;
 
-    private static (bool Refused, bool Shows, string Did) Ask(string closed, JsonNode c, string who)
+    private static (bool Refused, bool Shows, string Did) Ask(string closed, JsonNode c, string who, bool asRecord = false)
     {
         var type = Lists[$"{c["list"]}"];
         var list = $"{c["list"]}" switch
@@ -218,6 +272,7 @@ public sealed class AddressesTests
             "mounted" => "/addressed-shop/list",
             "twice" => "/addressed-front/list",
             "within" => "/_subresource/AddressedPage/rooms",
+            "menus" => "/addressed-front-desk/rooms",
             _ => "/" + type.GetCustomAttributes(typeof(UIAttribute), true).Cast<UIAttribute>().Single().Route.Trim('/'),
         };
         AddressedList.Did.Clear();
@@ -225,7 +280,7 @@ public sealed class AddressesTests
         {
             var answer = JsonSerializer.Serialize(Server(closed, who).Handle(new RunActionRqDto
             {
-                Route = $"{c["address"] ?? list}", ConsumedRoute = c is JsonObject o && o.ContainsKey("consumed") ? (string?)c["consumed"] : list, ServerSideType = type.FullName, ActionId = $"{c["action"]}",
+                Route = c["address"] is { } at ? $"{at}" : list + $"{c["under"]}", ConsumedRoute = c is JsonObject o && o.ContainsKey("consumed") ? (string?)c["consumed"] : list, ServerSideType = asRecord ? typeof(AddressedRoom).FullName : type.FullName, ActionId = $"{c["action"]}",
                 ComponentState = Of(c["state"]), Parameters = Of(c["parameters"]),
             }));
             return (false, answer.Contains("SEVEN") && !answer.Contains("EIGHT"), string.Join(";", AddressedList.Did));
@@ -248,6 +303,11 @@ public sealed class AddressesTests
         var boss = Ask(closed, c, "boss");
         var staff = Ask(closed, c, "staff");
 
+        if (c["nowhere"]?.AsArray().Any(n => $"{n}" == "dotnet") == true)
+        {
+            Assert.Equal(((false, ""), (false, "")), ((boss.Shows, boss.Did), (staff.Shows, staff.Did)));
+            return;
+        }
         Assert.False(boss.Refused);
         if (c["shows"] is not null) Assert.True(boss.Shows);
         if (c["does"] is { } does) Assert.Equal($"{does}", boss.Did);
@@ -260,6 +320,8 @@ public sealed class AddressesTests
                 Assert.DoesNotContain("7", staff.Did);
                 break;
         }
+        // no route of this server serves the class of a record, but whoever sends it gets nothing either
+        if (c["entity"] is not null) Assert.Equal("", Ask(closed, c, "staff", asRecord: true).Did);
         foreach (var consumed in new[] { "", "_empty", "/addressed-elsewhere", null })
         {
             var varied = c.DeepClone();

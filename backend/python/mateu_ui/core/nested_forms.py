@@ -27,6 +27,8 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any, ClassVar, Final, get_origin
 
+from .naming import is_of
+
 #: The action-id prefix of a nested form's methods (Java's RunMethodActionRunner).
 NESTED_ACTION_PREFIX = "nested-form-action-"
 
@@ -85,8 +87,7 @@ def is_nested_form_type(t: Any) -> bool:
         return False
     if issubclass(t, (list, tuple, set, frozenset, dict)):
         return False
-    module = getattr(t, "__module__", "") or ""
-    if module == "builtins" or module.startswith(("mateu_ui", "typing", "collections")):
+    if is_of(t, "builtins", "mateu_ui", "typing", "collections"):
         return False
     if getattr(t, "__mateu_ui__", None) is not None:
         return False  # a routed view: an embedded island, never a nested form

@@ -121,10 +121,13 @@ public final class RecordCalls {
 
   public static boolean mayOpen(Crud crud, Object id, boolean edits, HttpRequest httpRequest) {
     return id == null
-        || (YamlUidlLoader.mayOpenRecord(
+        || String.valueOf(id).isBlank()
+        || ((typed(crud, id) != null
+                || !YamlUidlLoader.closesRecordsOf(crud.metadataSource(), httpRequest))
+            && YamlUidlLoader.mayOpenRecord(
                 crud.metadataSource(), String.valueOf(id), edits, httpRequest)
             && YamlUidlLoader.mayOpenRecord(
-                crud.metadataSource(), String.valueOf(typed(crud, id)), edits, httpRequest));
+                crud.metadataSource(), textOf(crud, id), edits, httpRequest));
   }
 
   /** {@link #mayOpen} by the id the list's record says it has, too. */
@@ -136,15 +139,26 @@ public final class RecordCalls {
 
   /** {@link #mayOpen} for many records, with what is closed to the caller. */
   public static boolean mayOpen(Crud crud, Object id, YamlUidlLoader.ClosedRecords closed) {
-    return id != null && closed.mayOpen().test(String.valueOf(typed(crud, id)));
+    return id != null
+        && typed(crud, id) != null
+        && closed.mayOpen().test(String.valueOf(typed(crud, id)));
   }
 
+  /**
+   * The id as the list reads it: null when it can't. Then nobody knows which record it is, and
+   * whoever has one closed is refused.
+   */
   private static Object typed(Crud crud, Object id) {
     try {
       return crud.toId(String.valueOf(id));
     } catch (RuntimeException notAnId) {
-      return id; // whoever looks for it says so
+      return null;
     }
+  }
+
+  private static String textOf(Crud crud, Object id) {
+    var typed = typed(crud, id);
+    return String.valueOf(typed != null ? typed : id); // whoever looks for it says so
   }
 
   /**
@@ -160,6 +174,9 @@ public final class RecordCalls {
       return;
     }
     for (var id : named(crud, save, httpRequest)) {
+      if (typed(crud, id) == null) {
+        judge(crud, id, save, httpRequest);
+      }
       var record = found(crud, id, httpRequest);
       if (record != null) {
         judge(crud, id, save, httpRequest);
@@ -177,6 +194,8 @@ public final class RecordCalls {
               ? crud.view(key, httpRequest)
               : crud.canEdit() ? crud.edit(key, httpRequest) : null;
       return record instanceof Optional<?> maybe ? maybe.orElse(null) : record;
+    } catch (NumberFormatException notAnId) {
+      throw new MateuForbiddenException("no id of a record: " + crud.metadataSource().getName());
     } catch (IllegalArgumentException | NoSuchElementException notThere) {
       return null;
     } catch (RuntimeException notSaid) {
@@ -190,14 +209,11 @@ public final class RecordCalls {
     if (rq == null) {
       return out;
     }
-    var names = new LinkedHashSet<String>();
-    names.add(crud.getIdFieldForRow());
-    for (var type :
-        new Class<?>[] {save ? crud.editorClass() : crud.creationFormClass(), crud.viewClass()}) {
-      if (type != null) {
-        names.add(CrudAdapterHelper.getIdField(type));
-      }
-    }
+    var form = save ? crud.editorClass() : crud.creationFormClass();
+    var names = namesOf(crud, form, crud.viewClass());
+    // as the list itself is going to read it
+    out.add(bound(form, () -> httpRequest.getComponentState(form)));
+    out.add(bound(form, () -> httpRequest.getInitiatorState(form)));
     collect(rq.componentState(), names, out);
     collect(rq.parameters(), names, out);
     if (rq.parameters() != null) {
@@ -209,6 +225,67 @@ public final class RecordCalls {
     }
     out.removeIf(id -> id == null || String.valueOf(id).isBlank());
     return out;
+  }
+
+  private static Set<String> namesOf(Crud crud, Class<?>... types) {
+    var names = new LinkedHashSet<String>();
+    names.add(crud.getIdFieldForRow());
+    for (var type : types) {
+      if (type != null) {
+        names.add(CrudAdapterHelper.getIdField(type));
+      }
+    }
+    return names;
+  }
+
+  private static Object bound(Class<?> form, java.util.function.Supplier<?> state) {
+    if (form == null) {
+      return null;
+    }
+    try {
+      return idOf(state.get());
+    } catch (RuntimeException notBound) {
+      return null; // nor can the list
+    }
+  }
+
+  /**
+   * Whether the list opens the record its page, or one of its forms, is of: every id the request
+   * names has to be of one the caller may open. {@code known}: the page says it is of this list, so
+   * the form of a new one names no record the list has.
+   */
+  public static boolean pageOpens(
+      Crud crud, Class<?> page, Map<?, ?> state, boolean known, HttpRequest httpRequest) {
+    if (!YamlUidlLoader.closesRecordsOf(crud.metadataSource(), httpRequest)) {
+      return true;
+    }
+    var names = namesOf(crud, page);
+    names.add(RoutedPage.RECORD_KEY);
+    var parameters = httpRequest.runActionRq().parameters();
+    var ids = new LinkedHashSet<Object>();
+    collect(state, names, ids);
+    collect(parameters, names, ids);
+    collect(parameters == null ? null : parameters.get("initiatorState"), names, ids);
+    ids.add(CrudIdExtractor.idFromRoute(crud, httpRequest));
+    ids.removeIf(id -> id == null || String.valueOf(id).isBlank());
+    var creates = known && page.equals(crud.creationFormClass()) && mayCreate(crud, httpRequest);
+    try {
+      var stored = false;
+      for (var id : ids) {
+        if (!creates) {
+          judge(crud, id, httpRequest); // before the store is asked for it
+        }
+        var record = found(crud, id, httpRequest);
+        if (record != null || !creates || typed(crud, id) == null) {
+          stored = true;
+          judge(crud, id, httpRequest);
+          judgeFound(crud, record, false, httpRequest);
+        }
+      }
+      return stored || creates;
+    } catch (MateuForbiddenException refused) {
+      return false;
+    }
   }
 
   private static void collect(Object state, Collection<String> names, Set<Object> out) {

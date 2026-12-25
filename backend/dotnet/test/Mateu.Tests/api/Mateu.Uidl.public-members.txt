@@ -44,6 +44,7 @@ Mateu.Core.IAppSupplier abstract method Mateu.Core.AppShell GetApp()
 Mateu.Core.IMenuSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Dtos.MenuItemDto> Menu()
 Mateu.Core.IRouteEntrySupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Core.RouteEntry> Routes()
 Mateu.Core.MateuForbiddenException ctor(System.String)
+Mateu.Core.MateuForbiddenException property System.Int32 Status { get;init; }
 Mateu.Core.RouteEntry const field System.String DisplayPage
 Mateu.Core.RouteEntry const field System.String DisplaySlot
 Mateu.Core.RouteEntry const field System.String KindCollection

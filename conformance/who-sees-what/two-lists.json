@@ -1,0 +1,11 @@
+{
+  "about": [
+    "Who gets what by naming a class that two lists declare, each closed in its own way: a class stays open only if the caller can open one of the places that declare it, however the others are closed.",
+    "The detail of the first list and the one of the second hold the same parts: inner (a list inside the record), innerrow (the class of its rows), nested (an object in the record) and opened (what a button of the record says it opens). Java also asks for dialog (the list that a field opens) and dialogrow. Nothing else shows them.",
+    "The first list is a crud, whose filters are of the class of its records, and those go with the records; the second is a list with a detail page. Java also asks with a crud as the second. TypeScript has its second list as a crud: with the other, any class it cannot tell is refused (parts.json).",
+    "Each server's own test asks with each way for the first and each for the second, with the role (boss) and without it (staff), as in parts.json. \"the same\" as with the role, or \"nothing\"."
+  ],
+  "ways": ["nothing", "role", "address", "record address"],
+  "both closed": "nothing",
+  "one of them closed by nothing": "the same"
+}

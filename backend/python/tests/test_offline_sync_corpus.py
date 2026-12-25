@@ -1,7 +1,7 @@
 """conformance/offline/sync.json replayed against this port (Java's OfflineProtocolCorpusTest is the
 reference, .NET's OfflineProtocolCorpusTests the twin): the requests a device sends
 (``_offline-manifest|pack|pull|push``) over the real sync endpoint, and what the server answers,
-normalised — opaque hashes as ``<name>``, a 403 as ``{status: 403}``, an error message as
+normalised — opaque hashes as ``<name>``, a refusal as ``{status: 403}`` (401: nobody signed in), an error message as
 ``{error}``; a ``keysOnly`` step compares the answer's top-level keys, a ``member`` step one member."""
 
 import json
@@ -66,8 +66,8 @@ def answer(client: TestClient, step: dict):
         },
         headers=headers,
     )
-    if response.status_code == 403:
-        return {"status": 403}
+    if response.status_code in (401, 403):
+        return {"status": response.status_code}
     assert response.status_code == 200, response.text
     body = response.json()
     fragments = body.get("fragments") or []

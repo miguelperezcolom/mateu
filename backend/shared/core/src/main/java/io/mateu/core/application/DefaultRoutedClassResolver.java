@@ -23,6 +23,9 @@ public class DefaultRoutedClassResolver implements RoutedClassResolver {
   private final RouteRegistry routeRegistry;
   private volatile RoutedClassIndex index;
 
+  /** With the classes the pre-compiled resolvers answer with too: to judge, not to answer. */
+  private volatile RoutedClassIndex indexOfAll;
+
   // a lock, not a monitor: building the index walks the container's beans on the first request,
   // and a virtual thread blocked inside synchronized pins its carrier on JDK 21-23
   private final java.util.concurrent.locks.ReentrantLock indexLock =
@@ -166,11 +169,21 @@ public class DefaultRoutedClassResolver implements RoutedClassResolver {
 
   @Override
   public Optional<ResolvedRoute> resolve(String route, RunActionCommand command) {
+    return resolve(route, command, this::index);
+  }
+
+  @Override
+  public Optional<ResolvedRoute> resolveAnyAdapter(String route, RunActionCommand command) {
+    return resolve(route, command, this::indexOfAll);
+  }
+
+  private Optional<ResolvedRoute> resolve(
+      String route, RunActionCommand command, java.util.function.Supplier<RoutedClassIndex> of) {
     var authored = fromRegistry(route, command);
     if (authored.isPresent()) {
       return authored;
     }
-    var index = index();
+    var index = of.get();
     if (index.isEmpty()) {
       return Optional.empty();
     }
@@ -209,6 +222,42 @@ public class DefaultRoutedClassResolver implements RoutedClassResolver {
       }
     }
     return current;
+  }
+
+  private RoutedClassIndex indexOfAll() {
+    var current = indexOfAll;
+    if (current == null) {
+      indexLock.lock();
+      try {
+        current = indexOfAll;
+        if (current == null) {
+          current = new RoutedClassIndex(everyone());
+          indexOfAll = current;
+        }
+      } finally {
+        indexLock.unlock();
+      }
+    }
+    return current;
+  }
+
+  /** The providers of the container, and the classes the pre-compiled resolvers answer with. */
+  private List<RoutedClassProvider> everyone() {
+    var known = new java.util.HashSet<Class<?>>();
+    for (var provider : providers) {
+      try {
+        known.add(provider.routedClass());
+      } catch (RuntimeException | LinkageError stale) {
+        // the index says so
+      }
+    }
+    var out = new java.util.ArrayList<>(providers);
+    for (var type : io.mateu.core.application.runaction.RoutedClasses.all()) {
+      if (!known.contains(type)) {
+        out.add(() -> type);
+      }
+    }
+    return out;
   }
 
   private static Optional<ResolvedRoute> resolved(String route, RoutedClassIndex.Entry entry) {

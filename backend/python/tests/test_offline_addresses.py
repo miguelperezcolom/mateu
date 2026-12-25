@@ -9,8 +9,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import offline_fixtures as fx  # noqa: E402
-from mateu_ui.core import idempotency_keys, offline  # noqa: E402
-from mateu_ui.uidl import eyes_only  # noqa: E402
+from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler, idempotency_keys, offline, type_name  # noqa: E402
+from mateu_ui.uidl import Identity, app, eyes_only, menu_item, ui  # noqa: E402
+from mateu_ui.uidl import offline as offline_screen  # noqa: E402
 from test_offline_sync_corpus import _client, answer  # noqa: E402
 
 
@@ -117,3 +118,88 @@ def test_a_source_that_says_who_holds_it_decides(pull, monkeypatch):
     monkeypatch.setattr(fx.JobsSync, "__mateu_eyes_only__", None, raising=False)
     eyes_only(roles=["staff"])(fx.JobsSync)
     assert _keys(pull("staff")) == [fx.J1, fx.J2, fx.J3]
+
+
+def test_a_dataset_for_a_role_waits_for_its_user_to_sign_in(monkeypatch):
+    from test_offline_sync_corpus import _CALLER
+
+    fx.reset()
+    offline.reset()
+    monkeypatch.setattr(fx.JobsSync, "__mateu_eyes_only__", None, raising=False)
+    eyes_only(roles=["staff"])(fx.JobsSync)
+    client = _client()
+
+    def ask(who: str | None, action: str, **parameters):
+        _CALLER["identity"] = Identity(name=who, roles=(who,)) if who else None
+        return client.post("/mateu/v3/sync/", json={
+            "route": "", "consumedRoute": "", "serverSideType": offline_shell(), "actionId": action,
+            "initiatorComponentId": "app", "componentState": {}, "parameters": parameters})
+
+    def offered(who: str | None) -> tuple:
+        manifest = ask(who, "_offline-manifest").json()["fragments"][0]["data"]["_offline_manifest"]
+        return "jobs" in [d["name"] for d in manifest["datasets"]], manifest.get("signedOut")
+
+    assert [offered("staff"), offered("other"), offered(None)] == [(True, None), (False, None), (False, True)]
+    change = {"op": "delete", "key": fx.J1, "baseVersion": 3, "changeId": "waits"}
+    for action, parameters in {"_offline-push": {"change": change}, "_offline-upload-ticket": {"field": "photo"}, "_offline-pull": {}}.items():
+        said = [ask(who, action, dataset=of, **parameters).status_code for who, of in ((None, "jobs"), ("other", "jobs"), (None, "nothing"))]
+        assert said == [401, 403, 403], action
+    assert fx.J1 in fx.JOBS
+    _CALLER["identity"] = None
+    offline.reset()
+    fx.reset()
+
+
+# the same dataset in two apps, each with a list of its own
+
+
+@ui("front")
+@app("Front")
+class Front:
+    @menu_item
+    def jobs(self) -> fx.Jobs: ...
+
+
+@ui("front-jobs")
+@offline_screen(dataset="jobs")
+class FrontJobs(fx.Jobs):
+    pass
+
+
+@ui("back")
+@app("Back")
+class Back:
+    @menu_item
+    def tasks(self) -> FrontJobs: ...
+
+
+@pytest.mark.parametrize("closed, sent", [
+    ([f"jobs/{fx.J1}"], True),  # the other list opens it
+    ([f"jobs/{fx.J1}", f"front-jobs/{fx.J1}"], False),
+])
+def test_the_app_that_is_asked_decides_nothing(closed, sent, tmp_path, monkeypatch):
+    (tmp_path / "routes.yaml").write_text(
+        "type: Routes\nroutes:\n" + "".join(f"  - {{route: '{at}', access: {{roles: [boss]}}}}\n" for at in closed), encoding="utf-8"
+    )
+    monkeypatch.setenv("MATEU_SPECS_DIR", str(tmp_path))
+    fx.reset()
+    offline.reset()
+    idempotency_keys.clear()
+    handler = SyncHandler(
+        MateuRegistry(Front, Back, fx.Jobs, FrontJobs, fx.JobsSync),
+        identity_provider=lambda: Identity(name="staff", roles=("staff",)),
+    )
+
+    def ask(app_cls, action, **parameters):
+        out = handler.handle(RunActionRq(
+            route="", consumed_route="", server_side_type=type_name(app_cls), action_id=action,
+            initiator_component_id="app", parameters={"dataset": "jobs", **parameters}))
+        return next(iter(out.model_dump(by_alias=True, mode="json")["fragments"][0]["data"].values()))
+
+    for app_cls in (Front, Back):
+        assert (fx.J1 in _keys(ask(app_cls, "_offline-pull", cursor=None))) is sent
+        change = {"op": "update", "key": fx.J1, "baseVersion": fx.JOBS[fx.J1].version, "changeId": f"two-{app_cls.__name__}",
+                  "record": {"title": "Changed", "customer": "C"}, "changedFields": {"title": "Changed"}}
+        assert ask(app_cls, "_offline-push", change=change)["result"] == ("accepted" if sent else "rejected")
+    offline.reset()
+    fx.reset()

@@ -18,7 +18,7 @@ public class MateuForbiddenExceptionMapper implements ExceptionMapper<MateuForbi
 
   @Override
   public Response toResponse(MateuForbiddenException exception) {
-    return Response.status(Response.Status.FORBIDDEN)
+    return Response.status(exception.status())
         .type(MediaType.TEXT_PLAIN_TYPE)
         .entity(MateuForbiddenException.publicMessage())
         .build();

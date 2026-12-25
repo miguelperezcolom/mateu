@@ -44,6 +44,8 @@ export interface OfflineRestBinding {
 export interface OfflineManifest {
     datasets: OfflineDataset[]
     routes: { route: string; dataset: string }[]
+    /** nobody is signed in, and there are datasets this answer leaves out for that alone */
+    signedOut?: boolean
 }
 
 /** The `change` of `_offline-push`. */

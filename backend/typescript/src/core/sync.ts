@@ -14,7 +14,7 @@ import { inferredTree } from "./pageInference.js";
 import { builtInActionIds } from "./mapper/view.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { WIRE_VERSION } from "../dtos/wire.js";
-import type { AccessGate } from "../uidl/decorators.js";
+import type { AccessGate, MenuItemOptions } from "../uidl/decorators.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, Message, PageBanner, PageBanners, UICommand, UserFacingException } from "../uidl/messages.js";
@@ -25,10 +25,10 @@ import { isNestedFormField, Mapper, NESTED_ACTION_PREFIX, triggeredActionIds, ty
 import { isTreeSupplier, mapView, type MapViewOptions } from "./mapper/view.js";
 import { recordTitle } from "./mapper/titles.js";
 import { camelCase, humanize } from "./naming.js";
-import { methodMarkers, viewFields, type FieldInfo } from "./reflection.js";
+import { methodMarkers, methodsWith, viewFields, type FieldInfo, type FieldType } from "./reflection.js";
 import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
-import { mergeLevels } from "./recordEditing.js";
+import { levelIsland, mergeLevels } from "./recordEditing.js";
 import { saveHostSaveIslands } from "./editableView.js";
 import { CONTENT_SLOTS_ACTION, CONTENT_SLOTS_KEY, contentSlotDescriptor, MicroFrontendServerResolver, stampFragmentCache, withoutWindowCommands } from "./microfrontends.js";
 import * as progress from "./progress.js";
@@ -142,14 +142,64 @@ export interface SyncHandlerOptions {
 /** Whether a page, or a record of a list, shows the list, in that field when it is named. */
 function shows(page: Function, list: Function, field: string | undefined, depth = 4): boolean {
   if (!depth) return false;
+  const named = (name: string) => !field || field.replace(/-/g, "").toLowerCase() === name.toLowerCase();
+  // the menu of an app shows it too
+  for (const m of methodsWith(page, "menuItem")) {
+    const { view } = m.markers["menuItem"] as MenuItemOptions;
+    if (view && ((view === list && named(m.name)) || shows(view, list, field, depth - 1))) return true;
+  }
   const listing = listingTypes(page);
   const records = [crudElementType(page), listing?.row].filter((c) => c !== undefined);
   if (records.length) return field !== undefined && records.some((r) => shows(r, list, field, depth - 1));
-  return viewFields(page).some((f) => {
-    const cls = fieldClass(f);
-    return cls !== undefined && ((cls === list && (!field || field.replace(/-/g, "").toLowerCase() === f.name.toLowerCase())) || shows(cls, list, field, depth - 1));
-  });
+  return viewFields(page).some((f) =>
+    classesIn(f.type).some((cls) => (cls === list && named(f.name)) || shows(cls, list, field, depth - 1)));
 }
+
+/** What a class shows: the classes of its fields, the views of its menu, and the records and filters of a list. A member `asks`
+ *  leaves out is not looked at, nor are the records when they are not wanted. */
+function shownBy(cls: Function, asks: (member: { name: string; markers: Record<string, unknown> }) => boolean = () => true, records = true): Function[] {
+  const items = methodsWith(cls, "menuItem").filter(asks).map((m) => (m.markers["menuItem"] as MenuItemOptions).view);
+  const fields = viewFields(cls).filter(asks).flatMap((f) => classesIn(f.type));
+  const ofIt = records ? [crudElementType(cls), listingTypes(cls)?.row] : [];
+  return [...items, ...ofIt, listingTypes(cls)?.options.filters, ...fields].filter((c) => c !== undefined);
+}
+
+const isList = (cls: Function): boolean => crudElementType(cls) !== undefined || listingTypes(cls) !== undefined;
+
+const recordsOf = (list: Function): Function[] => [crudElementType(list), listingTypes(list)?.row].filter((c) => c !== undefined);
+
+/** Those classes and what they show, at any depth, going into the ones `into` says. */
+function reachedFrom(classes: Function[], into: (cls: Function) => boolean): Set<Function> {
+  const all = new Set<Function>();
+  const pending = [...classes];
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    if (all.has(next)) continue;
+    all.add(next);
+    if (into(next)) pending.push(...shownBy(next));
+  }
+  return all;
+}
+
+const isNestedIn = (classes: Function[], form: Function): boolean => reachedFrom(classes, (cls) => !isList(cls)).has(form);
+
+const isOfTheRecords = (list: Function, form: Function): boolean => isNestedIn(recordsOf(list), form);
+
+/** The filters of a list are for whoever may open it, whatever closes its records. */
+const isOfTheFilters = (list: Function, form: Function): boolean => isNestedIn(filtersOf(list), form);
+
+/** None when they are of the class of its records. */
+function filtersOf(list: Function): Function[] {
+  const filters = listingTypes(list)?.options.filters;
+  return filters === undefined || recordsOf(list).includes(filters) ? [] : [filters];
+}
+
+/** The class a field declares, or the one of what it holds. */
+function classesIn(type: FieldType): Function[] {
+  return type.kind === "class" ? [type.cls] : type.kind === "list" ? classesIn(type.of) : [];
+}
+
+/** An id is one segment of an address, whatever is written in it. */
+const asSegment = (id: string): string => (/^\.+$/.test(id) ? "|" : id.replace(/[/?#%\\]/g, "|"));
 
 /** Whether the two addresses may be the same one, whatever their parameters are. */
 function alike(one: string, other: string): boolean {
@@ -248,6 +298,7 @@ export class SyncHandler {
     const absolute = this.routes?.mountRelativeRoute(rq.route, rq.consumedRoute);
     if (absolute !== undefined) rq = { ...rq, route: absolute };
     this.ensureRouteAccess(rq);
+    await this.ensureRecordOfAnOpenList(rq);
     const route = rq.route;
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
     const microFrontends = { pending: false };
@@ -406,18 +457,21 @@ export class SyncHandler {
       return reachable(`${pattern}/${id}`);
     };
     const own = this.addressesOf(list);
-    const names = edits ? [id, `${id}/edit`] : [id];
-    if (own.length) return own.some((written) => written.every((at) => names.every((name) => opens(at, name))));
+    const names = [...new Set([id, asSegment(id)])].flatMap((name) => (edits ? [name, `${name}/edit`] : [name]));
+    if (own.length) return own.some((at) => names.every((name) => opens(at, name)));
     return !closed.some((e) => names.some((name) => this.isOf(e, list, name)));
   }
 
-  /** The addresses the routes file and its `@ui` give a list, each in the ways it is written. */
-  private addressesOf(list: Function): string[][] {
-    const own = (this.routes?.entries ?? []).filter((e) => e.viewModel === typeName(list)).map((e) => [e.route]);
-    // its @ui, also as the mount of an app serves it
-    const [declared, ...mounted] = this.registry.routesOf(list);
-    if (declared !== undefined) own.push(...(mounted.length ? mounted.map((at) => [declared, at]) : [[declared]]));
-    return own;
+  /** The addresses the routes file and its `@ui` give a list. Where an app serves it is not one of them. */
+  private addressesOf(list: Function): string[] {
+    const own = (this.routes?.entries ?? []).filter((e) => e.viewModel === typeName(list)).map((e) => e.route);
+    return [...own, ...this.registry.routesOf(list).slice(0, 1)];
+  }
+
+  /** Whether the caller may open one of its records: any other, or one with an address of its own. */
+  private opensSomeRecord(list: Function): boolean {
+    const named = (this.routes?.entries ?? []).flatMap((e) => trimSlashes(e.route ?? "").split("/")).filter((id) => id && !id.startsWith(":") && id !== "new" && id !== "edit");
+    return [...new Set(["any-other", ...named])].some((id) => this.recordReachable(list, "", id));
   }
 
   /** Refuses the caller a create when the address for it (`recs/new`) is closed to them. */
@@ -429,7 +483,7 @@ export class SyncHandler {
       return !closed.some((e) => alike(e.route, `${alike(pattern, here) ? here : pattern}/new`));
     };
     const own = this.addressesOf(list);
-    const open = own.length ? own.some((written) => written.every(opens)) : !closed.some((e) => this.isOf(e, list, "new"));
+    const open = own.length ? own.some(opens) : !closed.some((e) => this.isOf(e, list, "new"));
     if (!open) this.refuseRoute(`creating in ${typeName(list)} declares access: the caller does not satisfy`);
   }
 
@@ -457,7 +511,7 @@ export class SyncHandler {
 
   /** Whether an address closed to the caller says something of the records of a list. */
   private closesRecordsOf(list: Function): boolean {
-    const lists = this.addressesOf(list).flat().map((at) => trimSlashes(at).split("/"));
+    const lists = this.addressesOf(list).map((at) => trimSlashes(at).split("/"));
     return this.closedRoutes().some((e) => {
       const segments = trimSlashes(e.route).split("/");
       return lists.length
@@ -489,11 +543,116 @@ export class SyncHandler {
     }
   }
 
+  /** A record's page runs a method of the application: every id the request names has to be of a record the
+   *  caller may open. One that names none is a new record's form (`ofAForm`), or nobody knows which it is. */
+  async ensurePageReachable(
+    list: Function, baseRoute: string, id: string | undefined, isNew: boolean, ofAForm: boolean, rq: RunActionRq,
+    how: { find: (id: string) => unknown; idOf?: (record: object) => unknown },
+  ): Promise<void> {
+    if (!this.closesRecordsOf(list)) return;
+    const initiator = rq.parameters?.["initiatorState"] as Record<string, unknown> | undefined;
+    const named = [id, rq.parameters?.["id"], rq.componentState?.["id"], rq.componentState?.["_recordId"], initiator?.["id"], initiator?.["_recordId"]];
+    const ids = named.filter((i) => i !== undefined && i !== null && String(i).trim() !== "").map(String);
+    if (!isNew && !ids.length && !ofAForm) this.refuseRoute(`nothing says which record of ${typeName(list)} it is`);
+    if (isNew || !ids.length) this.ensureMayCreate(list, baseRoute);
+    // the id a new one is going to have
+    await this.ensureRecordReachable(list, baseRoute, ids, { ...how, stored: isNew });
+  }
+
+  /** A request may name a class that some list declares as a part of itself (its records', its filters', or one nested
+   *  in them) when it is registered: having no page of its own, it is judged by those lists. When one of them is closed
+   *  to the caller, by an address or by a role on its class, another has to open the record to them, or be open to them
+   *  when it is of its filters; or, unless an address closes the very class of the records, a page they may open has to
+   *  show the class.
+   *  A list is judged too, when it is only within others (inside a record, at any depth): with nothing of those open to
+   *  the caller, something else open to them has to show it.
+   *  What a method returns has no type here: a form that only a method returns needs a role on its own class. */
+  private async ensureRecordOfAnOpenList(rq: RunActionRq): Promise<void> {
+    const registered = this.registry.byTypeName(rq.serverSideType ?? "");
+    // the form of a lazy tab goes by the page that holds it, registered or not
+    const form = registered ?? levelIsland(this.registry, rq.route, rq.serverSideType);
+    if (!form || this.isAPage(form)) return;
+    const known = this.knownLists();
+    const lists = isList(form) ? [] : known.filter((list) => isOfTheRecords(list, form) || isOfTheFilters(list, form));
+    const granted = (cls: Function) => this.mapper.authorized(classMarker<AccessGate>(cls, "eyesOnly"));
+    const closes = (list: Function) => !granted(list) || (isOfTheRecords(list, form) && this.closesRecordsOf(list)) || (isOfTheFilters(list, form) && !this.mayOpen(list));
+    const isWhollyClosed = (list: Function) => !granted(list) || !this.mayOpen(list);
+    const opensNone = (list: Function) => isWhollyClosed(list) || !this.opensSomeRecord(list);
+    const pages = () => this.registry.classes().filter((cls) => this.isAPage(cls));
+    const within = (!registered && !isList(form) && pages().some((page) => this.within(page).has(form))) || known.some((list) => list !== form && ((reachedFrom(recordsOf(list), () => true).has(form) && opensNone(list))
+      || (reachedFrom(filtersOf(list), () => true).has(form) && isWhollyClosed(list))));
+    if (!within && !lists.some(closes)) return;
+    const asks = (member: { markers: Record<string, unknown> }) => this.mapper.authorized(member.markers["eyesOnly"] as AccessGate | undefined);
+    // what the pages they may open show: classes, also when it is a record of a list, and what is in no list
+    const theirs = new Set<Function>();
+    const shown = new Set<Function>();
+    const look = (cls: Function, ofAList: boolean): void => {
+      const seen = ofAList || isList(cls) ? theirs : shown;
+      if (seen.has(cls) || !granted(cls)) return;
+      seen.add(cls);
+      const kept = this.keptFromTheCaller(cls, rq.route);
+      shownBy(cls, (member) => asks(member) && !kept.includes(member.name), !isList(cls) || !opensNone(cls)).forEach((next) => look(next, ofAList || isList(cls)));
+    };
+    pages().filter((page) => this.mayOpen(page)).forEach((page) => look(page, false));
+    const seen = theirs.has(form) || shown.has(form);
+    if (within && !seen) this.refuseRoute(`nothing open to the caller shows ${typeName(form)}`);
+    if (isList(form)) return;
+    const byAddress = lists.some((list) => recordsOf(list).includes(form) && this.closesRecordsOf(list));
+    if (!byAddress && shown.has(form)) return;
+    const opens = async (list: Function): Promise<boolean> => {
+      const crud = crudElementType(list) ? (new (list as new () => { get(id: string): unknown; idOf(record: object): unknown })()) : undefined;
+      try {
+        await this.ensurePageReachable(list, "", undefined, false, (rq.actionId ?? "").startsWith(NESTED_ACTION_PREFIX), rq, { find: (id) => crud?.get(id), idOf: crud && ((record) => crud.idOf(record)) });
+        return true;
+      } catch (failure) {
+        if (!(failure instanceof MateuForbiddenException)) throw failure;
+        return false;
+      }
+    };
+    for (const list of lists.filter((one) => theirs.has(one))) {
+      if (isOfTheFilters(list, form) && this.mayOpen(list)) return;
+      if (!isOfTheRecords(list, form)) continue;
+      if (await opens(list)) return;
+    }
+    this.refuseRoute(`no list opens this ${typeName(form)} to the caller`);
+  }
+
+  private isAPage(cls: Function): boolean {
+    return this.addressesThatOpen(cls).length > 0;
+  }
+
+  /** Whether one of the addresses of a class is open to the caller, or it has none. */
+  private mayOpen(cls: Function): boolean {
+    const own = this.addressesThatOpen(cls);
+    return !own.length || own.some((at) => !this.routes?.refusingEntry(at, (g) => this.mapper.authorized(g)));
+  }
+
+  /** The addresses of a class. Where an app serves it is not one of them: it is closed there too. */
+  private addressesThatOpen(cls: Function): string[] {
+    const own = this.registry.routesOf(cls).slice(0, 1);
+    return this.routes?.bindingsOf((viewModel) => this.registry.byTypeName(viewModel) === cls, own) ?? own;
+  }
+
+  private readonly holds = new Map<Function, Set<Function>>();
+
+  /** Everything a class shows, at any depth. */
+  private within(cls: Function): Set<Function> {
+    let all = this.holds.get(cls);
+    if (!all) this.holds.set(cls, (all = reachedFrom(shownBy(cls), () => true)));
+    return all;
+  }
+
+  private knownLists(): Function[] {
+    return [...new Set(this.registry.classes().flatMap((cls) => [cls, ...this.within(cls)]))].filter(isList);
+  }
+
   /** Whether a route has a definition of its own (set by `createSyncHandler`). */
   hasDefinition: (route: string) => boolean = () => false;
 
   /** Notes what the YAML of a class another page shows keeps from the caller (set by `createSyncHandler`). */
   openedElsewhere: (cls: Function, route: string | null | undefined) => void = () => undefined;
+  /** The members of a page that its files, and those of what it extends, hide from the caller or refuse them to run. */
+  keptFromTheCaller: (page: Function, route: string | null | undefined) => string[] = () => [];
 
   /** What the YAML layouts of the classes a request may run say of its caller (set by `createSyncHandler`). */
   layoutAccess: (rq: RunActionRq, types: Set<Function>) => RunActionRq = (rq) => rq;

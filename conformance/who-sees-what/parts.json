@@ -1,0 +1,16 @@
+{
+  "about": [
+    "Who gets what by naming a class that a list declares as a part of itself, by what closes the list. One list has a class of its own for each part: detail, editor, form (the one for a new record), row and filters; and classes nested in them: part (an object in the detail), deep (an object in that one, which holds a part again), line (the rows of a collection in the detail), range (an object in the filters), shared (in the detail, and in a page that everyone may open) and kept (in the detail, and in a page whose address is closed). The detail also has two lists that nothing else shows, inner (inside it) and selector (the dialog of a field), and one more that the open page has too, usual; innerrow and selectorrow are the classes of their rows. And a button of the detail opens opened, whose class the method says. Beside all that there is an app, which serves every page under its own address too.",
+    "Each server's own test names each class, at the address of an open page, with the role (boss) and without it (staff), and asks it for the options of a field and for a button, or for its rows when it is a list.",
+    "\"the same\" as with the role, or \"nothing\". \"rest\" is every class that a line does not name.",
+    "The filters belong to the list and not to its records: closing the address of the records leaves them open.",
+    "In .NET and Python the dialog of a field opens only a list with a route, which is a page: selector and usual, which have none, answer nobody there. TypeScript has no such dialog, and asks for one more list inside the detail. Java also asks for composed, the class that a @Composition of the detail names, and for cities and towns, the classes that answer a lookup field: cities only of the detail, towns of the open page too; and it asks every class for the options of its own lookup field. In the other three no class answers a lookup field: in .NET and Python the list itself does, for whoever may open it, and in TypeScript nobody."
+  ],
+  "closed by": {
+    "nothing": {"rest": "the same"},
+    "role": {"rest": "nothing", "shared": "the same", "usual": "the same", "towns": "the same"},
+    "address": {"rest": "nothing", "shared": "the same", "usual": "the same", "towns": "the same"},
+    "record address": {"rest": "nothing", "filters": "the same", "range": "the same", "shared": "the same", "usual": "the same", "towns": "the same"},
+    "address for a new one": {"rest": "the same"}
+  }
+}

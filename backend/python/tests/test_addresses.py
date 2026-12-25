@@ -32,6 +32,7 @@ from mateu_ui.uidl import (
     edit_in_drawer,
     inline_editing,
     list_toolbar_button,
+    menu_item,
     ui,
     view_toolbar_button,
 )
@@ -171,6 +172,32 @@ class AddressedHand(
         DID.extend(f"delete {id_}" for id_ in ids)
 
 
+class AddressedNumber:
+    id: int = 0
+    name: str = ""
+
+
+@ui("/addressed-numbers")
+class AddressedNumbered(Listing[AddressedNumber], Navigable[AddressedNumber, int], Editable[AddressedNumber, int]):
+    """The list that writes its own save, whose ids are numbers."""
+
+    def search(self, request):
+        return [r for r in (self.view(7), self.view(8)) if r]
+
+    def view(self, id):
+        return self.edit(id)
+
+    def edit(self, id):
+        stored = _Store().get(str(int(id)))
+        found = AddressedNumber()
+        found.id, found.name = int(id), stored.name if stored else ""
+        return found if stored else None
+
+    def save(self, editor):
+        DID.append(f"save {editor.id}")
+        return editor.id
+
+
 class AddressedTwice(_Store, Crud[AddressedRoom]):
     """The list with two addresses in the routes file."""
 
@@ -197,6 +224,35 @@ class AddressedPeople(_Store, Crud[AddressedPerson]):
     pass
 
 
+class AddressedFolder:
+    """The page that only the routes file names."""
+
+    rooms: Annotated[AddressedWithin, Subresource()] = None  # type: ignore[assignment]
+
+
+class AddressedHouse:
+    rooms: Annotated[AddressedWithin, Subresource()] = None  # type: ignore[assignment]
+
+
+@ui("/addressed-street")
+class AddressedStreet:
+    """The page whose items show the list."""
+
+    houses: list[AddressedHouse] = []
+
+
+class AddressedInMenus(_Store, Crud[AddressedRoom]):
+    """The list that only a menu shows."""
+
+
+@ui("/addressed-front-desk")
+@app("Front desk")
+class AddressedFrontDesk:
+    @menu_item("Rooms")
+    def rooms(self) -> AddressedInMenus:
+        return AddressedInMenus()
+
+
 @ui("/addressed-closed/7")
 class AddressedClosed:
     name: str = "Closed"
@@ -217,8 +273,10 @@ LISTS = {
     "mounted": ("/addressed-shop/list", AddressedMounted),
     "loose": ("/addressed-loose", AddressedLoose),
     "byhand": ("/addressed-hand", AddressedHand),
+    "numbered": ("/addressed-numbers", AddressedNumbered),
     "twice": ("/addressed-front/list", AddressedTwice),
     "within": ("/_subresource/AddressedPage/rooms", AddressedWithin),
+    "menus": ("/addressed-front-desk/rooms", AddressedInMenus),
 }
 # the only address that asks for the role
 ALONE = {
@@ -226,6 +284,10 @@ ALONE = {
     "unknown": "addressed-stays/7",
     "tied": "addressed-page/rooms/7",
     "below": "addressed-people/:id/rooms/7",
+    "bound": "addressed-folders/:folder/rooms/:id",
+    "deep": "addressed-street/houses/:house/rooms/:id",
+    "menu": "addressed-front-desk/rooms/:id",
+    "served": "addressed-desk/addressed/:id",
 }
 
 
@@ -234,7 +296,7 @@ def _server(closed: str, who: str, tmp_path, monkeypatch) -> SyncHandler:
     (tmp_path / "routes.yaml").write_text(
         "type: Routes\nroutes:\n"
         + "".join(f"  - {{route: '{at[1:]}/{id_}', access: {{roles: [boss]}}}}\n" for at, cls in LISTS.values()
-                  if cls not in (AddressedNested, AddressedMounted, AddressedTwice, AddressedWithin))
+                  if cls not in (AddressedNested, AddressedMounted, AddressedTwice, AddressedWithin, AddressedInMenus))
         + "".join(f"  - {{route: 'addressed-{at}/list', viewModel: {type_name(AddressedTwice)}}}\n" for at in ("front", "back"))
         + f"  - {{route: 'addressed-back/list/{id_}', access: {{roles: [boss]}}}}\n"
         + f"  - {{route: 'addressed-guests/:guest/rooms', viewModel: {type_name(AddressedNested)}}}\n"
@@ -244,7 +306,8 @@ def _server(closed: str, who: str, tmp_path, monkeypatch) -> SyncHandler:
     alone = closed in ALONE
     if alone:
         (tmp_path / "routes.yaml").write_text(
-            f"type: Routes\nroutes:\n  - {{route: '{ALONE[closed]}', access: {{roles: [boss]}}}}\n", encoding="utf-8")
+            f"type: Routes\nroutes:\n  - {{route: '{ALONE[closed]}', access: {{roles: [boss]}}}}\n"
+            f"  - {{route: 'addressed-folders/:folder', viewModel: {type_name(AddressedFolder)}}}\n", encoding="utf-8")
     (tmp_path / "shop").mkdir(exist_ok=True)
     (tmp_path / "shop" / "routes.yaml").write_text(
         "type: Routes\n" if alone else
@@ -261,12 +324,13 @@ def _server(closed: str, who: str, tmp_path, monkeypatch) -> SyncHandler:
     return handler
 
 
-def _ask(server: SyncHandler, case: dict):
+def _ask(server: SyncHandler, case: dict, as_record: bool = False):
     at, cls = LISTS[case["list"]]
     DID.clear()
     try:
         answer = server.handle(RunActionRq(
-            route=case.get("address", at), consumed_route=case.get("consumed", at), server_side_type=type_name(cls),
+            route=case.get("address", at + case.get("under", "")), consumed_route=case.get("consumed", at),
+            server_side_type=type_name(AddressedRoom if as_record else cls),
             action_id=case.get("action", ""), component_state=case.get("state", {}),
             parameters=case.get("parameters", {}),
         )).model_dump_json()
@@ -285,6 +349,9 @@ def test_the_address_of_a_record_says_who_opens_it(closed, case, tmp_path, monke
     boss = _ask(_server(closed, "boss", tmp_path, monkeypatch), case)
     staff = _ask(_server(closed, "staff", tmp_path, monkeypatch), case)
 
+    if "python" in case.get("nowhere", []):
+        assert (boss[1:], staff[1:]) == ((False, ""), (False, ""))
+        return
     assert boss[0] == "answered"
     if case.get("shows"):
         assert boss[1]
@@ -296,6 +363,8 @@ def test_the_address_of_a_record_says_who_opens_it(closed, case, tmp_path, monke
         assert staff == boss
     else:
         assert not staff[1] and "7" not in staff[2]
+    if case.get("entity"):  # no route of this server serves the class of a record: whoever sends it gets nothing
+        assert _ask(_server(closed, "staff", tmp_path, monkeypatch), case, as_record=True)[2] == ""
     for consumed in ("", "_empty", "/addressed-elsewhere", None):
         varied = {**case, "consumed": consumed}
         staff = _ask(_server(closed, "staff", tmp_path, monkeypatch), varied)
@@ -321,3 +390,28 @@ def test_who_may_not_open_a_record_is_not_told_who_is_on_it(route, tmp_path, mon
 
     assert [d["key"] if isinstance(d, dict) else d.key for d in on("boss")] == [TABLE["presence"]["record"] + "|"]
     assert on("staff") == []
+
+
+@pytest.mark.parametrize("tool, arguments, did", [
+    ("mateu_run_action", {"route": "addressed/7", "actionId": "nested-form-action-extra-accept", "componentState": {"id": "7", "name": "X"}}, ["accept"]),
+    ("mateu_run_action", {"route": "addressed/7", "actionId": "save", "componentState": {"id": "7", "name": "X"}}, ["save 7"]),
+    ("mateu_run_action", {"route": "addressed", "actionId": "delete", "componentState": {"crud_selected_items": [{"id": "7", "name": "X"}]}}, ["delete 7"]),
+])
+def test_an_agent_opens_no_more_than_the_caller(tool, arguments, did, tmp_path, monkeypatch):
+    from mateu_ui.core import mcp
+    from mateu_ui.core.action_guard import MateuForbiddenException
+
+    for who in ("boss", "staff"):
+        server = _server("closed", who, tmp_path, monkeypatch)
+        DID.clear()
+
+        def ask(route, action_id, component_state, parameters, server=server):
+            return server.handle(RunActionRq(
+                route=route or "", action_id=action_id or "", component_state=component_state or {}, parameters=parameters or {},
+            )).model_dump(by_alias=True, mode="json")
+
+        try:
+            mcp.handle_jsonrpc({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}, ask)
+        except MateuForbiddenException:
+            assert who == "staff"
+        assert DID == (did if who == "boss" else [])

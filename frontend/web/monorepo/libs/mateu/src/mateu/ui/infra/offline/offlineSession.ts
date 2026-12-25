@@ -416,6 +416,7 @@ export class OfflineSession {
     try {
       if (this.ports.online()) await this.refreshManifest().catch((e) => this.logFailure('manifest', e));
       const datasets = this.manifest?.datasets ?? [];
+      const files = this.ports.offlineFiles;
       const engine = createSyncEngine({
         store,
         transport: this.transportOf(),
@@ -424,7 +425,8 @@ export class OfflineSession {
         clock: this.ports.clock,
         newId: this.ports.newId,
         unmetered: () => this.ports.unmetered(),
-        files: this.ports.offlineFiles,
+        // a file goes up as whoever attached it, like the change it belongs to
+        files: files && { upload: (ref, ticket) => this.guarded(() => files.upload(ref, ticket)), release: (ref) => files.release(ref) },
       });
       result = await engine.sync();
       this.report(result);
@@ -474,8 +476,15 @@ export class OfflineSession {
   private async refreshManifest(): Promise<void> {
     const store = this.store!;
     const transport = this.transportOf();
-    const manifest = await transport.manifest();
+    const answered = await transport.manifest();
     const before = this.manifest;
+    const listed = new Set(answered.datasets.map((d) => d.name));
+    // the session is over: what the device holds and isn't listed waits for its owner to sign in again
+    const waiting = answered.signedOut ? (before?.datasets ?? []).filter((d) => !listed.has(d.name)) : [];
+    const manifest: OfflineManifest = {
+      datasets: [...answered.datasets, ...waiting],
+      routes: [...answered.routes, ...(before?.routes ?? []).filter((r) => waiting.some((d) => d.name === r.dataset))],
+    };
     const names = new Set(manifest.datasets.map((d) => d.name));
     // a dataset the manifest no longer lists: the caller may not hold it any more (§8)
     for (const old of before?.datasets ?? []) {
@@ -489,7 +498,7 @@ export class OfflineSession {
     }
     this.manifest = manifest;
     await store.setMeta(MANIFEST_META, manifest);
-    for (const r of manifest.routes) {
+    for (const r of answered.routes) {
       try {
         const pack = await transport.pack(r.route);
         this.packs.set(r.route, pack);
@@ -572,6 +581,8 @@ export class OfflineSession {
   // ── the log, for the Sync screen ────────────────────────────────────────────────────────
 
   async entries(): Promise<LogEntry[]> {
+    // someone else signed in on this page: the changes wait for their owner, and aren't shown
+    if (!(await this.isOwnedNow())) return [];
     return this.store ? (await this.store.readLog()).filter((e) => e.status !== 'done') : [];
   }
 

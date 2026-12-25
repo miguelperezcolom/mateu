@@ -22,6 +22,7 @@ class AccessReadersTest {
           "io/mateu/core/domain/FieldAccess.java", // the rule
           "io/mateu/core/domain/Authorizer.java", // the annotation against the caller
           "io/mateu/core/application/security/ActionMethods.java", // methods, and page buttons
+          "io/mateu/core/application/runaction/MenuRoutes.java", // menu entries, as they are drawn
           "io/mateu/core/application/security/WireTypePolicy.java", // a class as a whole
           "io/mateu/core/infra/offline/OfflineDatasets.java", // a class as a whole
           // a device's search leaves out every one there is, whoever asks

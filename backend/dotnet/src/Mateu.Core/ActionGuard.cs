@@ -96,9 +96,25 @@ internal static class ActionGuard
 
     private static bool IsFramework(Type? type) => type is not null && FrameworkAssemblies.Contains(type.Assembly);
 
-    private static bool HasActionMarker(MethodInfo m) =>
+    /// <summary>Whom a member is for.</summary>
+    internal static EyesOnlyAttribute? Gate(MemberInfo member) => member.Find<EyesOnlyAttribute>();
+
+    internal static bool HasActionMarker(MethodInfo m) =>
         m.Find<ActionAttribute>() != null || m.Find<ButtonAttribute>() != null
         || m.Find<ToolbarAttribute>() != null || m.Find<FabAttribute>() != null;
+
+    /// <summary>The actions of a class; with those with no attribute too, which only a layout advertises, when they are
+    /// asked for <paramref name="ofAList"/>. Those of a record are the buttons that a list puts on its page.</summary>
+    internal static IEnumerable<(MethodInfo Method, bool OfARecord)> Actions(Type type, bool ofAList = false)
+    {
+        var contract = ofAList && !type.IsInterface
+            ? type.GetInterfaces().Where(IsFramework).SelectMany(i => type.GetInterfaceMap(i).TargetMethods).ToHashSet() : [];
+        return type.GetMethods()
+            .Where(m => HasActionMarker(m) || m.Find<ListToolbarButtonAttribute>() != null || m.Find<GroupActionAttribute>() != null
+                || m.Find<ViewToolbarButtonAttribute>() != null
+                || (ofAList && !m.IsSpecialName && !m.IsStatic && !IsFrameworkMethod(m) && m.GetBaseDefinition().DeclaringType != typeof(object) && !contract.Contains(m)))
+            .Select(m => (m, m.Find<ViewToolbarButtonAttribute>() != null));
+    }
 
     /// <summary>Declared by a framework base class (or overriding a framework virtual).</summary>
     private static bool IsFrameworkMethod(MethodInfo m) =>

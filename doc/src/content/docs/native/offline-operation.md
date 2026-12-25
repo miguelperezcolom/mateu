@@ -452,19 +452,24 @@ Offline only **delays** the server's verdict. It never replaces it.
 - **What leaves the server**: only what `pull` returns for the caller, minus every field the caller
   may not read (`@EyesOnly` fields never reach the phone, exactly as in a listing row), and at most
   `maxRecords`. A dataset whose source carries a class-level `@EyesOnly` the caller does not meet is
-  not in their manifest at all.
+  not in their manifest at all. When nobody is signed in, a device that already has it keeps it, and asks its user to
+  sign in if it has changes to send. If the source has no role of its own and the lists of the dataset are all closed to
+  the caller, by a role on their class or by `access:` on their route, the device gets none of its records and every
+  change it sends is `rejected`.
 - **Every push is checked again** like an online save: the dataset's direction (a `DOWN` dataset
   takes no push), the bound crud's write gates (`@ReadOnly`, `@Not*`, `canEdit()`…), the fields the
   caller could not write online are dropped, and bean validation runs (a failure is `rejected` with
   "There are validation errors" and the field errors, and your `push` is never called). A modified
   app can only send what its user could have saved online. A change or a deletion of a record whose
   [address is closed](/define/yaml/permissions/#what-the-address-of-a-record-covers) to its user is
-  `rejected` too.
+  `rejected` too. If the user isn't signed in, it isn't rejected: it waits, and the app asks them to sign in.
 - **What a device downloads**: if the source declares who may hold the dataset (`@EyesOnly`), those roles decide. If it
   doesn't, the records whose [address is closed](/define/yaml/permissions/#what-the-address-of-a-record-covers) to the
   user are left out, without saying so. When an address is closed to them or opened again, the next synchronization
-  replaces the dataset's copy once; changes they haven't sent yet stay, with their reason if they are rejected. In Java,
-  a dataset over a store that no list is tied to has no addresses to go by: put the role on its source. If your own
+  replaces the dataset's copy once; changes they haven't sent yet stay, with their reason if they are rejected. If
+  several lists of the application show the dataset, one that opens the record to them is enough. In Java, a dataset of
+  your own that no list shows (with `@Offline`, or as a screen of the offline manifest) or serves has no addresses to go
+  by, even if it reads the same store as a list: put the role on its source. If your own
   source answers in pages, one can reach the device with fewer records than you put in it, or with none: the device goes
   on to the next one while `more` is true.
 - **Idempotent**: each change carries its id as the `Idempotency-Key`, so a repeat (a lost answer, a

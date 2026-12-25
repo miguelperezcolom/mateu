@@ -602,8 +602,9 @@ public class MateuQuarkusRoutes {
               response.write(WireMapper.sseEvent(increment));
             },
             error -> {
-              if (forbiddenIn(error) != null && !response.headWritten()) {
-                forbid(response);
+              var forbidden = forbiddenIn(error);
+              if (forbidden != null && !response.headWritten()) {
+                forbid(response, forbidden.status());
               } else {
                 rc.fail(error);
               }
@@ -621,7 +622,7 @@ public class MateuQuarkusRoutes {
     } catch (Throwable t) {
       var forbidden = forbiddenIn(t);
       if (forbidden != null) {
-        forbid(rc.response());
+        forbid(rc.response(), forbidden.status());
       } else {
         rc.fail(t);
       }
@@ -629,9 +630,9 @@ public class MateuQuarkusRoutes {
   }
 
   /** What the JAX-RS MateuForbiddenExceptionMapper answers: a refusal is a 403, not a 500. */
-  private static void forbid(io.vertx.core.http.HttpServerResponse response) {
+  private static void forbid(io.vertx.core.http.HttpServerResponse response, int status) {
     response
-        .setStatusCode(403)
+        .setStatusCode(status)
         .putHeader("Content-Type", "text/plain")
         .end(io.mateu.core.application.security.MateuForbiddenException.publicMessage());
   }

@@ -86,8 +86,11 @@ internal sealed partial class SyncHandler
         if (id is null && rq.ActionId == "save" && EditInDrawer(crud)) id = RowId(rq, element);
         // the record this action opens or writes, wherever the request names it
         var writes = rq.ActionId is "create" or "save" or "save-and-next";
-        var named = id ?? (OfOneRecord(rq.ActionId) || (rq.ActionId is "view" or "edit" or "cancel-edit" && EditInDrawer(crud)) ? RowId(rq, element) : null);
+        var named = id ?? (rq.ActionId == "save-and-next" || (rq.ActionId is "view" or "edit" or "cancel-edit" && EditInDrawer(crud)) ? RowId(rq, element) : null);
         EnsureRecordReachable(crudType, baseRoute, [named], FindIn(crud), edits: writes || rq.ActionId == "edit" || (string.IsNullOrEmpty(rq.ActionId) && mode == "edit"));
+        var ofAForm = rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true;
+        if (ofAForm || rq.ActionId?.StartsWith(ReflectionMapper.ActionOnViewPrefix, StringComparison.Ordinal) == true)
+            EnsurePageReachable(crudType, element, baseRoute, id, mode == "new", ofAForm, rq, FindIn(crud));
         if (rq.ActionId == "new" || mode == "new" || (writes && named is null)) EnsureMayCreate(crudType, baseRoute);
 
         // The row editing actions of a list property of the entity form (Java resolves the list on
@@ -381,26 +384,21 @@ internal sealed partial class SyncHandler
         var own = AddressesOf(listType);
         return id =>
         {
-            string[] names = edits ? [id, $"{id}/edit"] : [id];
-            return own.Count > 0 ? own.Any(written => written.All(at => names.All(name => Opens(at, name))))
+            var names = new[] { id, AsSegment(id) }.SelectMany(n => edits ? new[] { n, $"{n}/edit" } : [n]).ToList();
+            return own.Count > 0 ? own.Any(at => names.All(name => Opens(at, name)))
                 : !closed.Any(e => names.Any(name => IsOf(e, listType, name)));
         };
     }
 
-    /// <summary>The addresses the routes file and its [UI] give a list, each in the ways it is written.</summary>
-    private List<string[]> AddressesOf(Type listType)
-    {
-        var own = _routes.Authored().Routes.Where(e => e.ViewModel == listType.FullName).Select(e => new[] { e.Route }).ToList();
-        // its [UI], also as the mount of an app serves it
-        var declared = registry.RoutesOf(listType.FullName!);
-        own.AddRange(declared.Count == 1 ? [[declared[0]]] : declared.Skip(1).Select(at => new[] { declared[0], at }));
-        return own;
-    }
+    /// <summary>The addresses the routes file and its [UI] give a list. Where an app serves it is not one of
+    /// them.</summary>
+    private List<string> AddressesOf(Type listType) =>
+        [.. _routes.Authored().Routes.Where(e => e.ViewModel == listType.FullName).Select(e => e.Route), .. registry.RoutesOf(listType.FullName!).Take(1)];
 
     /// <summary>The entries closed to the caller that say something of the records of a list.</summary>
     private List<RouteEntry> ClosedAddressesOf(Type listType)
     {
-        var lists = AddressesOf(listType).SelectMany(written => written).Select(at => at.Trim('/').Split('/')).ToList();
+        var lists = AddressesOf(listType).Select(at => at.Trim('/').Split('/')).ToList();
         bool Matters(RouteEntry entry)
         {
             var segments = entry.Route.Trim('/').Split('/');
@@ -432,14 +430,28 @@ internal sealed partial class SyncHandler
     /// <summary>Whether a page, or a record of a list, shows the list, in that property when it is named.</summary>
     private static bool Shows(Type page, Type listType, string? property, int depth = 4)
     {
-        if (depth == 0 || page.Namespace?.StartsWith("System", StringComparison.Ordinal) != false) return false;
+        if (depth == 0 || Meta.IsOfTheRuntime(page)) return false;
+        // the menu of an app shows it too
+        if (page.GetMethods().Any(m => m.Find<MenuItemAttribute>() is not null
+                && ((m.ReturnType == listType && (property is null || m.Name.Equals(property.Replace("-", ""), StringComparison.OrdinalIgnoreCase)))
+                    || Shows(m.ReturnType, listType, property, depth - 1)))) return true;
         var records = OfflineCatalog.CrudElement(page) is { } element ? [element]
             : CapabilityProfile.Of(page) is { } p ? new[] { p.DetailType, p.EditorType, p.RowType } : [];
         if (records.Length > 0) return property is not null && records.Any(r => Shows(r, listType, property, depth - 1));
-        return page.GetProperties().Any(p =>
-            (p.PropertyType == listType && (property is null || p.Name.Equals(property.Replace("-", ""), StringComparison.OrdinalIgnoreCase)))
-            || Shows(p.PropertyType, listType, property, depth - 1));
+        return page.GetProperties().Any(p => ClassesIn(p.PropertyType).Any(held =>
+            (held == listType && (property is null || p.Name.Equals(property.Replace("-", ""), StringComparison.OrdinalIgnoreCase)))
+            || Shows(held, listType, property, depth - 1)));
     }
+
+    /// <summary>The class a property declares, or the ones of what it holds.</summary>
+    private static IEnumerable<Type> ClassesIn(Type declared) =>
+        declared.IsArray ? ClassesIn(declared.GetElementType()!)
+        : declared.IsGenericType ? declared.GetGenericArguments().SelectMany(ClassesIn).Append(declared)
+        : [declared];
+
+    /// <summary>An id is one segment of an address, whatever is written in it.</summary>
+    private static string AsSegment(string id) =>
+        id.Trim('.').Length == 0 ? "|" : string.Join('|', id.Split('/', '?', '#', '%', '\\'));
 
     /// <summary>Whether the two addresses may be the same one, whatever their parameters are.</summary>
     private static bool Alike(string one, string other)
@@ -482,15 +494,29 @@ internal sealed partial class SyncHandler
             return !closed.Any(e => Alike(e.Route, $"{(Alike(pattern, here) ? here : pattern)}/new"));
         }
         var own = AddressesOf(listType);
-        if (!(own.Count > 0 ? own.Any(written => written.All(Opens)) : !closed.Any(e => IsOf(e, listType, "new"))))
+        if (!(own.Count > 0 ? own.Any(Opens) : !closed.Any(e => IsOf(e, listType, "new"))))
             ActionGuard.Deny($"creating in {listType.FullName} denied by access: of its route");
     }
 
     private static Func<string, object?> FindIn(object crud) => id => crud.GetType().GetMethod("Get")!.Invoke(crud, [id]);
 
-    /// <summary>Whether the action is one of a record's page, which may name its record in its data.</summary>
-    private static bool OfOneRecord(string? actionId) =>
-        actionId == "save-and-next" || actionId?.StartsWith(ReflectionMapper.ActionOnViewPrefix, StringComparison.Ordinal) == true;
+    /// <summary>A record's page runs a method of the application: every id the request names has to be of a record the
+    /// caller may open. One that names none is a new record's form (<paramref name="ofAForm"/>), or nobody knows which
+    /// it is.</summary>
+    private void EnsurePageReachable(Type listType, Type element, string baseRoute, string? id, bool isNew, bool ofAForm,
+        RunActionRqDto rq, Func<string, object?> find)
+    {
+        if (ClosedAddressesOf(listType).Count == 0) return;
+        string? Initiator(string name) => GetState(rq.Parameters, "initiatorState") is JsonElement { ValueKind: JsonValueKind.Object } sent
+            && sent.TryGetProperty(name, out var value) ? StateString(value) : null;
+        var field = EntityIds.PropertyOf(element) is null ? "id" : EntityIds.FieldName(element);
+        var ids = new[] { id, StateString(GetState(rq.Parameters, field)), StateString(GetState(rq.ComponentState, field)),
+            StateString(GetState(rq.ComponentState, "_recordId")), Initiator(field), Initiator("_recordId") }.Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i!).ToList();
+        if (isNew) ids = ids.Where(i => RealId(find, i) is not null).ToList(); // the id a new one is going to have
+        else if (ids.Count == 0 && !ofAForm) ActionGuard.Deny($"nothing says which record of {listType.FullName} it is");
+        if (isNew || ids.Count == 0) EnsureMayCreate(listType, baseRoute);
+        EnsureRecordReachable(listType, baseRoute, ids, find);
+    }
 
     private static (string Mode, string? Id) ParseCrudRoute(string baseRoute, string? route)
     {

@@ -1035,7 +1035,9 @@ export class CrudHandler {
     // the record this action opens or writes, wherever the request names it
     const writes = aid === "create" || aid === "save";
     const stored = { find: (known: string) => crud.get(known), idOf: (record: object) => crud.idOf(record) };
-    await this.handler.ensureRecordReachable(crudType, baseRoute, [id ?? (aid.startsWith("action-on-view-") ? this.rowId(rq) : undefined)], { ...stored, edits: writes || aid === "edit" || (aid === "" && mode === "edit") });
+    await this.handler.ensureRecordReachable(crudType, baseRoute, [id], { ...stored, edits: writes || aid === "edit" || (aid === "" && mode === "edit") });
+    const ofAForm = aid.startsWith(NESTED_ACTION_PREFIX);
+    if (ofAForm || aid.startsWith("action-on-view-")) await this.handler.ensurePageReachable(crudType, baseRoute, id, mode === "new", ofAForm, rq, stored);
     if (aid === "new" || mode === "new" || (writes && id === undefined)) this.handler.ensureMayCreate(crudType, baseRoute);
     if (aid === "search") return this.crudSearch(crud, element, rq);
     const display = crud.display();

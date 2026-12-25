@@ -34,7 +34,7 @@ from urllib.parse import parse_qs
 
 from . import islands, routed_tabs, subresources, yaml_access
 from .action_guard import MateuForbiddenException
-from .naming import camel_case
+from .naming import camel_case, is_of
 from .reflection import view_fields
 from .registry import normalize, type_name
 from .uploads import HIDDEN
@@ -221,7 +221,7 @@ def _declared_names(cls: type) -> frozenset[str]:
                 continue
             if marker is None:
                 # a page that HOLDS the list seeds its fields: any of them
-                if not (f.type.__module__ or "").startswith("mateu_ui"):
+                if not is_of(f.type, "mateu_ui"):
                     names.update(_seedable(cls))
                 continue
             candidates = set(params) | {camel_case(h.name) for h in view_fields(host) if h.name != f.name}

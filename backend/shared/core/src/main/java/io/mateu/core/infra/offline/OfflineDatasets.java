@@ -74,12 +74,6 @@ public final class OfflineDatasets {
       return direction() != SyncDirection.DOWN;
     }
 
-    /** The same dataset, bound to the crud of its offline screen (for the write gates). */
-    public Dataset boundTo(Class<?> crud) {
-      return new Dataset(
-          definition, source, type, keyField, versionField, canCreateOffline, schema, origin, crud);
-    }
-
     /**
      * Whether the caller may hold it: the source class's {@code @EyesOnly}, if any, admits them.
      */

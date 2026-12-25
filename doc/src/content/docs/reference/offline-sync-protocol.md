@@ -39,7 +39,8 @@ Content-Type: application/json
   named below (`_offline_manifest`, `_offline_pack`…).
 - They run with the caller's identity, like any request. An unknown dataset, one of another app,
   one the caller may not hold, a pull of an `UP` dataset and a push to a `DOWN` one all answer
-  **403**.
+  **403**. When nobody is signed in and the dataset or its lists are for a role, a push or an upload
+  ticket answers **401** instead: the device keeps the change and asks its user to sign in.
 - `AppDto.offline` is `true` when the app has at least one dataset the caller may hold. A client
   that sees it starts its offline session.
 - Enum values are lower camel case: `down|up|both`, `ask|serverWins|clientWins|mergeFields`,
@@ -67,7 +68,9 @@ Content-Type: application/json
   "routes": [ { "route": "/workOrders", "dataset": "work-orders" } ] }
 ```
 
-Only the datasets the caller may hold travel. `canCreateOffline` is `false` for a dataset whose key
+Only the datasets the caller may hold travel. When nobody is signed in and one was left out because
+of its role, the answer also carries `"signedOut": true`: the device keeps what it already has of the
+datasets that aren't listed, instead of removing it. `canCreateOffline` is `false` for a dataset whose key
 is not a `String`/`UUID`, or that is `DOWN`. `estimatedRecords` comes from `SyncSource.estimate`.
 
 ### `_offline-pack {route}`

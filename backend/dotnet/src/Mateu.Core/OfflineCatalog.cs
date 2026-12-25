@@ -121,6 +121,8 @@ internal sealed class OfflineCatalog : ISpecsCache
     private readonly string _specs;
     private readonly ConcurrentDictionary<string, ResolvedOffline> _resolved = new();
     private readonly HashSet<string> _warned = [];
+    private readonly ConcurrentDictionary<string, IReadOnlyList<Type>> _lists = new();
+    private HashSet<Type>? _inMenus;
     private List<OfflineDatasetEntry>? _derived;
 
     private OfflineCatalog(MateuRegistry registry, string? specsDir)
@@ -138,7 +140,11 @@ internal sealed class OfflineCatalog : ISpecsCache
     public static OfflineCatalog? Existing(MateuRegistry? registry) =>
         registry is not null && ByRegistry.TryGetValue(registry, out var catalog) ? catalog : null;
 
-    public void InvalidateSpecs() => _resolved.Clear();
+    public void InvalidateSpecs()
+    {
+        _resolved.Clear();
+        _lists.Clear();
+    }
 
     /// <summary>The resolved manifest of the app <paramref name="appType"/> (may be null).</summary>
     public ResolvedOffline Of(Type? appType) =>
@@ -213,7 +219,6 @@ internal sealed class OfflineCatalog : ISpecsCache
         var named = routes.Select(r => r.Dataset).ToHashSet();
         var kept = datasets
             .Where(d => manifests.Count == 0 || authored.Contains(d.Name) || named.Contains(d.Name))
-            .Select(d => WithBoundCrud(d, routes))
             .ToList();
         var screens = new List<OfflineScreen>();
         foreach (var route in routes)
@@ -227,12 +232,27 @@ internal sealed class OfflineCatalog : ISpecsCache
         return resolved;
     }
 
-    private static OfflineDatasetEntry WithBoundCrud(OfflineDatasetEntry dataset, IEnumerable<OfflineScreen> routes)
+    /// <summary>The lists the offline screens of a dataset show, in any of the apps. Which app is asked for the
+    /// dataset says nothing of them. <paramref name="at"/>: the page at an address, for a screen that only a
+    /// manifest names.</summary>
+    public IReadOnlyList<Type> ListsOf(string dataset, Func<string, Type?> at) => _lists.GetOrAdd(dataset, _ =>
     {
-        if (dataset.BoundCrud is not null) return dataset;
-        var crud = routes.FirstOrDefault(r => r.Dataset == dataset.Name && r.Screen is not null && CrudElement(r.Screen) is not null);
-        return crud is null ? dataset : dataset with { BoundCrud = crud.Screen };
-    }
+        var types = _registry.ScannedTypes;
+        var tied = types.Where(t => t.Find<OfflineAttribute>()?.Dataset == dataset).ToHashSet();
+        foreach (var app in types.Where(t => t.GetCustomAttribute<AppAttribute>() is not null))
+            foreach (var screen in Of(app).Routes.Where(r => r.Dataset == dataset))
+                if ((screen.Screen ?? OpenedAt(app, screen.Route) ?? at(MountOf(app).TrimEnd('/') + screen.Route)) is { } type) tied.Add(type);
+        return tied.Where(t => CrudElement(t) is not null && Instantiable(t)).ToList();
+    });
+
+    private static IEnumerable<MethodInfo> MenuOf(Type app) =>
+        app.GetMethods(BindingFlags.Public | BindingFlags.Instance).Where(m => m.Find<MenuItemAttribute>() is not null);
+
+    private static Type? OpenedAt(Type app, string route) =>
+        MenuOf(app).FirstOrDefault(m => "/" + Naming.CamelCase(m.Name) == route)?.ReturnType;
+
+    /// <summary>Whether the menu of an app shows a list.</summary>
+    public bool InAMenu(Type list) => (_inMenus ??= _registry.ScannedTypes.SelectMany(MenuOf).Select(m => m.ReturnType).ToHashSet()).Contains(list);
 
     /// <summary>The derived half: [OfflineDataset] sources, then the suppliers' definitions.</summary>
     private List<OfflineDatasetEntry> Derived()

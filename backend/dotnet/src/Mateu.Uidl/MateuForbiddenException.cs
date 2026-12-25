@@ -6,4 +6,8 @@ namespace Mateu.Core;
 /// <summary>Thrown when a request asks for something the caller may not do: an action gated by
 /// [DisabledUnless]/[EyesOnly] the caller does not satisfy, or a view hidden by a
 /// class-level [EyesOnly]. The ASP.NET Core endpoint answers it with HTTP 403.</summary>
-public sealed class MateuForbiddenException(string message) : Exception(message);
+public sealed class MateuForbiddenException(string message) : Exception(message)
+{
+    /// <summary>401 for a refusal that signing in may change: a device waits on it, keeping what it has.</summary>
+    public int Status { get; init; } = 403;
+}

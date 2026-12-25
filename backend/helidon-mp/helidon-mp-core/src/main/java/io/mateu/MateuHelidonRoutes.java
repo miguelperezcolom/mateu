@@ -625,9 +625,9 @@ public class MateuHelidonRoutes {
 
   private static boolean refused(ServerResponse res, Throwable t) {
     for (var cause = t; cause != null; cause = cause.getCause()) {
-      if (cause instanceof io.mateu.core.application.security.MateuForbiddenException) {
+      if (cause instanceof io.mateu.core.application.security.MateuForbiddenException forbidden) {
         if (!res.isSent()) {
-          res.status(Status.FORBIDDEN_403)
+          res.status(Status.create(forbidden.status()))
               .header("Content-Type", "text/plain")
               .send(io.mateu.core.application.security.MateuForbiddenException.publicMessage());
         }

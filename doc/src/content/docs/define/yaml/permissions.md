@@ -73,6 +73,10 @@ authenticated — Mateu does not authenticate, and never reads a Bearer token it
 | `@ReadOnlyUnless` | `readOnlyUnless:` | any component | `readOnly: true` on it and on every `FormField` inside it |
 | `@DisabledUnless` | `disabledUnless:` | any component | `disabled: true` (a `Button`, a `RouteLink`, a `Menu`…); a `FormField`, which has no disabled state, becomes **read-only**, also inside a disabled container |
 
+**On a `Button`, `eyesOnly:` and `disabledUnless:` only change the screen.** The button isn't there, or is disabled, but
+the action it calls can still be called. To protect the action, give it `access:` in the definition's `actions:`, or put
+`@EyesOnly` on its method.
+
 On a route, a route file, a `type: UI` file or an action, `eyesOnly:` means the same as `access:`, and so do
 `readOnlyUnless:` and `disabledUnless:`: there is nothing there to show read-only. If it has several, all must hold.
 Write `access:` there; the log says at startup which files have one of those two.
@@ -83,6 +87,20 @@ shell's own file, not only on its route: a page beside it that is open still dra
 The title of a restricted shell can be read without the role: put nothing secret in a title.
 `access:` on a route does not keep its class out of other pages: if a page shows that class in a field, a dialog or a drawer, put the role on that field or button too. A key on
 a menu item does not protect the page it opens: put it on the route.
+
+**What a closed page shows is not closed with it.** Closing a page, by its route or by a role on its class, does not close
+the forms and lists that it shows in its fields, its tabs and its dialogs. They can still be opened without the page's
+role, with what they load, and their buttons used: in Java, all those without a rule of their own; in .NET, Python and
+TypeScript, those the application registers. In all four, a list inside the page still answers. If they need protecting,
+put the role on the class itself:
+
+```java
+@EyesOnly(roles = "manager")
+public class SalaryForm { /* … */ }
+```
+
+Then opening it answers 403 before anything of it is created or loaded. For a list, put the role on the list's class: what
+the list declares goes with it (see below).
 
 ### What the address of a record covers
 
@@ -112,28 +130,56 @@ create one there. Deleting depends on `recs/:id`.
 **Your own code has its own roles.** The address covers what Mateu opens and writes for the list, not what your methods
 write to your store or answer: the `importRows` of an [import wizard](/ux-patterns/guided-import/#who-may-import), your
 buttons on ticked rows or on other pages, the handlers of your own events, the results of your
-[global search](/ux-patterns/global-search/). Put the role on the class or the button that runs them, or check each
-record there.
+[global search](/ux-patterns/global-search/), and the dialogs and wizards that a record's button opens. Put the role on
+the class or the button that runs them, or check each record there.
 
 **Which address counts** is the application's to say, never the browser's:
 
 - the list's own: the ones that name its class in the routes file, or its `@UI`. With several, one that lets the user
   open the record is enough, except to open the closed page itself;
-- with none of its own (Java), the ones its menu entries give it, for who sees the entry;
+- with none of its own, the ones its menu entries give it (Java and TypeScript). In Java, only the entries that the
+  user sees count, and one that opens the record is enough. In TypeScript, one that is closed is enough to refuse it;
 - with neither, in a list that is only shown inside a page, the ones that hang from that page
   (`guests/:guest/rooms/:id`, where the guest's page shows `rooms`) and open no page of their own. If users get a 403
   there, give the list a route in the routes file.
 
+If Mateu can't tell which record or which list a request is about, and some record there is closed to the user, it
+refuses it.
+
 A closed address that nothing ties to the list says nothing about its records. A list with no closed address for them,
 only in a menu for example, has no such rule: put the role on its class or on its buttons.
 
+**What a list declares goes with it.** When a list is closed to somebody, by a role on its class or by its address, the
+classes it declares answer them 403 too, to open them and to use their buttons, options and calls: its rows, its detail
+page, its edit and creation forms and its filters, the classes that answer their lookup fields (`@Lookup`), the forms that
+its own buttons and those of its records open, and the objects and rows inside them. If what the method of a button
+returns doesn't name the form's class, the form needs a role of its own: put it on its class. That is so for a method that
+returns `Object`, or a `Dialog` or a `Drawer` with the form inside; in Python, also for one that doesn't say what it
+returns. In TypeScript no method says it, so a form that `view()`, `edit()`, `creationForm()` or a button returns needs a
+role on its own class. A list that is only inside its records, or in the dialog of one of their fields, is closed too when
+they can open none of those records. If a page they can open shows that list as well, or it has a route of its own, it
+stays open. A page doesn't show it to them if its file keeps that field, or the button that opens it, from them
+(`eyesOnly:`, or `access:` in `actions:`). If only the address of its records is closed (`recs/:id`), filters with a class
+of their own stay open to whoever can open the list. So do the forms that the list's own buttons open. In a crud, the
+filter bar and its lookup fields go on working for them too.
+
+If only a role closes the list, one of those forms still works for them where a page they can open shows it, or has a
+button that says it answers it: declare the form as the return type of the method, not `Object`. The same goes for a list
+that is inside one of its records and that a button of another page opens. If an address closes the records, give the form
+a route of its own. An object inside a form keeps working wherever a page they can open shows it.
+
+In Java, if only a menu built in code shows the list, put the role on the classes of its forms too, not only on the
+class of the list.
+
 **Offline** follows the same rule. A device isn't sent the records whose address is closed to its user, and a change of
-one is answered as rejected: it stays on the device, under "Needs your attention", with the reason. A
+one is answered as rejected: it stays on the device, under "Needs your attention", with the reason. If the whole list is
+closed to them, by its address or by a role on its class, the device gets none of its records. A
 [dataset](/native/offline-operation/#security) with its own roles follows those instead.
 
-**A rule for one record** (`recs/7`) goes by the id the request brings and by the one your list gives the record it
-finds, so it also covers `07` if your list finds record 7 under it. For a list whose deletes can be undone and whose store
-takes an id written in several ways, close all the records (`recs/:id`), which leaves the list open.
+**A rule for one record** (`recs/7`) goes by the id the request brings and by the one your list gives the record it finds,
+so it also covers `07` if your list finds record 7 under it. For a list whose deletes can be undone and whose store takes
+an id written in several ways, close all the records (`recs/:id`), which leaves the list open. The same if your store
+returns a record with the id as it was asked for instead of its own: a rule for one record can't protect it there.
 
 **A file with access keys must name its class with `viewModel:`**, unless the class has a route of its own:
 

@@ -466,6 +466,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     private RunActionRqDto GuardYamlAccess(RunActionRqDto rq)
     {
         var guarded = GuardRequested(rq);
+        EnsureRecordOfAnOpenList(guarded);
         // the classes the request itself runs are judged above; the ones their pages show, as they come
         var known = new HashSet<string?>
         {
@@ -489,14 +490,26 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// ANOTHER page shows it: at one of its own routes, that one's; anywhere else, all of them.</summary>
     private void OpenedElsewhere(Type type, string? route)
     {
-        if (type.FullName is not { } name) return;
+        var (hidden, locked, _, files) = KeptByFiles(type, route);
+        ReadableValues.Shut(type, hidden, locked);
+        if (hidden.Count == 0) return;
+        if (SaidElsewhere.TryAdd(type.FullName!, true))
+            ActionGuard.Warn($"{type.FullName}: another page shows it, without {string.Join(", ", hidden.Order())}: the file of "
+                + $"{string.Join(", ", files.Select(f => $"'{f}'"))} hides it from this caller. (Said once per class.)");
+    }
+
+    /// <summary>What the layouts of the routes that open <paramref name="type"/> hide from the caller, lock for them and
+    /// refuse them to run (and which hide something): at one of its own routes, that one's; anywhere else, all of them.</summary>
+    private (HashSet<string> Hidden, HashSet<string> Locked, HashSet<string> Refused, List<string> Files) KeptByFiles(Type type, string? route)
+    {
+        var (hidden, locked, refused) = (new HashSet<string>(), new HashSet<string>(), new HashSet<string>());
+        var files = new List<string>();
+        if (type.FullName is not { } name) return (hidden, locked, refused, files);
         var (every, inline) = BindingsOf(name);
-        if (every.Count == 0) return;
+        if (every.Count == 0) return (hidden, locked, refused, files);
         var own = HasDotSegments(route) ? null
             : _routes.Match(route)?.Entry is { } entry && entry.ViewModel == name ? entry.Route
             : InlineOwnerOf(route, inline);
-        var (hidden, locked) = (new HashSet<string>(), new HashSet<string>());
-        var files = new List<string>();
         foreach (var each in own is not null ? [own] : every)
         {
             RefuseUnreadable(each);
@@ -506,15 +519,12 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             var pieces = MateuCatalogs.OfLayout(spec.Layout, personal.Layout);
             HashSet<string> here = [.. personal.HiddenFields, .. pieces.Hidden];
             locked.UnionWith(personal.LockedFields.Concat(pieces.Locked.Keys));
+            refused.UnionWith(personal.RefusedActions);
             if (here.Count == 0) continue;
             hidden.UnionWith(here);
             files.Add(each);
         }
-        ReadableValues.Shut(type, hidden, locked);
-        if (hidden.Count == 0) return;
-        if (SaidElsewhere.TryAdd(name, true))
-            ActionGuard.Warn($"{name}: another page shows it, without {string.Join(", ", hidden.Order())}: the file of "
-                + $"{string.Join(", ", files.Select(f => $"'{f}'"))} hides it from this caller. (Said once per class.)");
+        return (hidden, locked, refused, files);
     }
 
     /// <summary>Every route that opens the class; and, of those, the ones a definition file of their name binds.</summary>

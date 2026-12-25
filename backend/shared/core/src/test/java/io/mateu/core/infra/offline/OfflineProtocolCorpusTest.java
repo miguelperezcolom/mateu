@@ -135,7 +135,7 @@ class OfflineProtocolCorpusTest {
       throw new IllegalStateException(e);
     } catch (MateuForbiddenException refused) {
       var out = OM.createObjectNode();
-      out.put("status", 403);
+      out.put("status", refused.status());
       return out;
     }
   }
