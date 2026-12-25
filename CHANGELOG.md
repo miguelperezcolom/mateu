@@ -156,7 +156,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   numbers. Vaadin and Aura.
 - **Matrix grid edited in batch: a value outside the limits was dropped on pressing Save, and the save said it went well.** Now the
   cell keeps it with a message saying what it takes ("Enter a value from 0 to 50"), and the save waits, with the focus back in the
-  cell, until the value is corrected or discarded with Escape. Cancel and going back work as before, and so does a grid that
+  cell and a notice naming it, until the value is corrected or discarded with Escape. Cancel and going back work as before, and so does a grid that
   saves cell by cell. Vaadin and Aura.
 - **Matrix grid edited in batch: a save wrote again cells that were already saved.** They stayed pending on the page, went with
   every later save and could write over what somebody else had changed since. Now a cell stops being pending when the page comes

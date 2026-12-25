@@ -194,6 +194,7 @@ public Object save(HttpRequest rq) {
 **Tell the page what you stored.** Since 3.4, `MatrixEdits.accepted(rq, id)` in the save's answer says that every edit the request carried is stored, in all the layers and date windows, and the page stops sending them. A save that returns only a message needs it: without it the same cells go again with every later save, over what somebody else may have saved in the meantime. When the save returns the page (`this`), the cells it draws with the value that was sent are taken as stored on their own; those of another date window are not.
 
 - A cell the user edits again while the save is on its way stays pending.
+- Draw each cell with its stored value, never with the edit you have just read and not saved: a cell drawn with the value the user typed counts as stored, and is not sent again.
 - To store some cells and refuse others, name the ones you stored: `MatrixEdits.accepted("allotment", null, stored)`, with the edits you read (the second argument is the layer, `null` in a grid without layers). The others stay on the page, marked as changed.
 - A cell for which the page draws another value than the one sent (the server rounded it, or refused it) stays pending unless it is accepted.
 

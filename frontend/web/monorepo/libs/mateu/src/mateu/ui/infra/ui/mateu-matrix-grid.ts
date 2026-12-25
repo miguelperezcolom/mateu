@@ -142,6 +142,10 @@ const UNKNOWN = '\u0000'
 
 interface Editing {
     rowId: string, columnIndex: number, draft: string, invalid: boolean, typed: boolean
+    /** The value the cell showed when the editor opened. */
+    opened: string
+    /** Something was typed in the editor. */
+    touched?: boolean
     /** The focus is elsewhere, with a refused value still in the editor. */
     left?: boolean
     /** What is typed is no number yet ("-", "1e"): the input gives an empty value for it, which is not an emptied cell. */
@@ -463,14 +467,15 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
 
     private startEdit(row: MatrixRow, columnIndex: number, typed?: string) {
         if (this.holdsRefusedValue()) return
-        this.editing = { rowId: row.id, columnIndex, draft: typed ?? this.displayed(row, columnIndex), invalid: false, typed: typed !== undefined }
+        this.editing = { rowId: row.id, columnIndex, draft: typed ?? this.displayed(row, columnIndex), invalid: false, typed: typed !== undefined, opened: this.displayed(row, columnIndex) }
     }
 
     /** Batch mode: whether the open editor has a value its cell refuses; it says why and takes the focus back. */
     holdsRefusedValue(): boolean {
         const editing = this.editing
         const row = editing && this.batch ? this.drawnRow(editing.rowId) : undefined
-        if (!editing || !row || !editing.unreadable && acceptValue(editorOf(row, this.grid!.columns![editing.columnIndex]), editing.draft).ok) return false
+        if (!editing || !row || this.unchanged(editing, editing.draft)) return false
+        if (!editing.unreadable && acceptValue(editorOf(row, this.grid!.columns![editing.columnIndex]), editing.draft).ok) return false
         // folded or filtered out meanwhile: its row comes back
         if (!this.visibleRows.some((r) => r.id === row.id)) {
             this.filterText = ''
@@ -479,6 +484,17 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         }
         this.editing = { ...editing, invalid: true, left: false }
         return true
+    }
+
+    /** Whether the editor still has the value it opened with (one a number input cannot show reads as empty). */
+    private unchanged(editing: Editing, raw: string): boolean {
+        return !editing.unreadable && (raw === editing.opened || (raw === '' && !editing.touched))
+    }
+
+    refusedCell(): string {
+        const { rowId, columnIndex } = this.editing!
+        const column = this.grid!.columns![columnIndex]
+        return `${this.drawnRow(rowId)?.label ?? ''}, ${column.label ?? column.id}: ${this.refusal()}`
     }
 
     /** Why the open editor refuses its value. */
@@ -497,6 +513,8 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
     /** Commits the open editor; false (editor kept open, aria-invalid) when the editor refuses the value. */
     private commit(row: MatrixRow, columnIndex: number, raw: string): boolean {
         if (!this.editing) return true
+        // opened and left as it was: nothing to save nor to refuse, whatever the stored value is
+        if (this.unchanged(this.editing, raw)) { this.editing = undefined; return true }
         const grid = this.grid!
         const column = grid.columns![columnIndex]
         const accepted = this.editing.unreadable ? { ok: false, value: '' } : acceptValue(editorOf(row, column), raw)
@@ -660,7 +678,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
                 title="${editing.invalid ? this.refusal() : nothing}"
                 aria-describedby="${editing.invalid ? 'refusal' : nothing}"
                 @focus="${() => { if (this.editing?.left) this.editing = { ...this.editing, left: false } }}"
-                @input="${(e: Event) => { this.editing = { ...this.editing!, draft: (e.target as HTMLInputElement).value, unreadable: !!(e.target as HTMLInputElement).validity?.badInput, invalid: false } }}"
+                @input="${(e: Event) => { this.editing = { ...this.editing!, draft: (e.target as HTMLInputElement).value, touched: true, unreadable: !!(e.target as HTMLInputElement).validity?.badInput, invalid: false } }}"
                 @keydown="${(e: KeyboardEvent) => this.onEditorKey(e, row, rowIndex, columnIndex)}"
                 @blur="${(e: Event) => this.onEditorBlur(row, columnIndex, e.target as HTMLInputElement)}" /></td>`
     }

@@ -5,16 +5,18 @@
 export interface RefusingGrid extends Element {
     /** True when it holds such a value: it shows why and takes the focus back to the cell. */
     holdsRefusedValue(): boolean
+    /** Which cell holds it, and why it is refused. */
+    refusedCell(): string
 }
 
 export const refusingGrids = new Set<RefusingGrid>()
 
-/** Whether a grid inside `host` (its shadow roots included) holds a refused value; that grid takes the focus. */
-export const refusedValueIn = (host: Element): boolean => {
+/** The cell with a refused value of a grid inside `host` (its shadow roots included), and why; that grid takes the focus. */
+export const refusedValueIn = (host: Element): string | undefined => {
     for (const grid of refusingGrids) {
         let node: Node | null = grid
         while (node && node !== host) node = node instanceof ShadowRoot ? node.host : node.parentNode
-        if (node && grid.holdsRefusedValue()) return true
+        if (node && grid.holdsRefusedValue()) return grid.refusedCell()
     }
-    return false
+    return undefined
 }

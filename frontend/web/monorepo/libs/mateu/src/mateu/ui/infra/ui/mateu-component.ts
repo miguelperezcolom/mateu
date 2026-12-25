@@ -678,8 +678,6 @@ export class MateuComponent extends ComponentElement {
             // A trigger (OnLoad/OnSuccess) can force the call to run as a silent background refresh
             // even when the action itself is not declared background — a status poll wants no veil.
             background?: boolean,
-            /** set by what is not the user asking: a trigger, a subscribed event, the server */
-            _origin?: { kind: string },
             _originElement?: Element,
             // set by the shell for an id IT declares: the catalogue must not answer it (owner first)
             skipCatalogue?: boolean
@@ -751,9 +749,13 @@ export class MateuComponent extends ComponentElement {
                 // What the user asks for waits while a matrix grid of this page holds a value it refuses: a save
                 // would go without it and say it went well. Leaving, and what the page does by itself, go on.
                 if (!detail._origin && !(detail.background ?? action.background) && !isLocalRequest(detail.actionId)
-                    && !isLeaveAction(detail.actionId, serverSideComponent.actions?.map(a => a.id) ?? [])
-                    && refusedValueIn(this)) {
-                    return
+                    && !isLeaveAction(detail.actionId, serverSideComponent.actions?.map(a => a.id) ?? [])) {
+                    const refused = refusedValueIn(this)
+                    if (refused) {
+                        // the grid says it in its place too, but it may be in a tab that is not shown
+                        this.notify(refused)
+                        return
+                    }
                 }
 
                 if (action && action.rowsSelectedRequired) {

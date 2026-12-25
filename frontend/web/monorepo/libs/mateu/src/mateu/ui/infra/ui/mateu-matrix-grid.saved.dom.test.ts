@@ -291,6 +291,33 @@ describe('the pending edits of a matrix grid across saves', () => {
             expect(cell('Double · Allotment, d1').getAttribute('aria-label')).toBe('Double · Allotment, d1: 22')
         })
 
+        it('a stored value outside the limits does not hold the save when its cell is only opened', async () => {
+            await openInPage(gridOf(['d1'], cells('-4')))
+            key(cell('Double · Allotment, d1'), 'Enter')
+            await grid.updateComplete
+            // still open, and then left
+            await ask('save')
+            elsewhere.focus()
+            await grid.updateComplete
+            expect(input()).toBeNull()
+            await ask('save')
+            expect(ran).toEqual(['save', 'save'])
+            expect(pending()).toEqual({})
+            // typed over with another one it does not take, it does
+            await typeAndLeave('-5')
+            await ask('save')
+            expect(ran).toEqual(['save', 'save'])
+        })
+
+        it('the page says which cell it waits for, as the grid may be in a tab that is not shown', async () => {
+            await openInPage(gridOf(['d1'], cells('21')))
+            const toasts: any[] = []
+            page.notify = (text: string) => toasts.push(text)
+            await typeAndLeave('-3')
+            await ask('save')
+            expect(toasts).toEqual(['Double · Allotment, d1: Enter 0 or more. Esc discards it.'])
+        })
+
         it('its row comes back when it was filtered out', async () => {
             await openInPage(gridOf(['d1'], cells('21'), { rowFilter: true }))
             await typeAndLeave('-3')
