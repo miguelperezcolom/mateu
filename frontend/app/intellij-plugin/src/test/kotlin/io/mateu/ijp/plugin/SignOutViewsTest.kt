@@ -108,6 +108,17 @@ class SignOutViewsTest : BasePlatformTestCase() {
         assertFalse("her values with that token", seen.any { it.first == token("bernat") && it.second.contains("Ana was here") })
     }
 
+    fun testACopyThatCannotBeReadKeepsNobodySignedIn() {
+        anaWorks()
+        val copy = service.session!!.offline!!.current!!.session
+        assertTrue(copy.activate(io.mateu.ijp.offline.OfflineSession.AppTarget("", null), syncNow = false))
+        val store = copy.javaClass.getDeclaredField("store").apply { isAccessible = true }.get(copy) as io.mateu.ijp.offline.OfflineStore
+        store.close()
+        assertTrue("the copy can't be read", runCatching { copy.pendingCount() }.isFailure)
+        service.session!!.requestSignOut()
+        waitUntil("the end of the session") { !MateuAuthService.getInstance(project).isSignedIn() && tabs().isEmpty() }
+    }
+
     fun testSigningOutWithSomethingUnsavedAsksFirst() {
         val tab = anaWorks()
         var asked = ""

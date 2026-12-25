@@ -706,7 +706,8 @@ class AppSession(
         // the offline data is locked (closed, kept on disk) before the session goes
         val end = { signOutHandler?.invoke(); Unit }
         val copy = offline
-        onSigningOut?.invoke()
+        // whatever goes wrong closing the screens, the sign-in ends
+        runCatching { onSigningOut?.invoke() }.onFailure { println("[Mateu] closing the screens: ${it.javaClass.simpleName}") }
         // off the EDT: closing the copy waits for a sync that is running
         Thread({
             runCatching { if (copy != null) copy.signOut(end) else end() }

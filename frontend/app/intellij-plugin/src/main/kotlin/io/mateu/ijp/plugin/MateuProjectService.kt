@@ -518,7 +518,8 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
 
     /** Changes not sent yet stay on this computer, unsaved forms don't survive: the user decides, once. */
     private fun maySignOut(s: AppSession): Boolean {
-        val unsent = s.offline?.current?.session?.pendingCount() ?: 0
+        // a copy that can't be read must not keep anybody signed in
+        val unsent = runCatching { s.offline?.current?.session?.pendingCount() }.getOrNull() ?: 0
         val unsaved = com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project).openFiles
             .count { it is MateuVirtualFile && it.ctx?.dirty == true }
         if (unsent == 0 && unsaved == 0) return true
