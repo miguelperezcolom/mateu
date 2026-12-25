@@ -174,18 +174,31 @@ describe('the answer of an AutoSave lets the newer text go (one more, with the n
         expect(names()).toEqual(['Bob', 'Eve'])
     })
 
-    it('the save failed: no second try by itself; the next edit tries again', async () => {
+    it('the save failed: the newer text is sent once; if that fails too it stops until the next edit', async () => {
         const el = await mount(page([{ id: '*' }], false), { id: '42', name: 'Ann' })
         type(el, 'Bob')
         await tick(120)
         type(el, 'Carl')
         await tick(120)
         await reply(el, savesSent()[0], undefined, 'backend-failed-event')
-        await tick(120)
-        expect(names()).toEqual(['Bob'])
+        expect(names()).toEqual(['Bob', 'Carl'])
         type(el, 'Dan')
         await tick(120)
-        expect(names()).toEqual(['Bob', 'Dan'])
+        await reply(el, savesSent()[1], undefined, 'backend-failed-event')
+        await tick(120)
+        expect(names()).toEqual(['Bob', 'Carl']) // Dan waited behind a second failure: not sent by itself
+        type(el, 'Eve')
+        await tick(120)
+        expect(names()).toEqual(['Bob', 'Carl', 'Eve'])
+    })
+
+    it('the save failed and nothing newer was typed: nothing is sent again', async () => {
+        const el = await mount(page([{ id: '*' }], false), { id: '42', name: 'Ann' })
+        type(el, 'Bob')
+        await tick(120)
+        await reply(el, savesSent()[0], undefined, 'backend-failed-event')
+        await tick(120)
+        expect(names()).toEqual(['Bob'])
     })
 
     it('another record while it waits: nothing is sent for the old one', async () => {
@@ -298,5 +311,194 @@ describe('control: an answer is applied where nothing was typed after it was sen
         el.applyFragment({ targetComponentId: el.id, state: { id: '42', name: 'Pushed' }, action: 'Replace' } as any)
         await tick(80)
         expect(el.state.name).toBe('Pushed')
+    })
+})
+
+describe('a pressed Save always sends what is on screen, or waits and sends it, and never leaves unsaid', () => {
+    const validated = [{ id: '*' }, { id: 'save', validationRequired: true }]
+    const pressSave = async (el: El) => {
+        el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'save' }, bubbles: true, composed: true }))
+        await tick(20)
+    }
+    const names = () => savesSent().map((e) => e.detail.componentState.name)
+
+    for (const when of ['before the tick', 'after the tick'])
+    it(`behind an AutoSave in flight, pressed ${when}: it goes after it with the newest text`, async () => {
+        const el = await mount(page(validated, false), { id: '42', name: 'Ann' })
+        type(el, 'Bob')
+        await tick(120)
+        type(el, 'Carl')
+        if (when === 'after the tick') await tick(120)
+        await pressSave(el)
+        expect(names()).toEqual(['Bob'])
+        await tick(120)
+        await reply(el, savesSent()[0], { id: '42', name: 'Bob' })
+        expect(names()).toEqual(['Bob', 'Carl'])
+        // the second is the pressed Save itself (not an AutoSave tick that happened to come after it)
+        expect(savesSent()[0].detail.origin?.kind).toBe('trigger')
+        expect(savesSent()[1].detail.origin?.kind).not.toBe('trigger')
+        await reply(el, savesSent()[1], { id: '42', name: 'Carl' })
+        expect(names()).toEqual(['Bob', 'Carl'])
+    })
+
+    it('behind an AutoSave that fails: the pressed Save still goes, with the newest text', async () => {
+        const el = await mount(page(validated, false), { id: '42', name: 'Ann' })
+        type(el, 'Bob')
+        await tick(120)
+        type(el, 'Carl')
+        await pressSave(el)
+        await tick(120)
+        await reply(el, savesSent()[0], undefined, 'backend-failed-event')
+        expect(names()).toEqual(['Bob', 'Carl'])
+        expect(savesSent()[1].detail.origin?.kind).not.toBe('trigger')
+    })
+
+    const noAutoSave = (actions: Record<string, unknown>[]) => page(actions, false, { triggers: [] })
+
+    it('a double press with nothing changed is the double press the guard is for: one request', async () => {
+        const el = await mount(noAutoSave([{ id: 'save', validationRequired: true }]), { id: '42', name: 'Ann' })
+        type(el, 'Bob')
+        await pressSave(el)
+        await pressSave(el)
+        await reply(el, savesSent()[0], { id: '42', name: 'Bob' })
+        expect(names()).toEqual(['Bob'])
+    })
+
+    it('pressed again after typing, while the first Save runs: the second goes after it', async () => {
+        const el = await mount(noAutoSave([{ id: 'save', validationRequired: true }]), { id: '42', name: 'Ann' })
+        type(el, 'Bob')
+        await pressSave(el)
+        type(el, 'Carl')
+        await pressSave(el)
+        expect(names()).toEqual(['Bob'])
+        await reply(el, savesSent()[0], { id: '42', name: 'Bob' })
+        expect(names()).toEqual(['Bob', 'Carl'])
+    })
+
+    it('waiting, and the record changes: not sent, and it says so', async () => {
+        const el = await mount(page(validated, false), { id: '42', name: 'Ann' })
+        type(el, 'Bob')
+        await tick(120)
+        type(el, 'Carl')
+        await pressSave(el)
+        el.component = page(validated, false) as any
+        el.state = { id: '43', name: 'Zed' }
+        await el.updateComplete
+        await reply(el, savesSent()[0], undefined)
+        expect(names()).toEqual(['Bob'])
+        expect(toastTexts().some((t) => t.startsWith('Not sent'))).toBe(true)
+    })
+})
+
+describe('an answer that redraws the same record keeps what waits', () => {
+    for (const [how, extra] of [['sameRecord: true', { sameRecord: true }], ['no key, the same id', {}]] as const)
+    it(`${how}: the text typed meanwhile goes after it`, async () => {
+        const el = await mount(page([{ id: '*' }], false), { id: '42', name: 'Ann' })
+        type(el, 'Bob')
+        await tick(120)
+        type(el, 'Carl')
+        await tick(120)
+        await reply(el, savesSent()[0], { id: '42', name: 'Bob' }, 'backend-succeeded-event', { ...extra, component: page([{ id: '*' }], false) })
+        expect(el.state.name).toBe('Carl')
+        expect(savesSent().map((e) => e.detail.componentState.name)).toEqual(['Bob', 'Carl'])
+    })
+
+    it('a refused AutoSave (failed part), then another action answers `this`, then Retry: it is saved', async () => {
+        const el = await mount(page([{ id: '*' }, { id: 'touch' }]), { id: '42', name: 'Ann' })
+        await answer('/rooms', 500, {})
+        type(el, 'Bob')
+        await tick(120)
+        expect(savesSent()).toHaveLength(0)
+        el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'touch' }, bubbles: true, composed: true }))
+        await tick(20)
+        const touch = sent.find((e) => e.detail.actionId === 'touch')!
+        el.applyFragment(carrying({ targetComponentId: el.id, component: page([{ id: '*' }, { id: 'touch' }]), state: { id: '42', name: 'Bob' }, sameRecord: true, action: 'Replace' } as any, noted.get(touch)!))
+        el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'touch' }, bubbles: true, composed: true }))
+        await tick(150)
+        // the redraw asks the part again: it fails again, then Retry loads it
+        for (const c of [...calls]) await answer(c.url, 500, {})
+        await tick(50)
+        el.retryDeferredPart('roomsPart')
+        await answer('/rooms', 200, { rooms: 7 })
+        await tick(120)
+        expect(savesSent()).toHaveLength(1)
+        expect(savesSent()[0].detail.componentState).toMatchObject({ id: '42', name: 'Bob', rooms: 7 })
+    })
+})
+
+describe('the ceiling: a run with no outcome does not hold what waits for ever', () => {
+    it('past it, the text typed meanwhile goes', async () => {
+        const el = await mount(page([{ id: '*' }], false), { id: '42', name: 'Ann' })
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        try {
+            type(el, 'Bob')
+            await vi.advanceTimersByTimeAsync(60)
+            type(el, 'Carl')
+            await vi.advanceTimersByTimeAsync(60)
+            expect(savesSent()).toHaveLength(1)
+            await vi.advanceTimersByTimeAsync(66_000)
+            expect(savesSent().map((e) => e.detail.componentState.name)).toEqual(['Bob', 'Carl'])
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+})
+
+describe('a save waiting for its parts, and the page is redrawn', () => {
+    const redraw = async (el: El, actions: Record<string, unknown>[], state: Record<string, unknown>, sameRecord: boolean) => {
+        el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'touch' }, bubbles: true, composed: true }))
+        await tick(20)
+        const touch = sent.filter((e) => e.detail.actionId === 'touch').at(-1)!
+        el.applyFragment(carrying({ targetComponentId: el.id, component: page(actions), state, sameRecord, action: 'Replace' } as any, noted.get(touch)!))
+        el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'touch' }, bubbles: true, composed: true }))
+        await tick(150)
+    }
+
+    it('the same record: the AutoSave is asked again, and goes with the text once the part is there', async () => {
+        const actions = [{ id: '*' }, { id: 'touch' }]
+        const el = await mount(page(actions), { id: '42', name: 'Ann' })
+        type(el, 'Bob')
+        await tick(120) // waits for the pending part
+        await redraw(el, actions, { id: '42', name: 'Bob' }, true)
+        for (const c of [...calls]) await answer(c.url, 200, { rooms: 7 })
+        await tick(150)
+        expect(savesSent()).toHaveLength(1)
+        expect(savesSent()[0].detail.componentState).toMatchObject({ id: '42', name: 'Bob', rooms: 7 })
+    })
+
+    it('another record: a pressed Save waiting for the part is not sent, and says so', async () => {
+        const actions = [{ id: 'save', validationRequired: true }, { id: 'touch' }]
+        const el = await mount(page(actions, true, { triggers: [] }), { id: '42', name: 'Ann' })
+        type(el, 'Bob')
+        el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'save' }, bubbles: true, composed: true }))
+        await tick(20)
+        await redraw(el, actions, { id: '43', name: 'Zed' }, false)
+        for (const c of [...calls]) await answer(c.url, 200, { rooms: 9 })
+        await tick(150)
+        expect(savesSent()).toHaveLength(0)
+        expect(toastTexts().some((t) => t.startsWith('Not sent'))).toBe(true)
+    })
+})
+
+describe('an answer with another id, whatever it says about the record', () => {
+    it('`sameRecord: true` but id 43 instead of 42: nothing waiting is sent', async () => {
+        const el = await mount(page([{ id: '*' }], false), { id: '42', name: 'Ann' })
+        type(el, 'Bob')
+        await tick(120)
+        type(el, 'Carl')
+        await tick(120)
+        await reply(el, savesSent()[0], { id: '43', name: 'Zed' }, 'backend-succeeded-event', { sameRecord: true, component: page([{ id: '*' }], false) })
+        expect(savesSent()).toHaveLength(1)
+    })
+
+    it('control: a new record given its id by the save — the text waiting goes with it, once', async () => {
+        const el = await mount(page([{ id: '*' }], false), { id: null, name: '' })
+        type(el, 'Bob')
+        await tick(120)
+        type(el, 'Carl')
+        await tick(120)
+        await reply(el, savesSent()[0], { id: '77', name: 'Bob' })
+        await tick(120)
+        expect(savesSent().map((e) => e.detail.componentState)).toEqual([{ id: null, name: 'Bob' }, { id: '77', name: 'Carl' }])
     })
 })
