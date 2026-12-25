@@ -32,7 +32,7 @@ public sealed class ScanValuesAsTextTests
         [
             "ReflectionMapper.Forms.cs:FoldoutEmpty", "ReflectionMapper.Forms.cs:MapFields", "ReflectionMapper.Islands.cs:MapIslandField",
             "ReflectionMapper.NestedForms.cs:NestedValue", "SyncHandler.Search.cs:PageRows", "SyncHandler.Search.cs:RowDict",
-            "SyncHandler.Search.cs:CrudSearch", "SyncHandler.Search.cs:MatchesFilters",
+            "SyncHandler.Search.cs:CrudSearch", "SyncHandler.Search.cs:MatchesFilters", "SyncHandler.Search.cs:WithLookupLabels",
             "Archetypes.cs:Component", "Archetypes.cs:ComposeDashboard", "Archetypes.cs:ComposeWelcome",
         ],
         ["says what is wrong in what the caller has just sent"] =

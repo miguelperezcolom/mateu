@@ -28,3 +28,31 @@ test("a hidden lookup sends neither its id nor its label", async () => {
   expect(rows).not.toContain("b-1");
   expect(rows).not.toContain("Secret Boss");
 });
+
+class Colleague {
+  @text() name = "";
+  @lookup() bossId = "";
+}
+
+class Reserved extends Colleague {
+  @lookup() @eyesOnly({ roles: ["boss"] }) override bossId = "";
+}
+
+@ui("/hidden-in-a-subclass")
+class Colleagues extends Listing(Colleague) {
+  search(): ListingData<Colleague> {
+    return new ListingData([Object.assign(new Colleague(), { bossId: "b-1" }), Object.assign(new Reserved(), { bossId: "b-2" })], 2, 2);
+  }
+
+  label(_field: string, id: unknown): string {
+    return id === "b-1" ? "Known Boss" : "Secret Boss";
+  }
+}
+
+test("a row whose own class hides the lookup sends no label either", async () => {
+  const handler = createSyncHandler(new MateuRegistry([Colleagues]));
+  const rows = JSON.stringify(await withRequest({}, () => handler.handle({ route: "/hidden-in-a-subclass", actionId: "search" })));
+  expect(rows).toContain("Known Boss");
+  expect(rows).not.toContain("b-2");
+  expect(rows).not.toContain("Secret Boss");
+});

@@ -833,6 +833,7 @@ export class CrudHandler {
     const labels = host as { label?: (field: string, id: unknown) => string | null | undefined } | null;
     if (!labels || typeof labels.label !== "function") return row;
     for (const p of props) {
+      if (!mayReadIn((item as object | null)?.constructor, p)) continue;
       const value = (item as Json | null)?.[p.name];
       if (!p.has("lookup") || value === null || value === undefined || value === "") continue;
       const label = Array.isArray(value)
