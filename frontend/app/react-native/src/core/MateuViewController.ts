@@ -747,7 +747,6 @@ export class MateuViewController {
             parameters: parameters ?? {},
           },
           (increment) => {
-            if (stepUpChallengeOf(increment)) held = true;
             answers.note(increment);
             this.applyAnswer(increment as Json, sent, origin);
           },
