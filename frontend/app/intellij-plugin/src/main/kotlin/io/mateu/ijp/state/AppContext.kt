@@ -513,7 +513,7 @@ class AppContext(val session: AppSession) {
                 applyIncrement(increment)
             },
             // a 401 already asked the user to sign in (MateuAuthService): a second balloon says less
-            onErr = { if (it !is io.mateu.ijp.api.UnauthorizedException) showError("Load failed: ${it.message}") },
+            onErr = { if (it !is io.mateu.ijp.api.UnauthorizedException || it is io.mateu.ijp.api.PersonChangedException) showError("Load failed: ${it.message}") },
         )
     }
 

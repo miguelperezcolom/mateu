@@ -225,6 +225,47 @@ class SignOutViewsTest : BasePlatformTestCase() {
         assertEquals(emptyList<String>(), seen.toList().map { it.second }.filter { "Ana was here" in it })
     }
 
+    /** This project is Ana's OTHER window: what happens in the first one isn't told to it. */
+    private fun savedInTheOtherWindow(mounted: Boolean, elsewhere: (io.mateu.ijp.auth.OidcSessions.SessionKey) -> Unit): List<String?> {
+        var tab = anaWorks()
+        if (mounted) {
+            seen.clear()
+            service.session!!.openRemoteViewHandler!!("Fed job", "/jobs/1", "", null, null, "/fed")
+            waitUntil("the mounted tab") { tabs().any { it.presentableTitle == "Fed job" } && seen.any { "/jobs/1" in it.second } }
+            tab = tabs().first { it.presentableTitle == "Fed job" }
+        }
+        settle()
+        tab.ctx!!.putState("title", "Ana was here")
+        elsewhere(MateuAuthService.getInstance(project).sessionKey())
+        seen.clear()
+        tab.ctx.runAction("save", emptyMap())
+        repeat(100) { PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue(); Thread.sleep(10) }
+        return seen.toList().filter { "Ana was here" in it.second }.map { it.first }
+    }
+
+    private fun settle() = repeat(50) { PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue(); Thread.sleep(10) }
+
+    fun testTheOtherWindowSendsNothingAsWhoeverSignedIn() =
+        assertEquals(emptyList<String?>(), savedInTheOtherWindow(false) { MateuCredentials.sessions.signOut(it); signIn("bernat") })
+
+    fun testNorDoesAMountedUiInTheOtherWindow() =
+        assertEquals(emptyList<String?>(), savedInTheOtherWindow(true) { MateuCredentials.sessions.signOut(it); signIn("bernat") })
+
+    fun testNorWithNobodySignedInAnyMore() =
+        assertEquals(emptyList<String?>(), savedInTheOtherWindow(false) { MateuCredentials.sessions.signOut(it) })
+
+    fun testTheOtherWindowGoesOnWhenTheSamePersonIsBack() =
+        assertEquals(listOf<String?>(token("ana")), savedInTheOtherWindow(false) { MateuCredentials.sessions.signOut(it); signIn("ana") })
+
+    fun testSigningOutInTheOtherWindowLeavesTheNewPersonSignedIn() {
+        savedInTheOtherWindow(false) { MateuCredentials.sessions.signOut(it); signIn("bernat") }
+        val old = service.session
+        service.session!!.requestSignOut()
+        waitUntil("a fresh start") { service.session !== old }
+        assertTrue(MateuAuthService.getInstance(project).isSignedIn())
+        assertEquals("tabs left", emptyList<String>(), tabs().map { it.presentableTitle })
+    }
+
     fun testNorWhenAnotherProviderIsSetUp() {
         anaWorks()
         MateuSettings.getInstance(project).state.oidcIssuer = "https://other"

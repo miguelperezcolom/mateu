@@ -250,7 +250,7 @@ class SignedInOwner(
     fun find(): String? {
         // signed out: nobody — the database stays locked until the same person signs in
         if (!isSignedIn()) return null
-        val token = runCatching { tokens.accessToken() }.getOrNull()
+        val token = try { tokens.accessToken() } catch (e: io.mateu.ijp.api.PersonChangedException) { return null } catch (e: Exception) { null }
         if (token != null) return ownerOf(token)
         // with no connection: their copy opens all the same, so the UI has been theirs
         return read()?.takeIf { it != DesktopOffline.sharedOwner(scope) }?.also { seen += it }

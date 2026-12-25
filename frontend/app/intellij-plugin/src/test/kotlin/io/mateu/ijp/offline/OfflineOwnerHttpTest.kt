@@ -75,11 +75,12 @@ class OfflineOwnerHttpTest : TestCase() {
     private val keys = HashMap<String, String>()
 
     /** The UI starts (MateuProjectService.boot), with the plugin's own credentials of an open UI. */
-    private fun open() {
+    private fun open(boundToPerson: Boolean = false) {
         val backend = "https://ui"
         // what MateuAuthService does with a 401: drop the refused token, and go on with the one there is
         val tokens = SessionBoundTokens(backend, { backend }, scope, { sessions.accessToken(key) },
-            { _, rejected -> sessions.evict(key, rejected); sessions.accessToken(key) != null })
+            { _, rejected -> sessions.evict(key, rejected); sessions.accessToken(key) != null },
+            signInFor = if (boundToPerson) ({ sessions.signInOf(key) }) else null)
         api = MateuApiClient("http://127.0.0.1:${server.address.port}", "sid", tokenProvider = tokens)
         val databases = OfflineDatabases(dir, object : OfflineDatabases.KeyStore {
             override fun get(account: String) = keys[account]
@@ -189,6 +190,33 @@ class OfflineOwnerHttpTest : TestCase() {
         gate.refresh()?.session?.sync()
         assertEquals("sent as", emptyList<String?>(), approvals())
         assertFalse("kept in nobody's copy", kept)
+    }
+
+    /** Another window signs Ana out and Bernat in; there is no connection in this one. */
+    fun testWithNoConnectionTheOtherWindowKeepsNothingForTheNewPerson() {
+        gate.dispose(); open(boundToPerson = true)
+        val session = anaLeavesAChange()
+        sessions.signOut(key)
+        sessions.signedIn(key, io.mateu.ijp.auth.OidcDeviceFlow.Tokens(tokenOf("bernat"), null, null))
+        gate.connectivity.unreachable()
+        try {
+            api.runAction("/jobs/1", "", "approve", null, "ux_main", mapOf("id" to "1"), emptyMap(), emptyMap(), idempotencyKey = "k2")
+            fail("not refused")
+        } catch (e: io.mateu.ijp.api.PersonChangedException) {
+            assertFalse("not a connection failure", Failures.classify(e).kind in listOf("offline", "timeout"))
+        }
+        assertFalse(gate.canQueue())
+        assertFalse(gate.enqueueAction(linkedMapOf("actionId" to "approve"), "k2", "Approve"))
+        assertEquals(emptyList<Pair<String, String?>>(), seen)
+        val bernat = DesktopOffline.ownerOf(tokenOf("bernat"), SCOPE)!!
+        assertFalse("a copy of Bernat's was opened", dir.walk().any { OfflineDatabases.digest(bernat) in it.name || bernat in it.name })
+        assertFalse(session.active)
+        // Ana is back: hers is all there, and goes out as hers
+        gate.connectivity.reachable()
+        sessions.signOut(key)
+        sessions.signedIn(key, io.mateu.ijp.auth.OidcDeviceFlow.Tokens(tokenOf("ana", 2), null, null))
+        gate.refresh()!!.session.sync()
+        assertEquals(listOf<String?>("ana"), approvals())
     }
 
     /** Tokens that say nothing about the person, with no id token either: online only, as on the web. */

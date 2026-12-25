@@ -90,6 +90,8 @@ class MateuApiClient(
         /** Whether the request may go with a token ([runActionWithHeaders]). */
         mayGoWith: ((token: String?) -> Boolean)? = null,
     ): JsonNode {
+        // before offline operation too: it would keep the change in the copy of whoever is signed in now
+        tokenProvider.requireSamePerson()
         val answer = runActionOnce(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState,
             parameters, embeddedChrome, origin, idempotencyKey, stepUpProof, mayGoWith)
         // a @StepUp action the server held: the user confirms who they are and the SAME request is
@@ -158,6 +160,7 @@ class MateuApiClient(
     @Volatile var restInterceptor: ((io.mateu.ijp.offline.RestSources.Call, () -> JsonNode) -> JsonNode)? = null
 
     fun interceptRest(call: io.mateu.ijp.offline.RestSources.Call?, online: () -> JsonNode): JsonNode {
+        tokenProvider.requireSamePerson()
         val hook = restInterceptor
         return if (call == null || call.ref.isBlank() || hook == null) online() else hook(call, online)
     }
@@ -249,7 +252,7 @@ class MateuApiClient(
 
         val trusted = carriesCredentials(url)
         val token = if (trusted) tokenProvider.accessToken() else null
-        if (mayGoWith?.invoke(token) == false) throw UnauthorizedException(url)
+        if (mayGoWith?.invoke(token) == false) throw UnauthorizedException.at(url)
         // no answer at all (offline, the server down) is a connection failure as it is — a hybrid
         // site (bundle + /mateu proxied to a backend) HAS a server; only a host that answers with
         // nothing at /mateu is "no server" (GA-5.9)
@@ -263,10 +266,10 @@ class MateuApiClient(
         ) {
             val renewed = tokenProvider.accessToken()
             // somebody else may have signed in meanwhile
-            if (mayGoWith?.invoke(renewed) == false) throw UnauthorizedException(url)
+            if (mayGoWith?.invoke(renewed) == false) throw UnauthorizedException.at(url)
             response = ServerActivity.track(ServerActivity.labelOf(url)) { http.send(request(renewed), HttpResponse.BodyHandlers.ofString()) }
         }
-        if (response.statusCode() == 401) throw UnauthorizedException(url)
+        if (response.statusCode() == 401) throw UnauthorizedException.at(url)
         val responseBody = response.body()
         log("[Mateu] <-- ${response.statusCode()}")
         observeBuild(url, response.statusCode(), response.headers().firstValue(BuildSkew.BUILD_HEADER).orElse(null), responseBody)
@@ -339,7 +342,7 @@ class MateuApiClient(
         }
         if (response.statusCode() == 401) {
             response.body().close()
-            throw UnauthorizedException(url)
+            throw UnauthorizedException.at(url)
         }
         val build = response.headers().firstValue(BuildSkew.BUILD_HEADER).orElse(null)
         if (response.statusCode() >= 400) {
@@ -392,6 +395,7 @@ class MateuApiClient(
      * No Mateu session headers; returns the parsed JSON body. Throws on a non-2xx response.
      */
     fun fetchExternal(url: String, method: String, headers: Map<String, String>, body: String?): JsonNode {
+        tokenProvider.requireSamePerson()
         val builder = HttpRequest.newBuilder()
             // a root-relative source (`/explorer-api/…`) is the app backend's, as in the browser
             .uri(URI.create(Urls.resolve(baseUrl, url)))
@@ -431,5 +435,11 @@ class MateuApiClient(
 }
 
 /** The backend kept answering 401 after the one re-authentication attempt. */
-class UnauthorizedException(url: String) :
-    RuntimeException("Not authorized by the Mateu backend ($url): sign in to continue.")
+open class UnauthorizedException(message: String) : RuntimeException(message) {
+    companion object {
+        fun at(url: String) = UnauthorizedException("Not authorized by the Mateu backend ($url): sign in to continue.")
+    }
+}
+
+/** Not sent: whoever is signed in now isn't the person who has been using this UI ([TokenProvider.requireSamePerson]). */
+class PersonChangedException(message: String) : UnauthorizedException(message)

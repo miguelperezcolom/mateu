@@ -164,6 +164,9 @@ fun fileUploadField(ctx: AppContext, fieldId: String, metadata: JsonNode, raw: J
                             },
                             cancelled = { cancelled.get() || indicator.isCanceled })
                         javax.swing.SwingUtilities.invokeLater { commit(FileUploads.withFile(entries, value, config.multiple)); redraw() }
+                    } catch (e: io.mateu.ijp.api.PersonChangedException) {
+                        javax.swing.SwingUtilities.invokeLater { showError(e.message) }
+                        break
                     } catch (e: UploadCancelledException) {
                         break
                     } catch (e: UploadException) {

@@ -905,6 +905,7 @@ internal fun remoteSession(host: AppSession, baseUrl: String?, appState: Map<Str
     val tokens = if (host.credentials.mayCarryCredentials(base)) host.apiClient.tokenProvider
         else io.mateu.ijp.api.TokenProvider.NONE
     val mounted = AppSession(base, appState, tokens, sources = host.sources, credentials = host.credentials)
+    mounted.notifier = host.notifier // its messages show where the host's do, not in a dialog
     // it works in the name of whoever uses the host: it ends with it, wherever it is shown
     val end = { mounted.dispose() }
     host.onDispose += end

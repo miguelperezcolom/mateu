@@ -95,7 +95,8 @@ by several people under one account.
 - A token entered by hand that names nobody counts as a person of its own: with another token, the changes
   made with the first one wait until it is entered again.
 - Two windows of the app on the same UI share the sign-in: signing out in one does not close the screens
-  open in the other.
+  open in the other. That window sends nothing more, says so, and offers to start again; it works on if
+  the same person signs in again.
 - `wifiOnly` datasets are downloaded on any network (a desktop is treated as unmetered).
 - Only the screens the server lists work offline; any other action shows *Needs a connection*
   (or is kept for later when it declares `offline = QUEUE`).

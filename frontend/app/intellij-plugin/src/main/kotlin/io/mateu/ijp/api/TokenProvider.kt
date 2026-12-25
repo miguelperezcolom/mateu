@@ -32,6 +32,12 @@ interface TokenProvider {
     /** Who [token] was issued for, when the token itself doesn't say (an opaque one); null = not known. */
     fun personOf(token: String): String? = null
 
+    /**
+     * Fails with [PersonChangedException] when whoever is signed in now isn't the person this UI has been
+     * used by. [accessToken] and [heldToken] fail the same way: nothing is sent, not even without a token.
+     */
+    fun requireSamePerson() {}
+
     companion object {
         val NONE: TokenProvider = object : TokenProvider {
             override fun accessToken(): String? = null

@@ -71,7 +71,7 @@ object MateuOffline {
             forgetOwner = { properties.unsetValue(rememberedKey); owner.clear() },
             onNotWiped = { notify(SyncIndicator.texts()["notWiped"], "warning") },
             nobodys = nobodys,
-            namesNobody = { scope != null && tokens.heldToken()?.let { DesktopOffline.ownerOf(it, scope, tokens::personOf) == null } == true },
+            namesNobody = { scope != null && runCatching { tokens.heldToken() }.getOrNull()?.let { DesktopOffline.ownerOf(it, scope, tokens::personOf) == null } == true },
             onNameless = {
                 // said once per way of signing in; the "Mateu Sync" tool window goes on saying it
                 val saidKey = "mateu.offline.nameless.$uiKey.${OfflineDatabases.digest(scope ?: "-")}"
