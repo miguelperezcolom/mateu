@@ -123,7 +123,7 @@ for s in "${@:-spring-mvc spring-webflux quarkus micronaut helidon-mp yaml stati
       echo "✘ $one: serving the page's assets logged UnsupportedFeatureError:"; grep -m3 "UnsupportedFeatureError" "$log"; ok=0
     fi
     # Mateu's own warnings have to reach the log: a starter without a logging provider drops them all,
-    # and with them every line that says why a request was refused (Helidon's did, until 3.3.4).
+    # and with them every line that says why a request was refused (Helidon's did, until 3.4.0).
     curl -s -m 5 -o /dev/null -X POST -H 'Content-Type: application/json' \
       "http://localhost:$p/mateu/v3/sync/_no_route" \
       -d "{\"serverSideType\":\"$([[ $one == yaml ]] || echo com.example.app.Products)\",\"route\":\"/products\",\"consumedRoute\":\"/products\",\"actionId\":\"smokeTestNoSuchAction\",\"componentState\":{}}" || true

@@ -112,7 +112,7 @@ jobs:
         run: starters/smoke-test.sh
 
       # A save from a drawer goes through the server-side validator, which needs what the packaging of
-      # each runtime may lose (Micronaut's single jar lost Multi-Release until 3.3.4).
+      # each runtime may lose (Micronaut's single jar lost Multi-Release until 3.4.0).
       - name: Save from a drawer in every Java starter, packaged
         run: MATEU_VERSION=0.0.1-MATEU starters/drawer-save-test.sh
 
