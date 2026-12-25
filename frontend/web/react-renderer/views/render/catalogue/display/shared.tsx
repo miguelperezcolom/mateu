@@ -1,19 +1,27 @@
 import React from 'react'
 import {
+  AccessibilityIcon,
   AlertIcon,
   AppsIcon,
   ArchiveIcon,
+  ArrowBothIcon,
   ArrowDownIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
+  ArrowSwitchIcon,
   ArrowUpIcon,
   BeakerIcon,
+  BedIcon,
   BellIcon,
   BlockedIcon,
+  BoldIcon,
   BookIcon,
   BookmarkIcon,
   BriefcaseIcon,
+  BrowserIcon,
+  BugIcon,
   CalendarIcon,
+  CarIcon,
   CheckIcon,
   CheckCircleIcon,
   CheckboxIcon,
@@ -26,16 +34,19 @@ import {
   ClockIcon,
   CloudIcon,
   CodeIcon,
+  CoffeeIcon,
   ColumnsIcon,
   CommentIcon,
   CommentDiscussionIcon,
   CopyIcon,
   CreditCardIcon,
   CrosshairsIcon,
+  CutleryIcon,
   DashIcon,
   DashboardIcon,
   DatabaseIcon,
   DeviceCameraIcon,
+  DeviceCameraVideoIcon,
   DeviceDesktopIcon,
   DeviceMobileIcon,
   DiamondIcon,
@@ -54,6 +65,7 @@ import {
   FlameIcon,
   GearIcon,
   GiftIcon,
+  GitBranchIcon,
   GlobeIcon,
   GoalIcon,
   GraphIcon,
@@ -68,6 +80,7 @@ import {
   ImageIcon,
   InboxIcon,
   InfoIcon,
+  ItalicIcon,
   KebabHorizontalIcon,
   KeyIcon,
   LawIcon,
@@ -79,9 +92,15 @@ import {
   LocationIcon,
   LockIcon,
   MailIcon,
+  MegaphoneIcon,
+  MentionIcon,
   MoonIcon,
+  MortarBoardIcon,
+  MuteIcon,
+  NoteIcon,
   OrganizationIcon,
   PackageIcon,
+  PaintbrushIcon,
   PaperAirplaneIcon,
   PaperclipIcon,
   PasteIcon,
@@ -95,8 +114,16 @@ import {
   PlusIcon,
   PlusCircleIcon,
   ProjectIcon,
+  PulseIcon,
   QuestionIcon,
+  QuoteIcon,
+  ReadIcon,
+  RedoIcon,
+  ReplyIcon,
   RocketIcon,
+  RssIcon,
+  ScreenFullIcon,
+  ScreenNormalIcon,
   SearchIcon,
   ServerIcon,
   ShareIcon,
@@ -110,26 +137,34 @@ import {
   StarFillIcon,
   StopIcon,
   StopwatchIcon,
+  StrikethroughIcon,
   SunIcon,
   SyncIcon,
   TableIcon,
   TagIcon,
   TasklistIcon,
+  TerminalIcon,
   ThreeBarsIcon,
   ThumbsdownIcon,
   ThumbsupIcon,
   ToolsIcon,
   TrashIcon,
   TrophyIcon,
+  UndoIcon,
+  UnfoldIcon,
   UnlinkIcon,
   UnlockIcon,
+  UnmuteIcon,
   UploadIcon,
   WorkflowIcon,
-  XIcon,
   XCircleIcon,
   ZapIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
 } from '@kit/icons'
 import type { Icon as OcticonType } from '@kit/icons'
+import { GENERIC_ICON, isIconToken, kitIconNameOf } from './iconNames'
+import { tx } from '@mr/i18n/texts'
 import { interpolate } from '@rn/core/expressions'
 import { useController } from '@mr/render/ViewHost'
 import { childrenOf, initialsOf, isNode, list, safeColor, safeHref, str, useOpenRoute, useRun, type Dict } from '@mr/render/wire'
@@ -148,57 +183,29 @@ export function useText(state: Dict, data?: unknown) {
 
 
 
-// The wire names icons with the web's tokens (`vaadin:calendar`); Primer draws Octicons. A name
-// with no reasonable Octicon draws nothing (never the token as text or a stray dot); a token that
-// is not a `set:name` (an emoji the author typed) is shown as written.
-const VAADIN_TO_OCTICON: Record<string, string> = {
-  airplane: 'PaperAirplane', plane: 'PaperAirplane', 'paper-plane': 'PaperAirplane', alarm: 'Clock', 'alarm-clock': 'Clock', archive: 'Archive',
-  'arrow-left': 'ArrowLeft', 'arrow-right': 'ArrowRight', 'arrow-up': 'ArrowUp', 'arrow-down': 'ArrowDown', 'arrow-backward': 'ArrowLeft', 'arrow-forward': 'ArrowRight',
-  'angle-down': 'ChevronDown', 'angle-up': 'ChevronUp', 'angle-left': 'ChevronLeft', 'angle-right': 'ChevronRight',
-  'chevron-down': 'ChevronDown', 'chevron-up': 'ChevronUp', 'chevron-left': 'ChevronLeft', 'chevron-right': 'ChevronRight',
-  ban: 'Blocked', 'bar-chart': 'GraphBarVertical', 'bar-chart-h': 'GraphBarHorizontal', 'bar-chart-v': 'GraphBarVertical', chart: 'Graph', 'chart-line': 'Graph', 'line-chart': 'Graph', 'pie-chart': 'Graph', trending: 'Graph', stock: 'Graph',
-  bell: 'Bell', 'bell-o': 'Bell', book: 'Book', bookmark: 'Bookmark', briefcase: 'Briefcase', suitcase: 'Briefcase', building: 'Organization', 'building-o': 'Organization', office: 'Organization', institution: 'Organization', workplace: 'Organization',
-  bullets: 'ListUnordered', list: 'ListUnordered', 'list-ul': 'ListUnordered', 'list-ol': 'ListOrdered', 'list-select': 'Checklist', tasks: 'Tasklist',
-  calendar: 'Calendar', 'calendar-o': 'Calendar', 'calendar-clock': 'Calendar', 'calendar-user': 'Calendar', camera: 'DeviceCamera', 'credit-card': 'CreditCard', cash: 'CreditCard', money: 'CreditCard', wallet: 'CreditCard',
-  chat: 'CommentDiscussion', comment: 'Comment', 'comment-o': 'Comment', comments: 'CommentDiscussion',
-  check: 'Check', 'check-circle': 'CheckCircle', 'check-circle-o': 'CheckCircle', 'check-square': 'Checkbox', 'check-square-o': 'Checkbox', circle: 'Circle', 'circle-thin': 'Circle',
-  clipboard: 'Paste', 'clipboard-check': 'Checklist', clock: 'Clock', 'clock-o': 'Clock', hourglass: 'Hourglass', stopwatch: 'Stopwatch', timer: 'Stopwatch',
-  close: 'X', 'close-small': 'X', 'close-circle': 'XCircle', cloud: 'Cloud', 'cloud-download': 'Download', 'cloud-upload': 'Upload', code: 'Code', cog: 'Gear', 'cog-o': 'Gear', cogs: 'Gear', options: 'Sliders', sliders: 'Sliders', adjust: 'Sliders',
-  copy: 'Copy', 'copy-o': 'Copy', paste: 'Paste', cube: 'Package', cubes: 'Package', package: 'Package', dashboard: 'Dashboard', database: 'Database', storage: 'Database', server: 'Server', desktop: 'DeviceDesktop', laptop: 'DeviceDesktop', mobile: 'DeviceMobile', tablet: 'DeviceMobile',
-  diamond: 'Diamond', download: 'Download', 'download-alt': 'Download', upload: 'Upload', 'upload-alt': 'Upload', edit: 'Pencil', pencil: 'Pencil', ellipsis: 'KebabHorizontal', 'ellipsis-dots-h': 'KebabHorizontal',
-  envelope: 'Mail', 'envelope-o': 'Mail', 'exclamation-circle': 'Alert', 'exclamation-circle-o': 'Alert', warning: 'Alert', 'external-link': 'LinkExternal', eye: 'Eye', 'eye-slash': 'EyeClosed',
-  file: 'File', 'file-o': 'File', 'file-text': 'File', 'file-text-o': 'File', 'file-add': 'FileAdded', 'file-code': 'FileCode', 'file-zip': 'FileZip', 'file-picture': 'FileMedia', 'file-tree': 'FileDirectory',
-  filter: 'Filter', flag: 'Flag', 'flag-o': 'Flag', flash: 'Zap', bolt: 'Zap', fire: 'Flame', flask: 'Beaker', folder: 'FileDirectory', 'folder-o': 'FileDirectory', 'folder-open': 'FileDirectoryOpenFill',
-  gift: 'Gift', globe: 'Globe', 'globe-wire': 'Globe', grid: 'Apps', 'grid-big': 'Apps', 'grid-h': 'Table', table: 'Table', group: 'People', users: 'People', user: 'Person', 'user-card': 'IdBadge', 'user-check': 'Person', 'user-clock': 'Person', 'user-star': 'Person', 'user-heart': 'Person',
-  hash: 'Hash', heart: 'Heart', 'heart-o': 'Heart', home: 'Home', 'home-o': 'Home', 'info-circle': 'Info', 'info-circle-o': 'Info', info: 'Info', inbox: 'Inbox', key: 'Key', 'key-o': 'Key',
-  kanban: 'Project', layout: 'Columns', library: 'Book', lightbulb: 'LightBulb', link: 'Link', unlink: 'Unlink', lock: 'Lock', unlock: 'Unlock', magic: 'Sparkle', 'map-marker': 'Location', 'location-arrow': 'Location', map: 'Location', pin: 'Pin',
-  magnifier: 'Search', search: 'Search', menu: 'ThreeBars', minus: 'Dash', moon: 'Moon', 'moon-o': 'Moon', sun: 'Sun', 'sun-o': 'Sun', paperclip: 'Paperclip', phone: 'DeviceMobile', picture: 'Image', play: 'Play', pause: 'Pause', stop: 'Stop',
-  plus: 'Plus', 'plus-circle': 'PlusCircle', 'plus-circle-o': 'PlusCircle', print: 'File', puzzle: 'Plug', connect: 'Plug', question: 'Question', 'question-circle': 'Question', 'question-circle-o': 'Question',
-  refresh: 'Sync', rocket: 'Rocket', scale: 'Law', share: 'Share', shield: 'Shield', 'shield-o': 'Shield', shop: 'Organization', cart: 'Package', 'sign-in': 'SignIn', 'sign-out': 'SignOut', sitemap: 'Workflow', 'sitemap-o': 'Workflow',
-  star: 'StarFill', 'star-o': 'Star', tag: 'Tag', tags: 'Tag', 'tag-o': 'Tag', 'thumbs-up': 'Thumbsup', 'thumbs-down': 'Thumbsdown', 'smiley-o': 'Smiley', tools: 'Tools', wrench: 'Tools', hammer: 'Tools', trash: 'Trash', 'trash-o': 'Trash',
-  trophy: 'Trophy', medal: 'Trophy', truck: 'Package', 'time-backward': 'History', 'time-forward': 'Clock', automation: 'Workflow', records: 'Database', invoice: 'File', ticket: 'Tag', crosshairs: 'Crosshairs', bullseye: 'Goal', 'power-off': 'Stop',
-}
-
-// only the Octicons the map names: a namespace import put every Octicon in the bundle
+// only the icons the map names: a namespace import put every Octicon in the bundle
 const ICONS: Record<string, OcticonType> = {
-  AlertIcon, AppsIcon, ArchiveIcon, ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon, BeakerIcon, BellIcon, BlockedIcon, BookIcon, BookmarkIcon, BriefcaseIcon, CalendarIcon, CheckIcon, CheckCircleIcon, CheckboxIcon, ChecklistIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, CircleIcon, ClockIcon, CloudIcon, CodeIcon, ColumnsIcon, CommentIcon, CommentDiscussionIcon, CopyIcon, CreditCardIcon, CrosshairsIcon, DashIcon, DashboardIcon, DatabaseIcon, DeviceCameraIcon, DeviceDesktopIcon, DeviceMobileIcon, DiamondIcon, DownloadIcon, EyeIcon, EyeClosedIcon, FileIcon, FileAddedIcon, FileCodeIcon, FileDirectoryIcon, FileDirectoryOpenFillIcon, FileMediaIcon, FileZipIcon, FilterIcon, FlagIcon, FlameIcon, GearIcon, GiftIcon, GlobeIcon, GoalIcon, GraphIcon, GraphBarHorizontalIcon, GraphBarVerticalIcon, HashIcon, HeartIcon, HistoryIcon, HomeIcon, HourglassIcon, IdBadgeIcon, ImageIcon, InboxIcon, InfoIcon, KebabHorizontalIcon, KeyIcon, LawIcon, LightBulbIcon, LinkIcon, LinkExternalIcon, ListOrderedIcon, ListUnorderedIcon, LocationIcon, LockIcon, MailIcon, MoonIcon, OrganizationIcon, PackageIcon, PaperAirplaneIcon, PaperclipIcon, PasteIcon, PauseIcon, PencilIcon, PeopleIcon, PersonIcon, PinIcon, PlayIcon, PlugIcon, PlusIcon, PlusCircleIcon, ProjectIcon, QuestionIcon, RocketIcon, SearchIcon, ServerIcon, ShareIcon, ShieldIcon, SignInIcon, SignOutIcon, SlidersIcon, SmileyIcon, SparkleIcon, StarIcon, StarFillIcon, StopIcon, StopwatchIcon, SunIcon, SyncIcon, TableIcon, TagIcon, TasklistIcon, ThreeBarsIcon, ThumbsdownIcon, ThumbsupIcon, ToolsIcon, TrashIcon, TrophyIcon, UnlinkIcon, UnlockIcon, UploadIcon, WorkflowIcon, XIcon, XCircleIcon, ZapIcon,
+  AccessibilityIcon, AlertIcon, AppsIcon, ArchiveIcon, ArrowBothIcon, ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowSwitchIcon, ArrowUpIcon, BeakerIcon, BedIcon, BellIcon, BlockedIcon, BoldIcon, BookIcon, BookmarkIcon, BriefcaseIcon, BrowserIcon, BugIcon, CalendarIcon, CarIcon, CheckIcon, CheckCircleIcon, CheckboxIcon, ChecklistIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, CircleIcon, ClockIcon, CloudIcon, CodeIcon, CoffeeIcon, ColumnsIcon, CommentIcon, CommentDiscussionIcon, CopyIcon, CreditCardIcon, CrosshairsIcon, CutleryIcon, DashIcon, DashboardIcon, DatabaseIcon, DeviceCameraIcon, DeviceCameraVideoIcon, DeviceDesktopIcon, DeviceMobileIcon, DiamondIcon, DownloadIcon, EyeIcon, EyeClosedIcon, FileIcon, FileAddedIcon, FileCodeIcon, FileDirectoryIcon, FileDirectoryOpenFillIcon, FileMediaIcon, FileZipIcon, FilterIcon, FlagIcon, FlameIcon, GearIcon, GiftIcon, GitBranchIcon, GlobeIcon, GoalIcon, GraphIcon, GraphBarHorizontalIcon, GraphBarVerticalIcon, HashIcon, HeartIcon, HistoryIcon, HomeIcon, HourglassIcon, IdBadgeIcon, ImageIcon, InboxIcon, InfoIcon, ItalicIcon, KebabHorizontalIcon, KeyIcon, LawIcon, LightBulbIcon, LinkIcon, LinkExternalIcon, ListOrderedIcon, ListUnorderedIcon, LocationIcon, LockIcon, MailIcon, MegaphoneIcon, MentionIcon, MoonIcon, MortarBoardIcon, MuteIcon, NoteIcon, OrganizationIcon, PackageIcon, PaintbrushIcon, PaperAirplaneIcon, PaperclipIcon, PasteIcon, PauseIcon, PencilIcon, PeopleIcon, PersonIcon, PinIcon, PlayIcon, PlugIcon, PlusIcon, PlusCircleIcon, ProjectIcon, PulseIcon, QuestionIcon, QuoteIcon, ReadIcon, RedoIcon, ReplyIcon, RocketIcon, RssIcon, ScreenFullIcon, ScreenNormalIcon, SearchIcon, ServerIcon, ShareIcon, ShieldIcon, SignInIcon, SignOutIcon, SlidersIcon, SmileyIcon, SparkleIcon, StarIcon, StarFillIcon, StopIcon, StopwatchIcon, StrikethroughIcon, SunIcon, SyncIcon, TableIcon, TagIcon, TasklistIcon, TerminalIcon, ThreeBarsIcon, ThumbsdownIcon, ThumbsupIcon, ToolsIcon, TrashIcon, TrophyIcon, UndoIcon, UnfoldIcon, UnlinkIcon, UnlockIcon, UnmuteIcon, UploadIcon, WorkflowIcon, XCircleIcon, ZapIcon, ZoomInIcon, ZoomOutIcon,
 }
 
-/** The Octicon a wire icon token names, or null. */
+/** The kit's icon a wire token names, or null when it has none (the caller has its own default). */
 export function octiconOf(token: unknown): OcticonType | null {
-  const t = str(token).trim()
-  const name = t.includes(':') ? t.slice(t.indexOf(':') + 1) : t
-  const mapped = VAADIN_TO_OCTICON[name.toLowerCase()]
-  return (mapped && ICONS[`${mapped}Icon`]) || null
+  const name = kitIconNameOf(str(token))
+  return (name && ICONS[`${name}Icon`]) || null
 }
 
-/** A wire icon: an Octicon for a `set:name` token, the text itself for an emoji, nothing when unknown. */
+/** Like octiconOf, but a declared icon with none of its own takes the generic one (null: none declared). */
+export function octiconOrGenericOf(token: unknown): OcticonType | null {
+  const t = str(token)
+  return octiconOf(t) ?? (isIconToken(t) ? ICONS[`${GENERIC_ICON}Icon`] ?? null : null)
+}
+
+/** A wire icon: the kit's icon for a `set:name` token (the generic one when unknown), the text itself for an emoji. */
 export function WireIcon({ token, size = 16, label }: { token: unknown; size?: number; label?: string }) {
   const t = str(token).trim()
   if (!t) return null
-  const Oct = octiconOf(t)
+  const Oct = octiconOrGenericOf(t)
   if (Oct) return <Oct size={size} aria-label={label} aria-hidden={label ? undefined : true} />
-  if (/^[a-z-]+:[a-z0-9-]+$/i.test(t)) return null
   return <span aria-hidden={label ? undefined : true} aria-label={label} role={label ? 'img' : undefined} style={{ fontSize: size, lineHeight: 1 }}>{t}</span>
 }
 
@@ -215,7 +222,7 @@ export function MateuAvatar({ name, image, abbreviation, size = 32, colorIndex }
   if (src && str(image)) return <img className="mateu-avatar" src={src} alt={label} width={size} height={size} style={{ width: size, height: size }} />
   const color = displayColor(colorIndex ?? colorIndexOf(label))
   return (
-    <span className="mateu-avatar mateu-avatar--initials" role="img" aria-label={label || 'Avatar'}
+    <span className="mateu-avatar mateu-avatar--initials" role="img" aria-label={label || tx('person')}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.4), background: `var(--display-${color}-bgColor-emphasis)` }}>
       {str(abbreviation) || initialsOf(name)}
     </span>

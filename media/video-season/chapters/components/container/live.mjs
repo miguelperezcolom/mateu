@@ -1,9 +1,9 @@
 // C20 Container — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Layout → Stacks & boxes,
 // its YAML panel. No button is pressed.
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/layout/stacks';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('boxes', c.open(ROUTE, 'text=In YAML'), async (s, page) => {

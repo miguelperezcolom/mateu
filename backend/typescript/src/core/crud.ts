@@ -9,8 +9,9 @@ import { NotFound, type Component } from "../uidl/components.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, Message, UserFacingException } from "../uidl/messages.js";
-import { capabilities, crudElementType, CrudBase, ListingBase, ListingData, listingTypes, type Pageable, type SearchRequest } from "../uidl/crud.js";
+import { Bar, capabilities, crudElementType, CrudBase, ListingBase, ListingData, listingTypes, type Pageable, type SearchRequest } from "../uidl/crud.js";
 import { isTechnicalId, NESTED_ACTION_PREFIX, type Mapper } from "./mapper/mapper.js";
+import { defaultGridLayout, offeredGridLayouts } from "./gridLayouts.js";
 import { pageTypeOf } from "./mapper/pageType.js";
 import { recordTitle, titledByData } from "./mapper/titles.js";
 import { fieldActionsOf, nestedFormActions, withActionOptions } from "./mapper/view.js";
@@ -166,6 +167,9 @@ export function listingDataType(t: FieldType): string {
       return "date";
     case "time":
       return "time";
+    // a Bar is drawn as a block on its scale (Java's ColumnTypeMapper)
+    case "class":
+      return t.cls === Bar ? "bar" : "string";
     default:
       return "string";
   }
@@ -174,6 +178,20 @@ export function listingDataType(t: FieldType): string {
 function withoutTechnicalId(fields: FieldInfo[], rowsClickable: boolean): FieldInfo[] {
   if (!rowsClickable || fields.length < 2) return fields;
   return fields.filter((f) => !(f.name === "id" && !f.has("label")));
+}
+
+/** Each `@frozen` column moved to its edge (Java's ListingColumnBuilder.frozenAtTheirEdges): the
+ *  start-frozen columns first, then the rest, then the end-frozen ones — each group in declaration
+ *  order. A grid only freezes from its edges: a frozen column left in the middle of the row would
+ *  overlap its neighbours. */
+function frozenAtTheirEdges(fields: FieldInfo[]): FieldInfo[] {
+  const edge = (f: FieldInfo) => f.marker<string>("frozen");
+  if (fields.every((f) => edge(f) === undefined)) return fields;
+  return [
+    ...fields.filter((f) => edge(f) === "start"),
+    ...fields.filter((f) => edge(f) === undefined),
+    ...fields.filter((f) => edge(f) === "end"),
+  ];
 }
 
 /** Whether the caller may read a row field (the mapper's `permitted`). */
@@ -306,6 +324,8 @@ export class CrudMapper {
       // @iconFor: the icon each value is drawn as; @toneWhen: cell tones by rule (3.0.23)
       icons: iconsWire(f.marker("iconFor")),
       toneWhen: toneRulesWire(f.marker<ToneRule[]>("toneWhen")),
+      // a @lookup column draws its label (the row's <field>-label); the id stays the value (3.4)
+      labelPath: f.has("lookup") ? f.name + "-label" : undefined,
     };
     if (f.has("status")) md["dataType"] = "status";
     const priority = f.marker<{ value: number; identifier: boolean }>("priority");
@@ -320,6 +340,10 @@ export class CrudMapper {
       if (!md["tooltipPath"]) md["tooltipPath"] = f.name;
     }
     if (f.marker("line") !== undefined) md["line"] = f.marker("line");
+    // @frozen: the column stays in view at its edge while the table scrolls sideways (3.4)
+    const frozenEdge = f.marker<string>("frozen");
+    if (frozenEdge === "start") md["frozen"] = true;
+    if (frozenEdge === "end") md["frozenToEnd"] = true;
     const colStyle = f.marker<string>("fieldStyle") ?? f.marker<string>("style");
     if (colStyle) md["style"] = colStyle;
     const stereotype = (md["stereotype"] as string) || "regular";
@@ -428,7 +452,7 @@ export class CrudMapper {
     const hero = (cls as unknown as { heroSearch?: boolean }).heroSearch === true ? (instance as unknown as { heroTitle(): string | undefined; heroSubtitle(): string | undefined; heroImage(): string | undefined }) : undefined;
     const grouped = groupByOf(element, this.mayRead) !== undefined;
     const columns: ComponentDto[] = [];
-    for (const f of withoutTechnicalId(viewFields(element).filter((f) => this.mapper.visible(f) && !f.has("hiddenInList")), true)) {
+    for (const f of frozenAtTheirEdges(withoutTechnicalId(viewFields(element).filter((f) => this.mapper.visible(f) && !f.has("hiddenInList")), true))) {
       columns.push(this.column(f, columns.length ? undefined : "view", grouped));
     }
     const display = instance.display();
@@ -455,6 +479,9 @@ export class CrudMapper {
         compact: compact || undefined,
         rowsSelectionEnabled: true,
         bulkBar: instance.bulkBar() === true || undefined,
+        // CrudBase.gridLayouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
+        gridLayout: defaultGridLayout(undefined, instance.gridLayouts?.()),
+        gridLayouts: offeredGridLayouts(undefined, instance.gridLayouts?.()),
         // @pageSize / PageSizeSupplier: the listing's DEFAULT page size (undefined = 10)
         pageSize: declaredPageSize(instance) || undefined,
       }),
@@ -495,7 +522,7 @@ export class CrudMapper {
     const grouped = groupByOf(rowType, this.mayRead) !== undefined;
     const columns: ComponentDto[] = [];
     const rowFields = viewFields(rowType).filter((f) => this.mapper.gridRowType(f) === null && this.mapper.visible(f));
-    for (const f of withoutTechnicalId(rowFields, rowsClickable)) {
+    for (const f of frozenAtTheirEdges(withoutTechnicalId(rowFields, rowsClickable))) {
       columns.push(this.column(f, rowsClickable && !columns.length ? "view" : undefined, grouped));
     }
     const bridged = caps.navigable || caps.editable || caps.creatable || caps.deletable;
@@ -536,7 +563,8 @@ export class CrudMapper {
         rowsSelectionEnabled: caps.deletable || undefined,
         bulkBar: instance.bulkBar() === true || undefined,
         filters: listingFilters,
-        gridLayout: lt.options.gridLayout ?? instance.gridLayout(),
+        gridLayout: defaultGridLayout(lt.options.gridLayout ?? instance.gridLayout(), lt.options.gridLayouts ?? instance.gridLayouts()),
+        gridLayouts: offeredGridLayouts(lt.options.gridLayout ?? instance.gridLayout(), lt.options.gridLayouts ?? instance.gridLayouts()),
         groupBy: groupByOf(rowType, this.mayRead),
         rowStatusField: rowStatusFieldOf(rowType),
         ...rowClassListingMembers(rowType, this.mayRead),
@@ -795,6 +823,26 @@ export class CrudHandler {
     return viewFields(rowType).filter((p) => this.mapper.permitted(p));
   }
 
+  /**
+   * A listing row with its @lookup fields' LABELS beside their ids (`<field>-label`): the column
+   * reads it (GridColumn.labelPath), so "t-3" is drawn "Platform", and the id stays the row's value.
+   * The label is the listing's (`label(field, id)`, a LookupLabelSupplier), as on a form; with none,
+   * nothing is added. (Java's DataMapper.withLookupLabels.)
+   */
+  withLookupLabels(row: Json, item: unknown, props: FieldInfo[], host: unknown): Json {
+    const labels = host as { label?: (field: string, id: unknown) => string | null | undefined } | null;
+    if (!labels || typeof labels.label !== "function") return row;
+    for (const p of props) {
+      const value = (item as Json | null)?.[p.name];
+      if (!p.has("lookup") || value === null || value === undefined || value === "") continue;
+      const label = Array.isArray(value)
+        ? value.map((one) => labels.label!(p.name, one)).filter((l) => l !== null && l !== undefined).join(", ")
+        : labels.label(p.name, value);
+      if (label !== null && label !== undefined) row[p.name + "-label"] = label;
+    }
+    return row;
+  }
+
   rowDict(item: unknown, props: FieldInfo[]): Json {
     const row: Json = {};
     for (const p of props) {
@@ -839,7 +887,7 @@ export class CrudHandler {
     };
   }
 
-  pageRows(items: unknown[], props: FieldInfo[], state: Json, rq: RunActionRq, sort?: Pageable["sort"], summary?: Json): Increment {
+  pageRows(items: unknown[], props: FieldInfo[], state: Json, rq: RunActionRq, sort?: Pageable["sort"], summary?: Json, host?: unknown): Increment {
     const byName = new Set(props.map((p) => p.name));
     const sorted = [...items];
     for (const spec of [...(sort ?? this.pageable(state).sort)].reverse()) {
@@ -852,7 +900,7 @@ export class CrudHandler {
     let size = Number(state["size"] ?? 10) || 10;
     if (size <= 0) size = total || 1;
     const window = sorted.slice(page * size, page * size + size);
-    const rows = window.map((item, i) => ({ ...this.rowDict(item, props), _rowNumber: page * size + i }));
+    const rows = window.map((item, i) => ({ ...this.withLookupLabels(this.rowDict(item, props), item, props, host), _rowNumber: page * size + i }));
     return increment({
       fragments: [{ targetComponentId: this.handler.target(rq), data: { crud: stripUndefined({ page: { content: rows, pageSize: size, pageNumber: page, totalElements: total }, summary }) }, action: "Replace" }],
     });
@@ -867,7 +915,7 @@ export class CrudHandler {
     if (group && !(sort.length && sort[0]!.field === group)) sort = [{ field: group, direction: "ascending" }, ...sort.filter((s) => s.field !== group)];
     const items = ((await crud.fetch(text)) ?? []).filter((i) => matchesText(i as Json, props, text) && matchesFilters(i as Json, props, state));
     // @summary: the band over the WHOLE filtered set, so it follows the filters (3.0.23)
-    return this.pageRows(items, props, state, rq, sort, summaryBandOf(element, items, this.mayRead));
+    return this.pageRows(items, props, state, rq, sort, summaryBandOf(element, items, this.mayRead), crud);
   }
 
   async listingSearch(view: ListingBase<unknown>, rq: RunActionRq): Promise<Increment> {
@@ -881,7 +929,7 @@ export class CrudHandler {
     const found = await view.search(request);
     const props = this.rowProps(lt.row);
     if (found instanceof ListingData && found.totalElements !== undefined) {
-      const rows = found.rows.map((item, i) => ({ ...this.rowDict(item, props), _rowNumber: request.pageable.page * request.pageable.size + i }));
+      const rows = found.rows.map((item, i) => ({ ...this.withLookupLabels(this.rowDict(item, props), item, props, view), _rowNumber: request.pageable.page * request.pageable.size + i }));
       const crudData: Json = stripUndefined({
         page: { content: rows, pageSize: found.pageSize ?? request.pageable.size, pageNumber: request.pageable.page, totalElements: found.totalElements },
         // @summary: the listing's own band, else one from the rows it returned (3.0.23)
@@ -893,7 +941,7 @@ export class CrudHandler {
     }
     const items = found instanceof ListingData ? found.rows : (found ?? []);
     const own = found instanceof ListingData && bandIsTheCallers(lt.row, this.mayRead) ? (found.summary as Json | undefined) : undefined;
-    const answer = this.pageRows(items, props, state, rq, undefined, own ?? summaryBandOf(lt.row, items, this.mayRead));
+    const answer = this.pageRows(items, props, state, rq, undefined, own ?? summaryBandOf(lt.row, items, this.mayRead), view);
     const groups = synthesizedGroups(items, lt.row, this.mayRead);
     if (groups) (((answer["fragments"] as Json[])[0]!["data"] as Json)["crud"] as Json)["groups"] = groups;
     return answer;

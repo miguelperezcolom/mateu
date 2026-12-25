@@ -1,9 +1,13 @@
+<<<<<<<< HEAD:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-agent-operating-1_H08rw9.js
 import{Ai as e,Br as t,E as n,Ei as r,Hr as i,Kr as a,Ni as o,_i as s,_r as c}from"./index-C-Nnx7x_.js";var l=class extends i{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await n()}finally{this.stopping=!1}}}render(){return a`
+========
+import{Ai as e,E as t,Kr as n,Li as r,Pi as i,Wr as a,Xr as o,xi as s,yr as c}from"./index-B5Ia68xS.js";var l=class extends n{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await t()}finally{this.stopping=!1}}}render(){return o`
+>>>>>>>> 9c30e3ab47:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-agent-operating-DpLH0QeM.js
             <div class="notice" role="status">
                 <span class="dot" aria-hidden="true"></span>
                 <span class="text">${s(`agentOperating`)}</span>
                 <button class="stop" ?disabled="${this.stopping}" @click="${()=>{this.stop()}}">${s(`agentStop`)}</button>
-            </div>`}static{this.styles=e`
+            </div>`}static{this.styles=i`
         :host {
             position: fixed; left: 50%; transform: translateX(-50%);
             bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 1000;
@@ -29,4 +33,4 @@ import{Ai as e,Br as t,E as n,Ei as r,Hr as i,Kr as a,Ni as o,_i as s,_r as c}fr
         }
         .stop:hover { background: var(--lumo-contrast-10pct, rgba(0, 0, 0, .06)); }
         ${c}
-    `}};t([r()],l.prototype,`stopping`,void 0),l=t([o(`mateu-agent-operating`)],l);
+    `}};a([e()],l.prototype,`stopping`,void 0),l=a([r(`mateu-agent-operating`)],l);

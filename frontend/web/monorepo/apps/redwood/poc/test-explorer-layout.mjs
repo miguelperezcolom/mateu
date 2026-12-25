@@ -8,12 +8,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { setPanelExpanded } from './reduceContexts.mjs'
 import {
   islandContentOf, hostContentOf, flatAtoms, buttonLookOf, ojIconOf, ojIconOrGenericOf, styledColumnPercentsOf,
   layoutFieldOf, CELL_ATOM_FLAGS, HEADING_CLASSES, badgeChipClassOf, noticeIconOf, withFormActions, withSubresources,
 } from './reduceContexts.mjs'
 import { pageLayoutOf } from './pageProjection.mjs'
 import { withCellAtoms } from './make-html.mjs'
+import { badgeIconsOf, matrixIconOf } from './reduceContexts.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 let passed = 0
@@ -178,11 +180,39 @@ test('chips: Badge primary / small / pill; a Notice\'s severity icon; a Tab\'s b
   assert.ok(items.find((a) => a.isAvatar).group)
 })
 
+test('a declared icon with no Redwood glyph draws the generic one in a badge and in a matrix cell too', () => {
+  assert.equal(badgeIconsOf({ iconOnLeft: 'vaadin:disc' }).iconLeftClass, 'oj-ux-ico-arrow-circle-right mateu-badge-icon')
+  assert.equal(badgeIconsOf({}).iconLeftClass, '')
+  assert.deepEqual(matrixIconOf('vaadin:disc'), { iconClass: 'oj-ux-ico-arrow-circle-right', iconText: '' })
+  assert.deepEqual(matrixIconOf('★'), { iconClass: '', iconText: '★' })
+})
+
 test('two id-less accordions on two surfaces do not share their open panels', () => {
   const acc = (id) => ({ type: 'ServerSide', id, children: [node({ type: 'AccordionLayout' }, [node({ type: 'AccordionPanel', label: 'Parking' }, [])])] })
   // each surface projects with its own key scope (W2: opts.keyScope, the surface's id)
   const keyOf = (id) => islandContentOf({ tree: acc(id), state: {}, data: {} }, { keyScope: id }).flatMap((b) => b.items).find((a) => a.isCollapsible).collapsibleKey
   assert.notEqual(keyOf('yaml'), keyOf('java'))
+})
+
+test('an accordion keeps one panel open: opening one closes the other, closing it leaves none', () => {
+  const panel = (label, active) => node({ type: 'AccordionPanel', label, active }, [])
+  const acc = (id, active) => ({ type: 'ClientSide', id, metadata: { type: 'AccordionLayout' }, children: ['Breakfast', 'Parking', 'Spa'].map((l, i) => panel(l, i === active)) })
+  const heads = (tree) => islandContentOf({ tree, state: {}, data: {} }).flatMap((b) => b.items).filter((a) => a.isCollapsible)
+  const open = (tree) => heads(tree).filter((a) => a.expanded).map((a) => a.title)
+  assert.deepEqual(open(acc('stay', 0)), ['Breakfast'])
+  setPanelExpanded(heads(acc('stay', 0))[1].collapsibleKey, true)
+  assert.deepEqual(open(acc('stay', 0)), ['Parking'], 'the one the answer opened is closed')
+  setPanelExpanded(heads(acc('stay', 0))[0].collapsibleKey, false)
+  assert.deepEqual(open(acc('stay', 0)), ['Parking'], 'closing another one changes nothing')
+  setPanelExpanded(heads(acc('stay', 0))[1].collapsibleKey, false)
+  assert.deepEqual(open(acc('stay', 0)), [])
+  // an answer that moves the active panel (a wizard's next step) opens it
+  assert.deepEqual(open(acc('stay', 2)), ['Spa'])
+  // two accordions without an id on one page: each keeps its own
+  const other = { type: 'ClientSide', metadata: { type: 'AccordionLayout' }, children: [panel('A', true), panel('B', false)] }
+  const page = node({ type: 'VerticalLayout' }, [acc(undefined, 0), other])
+  setPanelExpanded(heads(page)[1].collapsibleKey, true)
+  assert.deepEqual(open(page), ['Parking', 'A'])
 })
 
 test('forms: FormSection titles, colspan, labels aside, @PlainText as text, listBox, @Help always shown, step buttons', () => {

@@ -90,10 +90,12 @@ from mateu_ui.dtos import (
     MatrixColumnRecord,
     MatrixEditorRecord,
     MatrixGridMetadata,
+    MatrixLayerRecord,
     MatrixLegendItemRecord,
     MatrixRowRecord,
     MatrixSectionRecord,
     MatrixSelectionActionRecord,
+    ConfirmationTextsRecord,
     MatrixToneRuleRecord,
     MeterMetadata,
     MetricCardMetadata,
@@ -163,6 +165,7 @@ from mateu_ui.uidl import RecordSwitcherSupplier
 from ..registry import normalize
 from mateu_ui.uidl.patterns import hero_tone_wire
 
+from . import grid_layouts
 from ._base import MixinBase
 
 
@@ -543,6 +546,7 @@ class ComponentMapperMixin(MixinBase):
                     field_actions=[FieldActionRecord(action_id=a.action_id, label=a.label or "", icon=a.icon)
                                    for a in c.field_actions] or None,
                     columns=[self.map_component(x) for x in c.columns] or None,
+                    tones=dict(c.tones) if c.tones else None,
                 ),
                 c,
             )
@@ -600,6 +604,9 @@ class ComponentMapperMixin(MixinBase):
                         for d in c.days
                     ],
                     day_action_id=c.day_action_id,
+                    rolling_days=c.rolling_days,
+                    past_days=c.past_days,
+                    view_action_id=c.view_action_id,
                 ),
                 c,
             )
@@ -717,6 +724,7 @@ class ComponentMapperMixin(MixinBase):
                     right_value=c.right_value,
                     delta=c.delta,
                     trend=c.trend,
+                    lower_is_better=c.lower_is_better or None,
                 ),
                 c,
             )
@@ -789,8 +797,8 @@ class ComponentMapperMixin(MixinBase):
         if isinstance(c, fluent.ActionPanel):
             return self._fluent_client(
                 ActionPanelMetadata(
-                    label=c.label if c.label and c.label.strip() else "I want to…",
-                    shortcut=c.shortcut,
+                    label=(c.label if c.label and c.label.strip() else (None if c.inline else "I want to…")),
+                    shortcut=None if c.inline else c.shortcut,
                     categories=[
                         ActionPanelCategoryRecord(
                             title=cat.title,
@@ -810,6 +818,8 @@ class ComponentMapperMixin(MixinBase):
                     ],
                     max_per_category=c.max_per_category if c.max_per_category > 0 else 10,
                     hide_unpopulated_toggle=c.hide_unpopulated_toggle,
+                    inline=c.inline,
+                    columns=(c.columns if c.columns > 0 else 3) if c.inline else 0,
                 ),
                 c,
             )
@@ -871,6 +881,8 @@ class ComponentMapperMixin(MixinBase):
                                 ChipRecord(label=b.label, color=b.color) for b in it.badges
                             ],
                             selected=it.selected,
+                            action_label=it.action_label,
+                            action_id=it.action_id,
                         )
                         for it in g.items
                     ],
@@ -1020,7 +1032,8 @@ class ComponentMapperMixin(MixinBase):
                 page_size=c.page_size if c.page_size > 0 else 10,
                 filters=[self.map_component(f).metadata for f in c.filters],
                 rows_source=self._fluent_rest_source(c.rows_source),
-                grid_layout=c.grid_layout or "auto",
+                grid_layout=grid_layouts.default_of(c.grid_layout, c.grid_layouts),
+                grid_layouts=grid_layouts.offered(c.grid_layout, c.grid_layouts),
                 compact=c.compact,
                 empty_state_message=c.empty_state_message,
                 row_route=routed_tabs.relative_row_route(c.row_route),
@@ -1872,7 +1885,30 @@ def _matrix_columns(columns):
     ]
 
 
-def _matrix_row(row, n_cols):
+def _matrix_layers(layers) -> list:
+    """The layers with an id, in declaration order (a repeated id keeps its first declaration)."""
+    out, seen = [], set()
+    for layer in layers or ():
+        if layer is None or not layer.id or not str(layer.id).strip() or layer.id in seen:
+            continue
+        seen.add(layer.id)
+        out.append(MatrixLayerRecord(
+            id=layer.id,
+            label=layer.label if layer.label and str(layer.label).strip() else layer.id,
+            editable=layer.editable,
+            hidden=layer.hidden,
+            editor=_matrix_editor(layer.editor),
+        ))
+    return out
+
+
+def _matrix_values(values, layer_ids):
+    # only the layers the grid DECLARES: a page leaves one out for who may not see it
+    out = {str(k): str(v) for k, v in (values or {}).items() if v is not None and str(k) in layer_ids}
+    return out or None
+
+
+def _matrix_row(row, n_cols, layer_ids=()):
     # one cell per column, always: a short row is padded with blanks, a long one cut
     cells = []
     for i in range(n_cols):
@@ -1880,8 +1916,13 @@ def _matrix_row(row, n_cols):
         if cell is None:
             cells.append(MatrixCellRecord(value="", tone=None, link=False))
         else:
+            values = _matrix_values(cell.values, layer_ids)
+            value = "" if cell.value is None else cell.value
+            # in a layered grid a blank value travels as the first layer's (for clients that know no layers)
+            if value == "" and layer_ids and values and layer_ids[0] in values:
+                value = values[layer_ids[0]]
             cells.append(MatrixCellRecord(
-                value="" if cell.value is None else cell.value,
+                value=value,
                 tone=cell.tone,
                 link=cell.link,
                 mark=_blank_to_null(cell.mark),
@@ -1889,6 +1930,7 @@ def _matrix_row(row, n_cols):
                 tooltip=_blank_to_null(cell.tooltip),
                 disabled=cell.disabled,
                 past=cell.past,
+                values=values,
             ))
     return MatrixRowRecord(
         id=row.id,
@@ -1896,7 +1938,7 @@ def _matrix_row(row, n_cols):
         cells=cells,
         editable=row.editable,
         emphasis=row.emphasis,
-        children=[_matrix_row(child, n_cols) for child in (row.children or ()) if child is not None],
+        children=[_matrix_row(child, n_cols, layer_ids) for child in (row.children or ()) if child is not None],
         collapsed=row.collapsed,
         editor=_matrix_editor(row.editor),
         attributes={
@@ -1910,6 +1952,8 @@ def _matrix_grid_metadata(c) -> MatrixGridMetadata:
     n_cols = len(columns)
     selection = _enum_name(c.selection)
     edit_mode = _enum_name(c.edit_mode)
+    layers = _matrix_layers(c.layers)
+    layer_ids = [layer.id for layer in layers or ()]
     return MatrixGridMetadata(
         row_header_label=c.row_header_label,
         columns=columns,
@@ -1918,7 +1962,7 @@ def _matrix_grid_metadata(c) -> MatrixGridMetadata:
                 id=sec.id if sec.id and sec.id.strip() else f"section{i}",
                 title=sec.title,
                 collapsed=sec.collapsed,
-                rows=[_matrix_row(r, n_cols) for r in sec.rows if r is not None],
+                rows=[_matrix_row(r, n_cols, layer_ids) for r in sec.rows if r is not None],
                 header=_blank_to_null(sec.header),
             )
             for i, sec in enumerate(c.sections)
@@ -1928,7 +1972,19 @@ def _matrix_grid_metadata(c) -> MatrixGridMetadata:
         # the defaults travel as absent: "absent == default" (none / immediate)
         selection=None if selection in (None, "none") else selection,
         selection_actions=[
-            MatrixSelectionActionRecord(action_id=a.action_id, label=a.label, icon=a.icon)
+            MatrixSelectionActionRecord(
+                action_id=a.action_id,
+                label=a.label,
+                icon=a.icon,
+                parameters=dict(a.parameters) if a.parameters else None,
+                group=_blank_to_null(a.group),
+                confirmation=None if a.confirmation is None else ConfirmationTextsRecord(
+                    title=a.confirmation.title,
+                    message=a.confirmation.message,
+                    confirmation_text=a.confirmation.confirmation_text,
+                    denial_text=a.confirmation.denial_text,
+                ),
+            )
             for a in c.selection_actions if a is not None
         ],
         selection_action_id=_blank_to_null(c.selection_action_id),
@@ -1948,6 +2004,10 @@ def _matrix_grid_metadata(c) -> MatrixGridMetadata:
         attribute_columns=_matrix_columns(c.attribute_columns),
         add_column_action_id=_blank_to_null(c.add_column_action_id),
         add_column_label=_blank_to_null(c.add_column_label),
+        layers=layers,
+        window_action_id=_blank_to_null(c.window_action_id),
+        window_start=_blank_to_null(c.window_start),
+        window_label=_blank_to_null(c.window_label),
     )
 
 def _rule_pairs(rules) -> list:

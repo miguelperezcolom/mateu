@@ -309,6 +309,14 @@ Two listings on one page (two embedded listings on a record page, a listing in a
 another) keep apart in the query string: the first keeps the plain keys and every other one
 prefixes them with its id (`?page=2&invoices.status=PAID`), so paging one never pages the other.
 
+### Switchable result views
+
+A listing that declares `gridLayouts()` (table / list / cards / master-detail — see
+[Listing layout](/java-user-manual/build/listing-layout/#let-the-user-switch-layouts-gridlayouts))
+shows a view switcher in its toolbar. The user's choice is not in the URL: it is a preference,
+remembered per listing in the browser (route + listing id, key `mateu-grid-layouts`), and a saved
+view keeps it under the reserved `_gridLayout` value next to its sort, columns and page size.
+
 ### The id-set filter (`?ids=…`)
 
 `ids` works on **every** listing without declaring anything: `/bookings?ids=4MBZS7,JXD3G6` shows
@@ -328,6 +336,24 @@ A menu entry that opens a listing carries a `listing` descriptor: its row id fie
 the search param and each declared filter as the query param it reads (type, enum values, range
 bounds). The chat sends it in its menu context, so the assistant can open a listing already
 narrowed instead of only the bare screen.
+
+## Wide tables: keep the key column in view (`@Frozen`)
+
+A listing with many columns scrolls sideways, and the column that names the row scrolls away with
+it. `@Frozen` on that row field keeps it at the start edge; `@Frozen(FrozenEdge.END)` keeps a total
+or a status at the end edge. Frozen columns are moved to their edge (start-frozen first, then the
+rest, then end-frozen, each in declaration order), so put the annotation where it reads best — the
+order on screen does not depend on where the field is declared.
+
+```java
+public record Order(String number, @Frozen String customer, LocalDate ordered, String city,
+    String carrier, String status, @Frozen(FrozenEdge.END) double total) {}
+```
+
+.NET `[Frozen]`, Python `Frozen()`, TypeScript `@frozen()`. What each renderer does, and why the
+Fiori table and React Native have no horizontal freeze, is in
+[Listing layout → Frozen columns](/java-user-manual/build/listing-layout/#frozen-columns-frozen).
+Conformance case `listing-frozen-columns`.
 
 ## Known gaps
 

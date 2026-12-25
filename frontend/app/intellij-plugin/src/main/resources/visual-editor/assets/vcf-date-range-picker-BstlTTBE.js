@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/vcf-date-range-picker-BstlTTBE.js
 import{_ as e,a as t,b as n,c as r,f as i,g as a,h as o,i as s,l as c,m as l,n as u,o as d,p as f,r as p,s as ee,t as te,u as ne,v as re,y as ie}from"./vaadinCanvasRenderer-CyofZQeI.js";import{Ai as m,Hr as ae,Kr as oe}from"./index-C-Nnx7x_.js";o(`Lumo .js mixins are deprecated and will be removed in V26`);var se=m`
+========
+import{_ as e,a as t,b as n,c as r,f as i,g as a,h as o,i as s,l as c,m as l,n as u,o as d,p as f,r as p,s as ee,t as te,u as ne,v as re,y as ie}from"./vaadinCanvasRenderer-CeRWDAV9.js";import{Kr as ae,Pi as m,Xr as oe}from"./index-B5Ia68xS.js";o(`Lumo .js mixins are deprecated and will be removed in V26`);var se=m`
+>>>>>>>> 9c30e3ab47:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/vcf-date-range-picker-BbcU3Oz1.js
   :host {
     inset: max(env(safe-area-inset-top, 0px), var(--vaadin-overlay-viewport-inset, var(--lumo-space-m)))
       max(env(safe-area-inset-right, 0px), var(--vaadin-overlay-viewport-inset, var(--lumo-space-m)))

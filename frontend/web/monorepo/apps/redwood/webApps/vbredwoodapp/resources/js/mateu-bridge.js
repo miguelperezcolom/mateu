@@ -73,9 +73,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarDay: 'Day',
       calendarList: 'List',
       calendarCreate: '+ Create',
+      calendarYear: 'Year',
+      calendarRolling: 'Next {count} days',
+      calendarPast: 'Past {count} days',
+      calendarMore: '+{count} more',
       calendarOneEvent: '1 event',
       calendarEvents: '{count} events',
       hideUnpopulated: 'Hide unpopulated',
+      // an inline ActionPanel (link cloud): its toggle and its default accessible name
+      hideEmpty: 'Hide empty',
+      relatedLinks: 'Related',
+      showMore: 'Show more',
       mapUnavailable: 'The map could not be loaded.',
       surfaceUnavailable: 'This part of the page could not be loaded.',
       // ── shell ──
@@ -106,6 +114,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Rename view “{name}”',
       viewSaved: 'View “{name}” saved',
       savedViewStale: 'Some conditions of “{name}” no longer apply: {fields}',
+      gridLayoutSwitcher: 'View as',
+      gridLayout_table: 'Table',
+      gridLayout_list: 'List',
+      gridLayout_cards: 'Cards',
+      gridLayout_masterDetail: 'Master / detail',
       saveCurrentView: 'Save current view…',
       clearFilters: 'Clear filters',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -227,6 +240,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Legend',
       matrixAddColumn: 'Add column',
       matrixChanged: 'changed',
+      matrixLayers: 'Layers',
+      matrixPreviousWindow: 'Previous period',
+      matrixNextWindow: 'Next period',
       searchResults: 'Search results',
       // ── live UI push (agentPush.mjs) ──
       agentConnect: 'Connect AI',
@@ -469,9 +485,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarDay: 'Día',
       calendarList: 'Lista',
       calendarCreate: '+ Crear',
+      calendarYear: 'Año',
+      calendarRolling: 'Próximos {count} días',
+      calendarPast: 'Últimos {count} días',
+      calendarMore: '+{count} más',
       calendarOneEvent: '1 evento',
       calendarEvents: '{count} eventos',
       hideUnpopulated: 'Ocultar vacías',
+      hideEmpty: 'Ocultar vacíos',
+      relatedLinks: 'Relacionado',
+      showMore: 'Ver más',
       mapUnavailable: 'No se ha podido cargar el mapa.',
       surfaceUnavailable: 'No se ha podido cargar esta parte de la página.',
       menu: 'Menú',
@@ -500,6 +523,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Renombrar la vista «{name}»',
       viewSaved: 'Vista «{name}» guardada',
       savedViewStale: 'Algunas condiciones de «{name}» ya no se aplican: {fields}',
+      gridLayoutSwitcher: 'Ver como',
+      gridLayout_table: 'Tabla',
+      gridLayout_list: 'Lista',
+      gridLayout_cards: 'Tarjetas',
+      gridLayout_masterDetail: 'Maestro / detalle',
       saveCurrentView: 'Guardar la vista actual…',
       clearFilters: 'Quitar filtros',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -612,6 +640,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Leyenda',
       matrixAddColumn: 'Añadir columna',
       matrixChanged: 'modificada',
+      matrixLayers: 'Capas',
+      matrixPreviousWindow: 'Periodo anterior',
+      matrixNextWindow: 'Periodo siguiente',
       searchResults: 'Resultados',
       // ── live UI push (agentPush.mjs) ──
       agentConnect: 'Conectar IA',
@@ -848,9 +879,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarDay: 'Jour',
       calendarList: 'Liste',
       calendarCreate: '+ Créer',
+      calendarYear: 'Année',
+      calendarRolling: '{count} prochains jours',
+      calendarPast: '{count} derniers jours',
+      calendarMore: '+{count} de plus',
       calendarOneEvent: '1 événement',
       calendarEvents: '{count} événements',
       hideUnpopulated: 'Masquer les vides',
+      hideEmpty: 'Masquer les vides',
+      relatedLinks: 'Éléments liés',
+      showMore: 'Afficher plus',
       mapUnavailable: "La carte n'a pas pu être chargée.",
       surfaceUnavailable: "Cette partie de la page n'a pas pu être chargée.",
       menu: 'Menu',
@@ -879,6 +917,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Renommer la vue « {name} »',
       viewSaved: 'Vue « {name} » enregistrée',
       savedViewStale: 'Certaines conditions de « {name} » ne s’appliquent plus : {fields}',
+      gridLayoutSwitcher: 'Afficher en',
+      gridLayout_table: 'Tableau',
+      gridLayout_list: 'Liste',
+      gridLayout_cards: 'Cartes',
+      gridLayout_masterDetail: 'Maître / détail',
       saveCurrentView: 'Enregistrer la vue actuelle…',
       clearFilters: 'Effacer les filtres',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -991,6 +1034,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Légende',
       matrixAddColumn: 'Ajouter une colonne',
       matrixChanged: 'modifiée',
+      matrixLayers: 'Couches',
+      matrixPreviousWindow: 'Période précédente',
+      matrixNextWindow: 'Période suivante',
       searchResults: 'Résultats de recherche',
       agentConnect: "Connecter l'IA",
       agentDialogTitle: "Connecter un agent d'IA",
@@ -1235,9 +1281,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarDay: 'Tag',
       calendarList: 'Liste',
       calendarCreate: '+ Erstellen',
+      calendarYear: 'Jahr',
+      calendarRolling: 'Nächste {count} Tage',
+      calendarPast: 'Letzte {count} Tage',
+      calendarMore: '+{count} weitere',
       calendarOneEvent: '1 Termin',
       calendarEvents: '{count} Termine',
       hideUnpopulated: 'Leere ausblenden',
+      hideEmpty: 'Leere ausblenden',
+      relatedLinks: 'Verknüpft',
+      showMore: 'Mehr anzeigen',
       mapUnavailable: 'Die Karte konnte nicht geladen werden.',
       surfaceUnavailable: 'Dieser Teil der Seite konnte nicht geladen werden.',
       menu: 'Menü',
@@ -1266,6 +1319,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Ansicht „{name}“ umbenennen',
       viewSaved: 'Ansicht „{name}“ gespeichert',
       savedViewStale: 'Einige Bedingungen von „{name}“ gelten nicht mehr: {fields}',
+      gridLayoutSwitcher: 'Anzeigen als',
+      gridLayout_table: 'Tabelle',
+      gridLayout_list: 'Liste',
+      gridLayout_cards: 'Karten',
+      gridLayout_masterDetail: 'Master / Detail',
       saveCurrentView: 'Aktuelle Ansicht speichern…',
       clearFilters: 'Filter entfernen',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -1378,6 +1436,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Legende',
       matrixAddColumn: 'Spalte hinzufügen',
       matrixChanged: 'geändert',
+      matrixLayers: 'Ebenen',
+      matrixPreviousWindow: 'Vorheriger Zeitraum',
+      matrixNextWindow: 'Nächster Zeitraum',
       searchResults: 'Suchergebnisse',
       agentConnect: 'KI verbinden',
       agentDialogTitle: 'KI-Agenten verbinden',
@@ -1622,9 +1683,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarDay: 'Dia',
       calendarList: 'Lista',
       calendarCreate: '+ Criar',
+      calendarYear: 'Ano',
+      calendarRolling: 'Próximos {count} dias',
+      calendarPast: 'Últimos {count} dias',
+      calendarMore: '+{count} mais',
       calendarOneEvent: '1 evento',
       calendarEvents: '{count} eventos',
       hideUnpopulated: 'Ocultar vazios',
+      hideEmpty: 'Ocultar vazios',
+      relatedLinks: 'Relacionado',
+      showMore: 'Mostrar mais',
       mapUnavailable: 'Não foi possível carregar o mapa.',
       surfaceUnavailable: 'Não foi possível carregar esta parte da página.',
       menu: 'Menu',
@@ -1653,6 +1721,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Renomear a visualização “{name}”',
       viewSaved: 'Visualização “{name}” salva',
       savedViewStale: 'Algumas condições de “{name}” já não se aplicam: {fields}',
+      gridLayoutSwitcher: 'Ver como',
+      gridLayout_table: 'Tabela',
+      gridLayout_list: 'Lista',
+      gridLayout_cards: 'Cartões',
+      gridLayout_masterDetail: 'Mestre / detalhe',
       saveCurrentView: 'Salvar a visualização atual…',
       clearFilters: 'Limpar filtros',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -1765,6 +1838,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Legenda',
       matrixAddColumn: 'Adicionar coluna',
       matrixChanged: 'alterada',
+      matrixLayers: 'Camadas',
+      matrixPreviousWindow: 'Período anterior',
+      matrixNextWindow: 'Próximo período',
       searchResults: 'Resultados da pesquisa',
       agentConnect: 'Conectar IA',
       agentDialogTitle: 'Conectar um agente de IA',
@@ -2009,9 +2085,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarDay: 'Giorno',
       calendarList: 'Elenco',
       calendarCreate: '+ Crea',
+      calendarYear: 'Anno',
+      calendarRolling: 'Prossimi {count} giorni',
+      calendarPast: 'Ultimi {count} giorni',
+      calendarMore: '+{count} altri',
       calendarOneEvent: '1 evento',
       calendarEvents: '{count} eventi',
       hideUnpopulated: 'Nascondi i vuoti',
+      hideEmpty: 'Nascondi i vuoti',
+      relatedLinks: 'Correlati',
+      showMore: 'Mostra altro',
       mapUnavailable: 'Impossibile caricare la mappa.',
       surfaceUnavailable: 'Impossibile caricare questa parte della pagina.',
       menu: 'Menu',
@@ -2040,6 +2123,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Rinomina la vista «{name}»',
       viewSaved: 'Vista «{name}» salvata',
       savedViewStale: 'Alcune condizioni di «{name}» non si applicano più: {fields}',
+      gridLayoutSwitcher: 'Visualizza come',
+      gridLayout_table: 'Tabella',
+      gridLayout_list: 'Elenco',
+      gridLayout_cards: 'Schede',
+      gridLayout_masterDetail: 'Master / dettaglio',
       saveCurrentView: 'Salva la vista attuale…',
       clearFilters: 'Rimuovi filtri',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -2152,6 +2240,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Legenda',
       matrixAddColumn: 'Aggiungi colonna',
       matrixChanged: 'modificata',
+      matrixLayers: 'Livelli',
+      matrixPreviousWindow: 'Periodo precedente',
+      matrixNextWindow: 'Periodo successivo',
       searchResults: 'Risultati della ricerca',
       agentConnect: 'Collega IA',
       agentDialogTitle: 'Collega un agente IA',
@@ -2523,6 +2614,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return date + ' ' + timeWritten(Number(t[1]), Number(t[2]), loc, Number(t[3] || 0), t[4] || '') + zoneSuffix(rest.slice(1 + t[0].length))
   }
 
+  const ISO_TEXT_DATE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/
+  const ISO_TEXT_DATE = /^\d{4}-\d{2}-\d{2}$/
+  const ISO_TEXT_TIME = /^\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/
+
+  /** A text a component shows as it came (a timeline item's timestamp…) in the UI's locale when it is
+   *  an ISO date, date-time or time — libs/mateu formatIsoText (conformance/client/iso-text.json): a
+   *  server that hands over the temporal gets the listing's writing; any other text as it is. */
+  function isoText(value, locale) {
+    if (typeof value !== 'string') return value
+    const text = value.trim()
+    if (ISO_TEXT_DATE_TIME.test(text)) return temporalText(text, 'dateTime', locale)
+    if (ISO_TEXT_DATE.test(text)) return temporalText(text, 'date', locale)
+    if (ISO_TEXT_TIME.test(text)) return temporalText(text, 'time', locale)
+    return value
+  }
+
   function intl(locale, options) {
     try { return new Intl.NumberFormat(locale, options) } catch (e) {
       try { return new Intl.NumberFormat(String(locale || '').replace(/_/g, '-'), options) } catch (e2) {
@@ -2665,6 +2772,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const COLUMNS_KEY = 'mateu-column-prefs'
   const VIEWS_KEY = 'mateu-saved-views'
   const TILES_KEY = 'mateu-tile-order'
+  const GRID_LAYOUTS_KEY = 'mateu-grid-layouts'
 
   const storageOf = (storage) => storage || (typeof localStorage !== 'undefined' ? localStorage : null)
   const readAll = (key, storage) => {
@@ -2722,6 +2830,42 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** From the dialog's model to preferences. */
   function prefsFromChooser(items) {
     return { hidden: items.filter((x) => !x.visible).map((x) => x.id), order: items.map((x) => x.id) }
+  }
+
+  // ── USER-SWITCHABLE RESULT VIEWS (CrudlDto.gridLayouts) — libs/mateu gridLayoutStore.ts: same key,
+  // same scope (route + listing id), so the choice follows the user across renderers ──────────────
+  /** The layouts a user may switch between: ways of looking at the same rows (tree is a data shape). */
+  const SWITCHABLE_GRID_LAYOUTS = ['table', 'list', 'cards', 'masterDetail']
+
+  /** The scope a listing's choice is kept under: its route and its id. */
+  const gridLayoutScope = (route, listingId) => String(route || '') + '#' + (listingId || 'crud')
+
+  /** The choices a listing offers (switchable ones, no duplicates); fewer than two = none. */
+  function offeredGridLayouts(gridLayouts) {
+    const offered = []
+    ;(Array.isArray(gridLayouts) ? gridLayouts : []).forEach((l) => {
+      if (SWITCHABLE_GRID_LAYOUTS.includes(l) && !offered.includes(l)) offered.push(l)
+    })
+    return offered.length >= 2 ? offered : []
+  }
+
+  function readGridLayout(scope, storage) {
+    const value = readAll(GRID_LAYOUTS_KEY, storage)[scope]
+    return typeof value === 'string' ? value : undefined
+  }
+
+  /** Remembers the user's choice; none (or the listing's default) forgets it. */
+  function writeGridLayout(scope, layout, defaultLayout, storage) {
+    const all = readAll(GRID_LAYOUTS_KEY, storage)
+    if (!layout || layout === defaultLayout) delete all[scope]
+    else all[scope] = layout
+    writeAll(GRID_LAYOUTS_KEY, all, storage)
+  }
+
+  /** The layout to draw: the remembered choice while it is offered, else the wire's default. */
+  function chosenGridLayout(offered, wireDefault, remembered) {
+    if (remembered && offered.includes(remembered)) return remembered
+    return offered.includes(wireDefault) ? wireDefault : offered[0]
   }
 
   /** Move a dialog element up (-1) or down (+1). */
@@ -2804,7 +2948,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     Object.keys((view && view.values) || {}).forEach((k) => {
       const value = view.values[k]
       if (VIEW_LAYOUT_KEYS.includes(k)) {
-        if (!columns || k === '_pageSize') { values[k] = value; return }
+        if (!columns || k === '_pageSize' || k === '_gridLayout') { values[k] = value; return }
         // a sort or a column of a field the listing no longer has
         const kept = viewList(value).filter((entry) => {
           const id = k === '_sort' ? sortFieldOfEntry(entry) : entry
@@ -2820,12 +2964,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   // ── the listing's LAYOUT in a view (the web's savedViewsStore: same keys, same shapes) ──────────
-  const VIEW_LAYOUT_KEYS = ['_sort', '_columnOrder', '_hiddenColumns', '_pageSize']
+  const VIEW_LAYOUT_KEYS = ['_sort', '_columnOrder', '_hiddenColumns', '_pageSize', '_gridLayout']
   const viewList = (v) => (Array.isArray(v) ? v.map(String).filter(Boolean) : typeof v === 'string' && v ? v.split(',') : [])
   const sortFieldOfEntry = (entry) => { const at = entry.lastIndexOf(':'); return at > 0 ? entry.substring(0, at) : entry }
 
   /** The layout as view values — only what differs from the listing's own default. */
-  function layoutValuesOf(layout, defaultPageSize) {
+  function layoutValuesOf(layout, defaultPageSize, defaultGridLayout) {
     const l = layout || {}
     const values = {}
     const sort = (l.sort || []).filter((x) => x && (x.fieldId || x.field) && x.direction)
@@ -2834,6 +2978,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (l.hiddenColumns && l.hiddenColumns.length) values._hiddenColumns = [...l.hiddenColumns]
     const size = Number(l.pageSize)
     if (size > 0 && size !== Number(defaultPageSize)) values._pageSize = size
+    // the result view the user chose (gridLayouts), when it is not the listing's default
+    if (l.gridLayout && l.gridLayout !== defaultGridLayout) values._gridLayout = l.gridLayout
     return values
   }
 
@@ -2849,6 +2995,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       columnOrder: viewList(v._columnOrder),
       hiddenColumns: viewList(v._hiddenColumns),
       pageSize: size > 0 ? size : undefined,
+      gridLayout: typeof v._gridLayout === 'string' && v._gridLayout ? v._gridLayout : undefined,
     }
   }
 
@@ -2923,11 +3070,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** What is saved of the current search: the free text and the applied filters. */
-  function currentViewValues(filterValues, searchText, layout, defaultPageSize) {
+  function currentViewValues(filterValues, searchText, layout, defaultPageSize, defaultGridLayout) {
     const values = { ...(filterValues || {}) }
     if (searchText) values.searchText = searchText
-    // and the layout: sort, columns (order + hidden), page size
-    if (layout) Object.assign(values, layoutValuesOf(layout, defaultPageSize))
+    // and the layout: sort, columns (order + hidden), page size, the result view chosen
+    if (layout) Object.assign(values, layoutValuesOf(layout, defaultPageSize, defaultGridLayout))
     return values
   }
 
@@ -3388,9 +3535,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // CALENDAR (Calendar → isCalendar atom). JET has no calendar: the grid is drawn with
   // Redwood's tokens; the view selector is JET's oj-buttonset-one and the events, links.
-  // ALL views (month, week, day, list) come precomputed in the atom — VB's CSP does not
-  // compute dates — and switching view is DOM state (installCalendars): without re-projecting or
-  // asking the server. Same rules as libs/mateu calendarModel.ts (ISO dates in UTC, so
+  // ALL views (month, week, day, list, year, rolling, past) come precomputed in the atom — VB's CSP
+  // does not compute dates in the template — and switching view is DOM state (installCalendars):
+  // without re-projecting or asking the server. A drill-down (a year view's day or month, a "+N more")
+  // asks the server when the Calendar has a viewActionId; otherwise it switches locally AND moves a
+  // local anchor: installCalendars re-runs calendarAtomOf at that date and paints the views itself
+  // (paintLocalCalendar) over the bound ones, until the server sends the calendar again. Same rules as libs/mateu calendarModel.ts (ISO dates in UTC, so
   // that no time zone moves a day; the multi-day event on all its days; by start time).
   // Its words follow the UI's language like the web renderer's: weekday and month names from Intl in
   // the UI's locale (i18n.mjs uiLocale), the view names and Today/+ Create from the chrome catalogue.
@@ -3406,8 +3556,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const lastOfMonth = (iso) => { const [y, m] = iso.split('-').map(Number); return fromUtc(Date.UTC(y, m, 0)) }
   const datesBetween = (from, to) => { const out = []; for (let d = from; d <= to; d = calAddDays(d, 1)) out.push(d); return out }
 
-  function calPeriod(view, anchor) {
+  /** Every view the Calendar knows; Spectra's oj-sp-calendar draws only the first four (SP_VIEWS). */
+  const CAL_VIEWS = ['month', 'week', 'day', 'list', 'year', 'rolling', 'past']
+  /** The length of the rolling / past views: the wire's rollingDays / pastDays, absent (or not a
+   *  positive whole number) → 30. */
+  const calSpanOf = (n) => (Number.isInteger(n) && n > 0 ? n : 30)
+
+  function calPeriod(view, anchor, opts = {}) {
     if (view === 'day') return { from: anchor, to: anchor }
+    if (view === 'year') return { from: anchor.slice(0, 4) + '-01-01', to: anchor.slice(0, 4) + '-12-31' }
+    if (view === 'rolling') return { from: anchor, to: calAddDays(anchor, calSpanOf(opts.rollingDays) - 1) }
+    if (view === 'past') return { from: calAddDays(anchor, -(calSpanOf(opts.pastDays) - 1)), to: anchor }
     if (view === 'week') { const monday = calAddDays(anchor, -calWeekday(anchor)); return { from: monday, to: calAddDays(monday, 6) } }
     return { from: firstOfMonth(anchor), to: lastOfMonth(anchor) }
   }
@@ -3441,17 +3600,42 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const calEventCount = (n) => (n === 1 ? chromeText('calendarOneEvent') : chromeText('calendarEvents', { count: n }))
 
   /** The chrome key of a view's name. */
-  const CAL_VIEW_KEYS = { month: 'calendarMonth', week: 'calendarWeek', day: 'calendarDay', list: 'calendarList' }
-  const calViewLabel = (v) => (CAL_VIEW_KEYS[v] ? chromeText(CAL_VIEW_KEYS[v]) : v)
+  const CAL_VIEW_KEYS = { month: 'calendarMonth', week: 'calendarWeek', day: 'calendarDay', list: 'calendarList', year: 'calendarYear', rolling: 'calendarRolling', past: 'calendarPast' }
+  /** A view's name in the UI's language; rolling / past carry their length ("Next 30 days"). */
+  const calViewLabel = (v, opts = {}) => (CAL_VIEW_KEYS[v]
+    ? chromeText(CAL_VIEW_KEYS[v], v === 'rolling' ? { count: calSpanOf(opts.rollingDays) } : v === 'past' ? { count: calSpanOf(opts.pastDays) } : null)
+    : v)
+
+  /**
+   * The DRILL RULE: where a drill-down (a year view's day or month, a "+N more") towards `target`
+   * (day | month) goes. `{ kind: 'action', view: target }` when the Calendar has a viewActionId (the
+   * server decides: it gets `_view` and `_date`); `{ kind: 'local', view }` when the Calendar declares
+   * that view (or, for a day, at least month) and switches itself; null when there is no drill (the
+   * element is not clickable).
+   */
+  function calDrillOf(m, target) {
+    if (!m || (target !== 'day' && target !== 'month')) return null
+    if (m.viewActionId) return { kind: 'action', view: target }
+    const views = (m.views || []).filter((v) => CAL_VIEWS.includes(v))
+    if (views.includes(target)) return { kind: 'local', view: target }
+    if (target === 'day' && views.includes('month')) return { kind: 'local', view: 'month' }
+    return null
+  }
 
   /** CalendarPage's toolbar labels come from the server in English, through the app's Translator:
    *  when one comes back exactly as Mateu wrote it (the Translator does not know it), it is drawn in
    *  the UI's language; a translated label is left alone (libs/mateu builtInButtonLabels.ts). */
   function calBuiltInLabel(actionId, params, label) {
     const builtIn = actionId === 'switchCalendarView'
-      ? ({ month: ['Month', 'calendarMonth'], week: ['Week', 'calendarWeek'], day: ['Day', 'calendarDay'], list: ['List', 'calendarList'] })[params && params._view]
+      ? ({ month: ['Month', 'calendarMonth'], week: ['Week', 'calendarWeek'], day: ['Day', 'calendarDay'], list: ['List', 'calendarList'], year: ['Year', 'calendarYear'],
+        rolling: [/^Next (\d+) days$/, 'calendarRolling'], past: [/^Past (\d+) days$/, 'calendarPast'] })[params && params._view]
       : ({ goCalendarToday: ['Today', 'calendarToday'], createCalendarEvent: ['+ Create', 'calendarCreate'] })[actionId]
-    return Array.isArray(builtIn) && label === builtIn[0] ? chromeText(builtIn[1]) : label
+    if (!Array.isArray(builtIn)) return label
+    if (builtIn[0] instanceof RegExp) {
+      const hit = builtIn[0].exec(label)
+      return hit ? chromeText(builtIn[1], { count: Number(hit[1]) }) : label
+    }
+    return label === builtIn[0] ? chromeText(builtIn[1]) : label
   }
 
   let calendarSeq = 0
@@ -3497,14 +3681,77 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       .map((date) => ({ date, cell: cellOf(date, true) }))
       .filter((x) => x.cell.events.length)
       .map(({ date, cell }) => ({ date, dateLabel: longDate(date), label: cell.label, cls: cell.cls.replace('mateu-cal-cell', 'mateu-cal-agenda-date'), events: cell.events }))
-    const view = ['month', 'week', 'day', 'list'].includes(m.view) ? m.view : 'month'
-    const views = (m.views || []).filter((v) => ['month', 'week', 'day', 'list'].includes(v))
+    const view = CAL_VIEWS.includes(m.view) ? m.view : 'month'
+    const views = (m.views || []).filter((v) => CAL_VIEWS.includes(v))
     const dows = calWeekdayNames(locale)
+    const opts = { rollingDays: m.rollingDays, pastDays: m.pastDays }
+    const rangeTitle = ({ from, to }) => calFormat(from, locale, { day: 'numeric', month: 'short' }) + ' – ' + calFormat(to, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+    // the drill-downs (calDrillOf): the elements carry the REQUESTED target, the click resolves it
+    const drillDay = calDrillOf(m, 'day') ? 'day' : ''
+    const drillMonth = calDrillOf(m, 'month') ? 'month' : ''
+    // year: twelve mini-months, Monday first; a day's tone tints it, its events mark it
+    const year = anchor.slice(0, 4)
+    const yearBlank = { blank: true, date: '', num: '', cls: 'mateu-cal-ymd mateu-cal-ymd-blank', title: '', drill: '', role: null, tabindex: null }
+    const yearDows = Array.from({ length: 7 }, (_, i) => calFormat(calAddDays('2024-01-01', i), locale, { weekday: 'narrow' }))
+    const yearMonths = Array.from({ length: 12 }, (_, i) => {
+      const first = year + '-' + String(i + 1).padStart(2, '0') + '-01'
+      const cells = Array.from({ length: calWeekday(first) }, () => ({ ...yearBlank }))
+      for (const d of datesBetween(first, lastOfMonth(first))) {
+        const info = days[d] || {}
+        const n = calEventsOn(events, d).length
+        cells.push({
+          blank: false, date: d, num: String(dayNum(d)),
+          cls: 'mateu-cal-ymd' + (info.tone && TONES[info.tone] ? ' mateu-cal-' + info.tone : '') + (d === today ? ' mateu-cal-today' : '')
+            + (n ? ' mateu-cal-ymd-busy' : '') + (drillDay ? ' mateu-cal-clickable' : ''),
+          title: longDate(d) + (info.label ? ', ' + info.label : '') + (n ? ', ' + calEventCount(n) : ''),
+          drill: drillDay, role: drillDay ? 'button' : null, tabindex: drillDay ? '0' : null,
+        })
+      }
+      return {
+        month: first, name: calFormat(first, locale, { month: 'long' }),
+        cls: 'mateu-cal-ymonth-name' + (drillMonth ? ' mateu-cal-clickable' : ''),
+        drill: drillMonth, role: drillMonth ? 'button' : null, tabindex: drillMonth ? '0' : null,
+        // each month carries the initials: a template loop inside the months' loop sees only its month
+        dows: yearDows,
+        cells,
+      }
+    })
+    // rolling / past: a strip of 7 columns from the FIRST date; up to 3 entries a day, then "+N more"
+    const stripOf = ({ from, to }) => datesBetween(from, to).map((d, i) => {
+      const c = cellOf(d, true)
+      const hidden = c.events.slice(3)
+      return {
+        ...c,
+        head: dows[calWeekday(d)] + ' ' + dayNum(d) + (i === 0 || dayNum(d) === 1 ? ' ' + calFormat(d, locale, { month: 'short' }) : ''),
+        events: c.events.slice(0, 3),
+        hasMore: hidden.length > 0,
+        moreText: hidden.length ? chromeText('calendarMore', { count: hidden.length }) : '',
+        moreTitle: hidden.map((e) => e.title).join('\n'),
+        moreDrill: drillDay,
+        moreCls: 'mateu-cal-more' + (drillDay ? ' mateu-cal-clickable' : ''),
+        moreRole: drillDay ? 'button' : null,
+        moreTabindex: drillDay ? '0' : null,
+      }
+    })
+    const rolling = calPeriod('rolling', anchor, opts)
+    const past = calPeriod('past', anchor, opts)
+    // Spectra draws month/week/day/list only: a Calendar that offers (or shows) another view keeps
+    // the drawn grid, which has them all
+    const spectra = [view, ...views, ...(nav ? nav.views : [])].every((v) => SP_VIEWS.includes(v))
+    // what a LOCAL drill re-anchors from (installCalendars → calendarAtomOf again at the new date);
+    // a server-side drill (viewActionId) or a Calendar with nothing to drill needs none
+    const drills = !m.viewActionId && (drillDay || drillMonth) && [view, ...views].some((v) => v === 'year' || v === 'rolling' || v === 'past')
+    const localModel = drills ? JSON.stringify({
+      month: anchor, view, views, events, days: m.days || [], dayActionId: dayAction,
+      rollingDays: m.rollingDays, pastDays: m.pastDays,
+    }) : ''
     return {
       isCalendar: true,
       // the Spectra calendar (oj-sp-calendar) that installCalendars mounts over the drawn grid; the
       // grid stays as the fallback while it loads, or when the component cannot be loaded
-      spSpec: JSON.stringify(spCalendarSpecOf(m, nav, today)),
+      spSpec: spectra ? JSON.stringify(spCalendarSpecOf(m, nav, today)) : '',
+      viewActionId: m.viewActionId || '',
+      localModel,
       // a CalendarPage's toolbar folded into the calendar: the fallback grid keeps it as plain buttons
       navButtons: nav ? nav.buttons : [],
       // unique on the page: two calendars of one id (a YAML one and a Java island's, both «calendar»)
@@ -3513,12 +3760,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       view,
       dayActionId: dayAction,
       hasSwitcher: views.length > 1,
-      viewOptions: views.map((v) => ({ value: v, label: calViewLabel(v) })),
+      viewOptions: views.map((v) => ({ value: v, label: calViewLabel(v, opts) })),
       titles: {
         month: calFormat(anchor, locale, { month: 'long', year: 'numeric' }),
         week: calFormat(week.from, locale, { day: 'numeric', month: 'short' }) + ' – ' + calFormat(week.to, locale, { day: 'numeric', month: 'short', year: 'numeric' }),
         day: calFormat(anchor, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
         list: calFormat(anchor, locale, { month: 'long', year: 'numeric' }),
+        year,
+        rolling: rangeTitle(rolling),
+        past: rangeTitle(past),
       },
       dows,
       monthCells,
@@ -3528,6 +3778,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       dayCells: [cellOf(anchor, true)],
       agenda,
       hasAgenda: agenda.length > 0,
+      yearMonths,
+      rollingCells: stripOf(rolling),
+      pastCells: stripOf(past),
     }
   }
 
@@ -3583,7 +3836,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (id === 'previousCalendarMonth') nav.prev = id
       else if (id === 'nextCalendarMonth') nav.next = id
       else if (id === 'goCalendarToday') nav.today = id
-      else if (id === 'switchCalendarView' && b.parameters && SP_VIEWS.includes(b.parameters._view)) {
+      else if (id === 'switchCalendarView' && b.parameters && CAL_VIEWS.includes(b.parameters._view)) {
         nav.viewAction = id
         nav.views.push(b.parameters._view)
       } else if (id === 'createCalendarEvent') {
@@ -3695,7 +3948,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const run = (target) => {
       const chip = target.closest('[data-cal-event]')
       const cal = target.closest('.mateu-cal')
-      if (!cal || !calendarSink) return false
+      if (!cal) return false
+      // a drill-down: before the cell it sits in (a "+N more" inside a day cell); an empty
+      // data-cal-drill (no drill possible) lets the click reach the cell
+      const drill = target.closest('[data-cal-drill]')
+      if (drill && cal.contains(drill) && drill.getAttribute('data-cal-drill')) {
+        return calendarDrill(cal, drill.getAttribute('data-cal-drill'), drill.getAttribute('data-cal-drill-date') || '')
+      }
+      if (!calendarSink) return false
       const navButton = target.closest('[data-cal-nav-action]')
       if (navButton) {
         let params = {}
@@ -3728,6 +3988,92 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     doc.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('.mateu-cal') && run(e.target)) e.preventDefault()
     }, true)
+  }
+
+  /** A drill-down towards `target` (day | month) at `date` on a drawn calendar: the drill rule
+   *  (calDrillOf) — the viewActionId's action with `_view` / `_date`, else a local switch that moves
+   *  the local anchor. True when something ran. */
+  function calendarDrill(cal, target, date) {
+    if (!date) return false
+    const viewAction = cal.getAttribute('data-cal-view-action') || ''
+    if (viewAction) {
+      if (!calendarSink) return false
+      calendarSink(viewAction, { _view: target, _date: date }, surfaceAtomOf(cal))
+      return true
+    }
+    let model
+    try { model = JSON.parse(cal.getAttribute('data-cal-model') || '') } catch (e) { return false }
+    const drill = calDrillOf(model, target)
+    if (!drill) return false
+    paintLocalCalendar(cal, calendarAtomOf({ ...model, month: date, view: drill.view }, 'local'))
+    cal.setAttribute('data-cal-shown', drill.view)
+    const switcher = cal.querySelector('[data-cal-switch]')
+    if (switcher) switcher.value = drill.view
+    return true
+  }
+
+  // ── the local anchor: the views painted by hand (the same markup as the template's) ───────
+  function calEl(doc, tag, attrs, ...kids) {
+    const e = doc.createElement(tag)
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue
+      if (k === 'text') e.textContent = v
+      else if (k === 'style') { for (const [p, val] of Object.entries(v)) if (e.style) e.style[p] = val }
+      else e.setAttribute(k, String(v))
+    }
+    for (const c of kids.flat(Infinity)) if (c) e.appendChild(c)
+    return e
+  }
+  const calChipEl = (doc, c, withTitle = true) => calEl(doc, 'a', {
+    href: '#', class: 'mateu-cal-chip', style: c.style, title: withTitle ? c.text : null,
+    'data-cal-event': c.id, 'data-cal-title': c.title, 'data-cal-date': c.date, 'data-cal-action': c.actionId, 'data-cal-clickable': c.clickable,
+    text: c.text,
+  })
+  const calTopEl = (doc, c, num) => calEl(doc, 'div', { class: 'mateu-cal-top' },
+    calEl(doc, 'span', { class: 'mateu-cal-label', text: c.label }), calEl(doc, 'span', { class: 'mateu-cal-num', text: num }))
+  const calCellEl = (doc, c) => calEl(doc, 'div', { class: c.cls, 'data-cal-date': c.date, 'aria-label': c.ariaLabel }, calTopEl(doc, c, c.num), (c.events || []).map((e) => calChipEl(doc, e)))
+  const calStripCellEl = (doc, c) => calEl(doc, 'div', { class: c.cls, 'data-cal-date': c.date, 'aria-label': c.ariaLabel },
+    calTopEl(doc, c, c.head), c.events.map((e) => calChipEl(doc, e)),
+    c.hasMore ? calEl(doc, 'span', { class: c.moreCls, title: c.moreTitle, role: c.moreRole, tabindex: c.moreTabindex, 'data-cal-drill': c.moreDrill, 'data-cal-drill-date': c.date, text: c.moreText }) : null)
+
+  /** The calendar's views for another anchor (an atom of calendarAtomOf), painted in a
+   *  `.mateu-cal-local` block that replaces the bound views (and their titles) on screen. */
+  function paintLocalCalendar(cal, a) {
+    const doc = cal.ownerDocument
+    for (const old of cal.querySelectorAll('.mateu-cal-local, .mateu-cal-local-title')) old.remove()
+    const head = cal.querySelector('.mateu-cal-head')
+    if (head) {
+      const before = head.querySelector('[data-cal-switch]')
+      for (const v of CAL_VIEWS) {
+        const t = calEl(doc, 'span', { class: 'oj-typography-subheading-sm mateu-cal-title mateu-cal-local-title', 'data-for': v, text: a.titles[v] })
+        if (before && before.parentNode === head) head.insertBefore(t, before)
+        else head.appendChild(t)
+      }
+    }
+    const local = calEl(doc, 'div', { class: 'mateu-cal-local' },
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-grid', 'data-for': 'month' },
+        a.dows.map((d) => calEl(doc, 'div', { class: 'mateu-cal-dow', text: d })), a.monthCells.map((c) => calCellEl(doc, c))),
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-grid mateu-cal-week', 'data-for': 'week' },
+        a.weekHeads.map((d) => calEl(doc, 'div', { class: 'mateu-cal-dow', text: d })), a.weekCells.map((c) => calCellEl(doc, c))),
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-grid mateu-cal-day', 'data-for': 'day' },
+        calEl(doc, 'div', { class: 'mateu-cal-dow', text: a.dayHead }), a.dayCells.map((c) => calCellEl(doc, c))),
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-agenda', 'data-for': 'list' },
+        a.hasAgenda ? null : calEl(doc, 'div', { class: 'oj-text-color-secondary oj-sm-padding-4x', text: chromeText('noEvents') }),
+        a.agenda.map((d) => [
+          calEl(doc, 'div', { class: d.cls, 'data-cal-date': d.date }, calEl(doc, 'span', { text: d.dateLabel }), calEl(doc, 'span', { class: 'mateu-cal-label', text: d.label })),
+          calEl(doc, 'div', { class: 'mateu-cal-agenda-entries' }, d.events.map((e) => calChipEl(doc, e, false))),
+        ])),
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-year', 'data-for': 'year' },
+        a.yearMonths.map((mo) => calEl(doc, 'div', { class: 'mateu-cal-ymonth' },
+          calEl(doc, 'div', { class: mo.cls, role: mo.role, tabindex: mo.tabindex, 'data-cal-drill': mo.drill, 'data-cal-drill-date': mo.month, text: mo.name }),
+          calEl(doc, 'div', { class: 'mateu-cal-ygrid' },
+            mo.dows.map((d) => calEl(doc, 'div', { class: 'mateu-cal-ydow', text: d })),
+            mo.cells.map((c) => calEl(doc, 'div', { class: c.cls, title: c.title || null, 'aria-label': c.title || null, role: c.role, tabindex: c.tabindex, 'data-cal-drill': c.drill, 'data-cal-drill-date': c.date, text: c.num })))))),
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-grid mateu-cal-strip', 'data-for': 'rolling' }, a.rollingCells.map((c) => calStripCellEl(doc, c))),
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-grid mateu-cal-strip', 'data-for': 'past' }, a.pastCells.map((c) => calStripCellEl(doc, c))),
+    )
+    cal.appendChild(local)
+    cal.classList.add('mateu-cal-local-on')
   }
 
   // ── mounting oj-sp-calendar (DOM; the pure parts above are tested in Node) ────────
@@ -4813,6 +5159,348 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  /**
+   * How a KPI's trend is drawn — the Redwood port of libs/mateu's trendLook.ts, held to the same corpus
+   * (conformance/client/kpi-trend.json, test-conformance.mjs): an arrow and a colour only for a REAL
+   * trend ("▲ of 5" was a count drawn as growth), lowerIsBetter applied. `delta`: the label is a change
+   * by definition (a Stat's or a ComparisonCard's delta); a free-text label (MetricCard's trendLabel)
+   * must read as one. (Internal names are prefixed: the AMD bundle shares one scope.)
+   */
+  const TREND_UP_SIGNS = ['+', '▲', '↑']
+  const TREND_DOWN_SIGNS = ['-', '\u2212', '▼', '↓']
+  const TREND_SIGNED_CHANGE = /^[+\-\u2212▲▼↑↓]\s*\d/
+  const TREND_RELATIVE_CHANGE = /\d\s*(%|pp\b|pts?\b|bps\b)/i
+
+  /** Whether a KPI's label reads as a change (and not as context: "of 5", "3 open", "this week"). */
+  const readsAsChange = (label) => TREND_SIGNED_CHANGE.test(label) || TREND_RELATIVE_CHANGE.test(label)
+
+  function trendDirectionOf(trend, label) {
+    const declared = typeof trend === 'string' ? trend.trim().toLowerCase() : ''
+    if (declared === 'up' || declared === 'down') return declared
+    if (declared !== '') return 'none'
+    const first = label.charAt(0)
+    if (TREND_UP_SIGNS.indexOf(first) >= 0 && TREND_SIGNED_CHANGE.test(label)) return 'up'
+    if (TREND_DOWN_SIGNS.indexOf(first) >= 0 && TREND_SIGNED_CHANGE.test(label)) return 'down'
+    return 'none'
+  }
+
+  /** {direction: up | down | none, tone: good | bad | neutral} of a KPI's trend. */
+  function trendLook(trend, label, lowerIsBetter, delta = false) {
+    const text = typeof label === 'string' ? label.trim() : ''
+    let direction = trendDirectionOf(trend, text)
+    if (direction !== 'none' && !delta && text !== '' && !readsAsChange(text)) direction = 'none'
+    if (direction === 'none') return { direction, tone: 'neutral' }
+    const good = lowerIsBetter === true ? 'down' : 'up'
+    return { direction, tone: direction === good ? 'good' : 'bad' }
+  }
+
+  /** The arrow a direction is drawn with. */
+  const trendArrow = (direction) => (direction === 'up' ? '▲' : direction === 'down' ? '▼' : '')
+
+
+  /**
+   * A `bar` listing cell (GridColumn dataType `bar`; the row's value is a Bar {start, length, scale,
+   * tone, label}) — the Redwood port of libs/mateu's barCell.ts, held to the same corpus
+   * (conformance/client/bar-cells.json, test-conformance.mjs). VB's CSP-safe templates cannot compute,
+   * so `barCellRows` precomputes each cell: <id>__barCell = {label, cls, style}.
+   */
+  const BAR_TONES = ['success', 'warning', 'danger', 'info', 'neutral']
+  const BAR_MIN_WIDTH = 0.5
+
+  function barFinite(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null
+    if (typeof value === 'string' && value.trim() !== '') {
+      const n = Number(value)
+      return Number.isFinite(n) ? n : null
+    }
+    return null
+  }
+  const barRound2 = (n) => Math.round(n * 100) / 100
+  const barClamp = (n) => Math.min(100, Math.max(0, n))
+  const barWritten = (n) => String(barRound2(n))
+
+  function barToneOf(tone) {
+    if (typeof tone !== 'string') return null
+    const t = tone.trim().toLowerCase()
+    const normalized = t === 'error' ? 'danger' : t
+    return BAR_TONES.indexOf(normalized) >= 0 ? normalized : null
+  }
+
+  /** {left, width, tone, label} of a bar value, or null when it is not one (the cell stays empty). */
+  function barGeometry(value) {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
+    const length = barFinite(value.length)
+    if (length === null) return null
+    const start = barFinite(value.start) ?? 0
+    const declaredScale = barFinite(value.scale)
+    const scale = declaredScale !== null && declaredScale > 0 ? declaredScale : 100
+    let left = barClamp(start / scale * 100)
+    const right = barClamp((start + length) / scale * 100)
+    let width = right - left
+    if (width < BAR_MIN_WIDTH) {
+      width = BAR_MIN_WIDTH
+      if (left + width > 100) left = 100 - width
+    }
+    const label = typeof value.label === 'string' && value.label.trim() !== ''
+      ? value.label
+      : `${barWritten(start)} – ${barWritten(start + length)} / ${barWritten(scale)}`
+    return { left: barRound2(left), width: barRound2(width), tone: barToneOf(value.tone), label }
+  }
+
+  const BAR_CELL_SUFFIX = '__barCell'
+
+  /** The ids of the bar columns. */
+  const barColumnIds = (columns) => (columns || [])
+    .map((col) => col.metadata || col)
+    .filter((c) => c && c.dataType === 'bar')
+    .map((c) => c.id)
+
+  /** What the cellBar template paints, per bar cell: the block's class (its tone) and position. */
+  function barCellOf(value) {
+    const bar = barGeometry(value)
+    if (!bar) return { label: '', cls: 'mateu-bar-block mateu-bar-none', style: { display: 'none' } }
+    return {
+      label: bar.label,
+      cls: 'mateu-bar-block' + (bar.tone ? ' mateu-bar-tone-' + bar.tone : ''),
+      style: { left: bar.left + '%', width: bar.width + '%' },
+    }
+  }
+
+  /** Rows with bar columns: each gets <id>__barCell; the row's own value stays as it came. */
+  function barCellRows(rows, columns) {
+    const ids = barColumnIds(columns)
+    if (!ids.length) return rows
+    return rows.map((row) => {
+      const out = { ...row }
+      for (const id of ids) out[id + BAR_CELL_SUFFIX] = barCellOf(row[id])
+      return out
+    })
+  }
+
+
+  // The pure model of a MatrixGrid's LAYERS and date-window paging (3.4) — the port of libs/mateu
+  // `infra/ui/matrixLayers.ts` (the REFERENCE), held to the same corpus
+  // (conformance/client/matrix-layers.json) by test-conformance.mjs. Names carry a `matrix` prefix:
+  // every module of the bridge falls into ONE scope (layersOf → matrixLayersOf, …).
+  //
+  // A grid declares `layers`; each cell carries `values` by layer id (its plain `value` is the FIRST
+  // layer's when `values` does not name it). The USER picks the layers shown, in the browser:
+  // - one layer shown → the grid is drawn as before, each cell showing that layer's value;
+  // - several → each row is drawn as one sub-row per shown layer (`<row> · <layer>`), in the layers'
+  //   declared order; the row's own children follow its last sub-row.
+  // The matrix draws the grid matrixLayeredGrid returns with its ordinary code: the drawn rows have ids
+  // of their own, mapped back to (row, layer) by `refs`, so an edit says which layer changed (`_layer`
+  // in an immediate edit, `<gridId>_edits_<layerId>` in batch mode) and a selection names the real rows.
+
+  /** Separates a row id from a layer id in the id of a drawn sub-row (never sent to the server). */
+  const MATRIX_LAYER_SEP = '\u001f'
+
+  /** The declared layers with an id, a repeated id keeping its first declaration. */
+  const matrixLayersOf = (grid) => {
+    const seen = new Set()
+    return ((grid && grid.layers) || []).filter((l) => !!l && typeof l.id === 'string' && l.id !== '' && !seen.has(l.id) && !!seen.add(l.id))
+  }
+
+  /**
+   * The layers shown: the user's stored choice (the ids it names that the grid declares, in the
+   * declared order) when it names any; else the layers not `hidden`; else the first. Empty when the
+   * grid has no layers.
+   */
+  const matrixVisibleLayers = (layers, stored) => {
+    if (!layers.length) return []
+    if (Array.isArray(stored)) {
+      const chosen = layers.filter((l) => stored.includes(l.id)).map((l) => l.id)
+      if (chosen.length) return chosen
+    }
+    const shown = layers.filter((l) => !l.hidden).map((l) => l.id)
+    return shown.length ? shown : [layers[0].id]
+  }
+
+  /** Ticks or unticks a layer; the last one shown cannot be unticked. Declared order. */
+  const matrixToggleLayer = (layers, visible, layerId) => {
+    if (!layers.some((l) => l.id === layerId)) return visible
+    const on = visible.includes(layerId)
+    if (on && visible.length === 1) return visible
+    return layers.filter((l) => (l.id === layerId ? !on : visible.includes(l.id))).map((l) => l.id)
+  }
+
+  /** A cell's value in a layer: its `values` entry, else (for the first layer) its plain value. */
+  const matrixLayerValue = (cell, layerId, firstLayerId) => {
+    const v = cell && cell.values ? cell.values[layerId] : undefined
+    if (v !== undefined && v !== null) return String(v)
+    return layerId === firstLayerId ? String((cell && cell.value) ?? '') : ''
+  }
+
+  /** The grid as drawn for the layers shown (pure: the matrix draws what it returns). → { grid, refs } */
+  const matrixLayeredGrid = (grid, visible) => {
+    const layers = matrixLayersOf(grid)
+    const shown = layers.filter((l) => visible.includes(l.id))
+    if (!layers.length || !shown.length) return { grid, refs: {} }
+    const first = layers[0].id
+    const refs = {}
+    const cellsIn = (row, layer) => (row.cells || []).map((c) => (c ? { ...c, value: matrixLayerValue(c, layer.id, first) } : c))
+    const asLayer = (row, layer) => ({
+      editable: !!row.editable && !!layer.editable,
+      editor: layer.editor ?? row.editor ?? null,
+      cells: cellsIn(row, layer),
+      layerId: layer.id,
+    })
+    const visit = (row) => {
+      const children = (row.children || []).flatMap(visit)
+      if (shown.length === 1) {
+        refs[row.id] = { rowId: row.id, layerId: shown[0].id }
+        return [{ ...row, ...asLayer(row, shown[0]), children }]
+      }
+      return shown.map((layer, i) => {
+        const id = `${row.id}${MATRIX_LAYER_SEP}${layer.id}`
+        refs[id] = { rowId: row.id, layerId: layer.id }
+        const last = i === shown.length - 1
+        const layerLabel = layer.label || layer.id
+        return {
+          ...row,
+          ...asLayer(row, layer),
+          id,
+          label: `${row.label ?? ''} · ${layerLabel}`,
+          rowLabel: row.label ?? '',
+          layerLabel,
+          layerFirst: i === 0,
+          children: last ? children : [],
+          collapsed: last ? row.collapsed : false,
+        }
+      })
+    }
+    const sections = (grid.sections || []).map((s) => ({ ...s, rows: (s.rows || []).flatMap(visit) }))
+    return { grid: { ...grid, sections }, refs }
+  }
+
+  /** The (row, layer) a drawn row shows; a row of a grid without layers is itself, with no layer. */
+  const matrixRefOfRow = (refs, drawnRowId) => (refs && refs[drawnRowId]) || { rowId: drawnRowId }
+
+  // ── edits ──────────────────────────────────────────────────────────────────────────────────────
+
+  /** The page-state key a layer's batch edits travel under: `<gridId>_edits_<layerId>`. */
+  const matrixLayerEditsKey = (gridId, layerId) => `${gridId}_edits_${layerId}`
+
+  const matrixLayerEditsIn = (raw) => {
+    const out = {}
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out
+    for (const [rowId, cols] of Object.entries(raw)) {
+      if (!cols || typeof cols !== 'object' || Array.isArray(cols)) continue
+      for (const [columnId, v] of Object.entries(cols)) {
+        if (v === undefined || v === null) continue
+        ;(out[rowId] || (out[rowId] = {}))[columnId] = String(v)
+      }
+    }
+    return out
+  }
+
+  /** The batch edits as drawn (drawn row id → column → value), read from each shown layer's state key. */
+  const matrixDrawnEdits = (refs, stateOf, gridId) => {
+    const out = {}
+    const byLayer = new Map()
+    for (const [drawn, ref] of Object.entries(refs || {})) {
+      if (!byLayer.has(ref.layerId)) byLayer.set(ref.layerId, matrixLayerEditsIn(stateOf(matrixLayerEditsKey(gridId, ref.layerId))))
+      const row = byLayer.get(ref.layerId)[ref.rowId]
+      if (row && Object.keys(row).length) out[drawn] = { ...row }
+    }
+    return out
+  }
+
+  /**
+   * Drawn edits back by layer (layer id → row id → column → value), for every layer shown — a layer
+   * with no edits left maps to `{}`. Edits of layers not shown are not touched (they stay in the state).
+   */
+  const matrixEditsByLayer = (refs, edits) => {
+    const out = {}
+    for (const ref of Object.values(refs || {})) out[ref.layerId] = out[ref.layerId] || {}
+    for (const [drawn, cols] of Object.entries(edits || {})) {
+      const ref = (refs || {})[drawn]
+      if (!ref || !cols || !Object.keys(cols).length) continue
+      out[ref.layerId][ref.rowId] = { ...(out[ref.layerId][ref.rowId] || {}), ...cols }
+    }
+    return out
+  }
+
+  /** The parameters of an immediate edit or a cell action: the real row, and the layer when there is one. */
+  const matrixCellActionParameters = (refs, drawnRowId, columnId, value) => {
+    const ref = matrixRefOfRow(refs, drawnRowId)
+    return { _rowId: ref.rowId, _columnId: columnId, _value: value, ...(ref.layerId ? { _layer: ref.layerId } : {}) }
+  }
+
+  // ── selection ──────────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * A selection over drawn rows as it travels: the real row ids, each once (in the order first met),
+   * with the columns of all its sub-rows (in the order met, each once). A selection names cells, not layers.
+   */
+  const matrixSelectionOfRows = (refs, entries) => {
+    const out = []
+    const byRow = new Map()
+    for (const e of entries || []) {
+      const rowId = matrixRefOfRow(refs, e.rowId).rowId
+      let entry = byRow.get(rowId)
+      if (!entry) { entry = { rowId, columnIds: [] }; byRow.set(rowId, entry); out.push(entry) }
+      for (const c of e.columnIds || []) if (!entry.columnIds.includes(c)) entry.columnIds.push(c)
+    }
+    return out
+  }
+
+  /** A stored selection (real rows) over the drawn rows: every sub-row of a selected row's cell. */
+  const matrixSelectionOnDrawnRows = (refs, entries) => {
+    if (!Array.isArray(entries)) return []
+    const drawnOf = new Map()
+    for (const [drawn, ref] of Object.entries(refs || {})) drawnOf.set(ref.rowId, [...(drawnOf.get(ref.rowId) || []), drawn])
+    const out = []
+    for (const e of entries) {
+      if (!e || typeof e.rowId !== 'string' || !Array.isArray(e.columnIds)) continue
+      for (const drawn of drawnOf.get(e.rowId) || [e.rowId]) out.push({ rowId: drawn, columnIds: e.columnIds.filter((c) => typeof c === 'string') })
+    }
+    return out
+  }
+
+  // ── window paging ──────────────────────────────────────────────────────────────────────────────
+
+  /** Whether the grid draws « / » (it declares a window action). */
+  const matrixHasWindow = (grid) => !!(grid && grid.windowActionId)
+
+  /** The parameters of the window action: the direction, and the window start when the grid has one. */
+  const matrixWindowParameters = (grid, direction) =>
+    ({ _direction: direction, ...(grid && grid.windowStart ? { _windowStart: grid.windowStart } : {}) })
+
+  // ── the user's choice ──────────────────────────────────────────────────────────────────────────
+
+  /** The localStorage entry holding every grid's layer choice: `{ gridId: [layerId…] }` (as the web). */
+  const MATRIX_LAYER_PREFS_KEY = 'mateu-matrix-layers'
+
+  const matrixLayerPrefsOf = (storage) => {
+    try {
+      const parsed = JSON.parse((storage && storage.getItem(MATRIX_LAYER_PREFS_KEY)) ?? '{}')
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+    } catch (e) {
+      return {}
+    }
+  }
+
+  /** The layers the user last chose for a grid (undefined when none stored or storage unavailable). */
+  const matrixReadLayerChoice = (storage, gridId) => {
+    const v = matrixLayerPrefsOf(storage)[gridId]
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : undefined
+  }
+
+  /** Remembers the layers chosen for a grid (silently does nothing when storage is unavailable). */
+  const matrixWriteLayerChoice = (storage, gridId, visible) => {
+    if (!storage) return
+    const all = matrixLayerPrefsOf(storage)
+    all[gridId] = [...visible]
+    try { storage.setItem(MATRIX_LAYER_PREFS_KEY, JSON.stringify(all)) } catch (e) { /* private mode: the choice lasts this page */ }
+  }
+
+  /** The browser's localStorage, or null where there is none (Node, a locked-down frame). */
+  const matrixBrowserStorage = () => {
+    try { return globalThis.localStorage || null } catch (e) { return null }
+  }
+
+
   // GENERATED: vaadin:<name> → the Redwood gallery icon font (oj-ux-ico-<value>), only names the font has
   // (gallery 2604.0.2). Exact names, a few common suffixes stripped (-o, -small…) and hand synonyms.
   // Regenerate with the script described in DESIGN-NOTES («Icons»); a name not here falls back to GENERIC_ICON.
@@ -5376,6 +6064,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the component tree: walks, fields, actions, islands, overlays, texts.
 
   const HOST_ID = '__root__'
@@ -5468,7 +6158,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** RENDER helper: collects the surface's buttons/actions (without crossing islands). */
   function collectActions(node, out = []) {
-    walkWithinSurface(node, (n) => { if (n.actionId && n.label && !n.fieldId) out.push(n) })
+    // an action panel draws its own entries: they are not buttons of the page
+    const entries = new Set()
+    walkWithinSurface(node, (n) => {
+      if (n.type === 'ActionPanel') for (const c of n.categories || []) for (const a of (c && c.actions) || []) entries.add(a)
+      // …and so does a calendar page's toolbar (‹ Today › and the views), drawn with the calendar
+      if (n.metadata && n.metadata.type === 'HorizontalLayout' && calendarPageToolbarOf(n)) for (const c of n.children) entries.add(c.metadata)
+      if (n.actionId && n.label && !n.fieldId && !entries.has(n)) out.push(n)
+    })
     return out
   }
 
@@ -5769,7 +6466,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const head = !sec.declaredColumns && rootColumns.declaredColumns ? { ...sec, columns: rootColumns.columns, declaredColumns: true } : sec
         // (a field's @Colspan is not applied: of the classic oj-form-layout's children only
         // oj-label-value has colspan, and wrapping the control in one misaligns the grid)
-        return { ...head, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
+        // a DENSE app: the label above the field, and a help line only where it says something
+        const dense = appDensity() === 'dense' ? { labelEdge: 'top', assistance: 'reflow' } : null
+        return { ...head, ...dense, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
           sectionActions: sec.sectionActions || NO_SECTION_AFFORDANCES,
           hasTitleButtons: !!(sec.titleButtons && sec.titleButtons.length),
           hasFooterButtons: !!(sec.footerButtons && sec.footerButtons.length) }
@@ -5786,7 +6485,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Is this overlay context a Dialog (the decision modal), not a Drawer? */
   function isDialogOverlay(ctx) {
-    return !!(ctx && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.type === 'Dialog')
+    const md = ctx && ctx.tree && ctx.tree.metadata
+    // an ActionPanel an action answered with (a listing row's «Actions…», `overlay`) is painted by the
+    // modal too: its columns are the modal's content (the atom drops its own trigger and dialog)
+    return !!(md && (md.type === 'Dialog' || (md.type === 'ActionPanel' && md.overlay)))
   }
 
   /**
@@ -5884,7 +6586,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // Cancel / Apply (A2) live there, not in the form
     const footer = surface !== ctx.tree && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.footer
     const footerActions = footer ? actionsOf(footer).filter((a) => !actionsOf(surface).some((b) => b.actionId === a.actionId)) : []
-    const actions = actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
+    // an overlay ActionPanel's actions are its columns (the content atom), never footer buttons
+    const panelOverlay = !!(ctx.tree && ctx.tree.metadata && ctx.tree.metadata.type === 'ActionPanel')
+    const actions = panelOverlay ? [] : actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
     // the Spectra drawer template the panel is painted with (spectraDrawerOf): its error banner
     // replaces the danger Notice the crud puts on top of the form, which then leaves the content
     const sp = isDialog ? null : spectraDrawerOf(ctx, { fields, actions })
@@ -6620,6 +7324,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): single-component atom projections: matrix, map, action panel, grid tracks, avatar, metric, chart; the wizard step view.
 
   // ── MatrixGrid → oj-data-grid ────────────────────────────────────────────────────────────────
@@ -6643,7 +7350,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function matrixIconOf(token) {
     if (!token) return { iconClass: '', iconText: '' }
     const t = String(token)
-    const cls = ojIconOf(t.indexOf(':') >= 0 || t.indexOf('oj-ux-') === 0 ? t : 'vaadin:' + t)
+    // a name (`set:name`) always draws an icon, never its own name; a bare word may be a short text
+    const cls = t.indexOf(':') >= 0 || t.indexOf('oj-ux-') === 0 ? ojIconOrGenericOf(t) : ojIconOf('vaadin:' + t)
     return cls ? { iconClass: cls, iconText: '' } : { iconClass: '', iconText: t }
   }
 
@@ -6657,7 +7365,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    */
   function matrixCellLookOf(cell, toneRules) {
     const ruled = toneRules && toneRules.length && !cell.disabled
-      ? matrixToneByRules(toneRules, cell.v, cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
+      ? matrixToneByRules(toneRules, cell.v, cell.ruleRowId || cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
     const cls = ['mateu-matrix-cell', toneClass(ruled) || toneClass(cell.columnTone), markClass(cell.mark),
       cell.emphasis ? 'mateu-matrix-emphasis' : '', cell.child ? 'mateu-matrix-child' : '',
       cell.link ? 'mateu-matrix-link' : '', cell.editable ? 'mateu-matrix-editable' : '',
@@ -6668,8 +7376,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { cls, label, tone: ruled }
   }
 
-  function matrixSpecOf(m, id, state = {}) {
+  /**
+   * The specification of a matrix for oj-data-grid. With `layers` it is drawn for the layers shown —
+   * `options.visible`, else the user's remembered choice, else the defaults (matrixLayers.mjs): the
+   * rows are matrixLayeredGrid's (ids mapped back to (row, layer) by `refs`), a layer's batch edits read
+   * from `<id>_edits_<layerId>`.
+   */
+  function matrixSpecOf(wireGrid, id, state = {}, options = {}) {
     const stateId = String(id || 'matrix')
+    const layers = matrixLayersOf(wireGrid)
+    const visibleLayers = matrixVisibleLayers(layers, options.visible !== undefined ? options.visible
+      : matrixReadLayerChoice(matrixBrowserStorage(), stateId))
+    const view = matrixLayeredGrid(wireGrid, visibleLayers)
+    const m = view.grid
+    const refs = view.refs
+    const layered = Object.keys(refs).length > 0
     const gridId = stateId.replace(/[^A-Za-z0-9_-]/g, '_')
     const columns = m.columns || []
     const attributeColumns = m.attributeColumns || []
@@ -6680,14 +7401,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const selection = matrixSelectionModeOf(m.selection)
     const editsKey = stateId + '_edits'
     const selectionKey = stateId + '_selection'
-    const edits = batch && state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {}
+    const edits = !batch ? {} : layered ? matrixDrawnEdits(refs, (k) => (state || {})[k], stateId)
+      : (state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {})
+    // the layers' own state entries as they came (a write merges into them: rows not drawn keep theirs)
+    const layerState = {}
+    if (layered) for (const l of layers) { const k = stateId + '_edits_' + l.id; if (state && state[k] && typeof state[k] === 'object') layerState[k] = state[k] }
     const toneRules = (m.toneRules || []).filter((r) => r && r.when)
     // every data row, in tree order (the model's rows: id, editable, editor, cells), and where it sits
     const rows = []
     const keyOfRow = {}
     const expanded = []
     const cellsOf = (row, key, depth) => {
-      const out = { id: key, label: row.label || '', _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
+      // a layer's sub-row names its row once (on the first) and its layer on each
+      const heading = row.layerLabel ? (row.layerFirst ? row.label || '' : row.layerLabel) : (row.label || '')
+      const out = { id: key, label: heading, _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
       attributeColumns.forEach((col, i) => { out['a' + i] = (row.attributes || {})[col.id] == null ? '' : String(row.attributes[col.id]) })
       rows.push({ id: row.id, key, label: row.label || '', depth, editable: !!row.editable, editor: row.editor || null, cells: row.cells || [] })
       keyOfRow[row.id] = key
@@ -6701,7 +7428,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const icon = matrixIconOf(wire.icon)
         const cell = {
           v: wire.disabled ? '' : (changed ? String(editedRow[col.id]) : original), original,
-          rowId: row.id, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
+          rowId: row.id, ruleRowId: matrixRefOfRow(refs, row.id).rowId, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
           tone: wire.tone || '', columnTone: col.tone || '', mark: wire.mark || '', tooltip: wire.tooltip || '',
           disabled: !!wire.disabled, past: !!(wire.past || col.past), emphasis: !!row.emphasis, child: depth > 0,
           link: !!(wire.link && m.cellActionId) && !wire.disabled, editable, changed,
@@ -6765,10 +7492,71 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rowHeaderLabels: rowHeaderLabels.some(Boolean) ? rowHeaderLabels : null,
       columns: columns.map((c) => ({ id: c.id, label: c.label || c.id, past: !!c.past, editor: c.editor || null })),
       rows, keyOfRow, filterRows,
+      sectionLabels: (m.sections || []).map((s) => (s.header ? s.title + ' — ' + s.header : s.title || '')),
       selection, batch, editsKey, selectionKey, edits, toneRules,
-      initialSelection: matrixSelectionFromEntries(state && state[selectionKey]),
+      initialSelection: matrixSelectionFromEntries(layered ? matrixSelectionOnDrawnRows(refs, state && state[selectionKey]) : state && state[selectionKey]),
+      // layers (3.4): what is shown, the drawn rows' (row, layer), the wire to draw again from on a toggle
+      layers: layers.map((l) => ({ id: l.id, label: l.label || l.id })), visibleLayers, refs, layered, layerState,
+      wire: wireGrid, state: state || {},
+      windowActionId: matrixHasWindow(wireGrid) ? wireGrid.windowActionId : '', windowStart: wireGrid.windowStart || '',
       editActionId: m.editActionId || '', cellActionId: m.cellActionId || '',
-      selectionActionId: m.selectionActionId || '' }
+      selectionActionId: m.selectionActionId || '',
+      // what each selection action sends besides `_selection` (the bar's `data-mx-sel-index`)
+      selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId)
+        .map((a) => ({ actionId: a.actionId, parameters: a.parameters || null })) }
+  }
+
+  /** The selection bar's items: `{isGroup: false, actionId, label, icon…, index}` for an action of
+   *  its own, `{isGroup: true, label, options: [{value: '<grid>|<index>', label}]}` for a group. */
+  function matrixBarItemsOf(actions, gridDomId, interp = (x) => x) {
+    const items = []
+    const groups = new Map()
+    ;(actions || []).filter((a) => a && a.actionId).forEach((a, index) => {
+      const label = interp(a.label || a.actionId)
+      const group = String(a.group || '').trim()
+      if (!group) {
+        items.push({
+          key: String(index), isGroup: false, actionId: a.actionId, label, index: String(index),
+          iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
+        })
+        return
+      }
+      const option = { key: String(index), value: gridDomId + '|' + index, actionId: a.actionId, label }
+      if (groups.has(group)) { groups.get(group).options.push(option); return }
+      const item = { key: 'g' + index, isGroup: true, label: interp(group), options: [option], actionId: '', iconClass: '', hasIcon: false }
+      groups.set(group, item)
+      items.push(item)
+    })
+    return items
+  }
+
+  /** The content's width on a full page: the window less the page's margins and paddings. */
+  const DENSE_PAGE_GUTTERS = 146
+  /** A character of a dense cell (11.5px), and what a cell adds to its text. */
+  const DENSE_CHAR = 5.7
+  const DENSE_CELL_PAD = 2
+
+  /**
+   * A dense matrix's widths, in px: the row header as wide as its longest label, the columns sharing
+   * what is left while each still holds its widest value — so a month of days fits a laptop — and never
+   * wider than the ordinary 104px. Text the reader spaces out (WCAG 1.4.12) counts with that spacing. Where they do not fit they keep their values whole and it scrolls.
+   */
+  function denseMatrixWidths(spec, windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1440, spacing = readerTextSpacing()) {
+    const char = DENSE_CHAR + spacing.letter
+    const longest = (texts) => texts.reduce((n, t) => Math.max(n, String(t == null ? '' : t).length), 0)
+    const depth = spec.rows.reduce((n, r) => Math.max(n, r.depth || 0), 0)
+    // the labels are bold; a section's follows its arrow (24px), a row's the indent under it (28px a level)
+    const labelled = (texts, before) => longest(texts) * (char + 0.4) + spacing.word * 2 + (spacing.letter ? 8 : 0) + before
+    const header = Math.min(224, Math.max(96, Math.round(Math.max(labelled((spec.sectionLabels || []), 30),
+      labelled(spec.rows.map((r) => r.label), 34 + depth * 40)))))
+    const word = longest(spec.columns.flatMap((c) => String(c.label || '').split(' ')))
+    const value = longest(spec.rows.flatMap((r) => (r.cells || []).map((c) => c && c.value)))
+    const least = Math.max(28, Math.ceil(Math.max(word, value) * char + spacing.word + DENSE_CELL_PAD))
+    const headers = spec.rowHeaderKeys.length
+    const share = Math.floor((windowWidth - DENSE_PAGE_GUTTERS - header * headers) / Math.max(1, spec.columns.length))
+    return { header: header + 'px', column: Math.min(104, Math.max(least, share)) + 'px',
+      // two lines of a day's header at the reader's line height; '' = the ordinary one
+      lines: spacing.line > 1.3 ? Math.ceil(2 * 12 * spacing.line + 4) + 'px' : '' }
   }
 
   /** The data tree the row filter keeps (sections only while one of their rows is kept). */
@@ -6892,9 +7680,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id, state)
     const expanded = new Set(spec.expanded)
     const displayRows = matrixDisplayRows(spec.data, (k) => expanded.has(k))
+    const dense = appDensity() === 'dense'
+    const denseWidths = dense ? denseMatrixWidths(spec) : null
     const shape = matrixShapeOf(spec, displayRows)
-    const entries = matrixSelectionEntries(shape, spec.initialSelection)
-    const count = matrixSelectedCount(entries)
+    const drawnEntries = matrixSelectionEntries(shape, spec.initialSelection)
+    // a layered grid's sub-rows count once per cell (the selection names cells, not layers)
+    const count = matrixSelectedCount(spec.layered ? matrixSelectionOfRows(spec.refs, drawnEntries) : drawnEntries)
     const selectable = spec.selection !== 'none'
     return {
       isMatrix: true,
@@ -6915,11 +7706,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       selectionBarHidden: count === 0,
       selectionBarLabel: chromeText('matrixSelection'),
       selectionCountText: chromeText('matrixSelected', { count }),
-      selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId).map((a, i) => ({
-        key: String(i), actionId: a.actionId, label: interp(a.label || a.actionId),
-        iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
-      })),
+      // the bar's actions: a button each, and one menu for the actions that share a group (where its
+      // first one was declared); `index` points into spec.selectionActions (their parameters)
+      selectionActions: matrixBarItemsOf(m.selectionActions, 'mateuMatrix-' + spec.gridId, interp),
       clearSelectionLabel: chromeText('matrixClearSelection'),
+      // above the grid (3.4): the layer toggles (remembered per grid) and the « / » of the date window
+      hasLayerBar: spec.layers.length >= 2 || !!spec.windowActionId,
+      hasLayers: spec.layers.length >= 2,
+      layersLabel: chromeText('matrixLayers'),
+      layerToggles: spec.layers.map((l) => {
+        const on = spec.visibleLayers.includes(l.id)
+        return { key: l.id, layerId: l.id, label: interp(l.label), pressed: on ? 'true' : 'false',
+          lastShown: on && spec.visibleLayers.length === 1 ? 'true' : null,
+          cls: 'mateu-matrix-layer' + (on ? ' mateu-matrix-layer-on' : '') }
+      }),
+      hasWindow: !!spec.windowActionId,
+      windowActionId: spec.windowActionId,
+      windowStart: spec.windowStart,
+      windowLabel: interp(m.windowLabel || ''),
+      hasWindowLabel: !!m.windowLabel,
+      windowGroupLabel: interp(m.windowLabel || '') || null,
+      previousWindowLabel: chromeText('matrixPreviousWindow'),
+      nextWindowLabel: chromeText('matrixNextWindow'),
       // above the grid: the row filter and the add-column button
       hasTopBar: !!m.rowFilter || !!m.addColumnActionId,
       hasFilter: !!m.rowFilter,
@@ -6936,7 +7744,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       })),
       // height to fit (header(s) + visible rows), with a ceiling: the grid scrolls inside
       // (an OBJECT: JET's :style does not accept the CSS string)
-      gridStyle: { width: '100%', height: Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
+      gridStyle: { width: '100%', height: dense
+        ? Math.min(40, 2.5 + (spec.columnHeaders.some((h) => h && h.children) ? 1.5 : 0) + displayRows.length * 1.5) + 'rem'
+        : Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
+      rowHeaderWidth: 'width:' + (dense ? denseWidths.header : '14rem'),
+      columnWidth: 'width:' + (dense ? denseWidths.column + (denseWidths.lines ? ';height:' + denseWidths.lines : '') : '6.5rem'),
       provider: matrixProviderFactory ? matrixProviderFactory(spec) : null,
       // the tone goes on the grid CELL (not on the text): JET asks for the class per context
       cellClassName: (ctx) => {
@@ -6952,7 +7764,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       columnHeaderClassName: (ctx) => {
         if (ctx && ctx.level === 0 && (m.columns || []).some((c) => c.group)) return ''
         const col = (m.columns || [])[ctx && ctx.index]
-        return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : ''].filter(Boolean).join(' ')
+        return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : '',
+          dense && parseInt(denseWidths.column, 10) < 48 ? 'mateu-matrix-narrow-day' : ''].filter(Boolean).join(' ')
       },
       spec,
     }
@@ -7002,6 +7815,56 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       shortcut: String(m.shortcut || '').toLowerCase(),
       title: interp(m.label || 'I want to…') + (m.shortcut ? '  (' + shortcutHintOf(m.shortcut) + ')' : ''),
       hideToggle: !!m.hideUnpopulatedToggle,
+      // answered by an action (a listing row's «Actions…»): the modal is its layer, so the atom draws
+      // only its columns — no trigger, no oj-dialog of its own
+      overlay: !!m.overlay,
+      categories,
+    }
+  }
+
+  /** INLINE action panel (ActionPanel with inline: true): a LINK CLOUD drawn in the page — a
+   *  <nav> with one block per category (heading + list), in up to `columns` columns (fewer on narrow
+   *  screens: app.css), populated links first in bold with their count, empty ones dimmed. «Show
+   *  more» and «Hide empty» (an oj-switch) are DOM state (installLinkClouds): no round trip. Each
+   *  link is a borderless oj-button whose action goes out through blockAction, like the overlay's. */
+  function linkCloudAtomOf(m, id, interp = (x) => x) {
+    const max = m.maxPerCategory > 0 ? m.maxPerCategory : 10
+    const columns = m.columns > 0 ? Math.floor(m.columns) : 3
+    const cloudId = 'mateuLinkCloud-' + String(id || m.label || 'related').replace(/[^A-Za-z0-9_-]/g, '_')
+    const heading = interp(String(m.label || '').trim())
+    const categories = (m.categories || []).map((c, ci) => {
+      const links = (c.actions || [])
+        .map((a, i) => ({ a, i, populated: !!a.populated || a.count > 0 }))
+        .sort((x, y) => (Number(y.populated) - Number(x.populated)) || (x.i - y.i))
+        .map(({ a, populated }, i) => ({
+          label: interp(a.label || ''),
+          hasCount: a.count > 0,
+          countText: a.count > 0 ? String(a.count) : '',
+          actionId: a.actionId || '',
+          parameters: a.parameters || {},
+          disabled: !!a.disabled,
+          itemClass: 'mateu-lc-link' + (populated ? ' mateu-lc-populated' : ' mateu-lc-empty') + (i >= max ? ' mateu-lc-extra' : ''),
+        }))
+      const extra = Math.max(0, links.length - max)
+      const populated = links.filter((l) => l.itemClass.includes('mateu-lc-populated')).length
+      return {
+        key: cloudId + ':' + ci, headingId: cloudId + '-h' + ci, title: interp(c.title || ''), links, hasMore: extra > 0,
+        moreLabel: chromeText('showMore') + ' (' + extra + ')',
+        blockClass: 'mateu-lc-block' + (populated ? '' : ' mateu-lc-block-empty'),
+        // hiding the empty ones, «show more» only matters if populated links are past the cut
+        moreClass: 'mateu-lc-more' + (populated > max ? '' : ' mateu-lc-empty'),
+      }
+    }).filter((c) => c.links.length)
+    return {
+      isLinkCloud: true,
+      cloudId,
+      heading,
+      hasHeading: !!heading,
+      ariaLabel: heading || chromeText('relatedLinks'),
+      hideToggle: !!m.hideUnpopulatedToggle,
+      hideLabel: chromeText('hideEmpty'),
+      hasHead: !!heading || !!m.hideUnpopulatedToggle,
+      columnsStyle: '--mateu-link-cloud-columns: ' + columns,
       categories,
     }
   }
@@ -7159,8 +8022,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { success: 'danger', danger: 'success' }[color] || color
   }
 
+  /** The colour name of a trend's meaning (trendLook): success / danger / neutral. */
+  const TONE_COLOR = { good: 'success', bad: 'danger', neutral: 'neutral' }
+
   function metricOf(m, interp = (x) => x) {
-    const trend = m.trend || ''
     const title = interp(m.title || '')
     // the value interpolates like the texts around it (`value: ${state.visitors}` showed literally)
     const value = m.value == null ? '' : String(interp(String(m.value)))
@@ -7168,6 +8033,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the period the number covers ("Last 7 days"): under the value, and in the accessible text
     const timeframe = String(interp(m.timeframe || '') || '').trim()
     const trendLabel = m.trendLabel ? interp(m.trendLabel) : ''
+    // an arrow and a colour only for a REAL trend ("▲ of 5" was a count drawn as growth), lowerIsBetter
+    // applied (trendLook, conformance/client/kpi-trend.json); `trend` is what is drawn: '' when none
+    const look = trendLook(m.trend, trendLabel, m.lowerIsBetter)
+    const trend = look.direction === 'none' ? '' : look.direction
     const description = interp(m.description || '')
     return {
       title,
@@ -7177,8 +8046,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       value,
       unit,
       timeframe,
-      trendText: trend ? (TREND_TEXT[trend] || '') + (trendLabel ? ' ' + trendLabel : '') : trendLabel,
-      trendClass: 'oj-typography-body-sm ' + ({ success: 'mateu-trend-up', danger: 'mateu-trend-down' }[trendColorOf(trend, m.lowerIsBetter)] || 'oj-text-color-secondary'),
+      trendText: trend ? trendArrow(trend) + (trendLabel ? ' ' + trendLabel : '') : trendLabel,
+      trendClass: 'oj-typography-body-sm ' + ({ success: 'mateu-trend-up', danger: 'mateu-trend-down' }[TONE_COLOR[look.tone]] || 'oj-text-color-secondary'),
       description,
       // the raw trend, for the scoreboard item (scoreboardTrendOf)
       trend,
@@ -7203,18 +8072,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** A metric's trend as the scoreboard draws it: {periodChangeIndicator} for a percentage,
    *  {badge} for anything else, {} without a trend. */
-  function scoreboardTrendOf(trend, trendLabel, lowerIsBetter) {
+  function scoreboardTrendOf(rawTrend, trendLabel, lowerIsBetter) {
     const label = String(trendLabel || '').trim()
-    if (!trend && !label) return {}
-    const color = trendColorOf(trend, lowerIsBetter)
-    const pct = label.match(PERCENT_TREND)
+    if (!rawTrend && !label) return {}
+    // a real trend only (trendLook): a count beside `up` ("of 5") is a plain badge, no arrow, no colour
+    const look = trendLook(rawTrend, label, lowerIsBetter)
+    const trend = look.direction === 'none' ? '' : look.direction
+    const color = TONE_COLOR[look.tone]
+    const pct = trend ? label.match(PERCENT_TREND) : null
     if (pct) {
       const magnitude = Number(pct[2].replace(',', '.'))
       // an explicit sign wins; without one, the trend says which way it went
       const negative = pct[1] === '-' || pct[1] === '−' || (!pct[1] && trend === 'down')
       return { periodChangeIndicator: { value: negative ? -magnitude : magnitude, comparisonPeriod: pct[3].trim() }, trendColor: color }
     }
-    const glyph = trend ? (TREND_TEXT[trend] || '') : ''
+    const glyph = trendArrow(trend)
     return { badge: { text: [glyph, label].filter(Boolean).join(' '), status: color }, trendColor: color }
   }
 
@@ -7326,7 +8198,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'isResourceGrid', 'isAddOns', 'isStat', 'isNotice', 'isPropertyRow',
     // PMS challenge: any NEW atom has to be here — otherwise, on a page that also
     // carries fields the generic form wins (it only paints fields) and the atom disappears
-    'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
+    'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isLinkCloud', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
     // the display components of core/display.mjs
     'isKanban', 'isTimeline', 'isPricing', 'isOrgChart', 'isHeatmap', 'isFunnel', 'isFeatureGrid', 'isTestimonials',
     'isCallout', 'isComments', 'isFileList', 'isChecklist', 'isComparison', 'isProcessMonitor', 'isSkeleton', 'isIcon',
@@ -8008,9 +8880,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         }
       }
       if (t === 'AccordionLayout') {
+        const active = kids(node).findIndex((panel) => !!((panel && panel.metadata) || {}).active)
         kids(node).forEach((panel, i) => {
-          const pm = (panel && panel.metadata) || {}
-          const step = { panel: scoped('acc:' + (node.id || 'accordion') + ':' + i), open: !!pm.active }
+          const step = { panel: scoped(accordionKeyOf(node)) + ':' + i, open: i === active }
           for (const child of kids(panel || {})) walk(child, false, scope, path.concat([step]))
         })
         return
@@ -8880,6 +9752,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the content visitor (islandContentOf → blocks of atoms), host content, subresources.
 
   /** The action ids a tree advertises at any level (`actions: [{id | actionId}]`). */
@@ -9218,9 +10092,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { cls: out.trim(), style }
   }
 
-  /** A Badge's icons as Redwood icon classes ('' = none, or a name with no Redwood glyph). */
+  /** A Badge's icons as Redwood icon classes ('' = none; the generic one for a name with no Redwood glyph). */
   function badgeIconsOf(m) {
-    const cls = (name) => (ojIconOf(name) ? ojIconOf(name) + ' mateu-badge-icon' : '')
+    const cls = (name) => (name ? ojIconOrGenericOf(name) + ' mateu-badge-icon' : '')
     return { iconLeftClass: cls(m && m.iconOnLeft), iconRightClass: cls(m && m.iconOnRight) }
   }
 
@@ -9436,12 +10310,45 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** Collapsible panels opened/closed by the user (key → bool); anything untouched follows
    *  the wire (AccordionPanel.active, Details.opened). Client state, like the active tab. */
   const panelState = {}
-  function setPanelExpanded(key, expanded) { panelState[key] = !!expanded }
+  function setPanelExpanded(key, expanded) {
+    const panel = accordionPanelOf(key)
+    if (!panel) { panelState[key] = !!expanded; return }
+    // an ACCORDION keeps one panel open, or none: opening one closes the other, whoever opened it
+    const now = accordions[panel.accordion] || {}
+    if (expanded) accordions[panel.accordion] = { ...now, open: panel.index }
+    else if (now.open === undefined || now.open === panel.index) accordions[panel.accordion] = { ...now, open: null }
+  }
+
+  // accordion key → { wire: the panel the answer marks active, open: the one the user left open
+  // (null: none; undefined: untouched, it follows the wire) }
+  const accordions = {}
+  const accordionPanelOf = (key) => {
+    const m = /^((?:.*\|)?acc:.*):(\d+)$/s.exec(String(key))
+    return m ? { accordion: m[1], index: Number(m[2]) } : null
+  }
+  /** An accordion's own key: its id, else its panels' labels — two without an id on one page are two. */
+  function accordionKeyOf(node) {
+    const labels = ((node && node.children) || []).map((p) => ((p && p.metadata) || {}).label || '')
+    return 'acc:' + (node && node.id && node.id !== 'fieldId' ? node.id : 'accordion/' + labels.join('/'))
+  }
+  /** The panel the answer opens (the first one marked active; -1: none). When an answer moves it (an
+   *  accordion wizard's next step), what the user had open before gives way to it. */
+  function wireAccordion(key, node) {
+    const wire = ((node && node.children) || []).findIndex((p) => !!((p && p.metadata) || {}).active)
+    const now = accordions[key]
+    if (!now || now.wire !== wire) accordions[key] = now && now.wire === undefined ? { ...now, wire } : { wire }
+    return wire
+  }
   // the island banners dismissed this session (their ✕ or their timeout): not painted again
   const dismissedBanners = new Set()
   function dismissBanner(key) { if (key) dismissedBanners.add(String(key)) }
   function isBannerDismissed(key) { return dismissedBanners.has(String(key)) }
-  function panelExpanded(key, fallback) { return key in panelState ? panelState[key] : !!fallback }
+  function panelExpanded(key, fallback) {
+    const panel = accordionPanelOf(key)
+    const touched = panel && accordions[panel.accordion] ? accordions[panel.accordion].open : undefined
+    if (touched !== undefined) return touched === panel.index
+    return key in panelState ? panelState[key] : !!fallback
+  }
   // Other CLIENT-side view state of the content (the slide a carousel shows, the page a Grid shows,
   // the open rows of a tree Grid): a value per key; changing it re-projects (uiValueChanged chain).
   const uiState = {}
@@ -9457,6 +10364,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // element as data-node-id. OFF by default: a production page never carries editor ids.
   let editorNodeIds = false
   function setEditorNodeIds(on) { editorNodeIds = !!on }
+
+  // ── wire types on every painted component (the app turns it on at boot: loadMateuShell) ──
+  // Every projected object carries the type and id of the wire node it came from as mateuType /
+  // mateuId; typeStamp.mjs copies them onto the painted element as data-mateu-type / data-mateu-id,
+  // the renderer-neutral hook tests and recordings find a component by (`[data-mateu-type="Stat"]`
+  // reads the same on Lumo, Aura, Primer, UI5, SLDS and here). Off unless set, so the suites' exact
+  // projections stay as they are; test-type-stamp.mjs checks it on.
+  let wireTypeTags = false
+  function setWireTypeTags(on) { wireTypeTags = !!on }
   /** Editor mode only: `o` tagged with the id of the wire node it was projected from. */
   function withNodeId(o, node) {
     if (editorNodeIds && o && typeof o === 'object' && node && node.id) o.nodeId = String(node.id)
@@ -9669,10 +10585,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     let embeddedPageSeen = false
     // the wire node being projected (editor mode only): what an atom or a block made now came from
     let editorNode = ''
+    // the wire node being projected (EVERY page): its type and id ride on what is made from it as
+    // mateuType / mateuId, which typeStamp.mjs copies onto the painted element as data-mateu-type /
+    // data-mateu-id — the renderer-neutral hook tests and recordings find a component by
+    let wireType = ''
+    let wireId = ''
+    // only the FIRST object made from a node carries its type: a node projected as several atoms (a
+    // meter's label and bar) is ONE component, found once — `nth(k)` counts components, as elsewhere
+    let wireTagged = false
     const stampNode = (o) => {
-      if (editorNode && o && typeof o === 'object' && o.nodeId === undefined) o.nodeId = editorNode
+      if (!o || typeof o !== 'object') return
+      if (editorNode && o.nodeId === undefined) o.nodeId = editorNode
+      if (wireTypeTags && wireType && !wireTagged && o.mateuType === undefined) {
+        o.mateuType = wireType
+        if (wireId) o.mateuId = wireId
+        wireTagged = true
+      }
     }
-    if (editorNodeIds) {
+    {
       // a card, a column, a panel made while visiting a node is that node's — but not the implicit
       // run of loose atoms (isPlain), which belongs to nobody
       const push = blocks.push.bind(blocks)
@@ -9814,13 +10744,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a DashboardPanel = a card-block (title + subtitle + its content) with its width
     const visitDashboardPanel = (panel, colClass) => {
       // editor mode: the card (and its title atoms) is the PANEL's node, not the layout's
-      if (editorNodeIds && panel && panel.id) {
-        const outer = editorNode
-        editorNode = String(panel.id)
-        try { projectDashboardPanel(panel, colClass) } finally { editorNode = outer }
-        return
-      }
-      projectDashboardPanel(panel, colClass)
+      const outer = editorNode, outerType = wireType, outerId = wireId, outerTagged = wireTagged
+      if (editorNodeIds && panel && panel.id) editorNode = String(panel.id)
+      if (panel && panel.metadata && panel.metadata.type) { wireType = String(panel.metadata.type); wireId = panel.id && panel.id !== 'fieldId' ? String(panel.id) : ''; wireTagged = false }
+      try { projectDashboardPanel(panel, colClass) } finally { editorNode = outer; wireType = outerType; wireId = outerId; wireTagged = outerTagged }
     }
     const projectDashboardPanel = (panel, colClass) => {
       const pm = panel.metadata || {}
@@ -10027,10 +10954,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return { isButtons: true, fromRow: true, buttons, barClass: BAR_JUSTIFY[j] || BAR_JUSTIFY.START }
     }
     const visit = (node, container) => {
-      if (!editorNodeIds || !node || typeof node !== 'object' || !node.id) { visitNode(node, container); return }
-      const outer = editorNode
-      editorNode = String(node.id)
-      try { visitNode(node, container) } finally { editorNode = outer }
+      const type = node && typeof node === 'object' && node.type === 'ClientSide' && node.metadata ? node.metadata.type : ''
+      const outerType = wireType, outerId = wireId, outerTagged = wireTagged, outer = editorNode
+      if (type) { wireType = String(type); wireId = node.id && node.id !== 'fieldId' ? String(node.id) : ''; wireTagged = false }   // 'fieldId': the backends' "no id" placeholder
+      if (editorNodeIds && node && typeof node === 'object' && node.id) editorNode = String(node.id)
+      try { visitNode(node, container) } finally { editorNode = outer; wireType = outerType; wireId = outerId; wireTagged = outerTagged }
     }
     // the root is the surface itself, never another surface. By POSITION, not by identity: in the VB
     // app the registry is read through proxies and `node !== ctx.tree` was true for the root too — the
@@ -10238,6 +11166,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // labelsAside (a declared single column of short labels, LabelsAsideInference): the labels go
         // to the START of each field, in a 10rem column — Redwood's own label-edge="start"
         for (const l of layouts) { l.labelEdge = m.labelsAside ? 'start' : 'inside'; l.labelWidth = m.labelsAside ? '10rem' : '33%' }
+        // a DENSE app: the label above a short field, and a help line only where it says something
+        if (appDensity() === 'dense') {
+          for (const l of layouts) { if (l.labelEdge === 'inside') l.labelEdge = 'top'; l.assistance = 'reflow' }
+        }
         // a dense header (@Section(dense = true)): property CELLS, the label above each value
         for (const l of layouts) if (l.fields.length && l.fields.every((f) => f.propertyCell)) { l.labelEdge = 'top'; l.denseCells = true }
         // @Compact on an ISLAND (the page's own density class is the host container's: an embedded
@@ -10270,6 +11202,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             .map((c) => {
               const def = { headerText: c.label || c.id, field: c.id }
               if (c.dataType === 'status') def.template = 'cellStatusBadge'
+              // a Bar (a trace's waterfall, a share): the block on its track (barCellRows)
+              if (c.dataType === 'bar') { def.field = c.id + BAR_CELL_SUFFIX; def.template = 'cellBar'; def.sortable = 'disabled' }
               // an enum is read by its label («In house»): the cell reads <id>__labelCell
               if (!def.template && labelColumn(c, rows)) def.field = c.id + LABEL_CELL_SUFFIX
               return def
@@ -10290,7 +11224,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           // a BULK BAR (FormFieldDto.bulkActions): the rows are checked (multiple selection, read-only
           // too) and the bar over the table acts on them — each row keyed by its position
           const bulkActions = Array.isArray(m.bulkActions) ? m.bulkActions.filter(Boolean) : []
-          const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
+          const shown = barCellRows(labelCellRows(statusBadgeRows(rows, leafCols), leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
             ? { ...row, _rowNumber: row._rowNumber == null ? i : row._rowNumber }
             : rowEditable
             ? {
@@ -10888,11 +11822,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // FLATTENED — the header is an isCollapsible atom (a JET oj-collapsible) and the panel's
       // content goes after it, as normal atoms, only if it is open. Open/closed is CLIENT
       // state (panelExpanded, by key): collapsing re-projects without asking the server.
+      // An accordion keeps ONE open (setPanelExpanded).
       if (t === 'AccordionLayout') {
+        const accordion = scoped(accordionKeyOf(node))
+        const active = wireAccordion(accordion, node)
         kidsOf(node).forEach((panel, i) => {
           const pm = panel.metadata || {}
-          const key = scoped('acc:' + (node.id || 'accordion') + ':' + i)
-          const expanded = panelExpanded(key, !!pm.active)
+          const key = accordion + ':' + i
+          const expanded = panelExpanded(key, i === active)
           atom({ isCollapsible: true, collapsibleKey: key, title: interp(pm.label || ''), expanded, disabled: !!pm.disabled,
             // its variant (filled / bordered…): app.css .mateu-collapsible-<variant>
             variantClass: m.variant ? 'mateu-collapsible-' + String(m.variant).toLowerCase().replace(/[^a-z-]/g, '') : '' }, container)
@@ -11047,6 +11984,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           const width = columnWidthOf(c)
           Object.assign(def, width)
           if (c.frozen) def.frozenEdge = 'start'
+          else if (c.frozenToEnd) def.frozenEdge = 'end'
           return def
         })
         atom({
@@ -11123,7 +12061,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return
       }
       if (t === 'ActionPanel') {
-        atom(actionPanelAtomOf(m, node.id, interp), container)
+        atom(m.inline ? linkCloudAtomOf(m, node.id, interp) : actionPanelAtomOf(m, node.id, interp), container)
         return
       }
       if (t === 'RecordMerge') {
@@ -11315,7 +12253,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               avatar: it.avatar || '',
               // an emoji/text icon is printed; a token (vaadin:…) becomes its Redwood icon class
               icon: it.icon && !String(it.icon).includes(':') ? it.icon : '',
-              iconClass: it.icon && String(it.icon).includes(':') ? (ojIconOf(it.icon) || '') : '',
+              iconClass: it.icon && String(it.icon).includes(':') ? ojIconOrGenericOf(it.icon) : '',
               title: interp(it.title),
               description: interp(it.description || ''),
               status: interp(it.status || ''),
@@ -11888,7 +12826,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // the per-row actions have no place in the query-only table
         .filter((c) => c.dataType !== 'actionGroup' && !(c.id === '_select' && c.stereotype === 'button'))
       const page = (((ctx.data || {}).crud || {}).page) || {}
-      const named = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+      const named = barCellRows(labelCellRows(statusBadgeRows(page.content || [], wire), wire), wire)
       // the column that opens the record (or runs an action on its row): the cell is a link
       const links = wire.filter((c) => c.actionId && c.dataType !== 'status')
       const rows = !links.length ? named : named.map((r, i) => {
@@ -11915,6 +12853,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         columns: wire.map((c) => {
           const def = c.dataType === 'status'
             ? { headerText: c.label || c.id, field: c.id, template: 'cellStatusBadge' }
+            : c.dataType === 'bar'
+            ? { headerText: c.label || c.id, field: c.id + BAR_CELL_SUFFIX, template: 'cellBar', sortable: 'disabled' }
             : links.includes(c)
               ? { headerText: c.label || c.id, field: c.id + GRID_ACTION_CELL_SUFFIX, template: 'cellGridAction', sortable: 'disabled' }
               : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
@@ -12914,6 +13854,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
   /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -13232,6 +14173,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // the card grid shows unless the pre-search blocks stand in for the results (like the table)
       showCards: listing.cardLayout && !preSearch,
       phoneItems: listing.phoneItems && !preSearch,
+      listLayout: listing.listLayout && !preSearch,
       ...(preSearch ? {
         tableClass: listing.tableClass + ' oj-helper-hidden',
         paging: { ...listing.paging, visible: false, shown: false },
@@ -13401,6 +14343,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // column groups flattened to their leaf columns (leafColumnsOf): from here on a listing only
     // ever sees plain columns
     const md = { ...crudNode.metadata, columns: leafColumnsOf(crudNode.metadata.columns) }
+    // USER-SWITCHABLE RESULT VIEWS (CrudlDto.gridLayouts): the layout the user chose (remembered per
+    // route + listing, prefs.mjs) is the one drawn — the same rows re-projected, no round trip
+    const gridLayoutSwitcher = gridLayoutSwitcherOf(md, crudNode.id, opts)
+    if (gridLayoutSwitcher) md.gridLayout = gridLayoutSwitcher.value
     const loaded = listingDataOf(ctx, crudNode)
     // the CollectionDetail archetype's collection: navigation through a dataset, not a work table — no
     // column header when no column names itself, no views/columns tools, its counter above the rows
@@ -13426,7 +14372,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       currentRowTestOf(ctx, crudNode, md))
     // CELLS BY VALUE AND BY RULE (GridColumn.icons / toneWhen): <id>__toneCell, or a status badge in
     // the rule's tone — evaluated against the row AS IT ARRIVED (content), see cellRuleRows
-    const cellRows = cellRuleRows(rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
+    const cellRows = cellRuleRows(rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(barCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
       content, tableColumns)
     // SPAN GROUPING (groupDisplay "span"): no heading rows; the parent's columns (groupColumns) are
     // drawn once, on the group's first row — the others read a blank <id>__spanCell (spanCellRows)
@@ -13468,6 +14414,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // class is precomputed on the rows (statusBadgeRows, CSP without ternaries)
       if (c.dataType === 'status') {
         def.template = 'cellStatusBadge'
+      }
+      // a BAR (Bar: a trace's waterfall, a share, a progress): a block on a track at its offset, in
+      // its tone — {label, cls, style} precomputed on the rows (barCellRows, CSP)
+      if (c.dataType === 'bar') {
+        def.field = c.id + BAR_CELL_SUFFIX
+        def.template = 'cellBar'
+        def.sortable = 'disabled'
       }
       // ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen): the cell reads
       // <id>__toneCell (cellRuleRows) — a status column keeps its badge (in the rule's tone) unless it
@@ -13575,7 +14528,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []
     const selecting = !!(md.rowsSelectionEnabled || bulkActions.length)
     const state0 = (ctx && ctx.state) || {}
-    const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) })
+    const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) }) || (md.gridLayout === 'list' && !tree && !collection)
     return {
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
@@ -13614,6 +14567,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // gridLayout = cards: a responsive grid of CARDS instead of the table (the web renderer's
       // card grid) — the cards are precomputed per row (VB CSP); see listingCardsOf
       cardLayout: isCardLayout(md),
+      // the view switcher (oj-buttonset-one in the listing tools) — null when there is no choice
+      gridLayoutSwitcher,
+      // gridLayout = list: the rows as LIST ITEMS (the phone's list items, at every width)
+      listLayout: md.gridLayout === 'list' && !tree && !collection,
       // the table's rows as list items at phone width (the page shows one or the other by mateuNarrow)
       phoneItems,
       cards: isCardLayout(md) || phoneItems ? listingCardsOf(statusBadgeRows(page.content || [], md.columns || []), md.columns || []) : [],
@@ -13629,7 +14586,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // rows instead of the airy 'list' ones.
       // And the APP-WIDE compact density (@App(density) / the user's "Compact view", density.mjs) too;
       // baseDisplay = the listing's own, what the switch goes back to (the table's data-base-display).
-      display: appDensity() === 'compact' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
+      display: appDensity() !== 'default' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
       baseDisplay: md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
       // WORK table: a row click does NOT navigate (cells are edited in place)
       editable: (md.columns || []).some((col) => (col.metadata || col).editable),
@@ -14142,10 +15099,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** The projected row-actions cell of an actionGroup column (rowActionCellRows), beside the raw value. */
   const ROW_ACTIONS_CELL_SUFFIX = '__actionsCell'
 
+  /** «Notes» with its related records: «Notes (3)», capped «(25+)» (the action panel's rule). */
+  const countedLabelOf = (label, count) =>
+    typeof count === 'number' && count > 0 ? label + ' (' + (count > 25 ? '25+' : count) + ')' : label
+
   /** A ColumnAction (row data: methodNameInCrud, label, disabled, disabledReason, confirm, section,
-   *  separatorBefore, children) as an action-tree node: its method is its actionId. */
+   *  separatorBefore, children, count, populated) as an action-tree node: its method is its actionId.
+   *  Its count of related records goes into the label and implies `populated` (drawn in bold). */
   const rowActionNodeOf = (a) => ({
-    label: (a && (a.label || a.methodNameInCrud)) || '',
+    label: countedLabelOf((a && (a.label || a.methodNameInCrud)) || '', a && a.count),
+    populated: !!(a && (a.populated || (typeof a.count === 'number' && a.count > 0))),
     actionId: a && a.methodNameInCrud ? String(a.methodNameInCrud) : undefined,
     disabled: !!(a && a.disabled),
     disabledReason: a && a.disabledReason,
@@ -14174,7 +15137,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       moreLabel: chromeText('moreActions'),
       actions: asMenu ? [] : nodes.map((n) => {
         const st = actionState(n, scope)
-        return { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+        const a = { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+        // populated (a row action with related records) draws bold; absent otherwise, so the row's shape is unchanged
+        if (n.populated) a.labelClass = 'mateu-action-populated'
+        return a
       }),
       menuItems: asMenu ? actionMenuItemsOf(menuEntries(nodes, scope), (e) => (e.node && e.node.actionId ? { kind: 'rowAction', methodName: e.node.actionId } : null)) : [],
     }
@@ -14472,6 +15438,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /**
+   * The VIEW SWITCHER of a listing that offers the user several layouts (CrudlDto.gridLayouts): the
+   * offered choices as oj-buttonset-one options (an icon + the layout's name, its accessible name),
+   * the one on (the remembered choice while it is offered, else the wire's default) and the scope the
+   * choice is kept under (route + listing id, the web's gridLayoutStore). null without a choice.
+   */
+  function gridLayoutSwitcherOf(md, listingId, opts = {}) {
+    const offered = offeredGridLayouts(md && md.gridLayouts)
+    if (!offered.length) return null
+    const scope = gridLayoutScope(opts.route != null ? opts.route : listingScope(), listingId)
+    const remembered = opts.gridLayout !== undefined ? opts.gridLayout : readGridLayout(scope)
+    const value = chosenGridLayout(offered, md.gridLayout, remembered)
+    const ICONS = { table: 'oj-ux-ico-table', list: 'oj-ux-ico-list', cards: 'oj-ux-ico-cards', masterDetail: 'oj-ux-ico-detail-view' }
+    return {
+      scope,
+      value,
+      defaultLayout: offered.includes(md.gridLayout) ? md.gridLayout : offered[0],
+      label: chromeText('gridLayoutSwitcher'),
+      options: offered.map((layout) => ({ value: layout, label: chromeText('gridLayout_' + layout), icon: ICONS[layout] })),
+    }
+  }
+
+  /**
    * Whether the listing is laid out as a grid of CARDS (`gridLayout = cards`, or the older
    * `listingType` card declaration with gridLayout auto) — the same rule as the web renderer's
    * effectiveGridLayout. Anything else (table, auto, list, masterDetail, tree) keeps the table.
@@ -14529,15 +15517,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const badges = textual.filter((c) => c.dataType === 'status')
     const pairs = textual.filter((c) => c !== title && c.dataType !== 'status')
     const actionCols = visible.filter((c) => c.dataType === 'actionGroup')
-    const textOf = (c, v) => {
-      const shown = valueLabelOf(c, v)
-      return lineValueText(shown)
+    // as in the table: a @Lookup column reads as the row's label, a Bar as its text alternative
+    const textOf = (c, row) => {
+      if (c.dataType === 'bar') return barCellOf(row[c.id]).label
+      const label = c.labelPath ? row[c.labelPath] : null
+      return lineValueText(label != null && label !== '' ? label : valueLabelOf(c, row[c.id]))
     }
     return (rows || []).filter((row) => row && !row._group).map((row) => {
       const card = {
         key: row._rowNumber,
         rowId: row.id == null ? '' : String(row.id),
-        title: title ? textOf(title, row[title.id]) : '',
+        title: title ? textOf(title, row) : '',
         image: image && row[image.id] ? String(row[image.id]) : '',
         badges: badges.map((c) => {
           // the rows come through statusBadgeRows: a status (object or plain word) carries its badge
@@ -14546,10 +15536,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         }).filter((b) => b && b.text),
         lines: extra.map((line, i) => ({
           key: 'l' + (i + 2),
-          pairs: line.map((col) => col.metadata || col).map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) }))
+          pairs: line.map((col) => col.metadata || col).map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row) }))
             .filter((p) => p.text !== ''),
         })).filter((l) => l.pairs.length),
-        pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) })),
+        pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row) })),
         // like a table row: one action is a button, more are a ⋮ menu beside the title
         ...cardActionsOf(actionCols, row),
       }
@@ -14612,6 +15602,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   function labelColumn(c, rows) {
     return !!(c && ((c.valueLabels && Object.keys(c.valueLabels).length) || isBoolColumn(c) || isMoneyColumn(c) || isTemporalColumn(c) || isTotalledNumberColumn(c)
+        // a @Lookup column draws the row's label (labelPath), the id stays the value (3.4)
+        || !!c.labelPath
         // a column of free-form maps (a row record's Map<String, String>) reads as their entries
         || (Array.isArray(rows) && rows.some((r) => r && isFreeMap(r[c.id]))))) && !c.editable
       && c.dataType !== 'status' && c.dataType !== 'actionGroup' && c.stereotype !== 'primary'
@@ -14641,7 +15633,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return rows.map((row) => {
       const out = { ...row }
       for (const c of cols) {
-        const shown = valueLabelOf(c, row[c.id])
+        const label = c.labelPath ? row[c.labelPath] : null
+        const shown = label != null && label !== '' ? label : valueLabelOf(c, row[c.id])
         out[c.id + LABEL_CELL_SUFFIX] = shown == null ? '' : String(shown)
       }
       return out
@@ -15834,6 +16827,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // How wide a listing's texts paint: measured with the font the page paints them with, or estimated
   // where there is none to ask (the tests, a font still on its way).
 
+
   // Redwood's table font (Oracle Sans 16px): approximate advance per character, in px
   const charPx = (ch) => {
     const code = ch.codePointAt(0)
@@ -15861,6 +16855,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     cell: { font: '400 16px', scale: 1 }, header: { font: '600 16px', scale: 1.06 },
     badge: { font: '600 13.75px', scale: 0.86 }, button: { font: '600 14px', scale: 0.875 },
   }
+  /** The size of the text density.mjs reads the reader's spacing on. */
+  const PROBE_PX = 10
   const FAMILY = '"Oracle Sans", -apple-system, system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif'
 
   let canvas = null
@@ -15878,9 +16874,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (text == null) return 0
     const { font, scale } = FONTS[kind]
     const context = measuring()
-    if (!context) return estimateTextPx(text, scale)
+    // the reader's own letter and word spacing (WCAG 1.4.12) widen the text: a column sized without
+    // them cut a one-word header that cannot wrap. The probe reads it on 10px text and it is given in
+    // ems as a rule, so it grows with this text's size (given in px, this errs on the wide side)
+    const { letter, word } = currentTextSpacing()
+    const em = parseFloat(font.split(' ')[1]) / PROBE_PX
+    const s = String(text)
+    const spaced = (letter * s.length + word * (s.split(' ').length - 1)) * em
+    if (!context) return estimateTextPx(text, scale) + spaced
     context.font = font + ' ' + FAMILY
-    return context.measureText(String(text)).width
+    return context.measureText(s).width + spaced
   }
 
   /** A content's width as a column's: the estimate's error, or only the rounding and the cell's border. */
@@ -16092,7 +17095,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       tree: fr.component, // the whole tree — md.content carries the content (Card pattern)
       surface,
       state: withInitialValues(surface || fr.component, filled(md.initialData) || filled(fr.state) || (surface && filled(surface.initialData)) || {}),
-      title: md.headerTitle || md.title || (surfacePage && surfacePage.metadata.title) || '',
+      title: md.headerTitle || md.title || (surfacePage && surfacePage.metadata.title)
+        || (md.type === 'ActionPanel' && md.overlay ? md.label : '') || '',
       subtitle: md.subtitle,
       position: md.position || 'end',
       width: md.width,
@@ -17649,6 +18653,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function confirmationOf(ctx, actionId, lang, state, parameters) {
     const action = declaredActionOf(ctx, actionId)
     const tree = ctx && ctx.tree
+    // a matrix grid's selection action may ask its own question (`{count}`: the cells selected)
+    const matrixAction = tree ? matrixSelectionActionOf(tree, actionId, parameters) : null
+    if (matrixAction && matrixAction.confirmation) {
+      const count = selectedCellsOf(parameters)
+      const c = matrixAction.confirmation
+      return confirmationTextsOf({ id: actionId, confirmationTexts: { ...c, message: c.message == null ? c.message : String(c.message).split('{count}').join(String(count)) } },
+        { label: matrixAction.label || undefined, count }, lang)
+    }
     // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
     const bulkField = tree ? bulkFieldOfAction(tree, actionId) : ''
     const st = state || (ctx && ctx.state) || {}
@@ -17663,6 +18675,33 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return question ? confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang) : null
     }
     return confirmationTextsOf({ ...action, id: actionId }, asked, lang)
+  }
+
+  /** The cells a matrix selection action runs on (its `_selection`: `[{rowId, columnIds}]`). */
+  const selectedCellsOf = (parameters) => {
+    const entries = parameters && Array.isArray(parameters._selection) ? parameters._selection : []
+    return entries.reduce((n, e) => n + (e && Array.isArray(e.columnIds) ? e.columnIds.length : 0), 0)
+  }
+
+  /** The selection action of a matrix grid in `tree` that a run of `actionId` with `parameters` is:
+   *  the same id, and every parameter it declares sent with the same value (one method may serve
+   *  several entries, told apart by their parameters). */
+  function matrixSelectionActionOf(tree, actionId, parameters) {
+    if (!parameters || !Array.isArray(parameters._selection)) return null
+    let found = null
+    const walk = (node, isRoot) => {
+      if (found || !node || typeof node !== 'object') return
+      if (Array.isArray(node)) { node.forEach((x) => walk(x, false)); return }
+      if (!isRoot && node.type === 'ServerSide') return
+      if (node.metadata && node.metadata.type === 'MatrixGrid') {
+        found = (node.metadata.selectionActions || []).find((a) => a && a.actionId === actionId
+          && Object.entries(a.parameters || {}).every(([k, v]) => String(parameters[k]) === String(v))) || null
+        if (found) return
+      }
+      for (const v of Object.values(node)) if (v && typeof v === 'object') walk(v, false)
+    }
+    walk(tree, true)
+    return found
   }
 
   /** A listing ROW action's own question (`confirm`): titled and answered with the action's verb. */
@@ -18267,6 +19306,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): planning board, gantt, row tones and listing aggregates/groups.
 
   // ── PlanningBoard (Room Diary) on oj-gantt ────────────────────────────────────────────────────
@@ -18345,7 +19385,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return areas
   }
 
+  /** The longest window a dense board shows without scrolling: a month. */
+  const DENSE_WHOLE_DAYS = 31
+  /** The day of the month alone (an oj-gantt axis converter). */
+  const DAY_NUMBER = { format: (value) => String(new Date(value).getDate()) }
+
   function planningAtomOf(m, id) {
+    const dense = appDensity() === 'dense'
     const columns = m.attributeColumns || []
     const blocks = (m.blocks || []).map((b) => {
       const span = b && daySpanOf(b.start, b.end)
@@ -18357,6 +19403,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // an inverted window (from after to) is read as the same days the other way round: the time
     // axis of oj-gantt must end after it starts
     if (to < from) [from, to] = [to, from]
+    const whole = dense && plusDays(from, DENSE_WHOLE_DAYS) > to
     const resourceRows = (m.resources || []).map((r) => {
       const attrs = columns.map((c, k) => ({ label: c, value: (r.attributes || [])[k] || '' }))
       return {
@@ -18401,7 +19448,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [// an area, not a line: oj-gantt draws lines over the blocks, across the guests' names
         { type: 'area', start: today + 'T12:00:00', end: today + 'T12:01:00', svgStyle: { fill: TODAY_INK, stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
       // as tall as its rows (a fixed 34rem left a large empty area under a short plan)
-      ganttStyle: { height: Math.max(192, 104 + rows.length * 48) + 'px' },
+      ganttStyle: { height: Math.max(192, 104 + rows.length * (dense ? 25 : 48)) + 'px' },
+      taskHeight: dense ? 17 : undefined,
       planningId: id || 'planning',
       attributeColumns: columns,
       start: from + 'T00:00:00',
@@ -18422,7 +19470,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rowIds: rows.map((r) => (r.isGroup ? '' : r.id)).join('\u001f'),
       // ONE header row, the days (the web's board has no other: a weeks band read as a stray row);
       // no majorScale = oj-gantt draws no major axis
-      majorScale: undefined,
+      // …but a dense board says the month once, over days that are only a number: a month of them fits
+      majorScale: dense ? 'months' : undefined,
+      // left alone, oj-gantt shows some 23 days and scrolls: a month is shown whole
+      viewportStart: whole ? from + 'T00:00:00' : undefined,
+      viewportEnd: whole ? plusDays(to, 1) + 'T00:00:00' : undefined,
+      minorConverter: dense ? DAY_NUMBER : undefined,
       minorScale: 'days',
       rowLabels: rows.map((r) => r.label).join('\u001f'),
       dndMove: m.moveActionId ? 'enabled' : 'disabled',
@@ -18926,6 +19979,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the DISPLAY components that
   // were not rendered before (Kanban, Timeline, PricingTable, OrgChart, Heatmap, Funnel, FeatureGrid,
   // Testimonials, CalloutCard, CommentThread, FileList, Checklist, ComparisonCard, ProcessMonitor,
@@ -19052,7 +20106,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       items: keyed((m.items || []).map((it) => ({
         title: interp(str(it.title)),
         description: interp(str(it.description)),
-        timestamp: interp(str(it.timestamp)),
+        // an ISO temporal the server handed over is written in the UI's locale (one locale everywhere)
+        timestamp: String(isoText(interp(str(it.timestamp)))),
         iconClass: iconOf(it.icon),
         glyph: glyphOf(it.icon),
         dotClass: 'mateu-timeline-dot' + (toneOf(it.color) ? ' mateu-tone-' + toneOf(it.color) : ''),
@@ -19422,9 +20477,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   // ── ComparisonCard: two values side by side and the delta with its trend ────────────────────────
-  const TREND = { up: ['oj-ux-ico-arrow-up', 'oj-text-color-success'], down: ['oj-ux-ico-arrow-down', 'oj-text-color-danger'] }
+  const TREND_ICON = { up: 'oj-ux-ico-arrow-up', down: 'oj-ux-ico-arrow-down', none: '' }
+  const TONE_TEXT_CLASS = { good: 'oj-text-color-success', bad: 'oj-text-color-danger', neutral: 'oj-text-color-secondary' }
   function comparisonAtomOf(m, interp = (x) => x) {
-    const trend = TREND[str(m.trend).toLowerCase()] || ['', 'oj-text-color-secondary']
+    // the delta's look (trendLook: a real trend only, lowerIsBetter applied; the delta is a change)
+    const look = trendLook(m.trend, interp(str(m.delta)), m.lowerIsBetter, true)
+    const trend = [TREND_ICON[look.direction], TONE_TEXT_CLASS[look.tone]]
     return {
       isComparison: true,
       title: interp(str(m.title)),
@@ -20179,19 +21237,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     flat: { glyph: '→', cls: 'oj-text-color-secondary', stroke: 'var(--oj-core-neutral-3, #8a8582)' },
   }
   /** Stat → a KPI tile: label, value + unit, the delta coloured by its trend and a sparkline (only the
-   *  label and the value were drawn). Like the web's mateu-stat: an absent trend reads as up. */
+   *  label and the value were drawn). Like the web's mateu-stat (trendLook): a real trend only — an
+   *  absent trend no longer reads as up —, and better when it falls: the arrow stays, the colours swap. */
   function statAtomOf(m, interp = (x) => x) {
-    const trend = STAT_TREND[str(m.trend).toLowerCase()] || STAT_TREND[m.trend === 'neutral' ? 'flat' : 'up']
-    // better when it falls: the arrow stays, the colours swap
-    const tone = m.lowerIsBetter ? { up: STAT_TREND.down, down: STAT_TREND.up }[trend === STAT_TREND.up ? 'up' : trend === STAT_TREND.down ? 'down' : ''] || trend : trend
-    const points = sparkPointsOf(m.spark)
     const delta = interp(str(m.delta))
+    const look = trendLook(m.trend, delta, m.lowerIsBetter, true)
+    const trend = look.direction === 'up' ? STAT_TREND.up : look.direction === 'down' ? STAT_TREND.down : { ...STAT_TREND.flat, glyph: '' }
+    const tone = look.tone === 'good' ? STAT_TREND.up : look.tone === 'bad' ? STAT_TREND.down : STAT_TREND.flat
+    const points = sparkPointsOf(m.spark)
     return {
       isStat: true,
       label: interp(str(m.label)),
       value: (m.value == null ? '' : String(interp(String(m.value)))) + (m.unit ? ' ' + interp(m.unit) : ''),
       hasDelta: !!delta,
-      deltaText: delta ? trend.glyph + ' ' + delta : '',
+      deltaText: delta ? (trend.glyph ? trend.glyph + ' ' : '') + delta : '',
       deltaClass: 'oj-typography-body-sm ' + tone.cls,
       hasSpark: !!points,
       sparkPoints: points,
@@ -26334,7 +27393,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       id: String(n.id),
       title: n.title || '',
       text: n.text || '',
-      when: n.when || '',
+      // an ISO time is written in the UI's locale (one locale everywhere); other text as it came
+      when: String(isoText(n.when || '')),
       route: n.route || '',
       unread,
       resolved,
@@ -27656,7 +28716,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
 
     class MateuCaptureField extends win.HTMLElement {
-      static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept'] }
+      static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept', 'aria-label'] }
       connectedCallback() { this.render() }
       disconnectedCallback() { this.stopCamera(); for (const u of this.uploads || []) u.controller.abort() }
       attributeChangedCallback() { if (this.isConnected && !this.busy) this.render() }
@@ -27899,8 +28959,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         input.type = 'url'
         input.className = 'oj-text-field-input mateu-capture-url'
         input.value = value
-        const label = this.getAttribute('aria-label')
-        if (label) input.setAttribute('aria-label', label)
+        // the field's label (the template binds it), else what the box is for: never a nameless input
+        input.setAttribute('aria-label', this.getAttribute('aria-label') || t.imageUrl)
         const img = doc.createElement('img')
         img.alt = ''
         img.className = 'mateu-capture-preview'
@@ -28764,6 +29824,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         submenu,
         // a group's own row only opens its submenu; a leaf with nowhere to go is inert
         disabled: !e.enabled || (!submenu.length && !target),
+        // a row action with records behind it («Notes (3)»): drawn in bold
+        itemClass: e.node && e.node.populated ? 'mateu-action-populated' : '',
         reason: e.reason || '',
         confirm: e.confirm || '',
         target,
@@ -30407,6 +31469,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function installActionPanels(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || doc.__mateuActionPanels) return
     doc.__mateuActionPanels = true
+    installLinkClouds(doc)
     const dialogOf = (id) => (id ? doc.getElementById(id) : null)
     const open = (id) => {
       const d = dialogOf(id)
@@ -30434,7 +31497,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     doc.addEventListener('valueChanged', (e) => {
       const sw = e.target
       if (!sw || !sw.hasAttribute || !sw.hasAttribute('data-ap-hide')) return
-      const dialog = sw.closest('oj-dialog')
+      // an overlay panel (in the modal) keeps the class on its own box: the modal outlives it
+      const dialog = sw.closest('.mateu-ap-overlay') || sw.closest('oj-dialog')
       if (dialog) dialog.classList.toggle('mateu-ap-hide-unpopulated', !!(e.detail && e.detail.value))
     }, true)
     doc.addEventListener('keydown', (e) => {
@@ -30448,6 +31512,26 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           return
         }
       }
+    }, true)
+  }
+
+  /** Installs (once) the behaviour of the document's INLINE action panels (link clouds): a block's
+   *  «Show more» and the «Hide empty» switch are classes on the block and on the cloud — DOM state,
+   *  like the overlay's. The links themselves go out through blockAction (no listener here). */
+  function installLinkClouds(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuLinkClouds) return
+    doc.__mateuLinkClouds = true
+    doc.addEventListener('click', (e) => {
+      const more = e.target && e.target.closest ? e.target.closest('[data-lc-more]') : null
+      const block = more && more.closest('.mateu-lc-block')
+      if (block) block.classList.add('mateu-lc-showall')
+    }, true)
+    // the oj-switch does NOT bubble valueChanged, but the capture phase does see it
+    doc.addEventListener('valueChanged', (e) => {
+      const sw = e.target
+      if (!sw || !sw.hasAttribute || !sw.hasAttribute('data-lc-hide')) return
+      const cloud = sw.closest('.mateu-link-cloud')
+      if (cloud) cloud.classList.toggle('mateu-lc-hide-empty', !!(e.detail && e.detail.value))
     }, true)
   }
 
@@ -30980,6 +32064,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // take JET's display="grid" table density (listing.mjs listingBaseOf reads appDensity()). Font
   // sizes are untouched.
   //
+  // `dense` (experimental, design/dense-mode.md) is the app's own third level: labels above short
+  // fields, 13px text, rows of about 24px. A narrow window or a coarse pointer takes `compact`
+  // instead (a finger needs the height), decided again when the window crosses that line. The place of a
+  // label and a grid's widths are projected, not CSS: `setDenseListener` hears each change in or out of
+  // dense, and the shell has the content on screen projected again (with what was typed).
+  //
   // Redwood is LIGHT ONLY (theme.mjs), so there is no theme toggle to sit next to: the switch is a
   // header action (#mateuDensityToggle in shell-page.html, an icon oj-button with aria-pressed), shown
   // only with densityToggle; its click is heard here by delegation (no VB chain).
@@ -30996,20 +32086,83 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function effectiveDensity(appDensity, densityToggle, stored) {
     if (densityToggle === true) {
       const choice = densityOf(stored)
-      if (choice) return choice
+      // the switch has two states: the app's own dense level answers to 'compact' too
+      if (choice) return choice === 'compact' && appDensity === 'dense' ? 'dense' : choice
     }
-    return appDensity === 'compact' ? 'compact' : 'default'
+    return appDensity === 'compact' || appDensity === 'dense' ? appDensity : 'default'
+  }
+
+  /** The media query under which a dense app is drawn compact. */
+  const DENSE_NOT_HERE = '(max-width: 767px), (pointer: coarse)'
+
+  /** The density this window can take: dense only with the room and the pointer for it. */
+  function densityHere(density, win = typeof window !== 'undefined' ? window : null) {
+    return density === 'dense' && win && typeof win.matchMedia === 'function' && win.matchMedia(DENSE_NOT_HERE).matches ? 'compact' : density
   }
 
   /** What flipping the switch stores: the opposite of what is applied. */
   function afterDensityToggle(appDensity, stored) {
-    return effectiveDensity(appDensity, true, stored) === 'compact' ? 'default' : 'compact'
+    return effectiveDensity(appDensity, true, stored) === 'default' ? 'compact' : 'default'
+  }
+
+  let denseListener = null
+  /** What to do when the density goes in or out of dense, or the reader's text spacing changes: project
+   *  the content on screen again. */
+  function setDenseListener(fn) { denseListener = typeof fn === 'function' ? fn : null }
+
+  /**
+   * The spacing the reader's own style sheet gives text (WCAG 1.4.12), in px per character and per
+   * word, and its line height in ems: whatever sizes its columns by its text needs them (the dense
+   * matrix, a listing's columns).
+   */
+  function readerTextSpacing(doc = typeof document !== 'undefined' ? document : null) {
+    const probe = spacingProbe(doc)
+    const css = probe && doc.defaultView ? doc.defaultView.getComputedStyle(probe) : {}
+    const px = (v) => parseFloat(v) || 0
+    return { letter: px(css.letterSpacing), word: px(css.wordSpacing), line: px(css.lineHeight) / 10 }
+  }
+
+  let spacingNow = null
+  /** The reader's text spacing on this page, read once until it changes (textWidth.mjs asks per text). */
+  function currentTextSpacing() {
+    if (spacingNow) return spacingNow
+    const doc = typeof document !== 'undefined' ? document : null
+    const spacing = readerTextSpacing(doc)
+    if (doc && doc.getElementById && doc.getElementById('mateuTextSpacing')) spacingNow = spacing
+    return spacing
+  }
+
+  /** A hidden text whose size only changes with that spacing: when it does, the content is projected again. */
+  function spacingProbe(doc) {
+    if (!doc || !doc.body || !doc.createElement || !doc.getElementById) return null
+    const known = doc.getElementById('mateuTextSpacing')
+    if (known) return known
+    const probe = doc.createElement('span')
+    probe.id = 'mateuTextSpacing'
+    probe.setAttribute('aria-hidden', 'true')
+    // a font that never loads late; line-height left to the page's own rules
+    probe.style.cssText = 'position:absolute;top:0;left:-9999px;visibility:hidden;white-space:nowrap;font:10px monospace'
+    probe.textContent = 'a a'
+    doc.body.appendChild(probe)
+    const win = doc.defaultView
+    if (win && win.ResizeObserver) {
+      let size = null
+      new win.ResizeObserver(() => {
+        const now = probe.offsetWidth + 'x' + probe.offsetHeight
+        if (size !== null && size !== now) {
+          spacingNow = null
+          if (denseListener) denseListener()
+        }
+        size = now
+      }).observe(probe)
+    }
+    return probe
   }
 
   let densityShell = null
   let appliedDensity = 'default'
 
-  /** The density applied now ('compact' | 'default') — the listing projection reads it. */
+  /** The density applied now ('dense' | 'compact' | 'default') — the projections read it. */
   function appDensity() { return appliedDensity }
 
   const densityStorage = () => {
@@ -31022,13 +32175,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Puts (compact) or removes (default) the root attribute, and re-densifies the listing on screen. */
   function applyDensity(density, doc = typeof document !== 'undefined' ? document : null) {
-    appliedDensity = density === 'compact' ? 'compact' : 'default'
+    const before = appliedDensity
+    appliedDensity = density === 'compact' || density === 'dense' ? densityHere(density, doc && doc.defaultView) : 'default'
     if (!doc || !doc.documentElement) return appliedDensity
     const root = doc.documentElement
-    if (appliedDensity === 'compact') root.setAttribute(DENSITY_ATTRIBUTE, 'compact')
+    if (appliedDensity !== 'default') root.setAttribute(DENSITY_ATTRIBUTE, appliedDensity)
     else root.removeAttribute(DENSITY_ATTRIBUTE)
     paintDensityToggle(doc)
+    if (before !== appliedDensity) {
+      densifyTables(doc)
+      if ((before === 'dense' || appliedDensity === 'dense') && denseListener) denseListener()
+    }
     return appliedDensity
+  }
+
+  /** The listing on screen takes the density applied (the next projection reads appDensity()). */
+  function densifyTables(doc) {
+    if (!doc.querySelectorAll) return
+    doc.querySelectorAll('#mateuTable').forEach((t) => {
+      // the listing's own density (a @Compact or inline-editable listing is 'grid' anyway)
+      const base = t.getAttribute('data-base-display') || 'list'
+      try { t.display = appliedDensity === 'default' ? base : 'grid' } catch (e) { /* not upgraded yet */ }
+    })
   }
 
   /** The header switch's state: shown only with densityToggle, aria-pressed = compact applied. */
@@ -31041,8 +32209,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     const offered = !!(densityShell && densityShell.densityToggle === true)
     button.hidden = !offered
-    button.setAttribute('aria-pressed', appliedDensity === 'compact' ? 'true' : 'false')
-    button.classList.toggle('mateu-density-on', appliedDensity === 'compact')
+    button.setAttribute('aria-pressed', appliedDensity !== 'default' ? 'true' : 'false')
+    button.classList.toggle('mateu-density-on', appliedDensity !== 'default')
     const label = chromeText('compactView')
     if (button.getAttribute('title') !== label) button.setAttribute('title', label)
   }
@@ -31059,18 +32227,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!densityShell || densityShell.densityToggle !== true) return appliedDensity
     // the opposite of what is APPLIED (equal to afterDensityToggle while storage works; in private mode
     // nothing is stored, and the switch must still go both ways)
-    const next = appliedDensity === 'compact' ? 'default' : 'compact'
+    const next = appliedDensity === 'default' ? 'compact' : 'default'
     const s = densityStorage()
     try { if (s) s.setItem(DENSITY_STORAGE_KEY, next) } catch (e) { /* private mode: applied for this page only */ }
-    applyDensity(next, doc)
-    // the table on screen takes the new density now (the next projection reads appDensity())
-    if (doc && doc.querySelectorAll) {
-      doc.querySelectorAll('#mateuTable').forEach((t) => {
-        // the listing's own density (a @Compact or inline-editable listing is 'grid' anyway)
-        const base = t.getAttribute('data-base-display') || 'list'
-        try { t.display = next === 'compact' ? 'grid' : base } catch (e) { /* not upgraded yet */ }
-      })
-    }
+    applyDensity(effectiveDensity(densityShell.density, true, next), doc)
     return next
   }
 
@@ -31083,6 +32243,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }, true)
     // another tab of the origin flipped it: follow (only while this app offers the switch)
     const win = doc.defaultView
+    // a dense app's window crossed the width (or got a coarse pointer): dense ⇄ compact
+    const mq = win && typeof win.matchMedia === 'function' ? win.matchMedia(DENSE_NOT_HERE) : null
+    if (mq && mq.addEventListener) {
+      mq.addEventListener('change', () => {
+        if (densityShell && densityShell.density === 'dense') {
+          applyDensity(effectiveDensity(densityShell.density, densityShell.densityToggle, storedDensity()), doc)
+        }
+      })
+    }
     if (win && win.addEventListener) {
       win.addEventListener('storage', (e) => {
         if (e.key === DENSITY_STORAGE_KEY && densityShell && densityShell.densityToggle === true) {
@@ -32874,7 +34043,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   //     `<id>_edits` (batch: dirty when the owner tracks it, the cell shown changed); Ctrl/⌘+V pastes
   //     TSV in batch mode; tone rules follow the value while it is typed;
   //   - the row filter re-feeds the grid with the rows it keeps; add column, selection actions and a
-  //     linking cell run their action. All actions with the owning surface (surfaces.mjs).
+  //     linking cell run their action. All actions with the owning surface (surfaces.mjs);
+  //   - LAYERS (3.4): a toggle per layer re-feeds the grid drawn for the layers shown (remembered per
+  //     grid in localStorage, no round trip); a layer's batch edits go to `<id>_edits_<layerId>`, an
+  //     immediate edit / cell action carries `_layer`, a selection travels with the real row ids; « / »
+  //     run windowActionId with `_direction` / `_windowStart` (matrixLayers.mjs).
+
 
 
 
@@ -32989,7 +34163,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const walk = (list) => (list || []).forEach((n) => { nodes.set(n.id, n); walk(n.children) })
       walk(spec.data)
       st.rt = { spec, nodes, expanded: new Set(spec.expanded), data: spec.data, edits: spec.edits || {},
-        selection: spec.initialSelection || matrixEmptySelection(), drawn: null }
+        selection: spec.initialSelection || matrixEmptySelection(), drawn: null,
+        layerState: { ...(spec.layerState || {}) } }
     }
     return st.rt
   }
@@ -33010,8 +34185,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const sameMatrixRanges = (a, b) => JSON.stringify((a || []).map((r) => [r.startKey, r.endKey]))
     === JSON.stringify((b || []).map((r) => [r.startKey, r.endKey]))
 
-  function matrixEntriesOf(rt) {
+  /** The selection over the rows drawn (a layered grid's sub-rows have ids of their own). */
+  function matrixDrawnEntriesOf(rt) {
     return matrixSelectionEntries(matrixShapeOf(rt.spec, matrixDisplayRowsOf(rt)), rt.selection)
+  }
+
+  /** The selection as it travels: the real row ids (sub-rows of a layered grid merge into their row). */
+  function matrixEntriesOf(rt) {
+    const drawn = matrixDrawnEntriesOf(rt)
+    return rt.spec.layered ? matrixSelectionOfRows(rt.spec.refs, drawn) : drawn
   }
 
   /** The "Selection" bar follows the selection: shown while something is selected, with its count. */
@@ -33032,7 +34214,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rt.drawn = desired
       grid.selection = desired
     }
-    const entries = matrixSelectionEntries(matrixShapeOf(rt.spec, displayRows), rt.selection)
+    const drawnEntries = matrixSelectionEntries(matrixShapeOf(rt.spec, displayRows), rt.selection)
+    const entries = rt.spec.layered ? matrixSelectionOfRows(rt.spec.refs, drawnEntries) : drawnEntries
     paintMatrixSelectionBar(grid, matrixSelectedCount(entries))
     if (!announce) return
     if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.selectionKey, entries, false)
@@ -33102,7 +34285,55 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       refreshMatrixCell(rt, cell)
       if (was !== cell.v || cell.changed !== !!(before[ref.rowId] && ref.columnId in before[ref.rowId])) repaintMatrixCell(grid, cell)
     }
-    if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.editsKey, next, true)
+    if (!matrixStateSink) return
+    if (!rt.spec.layered) { matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.editsKey, next, true); return }
+    for (const [key, value] of matrixLayerEditWrites(rt.spec.stateId, rt.spec.refs, before, next, rt.layerState)) {
+      rt.layerState[key] = value
+      matrixStateSink(matrixSurfaceOfGrid(grid), key, value, true)
+    }
+  }
+
+  /**
+   * The state writes of a layered grid's edit (pure): drawn edits back by layer, each layer that
+   * changed merged into what its `<id>_edits_<layerId>` held (rows not drawn now keep their edits).
+   * → [[key, value]]
+   */
+  function matrixLayerEditWrites(stateId, refs, before, next, stored = {}) {
+    const was = matrixEditsByLayer(refs, before)
+    const out = []
+    for (const [layerId, edits] of Object.entries(matrixEditsByLayer(refs, next))) {
+      if (JSON.stringify(edits) === JSON.stringify(was[layerId])) continue
+      const key = matrixLayerEditsKey(stateId, layerId)
+      const merged = { ...(stored[key] && typeof stored[key] === 'object' ? stored[key] : {}) }
+      for (const rowId of Object.keys(was[layerId] || {})) delete merged[rowId]
+      Object.assign(merged, edits)
+      out.push([key, merged])
+    }
+    return out
+  }
+
+  /**
+   * Draws the grid again for other layers: the spec is rebuilt from the wire with the edits and the
+   * selection the grid holds now, and fed to the grid (like the row filter). → the new spec
+   */
+  function matrixShowLayers(grid, rt, visible) {
+    const state = { ...rt.spec.state, ...rt.layerState }
+    if (rt.spec.batch && !rt.spec.layered) state[rt.spec.editsKey] = rt.edits
+    state[rt.spec.selectionKey] = matrixEntriesOf(rt)
+    const spec = matrixSpecOf(rt.spec.wire, rt.spec.stateId, state, { visible })
+    if (!matrixProviderFactory) return spec
+    const provider = matrixProviderFactory(spec)
+    grid.data = provider
+    const box = matrixBoxOf(grid)
+    for (const btn of box ? box.querySelectorAll('[data-mx-layer]') : []) {
+      const on = visible.includes(btn.getAttribute('data-mx-layer'))
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false')
+      if (on && visible.length === 1) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled')
+      btn.classList.toggle('mateu-matrix-layer-on', on)
+    }
+    const fresh = matrixRuntimeOf(grid)
+    if (fresh) paintMatrixSelection(grid, fresh, { announce: false })
+    return spec
   }
 
   /** What the editor holds, as text: a numeric editor JET already refused → null (refused). */
@@ -33123,7 +34354,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** The paste's top-left: the selection's first cell, else the focused one. */
   function matrixPasteAnchorOf(grid, rt) {
-    const entries = matrixEntriesOf(rt)
+    const entries = matrixDrawnEntriesOf(rt)
     if (entries.length) return { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] }
     const current = grid.currentCell
     const keys = current && current.keys
@@ -33198,7 +34429,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return
       }
       if (!matrixSink || !grid.dataset.editAction) return
-      matrixSink(grid.dataset.editAction, matrixCellParams(rowId, columnId, accepted.value), surfaceAtomOf(grid))
+      matrixSink(grid.dataset.editAction, matrixCellActionParameters(rt ? rt.spec.refs : {}, rowId, columnId, accepted.value), surfaceAtomOf(grid))
     }, true)
 
     // the tone rules follow the value while it is typed; the row filter follows its box
@@ -33269,7 +34500,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const rt = matrixRuntimeOf(grid)
       if (!rt) return
       if (btn.hasAttribute('data-mx-clear')) { clearMatrixSelection(grid, rt); return }
-      if (matrixSink) matrixSink(btn.getAttribute('data-mx-sel-action'), { _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
+      const declared = (rt.spec.selectionActions || [])[Number(btn.getAttribute('data-mx-sel-index'))]
+      const extra = declared && declared.parameters ? declared.parameters : {}
+      if (matrixSink) matrixSink(btn.getAttribute('data-mx-sel-action'), { ...extra, _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
+    }, true)
+
+    // a group's menu (it may be drawn in JET's popup layer, away from its grid): '<grid>|<index>'
+    doc.addEventListener('ojMenuAction', (e) => {
+      const menu = e.target && e.target.closest ? e.target.closest('[data-mx-sel-menu]') : null
+      const value = e.detail && e.detail.selectedValue
+      if (!menu || typeof value !== 'string' || value.indexOf('|') < 0) return
+      const at = value.lastIndexOf('|')
+      const grid = doc.getElementById(value.slice(0, at))
+      const rt = matrixRuntimeOf(grid)
+      const declared = rt && (rt.spec.selectionActions || [])[Number(value.slice(at + 1))]
+      if (!declared || !matrixSink) return
+      matrixSink(declared.actionId, { ...(declared.parameters || {}), _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
     }, true)
 
     doc.addEventListener('click', (e) => {
@@ -33278,8 +34524,27 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (!link || !grid || !matrixSink || !grid.dataset.cellAction) return
       const rt = matrixRuntimeOf(grid)
       const cell = rt && matrixLiveCellOf(rt, link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'))
-      matrixSink(grid.dataset.cellAction, matrixCellParams(link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'),
-        cell ? cell.v : link.textContent), surfaceAtomOf(grid))
+      matrixSink(grid.dataset.cellAction, matrixCellActionParameters(rt ? rt.spec.refs : {}, link.getAttribute('data-mx-row'),
+        link.getAttribute('data-mx-col'), cell ? cell.v : link.textContent), surfaceAtomOf(grid))
+    }, true)
+
+    // the layer toggles (the last one shown stays) and the « / » of the date window
+    doc.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-mx-layer], [data-mx-window]') : null
+      if (!btn) return
+      const grid = matrixGridInBox(btn)
+      if (btn.hasAttribute('data-mx-window')) {
+        const bar = btn.closest('[data-mx-window-start]')
+        const windowStart = bar ? bar.getAttribute('data-mx-window-start') : ''
+        if (matrixSink) matrixSink(btn.getAttribute('data-mx-window-action'), matrixWindowParameters({ windowStart }, btn.getAttribute('data-mx-window')), surfaceAtomOf(grid || btn))
+        return
+      }
+      const rt = matrixRuntimeOf(grid)
+      if (!rt) return
+      const next = matrixToggleLayer(rt.spec.layers, rt.spec.visibleLayers, btn.getAttribute('data-mx-layer'))
+      if (next === rt.spec.visibleLayers) return
+      matrixWriteLayerChoice(matrixBrowserStorage(), rt.spec.stateId, next)
+      matrixShowLayers(grid, rt, next)
     }, true)
 
     // what JET renders by itself (the row headers' disclosure icons) is named after each render of a
@@ -35840,7 +37105,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 5c347b39b3effe2c690528605e732d4da2afacffa990abb07a3bdb514abf7159
+  // source sha256 7b6bee3c107f2dafbd14f027ff8b8422a0d74da0e5a2f5bd9996ec6fed424ea3
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -38229,7 +39494,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const ONLY_FOR                                    = {
           GridColumn: ['label', 'dataType', 'stereotype', 'style', 'cssClasses', 'align', 'width', 'autoWidth', 'tones'],
           FormField: ['label', 'dataType', 'stereotype', 'placeholder', 'description', 'required', 'readOnly',
-              'options', 'optionsSource', 'min', 'max', 'step', 'colspan', 'style', 'cssClasses'],
+              'options', 'optionsSource', 'min', 'max', 'step', 'colspan', 'style', 'cssClasses', 'tones'],
       }
 
       /** Empty values supply nothing (the server serialises a type NON_EMPTY). */
@@ -43788,7 +45053,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (content && nested) content = mergeNestedContent(content, nested)
       island = { ...vars.mateuIsland, content }
     }
-    return { hostContent, island }
+    // a page that IS a listing: its columns measured again (the reader's text spacing, dense in or out);
+    // only the widths are swapped in, so its rows, filters and selection stay as they are
+    let listing = null
+    if (host && vars.mateuListing) {
+      const fresh = listingOf(host)
+      const columnFit = fresh ? fresh.columnFit : null
+      if (JSON.stringify(columnFit) !== JSON.stringify(vars.mateuListing.columnFit || null)) listing = { ...vars.mateuListing, columnFit }
+    }
+    return { hostContent, island, listing }
   }
 
   /**
@@ -48527,6 +49800,81 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // data-mateu-type / data-mateu-id on the painted page, EVERY page (not only the editor's): the
+  // renderer-neutral hook a test or a recording script finds a component by — `[data-mateu-type="Stat"]`
+  // reads the same here as on Lumo, Aura, Primer, UI5 and SLDS, where the markup (oj-*, Lit, React) differs.
+  //
+  // The projection tags what it makes from a wire node with that node's type and id (core/content.mjs,
+  // setWireTypeTags: mateuType / mateuId). The VB templates bind those objects to elements, so the
+  // element whose bound data ($current.data, read by `dataOf`) is a tagged object that its parent's is
+  // not is that component's root (the first such element per object): the OUTERMOST element of an atom carries the attribute, the elements
+  // of the same atom under it do not, and an atom nested in another (a text in a card) gets its own.
+  // What Redwood folds together (consecutive MetricCards into one scoreboard band, buttons into a
+  // toolbar) is drawn as one element: it carries the type of the node that element was made from.
+  //
+  // Pure but for installTypeStamping (DOM + window), so test-type-stamp.mjs runs it over a fake DOM.
+
+  const ATTR_TYPE = 'data-mateu-type'
+  const ATTR_ID = 'data-mateu-id'
+
+  const setOrDrop = (el, name, value) => {
+    if (value) { if (el.getAttribute(name) !== value) el.setAttribute(name, value) }
+    else if (el.hasAttribute && el.hasAttribute(name)) el.removeAttribute(name)
+  }
+
+  /**
+   * Copies the projection's wire types onto the painted DOM under `root`; returns how many elements
+   * carry one. An element re-used by a template for an untagged object loses a stale attribute.
+   */
+  function stampMateuTypes(root, dataOf) {
+    let count = 0
+    // one element per tagged object: a template drawing one object as several sibling elements (a
+    // label and its bar) is still ONE component — the first of them, in document order, carries it
+    const seen = new Set()
+    const walk = (el, parentData) => {
+      let data
+      try { data = dataOf(el) } catch (e) { data = undefined }
+      const own = data && typeof data === 'object' && data !== parentData && data.mateuType && !seen.has(data) ? data : null
+      if (own) {
+        seen.add(own)
+        setOrDrop(el, ATTR_TYPE, String(own.mateuType))
+        setOrDrop(el, ATTR_ID, own.mateuId ? String(own.mateuId) : '')
+        count++
+      } else if (el.hasAttribute && el.hasAttribute(ATTR_TYPE)) {
+        el.removeAttribute(ATTR_TYPE)
+        if (el.hasAttribute(ATTR_ID)) el.removeAttribute(ATTR_ID)
+      }
+      for (const child of Array.from(el.children || [])) walk(child, data && typeof data === 'object' ? data : parentData)
+    }
+    for (const child of Array.from((root && root.children) || [])) walk(child, undefined)
+    return count
+  }
+
+  /**
+   * Keeps the page stamped: after every change of the DOM (a navigation, an action's answer, a
+   * template re-render), once per animation frame. `dataOf` is the element → bound data resolver
+   * (knockout's contextFor(el).$current.data); without one nothing is stamped.
+   */
+  function installTypeStamping(win, dataOf) {
+    if (!win || !win.document || typeof dataOf !== 'function' || win.__mateuTypeStamping) return null
+    const doc = win.document
+    let queued = false
+    const stampSoon = () => {
+      if (queued) return
+      queued = true
+      win.requestAnimationFrame(() => {
+        queued = false
+        stampMateuTypes(doc.body, dataOf)
+      })
+    }
+    const observer = new win.MutationObserver(stampSoon)
+    observer.observe(doc.body, { childList: true, subtree: true })
+    win.__mateuTypeStamping = observer
+    stampSoon()
+    return observer
+  }
+
+
   // EMBEDDED MODE — the renderer as a JET Custom Component (<mateu-ui>) dropped on a page of
   // somebody else's Visual Builder app, next to the standalone app (the full VB app in the jar).
   //
@@ -49220,6 +50568,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** What the standalone shell installs and the component deliberately does NOT, and why. */
   const NOT_IN_EMBEDDED = Object.freeze({
+    // data-mateu-type on the painted components (typeStamp.mjs) reads the knockout binding context the
+    // standalone page binds its templates with; the component's own runtime is not wired for it yet
+    installTypeStamping: 'follow-up: the standalone page\'s knockout data resolver; the component runtime has none yet',
     // Ctrl+K opens the SHELL's Search-or-go palette: an embedded component has no shell palette, and
     // the host page owns its own keyboard shortcuts
     setPaletteSink: 'the palette is the standalone shell\'s; the host page owns Ctrl+K',
@@ -49830,6 +51181,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     viewsButtonLabelOf,
     toggleDefaultView,
     listingScope,
+    // user-switchable result views (CrudlDto.gridLayouts): the choice per route + listing
+    writeGridLayout,
     installRowTones,
     // a tree listing re-projected in the browser (a node opened or closed): its treegrid marks follow
     setListingTones,
@@ -49929,6 +51282,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     matrixStateWriteOf,
     setMapActionSink,
     actionPanelAtomOf,
+    linkCloudAtomOf,
     shortcutMatches,
     setPlanningRangeSink,
     rulesDebug,
@@ -50303,6 +51657,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     setEditorNodeIds,
     editorDataResolver,
     PREVIEW_ROUTE,
+    // data-mateu-type / data-mateu-id on every painted component (typeStamp.mjs): the projection
+    // tags its objects with their wire node's type, the page copies them onto the elements
+    setWireTypeTags,
+    installTypeStamping,
     // accesibilidad: lo que los componentes oj-* no traen (una SPA no cambia de página, así
     // que no hay nada que un lector de pantalla anuncie por su cuenta)
     installAnnouncer,
@@ -50413,6 +51771,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
     withDraft,
+    setDenseListener,
     pageIslandBlocksOf,
     revealedTabsVarsOf,
     menuChoiceOf,

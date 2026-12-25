@@ -304,6 +304,29 @@ describe('mateu-table: rows', () => {
         expect(cols().filter(c => c.tagName.toLowerCase() === 'vaadin-grid-column').at(-1)!.hasAttribute('frozen-to-end')).toBe(true)
     })
 
+    it('@Frozen: the wire flags reach vaadin-grid, and the selection and detail columns before a start-frozen column freeze too', async () => {
+        const { t, cols } = await mount({ rowsSelectionEnabled: true, detailPath: 'detail', columns: [
+            column({ id: 'customer', label: 'Customer', frozen: true }),
+            column({ id: 'city', label: 'City' }),
+            column({ id: 'total', label: 'Total', frozenToEnd: true }),
+        ] })
+        const byPath = (path: string) => cols().find(c => c.getAttribute('path') === path)!
+        expect(byPath('customer').hasAttribute('frozen')).toBe(true)
+        // the pinned column is the edge: no fade over it
+        expect(t.shadowRoot!.querySelector('.scroll-cue')).toBeNull()
+        expect(byPath('city').hasAttribute('frozen')).toBe(false)
+        expect(byPath('city').hasAttribute('frozen-to-end')).toBe(false)
+        expect(byPath('total').hasAttribute('frozen-to-end')).toBe(true)
+        expect(cols()[0].tagName.toLowerCase()).toBe('vaadin-grid-selection-column')
+        expect(cols()[0].hasAttribute('frozen')).toBe(true)
+        expect(cols()[1].hasAttribute('frozen')).toBe(true) // the detail chevron
+    })
+
+    it('without a start-frozen column the selection column scrolls with the rows', async () => {
+        const { cols } = await mount({ rowsSelectionEnabled: true, columns: [column({ id: 'name' })] })
+        expect(cols()[0].hasAttribute('frozen')).toBe(false)
+    })
+
     it('a listing without row actions pins nothing', async () => {
         const { cols } = await mount(NAVIGABLE)
         expect(cols().some(c => c.hasAttribute('frozen-to-end'))).toBe(false)

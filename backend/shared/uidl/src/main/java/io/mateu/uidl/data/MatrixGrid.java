@@ -2,6 +2,7 @@ package io.mateu.uidl.data;
 
 import io.mateu.uidl.annotations.Experimental;
 import io.mateu.uidl.fluent.Component;
+import io.mateu.uidl.interfaces.HttpRequest;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
@@ -30,6 +31,16 @@ import lombok.Builder;
  * attributes, {@code attributeColumns} frozen columns showing them; {@code addColumnActionId} a "+"
  * column header (labelled {@code addColumnLabel}). {@link #monthDayStrip} builds a month × day
  * strip.
+ *
+ * <p>Since 3.4 (both {@code @Experimental}): {@code layers} give every cell several values (its
+ * {@link MatrixCell#values()}); the user picks the layers shown in the grid's toolbar, without a
+ * round trip — one shows in the cells, several expand each row into one sub-row per layer — and the
+ * choice is remembered per grid. An edit says which layer changed: {@code _layer} in an immediate
+ * edit's parameters, {@code <gridId>_edits_<layerId>} in batch mode ({@link
+ * MatrixEdits#from(HttpRequest, String, String)}). {@code windowActionId} draws « / » to page the
+ * date window: the action runs with {@code _direction} and {@code _windowStart} (this grid's {@code
+ * windowStart}) — read them with {@link MatrixWindow} — and answers with the page for the new
+ * window; {@code windowLabel} is shown between the arrows.
  */
 @Builder(toBuilder = true)
 @Experimental("matrix grid (since 3.0)")
@@ -51,8 +62,56 @@ public record MatrixGrid(
     boolean rowFilter,
     List<MatrixColumn> attributeColumns,
     String addColumnActionId,
-    String addColumnLabel)
+    String addColumnLabel,
+    List<MatrixLayer> layers,
+    String windowActionId,
+    String windowStart,
+    String windowLabel)
     implements Component {
+
+  public MatrixGrid(
+      String id,
+      String rowHeaderLabel,
+      List<MatrixColumn> columns,
+      List<MatrixSection> sections,
+      String cellActionId,
+      String editActionId,
+      String style,
+      String cssClasses,
+      MatrixSelectionMode selection,
+      List<MatrixSelectionAction> selectionActions,
+      String selectionActionId,
+      MatrixEditMode editMode,
+      List<MatrixToneRule> toneRules,
+      List<MatrixLegendItem> legend,
+      boolean rowFilter,
+      List<MatrixColumn> attributeColumns,
+      String addColumnActionId,
+      String addColumnLabel) {
+    this(
+        id,
+        rowHeaderLabel,
+        columns,
+        sections,
+        cellActionId,
+        editActionId,
+        style,
+        cssClasses,
+        selection,
+        selectionActions,
+        selectionActionId,
+        editMode,
+        toneRules,
+        legend,
+        rowFilter,
+        attributeColumns,
+        addColumnActionId,
+        addColumnLabel,
+        null,
+        null,
+        null,
+        null);
+  }
 
   public MatrixGrid(
       String id,

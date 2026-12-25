@@ -1,3 +1,4 @@
+import { trendArrow, trendLook, type TrendTone } from '@infra/ui/trendLook.ts'
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
 import MetricCard from "@mateu/shared/apiClients/dtos/componentmetadata/MetricCard";
 import DashboardPanel from "@mateu/shared/apiClients/dtos/componentmetadata/DashboardPanel";
@@ -17,17 +18,11 @@ const cardSurface = `
     box-sizing: border-box;
 `
 
-const trendColor = (trend?: string, lowerIsBetter?: boolean) => {
-    const good = lowerIsBetter ? 'down' : 'up'
-    if (trend == good) return 'var(--lumo-success-text-color, #1a7f37)'
-    if (trend == 'up' || trend == 'down') return 'var(--lumo-error-text-color, #c5221f)'
-    return 'var(--lumo-secondary-text-color, #666)'
-}
-
-const trendArrow = (trend?: string) => {
-    if (trend == 'up') return '▲'
-    if (trend == 'down') return '▼'
-    return ''
+/** The colour of a trend's meaning (trendLook.ts: a real trend only, lowerIsBetter applied). */
+const trendColor = (tone: TrendTone) => {
+    if (tone === 'good') return 'var(--lumo-success-text-color, #1a7f37)' // design-token-ok: fallback
+    if (tone === 'bad') return 'var(--lumo-error-text-color, #c5221f)' // design-token-ok: fallback
+    return 'var(--lumo-secondary-text-color, #666)' // design-token-ok: fallback
 }
 
 const handleMetricClick = (event: Event, metadata: MetricCard) => {
@@ -87,11 +82,14 @@ export const renderMetricCard = (component: ClientSideComponent, state?: Compone
                 ${metadata.unit?html`<span style="font-size: var(--lumo-font-size-m, 1rem); color: var(--lumo-secondary-text-color, #666);">${metadata.unit}</span>`:nothing}
             </div>
             ${timeframe?html`<span class="mateu-metric-timeframe" style="font-size: var(--lumo-font-size-xs, .8rem); color: var(--lumo-secondary-text-color, #666);">${timeframe}</span>`:nothing}
-            ${metadata.trend || metadata.trendLabel?html`
-                <span style="font-size: var(--lumo-font-size-s, .875rem); color: ${trendColor(metadata.trend, metadata.lowerIsBetter)};">
-                    ${trendArrow(metadata.trend)} ${metadata.trendLabel??nothing}
-                </span>
-            `:nothing}
+            ${metadata.trend || metadata.trendLabel?(() => {
+                // an arrow and a colour only for a REAL trend: "▲ of 5" was a count drawn as growth
+                const look = trendLook(metadata.trend, metadata.trendLabel, metadata.lowerIsBetter)
+                return html`
+                <span class="mateu-metric-trend" data-tone="${look.tone}" style="font-size: var(--lumo-font-size-s, .875rem); color: ${trendColor(look.tone)};">
+                    ${trendArrow(look.direction)} ${metadata.trendLabel??nothing}
+                </span>`
+            })():nothing}
             ${metadata.description?html`<span style="font-size: var(--lumo-font-size-xs, .8rem); color: var(--lumo-secondary-text-color, #5f6b7a);">${metadata.description}</span>`:nothing}
         </div>
     `

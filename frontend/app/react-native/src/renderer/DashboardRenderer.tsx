@@ -7,7 +7,7 @@ import { ComponentRenderer } from './ComponentRenderer';
 import { DashboardPanel, MetricCard } from '../api/metadata';
 import { theme, themed } from '../theme';
 import { buttonA11y } from '../a11y/a11y';
-import { metricA11yLabel, metricTimeframe, metricTone } from './metricCard';
+import { metricA11yLabel, metricArrow, metricTimeframe, metricTone } from './metricCard';
 
 type Dict = Record<string, unknown>;
 const meta = (c: unknown): Dict => ((c as Dict)?.['metadata'] as Dict) ?? {};
@@ -20,9 +20,8 @@ const displayIcon = (icon?: string): string => (icon && !icon.includes(':') ? ic
 export function MetricCardRenderer({ metadata }: { metadata: MetricCard }) {
   const controller = useViewController();
   const runAction = (actionId: string) => void controller.runAction(actionId);
-  const trend = metadata.trend ?? 'neutral';
   const trendColor = { good: theme.success, bad: theme.danger, neutral: theme.muted }[metricTone(metadata)];
-  const trendArrow = trend === 'up' ? '▲ ' : trend === 'down' ? '▼ ' : '';
+  const trendArrow = metricArrow(metadata);
   const icon = displayIcon(metadata.icon);
   const actionId = metadata.actionId;
   const timeframe = metricTimeframe(metadata);

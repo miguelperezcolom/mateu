@@ -1,13 +1,13 @@
 // C6 Combo box and lookups — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Behaviour → Forms →
 // Lookups (foreign keys). Book is not pressed. Renderer-neutral: the field by its label, options by role.
-import { VIEW, waitOn, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, waitOn, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/behaviour/forms/stereotype-lookup';
 
 export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Lookups (foreign keys)'), async (s, page) => {
     const guest = page.getByLabel('Guest id', { exact: true }).first();
-    await scrollNow(page, page.getByText('A guest lookup', { exact: true }), 110);
+    await scrollNow(page, page.locator(word('A guest lookup')), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 0.4);

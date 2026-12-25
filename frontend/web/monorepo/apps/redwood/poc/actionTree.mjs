@@ -188,6 +188,8 @@ export function actionMenuItemsOf(entries, targetOf, prefix = '') {
       submenu,
       // a group's own row only opens its submenu; a leaf with nowhere to go is inert
       disabled: !e.enabled || (!submenu.length && !target),
+      // a row action with records behind it («Notes (3)»): drawn in bold
+      itemClass: e.node && e.node.populated ? 'mateu-action-populated' : '',
       reason: e.reason || '',
       confirm: e.confirm || '',
       target,

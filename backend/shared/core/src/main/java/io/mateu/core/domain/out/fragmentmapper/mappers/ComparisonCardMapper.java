@@ -17,6 +17,7 @@ public class ComparisonCardMapper {
             .rightValue(card.rightValue())
             .delta(card.delta())
             .trend(card.trend())
+            .lowerIsBetter(card.lowerIsBetter())
             .build(),
         card.id(),
         List.of(),

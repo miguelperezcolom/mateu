@@ -124,7 +124,8 @@ class CalendarDayRecord(Wire):
 class CalendarMetadata(Wire):
     """Calendar metadata (mirrors ``CalendarDto``); dates are ISO-8601. ``view`` is
     month|week|day|list (default month), ``views`` the switchable ones, ``days`` the per-date
-    cells and ``day_action_id`` makes those cells clickable."""
+    cells and ``day_action_id`` makes those cells clickable; ``rolling_days``/``past_days`` size the
+    rolling/past windows and ``view_action_id`` is what a drill-down dispatches (since 3.4)."""
 
     type: Literal["Calendar"] = "Calendar"
     month: str | None = None
@@ -133,6 +134,9 @@ class CalendarMetadata(Wire):
     views: list[str] = Field(default_factory=list)
     days: list[CalendarDayRecord] = Field(default_factory=list)
     day_action_id: str | None = None
+    rolling_days: int | None = None
+    past_days: int | None = None
+    view_action_id: str | None = None
 
 
 class PricingPlanRecord(Wire):
@@ -343,3 +347,5 @@ class ComparisonCardMetadata(Wire):
     right_value: str | None = None
     delta: str | None = None
     trend: str | None = None
+    #: Good when it falls: the delta keeps its arrow and swaps its colour (Java's lowerIsBetter).
+    lower_is_better: bool | None = None  # true or absent

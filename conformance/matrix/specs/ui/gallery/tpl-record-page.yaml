@@ -1,0 +1,74 @@
+# matrix-group: Page templates
+# Record page (ux-patterns/record-page.md): one business record read as a page — the status badge,
+# the key figures, one primary action with the secondary ones (two or more collapse into «…»), and
+# the record's related lists in TABS (totals: see the Java demo — static rows carry none). Java: SalesOrderRecord
+# (demo-redwood-showcase, /record-page-demo).
+type: Form
+title: Record page
+overline: Sales order
+subtitle: SO-2048 · Lindqvist Interiors
+badges:
+  - {label: Partly shipped, color: warning}
+kpis:
+  - {label: Order total, value: "€18,640.00"}
+  - {label: Invoiced, value: "€11,200.00"}
+  - {label: Outstanding, value: "€7,440.00"}
+  - {label: Promised, value: "12 Feb 2027"}
+toolbar:
+  - {type: Button, label: Ship remaining, buttonStyle: primary, actionId: clicked}
+  - {type: Button, label: Send confirmation, actionId: clicked}
+  - {type: Button, label: Duplicate, actionId: clicked}
+  - {type: Button, label: Cancel order, actionId: clicked}
+actions:
+  - {id: clicked, steps: [{type: Emit, event: gallery-record-action}]}
+content:
+  - type: TabLayout
+    tabs:
+      - type: Tab
+        label: Lines
+        content:
+          type: Listing
+          pageSize: 20
+          rowsSource:
+            url: 'data:application/json,[{"sku":"CH-210","item":"Oak dining chair","quantity":24,"unitPrice":185,"amount":4440},{"sku":"TB-118","item":"Extending table, 8 seats","quantity":3,"unitPrice":1640,"amount":4920},{"sku":"SF-402","item":"Three-seat sofa, linen","quantity":4,"unitPrice":1320,"amount":5280},{"sku":"LM-077","item":"Floor lamp, brass","quantity":10,"unitPrice":260,"amount":2600},{"sku":"RG-930","item":"Wool rug, 200 × 300","quantity":4,"unitPrice":350,"amount":1400}]'
+          columns:
+            - {type: GridColumn, id: sku, label: SKU, identifier: true}
+            - {type: GridColumn, id: item, label: Item}
+            - {type: GridColumn, id: quantity, label: Quantity, dataType: integer}
+            - {type: GridColumn, id: unitPrice, label: Unit price (EUR), dataType: money}
+            - {type: GridColumn, id: amount, label: Amount (EUR), dataType: money}
+      - type: Tab
+        label: Shipments
+        content:
+          type: Listing
+          pageSize: 20
+          rowsSource:
+            url: 'data:application/json,[{"reference":"SH-5531","carrier":"Own fleet","shipped":"2027-01-18","status":"Delivered","parcels":31},{"reference":"SH-5602","carrier":"Own fleet","shipped":"2027-01-29","status":"In transit","parcels":12}]'
+          columns:
+            - {type: GridColumn, id: reference, label: Shipment, identifier: true}
+            - {type: GridColumn, id: carrier, label: Carrier}
+            - {type: GridColumn, id: shipped, label: Shipped, dataType: date}
+            - {type: GridColumn, id: status, label: Status}
+            - {type: GridColumn, id: parcels, label: Parcels, dataType: integer}
+      - type: Tab
+        label: Invoices
+        content:
+          type: Listing
+          pageSize: 20
+          rowsSource:
+            url: 'data:application/json,[{"number":"INV-7710","issued":"2027-01-18","due":"2027-02-17","status":"Paid","amount":6800},{"number":"INV-7795","issued":"2027-01-29","due":"2027-02-28","status":"Open","amount":4400}]'
+          columns:
+            - {type: GridColumn, id: number, label: Invoice, identifier: true}
+            - {type: GridColumn, id: issued, label: Issued, dataType: date}
+            - {type: GridColumn, id: due, label: Due, dataType: date}
+            - {type: GridColumn, id: status, label: Status}
+            - {type: GridColumn, id: amount, label: Amount (EUR), dataType: money}
+      - type: Tab
+        label: History
+        content:
+          type: Timeline
+          items:
+            - {title: Second shipment left the warehouse, description: "SH-5602 · 12 parcels", timestamp: "29 Jan 2027"}
+            - {title: Invoice INV-7710 paid, description: Bank transfer, timestamp: "24 Jan 2027"}
+            - {title: First shipment delivered, description: "SH-5531 · signed by the customer", timestamp: "19 Jan 2027"}
+            - {title: Order confirmed, description: Sent to the customer by email, timestamp: "8 Jan 2027"}

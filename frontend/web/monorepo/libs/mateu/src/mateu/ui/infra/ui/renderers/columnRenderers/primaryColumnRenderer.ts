@@ -1,3 +1,4 @@
+import { lookupCellValue } from '@infra/ui/lookupLabel.ts'
 import { html, nothing } from "lit";
 import type { GridColumnElement as VaadinGridColumn } from "@infra/ui/renderers/columnRenderers/gridColumnTypes.ts";
 import type GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn.ts";
@@ -10,7 +11,7 @@ import { plainCellText } from "@infra/ui/renderers/columnRenderers/plainCellText
  * without hand-building the cell. `captionPath`/`leadingPath` name the other row fields to read.
  */
 export const renderPrimaryCell = (item: any, column: GridColumn, vaadinColumn: VaadinGridColumn) => {
-    const title = plainCellText(item[vaadinColumn.path!], column) ?? ''
+    const title = plainCellText(lookupCellValue(item, column, item[vaadinColumn.path!]), column) ?? ''
     const caption = column.captionPath ? item[column.captionPath] : undefined
     const leading = column.leadingPath ? item[column.leadingPath] : undefined
     return html`

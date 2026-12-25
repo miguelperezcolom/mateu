@@ -70,5 +70,8 @@ export default interface FormField extends ComponentMetadata {
     link?: NavLink | undefined
     /** The field's own action buttons (`@FieldAction`), drawn after its control. */
     fieldActions?: FieldAction[] | undefined
+    /** A status field's tones (value → success | warning | danger | info | neutral): a read-only
+     * `@Status` field's badge is painted in the tone it declares for the value. */
+    tones?: Record<string, string> | null
 
 }

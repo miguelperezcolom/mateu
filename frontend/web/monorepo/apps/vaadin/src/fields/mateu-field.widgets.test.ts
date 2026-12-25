@@ -516,6 +516,18 @@ describe('mateu-field: money and status', () => {
         expect(badge.textContent).toBe('Paid')
         expect(badge.getAttribute('theme')).toContain('success')
     })
+
+    it('a read-only @Status value is a badge in the tone the field declares for it (3.4)', async () => {
+        const field = { dataType: 'status', readOnly: true, tones: { SHIPPED: 'success', LOST: 'danger', QUEUED: 'info' },
+            options: [{ value: 'SHIPPED', label: 'Shipped' }] }
+        const shipped = (await mount(field, { f: 'SHIPPED' })).root.querySelector('span[theme]')!
+        expect(shipped.textContent).toBe('Shipped')
+        expect(shipped.getAttribute('theme')).toContain('success')
+        // a word with no tone of its own: declared, it is painted in it
+        const queued = (await mount(field, { f: 'QUEUED' })).root.querySelector('span[theme]')!
+        expect(queued.textContent).toBe('Queued')
+        expect(queued.getAttribute('theme')).not.toContain('contrast')
+    })
 })
 
 describe('mateu-field: attachments (dataType file)', () => {

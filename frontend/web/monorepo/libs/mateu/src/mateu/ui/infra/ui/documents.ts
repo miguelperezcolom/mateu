@@ -195,7 +195,7 @@ export const PRINT_CSS = `
     vaadin-button:not([data-mateu-print="show"]), button:not([data-mateu-print="show"]),
     .ai-fab, .app-fab, .page-fab, .page-toc, mateu-command-center, mateu-notification-bell, mateu-sync-indicator, mateu-sync-panel, mateu-agent-connect, mateu-agent-connect-dialog,
     mateu-skip-link, mateu-connectivity-banner, mateu-app-context-picker,
-    mateu-vaadin-app-context-picker, mateu-chat, mateu-filter-bar, mateu-action-panel,
+    mateu-vaadin-app-context-picker, mateu-chat, mateu-filter-bar, mateu-action-panel, mateu-link-cloud,
     vaadin-notification-card, vaadin-tooltip-overlay, mateu-api-caller-veil,
     .mateu-no-print, [data-mateu-print="hide"] {
         display: none !important;

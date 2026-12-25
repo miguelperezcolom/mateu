@@ -1,3 +1,4 @@
+import { trendArrow, trendLook, type TrendLook } from '@infra/ui/trendLook.ts'
 import { ifDefined } from 'lit/directives/if-defined.js'
 import { css, html, LitElement, nothing, svg } from "lit";
 import { customElement, property } from 'lit/decorators.js';
@@ -78,11 +79,15 @@ export class MateuStat extends LitElement {
         ${activatableFocusStyles}
     `
 
-    /** What the trend means: up is good, or down when lower is better. */
+    /** The delta's look (trendLook.ts): an arrow and a colour only for a real trend — a missing
+     *  trend used to read as `up`, so any delta was a green ▲ — and lowerIsBetter applied. */
+    private get look(): TrendLook {
+        return trendLook(this.trend, this.delta, this.lowerIsBetter, true)
+    }
+
     private get tone(): 'good' | 'bad' | 'flat' {
-        const trend = this.trend ?? 'up'
-        if (trend !== 'up' && trend !== 'down') return 'flat'
-        return (trend === 'up') !== this.lowerIsBetter ? 'good' : 'bad'
+        const tone = this.look.tone
+        return tone === 'neutral' ? 'flat' : tone
     }
 
     private sparkline() {
@@ -127,13 +132,13 @@ export class MateuStat extends LitElement {
     }
 
     render() {
-        const trend = this.trend ?? 'up'
+        const arrow = trendArrow(this.look.direction)
         return html`
             <div role=${ifDefined(buttonRole(!!this.actionId))} tabindex=${ifDefined(tabStop(!!this.actionId))} class="tile ${this.actionId ? 'clickable' : ''}" @click="${() => this.dispatchAction()}" @keydown="${onActivate(() => this.dispatchAction())}">
                 ${this.label ? html`<span class="label">${this.label}</span>` : nothing}
                 <span class="value">${this.value}${this.unit ? html`<span class="unit">${this.unit}</span>` : nothing}</span>
                 <div class="foot">
-                    ${this.delta ? html`<span class="delta ${this.tone}">${trend === 'up' ? '▲' : trend === 'down' ? '▼' : '→'} ${this.delta}</span>` : html`<span></span>`}
+                    ${this.delta ? html`<span class="delta ${this.tone}">${arrow ? `${arrow} ` : ''}${this.delta}</span>` : html`<span></span>`}
                     ${this.sparkline()}
                 </div>
             </div>

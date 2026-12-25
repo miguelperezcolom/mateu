@@ -24,12 +24,13 @@ from mateu_ui.core.errors import error_increment, new_correlation_id  # noqa: E4
 from mateu_ui.core.rest_source_registry import RestSourceRegistry  # noqa: E402
 from mateu_ui.uidl import Section, Timestamp, kpi, overline, subtitle, title, ui  # noqa: E402
 from mateu_ui.uidl import ColorScheme, page_size  # noqa: E402
+from mateu_ui.uidl import Bar  # noqa: E402
 from typing import Annotated  # noqa: E402
 from datetime import date, datetime  # noqa: E402
 from enum import Enum  # noqa: E402
 from mateu_ui.dtos import Option  # noqa: E402
 from mateu_ui.uidl import AppActionsSupplier, AppHeaderAction, BulletedList, ComponentTreeSupplier, Lookup, LookupLabelSupplier, Multiline, OnRowSelected, Password, Required, Stereotype, TreeSelect, app_context, compact, menu_item, toc  # noqa: E402
-from mateu_ui.uidl.components import Notice, StatusItem, StatusList  # noqa: E402
+from mateu_ui.uidl.components import ActionPanel, ActionPanelCategory, ActionPanelItem, Notice, StatusItem, StatusList  # noqa: E402
 from mateu_ui.uidl import DetailForm, Details, Help, SliderMax, SliderMin, TriggerType, ToneSupplier, subscribe_to, toolbar, trigger  # noqa: E402
 from mateu_ui.uidl import AutoEditableView, Message, auto_save, view_toolbar_button  # noqa: E402
 from decimal import Decimal  # noqa: E402
@@ -613,6 +614,45 @@ class AutoSaveForm:
         return Message("Saved")
 
 
+@ui("/conformance/calendar-views")
+@title("Restrictions")
+class CalendarViewsPage(ComponentTreeSupplier):
+    """The calendar's year and rolling views (3.4): a calendar on the rolling view (seven days from
+    a fixed anchor, a 14-day past window, its views and the drill-down action) and a bare one on
+    the year view. Fixed dates: nothing depends on today."""
+
+    def style(self) -> str | None:
+        return None
+
+    def component(self):
+        from datetime import date as _date
+
+        from mateu_ui.uidl import components as fl
+        from mateu_ui.uidl.components import CalendarDay, CalendarView
+
+        return fl.Form(
+            title="Restrictions",
+            content=(
+                fl.Calendar(
+                    month=_date(2027, 3, 10),
+                    view=CalendarView.rolling,
+                    views=(CalendarView.rolling, CalendarView.past, CalendarView.year,
+                           CalendarView.month),
+                    events=(
+                        fl.CalendarEvent(id="min-stay", title="Min stay 2", date=_date(2027, 3, 12),
+                                         action_id="openRestriction"),
+                    ),
+                    days=(CalendarDay(_date(2027, 3, 12), "Min 2", "warning"),),
+                    day_action_id="openDay",
+                    rolling_days=7,
+                    past_days=14,
+                    view_action_id="switchCalendarView",
+                ),
+                fl.Calendar(month=_date(2027, 1, 1), view=CalendarView.year),
+            ),
+        )
+
+
 @ui("/conformance/more-components")
 @title("More components")
 class MoreComponentsPage(ComponentTreeSupplier):
@@ -891,6 +931,40 @@ class DenseHeaderOrder:
     @button(for_grid="lines", group="More", order=4)
     def duplicate_lines(self, picked: list[DenseOrderLine]):
         return Message.success(f"Duplicated {len(picked)} lines")
+
+
+@ui("/conformance/action-panel-inline")
+@title("Customer")
+class LinkCloudPage(ComponentTreeSupplier):
+    """The action panel drawn IN a record page: an inline link cloud (mirrors Java's LinkCloudPage)."""
+
+    def component(self):
+        return fluent.ActionPanel(
+            id="related",
+            label="Related",
+            shortcut="ctrl+i",
+            inline=True,
+            columns=4,
+            hide_unpopulated_toggle=True,
+            categories=(
+                fluent.ActionPanelCategory(
+                    title="Activity",
+                    actions=(
+                        fluent.ActionPanelItem(label="Notes", action_id="notes", count=3),
+                        fluent.ActionPanelItem(label="Changes", action_id="changes"),
+                    ),
+                ),
+                fluent.ActionPanelCategory(
+                    title="Billing",
+                    actions=(
+                        fluent.ActionPanelItem(label="Payments", action_id="payments", populated=True),
+                        fluent.ActionPanelItem(
+                            label="Refunds", action_id="open", parameters={"what": "refunds"}, disabled=True
+                        ),
+                    ),
+                ),
+            ),
+        )
 
 
 @ui("/conformance/status-list")
@@ -1394,6 +1468,35 @@ class DrawerPage:
         return Drawer(
             header_title="Details", subtitle="Read only",
             content=Text("Nothing to edit here"), position=DrawerPosition.end,
+        )
+
+
+@ui("/conformance/action-panel-overlay")
+@title("Order")
+class ActionPanelOverlayPage:
+    """An action answered with an ActionPanel (a record's "Actions…"): an ADD fragment carrying the
+    panel with ``overlay`` set."""
+
+    code: str = "O-1001"
+
+    @action
+    def actions(self):
+        return ActionPanel(
+            label="Order O-1001",
+            hide_unpopulated_toggle=True,
+            categories=(
+                ActionPanelCategory(
+                    title="View",
+                    actions=(
+                        ActionPanelItem(label="Notes", action_id="notes", count=3),
+                        ActionPanelItem(label="Payments", action_id="payments"),
+                    ),
+                ),
+                ActionPanelCategory(
+                    title="Go to",
+                    actions=(ActionPanelItem(label="Customer", action_id="customer"),),
+                ),
+            ),
         )
 
 
@@ -2958,7 +3061,8 @@ def _strip_cell(day: _mdate) -> _mx.MatrixCell:
         mark, tooltip = "warning", "On request"
     if day == _mdate(2026, 6, 1):
         icon, tooltip = "star", "Trade fair"
-    return _mx.MatrixCell("", tone=tone, mark=mark, icon=icon, tooltip=tooltip)
+    # the strip declares no layers: these values must not travel
+    return _mx.MatrixCell("", tone=tone, mark=mark, icon=icon, tooltip=tooltip, values={"cost": "LEAK"})
 
 
 @ui("/conformance/matrix-selection")
@@ -2979,8 +3083,19 @@ class InventoryStripPage(ComponentTreeSupplier):
                 _mx.MatrixLegendItem.mark("On request", "warning"),
             ),
             selection_actions=(
-                _mx.MatrixSelectionAction("stopSell", "Stop sell", "lock"),
+                _mx.MatrixSelectionAction(
+                    "stopSell", "Stop sell", "lock",
+                    confirmation=_mx.ConfirmationTexts(
+                        message="Close sales on {count} days?", confirmation_text="Stop sell"
+                    ),
+                ),
                 _mx.MatrixSelectionAction("openSell", "Open sell"),
+                _mx.MatrixSelectionAction(
+                    "moveToSeason", "High season", parameters={"season": "high"}, group="Season"
+                ),
+                _mx.MatrixSelectionAction(
+                    "moveToSeason", "Low season", parameters={"season": "low"}, group="Season"
+                ),
             ),
         )
         return _mx.Form(title="Inventory", content=(strip,))
@@ -2995,6 +3110,11 @@ class InventoryStripPage(ComponentTreeSupplier):
     @_matrix_action
     def open_sell(self, request: ActionRequest) -> Message:
         return Message(f"Open sell: {len(_mx.MatrixSelection.from_request(request, 'inventory'))}")
+
+    @_matrix_action
+    def move_to_season(self, request: ActionRequest) -> Message:
+        season = _mx.MatrixSelection.parameter(request, "season")
+        return Message(f"Season {season}: {len(_mx.MatrixSelection.dates(request, 'inventory'))} days")
 
 
 def _sub_row(id, label, editable, editor, cells):
@@ -3127,6 +3247,77 @@ class RatesSheetPage(ComponentTreeSupplier):
         return Message("Add rate plan")
 
 
+def _stock_cell(allotment: int, sold: int, rate: str) -> _mx.MatrixCell:
+    return _mx.MatrixCell.of_layers(
+        {"allotment": allotment, "sold": sold, "available": allotment - sold, "rate": rate,
+         "cost": "LEAK"}  # no layer declares it: it must not travel
+    )
+
+
+@ui("/conformance/matrix-layers")
+@title("Stock")
+class StockLayersPage(ComponentTreeSupplier):
+    """Layers and window paging (3.4): every cell holds four values; the user picks the layers
+    shown. Allotment and Rate are editable, Available and Rate start hidden; « / » page the window."""
+
+    def style(self) -> str | None:
+        return None
+
+    def component(self):
+        grid = _mx.MatrixGrid(
+            id="stock",
+            row_header_label="Room type",
+            edit_mode=_mx.MatrixEditMode.batch,
+            layers=(
+                _mx.MatrixLayer("allotment", "Allotment", editable=True, editor=_mx.MatrixEditor.integer(0, None)),
+                _mx.MatrixLayer("sold", "Sold"),
+                _mx.MatrixLayer("available", "Available", hidden=True),
+                _mx.MatrixLayer("rate", "Rate", editable=True, hidden=True, editor=_mx.MatrixEditor("number", min=0.0)),
+            ),
+            window_action_id="moveWindow",
+            window_start="2026-05-11",
+            window_label="11–13 May 2026",
+            columns=(
+                _mx.MatrixColumn("2026-05-11", "Mon 11", "May 2026"),
+                _mx.MatrixColumn("2026-05-12", "Tue 12", "May 2026"),
+                _mx.MatrixColumn("2026-05-13", "Wed 13", "May 2026"),
+            ),
+            sections=(
+                _mx.MatrixSection(rows=(
+                    _mx.MatrixRow(id="dbl", label="Double room", editable=True, cells=(
+                        _stock_cell(10, 6, "120.00"), _stock_cell(10, 8, "120.00"), _stock_cell(8, 8, "135.00"),
+                    )),
+                    _mx.MatrixRow(id="sgl", label="Single room", editable=True, cells=(
+                        # the plain value is the first layer's (allotment)
+                        _mx.MatrixCell("4", values={"sold": "2", "available": "2", "rate": "80.00"}),
+                        _stock_cell(4, 1, "80.00"),
+                        _stock_cell(4, 0, "80.00"),
+                    )),
+                )),
+            ),
+        )
+        return _mx.Form(
+            title="Stock",
+            toolbar=(_mx.Button(label="Save", action_id="save"),),
+            content=(grid,),
+        )
+
+    @staticmethod
+    def _edits(edits) -> str:
+        return ", ".join(f"{e.row_id}@{e.column_id}={e.value}" for e in edits)
+
+    @_matrix_action
+    def save(self, request: ActionRequest) -> Message:
+        allotment = self._edits(_mx.MatrixEdits.from_request(request, "stock", "allotment"))
+        rate = self._edits(_mx.MatrixEdits.from_request(request, "stock", "rate"))
+        return Message(f"Saved allotment: {allotment}; rate: {rate}")
+
+    @_matrix_action
+    def move_window(self, request: ActionRequest) -> Message:
+        start = _mx.MatrixWindow.start(request)
+        return Message(f"Window {_mx.MatrixWindow.step(request)} from {'null' if start is None else start}")
+
+
 # ── wave 1 back-office (§2 cell rendering, §3 summary band — Java's BackofficeConformanceFixtures) ─
 from mateu_ui.uidl import GroupDisplay, IconFor, ToneWhen, summary, tone_when  # noqa: E402
 
@@ -3191,7 +3382,115 @@ class PaymentsListing(Listing[Payment]):
         return ListingData(rows, total_elements=len(rows), page_size=len(rows))
 
 
-CASES = [("simple-form", SimpleForm), ("page-header", PageHeader), ("tabs", Tabs), ("zones", ZonedForm), ("zones-band", ZonedBandForm), ("money-field", MoneyField), ("banner", BannerPage), ("fab", FabPage), ("separator-text", SeparatorText), ("client-rules", ClientRules), ("static-view", StaticAbout), ("small-enum-radio", SmallEnumRadio), ("dashboard", DashboardPage), ("collection-detail", HotelCollection), ("collection-detail-tree", CatalogueTree), ("collection-detail-tree-view", CatalogueTree), ("app-in-code", AppInCode), ("app-in-code-full", AppInCodeFull), ("app-widgets", WidgetsApp), ("app-widget-supplier", WidgetSupplierApp), ("page-favicon", PageFavicon), ("validation", ValidatedForm), ("validation-text", ValidatedTextForm), ("validation-locked", LockedFieldsForm), ("validation-unless", LockedByPermissionForm), ("validation-read-only-view", ReadOnlyValidatedView), ("stereotypes", Stereotypes), ("multiline-field", MultilineFieldForm), ("lookup", LookupForm), ("tree-select", TreeSelectForm), ("notice", NoticePage), ("bulleted-list", BulletedListPage), ("app-context", ContextApp), ("app-header-actions", HeaderActionsApp), ("toc", TocPage), ("grid-field", GridField), ("status-list", StatusListPage), ("compact", CompactPage), ("page-suppliers", PageSuppliersPage), ("page-title", PageTitlePage), ("field-suppliers", FieldSuppliersForm), ("access-annotations", AccessAnnotations), ("crud", ProductsCrud), ("listing-filters", FilteredBooks), ("listing-navigable", NavigableBooks), ("crud-grouped", SalesCrud), ("listing-columns", MeasurementsListing), ("peer-nav", PeerNavPage), ("app-no-home-content", NoHomeApp), ("card-menu", CardMenuApp), ("app-extras", ExtrasApp), ("welcome-banner", WelcomeBannerPage), ("crud-search", ProductsCrud), ("wizard", SignUpWizard), ("rest-source", RestSourceForm), ("action-effects", ActionEffectsPage), ("drawer", DrawerPage), ("field-actions", FieldActionsForm), ("field-action-run", FieldActionsForm), ("multilingual-field", MultilingualFieldForm), ("dialog-placement", DialogPlacementPage), ("action-extras", ActionExtrasPage), ("app-branding", BrandedApp), ("app-back-link", BackLinkApp), ("section-options", SectionOptionsForm), ("crud-hidden-in", EmployeesCrud), ("crud-hidden-in-edit", EmployeesCrud), ("crud-hidden-in-new", EmployeesCrud), ("rejected-save", RejectedSaveForm), ("error-boundary", FailingActionPage), ("wizard-step-2", SignUpWizard), ("wizard-accordion", AccordionSignUpWizard), ("wizard-accumulative", AccumulativeSignUpWizard), ("crud-new", ProductsCrud), ("crud-edit", ProductsCrud), ("crud-view", ProductsCrud), ("generic-components", GenericComponentsPage), ("button-groups", ButtonGroupsPage), ("more-components", MoreComponentsPage), ("triggers", TriggersForm), ("field-help", FieldHelpForm), ("field-hints", FieldHintsPage), ("page-toolbar", PageToolbarForm), ("form-columns", FormColumnsForm), ("auto-save", AutoSaveForm), ("editable-view", ProfileView), ("editable-view-edit", ProfileView), ("foldout-detail", FoldoutDetailView), ("view-toolbar-button", ProductsWithViewButton), ("grid-field-detail", GridFieldDetail), ("grid-field-in-place", GridFieldInPlace), ("fluent-crudl-options", FluentCrudlOptionsPage), ("crud-hidden-constraints-edit", SeatsCrud), ("crud-hidden-constraints-new", SeatsCrud), ("hero-search-filters", HeroBooks), ("inline-form", InlineForm), ("inline-form-action", InlineForm), ("page-no-breadcrumbs", PageNoBreadcrumbs), ("page-breadcrumbs", PageBreadcrumbs), ("page-back-link-chain", BackLinkChainTab), ("definition-actions", YamlCase), ("definition-triggers", YamlCase), ("definition-proxied-listing", YamlCase), ("definition-proxied-bulk", YamlCase), ("app-source-proxied", YamlCase), ("app-source-no-such-role", YamlCase), ("bulk-actions", BulkProductsCrud), ("bulk-actions-listing", BulkBooks), ("audit-history", AuditedPrices), ("audit-history-dialog", AuditedPrices), ("audit-history-search", AuditedPrices), ("bulk-actions-unlabeled", UnlabeledBulkBooks), ("wizard-completion-error", RefusedSignUpWizard), ("definition-path-params", YamlCase), ("definition-path-params-seeded", YamlCase), ("crud-nested-form", PurchaseOrdersCrud), ("crud-nested-form-action", PurchaseOrder), ("inline-form-rules", InlineFormRules), ("page-back-link-chain-nested", BackLinkChainDeliveryTab), ("page-back-link-code-shell", BackLinkChainTab), ("routed-tabs-master", RtCustomerMaster), ("routed-tabs-master-on-tab", RtCustomerMaster), ("routed-tabs-hidden-tab", RtCustomerMaster), ("routed-tabs-default-child", RtSupplierMaster), ("routed-tabs-tab", RtOrdersTab), ("routed-tabs-segment-tab", RtNotesTab), ("routed-tabs-keys", RtVcnPage), ("routed-tabs-key-in-url", RtVcnPage), ("routed-tabs-deep-link", RtCustomerMaster), ("routed-tabs-crud-listing", RtAccountOrders), ("routed-tabs-crud-search", RtAccountOrders), ("routed-tabs-crud-new", RtAccountOrders), ("subresource-page", RtVcnDetail), ("subresource-only", RtOnlySubnets), ("subresource-inline-trap", RtInlineTrap), ("subresource-listing", RtSubnets), ("subresource-search", RtSubnets), ("page-decorations", PageDecorationsPage), ("page-decorations-supplied", SuppliedDecorationsPage), ("tab-shortcuts", TabShortcuts), ("tones", Tones), ("key-figures", KeyFiguresPage), ("tabs-in-sections", TabsInSections), ("listing-column-options", ShipmentsListing), ("listing-mapped-values", TicketsListing), ("crud-generated-new", CasesCrud), ("crud-generated-edit", CasesCrud), ("wizard-labels", LabelledWizard), ("island-data", IslandDataPage), ("app-fabs", FabApp), ("fab-style", StyledFabPage), ("field-decorations", FieldDecorations), ("class-rules", ClassRulesForm), ("banner-options", BannerOptionsPage), ("yaml-partial", YamlCase), ("yaml-component-ref", YamlCase), ("yaml-field-types", YamlCase), ("yaml-template", YamlCase), ("yaml-eyes-only", YamlCase), ("yaml-environment", YamlCase), ("yaml-menus-buttons", YamlCase), ("yaml-slot-layouts", YamlCase), ("yaml-layout-attributes", YamlCase), ("yaml-display-components", YamlCase), ("yaml-form-field-attributes", YamlCase), ("trail-deep-path", YamlCase), ("app-page-width", YamlCase), ("action-tree", ActionTreePage), ("action-tree-refused", ActionTreePage), ("nested-tab-keys", NtHotel), ("nested-form-action-deep", NtHotel), ("matrix-selection", InventoryStripPage), ("matrix-selection-action", InventoryStripPage), ("matrix-editor", AllotmentPage), ("matrix-editor-save", AllotmentPage), ("matrix-spreadsheet", RatesSheetPage), ("dense-header-bulk-bar", DenseHeaderOrder), ("dense-header-bulk-bar-action", DenseHeaderOrder), ("dense-header-bulk-bar-refused", DenseHeaderOrder), ("bulk-bar-listing", BulkBarBooks), ("lazy-tab", W1Hotel), ("bound-dialog", W1Hotel), ("record-edit-in-place", InPlaceProductsCrud), ("density-app", YamlCase), ("cell-icons-tones", WaveShipmentsListing), ("group-span", OrderItemsListing), ("summary-band", PaymentsListing)]
+# ── status-field (3.4): a read-only Status() field reads as its badge ─────────────────────────
+
+
+class ShipmentState(Enum):
+    OPEN = "OPEN"
+    SHIPPED = "SHIPPED"
+    LOST = "LOST"
+
+
+_SHIPMENT_TONES = Status({"SHIPPED": "SUCCESS", "LOST": "DANGER"}, default="WARNING")
+
+
+@ui("/conformance/status-field")
+@title("Shipment")
+class ShipmentStatusForm:
+    ref: str = "S-1"
+    state: Annotated[ShipmentState, ReadOnly(), _SHIPMENT_TONES] = ShipmentState.SHIPPED
+    next: Annotated[ShipmentState, _SHIPMENT_TONES] = ShipmentState.OPEN
+
+
+# ── lookup-column (3.4): a Lookup() column draws its label, the id stays the value ─────────────
+
+
+class Member:
+    name: str = ""
+    team_id: Annotated[str, Lookup()] = ""
+
+    def __init__(self, name="", team_id=""):
+        self.name, self.team_id = name, team_id
+
+
+@ui("/conformance/lookup-column")
+@title("Members")
+class MembersListing(Listing[Member]):
+    """The listing is the lookup's label supplier, as a form's view is: "t-2" is drawn "Billing"."""
+
+    def search(self, request, http=None):
+        rows = [Member("Ana", "t-2"), Member("Bo", "t-9")]
+        return ListingData(rows, total_elements=len(rows), page_size=len(rows))
+
+    def label(self, field_name, id):
+        return "Billing" if id == "t-2" else None
+
+
+class TraceSpan:
+    span: str = ""
+    timeline: Bar | None = None
+
+    def __init__(self, span="", timeline=None):
+        self.span, self.timeline = span, timeline
+
+
+@ui("/conformance/bar-cells")
+@title("Trace")
+class TraceListing(Listing[TraceSpan]):
+    def search(self, request, http=None):
+        rows = [
+            TraceSpan("checkout", Bar(0, 6300, 6300)),
+            TraceSpan("charge-payment", Bar(2593, 3717, 6300, "danger", "+2593 ms · 3.7 s")),
+            TraceSpan("progress", Bar.percent(40)),
+        ]
+        return ListingData(rows, total_elements=len(rows), page_size=len(rows))
+
+
+from mateu_ui.uidl import Frozen, FrozenEdge  # noqa: E402
+
+
+class WideOrder:
+    ref: str = ""
+    customer: Annotated[str, Frozen()] = ""
+    city: str = ""
+    total: Annotated[float, Frozen(FrozenEdge.END)] = 0.0
+    status: str = ""
+
+    def __init__(self, ref="", customer="", city="", total=0.0, status=""):
+        self.ref, self.customer, self.city, self.total, self.status = ref, customer, city, total, status
+
+
+@ui("/conformance/listing-frozen-columns")
+@title("Wide orders")
+class WideOrdersListing(Listing[WideOrder]):
+    def search(self, request, http=None):
+        rows = [WideOrder("O-1", "Ann", "Lyon", 120.0, "OPEN")]
+        return ListingData(rows, total_elements=len(rows), page_size=len(rows))
+
+
+# User-switchable result views (Java's BackofficeConformanceFixtures.SwitchableProductsListing):
+# the listing offers table, list and cards (gridLayouts), the first one being the default.
+class SwitchableProduct:
+    name: str = ""
+    category: str = ""
+    price: float = 0.0
+
+    def __init__(self, name="", category="", price=0.0):
+        self.name, self.category, self.price = name, category, price
+
+
+@ui("/conformance/grid-layouts")
+@title("Products")
+class SwitchableProductsListing(Listing[SwitchableProduct]):
+    def search(self, request, http=None):
+        rows = [SwitchableProduct("Desk", "Furniture", 199.0), SwitchableProduct("Lamp", "Lighting", 39.0)]
+        return ListingData(rows, total_elements=len(rows), page_size=len(rows))
+
+    def grid_layouts(self):
+        return ["table", "list", "cards"]
+
+
+CASES = [("simple-form", SimpleForm), ("page-header", PageHeader), ("tabs", Tabs), ("zones", ZonedForm), ("zones-band", ZonedBandForm), ("money-field", MoneyField), ("banner", BannerPage), ("fab", FabPage), ("separator-text", SeparatorText), ("client-rules", ClientRules), ("static-view", StaticAbout), ("small-enum-radio", SmallEnumRadio), ("dashboard", DashboardPage), ("collection-detail", HotelCollection), ("collection-detail-tree", CatalogueTree), ("collection-detail-tree-view", CatalogueTree), ("app-in-code", AppInCode), ("app-in-code-full", AppInCodeFull), ("app-widgets", WidgetsApp), ("app-widget-supplier", WidgetSupplierApp), ("page-favicon", PageFavicon), ("validation", ValidatedForm), ("validation-text", ValidatedTextForm), ("validation-locked", LockedFieldsForm), ("validation-unless", LockedByPermissionForm), ("validation-read-only-view", ReadOnlyValidatedView), ("stereotypes", Stereotypes), ("multiline-field", MultilineFieldForm), ("lookup", LookupForm), ("tree-select", TreeSelectForm), ("notice", NoticePage), ("bulleted-list", BulletedListPage), ("app-context", ContextApp), ("app-header-actions", HeaderActionsApp), ("toc", TocPage), ("grid-field", GridField), ("status-list", StatusListPage), ("compact", CompactPage), ("page-suppliers", PageSuppliersPage), ("page-title", PageTitlePage), ("field-suppliers", FieldSuppliersForm), ("access-annotations", AccessAnnotations), ("crud", ProductsCrud), ("listing-filters", FilteredBooks), ("listing-navigable", NavigableBooks), ("crud-grouped", SalesCrud), ("listing-columns", MeasurementsListing), ("peer-nav", PeerNavPage), ("app-no-home-content", NoHomeApp), ("card-menu", CardMenuApp), ("app-extras", ExtrasApp), ("welcome-banner", WelcomeBannerPage), ("crud-search", ProductsCrud), ("wizard", SignUpWizard), ("rest-source", RestSourceForm), ("action-effects", ActionEffectsPage), ("drawer", DrawerPage), ("field-actions", FieldActionsForm), ("field-action-run", FieldActionsForm), ("multilingual-field", MultilingualFieldForm), ("dialog-placement", DialogPlacementPage), ("action-extras", ActionExtrasPage), ("app-branding", BrandedApp), ("app-back-link", BackLinkApp), ("section-options", SectionOptionsForm), ("crud-hidden-in", EmployeesCrud), ("crud-hidden-in-edit", EmployeesCrud), ("crud-hidden-in-new", EmployeesCrud), ("rejected-save", RejectedSaveForm), ("error-boundary", FailingActionPage), ("wizard-step-2", SignUpWizard), ("wizard-accordion", AccordionSignUpWizard), ("wizard-accumulative", AccumulativeSignUpWizard), ("crud-new", ProductsCrud), ("crud-edit", ProductsCrud), ("crud-view", ProductsCrud), ("generic-components", GenericComponentsPage), ("button-groups", ButtonGroupsPage), ("more-components", MoreComponentsPage), ("triggers", TriggersForm), ("field-help", FieldHelpForm), ("field-hints", FieldHintsPage), ("page-toolbar", PageToolbarForm), ("form-columns", FormColumnsForm), ("auto-save", AutoSaveForm), ("editable-view", ProfileView), ("editable-view-edit", ProfileView), ("foldout-detail", FoldoutDetailView), ("view-toolbar-button", ProductsWithViewButton), ("grid-field-detail", GridFieldDetail), ("grid-field-in-place", GridFieldInPlace), ("fluent-crudl-options", FluentCrudlOptionsPage), ("crud-hidden-constraints-edit", SeatsCrud), ("crud-hidden-constraints-new", SeatsCrud), ("hero-search-filters", HeroBooks), ("inline-form", InlineForm), ("inline-form-action", InlineForm), ("page-no-breadcrumbs", PageNoBreadcrumbs), ("page-breadcrumbs", PageBreadcrumbs), ("page-back-link-chain", BackLinkChainTab), ("definition-actions", YamlCase), ("definition-triggers", YamlCase), ("definition-proxied-listing", YamlCase), ("definition-proxied-bulk", YamlCase), ("app-source-proxied", YamlCase), ("app-source-no-such-role", YamlCase), ("bulk-actions", BulkProductsCrud), ("bulk-actions-listing", BulkBooks), ("audit-history", AuditedPrices), ("audit-history-dialog", AuditedPrices), ("audit-history-search", AuditedPrices), ("bulk-actions-unlabeled", UnlabeledBulkBooks), ("wizard-completion-error", RefusedSignUpWizard), ("definition-path-params", YamlCase), ("definition-path-params-seeded", YamlCase), ("crud-nested-form", PurchaseOrdersCrud), ("crud-nested-form-action", PurchaseOrder), ("inline-form-rules", InlineFormRules), ("page-back-link-chain-nested", BackLinkChainDeliveryTab), ("page-back-link-code-shell", BackLinkChainTab), ("routed-tabs-master", RtCustomerMaster), ("routed-tabs-master-on-tab", RtCustomerMaster), ("routed-tabs-hidden-tab", RtCustomerMaster), ("routed-tabs-default-child", RtSupplierMaster), ("routed-tabs-tab", RtOrdersTab), ("routed-tabs-segment-tab", RtNotesTab), ("routed-tabs-keys", RtVcnPage), ("routed-tabs-key-in-url", RtVcnPage), ("routed-tabs-deep-link", RtCustomerMaster), ("routed-tabs-crud-listing", RtAccountOrders), ("routed-tabs-crud-search", RtAccountOrders), ("routed-tabs-crud-new", RtAccountOrders), ("subresource-page", RtVcnDetail), ("subresource-only", RtOnlySubnets), ("subresource-inline-trap", RtInlineTrap), ("subresource-listing", RtSubnets), ("subresource-search", RtSubnets), ("page-decorations", PageDecorationsPage), ("page-decorations-supplied", SuppliedDecorationsPage), ("tab-shortcuts", TabShortcuts), ("tones", Tones), ("key-figures", KeyFiguresPage), ("tabs-in-sections", TabsInSections), ("listing-column-options", ShipmentsListing), ("listing-mapped-values", TicketsListing), ("crud-generated-new", CasesCrud), ("crud-generated-edit", CasesCrud), ("wizard-labels", LabelledWizard), ("island-data", IslandDataPage), ("app-fabs", FabApp), ("fab-style", StyledFabPage), ("field-decorations", FieldDecorations), ("class-rules", ClassRulesForm), ("banner-options", BannerOptionsPage), ("yaml-partial", YamlCase), ("yaml-component-ref", YamlCase), ("yaml-field-types", YamlCase), ("yaml-template", YamlCase), ("yaml-eyes-only", YamlCase), ("yaml-environment", YamlCase), ("yaml-menus-buttons", YamlCase), ("yaml-slot-layouts", YamlCase), ("yaml-layout-attributes", YamlCase), ("yaml-display-components", YamlCase), ("yaml-form-field-attributes", YamlCase), ("trail-deep-path", YamlCase), ("app-page-width", YamlCase), ("action-tree", ActionTreePage), ("action-tree-refused", ActionTreePage), ("nested-tab-keys", NtHotel), ("nested-form-action-deep", NtHotel), ("matrix-selection", InventoryStripPage), ("matrix-selection-action", InventoryStripPage), ("matrix-editor", AllotmentPage), ("matrix-editor-save", AllotmentPage), ("matrix-spreadsheet", RatesSheetPage), ("dense-header-bulk-bar", DenseHeaderOrder), ("dense-header-bulk-bar-action", DenseHeaderOrder), ("dense-header-bulk-bar-refused", DenseHeaderOrder), ("bulk-bar-listing", BulkBarBooks), ("lazy-tab", W1Hotel), ("bound-dialog", W1Hotel), ("record-edit-in-place", InPlaceProductsCrud), ("density-app", YamlCase), ("cell-icons-tones", WaveShipmentsListing), ("group-span", OrderItemsListing), ("summary-band", PaymentsListing), ("status-field", ShipmentStatusForm), ("lookup-column", MembersListing), ("lookup-column-search", MembersListing), ("bar-cells", TraceListing), ("bar-cells-search", TraceListing), ("listing-frozen-columns", WideOrdersListing), ("grid-layouts", SwitchableProductsListing), ("matrix-layers", StockLayersPage), ("matrix-layers-save", StockLayersPage), ("matrix-layers-window", StockLayersPage), ("matrix-selection-action-parameters", InventoryStripPage), ("action-panel-inline", LinkCloudPage), ("action-panel-overlay", ActionPanelOverlayPage), ("calendar-views", CalendarViewsPage)]
 
 
 def test_every_case_of_the_corpus_is_wired():

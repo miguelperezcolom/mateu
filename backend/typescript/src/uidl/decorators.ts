@@ -25,8 +25,9 @@ export interface AppOptions {
    *  declared page > app default > inferred (Java's `@App(pageWidth)`, since 3.0.22). */
   pageWidth?: "fixed" | "fullWidth" | "edgeToEdge";
   /** The density of the whole app: "compact" condenses the shell, forms and listings (the
-   *  per-page `@compact` app-wide); unset = the ordinary density. Java's `@App(density)`, 3.0.23. */
-  density?: "compact" | "default";
+   *  per-page `@compact` app-wide); "dense" (experimental, 3.4) is denser still — Redwood draws it, the
+   *  other renderers draw it compact; unset = the ordinary density. Java's `@App(density)`, 3.0.23. */
+  density?: "compact" | "dense" | "default";
   /** Offers the user a "Compact view" switch next to the theme toggle (stored per browser).
    *  Java's `@App(densityToggle)`, 3.0.23. */
   densityToggle?: boolean;
@@ -393,6 +394,13 @@ export const mainFilter = (options: { foldsToChip?: boolean } = {}): AnyDecorato
 export const rangeFilter = (): AnyDecorator => marker({ rangeFilter: true });
 export const primaryColumn = (options: { caption?: string; leading?: string } = {}): AnyDecorator => marker({ primaryColumn: options });
 export const columnWidth = (value: string): AnyDecorator => marker({ columnWidth: value });
+/** The edge a `@frozen` listing column is kept at (Java's `FrozenEdge`, since 3.4). */
+export type FrozenEdge = "start" | "end";
+/** A listing column kept in view while a wide table scrolls sideways — `@frozen()` at the start
+ *  edge, `@frozen("end")` at the end edge (Java's `@Frozen`, since 3.4; wire `frozen` /
+ *  `frozenToEnd`). The column is MOVED to its edge: start-frozen columns first, then the rest, then
+ *  the end-frozen ones, each group in declaration order. */
+export const frozen = (edge: FrozenEdge = "start"): AnyDecorator => marker({ frozen: edge });
 export const priority = (value: number, identifier = false): AnyDecorator => marker({ priority: { value, identifier } });
 export const line = (value: number): AnyDecorator => marker({ line: value });
 export const tooltip = (field: string): AnyDecorator => marker({ tooltip: field });

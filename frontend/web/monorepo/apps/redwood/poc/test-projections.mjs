@@ -24,7 +24,8 @@ import {
 } from './reduceContexts.mjs'
 import { chromeText, setChromeLanguage, moneyText } from './i18n.mjs'
 import * as prefs from './prefs.mjs'
-import { syncDensity, toggleDensity, appDensity, applyDensity, densityOf, afterDensityToggle, DENSITY_STORAGE_KEY } from './density.mjs'
+import { formSectionsOf as formSectionsOfForDense, planningAtomOf, hostContentOf as hostContentOfForDense, matrixSpecOf as matrixSpecOfForDense, denseMatrixWidths } from './reduceContexts.mjs'
+import { setDenseListener, readerTextSpacing, effectiveDensity, syncDensity, toggleDensity, appDensity, applyDensity, densityOf, afterDensityToggle, DENSITY_STORAGE_KEY } from './density.mjs'
 import { readFileSync as readPageFile } from 'node:fs'
 const webApp = (rel) => readPageFile(new URL('../webApps/vbredwoodapp/' + rel, import.meta.url), 'utf8')
 import { createChatProgress, classifyChatPayload, projectChatScreen, chatTurnOf, chatTurnTextOf, chatToolStepsOf, formatToolDuration, withAttachments, createSseParser } from './chat.mjs'
@@ -1231,6 +1232,144 @@ test('app density: compact on the root, the switch only when offered, a stored c
   assert.ok(shell.includes('id="mateuDensityToggle"') && shell.includes('appBundle.compactView'))
 })
 
+test('app density: dense puts the label above the field, sizes the matrix and the board for a month, and is compact on a phone', () => {
+  const attrs = new Map()
+  const docIn = (narrow) => ({
+    documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: (k) => attrs.delete(k) },
+    getElementById: () => null, addEventListener() {}, querySelectorAll: () => [],
+    defaultView: { matchMedia: () => ({ matches: narrow }), addEventListener() {} },
+  })
+  const form = { tree: { type: 'ClientSide', metadata: { type: 'FormLayout', maxColumns: 2 }, children: [
+    { type: 'ClientSide', metadata: { type: 'FormField', fieldId: 'name', label: 'Name', dataType: 'string' } }] }, state: {}, data: {} }
+  const layout = () => (hostContentOfForDense(form, null, { title: '' }) || []).flatMap((b) => b.items).find((a) => a.isFormLayout)
+  const board = (to) => planningAtomOf({ from: '2026-12-01', to, resources: [{ id: 'r', label: 'Room' }], blocks: [] }, 'p')
+  const days = Array.from({ length: 31 }, (_, i) => ({ id: 'd' + i, label: 'Mon ' + (i + 1) }))
+  const spec = matrixSpecOfForDense({ columns: days, sections: [{ id: 's', title: 'Best rate', rows: [{ id: 'k', label: 'King', cells: days.map(() => ({ value: '129 €' })) }] }] }, 'm')
+  try {
+    assert.equal(syncDensity({ density: 'dense' }, docIn(true)), 'compact', 'a finger needs the height')
+    assert.equal(attrs.get('data-mateu-density'), 'compact')
+    assert.equal(layout().labelEdge, 'inside')
+    assert.equal(board('2026-12-28').viewportStart, undefined)
+    assert.equal(syncDensity({ density: 'dense' }, docIn(false)), 'dense')
+    assert.equal(attrs.get('data-mateu-density'), 'dense')
+    assert.deepEqual([layout().labelEdge, layout().assistance], ['top', 'reflow'])
+    assert.equal(listingOf(controlsCtx({ columns: orderCols })).display, 'grid')
+    const month = board('2026-12-31')
+    assert.deepEqual([month.viewportStart, month.viewportEnd, month.majorScale], ['2026-12-01T00:00:00', '2027-01-01T00:00:00', 'months'])
+    assert.equal(month.minorConverter.format('2026-12-07T00:00:00'), '7')
+    assert.equal(board('2027-01-15').viewportStart, undefined, 'longer than a month: it scrolls')
+  } finally { syncDensity(null, docIn(false)) }
+  // 31 days and their row labels in a 1440px window; where they cannot fit, a value stays whole
+  const w = denseMatrixWidths(spec, 1440)
+  assert.ok(parseInt(w.header, 10) + 31 * parseInt(w.column, 10) <= 1296, JSON.stringify(w))
+  assert.ok(parseInt(denseMatrixWidths(spec, 900).column, 10) >= 5 * 5.7)
+  assert.equal(denseMatrixWidths({ ...spec, columns: spec.columns.slice(0, 3) }, 1440).column, '104px', 'few columns are no wider than the ordinary ones')
+  // text the reader spaces out (WCAG 1.4.12) keeps its values whole: wider columns, a taller header
+  const spaced = denseMatrixWidths(spec, 1440, { letter: 1.4, word: 1.8, line: 1.5 })
+  assert.ok(parseInt(spaced.column, 10) > parseInt(w.column, 10) && parseInt(spaced.header, 10) > parseInt(w.header, 10), JSON.stringify(spaced))
+  assert.deepEqual([w.lines, spaced.lines], ['', '40px'])
+  // the switch has two states: a dense app goes between its own level and the ordinary one
+  assert.equal(effectiveDensity('dense', true, 'compact'), 'dense')
+  assert.equal(effectiveDensity('dense', true, 'default'), 'default')
+  assert.equal(afterDensityToggle('dense', null), 'default')
+})
+
+test('app density: text spacing the reader sets is measured, and a change projects the dense content again', () => {
+  let css = { letterSpacing: 'normal', wordSpacing: '0px', lineHeight: 'normal' }
+  let resized = null
+  let projected = 0
+  let probe = null
+  const doc = {
+    documentElement: { setAttribute() {}, removeAttribute() {} }, addEventListener() {},
+    getElementById: (id) => (probe && id === probe.id ? probe : null),
+    createElement: () => ({ style: {}, setAttribute() {}, offsetWidth: 18, offsetHeight: 11 }),
+    body: { appendChild: (e) => { probe = e } },
+    defaultView: { getComputedStyle: () => css, ResizeObserver: class { constructor(fn) { resized = fn } observe() {} }, addEventListener() {} },
+  }
+  assert.deepEqual(readerTextSpacing(null), { letter: 0, word: 0, line: 0 })
+  assert.deepEqual(readerTextSpacing(doc), { letter: 0, word: 0, line: 0 })
+  try {
+    syncDensity({ density: 'dense' }, doc)
+    setDenseListener(() => { projected++ })
+    resized(); resized()
+    assert.equal(projected, 0, 'its first size, and the same again')
+    css = { letterSpacing: '1.2px', wordSpacing: '1.6px', lineHeight: '15px' }
+    probe.offsetWidth = 24
+    resized()
+    assert.equal(projected, 1)
+    assert.deepEqual(readerTextSpacing(doc), { letter: 1.2, word: 1.6, line: 1.5 })
+  } finally { setDenseListener(null); syncDensity(null, doc) }
+})
+
+test('app density: in dense a section form puts its labels on top and lets help reflow; otherwise the form decides', () => {
+  const tree = { type: 'ClientSide', metadata: { type: 'Form' }, children: [
+    { type: 'ClientSide', metadata: { type: 'FormSection', title: 'Stay' }, children: [
+      { type: 'ClientSide', metadata: { type: 'FormField', fieldId: 'arrival', dataType: 'date', label: 'Arrival' } },
+    ] },
+  ] }
+  const doc = { documentElement: { setAttribute() {}, removeAttribute() {} }, getElementById: () => null, addEventListener() {}, querySelectorAll: () => [], defaultView: { addEventListener() {} } }
+  try {
+    const plain = formSectionsOfForDense(tree, {}, {})
+    assert.ok(plain.length > 0, 'the section is projected')
+    assert.deepEqual(plain.map((sec) => [sec.labelEdge, sec.assistance]), plain.map(() => [undefined, undefined]))
+    syncDensity({ density: 'dense' }, doc)
+    const dense = formSectionsOfForDense(tree, {}, {})
+    assert.deepEqual(dense.map((sec) => [sec.labelEdge, sec.assistance]), dense.map(() => ['top', 'reflow']))
+    syncDensity({ density: 'compact' }, doc)
+    assert.equal(formSectionsOfForDense(tree, {}, {})[0].labelEdge, undefined, 'compact keeps the form\'s own labels')
+  } finally { syncDensity(null, doc) }
+  // every hand-written section form binds them, falling back to the page's own
+  const page = webApp('flows/main/pages/main-start-page.html')
+  const sectionForms = page.match(/<oj-form-layout[^>]*\$current\.data\.wideColumns[^>]*>/g) || []
+  assert.ok(sectionForms.length >= 3, 'the section forms are found: ' + sectionForms.length)
+  for (const f of sectionForms) {
+    assert.match(f, /label-edge="\[\[ \$current\.data\.labelEdge \|\| 'inside' \]\]"/)
+    assert.match(f, /user-assistance-density="\[\[ \$current\.data\.assistance \|\| 'efficient' \]\]"/)
+  }
+  // a date range's two ends are not the layout's own children: with labels on top they would get no name
+  const rangeEnds = page.match(/<div[^>]*mateu-date-range">\s*(?:<!--[\s\S]*?-->\s*)?<oj-bind-for-each[^>]*>\s*<template>\s*<oj-input-date [^>]*>/g) || []
+  assert.ok(rangeEnds.length >= 3, 'the date ranges are found: ' + rangeEnds.length)
+  for (const r of rangeEnds) assert.match(r, /label-edge="inside"/)
+  // a capture field (image URL, file, signature) is named by its field's label
+  const captures = page.match(/<mateu-capture-field[^>]*>/g) || []
+  assert.ok(captures.length > 0 && captures.every((c) => c.includes(':aria-label="[[ $current.data.label ]]"')), 'every capture field has its label')
+  // a field's own buttons are not pulled up into a help line dense does not keep
+  assert.match(webApp('resources/css/app.css'), /html\[data-mateu-density="dense"\] \.mateu-field-actions \{ margin-block-start: 0; \}/)
+  // a to-do card's spacing comes from JET utility classes, which are !important: dense must be too
+  assert.match(webApp('resources/css/app.css'), /density="dense"\] oj-action-card > \.oj-sm-padding-3x \{ padding: [^;]+ !important; \}/)
+  // stacked sections are not pulled up in dense: there is no closing gap or help line to pull into
+  assert.match(webApp('resources/css/app.css'), /html\[data-mateu-density="dense"\] \.mateu-sp-section[^{]*:has\(\.oj-lg-padding-0-top > oj-form-layout:last-child\)[^{]*\{ margin-top: 0; \}/)
+})
+
+test('app density: a resized window decides dense again, and the content on screen is projected for it', () => {
+  let narrow = false
+  let onChange = null
+  let projected = 0
+  const attrs = new Map()
+  const table = { display: 'list', getAttribute: () => null }
+  const doc = {
+    documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: (k) => attrs.delete(k) },
+    getElementById: () => null, addEventListener() {}, querySelectorAll: () => [table],
+    defaultView: { matchMedia: () => ({ get matches() { return narrow }, addEventListener: (_t, fn) => { onChange = fn } }), addEventListener() {} },
+  }
+  setDenseListener(() => { projected++ })
+  try {
+    syncDensity({ density: 'dense' }, doc)
+    assert.deepEqual([appDensity(), projected, table.display], ['dense', 1, 'grid'])
+    narrow = true; onChange()
+    assert.deepEqual([appDensity(), attrs.get('data-mateu-density'), projected], ['compact', 'compact', 2])
+    narrow = false; onChange()
+    assert.deepEqual([appDensity(), projected], ['dense', 3])
+    onChange()
+    assert.equal(projected, 3, 'nothing changed: nothing is projected')
+    syncDensity({ density: 'compact' }, doc)
+    narrow = true; onChange()
+    assert.deepEqual([appDensity(), projected], ['compact', 4], 'a compact app does not follow the width')
+    syncDensity(null, doc)
+    assert.deepEqual([projected, table.display], [4, 'list'], 'compact to ordinary is CSS: no projection')
+  } finally { setDenseListener(null); syncDensity(null, doc) }
+})
+
 test('app density: the switch is heard by delegation, other tabs are followed, the table on screen re-densifies', () => {
   assert.equal(densityOf('compact'), 'compact')
   assert.equal(densityOf('dense'), undefined, 'an unknown value is no choice')
@@ -1279,6 +1418,38 @@ test('app density: the switch is heard by delegation, other tabs are followed, t
   // no localStorage at all
   assert.equal(syncDensity({ density: 'compact', densityToggle: true }, doc), 'compact')
   syncDensity(null, doc)
+})
+
+test('a @Lookup column draws the row\'s label, the id stays the value (3.4)', () => {
+  const cols = [{ id: 'name', label: 'Name' }, { id: 'teamId', label: 'Team', labelPath: 'teamId-label' }]
+  const rows = [{ id: 1, name: 'Ana', teamId: 't-2', 'teamId-label': 'Billing' }, { id: 2, name: 'Bo', teamId: 't-9' }]
+  const l = listingOf(controlsCtx({ columns: cols }, { content: rows, pageNumber: 0, pageSize: 10, totalElements: 2 }))
+  const col = l.columns.find((c) => c.id === 'teamId')
+  assert.equal(col.field, 'teamId__labelCell')
+  assert.equal(l.rows[0].teamId__labelCell, 'Billing')
+  assert.equal(l.rows[0].teamId, 't-2', 'the row keeps the id')
+  assert.equal(l.rows[1].teamId__labelCell, 't-9', 'no label: the id is drawn')
+})
+
+test('a bar column (Bar): the block on its track, in its tone, named by its label — in a listing and a record grid', async () => {
+  const cols = [{ id: 'span', label: 'Span' }, { id: 'timeline', label: 'Timeline', dataType: 'bar' }]
+  const rows = [
+    { id: 1, span: 'checkout', timeline: { length: 6300, scale: 6300 } },
+    { id: 2, span: 'charge-payment', timeline: { start: 2593, length: 3717, scale: 6300, tone: 'danger', label: '+2593 ms · 3.7 s' } },
+  ]
+  const l = listingOf(controlsCtx({ columns: cols }, { content: rows, pageNumber: 0, pageSize: 10, totalElements: 2 }))
+  const col = l.columns.find((c) => c.id === 'timeline')
+  assert.equal(col.template, 'cellBar')
+  assert.equal(col.field, 'timeline__barCell')
+  assert.equal(col.sortable, 'disabled')
+  assert.deepEqual(l.rows[0].timeline__barCell, { label: '0 – 6300 / 6300', cls: 'mateu-bar-block', style: { left: '0%', width: '100%' } })
+  assert.deepEqual(l.rows[1].timeline__barCell, { label: '+2593 ms · 3.7 s', cls: 'mateu-bar-block mateu-bar-tone-danger', style: { left: '41.16%', width: '58.84%' } })
+  assert.deepEqual(l.rows[1].timeline, rows[1].timeline, 'the row keeps its value')
+  const { barCellRows } = await import('./core/barCell.mjs')
+  assert.equal(barCellRows([{ x: 1 }], [{ id: 'x' }])[0].x__barCell, undefined, 'no bar column, rows as they were')
+  assert.equal(barCellRows([{ t: 'oops' }], cols.map((c) => ({ ...c, id: c.id === 'timeline' ? 't' : c.id })))[0].t__barCell.style.display, 'none')
+  const html = readPageFile(new URL('./templates/listing-body.html', import.meta.url), 'utf8') + readPageFile(new URL('./templates/atoms.html', import.meta.url), 'utf8')
+  assert.equal(html.split('slot="cellBar"').length - 1, 3, 'the listing, the record grid and the atoms grid draw it')
 })
 
 for (const { name, fn } of queue) {

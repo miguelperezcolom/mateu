@@ -38,6 +38,7 @@ const visible = (el) => !!(el && (el.offsetParent || (el.getClientRects && el.ge
 export function installActionPanels(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc || doc.__mateuActionPanels) return
   doc.__mateuActionPanels = true
+  installLinkClouds(doc)
   const dialogOf = (id) => (id ? doc.getElementById(id) : null)
   const open = (id) => {
     const d = dialogOf(id)
@@ -65,7 +66,8 @@ export function installActionPanels(doc = typeof document !== 'undefined' ? docu
   doc.addEventListener('valueChanged', (e) => {
     const sw = e.target
     if (!sw || !sw.hasAttribute || !sw.hasAttribute('data-ap-hide')) return
-    const dialog = sw.closest('oj-dialog')
+    // an overlay panel (in the modal) keeps the class on its own box: the modal outlives it
+    const dialog = sw.closest('.mateu-ap-overlay') || sw.closest('oj-dialog')
     if (dialog) dialog.classList.toggle('mateu-ap-hide-unpopulated', !!(e.detail && e.detail.value))
   }, true)
   doc.addEventListener('keydown', (e) => {
@@ -79,5 +81,25 @@ export function installActionPanels(doc = typeof document !== 'undefined' ? docu
         return
       }
     }
+  }, true)
+}
+
+/** Installs (once) the behaviour of the document's INLINE action panels (link clouds): a block's
+ *  «Show more» and the «Hide empty» switch are classes on the block and on the cloud — DOM state,
+ *  like the overlay's. The links themselves go out through blockAction (no listener here). */
+export function installLinkClouds(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || doc.__mateuLinkClouds) return
+  doc.__mateuLinkClouds = true
+  doc.addEventListener('click', (e) => {
+    const more = e.target && e.target.closest ? e.target.closest('[data-lc-more]') : null
+    const block = more && more.closest('.mateu-lc-block')
+    if (block) block.classList.add('mateu-lc-showall')
+  }, true)
+  // the oj-switch does NOT bubble valueChanged, but the capture phase does see it
+  doc.addEventListener('valueChanged', (e) => {
+    const sw = e.target
+    if (!sw || !sw.hasAttribute || !sw.hasAttribute('data-lc-hide')) return
+    const cloud = sw.closest('.mateu-link-cloud')
+    if (cloud) cloud.classList.toggle('mateu-lc-hide-empty', !!(e.detail && e.detail.value))
   }, true)
 }

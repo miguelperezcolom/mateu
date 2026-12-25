@@ -160,7 +160,13 @@
             "$ref" : "#/$defs/ActionPanelCategoryDto"
           }
         },
+        "columns" : {
+          "type" : "integer"
+        },
         "hideUnpopulatedToggle" : {
+          "type" : "boolean"
+        },
+        "inline" : {
           "type" : "boolean"
         },
         "label" : {
@@ -168,6 +174,9 @@
         },
         "maxPerCategory" : {
           "type" : "integer"
+        },
+        "overlay" : {
+          "type" : "boolean"
         },
         "shortcut" : {
           "type" : "string"
@@ -998,7 +1007,16 @@
         "month" : {
           "type" : "string"
         },
+        "pastDays" : {
+          "type" : "integer"
+        },
+        "rollingDays" : {
+          "type" : "integer"
+        },
         "view" : {
+          "type" : "string"
+        },
+        "viewActionId" : {
           "type" : "string"
         },
         "views" : {
@@ -1392,6 +1410,9 @@
         },
         "leftValue" : {
           "type" : "string"
+        },
+        "lowerIsBetter" : {
+          "type" : "boolean"
         },
         "rightLabel" : {
           "type" : "string"
@@ -1865,6 +1886,12 @@
         },
         "gridLayout" : {
           "type" : "string"
+        },
+        "gridLayouts" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
         },
         "gridStyle" : {
           "type" : "string"
@@ -2887,6 +2914,12 @@
         "style" : {
           "type" : "string"
         },
+        "tones" : {
+          "type" : "object",
+          "additionalProperties" : {
+            "type" : "string"
+          }
+        },
         "treeLeavesOnly" : {
           "type" : "boolean"
         },
@@ -3147,6 +3180,9 @@
           "type" : "boolean"
         },
         "label" : {
+          "type" : "string"
+        },
+        "labelPath" : {
           "type" : "string"
         },
         "leadingPath" : {
@@ -3770,6 +3806,12 @@
         },
         "value" : {
           "type" : "string"
+        },
+        "values" : {
+          "type" : "object",
+          "additionalProperties" : {
+            "type" : "string"
+          }
         }
       }
     },
@@ -3846,6 +3888,12 @@
         "editMode" : {
           "type" : "string"
         },
+        "layers" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixLayerDto"
+          }
+        },
         "legend" : {
           "type" : "array",
           "items" : {
@@ -3881,9 +3929,38 @@
           "items" : {
             "$ref" : "#/$defs/MatrixToneRuleDto"
           }
+        },
+        "windowActionId" : {
+          "type" : "string"
+        },
+        "windowLabel" : {
+          "type" : "string"
+        },
+        "windowStart" : {
+          "type" : "string"
         }
       },
       "required" : [ "type" ]
+    },
+    "MatrixLayerDto" : {
+      "type" : "object",
+      "properties" : {
+        "editable" : {
+          "type" : "boolean"
+        },
+        "editor" : {
+          "$ref" : "#/$defs/MatrixEditorDto"
+        },
+        "hidden" : {
+          "type" : "boolean"
+        },
+        "id" : {
+          "type" : "string"
+        },
+        "label" : {
+          "type" : "string"
+        }
+      }
     },
     "MatrixLegendItemDto" : {
       "type" : "object",
@@ -3969,11 +4046,23 @@
         "actionId" : {
           "type" : "string"
         },
+        "confirmation" : {
+          "$ref" : "#/$defs/ConfirmationTextsDto"
+        },
+        "group" : {
+          "type" : "string"
+        },
         "icon" : {
           "type" : "string"
         },
         "label" : {
           "type" : "string"
+        },
+        "parameters" : {
+          "type" : "object",
+          "additionalProperties" : {
+            "description" : "Any JSON value."
+          }
         }
       }
     },

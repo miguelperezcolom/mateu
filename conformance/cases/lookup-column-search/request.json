@@ -1,0 +1,10 @@
+{
+  "route": "/conformance/lookup-column",
+  "consumedRoute": "/conformance/lookup-column",
+  "actionId": "search",
+  "componentState": {
+    "searchText": "",
+    "page": 0,
+    "size": 10
+  }
+}

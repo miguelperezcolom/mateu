@@ -1,0 +1,34 @@
+{
+  "fragments" : [ {
+    "action" : "Add",
+    "component" : {
+      "metadata" : {
+        "categories" : [ {
+          "actions" : [ {
+            "actionId" : "notes",
+            "count" : 3,
+            "label" : "Notes",
+            "populated" : true
+          }, {
+            "actionId" : "payments",
+            "label" : "Payments"
+          } ],
+          "title" : "View"
+        }, {
+          "actions" : [ {
+            "actionId" : "customer",
+            "label" : "Customer"
+          } ],
+          "title" : "Go to"
+        } ],
+        "hideUnpopulatedToggle" : true,
+        "label" : "Order O-1001",
+        "maxPerCategory" : 10,
+        "overlay" : true,
+        "type" : "ActionPanel"
+      },
+      "type" : "ClientSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

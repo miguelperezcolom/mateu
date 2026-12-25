@@ -20,4 +20,10 @@ export default interface ActionPanel extends ComponentMetadata {
     categories?: ActionPanelCategory[]
     maxPerCategory?: number
     hideUnpopulatedToggle?: boolean
+    /** Drawn IN the page as a link cloud (a record page's related records) instead of behind a trigger. */
+    inline?: boolean
+    /** The link cloud's columns (the server sends 3 by default; fewer on narrow screens). */
+    columns?: number
+    /** An action answered with it (a row's "Actions…"): it opens at once, without its trigger. */
+    overlay?: boolean
 }

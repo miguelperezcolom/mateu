@@ -4,10 +4,19 @@ import type MatrixGrid from '@mateu/shared/apiClients/dtos/componentmetadata/Mat
 import type { MatrixCell, MatrixRow } from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
 import {
     acceptValue, cellKey, editorOf, emptySelection, isEditableCell, pasteEdits, rowsMatchingFilter, selectClick, selectDrag,
-    selectExtend, selectedCount, selectionEntries, selectionFromEntries, selectToggle, toneByRules, withEdit,
+    selectExtend, selectedCount, selectionActionParameters, selectionBarItems, selectionConfirmationMessage, selectionEntries,
+    selectionFromEntries, selectToggle, toneByRules, withEdit,
 } from './matrixModel'
-import type { CellRef, MatrixEdits, MatrixSelection, SelectionEntry, SelectionShape } from './matrixModel'
+import type { CellRef, MatrixEdits, MatrixSelection, SelectionBarAction, SelectionEntry, SelectionShape } from './matrixModel'
+import { openConfirmDialog } from './confirmDialog'
+import { confirmationDialogTexts } from './confirmationTexts'
+import type Action from '@mateu/shared/apiClients/dtos/componentmetadata/Action'
 import { chromeText, chromeTextf } from './chromeTexts'
+import {
+    browserStorage, cellActionParameters, drawnEdits, editsByLayer, hasWindow, layerEditsKey, layeredGrid, layersOf,
+    readLayerChoice, refOfRow, selectionOfRows, selectionOnDrawnRows, toggleLayer, visibleLayers, windowParameters, writeLayerChoice,
+} from './matrixLayers'
+import type { LayerRef, LayerEdits, WindowDirection } from './matrixLayers'
 
 /**
  * A MATRIX of values (`MatrixGrid` on the wire): rows — metrics or types, grouped in collapsible
@@ -18,8 +27,11 @@ import { chromeText, chromeTextf } from './chromeTexts'
  * commits through `editActionId` — or, in `batch` mode, into the host state `<gridId>_edits`.
  * Cells can be selected (`selection`), the selection is written into the host state as
  * `<gridId>_selection` (a seed: never dirty) and the "Selection" bar runs actions on it.
- * The rules (gestures, editors, paste, tone rules, row filter) are `matrixModel.ts`; this element
- * only draws and wires them. Design-system neutral (Lumo variables with fallbacks).
+ * With `layers` the user picks the layers shown (a toggle per layer in the toolbar, remembered per
+ * grid): the grid drawn is `layeredGrid`'s, whose rows map back to (row, layer); `windowActionId`
+ * draws « / » that page the date window.
+ * The rules (gestures, editors, paste, tone rules, row filter, layers) are `matrixModel.ts` and
+ * `matrixLayers.ts`; this element only draws and wires them. Design-system neutral (Lumo variables with fallbacks).
  */
 
 export type MatrixLine =
@@ -138,6 +150,13 @@ export class MateuMatrixGrid extends LitElement {
     @state() filterText = ''
     /** Batch edits when no host state is bound (a grid outside a mateu-component). */
     @state() localEdits: MatrixEdits = {}
+    /** The layers shown (ids, declared order); empty when the grid has no layers. */
+    @state() visibleLayerIds: string[] = []
+    /** Per-layer batch edits when no host state is bound, by state key. */
+    @state() localLayerEdits: Record<string, LayerEdits> = {}
+    /** The grid as drawn for the layers shown, and its rows mapped back to (row, layer). */
+    private drawn: MatrixGrid | undefined
+    private refs: Record<string, LayerRef> = {}
     private seenGrid: MatrixGrid | undefined
     private dragFrom: CellRef | undefined
     private shape: SelectionShape = { rows: [], columns: [] }
@@ -187,11 +206,22 @@ export class MateuMatrixGrid extends LitElement {
 
     willUpdate(changed: Map<string, unknown>) {
         // a NEW grid from the server keeps what the user folded and selected; the first one takes its defaults
-        if (changed.has('grid') && this.grid && !this.seenGrid) {
+        const first = changed.has('grid') && this.grid && !this.seenGrid
+        if (changed.has('grid') && this.grid) {
+            // the user's choice outlives a new grid from the server (a paged window): only ids it still declares
+            const layers = layersOf(this.grid)
+            this.visibleLayerIds = visibleLayers(layers, first ? readLayerChoice(browserStorage(), this.gridId ?? 'matrix') : this.visibleLayerIds)
+        }
+        if ((changed.has('grid') || changed.has('visibleLayerIds')) && this.grid) {
+            const view = layeredGrid(this.grid, this.visibleLayerIds)
+            this.drawn = view.grid
+            this.refs = view.refs
+        }
+        if (first && this.grid) {
             this.collapsed = initiallyCollapsed(this.grid)
-            this.collapsedRows = initiallyCollapsedRows(this.grid)
+            this.collapsedRows = initiallyCollapsedRows(this.drawn ?? this.grid)
             const stored = this.state?.[this.key('selection')]
-            if (stored) this.selection = selectionFromEntries(stored)
+            if (stored) this.selection = selectionFromEntries(this.layered ? selectionOnDrawnRows(this.refs, stored) : stored)
         }
         if (changed.has('grid')) { this.seenGrid = this.grid; this.editing = undefined }
         this.toggleAttribute('has-attributes', !!this.grid?.attributeColumns?.length)
@@ -205,21 +235,63 @@ export class MateuMatrixGrid extends LitElement {
     private get mode() { return this.grid?.selection ?? 'none' }
     private get selecting() { const m = this.mode; return m === 'cell' || m === 'range' || m === 'rowRange' }
     private get batch() { return this.grid?.editMode === 'batch' }
+    /** Whether the grid is drawn by layers (it declares some). */
+    private get layered() { return Object.keys(this.refs).length > 0 }
+
+    private stateValue(key: string): unknown {
+        return this.state ? this.state[key] : this.localLayerEdits[key]
+    }
 
     private get edits(): MatrixEdits {
         if (!this.batch) return {}
+        if (this.layered) return drawnEdits(this.refs, (k) => this.stateValue(k), this.gridId ?? 'matrix')
         if (!this.state) return this.localEdits
         const e = this.state[this.key('edits')]
         return e && typeof e === 'object' ? e as MatrixEdits : {}
     }
 
     private writeEdits(next: MatrixEdits) {
+        if (this.layered) {
+            // each layer's edits travel under a key of their own: <gridId>_edits_<layerId>
+            const current = drawnEdits(this.refs, (k) => this.stateValue(k), this.gridId ?? 'matrix')
+            const before = editsByLayer(this.refs, current)
+            for (const [layerId, edits] of Object.entries(editsByLayer(this.refs, next))) {
+                if (JSON.stringify(edits) === JSON.stringify(before[layerId])) continue
+                const key = layerEditsKey(this.gridId ?? 'matrix', layerId)
+                // edits of rows not drawn now (filtered out) stay as they were
+                const stored = this.stateValue(key)
+                const merged = { ...(stored && typeof stored === 'object' ? stored as LayerEdits : {}) }
+                for (const rowId of Object.keys(before[layerId] ?? {})) delete merged[rowId]
+                Object.assign(merged, edits)
+                if (!this.state) this.localLayerEdits = { ...this.localLayerEdits, [key]: merged }
+                this.dispatchEvent(new CustomEvent('value-changed', {
+                    detail: { fieldId: key, value: merged },
+                    bubbles: true,
+                    composed: true,
+                }))
+            }
+            return
+        }
         if (!this.state) this.localEdits = next
         this.dispatchEvent(new CustomEvent('value-changed', {
             detail: { fieldId: this.key('edits'), value: next },
             bubbles: true,
             composed: true,
         }))
+    }
+
+    // ── layers and window ────────────────────────────────────────────────────────────────────
+
+    private toggleLayerShown(layerId: string) {
+        const next = toggleLayer(layersOf(this.grid), this.visibleLayerIds, layerId)
+        if (next === this.visibleLayerIds) return
+        this.visibleLayerIds = next
+        this.editing = undefined
+        writeLayerChoice(browserStorage(), this.gridId ?? 'matrix', next)
+    }
+
+    private page(direction: WindowDirection) {
+        if (this.grid?.windowActionId) this.runAction(this.grid.windowActionId, windowParameters(this.grid, direction))
     }
 
     // ── selection ────────────────────────────────────────────────────────────────────────────
@@ -230,7 +302,7 @@ export class MateuMatrixGrid extends LitElement {
     }
 
     private publishSelection() {
-        const entries = selectionEntries(this.shape, this.selection)
+        const entries = this.entries()
         this.dispatchEvent(new CustomEvent('value-changed', {
             detail: { fieldId: this.key('selection'), value: entries, seed: true, replace: true },
             bubbles: true,
@@ -239,7 +311,14 @@ export class MateuMatrixGrid extends LitElement {
         if (this.grid?.selectionActionId) this.runAction(this.grid.selectionActionId, { _selection: entries })
     }
 
-    private entries(): SelectionEntry[] { return selectionEntries(this.shape, this.selection) }
+    /** The selection over the rows drawn. */
+    private drawnEntries(): SelectionEntry[] { return selectionEntries(this.shape, this.selection) }
+
+    /** The selection as it travels: real row ids (a layered grid's sub-rows merge into their row). */
+    private entries(): SelectionEntry[] {
+        const drawn = this.drawnEntries()
+        return this.layered ? selectionOfRows(this.refs, drawn) : drawn
+    }
 
     private endDrag() {
         if (!this.dragFrom) return
@@ -276,7 +355,7 @@ export class MateuMatrixGrid extends LitElement {
 
     private dispatch(actionId: string, rowId: string, columnIndex: number, value: string) {
         const column = this.grid?.columns?.[columnIndex]
-        this.runAction(actionId, { _rowId: rowId, _columnId: column?.id, _value: value })
+        this.runAction(actionId, cellActionParameters(this.refs, rowId, column?.id, value))
     }
 
     // ── folding ──────────────────────────────────────────────────────────────────────────────
@@ -356,7 +435,7 @@ export class MateuMatrixGrid extends LitElement {
         if (!this.batch || this.editing) return
         const text = e.clipboardData?.getData('text/plain') ?? (e.clipboardData as unknown as { getData?: (t: string) => string })?.getData?.('text') ?? ''
         if (!text) return
-        const first = this.entries()[0]
+        const first = this.drawnEntries()[0]
         const anchor = first ? { rowId: first.rowId, columnId: first.columnIds[0] } : this.focusCell
         if (!anchor) return
         e.preventDefault()
@@ -472,7 +551,7 @@ export class MateuMatrixGrid extends LitElement {
         const isEditing = this.editing && this.editing.rowId === row.id && this.editing.columnIndex === columnIndex
         const changed = !!edits[row.id] && column.id in edits[row.id]
         const value = cell.disabled ? '' : (isEditing ? this.editing!.draft : this.displayed(row, columnIndex))
-        const ruleTone = cell.disabled ? '' : toneByRules(grid.toneRules, value, row.id, column.id, '')
+        const ruleTone = cell.disabled ? '' : toneByRules(grid.toneRules, value, refOfRow(this.refs, row.id).rowId, column.id, '')
         const tone = toneOf(ruleTone || cell.tone, column.tone)
         const mark = !cell.disabled && cell.mark && TONES.has(cell.mark) ? `mark-${cell.mark}` : ''
         const name = cellName(row.label ?? '', column.label ?? column.id, value, cell.tooltip, changed)
@@ -505,6 +584,41 @@ export class MateuMatrixGrid extends LitElement {
             @keydown="${(e: KeyboardEvent) => this.onCellKey(e, row, rowIndex, columnIndex)}">${content}</td>`
     }
 
+    /** A row's heading: a layer sub-row names its row once (on the first) and its layer on each. */
+    private rowLabel(row: MatrixRow) {
+        if (!row.layerLabel) return row.label
+        return row.layerFirst
+            ? html`<span class="row-name">${row.rowLabel}</span> <span class="layer-label">${row.layerLabel}</span>`
+            : html`<span class="layer-label">${row.layerLabel}</span>`
+    }
+
+    /** The layer toggles and the « / » of the date window, over the grid. */
+    private renderToolbar() {
+        const grid = this.grid!
+        const layers = layersOf(grid)
+        const window = hasWindow(grid)
+        if (layers.length < 2 && !window) return nothing
+        return html`<div class="toolbar">
+            ${layers.length >= 2 ? html`<div class="layers" role="group" aria-label="${chromeText('matrixLayers')}">
+                <span class="toolbar-label" aria-hidden="true">${chromeText('matrixLayers')}</span>
+                ${layers.map((l) => {
+                    const on = this.visibleLayerIds.includes(l.id)
+                    const last = on && this.visibleLayerIds.length === 1
+                    return html`<button type="button" class="layer-toggle ${on ? 'on' : ''}" aria-pressed="${on ? 'true' : 'false'}"
+                        aria-disabled="${last ? 'true' : nothing}" data-layer="${l.id}"
+                        @click="${() => this.toggleLayerShown(l.id)}"><span class="check" aria-hidden="true">${on ? '✓' : ''}</span>${l.label || l.id}</button>`
+                })}
+            </div>` : nothing}
+            ${window ? html`<div class="window" role="group" aria-label="${grid.windowLabel ?? chromeText('matrixGrid')}">
+                <button type="button" class="window-prev" aria-label="${chromeText('matrixPreviousWindow')}" title="${chromeText('matrixPreviousWindow')}"
+                    @click="${() => this.page('previous')}">«</button>
+                ${grid.windowLabel ? html`<span class="window-label" aria-live="polite">${grid.windowLabel}</span>` : nothing}
+                <button type="button" class="window-next" aria-label="${chromeText('matrixNextWindow')}" title="${chromeText('matrixNextWindow')}"
+                    @click="${() => this.page('next')}">»</button>
+            </div>` : nothing}
+        </div>`
+    }
+
     private renderSelectionBar() {
         if (!this.selecting) return nothing
         const entries = this.entries()
@@ -512,10 +626,66 @@ export class MateuMatrixGrid extends LitElement {
         if (!count) return nothing
         return html`<div class="selection-bar" role="toolbar" aria-label="${chromeText('matrixSelection')}">
             <span class="count">${chromeTextf('matrixSelectedCount', { count })}</span>
-            ${(this.grid?.selectionActions ?? []).map((a) => html`<button type="button" class="bar-action"
-                @click="${() => this.runAction(a.actionId, { _selection: entries })}">${a.icon ? html`<span class="icon" aria-hidden="true">${iconGlyph(a.icon)}</span>` : nothing}${a.label ?? a.actionId}</button>`)}
+            ${selectionBarItems(this.grid?.selectionActions as SelectionBarAction[] | undefined).map((item) => item.kind === 'action'
+                ? html`<button type="button" class="bar-action"
+                    @click="${() => this.runSelectionAction(item.action, entries)}">${this.barLabel(item.action)}</button>`
+                : this.renderBarGroup(item.label, item.actions, entries))}
             <button type="button" class="bar-clear" @click="${() => this.clearSelection()}">${chromeText('matrixClearSelection')}</button>
         </div>`
+    }
+
+    private barLabel(a: SelectionBarAction) {
+        return html`${a.icon ? html`<span class="icon" aria-hidden="true">${iconGlyph(a.icon)}</span>` : nothing}${a.label ?? a.actionId}`
+    }
+
+    /** The open menu of the selection bar (a group of actions), by its label. */
+    @state() private openBarGroup: string | null = null
+
+    /** Actions that share a group: one menu button named by it (WAI-ARIA menu button). */
+    private renderBarGroup(label: string, actions: SelectionBarAction[], entries: SelectionEntry[]) {
+        const open = this.openBarGroup === label
+        const close = (focusButton: boolean) => {
+            this.openBarGroup = null
+            if (focusButton) void this.updateComplete.then(() =>
+                this.renderRoot.querySelector<HTMLElement>(`.bar-group[data-group="${CSS.escape(label)}"] > button`)?.focus())
+        }
+        const onMenuKey = (e: KeyboardEvent) => {
+            const items = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="menuitem"]')]
+            const at = items.indexOf(e.target as HTMLElement)
+            if (e.key === 'Escape') { e.preventDefault(); close(true) }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); items[(at + 1) % items.length]?.focus() }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); items[(at - 1 + items.length) % items.length]?.focus() }
+            else if (e.key === 'Home') { e.preventDefault(); items[0]?.focus() }
+            else if (e.key === 'End') { e.preventDefault(); items[items.length - 1]?.focus() }
+        }
+        return html`<span class="bar-group" data-group="${label}"
+            @focusout="${(e: FocusEvent) => { if (open && !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) close(false) }}">
+            <button type="button" class="bar-action" aria-haspopup="menu" aria-expanded="${open ? 'true' : 'false'}"
+                @click="${() => {
+                    this.openBarGroup = open ? null : label
+                    if (!open) void this.updateComplete.then(() =>
+                        this.renderRoot.querySelector<HTMLElement>(`.bar-group[data-group="${CSS.escape(label)}"] [role="menuitem"]`)?.focus())
+                }}"
+                @keydown="${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && !open) { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }}"
+                >${label}<span class="caret" aria-hidden="true">▾</span></button>
+            ${open ? html`<div class="bar-menu" role="menu" aria-label="${label}" @keydown="${onMenuKey}">
+                ${actions.map((a) => html`<button type="button" role="menuitem" tabindex="-1"
+                    @click="${() => { close(true); this.runSelectionAction(a, entries) }}">${this.barLabel(a)}</button>`)}
+            </div>` : nothing}
+        </span>`
+    }
+
+    /** Runs a selection action: its parameters with the selection, after its question if it asks one. */
+    private runSelectionAction(a: SelectionBarAction, entries: SelectionEntry[]) {
+        const run = () => this.runAction(a.actionId, selectionActionParameters(a, entries))
+        if (!a.confirmation) { run(); return }
+        const message = selectionConfirmationMessage(a.confirmation.message, selectedCount(entries))
+        const action = {
+            id: a.actionId,
+            confirmationRequired: true,
+            confirmationTexts: { ...a.confirmation, message },
+        } as unknown as Action
+        openConfirmDialog(confirmationDialogTexts(action, { label: a.label ?? undefined, count: selectedCount(entries) }), run)
     }
 
     private renderLegend() {
@@ -535,9 +705,10 @@ export class MateuMatrixGrid extends LitElement {
         const columns = grid.columns ?? []
         const attributeColumns = grid.attributeColumns ?? []
         const groups = columnGroupsOf(grid)
-        const allRows = (grid.sections ?? []).flatMap((s) => s.rows ?? [])
+        const drawn = this.drawn ?? grid
+        const allRows = (drawn.sections ?? []).flatMap((s) => s.rows ?? [])
         const keep = grid.rowFilter && this.filterText.trim() ? rowsMatchingFilter(allRows, this.filterText) : null
-        const lines = matrixLinesOf(grid, this.collapsed, { collapsedRows: this.collapsedRows, keep })
+        const lines = matrixLinesOf(drawn, this.collapsed, { collapsedRows: this.collapsedRows, keep })
         const rowLines = lines.filter((l): l is Extract<MatrixLine, { kind: 'row' }> => l.kind === 'row')
         this.visibleRows = rowLines.map((l) => l.row)
         const disabled = new Set<string>()
@@ -557,6 +728,7 @@ export class MateuMatrixGrid extends LitElement {
         const totalAfterHead = columns.length + (grid.addColumnActionId ? 1 : 0)
         const rowIndexOf = new Map(rowLines.map((l, i) => [l, i]))
         return html`
+            ${this.renderToolbar()}
             ${grid.rowFilter ? html`<div class="filter"><input type="text" class="row-filter"
                 aria-label="${chromeText('matrixFilterRows')}" placeholder="${chromeText('matrixFilterRows')}"
                 .value="${this.filterText}" @input="${(e: Event) => { this.filterText = (e.target as HTMLInputElement).value }}" /></div>` : nothing}
@@ -585,11 +757,12 @@ export class MateuMatrixGrid extends LitElement {
                                             @click="${() => this.toggle(line.id)}"><span class="chevron" aria-hidden="true">${line.collapsed ? '▸' : '▾'}</span>${line.title}</button>${line.header ? html`<span class="section-header">${line.header}</span>` : nothing}
                                 </th>${extraCells('cell section-cell')}${Array.from({ length: totalAfterHead }, () => html`<td class="cell section-cell"></td>`)}</tr>`
                             : html`<tr class="${[line.row.emphasis ? 'emphasis' : '', line.depth > 0 ? 'child' : ''].filter(Boolean).join(' ')}" role="row">
-                                    <th scope="row" role="rowheader" class="rowhead ${line.indented ? 'indented' : ''}"
+                                    <th scope="row" role="rowheader" class="rowhead ${line.indented ? 'indented' : ''} ${line.row.layerLabel ? 'layer-row' : ''} ${line.row.layerLabel && !line.row.layerFirst ? 'layer-next' : ''}"
+                                        aria-label="${line.row.layerLabel ? line.row.label ?? nothing : nothing}"
                                         style="padding-inline-start: calc(${line.indented ? 1.6 : 0.6}rem + ${line.depth * 1.2}rem)">${line.hasChildren
                                         ? html`<button type="button" class="toggle row-toggle" aria-expanded="${line.expanded ? 'true' : 'false'}"
-                                                @click="${() => this.toggleRow(line.row.id)}"><span class="chevron" aria-hidden="true">${line.expanded ? '▾' : '▸'}</span>${line.row.label}</button>`
-                                        : line.row.label}</th>
+                                                @click="${() => this.toggleRow(line.row.id)}"><span class="chevron" aria-hidden="true">${line.expanded ? '▾' : '▸'}</span>${this.rowLabel(line.row)}</button>`
+                                        : this.rowLabel(line.row)}</th>
                                     ${attributeColumns.map((a, i) => html`<td class="attr" role="gridcell" style="left: calc(12rem + ${i * 8}rem)">${line.row.attributes?.[a.id] ?? ''}</td>`)}
                                     ${columns.map((_, i) => this.renderCell(line.row, rowIndexOf.get(line)!, i, firstFocusable))}
                                     ${grid.addColumnActionId ? html`<td class="cell add-cell"></td>` : nothing}
@@ -677,12 +850,31 @@ export class MateuMatrixGrid extends LitElement {
         .mark-danger { box-shadow: inset 0 0 0 2px var(--lumo-error-color, rgb(200, 40, 30)); }
         .mark-neutral { box-shadow: inset 0 0 0 2px var(--lumo-contrast-50pct, rgba(0,0,0,.5)); }
         .filter { margin-block-end: 0.5rem; }
+        .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-block-end: 0.5rem; }
+        .layers, .window { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+        .toolbar-label { font-weight: 600; margin-inline-end: 0.25rem; }
+        .layer-toggle, .window button { font: inherit; cursor: pointer; min-height: 24px; padding: 0.15rem 0.6rem; border-radius: 999px;
+            border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); background: var(--lumo-base-color, #fff); color: var(--lumo-body-text-color, #1a1a1a); }
+        .layer-toggle .check { display: inline-block; width: 1em; }
+        .layer-toggle.on { background: var(--lumo-primary-color-10pct, rgba(11,107,203,.12)); border-color: var(--lumo-primary-color, #0b6bcb); font-weight: 600; }
+        .layer-toggle[aria-disabled="true"] { cursor: default; }
+        .window button { border-radius: var(--lumo-border-radius-s, 4px); min-width: 2rem; }
+        .window-label { font-weight: 600; padding-inline: 0.25rem; }
+        th.rowhead .layer-label { color: var(--lumo-secondary-text-color, rgba(0,0,0,.69)); font-weight: 400; }
+
         .row-filter { font: inherit; padding: 0.3rem 0.5rem; min-width: 14rem; border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); border-radius: var(--lumo-border-radius-s, 4px); background: var(--lumo-base-color, #fff); color: inherit; }
         /* always in view: it sticks to the bottom of the window while any of the grid is on screen */
         .selection-bar { position: sticky; bottom: 0; z-index: 4; box-sizing: border-box; min-height: 2.5rem; margin-block-start: 0.5rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-block-end: 0.5rem; padding: 0.35rem 0.6rem;
             border-radius: var(--lumo-border-radius-m, 6px); 
             background: linear-gradient(var(--lumo-primary-color-10pct, rgba(11,107,203,.1)), var(--lumo-primary-color-10pct, rgba(11,107,203,.1))), var(--lumo-base-color, #fff); }
         .selection-bar .count { font-weight: 600; margin-inline-end: 0.5rem; }
+        .bar-group { position: relative; display: inline-flex; }
+        .bar-group .caret { margin-inline-start: 0.35rem; }
+        .bar-menu { position: absolute; bottom: calc(100% + var(--lumo-space-xs, 4px)); inset-inline-start: 0; z-index: 5; display: flex; flex-direction: column; min-width: 100%;
+            padding: 0.25rem; border-radius: var(--lumo-border-radius-m, 6px); background: var(--lumo-base-color, #fff);
+            box-shadow: var(--lumo-box-shadow-m, 0 4px 16px rgba(0,0,0,.2)); }
+        .selection-bar .bar-menu button { border: none; text-align: start; white-space: nowrap; background: transparent; }
+        .selection-bar .bar-menu button:hover, .selection-bar .bar-menu button:focus-visible { background: var(--lumo-primary-color-10pct, rgba(11,107,203,.1)); }
         .selection-bar button, .add { font: inherit; cursor: pointer; padding: 0.2rem 0.6rem; border-radius: var(--lumo-border-radius-s, 4px);
             border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); background: var(--lumo-base-color, #fff); color: var(--lumo-body-text-color, #1a1a1a); }
         th.add-column { text-align: center; }

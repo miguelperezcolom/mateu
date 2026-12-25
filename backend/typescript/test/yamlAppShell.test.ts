@@ -61,7 +61,7 @@ describe("YAML app shells", () => {
   });
 
   test("the shell's density travels as \"compact\" (any case) and its switch as densityToggle (3.0.23)", async () => {
-    for (const [written, expected] of [["COMPACT", "compact"], ["compact", "compact"], ["DEFAULT", undefined]] as const) {
+    for (const [written, expected] of [["COMPACT", "compact"], ["compact", "compact"], ["DENSE", "dense"], ["Dense", "dense"], ["DEFAULT", undefined]] as const) {
       const dir = writeMount(`type: AppShell\ntitle: T\ndensity: ${written}\ndensityToggle: true\nmenu:\n  - {type: RouteLink, label: Home, route: home}\n`);
       const md = app(await load(dir));
       expect(md.density).toBe(expected);

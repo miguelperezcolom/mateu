@@ -2,15 +2,15 @@
   "chapter": "C26",
   "family": "components",
   "slug": "scroller",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/stacks",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/layout/stacks",
   "title": {
     "en": "Scroller"
   },
   "youtube": {
     "title": "Mateu components · Scroller (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Scroller in Mateu is a viewport around a component whose content may overflow: give it a height and the content scrolls inside it, while the page stays still.\n\nFilmed on the Mateu Explorer (entry \"Stacks & boxes\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nScroller: https://mateu.io/java-ui-definition/components/scroller/\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Stacks & boxes (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/stacks, light colour scheme.",
+    "description": "Scroller in Mateu is a viewport around a component whose content may overflow: give it a height and the content scrolls inside it, while the page stays still.\n\nFilmed on the Mateu Explorer (entry \"Stacks & boxes\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nScroller: https://mateu.io/java-ui-definition/components/scroller/\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Stacks & boxes (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/layout/stacks, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -137,8 +137,8 @@
       },
       "narration": {
         "en": [
-          "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same lists are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "The same declaration works with every renderer.",
+          "Change the renderer dependency, and the same lists are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

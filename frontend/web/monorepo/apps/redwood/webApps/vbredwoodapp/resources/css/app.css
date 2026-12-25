@@ -1680,10 +1680,34 @@ body:not(.mateu-scrolled) .mateu-sticky-header ~ .oj-sp-public-primary-content-c
 .mateu-ap-column oj-button { --oj-button-height: 2rem; }
 .mateu-action-panel { display: flex; justify-content: flex-end; }
 .mateu-ap-populated, .mateu-ap-populated .oj-button-text { font-weight: 700; }
+/* a row action with records behind it («Notes (3)»): a cell button or a ⋮ menu item, in bold */
+.mateu-action-populated, .mateu-action-populated .oj-button-text { font-weight: 700; }
 .mateu-ap-column:not(.mateu-ap-showall) .mateu-ap-extra { display: none; }
 .mateu-ap-column.mateu-ap-showall .mateu-ap-more { display: none; }
 .mateu-ap-hide-unpopulated .mateu-ap-unpopulated,
 .mateu-ap-hide-unpopulated .mateu-ap-column-unpopulated { display: none; }
+/* INLINE action panel (link cloud, poc linkCloudAtomOf): category blocks in up to
+   --mateu-link-cloud-columns columns, fewer when a column would be narrower than 11rem */
+.mateu-link-cloud { display: block; }
+.mateu-lc-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+.mateu-lc-head h2 { margin: 0; }
+.mateu-lc-blocks {
+  display: grid; gap: 0.75rem 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(max(11rem, calc((100% - (var(--mateu-link-cloud-columns, 3) - 1) * 1.5rem) / var(--mateu-link-cloud-columns, 3))), 1fr));
+}
+.mateu-lc-block h3 { margin: 0 0 0.25rem; color: var(--oj-core-text-color-secondary, #555); }
+.mateu-lc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.mateu-lc-button { --oj-button-height: 1.75rem; }
+.mateu-lc-populated .oj-button-text, .mateu-lc-populated .oj-button-label { font-weight: 700; }
+.mateu-lc-empty .mateu-lc-button { opacity: 0.7; }
+.mateu-lc-count {
+  display: inline-block; min-width: 1.25em; padding: 0 0.35em; margin-inline-start: 0.35em; border-radius: 999px;
+  font-size: 0.8em; text-align: center; background: rgb(var(--oj-palette-neutral-rgb-30, 228 225 221));
+}
+.mateu-lc-block:not(.mateu-lc-showall) .mateu-lc-extra { display: none; }
+.mateu-lc-block.mateu-lc-showall .mateu-lc-more { display: none; }
+.mateu-lc-hide-empty .mateu-lc-empty,
+.mateu-lc-hide-empty .mateu-lc-block-empty { display: none; }
 
 /* ── MatrixGrid (oj-data-grid): cell/column tones, highlighted rows, cells that link ── */
 /* JET shades every read-only cell: a weekday looked marked and a toned one (a weekend) lighter than it */
@@ -1714,6 +1738,16 @@ body:not(.mateu-scrolled) .mateu-sticky-header ~ .oj-sp-public-primary-content-c
 .mateu-matrix .mateu-matrix-icon { margin-inline-end: 0.25rem; }
 .mateu-matrix-box .mateu-matrix-topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; }
 .mateu-matrix-box .mateu-matrix-filter { max-width: 18rem; }
+.mateu-matrix-box .mateu-matrix-layerbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; margin-bottom: 0.5rem; }
+.mateu-matrix-box .mateu-matrix-layers, .mateu-matrix-box .mateu-matrix-window { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.375rem; }
+.mateu-matrix-box .mateu-matrix-layers-label, .mateu-matrix-box .mateu-matrix-window-label { font-weight: 600; margin-inline: 0.25rem; }
+.mateu-matrix-box .mateu-matrix-layer, .mateu-matrix-box .mateu-matrix-window-btn { font: inherit; cursor: pointer; min-height: 1.75rem; padding: 0.125rem 0.75rem; border-radius: 999px;
+  border: 1px solid var(--oj-core-border-color, rgba(0, 0, 0, 0.3)); background: var(--oj-core-bg-color-content, #fff); color: inherit; }
+.mateu-matrix-box .mateu-matrix-window-btn { border-radius: var(--oj-core-border-radius-md, 6px); min-width: 2rem; }
+.mateu-matrix-box .mateu-matrix-layer-on { font-weight: 600; border-color: var(--oj-core-focus-border-color, rgb(0, 110, 200)); background: var(--oj-core-bg-color-selected, rgba(0, 110, 200, 0.1)); }
+.mateu-matrix-box .mateu-matrix-layer-on::before { content: "\2713\00a0"; }
+.mateu-matrix-box .mateu-matrix-layer[aria-disabled="true"] { cursor: default; }
+.mateu-matrix-box .mateu-matrix-layer:focus-visible, .mateu-matrix-box .mateu-matrix-window-btn:focus-visible { outline: 2px solid var(--oj-core-focus-border-color, rgb(0, 110, 200)); outline-offset: 1px; }
 .mateu-matrix-box .mateu-matrix-selbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
 .mateu-matrix-box .mateu-matrix-selbar[hidden] { display: none; }
 .mateu-matrix-box .mateu-matrix-selcount { font-weight: 600; margin-inline-end: 0.5rem; }
@@ -1759,6 +1793,30 @@ oj-sp-dashboard-grid .oj-sp-dashboard-panel-content oj-chart { flex: 1 1 auto; h
 .mateu-cal[data-cal-shown="day"] [data-for="day"], .mateu-cal[data-cal-shown="list"] [data-for="list"] { display: block; }
 .mateu-cal[data-cal-shown="month"] .mateu-cal-view[data-for="month"], .mateu-cal[data-cal-shown="week"] .mateu-cal-view[data-for="week"],
 .mateu-cal[data-cal-shown="day"] .mateu-cal-view[data-for="day"] { display: grid; }
+.mateu-cal[data-cal-shown="year"] [data-for="year"], .mateu-cal[data-cal-shown="rolling"] [data-for="rolling"],
+.mateu-cal[data-cal-shown="past"] [data-for="past"] { display: block; }
+.mateu-cal[data-cal-shown="year"] .mateu-cal-view[data-for="year"], .mateu-cal[data-cal-shown="rolling"] .mateu-cal-view[data-for="rolling"],
+.mateu-cal[data-cal-shown="past"] .mateu-cal-view[data-for="past"] { display: grid; }
+/* a LOCAL drill-down (calendar.mjs paintLocalCalendar) paints the views for its own anchor: the bound ones step aside */
+.mateu-cal.mateu-cal-local-on > .mateu-cal-view, .mateu-cal.mateu-cal-local-on > .mateu-cal-head > .mateu-cal-title:not(.mateu-cal-local-title) { display: none !important; }
+/* year: twelve mini-months (~4 wide, 2–3 on a narrow screen) */
+.mateu-cal-year { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1rem 1.25rem; }
+.mateu-cal-ymonth-name { font-weight: 600; font-size: 0.875rem; margin-bottom: 0.25rem; text-transform: capitalize; }
+.mateu-cal-ymonth-name.mateu-cal-clickable:hover { box-shadow: none; text-decoration: underline; }
+.mateu-cal-ygrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.mateu-cal-ydow { font-size: 0.6875rem; font-weight: 600; color: var(--oj-core-text-color-secondary, #6f6a66); }
+.mateu-cal-ymd { position: relative; font-size: 0.75rem; line-height: 1.6rem; border-radius: 4px; }
+.mateu-cal-ymd-busy { font-weight: 700; }
+.mateu-cal-ymd-busy::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 4px; height: 4px; margin-left: -2px;
+  border-radius: 50%; background: var(--oj-core-text-color-brand, #227e9e); }
+.mateu-cal-ymd.mateu-cal-today { background: var(--oj-core-text-color-primary, #161513); color: #fff; }
+.mateu-cal-ymd.mateu-cal-today::after { background: #fff; }
+/* rolling / past: the 7-column strip from the first date; "+N more" under the first three entries */
+.mateu-cal-strip .mateu-cal-cell { min-height: 7rem; }
+.mateu-cal-strip .mateu-cal-num { white-space: nowrap; }
+.mateu-cal-strip .mateu-cal-today .mateu-cal-num { width: auto; padding: 0 0.45rem; border-radius: 999px; }
+.mateu-cal-more { font-size: 0.75rem; color: var(--oj-core-text-color-secondary, #6f6a66); padding: 0 0.35rem; }
+.mateu-cal-more.mateu-cal-clickable:hover { box-shadow: none; text-decoration: underline; color: var(--oj-core-text-color-primary, #161513); }
 .mateu-cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--oj-core-divider-color, #e5e1dc);
   border: 1px solid var(--oj-core-divider-color, #e5e1dc); border-radius: var(--oj-core-border-radius-md, 6px); overflow: hidden; }
 .mateu-cal-day { grid-template-columns: minmax(0, 1fr); }
@@ -2155,6 +2213,81 @@ html[data-mateu-density="compact"] {
   --oj-form-layout-column-gutter: var(--oj-core-spacing-4x);
   --oj-collection-list-cell-padding-vertical: var(--oj-core-spacing-1x);
 }
+
+/* DENSE (@App(density = DENSE), experimental, design/dense-mode.md): JET's own size tokens, smaller.
+   Nothing that is clicked goes under 24px; text stays in rem, so it follows the browser's zoom. */
+html[data-mateu-density="dense"] {
+  --oj-typography-body-md-font-size: 0.8125rem;
+  --oj-typography-body-sm-font-size: 0.75rem;
+  --oj-typography-body-xs-font-size: 0.6875rem;
+  --oj-text-field-height: 1.625rem;
+  --oj-text-field-text-to-edge-padding: 0.5rem;
+  --oj-text-field-icon-to-edge-padding: 0.25rem;
+  --oj-text-field-icon-to-text-padding: 0.25rem;
+  --oj-text-field-inside-edge-height: 2.25rem;
+  --oj-text-field-inside-edge-padding-top: 0.75rem;
+  --oj-label-inside-edge-position-top: 0.125rem;
+  --oj-label-font-size: 0.6875rem;
+  --oj-form-layout-top-edge-label-to-value-padding: 0.125rem;
+  --oj-form-layout-margin-bottom: 0.375rem;
+  --oj-form-layout-column-gutter: 1rem;
+  --oj-button-height: 1.625rem;
+  --oj-button-sm-height: 1.625rem;
+  --oj-button-font-size: 0.8125rem;
+  --oj-button-sm-font-size: 0.8125rem;
+  --oj-radio-checkbox-row-height: 1.5rem;
+  --oj-collection-grid-row-height: 1.5rem;
+  --oj-collection-grid-header-height: 1.625rem;
+  --oj-collection-grid-cell-padding: 0.375rem;
+  --oj-collection-grid-cell-padding-vertical: 0.0625rem;
+  --oj-collection-list-row-height: 1.5rem;
+  --oj-collection-list-cell-padding-vertical: 0.125rem;
+  --oj-table-header-row-height: 1.75rem;
+}
+html[data-mateu-density="dense"] .mateu-rows-in-place-number { font-size: 0.8125rem; }
+/* the menu is as tall as its row: pulled in as in a taller row, the cell cut its dots */
+html[data-mateu-density="dense"] td .mateu-row-menu { margin-block: 0; --oj-button-sm-height: 1.5rem; }
+/* JET sizes these by their icon: 21 and 23px */
+html[data-mateu-density="dense"] :is(input.oj-radio, input.oj-checkbox, input.oj-selectorbox) { min-height: 1.5rem; min-width: 1.5rem; }
+html[data-mateu-density="dense"] .mateu-planning .oj-gantt-row { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+html[data-mateu-density="dense"] .mateu-planning :is(.oj-gantt-row-label, .oj-gantt-minor-axis-label, .oj-gantt-major-axis-label, .oj-gantt-task-label) { font-size: 0.75rem; }
+
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-header-cell { font-size: 0.75rem; padding-inline: 0.125rem; }
+/* one line, its start in view: a value that wraps shows half of each of its lines */
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-cell { font-size: 0.71875rem; padding-inline: 1px; white-space: nowrap; }
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-cell.oj-helper-justify-content-right { justify-content: safe flex-end; }
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-row-header-cell { white-space: nowrap; }
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-column-header-cell { white-space: normal; text-align: center; line-height: 1.1; }
+
+/* one word per line where the column is a day wide: "Thu 24" broke by its length, "Fri 25" did not */
+html[data-mateu-density="dense"] .mateu-matrix .mateu-matrix-narrow-day { word-spacing: 3rem; }
+/* JET indents a child row by 64px, more than half its label's column */
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-tree-spacer[style*="width"] { margin-inline-end: -2.25rem; }
+/* the core pack's buttons (oj-c-button) have sizes of their own */
+html[data-mateu-density="dense"] oj-c-button > button { height: 1.625rem; font-size: 0.8125rem; }
+/* a section title drawn alone above its form leaves an empty body between them */
+html[data-mateu-density="dense"] .mateu-sp-section-header + oj-form-layout { margin-top: -1.25rem; }
+html[data-mateu-density="dense"] .oj-table-data-cell { font-size: 0.8125rem; vertical-align: middle; }
+
+/* step 2: the rest of the page. Menu entries and tab bars by JET's own min-height tokens (set on the
+   component, so they are set there too); the page and section templates by their paddings */
+html[data-mateu-density="dense"] :is(oj-navigation-list, oj-tab-bar) { --oj-navigation-list-item-min-height: 1.75rem; --oj-tab-bar-item-min-height: 1.75rem; }
+html[data-mateu-density="dense"] .oj-navigationlist-item-element { min-height: 1.75rem; }
+/* a record's section menu beside its form */
+html[data-mateu-density="dense"] .oj-sp-navigator-list-item { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+/* the page header: less air above and below the title, and the title one step down */
+html[data-mateu-density="dense"] oj-sp-header-general-overview .oj-sp-header-general-overview-outer-padding-vertical { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+html[data-mateu-density="dense"] oj-sp-header-general-overview :is(h1, .oj-sp-header-general-overview-title) { font-size: var(--oj-typography-heading-sm-font-size); line-height: var(--oj-typography-heading-sm-line-height); }
+/* a form's sections: their title band, the empty footer under each and the gap between them */
+html[data-mateu-density="dense"] oj-sp-section .oj-sp-section-header { padding-top: 0.25rem; padding-bottom: 0.375rem; }
+html[data-mateu-density="dense"] oj-sp-section .oj-sp-section-title-wrapper { margin-top: 0; }
+html[data-mateu-density="dense"] oj-sp-section .oj-sp-section-footer-empty { padding-bottom: 0.5rem; }
+html[data-mateu-density="dense"] .mateu-form-section + .mateu-form-section { margin-top: 0.5rem; }
+/* the filter bar's chips, as tall as a field */
+html[data-mateu-density="dense"] .oj-sp-filter-chip-chrome { height: 1.625rem; }
+/* a to-do list's cards */
+html[data-mateu-density="dense"] oj-action-card.oj-sm-margin-2x-bottom { margin-bottom: 0.25rem !important; }
+html[data-mateu-density="dense"] oj-action-card > .oj-sm-padding-3x { padding: 0.375rem 0.75rem !important; }
 
 /* @Fab: stacked above the shell FAB (72px at 24px from the edge), same column */
 .mateu-fabs { position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; flex-direction: column-reverse; gap: 12px; align-items: center; }
@@ -2707,6 +2840,10 @@ oj-radioset.mateu-listbox .oj-radiocheckbox-container, oj-radioset.mateu-listbox
 .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -1.5rem; }
 /* …and after a form, whose last row keeps 28px of its own under the field's help line */
 .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]):has(.oj-lg-padding-0-top > oj-form-layout:last-child) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -3.25rem; }
+/* dense already closes a section with 8px and keeps no help line under a form's last row: pulling the next
+   section up would draw it over the one before */
+html[data-mateu-density="dense"] .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]),
+html[data-mateu-density="dense"] .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]):has(.oj-lg-padding-0-top > oj-form-layout:last-child) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: 0; }
 /* the working context in the header (shellNav.mjs contextSummaryOf) */
 .mateu-context-text { display: inline-block; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 @media (max-width: 1023px) { .mateu-context-text { max-width: 14rem; } }
@@ -2900,6 +3037,9 @@ mateu-sync-indicator, mateu-sync-panel {
   gap: var(--oj-core-spacing-1x, 4px);
   margin-block-start: calc(-1 * var(--oj-core-spacing-2x, 8px));
 }
+/* dense keeps no help line under a field, so there is nothing to pull up into: the row would cover the
+   field's bottom edge and its buttons would be under 24px (WCAG 2.5.8) */
+html[data-mateu-density="dense"] .mateu-field-actions { margin-block-start: 0; }
 
 /* @Multilingual (poc/multilingual.mjs): a text per language — Redwood tokens only */
 .mateu-multilingual-field { display: block; }
@@ -3093,6 +3233,14 @@ oj-input-text.mateu-property-cell .oj-text-field-container { border-color: trans
 .mateu-cell-tone-neutral { color: var(--oj-core-text-color-secondary, rgba(22, 21, 19, .65)); }
 .mateu-cell-tone { font-weight: 600; }
 /* ICON BY VALUE (GridColumn.icons): the Redwood icon font glyph, in its tone */
+/* a BAR cell (GridColumn dataType bar, core/barCell.mjs): a track with the block at its offset */
+.mateu-bar-cell { position: relative; display: block; width: 100%; min-width: 4rem; height: .75rem; border-radius: var(--oj-core-border-radius-sm, 4px); background: var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
+.mateu-bar-block { position: absolute; top: 0; bottom: 0; min-width: 2px; border-radius: inherit; background: var(--oj-core-brand-color, #227e9e); }
+.mateu-bar-block.mateu-bar-tone-success { background: var(--oj-core-success-3, #508223); }
+.mateu-bar-block.mateu-bar-tone-warning { background: var(--oj-core-warning-3, #c07a1d); }
+.mateu-bar-block.mateu-bar-tone-danger { background: var(--oj-core-danger-3, #d63b25); }
+.mateu-bar-block.mateu-bar-tone-info { background: var(--oj-core-info-3, #227e9e); }
+.mateu-bar-block.mateu-bar-tone-neutral { background: var(--oj-core-neutral-1, #8a8580); }
 .mateu-toned-cell { display: inline-flex; align-items: center; gap: var(--oj-core-spacing-1x, 4px); max-width: 100%; }
 .mateu-cell-icon { font-size: 1.25rem; line-height: 1; color: var(--oj-core-text-color-secondary, rgba(22, 21, 19, .65)); }
 .mateu-cell-icon.mateu-cell-icon-tone-success { color: var(--oj-core-success-text-color, #3f6b2a); }

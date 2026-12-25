@@ -54,6 +54,7 @@ Mateu.Uidl.BackLink
 Mateu.Uidl.Badge
 Mateu.Uidl.BannerAttribute
 Mateu.Uidl.BannerTheme
+Mateu.Uidl.Bar
 Mateu.Uidl.BoardLayout
 Mateu.Uidl.BoardLayoutItem
 Mateu.Uidl.BoardLayoutRow
@@ -105,6 +106,7 @@ Mateu.Uidl.ComponentEntry
 Mateu.Uidl.ComponentRef
 Mateu.Uidl.ConfirmDialog
 Mateu.Uidl.ConfirmOnNavigationIfDirtyAttribute
+Mateu.Uidl.ConfirmationTexts
 Mateu.Uidl.ConflictPolicy
 Mateu.Uidl.Container
 Mateu.Uidl.ContentSlot
@@ -200,6 +202,8 @@ Mateu.Uidl.FormSubSection
 Mateu.Uidl.FormValidationAttribute
 Mateu.Uidl.FragmentCachePolicy
 Mateu.Uidl.FragmentVary
+Mateu.Uidl.FrozenAttribute
+Mateu.Uidl.FrozenEdge
 Mateu.Uidl.FullWidth
 Mateu.Uidl.Funnel
 Mateu.Uidl.FunnelStage
@@ -407,6 +411,7 @@ Mateu.Uidl.MatrixEditor
 Mateu.Uidl.MatrixEdits
 Mateu.Uidl.MatrixEdits+Edit
 Mateu.Uidl.MatrixGrid
+Mateu.Uidl.MatrixLayer
 Mateu.Uidl.MatrixLegendItem
 Mateu.Uidl.MatrixLegendKind
 Mateu.Uidl.MatrixRow
@@ -416,6 +421,7 @@ Mateu.Uidl.MatrixSelection+Cell
 Mateu.Uidl.MatrixSelectionAction
 Mateu.Uidl.MatrixSelectionMode
 Mateu.Uidl.MatrixToneRule
+Mateu.Uidl.MatrixWindow
 Mateu.Uidl.MenuBar
 Mateu.Uidl.MenuDisplay
 Mateu.Uidl.MenuGroupAttribute

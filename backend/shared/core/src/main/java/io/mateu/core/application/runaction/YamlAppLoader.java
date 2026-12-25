@@ -410,11 +410,14 @@ public class YamlAppLoader implements io.mateu.core.infra.dev.SpecsCache {
     };
   }
 
-  /** A shell's {@code density}: {@code COMPACT}/{@code compact}, else the ordinary density. */
+  /**
+   * A shell's {@code density}: {@code compact} or {@code dense} in any case, else the ordinary one.
+   */
   public static io.mateu.uidl.annotations.Density densityOf(String raw) {
-    return "compact".equalsIgnoreCase(raw == null ? "" : raw.trim())
-        ? io.mateu.uidl.annotations.Density.COMPACT
-        : io.mateu.uidl.annotations.Density.DEFAULT;
+    for (var density : io.mateu.uidl.annotations.Density.values()) {
+      if (raw != null && density.name().equalsIgnoreCase(raw.trim())) return density;
+    }
+    return io.mateu.uidl.annotations.Density.DEFAULT;
   }
 
   private static <E extends Enum<E>> E enumValue(Class<E> type, String raw, E fallback) {

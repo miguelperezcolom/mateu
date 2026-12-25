@@ -648,6 +648,77 @@ public class ActionInstanceCreator {
     return path.startsWith("/") ? path.substring(1) : path;
   }
 
+  /**
+   * Whether the content route of a request naming its APP by type is a route an author REGISTERED
+   * (routes.yaml or a {@code RouteEntrySupplier}) with path parameters and a view model of its own
+   * — a record's page, e.g. {@code runtime/runs/:id} — rather than something the app's menu
+   * resolves. The menu matches its entries by prefix, so {@code runtime/runs/r-1001} went to the
+   * «Runs» entry ({@code runtime/runs}) and answered the list. Narrow on purpose:
+   *
+   * <ul>
+   *   <li>only an AUTHORED entry counts, matched on the full (mount-prefixed) path — a crud's own
+   *       sub-routes ({@code /orders/7}, {@code /new}) are not authored and stay the crud's;
+   *   <li>its pattern has a path parameter and is longer than the app's route — the app's own
+   *       route, its home and its menu entries are never it;
+   *   <li>its view model is not the app itself (an app mounted with parameters stays an app);
+   *   <li>only a LOAD naming an APP: an action, or a type that is not an app, never takes it;
+   *   <li>an embedded level ({@code /_level/…}) or a technical route ({@code _page}, {@code
+   *       _empty}) never takes this path.
+   * </ul>
+   */
+  private boolean authoredRecordRouteUnderTheApp(RunActionCommand command, Object app) {
+    if (app == null || command.route() == null) {
+      return false;
+    }
+    // a LOAD of an APP's content only: an action (a crud island's «new» sent with the host's
+    // route) or a type that is not an app keeps its own resolution
+    if (command.actionId() != null
+        && !command.actionId().isEmpty()
+        && !"__load__".equals(command.actionId())) {
+      return false;
+    }
+    if (!(app instanceof io.mateu.uidl.fluent.AppShell
+        || app instanceof io.mateu.uidl.fluent.AppSupplier
+        || isApp(app.getClass(), removeQueryParams(command.route())))) {
+      return false;
+    }
+    var route = removeQueryParams(command.route());
+    if (route.isBlank()
+        || route.equals("/")
+        || route.contains("_level")
+        || route.contains("/_")
+        || route.startsWith("_")) {
+      return false;
+    }
+    var mount = io.mateu.core.application.MountPaths.mountOf(command);
+    var full =
+        io.mateu.core.application.MountPaths.startsWithMount(route, mount)
+            ? route
+            : io.mateu.core.application.MountPaths.withMount(mount, route);
+    var match = routeRegistry.authored().match(full.startsWith("/") ? full.substring(1) : full);
+    if (match.isEmpty()) {
+      match = routeRegistry.authored().match(full);
+    }
+    if (match.isEmpty()) {
+      return false;
+    }
+    var entry = match.get().entry();
+    var pattern = entry.route() == null ? "" : entry.route();
+    var appRoute = mount;
+    var normalizedPattern = pattern.startsWith("/") ? pattern.substring(1) : pattern;
+    return entry.viewModel() != null
+        && !entry.viewModel().isBlank()
+        && !entry.viewModel().equals(app.getClass().getName())
+        && normalizedPattern.contains(":")
+        && normalizedPattern.length() > appRoute.length()
+        && !match.get().pathParams().isEmpty();
+  }
+
+  private static String removeQueryParams(String route) {
+    var q = route.indexOf('?');
+    return q >= 0 ? route.substring(0, q) : route;
+  }
+
   private Mono<?> instantiateWithKnownType(RunActionCommand command) {
     if (command.serverSideType() == null || command.serverSideType().isEmpty()) {
       return Mono.empty();
@@ -696,25 +767,31 @@ public class ActionInstanceCreator {
     RunActionCommand finalCommand = command;
     return mono.flatMap(
         app ->
-            appMenuResolver
-                .resolveMenuIfApp(finalCommand, app, routeInstanceCreator::findRouteResolver)
-                .switchIfEmpty((Mono) routeInstanceCreator.findRouteResolver(finalCommand))
-                // A route bound to a DEFINITION only has no class to find: the content load an
-                // app shell sends naming its own type (the fresh deep link's second request)
-                // answered "Page not found", while the same load with no type (an embedded page)
-                // rendered the definition. Only for an app the client named and a route it does
-                // not claim as a menu entry.
-                .switchIfEmpty(
-                    (Mono)
-                        Mono.defer(
-                            () ->
-                                isAuthoredDefinitionOnly(mountRoute(finalCommand))
-                                        && (isApp(app.getClass(), finalCommand.route())
-                                            // a view returning a fluent AppShell is an app too
-                                            || AppMenuResolver.shellTreeOf(finalCommand, app)
-                                                != null)
-                                    ? loadYamlPage(finalCommand)
-                                    : Mono.empty())));
+            // A RECORD route an author registered under a menu entry's route (runtime/runs/:id
+            // under the «Runs» entry runtime/runs): the menu's prefix match answered the list, so
+            // Redwood — whose content load names the app — opened the list for a record link.
+            authoredRecordRouteUnderTheApp(finalCommand, app)
+                ? routeInstanceCreator.findRouteResolver(finalCommand)
+                : appMenuResolver
+                    .resolveMenuIfApp(finalCommand, app, routeInstanceCreator::findRouteResolver)
+                    .switchIfEmpty((Mono) routeInstanceCreator.findRouteResolver(finalCommand))
+                    // A route bound to a DEFINITION only has no class to find: the content load an
+                    // app shell sends naming its own type (the fresh deep link's second request)
+                    // answered "Page not found", while the same load with no type (an embedded
+                    // page)
+                    // rendered the definition. Only for an app the client named and a route it does
+                    // not claim as a menu entry.
+                    .switchIfEmpty(
+                        (Mono)
+                            Mono.defer(
+                                () ->
+                                    isAuthoredDefinitionOnly(mountRoute(finalCommand))
+                                            && (isApp(app.getClass(), finalCommand.route())
+                                                // a view returning a fluent AppShell is an app too
+                                                || AppMenuResolver.shellTreeOf(finalCommand, app)
+                                                    != null)
+                                        ? loadYamlPage(finalCommand)
+                                        : Mono.empty())));
   }
 
   /**

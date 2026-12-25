@@ -55,8 +55,83 @@ public record GridColumn(
     @Experimental("icon by value (3.0.23)") java.util.Map<String, IconSpec> icons,
     // Cell tones by RULE (@ToneWhen on the field): the first expression over the row that holds
     // tones the cell, before the value tones. Null = none.
-    @Experimental("tone by rule (3.0.23)") List<ToneRule> toneWhen)
+    @Experimental("tone by rule (3.0.23)") List<ToneRule> toneWhen,
+    // A cell that SHOWS another row value than the one it holds (a @Lookup column: the id stays
+    // the value, its label is drawn): the row key with the text to draw; null = the value itself.
+    @Experimental("lookup labels in listings (3.4)") String labelPath)
     implements GridContent {
+
+  /** The shape before {@code labelPath}, kept so code compiled against it keeps linking. */
+  public GridColumn(
+      String id,
+      String label,
+      FieldDataType dataType,
+      FieldStereotype stereotype,
+      String style,
+      String cssClasses,
+      ColumnAlignment align,
+      boolean sortable,
+      String sortingProperty,
+      boolean filterable,
+      boolean frozen,
+      boolean frozenToEnd,
+      boolean autoWidth,
+      String flexGrow,
+      boolean resizable,
+      String width,
+      String tooltipPath,
+      String actionId,
+      String text,
+      String captionPath,
+      String leadingPath,
+      Integer priority,
+      boolean identifier,
+      boolean editable,
+      String editorType,
+      List<Option> editorOptions,
+      Double weight,
+      String aggregate,
+      Integer line,
+      java.util.Map<String, String> tones,
+      java.util.Map<String, String> valueLabels,
+      java.util.Map<String, IconSpec> icons,
+      List<ToneRule> toneWhen) {
+    this(
+        id,
+        label,
+        dataType,
+        stereotype,
+        style,
+        cssClasses,
+        align,
+        sortable,
+        sortingProperty,
+        filterable,
+        frozen,
+        frozenToEnd,
+        autoWidth,
+        flexGrow,
+        resizable,
+        width,
+        tooltipPath,
+        actionId,
+        text,
+        captionPath,
+        leadingPath,
+        priority,
+        identifier,
+        editable,
+        editorType,
+        editorOptions,
+        weight,
+        aggregate,
+        line,
+        tones,
+        valueLabels,
+        icons,
+        toneWhen,
+        null);
+  }
 
   /** The shape before icons by value and tone rules (3.0.23). */
   public GridColumn(

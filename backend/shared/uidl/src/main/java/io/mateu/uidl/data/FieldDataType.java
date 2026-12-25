@@ -17,5 +17,7 @@ public enum FieldDataType {
   range,
   action,
   actionGroup,
-  dateRange
+  dateRange,
+  /** A horizontal bar on a scale: a {@link Bar} — a span on a time axis, a share, a progress. */
+  bar
 }

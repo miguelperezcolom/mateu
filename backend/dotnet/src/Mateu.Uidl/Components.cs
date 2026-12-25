@@ -99,6 +99,9 @@ public sealed record FormField : ComponentBase
     public IReadOnlyList<FieldButton>? FieldActions { get; init; }
     /// <summary>The columns of a grid field.</summary>
     public IReadOnlyList<GridColumn>? Columns { get; init; }
+    /// <summary>A status field's tones: value → success | warning | danger | info | neutral, what its
+    /// badge is painted in (Java's FormField.tones). Experimental.</summary>
+    public IReadOnlyDictionary<string, string>? Tones { get; init; }
 }
 
 /// <summary>A link drawn with a <see cref="FormField"/> (Java's NavLink).</summary>
@@ -529,13 +532,20 @@ public sealed record CalendarEvent
 
 /// <summary>How a <see cref="Calendar"/> shows its period: the Month grid, the Week (Monday to
 /// Sunday around the anchor date), a single Day, or a List — the agenda of the month, grouped by
-/// date. Travels in lowercase (month|week|day|list), like Java's CalendarView.</summary>
+/// date. Travels in lowercase (month|week|day|list|year|rolling|past), like Java's CalendarView.
+/// Since 3.4 (experimental): the Year — twelve mini-months, a click on a day or a month drilling
+/// into it —, and two rolling windows: Rolling, the <see cref="Calendar.RollingDays"/> days
+/// STARTING at the anchor date ("the next 30 days"), and Past, the <see cref="Calendar.PastDays"/>
+/// days ENDING at it ("the past 14 days").</summary>
 public enum CalendarView
 {
     Month,
     Week,
     Day,
     List,
+    Year,
+    Rolling,
+    Past,
 }
 
 /// <summary>What a <see cref="Calendar"/> shows IN a date's cell, besides its events: a short
@@ -547,7 +557,11 @@ public sealed record CalendarDay(DateOnly? Date, string? Label, string? Tone = n
 /// month and list views, the day of the day view, a day of the week in the week view. View picks
 /// how the period is shown (default month) and Views, when it lists more than one, lets the user
 /// switch between them in place. Days put a label and a tone in each date's cell, and DayActionId
-/// makes the cells clickable (the action receives the date as <c>_date</c>).</summary>
+/// makes the cells clickable (the action receives the date as <c>_date</c>). RollingDays and
+/// PastDays size the Rolling and Past windows (absent: 30 days each); ViewActionId, when set, makes
+/// a drill-down (a day or a month of the year view, a day's "+N more") dispatch that action with
+/// <c>_view</c> and <c>_date</c> instead of switching in place — what <see cref="CalendarPage"/>
+/// does. The three are experimental (since 3.4).</summary>
 public sealed record Calendar : ComponentBase
 {
     public DateOnly? Month { get; init; }
@@ -556,6 +570,13 @@ public sealed record Calendar : ComponentBase
     public IReadOnlyList<CalendarView> Views { get; init; } = [];
     public IReadOnlyList<CalendarDay> Days { get; init; } = [];
     public string? DayActionId { get; init; }
+    /// <summary>How many days the Rolling view shows, starting at the anchor (absent: 30).</summary>
+    public int? RollingDays { get; init; }
+    /// <summary>How many days the Past view shows, ending at the anchor (absent: 30).</summary>
+    public int? PastDays { get; init; }
+    /// <summary>The action a drill-down dispatches (with <c>_view</c> and <c>_date</c>) instead of
+    /// switching the view in place.</summary>
+    public string? ViewActionId { get; init; }
 }
 
 /// <summary>One plan of a <see cref="PricingTable"/>: name, price + period, features and a CTA.
@@ -767,6 +788,9 @@ public sealed record ComparisonCard : ComponentBase
     public string? RightValue { get; init; }
     public string? Delta { get; init; }
     public string? Trend { get; init; }
+    /// <summary>Good when it falls (cost, errors): the delta keeps its arrow and swaps its colour
+    /// (Java's ComparisonCard.lowerIsBetter, since 3.4).</summary>
+    public bool LowerIsBetter { get; init; }
 }
 
 // ── Front-office UX components ─────────────────────────────────────────────────
@@ -895,7 +919,10 @@ public sealed record ActionPanelCategory(string Title)
 /// <summary>A categorised ACTION PANEL: a trigger button opening a layer with the record's actions
 /// grouped in columns, one per category — the "I want to…" menu of back-office suites. Each column
 /// shows up to MaxPerCategory actions (0 = 10) and a "Show more"; HideUnpopulatedToggle offers to
-/// hide the actions without data. Shortcut (e.g. "ctrl+i") opens it from the keyboard.</summary>
+/// hide the actions without data. Shortcut (e.g. "ctrl+i") opens it from the keyboard.
+/// Inline draws the same panel IN the page as a link cloud for a record page: one block per
+/// category in up to Columns columns (0 = 3, fewer on narrow screens), populated links first and in
+/// bold, empty ones dimmed; Label is then an optional heading and Shortcut is ignored.</summary>
 public sealed record ActionPanel : ComponentBase
 {
     public string? Label { get; init; }
@@ -903,6 +930,8 @@ public sealed record ActionPanel : ComponentBase
     public IReadOnlyList<ActionPanelCategory> Categories { get; init; } = [];
     public int MaxPerCategory { get; init; }
     public bool HideUnpopulatedToggle { get; init; }
+    public bool Inline { get; init; }
+    public int Columns { get; init; }
 }
 
 /// <summary>A column of a <see cref="MatrixGrid"/>. Consecutive columns sharing a Group (e.g. the
@@ -934,11 +963,25 @@ public sealed record MatrixCell(string? Value)
     public string? Tooltip { get; init; }
     public bool Disabled { get; init; }
     public bool Past { get; init; }
+    /// <summary>The cell's value in each of the grid's <see cref="MatrixLayer"/>s, by layer id (3.4);
+    /// Value stays the FIRST layer's when Values does not name it.</summary>
+    public IReadOnlyDictionary<string, string>? Values { get; init; }
 
     public static MatrixCell Of(object? value) => new(value is null ? "" : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture));
 
     /// <summary>A cell that does not exist in the grid's shape (a day a month does not have).</summary>
     public static MatrixCell None() => new("") { Disabled = true };
+
+    /// <summary>A cell with one value per layer (<c>layerId → value</c>); numbers and other objects are
+    /// written as text (invariant culture), nulls left out.</summary>
+    public static MatrixCell OfLayers(IEnumerable<KeyValuePair<string, object?>>? values)
+    {
+        var map = new OrderedDictionary<string, string>();
+        foreach (var (key, value) in values ?? [])
+            if (key is not null && value is not null)
+                map[key] = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        return new("") { Values = map };
+    }
 }
 
 /// <summary>A row of a <see cref="MatrixGrid"/>: one cell per column, in column order. Editable lets
@@ -997,6 +1040,16 @@ public sealed record MatrixGrid : ComponentBase
     public IReadOnlyList<MatrixColumn> AttributeColumns { get; init; } = [];
     public string? AddColumnActionId { get; init; }
     public string? AddColumnLabel { get; init; }
+    /// <summary>The layers every cell holds a value in (3.4, experimental): the user picks the layers
+    /// shown, in the browser; an edit says which layer changed (<c>_layer</c>, or
+    /// <c>&lt;gridId&gt;_edits_&lt;layerId&gt;</c> in batch mode — <see cref="MatrixEdits.From(Mateu.Dtos.RunActionRqDto?, string, string?)"/>).</summary>
+    public IReadOnlyList<MatrixLayer> Layers { get; init; } = [];
+    /// <summary>Draws « / » to page the date window: the action runs with <c>_direction</c> and
+    /// <c>_windowStart</c> (<see cref="WindowStart"/>) — read them with <see cref="MatrixWindow"/> —
+    /// and answers with the page for the new window; WindowLabel is shown between the arrows (3.4).</summary>
+    public string? WindowActionId { get; init; }
+    public string? WindowStart { get; init; }
+    public string? WindowLabel { get; init; }
 
     /// <summary>Column id of a day of the month in a <see cref="MonthDayStrip"/>: d1 … d31.</summary>
     public static string DayColumnId(int dayOfMonth) => "d" + dayOfMonth;
@@ -1129,6 +1182,10 @@ public sealed record QueueItem
     public string? Caption { get; init; }
     public IReadOnlyList<Chip> Badges { get; init; } = [];
     public bool Selected { get; init; }
+    /// <summary>An optional button on the card ("Claim"), dispatching <see cref="ActionId"/> with
+    /// <c>{ "_item": id }</c> (Java's QueueItem.actionLabel/actionId).</summary>
+    public string? ActionLabel { get; init; }
+    public string? ActionId { get; init; }
 }
 
 /// <summary>One labeled group of a <see cref="TaskQueue"/>.</summary>
@@ -1580,6 +1637,10 @@ public sealed record ListingComponent : ComponentBase
     public RestDataSource? RowsSource { get; init; }
     /// <summary>auto | table | list | cards | masterDetail | tree; null = auto.</summary>
     public string? GridLayout { get; init; }
+    /// <summary>The layouts the user may switch the results between (table | list | cards |
+    /// masterDetail), <see cref="GridLayout"/> being the default; empty = no view switcher.
+    /// (Java's fluent Listing.gridLayouts.)</summary>
+    public IReadOnlyList<string> GridLayouts { get; init; } = [];
     public bool Compact { get; init; }
     public string? EmptyStateMessage { get; init; }
     /// <summary>The route a row opens (<c>people/${row.id}</c>, interpolated against the clicked row

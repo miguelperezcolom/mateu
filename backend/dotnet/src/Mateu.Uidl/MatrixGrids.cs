@@ -23,7 +23,7 @@ public enum MatrixSelectionMode
 /// <summary>When an edited cell of a <see cref="MatrixGrid"/> reaches the server: Immediate (each
 /// commit runs the grid's EditActionId — the default) or Batch (edits stay in the page's state as
 /// <c>&lt;gridId&gt;_edits</c>, mark the page as changed and travel with its Save; read them with
-/// <see cref="MatrixEdits.From"/>). Experimental (since 3.0).</summary>
+/// <see cref="MatrixEdits.From(Mateu.Dtos.RunActionRqDto?, string)"/>). Experimental (since 3.0).</summary>
 public enum MatrixEditMode
 {
     Immediate,
@@ -49,6 +49,45 @@ public sealed record MatrixEditor(string? Type)
     public static MatrixEditor Text() => new("text");
 }
 
+/// <summary>A layer of a <see cref="MatrixGrid"/>: one of several values every cell can hold
+/// (allotment, sold, available, rate), read from the cell's Values by Id. The user picks which layers
+/// are shown, in the browser: one shows in the cells, several expand each row into one sub-row per
+/// layer. Editable lets an editable row's cells be edited in this layer, typed by Editor (over the
+/// row's); Hidden starts it unticked. Experimental (since 3.4).</summary>
+public sealed record MatrixLayer(string Id, string? Label = null)
+{
+    public bool Editable { get; init; }
+    public bool Hidden { get; init; }
+    public MatrixEditor? Editor { get; init; }
+}
+
+/// <summary>The paging of a <see cref="MatrixGrid"/>'s date window: its WindowActionId runs when the
+/// user clicks « or », with <c>_direction</c> (<c>previous</c> / <c>next</c>) and the grid's
+/// WindowStart as <c>_windowStart</c>. The action answers with the page for the new window.
+/// Experimental (since 3.4).</summary>
+public static class MatrixWindow
+{
+    /// <summary>The parameter that says which way the user paged.</summary>
+    public const string DirectionParameter = "_direction";
+
+    /// <summary>The parameter carrying the grid's WindowStart.</summary>
+    public const string StartParameter = "_windowStart";
+
+    /// <summary>-1 for « (previous), +1 for » (next), 0 when the request is not a window action.</summary>
+    public static int Step(RunActionRqDto? rq) => Parameter(rq, DirectionParameter) switch
+    {
+        "previous" => -1,
+        "next" => 1,
+        _ => 0,
+    };
+
+    /// <summary>The window start the grid was drawn with; null when it had none.</summary>
+    public static string? Start(RunActionRqDto? rq) => Parameter(rq, StartParameter);
+
+    private static string? Parameter(RunActionRqDto? rq, string name) =>
+        rq?.Parameters is { } parameters && MatrixValues.Get(parameters, name) is { } value ? MatrixValues.Text(value) : null;
+}
+
 /// <summary>Whether a <see cref="MatrixLegendItem"/> explains a cell's fill or its mark (ring).
 /// Experimental (since 3.0).</summary>
 public enum MatrixLegendKind
@@ -68,11 +107,22 @@ public sealed record MatrixLegendItem(string Label, string? Tone, MatrixLegendKi
 
 /// <summary>A bulk action over the selected cells of a <see cref="MatrixGrid"/>, shown (with the
 /// selection's size) while something is selected. It runs ActionId with <c>_selection</c> as a
-/// parameter — read it with <see cref="MatrixSelection.From"/>. Experimental (since 3.0).</summary>
+/// parameter — read it with <see cref="MatrixSelection.From"/>. <see cref="Parameters"/> travel
+/// with it (read them with <see cref="MatrixSelection.Parameter"/>), so one method serves several
+/// entries; actions with the same <see cref="Group"/> are one menu named by it; a
+/// <see cref="Confirmation"/> asks first (<c>{count}</c> in its message is the number of cells
+/// selected). Experimental (since 3.0).</summary>
 public sealed record MatrixSelectionAction(string ActionId, string Label)
 {
     public string? Icon { get; init; }
+    public IReadOnlyDictionary<string, object?>? Parameters { get; init; }
+    public string? Group { get; init; }
+    public ConfirmationTexts? Confirmation { get; init; }
 }
+
+/// <summary>The texts of a confirmation question: a title, the message, and what the two buttons
+/// say. What is left null takes the client's default.</summary>
+public sealed record ConfirmationTexts(string? Title = null, string? Message = null, string? ConfirmationText = null, string? DenialText = null);
 
 /// <summary>A tone a <see cref="MatrixGrid"/> cell takes when an expression holds, evaluated in the
 /// browser as the user types (<c>value</c> — a number when it reads as one —, <c>row</c>,
@@ -105,6 +155,13 @@ public static class MatrixSelection
         if (raw is null && rq.ComponentState is { } state) raw = MatrixValues.Get(state, StateKey(gridId));
         return CellsOf(raw);
     }
+
+    /// <summary>A parameter the selection action declared (<see cref="MatrixSelectionAction.Parameters"/>),
+    /// as text; null when the request does not carry it.</summary>
+    public static string? Parameter(RunActionRqDto? rq, string name) =>
+        rq?.Parameters is { } parameters && MatrixValues.Get(parameters, name) is { } value
+            ? Convert.ToString(value, CultureInfo.InvariantCulture)
+            : null;
 
     /// <summary>Reads a selection value (<c>[{rowId, columnIds: [...]}]</c>) into cells.</summary>
     public static IReadOnlyList<Cell> CellsOf(object? raw)
@@ -156,13 +213,24 @@ public static class MatrixEdits
     /// <summary>The state key the edits of grid <paramref name="gridId"/> travel under.</summary>
     public static string StateKey(string gridId) => gridId + "_edits";
 
-    public static IReadOnlyList<Edit> From(RunActionRqDto? rq, string gridId)
+    /// <summary>The state key the edits of layer <paramref name="layerId"/> of a layered grid travel
+    /// under: <c>&lt;gridId&gt;_edits_&lt;layerId&gt;</c> (<see cref="StateKey(string)"/> when blank).</summary>
+    public static string StateKey(string gridId, string? layerId) =>
+        string.IsNullOrWhiteSpace(layerId) ? StateKey(gridId) : StateKey(gridId) + "_" + layerId;
+
+    public static IReadOnlyList<Edit> From(RunActionRqDto? rq, string gridId) => FromKey(rq, StateKey(gridId));
+
+    /// <summary>The batch edits of one layer of a layered grid.</summary>
+    public static IReadOnlyList<Edit> From(RunActionRqDto? rq, string gridId, string? layerId) =>
+        FromKey(rq, StateKey(gridId, layerId));
+
+    private static IReadOnlyList<Edit> FromKey(RunActionRqDto? rq, string key)
     {
         if (rq is null) return [];
-        object? raw = rq.ComponentState is { } state ? MatrixValues.Get(state, StateKey(gridId)) : null;
+        object? raw = rq.ComponentState is { } state ? MatrixValues.Get(state, key) : null;
         if (raw is null && rq.Parameters is { } parameters
             && MatrixValues.Plain(MatrixValues.Get(parameters, "initiatorState")) is IDictionary<string, object?> initiator)
-            raw = MatrixValues.Get(initiator, StateKey(gridId));
+            raw = MatrixValues.Get(initiator, key);
         return EditsOf(raw);
     }
 

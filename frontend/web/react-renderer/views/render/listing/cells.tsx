@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Avatar, Button, Checkbox, Label, Link, Select, Text, TextInput } from '@kit'
 import { CheckIcon } from '@kit/icons'
 import { cellText } from '@rn/renderer/cellText'
@@ -7,11 +7,14 @@ import { cellIcon, firstRuleTone } from '@rn/core/toneRules'
 import { WireIcon } from '../catalogue/display/shared'
 import { dragMimeOf } from '@infra/ui/dragAndDrop.ts'
 import { formatNumberCell } from '@infra/ui/columnAlign.ts'
+import { lookupCellValue } from '@infra/ui/lookupLabel.ts'
+import { barGeometry } from '@infra/ui/barCell.ts'
 import { useController } from '@mr/render/ViewHost'
 import { actionScopeOf, rowActionNodes } from '@rn/core/actionMenus'
 import { RowActionsMenu, useActionRunner } from '../actions/ActionMenus'
 import { labelVariantOf } from '../looks'
 import { TONE_FG } from './tones'
+import { carriedIds, makeRowDraggable, rowElementOf } from './rowDrag'
 import { NUMERIC, isBool, withoutRowKey, type Dict, type Row } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
 import { rowIdOf } from '@rn/core/collectionMemory'
@@ -41,6 +44,35 @@ function BoolCell({ value }: { value: unknown }) {
   return on
     ? <span role="img" aria-label={tx('yes')} style={{ color: 'var(--fgColor-success)' }}><CheckIcon /></span>
     : <span role="img" aria-label={tx('no')} style={{ color: 'var(--fgColor-muted)' }}>—</span>
+}
+
+/** @DragRows: what the naming cell shows, making the row that holds it draggable (rowDrag.ts). */
+function RowDragMark({ mime, ids, children }: { mime: string; ids: string[]; children: React.ReactNode }) {
+  const ref = useRef<HTMLSpanElement | null>(null)
+  const carried = useRef(ids)
+  carried.current = ids
+  useEffect(() => {
+    const row = ref.current && (rowElementOf<HTMLElement>(ref.current) ?? ref.current)
+    return row ? makeRowDraggable(row, mime, () => carried.current) : undefined
+  }, [mime])
+  return <span ref={ref} title={tx('dragToMove')}>{children}</span>
+}
+
+/**
+ * A `bar` cell: a full-width track with the block at its offset, in the value's tone (accent when
+ * none), named by its label. Where the block goes is libs/mateu's barCell.ts — the web's own rule,
+ * held to conformance/client/bar-cells.json.
+ */
+export function BarCell({ value }: { value: unknown }) {
+  const bar = barGeometry(value)
+  if (!bar) return null
+  return (
+    <span className="mateu-bar-cell" role="img" aria-label={bar.label} title={bar.label} data-tone={bar.tone ?? undefined}
+      style={{ position: 'relative', display: 'block', width: '100%', minWidth: '4rem', height: '0.75rem', borderRadius: 'var(--borderRadius-small, 3px)', background: 'var(--bgColor-neutral-muted)' }}>
+      <span className="mateu-bar-block"
+        style={{ position: 'absolute', top: 0, bottom: 0, left: `${bar.left}%`, width: `${bar.width}%`, minWidth: 2, borderRadius: 'inherit', background: bar.tone ? TONE_FG[bar.tone] : 'var(--bgColor-accent-emphasis)' }} />
+    </span>
+  )
 }
 
 /** What a cell shows: an editor, a picture, a status label, a check, the row's link, a cell action, or the text. */
@@ -76,19 +108,7 @@ export function useCellRenderer(ctx: CellContext) {
       : text
   const handle = (row: Row, content: React.ReactNode): React.ReactNode => {
     if (!ctx.dragType) return content
-    const rowId = String(row['id'] ?? '')
-    return (
-      <span
-        draggable
-        onDragStart={(e) => {
-          const ids = ctx.selectedIds.includes(rowId) ? ctx.selectedIds : [rowId]
-          e.dataTransfer.setData(dragMimeOf(ctx.dragType), JSON.stringify(ids))
-          e.dataTransfer.effectAllowed = 'move'
-        }}
-        style={{ cursor: 'grab' }}
-        title={tx('dragToMove')}
-      >{content}</span>
-    )
+    return <RowDragMark mime={dragMimeOf(ctx.dragType)} ids={carriedIds(String(row['id'] ?? ''), ctx.selectedIds)}>{content}</RowDragMark>
   }
   // the row header: its picture (leadingPath), its link, its second line (captionPath), its status
   const header = (row: Row, col: ColDef, text: string): React.ReactNode => {
@@ -128,9 +148,13 @@ export function useCellRenderer(ctx: CellContext) {
       const src = pictureUrlOf(value)
       return src ? <Avatar src={src} size={24} alt="" square /> : null
     }
+    // a Bar: a block on a track at its offset (a trace's waterfall, a share, a progress)
+    if (col.dataType === 'bar') return <BarCell value={value} />
     // a number in the page's locale, grouped, at most two decimals — the web renderer's own rule
-    const number = formatNumberCell(value, col.dataType, document.documentElement.lang || undefined)
-    const text = number !== value ? String(number) : cellText(value, col.valueLabels, col)
+    // a @Lookup column draws the row's label (labelPath), the id stays the value
+    const drawn = lookupCellValue(row, col, value)
+    const number = formatNumberCell(drawn, col.dataType, document.documentElement.lang || undefined)
+    const text = number !== drawn ? String(number) : cellText(drawn, col.valueLabels, col)
     const shown = col === ctx.linkColumn ? header(row, col, text) : plain(row, col, text)
     const tip = col.tooltipPath ? String(row[col.tooltipPath] ?? '') : ''
     // one line, a long value cut with an ellipsis and whole in the tooltip (the web renderer's rule;

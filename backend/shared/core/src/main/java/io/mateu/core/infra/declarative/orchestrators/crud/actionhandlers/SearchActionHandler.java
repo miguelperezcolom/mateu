@@ -57,6 +57,9 @@ public class SearchActionHandler implements CrudOrchestratorActionHandler {
         new io.mateu.uidl.data.SearchRequest(
             searchText, filters, extracted.criteria(), pageable, ids);
     var found = orchestrator.search(request, httpRequest);
+    // the rows' @Lookup labels come from the listing's label supplier (DataMapper.withLookupLabels)
+    httpRequest.setAttribute(
+        io.mateu.core.domain.out.fragmentmapper.mappers.DataMapper.SEARCHED_LISTING, orchestrator);
     if (!ids.isEmpty() && found instanceof ListingData<?> listing) {
       // a hand-written search that did not honour request.ids() still shows only those rows
       found = IdSetFilter.narrow((ListingData<Object>) listing, ids, idField(orchestrator));

@@ -1,14 +1,20 @@
+import { appDensity, readerTextSpacing } from '../density.mjs'
 import { elementModuleUrl } from '../elements.mjs'
 import { sanitizeHtml, markdownToHtml } from '../richtext.mjs'
 import { formSectionsOf } from './tree.mjs'
 import { wizardOf } from './archetypes.mjs'
 import { dataProviderFactory, hostContentOf, panelExpanded } from './content.mjs'
-import { ojIconOf } from './shellNav.mjs'
+import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
 import { chromeText } from '../i18n.mjs'
+import { trendArrow, trendLook } from './trendLook.mjs'
 import {
   matrixSelectionModeOf, matrixEditorOf, matrixToneByRules, matrixSelectionFromEntries, matrixRowsMatchingFilter,
   matrixCellKey, matrixSelectionEntries, matrixSelectedCount,
 } from '../matrixModel.mjs'
+import {
+  matrixLayersOf, matrixVisibleLayers, matrixLayeredGrid, matrixDrawnEdits, matrixSelectionOnDrawnRows, matrixRefOfRow,
+  matrixReadLayerChoice, matrixBrowserStorage, matrixHasWindow, matrixSelectionOfRows,
+} from '../matrixLayers.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): single-component atom projections: matrix, map, action panel, grid tracks, avatar, metric, chart; the wizard step view.
 
 // ── MatrixGrid → oj-data-grid ────────────────────────────────────────────────────────────────
@@ -32,7 +38,8 @@ export const matrixSectionKey = (gridId, sectionId) => 'matrix:' + gridId + ':' 
 export function matrixIconOf(token) {
   if (!token) return { iconClass: '', iconText: '' }
   const t = String(token)
-  const cls = ojIconOf(t.indexOf(':') >= 0 || t.indexOf('oj-ux-') === 0 ? t : 'vaadin:' + t)
+  // a name (`set:name`) always draws an icon, never its own name; a bare word may be a short text
+  const cls = t.indexOf(':') >= 0 || t.indexOf('oj-ux-') === 0 ? ojIconOrGenericOf(t) : ojIconOf('vaadin:' + t)
   return cls ? { iconClass: cls, iconText: '' } : { iconClass: '', iconText: t }
 }
 
@@ -46,7 +53,7 @@ const numericEditor = (editor) => !!editor && (editor.type === 'integer' || edit
  */
 export function matrixCellLookOf(cell, toneRules) {
   const ruled = toneRules && toneRules.length && !cell.disabled
-    ? matrixToneByRules(toneRules, cell.v, cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
+    ? matrixToneByRules(toneRules, cell.v, cell.ruleRowId || cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
   const cls = ['mateu-matrix-cell', toneClass(ruled) || toneClass(cell.columnTone), markClass(cell.mark),
     cell.emphasis ? 'mateu-matrix-emphasis' : '', cell.child ? 'mateu-matrix-child' : '',
     cell.link ? 'mateu-matrix-link' : '', cell.editable ? 'mateu-matrix-editable' : '',
@@ -57,8 +64,21 @@ export function matrixCellLookOf(cell, toneRules) {
   return { cls, label, tone: ruled }
 }
 
-export function matrixSpecOf(m, id, state = {}) {
+/**
+ * The specification of a matrix for oj-data-grid. With `layers` it is drawn for the layers shown —
+ * `options.visible`, else the user's remembered choice, else the defaults (matrixLayers.mjs): the
+ * rows are matrixLayeredGrid's (ids mapped back to (row, layer) by `refs`), a layer's batch edits read
+ * from `<id>_edits_<layerId>`.
+ */
+export function matrixSpecOf(wireGrid, id, state = {}, options = {}) {
   const stateId = String(id || 'matrix')
+  const layers = matrixLayersOf(wireGrid)
+  const visibleLayers = matrixVisibleLayers(layers, options.visible !== undefined ? options.visible
+    : matrixReadLayerChoice(matrixBrowserStorage(), stateId))
+  const view = matrixLayeredGrid(wireGrid, visibleLayers)
+  const m = view.grid
+  const refs = view.refs
+  const layered = Object.keys(refs).length > 0
   const gridId = stateId.replace(/[^A-Za-z0-9_-]/g, '_')
   const columns = m.columns || []
   const attributeColumns = m.attributeColumns || []
@@ -69,14 +89,20 @@ export function matrixSpecOf(m, id, state = {}) {
   const selection = matrixSelectionModeOf(m.selection)
   const editsKey = stateId + '_edits'
   const selectionKey = stateId + '_selection'
-  const edits = batch && state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {}
+  const edits = !batch ? {} : layered ? matrixDrawnEdits(refs, (k) => (state || {})[k], stateId)
+    : (state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {})
+  // the layers' own state entries as they came (a write merges into them: rows not drawn keep theirs)
+  const layerState = {}
+  if (layered) for (const l of layers) { const k = stateId + '_edits_' + l.id; if (state && state[k] && typeof state[k] === 'object') layerState[k] = state[k] }
   const toneRules = (m.toneRules || []).filter((r) => r && r.when)
   // every data row, in tree order (the model's rows: id, editable, editor, cells), and where it sits
   const rows = []
   const keyOfRow = {}
   const expanded = []
   const cellsOf = (row, key, depth) => {
-    const out = { id: key, label: row.label || '', _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
+    // a layer's sub-row names its row once (on the first) and its layer on each
+    const heading = row.layerLabel ? (row.layerFirst ? row.label || '' : row.layerLabel) : (row.label || '')
+    const out = { id: key, label: heading, _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
     attributeColumns.forEach((col, i) => { out['a' + i] = (row.attributes || {})[col.id] == null ? '' : String(row.attributes[col.id]) })
     rows.push({ id: row.id, key, label: row.label || '', depth, editable: !!row.editable, editor: row.editor || null, cells: row.cells || [] })
     keyOfRow[row.id] = key
@@ -90,7 +116,7 @@ export function matrixSpecOf(m, id, state = {}) {
       const icon = matrixIconOf(wire.icon)
       const cell = {
         v: wire.disabled ? '' : (changed ? String(editedRow[col.id]) : original), original,
-        rowId: row.id, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
+        rowId: row.id, ruleRowId: matrixRefOfRow(refs, row.id).rowId, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
         tone: wire.tone || '', columnTone: col.tone || '', mark: wire.mark || '', tooltip: wire.tooltip || '',
         disabled: !!wire.disabled, past: !!(wire.past || col.past), emphasis: !!row.emphasis, child: depth > 0,
         link: !!(wire.link && m.cellActionId) && !wire.disabled, editable, changed,
@@ -154,10 +180,71 @@ export function matrixSpecOf(m, id, state = {}) {
     rowHeaderLabels: rowHeaderLabels.some(Boolean) ? rowHeaderLabels : null,
     columns: columns.map((c) => ({ id: c.id, label: c.label || c.id, past: !!c.past, editor: c.editor || null })),
     rows, keyOfRow, filterRows,
+    sectionLabels: (m.sections || []).map((s) => (s.header ? s.title + ' — ' + s.header : s.title || '')),
     selection, batch, editsKey, selectionKey, edits, toneRules,
-    initialSelection: matrixSelectionFromEntries(state && state[selectionKey]),
+    initialSelection: matrixSelectionFromEntries(layered ? matrixSelectionOnDrawnRows(refs, state && state[selectionKey]) : state && state[selectionKey]),
+    // layers (3.4): what is shown, the drawn rows' (row, layer), the wire to draw again from on a toggle
+    layers: layers.map((l) => ({ id: l.id, label: l.label || l.id })), visibleLayers, refs, layered, layerState,
+    wire: wireGrid, state: state || {},
+    windowActionId: matrixHasWindow(wireGrid) ? wireGrid.windowActionId : '', windowStart: wireGrid.windowStart || '',
     editActionId: m.editActionId || '', cellActionId: m.cellActionId || '',
-    selectionActionId: m.selectionActionId || '' }
+    selectionActionId: m.selectionActionId || '',
+    // what each selection action sends besides `_selection` (the bar's `data-mx-sel-index`)
+    selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId)
+      .map((a) => ({ actionId: a.actionId, parameters: a.parameters || null })) }
+}
+
+/** The selection bar's items: `{isGroup: false, actionId, label, icon…, index}` for an action of
+ *  its own, `{isGroup: true, label, options: [{value: '<grid>|<index>', label}]}` for a group. */
+export function matrixBarItemsOf(actions, gridDomId, interp = (x) => x) {
+  const items = []
+  const groups = new Map()
+  ;(actions || []).filter((a) => a && a.actionId).forEach((a, index) => {
+    const label = interp(a.label || a.actionId)
+    const group = String(a.group || '').trim()
+    if (!group) {
+      items.push({
+        key: String(index), isGroup: false, actionId: a.actionId, label, index: String(index),
+        iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
+      })
+      return
+    }
+    const option = { key: String(index), value: gridDomId + '|' + index, actionId: a.actionId, label }
+    if (groups.has(group)) { groups.get(group).options.push(option); return }
+    const item = { key: 'g' + index, isGroup: true, label: interp(group), options: [option], actionId: '', iconClass: '', hasIcon: false }
+    groups.set(group, item)
+    items.push(item)
+  })
+  return items
+}
+
+/** The content's width on a full page: the window less the page's margins and paddings. */
+const DENSE_PAGE_GUTTERS = 146
+/** A character of a dense cell (11.5px), and what a cell adds to its text. */
+const DENSE_CHAR = 5.7
+const DENSE_CELL_PAD = 2
+
+/**
+ * A dense matrix's widths, in px: the row header as wide as its longest label, the columns sharing
+ * what is left while each still holds its widest value — so a month of days fits a laptop — and never
+ * wider than the ordinary 104px. Text the reader spaces out (WCAG 1.4.12) counts with that spacing. Where they do not fit they keep their values whole and it scrolls.
+ */
+export function denseMatrixWidths(spec, windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1440, spacing = readerTextSpacing()) {
+  const char = DENSE_CHAR + spacing.letter
+  const longest = (texts) => texts.reduce((n, t) => Math.max(n, String(t == null ? '' : t).length), 0)
+  const depth = spec.rows.reduce((n, r) => Math.max(n, r.depth || 0), 0)
+  // the labels are bold; a section's follows its arrow (24px), a row's the indent under it (28px a level)
+  const labelled = (texts, before) => longest(texts) * (char + 0.4) + spacing.word * 2 + (spacing.letter ? 8 : 0) + before
+  const header = Math.min(224, Math.max(96, Math.round(Math.max(labelled((spec.sectionLabels || []), 30),
+    labelled(spec.rows.map((r) => r.label), 34 + depth * 40)))))
+  const word = longest(spec.columns.flatMap((c) => String(c.label || '').split(' ')))
+  const value = longest(spec.rows.flatMap((r) => (r.cells || []).map((c) => c && c.value)))
+  const least = Math.max(28, Math.ceil(Math.max(word, value) * char + spacing.word + DENSE_CELL_PAD))
+  const headers = spec.rowHeaderKeys.length
+  const share = Math.floor((windowWidth - DENSE_PAGE_GUTTERS - header * headers) / Math.max(1, spec.columns.length))
+  return { header: header + 'px', column: Math.min(104, Math.max(least, share)) + 'px',
+    // two lines of a day's header at the reader's line height; '' = the ordinary one
+    lines: spacing.line > 1.3 ? Math.ceil(2 * 12 * spacing.line + 4) + 'px' : '' }
 }
 
 /** The data tree the row filter keeps (sections only while one of their rows is kept). */
@@ -281,9 +368,12 @@ export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
   const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id, state)
   const expanded = new Set(spec.expanded)
   const displayRows = matrixDisplayRows(spec.data, (k) => expanded.has(k))
+  const dense = appDensity() === 'dense'
+  const denseWidths = dense ? denseMatrixWidths(spec) : null
   const shape = matrixShapeOf(spec, displayRows)
-  const entries = matrixSelectionEntries(shape, spec.initialSelection)
-  const count = matrixSelectedCount(entries)
+  const drawnEntries = matrixSelectionEntries(shape, spec.initialSelection)
+  // a layered grid's sub-rows count once per cell (the selection names cells, not layers)
+  const count = matrixSelectedCount(spec.layered ? matrixSelectionOfRows(spec.refs, drawnEntries) : drawnEntries)
   const selectable = spec.selection !== 'none'
   return {
     isMatrix: true,
@@ -304,11 +394,28 @@ export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
     selectionBarHidden: count === 0,
     selectionBarLabel: chromeText('matrixSelection'),
     selectionCountText: chromeText('matrixSelected', { count }),
-    selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId).map((a, i) => ({
-      key: String(i), actionId: a.actionId, label: interp(a.label || a.actionId),
-      iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
-    })),
+    // the bar's actions: a button each, and one menu for the actions that share a group (where its
+    // first one was declared); `index` points into spec.selectionActions (their parameters)
+    selectionActions: matrixBarItemsOf(m.selectionActions, 'mateuMatrix-' + spec.gridId, interp),
     clearSelectionLabel: chromeText('matrixClearSelection'),
+    // above the grid (3.4): the layer toggles (remembered per grid) and the « / » of the date window
+    hasLayerBar: spec.layers.length >= 2 || !!spec.windowActionId,
+    hasLayers: spec.layers.length >= 2,
+    layersLabel: chromeText('matrixLayers'),
+    layerToggles: spec.layers.map((l) => {
+      const on = spec.visibleLayers.includes(l.id)
+      return { key: l.id, layerId: l.id, label: interp(l.label), pressed: on ? 'true' : 'false',
+        lastShown: on && spec.visibleLayers.length === 1 ? 'true' : null,
+        cls: 'mateu-matrix-layer' + (on ? ' mateu-matrix-layer-on' : '') }
+    }),
+    hasWindow: !!spec.windowActionId,
+    windowActionId: spec.windowActionId,
+    windowStart: spec.windowStart,
+    windowLabel: interp(m.windowLabel || ''),
+    hasWindowLabel: !!m.windowLabel,
+    windowGroupLabel: interp(m.windowLabel || '') || null,
+    previousWindowLabel: chromeText('matrixPreviousWindow'),
+    nextWindowLabel: chromeText('matrixNextWindow'),
     // above the grid: the row filter and the add-column button
     hasTopBar: !!m.rowFilter || !!m.addColumnActionId,
     hasFilter: !!m.rowFilter,
@@ -325,7 +432,11 @@ export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
     })),
     // height to fit (header(s) + visible rows), with a ceiling: the grid scrolls inside
     // (an OBJECT: JET's :style does not accept the CSS string)
-    gridStyle: { width: '100%', height: Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
+    gridStyle: { width: '100%', height: dense
+      ? Math.min(40, 2.5 + (spec.columnHeaders.some((h) => h && h.children) ? 1.5 : 0) + displayRows.length * 1.5) + 'rem'
+      : Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
+    rowHeaderWidth: 'width:' + (dense ? denseWidths.header : '14rem'),
+    columnWidth: 'width:' + (dense ? denseWidths.column + (denseWidths.lines ? ';height:' + denseWidths.lines : '') : '6.5rem'),
     provider: matrixProviderFactory ? matrixProviderFactory(spec) : null,
     // the tone goes on the grid CELL (not on the text): JET asks for the class per context
     cellClassName: (ctx) => {
@@ -341,7 +452,8 @@ export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
     columnHeaderClassName: (ctx) => {
       if (ctx && ctx.level === 0 && (m.columns || []).some((c) => c.group)) return ''
       const col = (m.columns || [])[ctx && ctx.index]
-      return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : ''].filter(Boolean).join(' ')
+      return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : '',
+        dense && parseInt(denseWidths.column, 10) < 48 ? 'mateu-matrix-narrow-day' : ''].filter(Boolean).join(' ')
     },
     spec,
   }
@@ -391,6 +503,56 @@ export function actionPanelAtomOf(m, id, interp = (x) => x) {
     shortcut: String(m.shortcut || '').toLowerCase(),
     title: interp(m.label || 'I want to…') + (m.shortcut ? '  (' + shortcutHintOf(m.shortcut) + ')' : ''),
     hideToggle: !!m.hideUnpopulatedToggle,
+    // answered by an action (a listing row's «Actions…»): the modal is its layer, so the atom draws
+    // only its columns — no trigger, no oj-dialog of its own
+    overlay: !!m.overlay,
+    categories,
+  }
+}
+
+/** INLINE action panel (ActionPanel with inline: true): a LINK CLOUD drawn in the page — a
+ *  <nav> with one block per category (heading + list), in up to `columns` columns (fewer on narrow
+ *  screens: app.css), populated links first in bold with their count, empty ones dimmed. «Show
+ *  more» and «Hide empty» (an oj-switch) are DOM state (installLinkClouds): no round trip. Each
+ *  link is a borderless oj-button whose action goes out through blockAction, like the overlay's. */
+export function linkCloudAtomOf(m, id, interp = (x) => x) {
+  const max = m.maxPerCategory > 0 ? m.maxPerCategory : 10
+  const columns = m.columns > 0 ? Math.floor(m.columns) : 3
+  const cloudId = 'mateuLinkCloud-' + String(id || m.label || 'related').replace(/[^A-Za-z0-9_-]/g, '_')
+  const heading = interp(String(m.label || '').trim())
+  const categories = (m.categories || []).map((c, ci) => {
+    const links = (c.actions || [])
+      .map((a, i) => ({ a, i, populated: !!a.populated || a.count > 0 }))
+      .sort((x, y) => (Number(y.populated) - Number(x.populated)) || (x.i - y.i))
+      .map(({ a, populated }, i) => ({
+        label: interp(a.label || ''),
+        hasCount: a.count > 0,
+        countText: a.count > 0 ? String(a.count) : '',
+        actionId: a.actionId || '',
+        parameters: a.parameters || {},
+        disabled: !!a.disabled,
+        itemClass: 'mateu-lc-link' + (populated ? ' mateu-lc-populated' : ' mateu-lc-empty') + (i >= max ? ' mateu-lc-extra' : ''),
+      }))
+    const extra = Math.max(0, links.length - max)
+    const populated = links.filter((l) => l.itemClass.includes('mateu-lc-populated')).length
+    return {
+      key: cloudId + ':' + ci, headingId: cloudId + '-h' + ci, title: interp(c.title || ''), links, hasMore: extra > 0,
+      moreLabel: chromeText('showMore') + ' (' + extra + ')',
+      blockClass: 'mateu-lc-block' + (populated ? '' : ' mateu-lc-block-empty'),
+      // hiding the empty ones, «show more» only matters if populated links are past the cut
+      moreClass: 'mateu-lc-more' + (populated > max ? '' : ' mateu-lc-empty'),
+    }
+  }).filter((c) => c.links.length)
+  return {
+    isLinkCloud: true,
+    cloudId,
+    heading,
+    hasHeading: !!heading,
+    ariaLabel: heading || chromeText('relatedLinks'),
+    hideToggle: !!m.hideUnpopulatedToggle,
+    hideLabel: chromeText('hideEmpty'),
+    hasHead: !!heading || !!m.hideUnpopulatedToggle,
+    columnsStyle: '--mateu-link-cloud-columns: ' + columns,
     categories,
   }
 }
@@ -548,8 +710,10 @@ export function trendColorOf(trend, lowerIsBetter) {
   return { success: 'danger', danger: 'success' }[color] || color
 }
 
+/** The colour name of a trend's meaning (trendLook): success / danger / neutral. */
+const TONE_COLOR = { good: 'success', bad: 'danger', neutral: 'neutral' }
+
 export function metricOf(m, interp = (x) => x) {
-  const trend = m.trend || ''
   const title = interp(m.title || '')
   // the value interpolates like the texts around it (`value: ${state.visitors}` showed literally)
   const value = m.value == null ? '' : String(interp(String(m.value)))
@@ -557,6 +721,10 @@ export function metricOf(m, interp = (x) => x) {
   // the period the number covers ("Last 7 days"): under the value, and in the accessible text
   const timeframe = String(interp(m.timeframe || '') || '').trim()
   const trendLabel = m.trendLabel ? interp(m.trendLabel) : ''
+  // an arrow and a colour only for a REAL trend ("▲ of 5" was a count drawn as growth), lowerIsBetter
+  // applied (trendLook, conformance/client/kpi-trend.json); `trend` is what is drawn: '' when none
+  const look = trendLook(m.trend, trendLabel, m.lowerIsBetter)
+  const trend = look.direction === 'none' ? '' : look.direction
   const description = interp(m.description || '')
   return {
     title,
@@ -566,8 +734,8 @@ export function metricOf(m, interp = (x) => x) {
     value,
     unit,
     timeframe,
-    trendText: trend ? (TREND_TEXT[trend] || '') + (trendLabel ? ' ' + trendLabel : '') : trendLabel,
-    trendClass: 'oj-typography-body-sm ' + ({ success: 'mateu-trend-up', danger: 'mateu-trend-down' }[trendColorOf(trend, m.lowerIsBetter)] || 'oj-text-color-secondary'),
+    trendText: trend ? trendArrow(trend) + (trendLabel ? ' ' + trendLabel : '') : trendLabel,
+    trendClass: 'oj-typography-body-sm ' + ({ success: 'mateu-trend-up', danger: 'mateu-trend-down' }[TONE_COLOR[look.tone]] || 'oj-text-color-secondary'),
     description,
     // the raw trend, for the scoreboard item (scoreboardTrendOf)
     trend,
@@ -592,18 +760,21 @@ const PERCENT_TREND = /^\s*([+\-−]?)\s*(\d+(?:[.,]\d+)?)\s*%\s*(.*)$/
 
 /** A metric's trend as the scoreboard draws it: {periodChangeIndicator} for a percentage,
  *  {badge} for anything else, {} without a trend. */
-export function scoreboardTrendOf(trend, trendLabel, lowerIsBetter) {
+export function scoreboardTrendOf(rawTrend, trendLabel, lowerIsBetter) {
   const label = String(trendLabel || '').trim()
-  if (!trend && !label) return {}
-  const color = trendColorOf(trend, lowerIsBetter)
-  const pct = label.match(PERCENT_TREND)
+  if (!rawTrend && !label) return {}
+  // a real trend only (trendLook): a count beside `up` ("of 5") is a plain badge, no arrow, no colour
+  const look = trendLook(rawTrend, label, lowerIsBetter)
+  const trend = look.direction === 'none' ? '' : look.direction
+  const color = TONE_COLOR[look.tone]
+  const pct = trend ? label.match(PERCENT_TREND) : null
   if (pct) {
     const magnitude = Number(pct[2].replace(',', '.'))
     // an explicit sign wins; without one, the trend says which way it went
     const negative = pct[1] === '-' || pct[1] === '−' || (!pct[1] && trend === 'down')
     return { periodChangeIndicator: { value: negative ? -magnitude : magnitude, comparisonPeriod: pct[3].trim() }, trendColor: color }
   }
-  const glyph = trend ? (TREND_TEXT[trend] || '') : ''
+  const glyph = trendArrow(trend)
   return { badge: { text: [glyph, label].filter(Boolean).join(' '), status: color }, trendColor: color }
 }
 
@@ -715,7 +886,7 @@ export const RICH_ATOM_FLAGS = [
   'isResourceGrid', 'isAddOns', 'isStat', 'isNotice', 'isPropertyRow',
   // PMS challenge: any NEW atom has to be here — otherwise, on a page that also
   // carries fields the generic form wins (it only paints fields) and the atom disappears
-  'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
+  'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isLinkCloud', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
   // the display components of core/display.mjs
   'isKanban', 'isTimeline', 'isPricing', 'isOrgChart', 'isHeatmap', 'isFunnel', 'isFeatureGrid', 'isTestimonials',
   'isCallout', 'isComments', 'isFileList', 'isChecklist', 'isComparison', 'isProcessMonitor', 'isSkeleton', 'isIcon',

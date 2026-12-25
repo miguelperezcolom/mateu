@@ -4,14 +4,15 @@ import { keyboardFindings } from './keyboard';
 import { isNoise, motionFindings, textSpacingFindings } from './extra';
 import { genericInteractions } from './interactions';
 import { TASKS } from './tasks';
-import { GALLERY, keyOf, loadBaseline, record, shotPath, targetOf, UNSTABLE, views, writing } from './matrix';
+import { GALLERY, keyOf, loadBaseline, record, shotPath, subjectTypeOf, targetOf, UNSTABLE, views, writing } from './matrix';
 
 /**
  * The conformance matrix (conformance/matrix/README.md): every gallery page (every documented
  * component in its variants and states, and the page templates) on one renderer × backend, in each
  * view (light/dark × desktop/tablet/phone/320 px). Per page and view: it renders (no failure text,
  * no unsupported placeholder, not blank), nothing cut / overlapping / scrolling sideways, phone
- * targets ≥ 24 px, axe WCAG 2.2 AA, no console error / page error / failed Mateu request; on the
+ * targets ≥ 24 px, axe WCAG 2.2 AA, no console error / page error / failed Mateu request, the page's
+ * component found by its data-mateu-type (subjectTypeOf); on the
  * desktop view also keyboard-only use, text spacing, reduced motion, the generic interactions and
  * the page's named tasks. A full-page screenshot per view feeds the visual diff.
  *
@@ -75,6 +76,12 @@ for (const pageDef of GALLERY.filter((p) => !only || only.includes(p.route))) {
         const ms = Date.now() - started;
         const dom = await domFindings(page, view.width < 600);
         findings.push(...dom, ...(await axeFindings(page)));
+        // the renderer-neutral hook: the page's component carries data-mateu-type (CSS pierces open
+        // shadow roots) — what tests and the video recordings find a component by, on every renderer
+        const subject = subjectTypeOf(pageDef.route, renderer.id);
+        if (subject && (await page.locator(`[data-mateu-type="${subject}"]`).count()) === 0) {
+          findings.push({ check: 'hook', rule: 'data-mateu-type-missing', sample: subject });
+        }
         const shot = shotPath(target, pageDef.route, view.id);
         await fullShot(page, shot);
         if (view.deep) {

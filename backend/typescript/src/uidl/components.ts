@@ -120,6 +120,37 @@ export interface StatusItem {
 }
 export const StatusList = fluent<ComponentProps & { items?: StatusItem[] }>("StatusList");
 
+/** An action of an {@link ActionPanel}: populated marks one with data behind it (listed first and
+ *  emphasised); a count greater than zero implies it and is shown next to the label. */
+export interface ActionPanelItem {
+  label?: string;
+  actionId?: string;
+  parameters?: Record<string, unknown>;
+  count?: number;
+  populated?: boolean;
+  disabled?: boolean;
+}
+/** A column (or, inline, a block) of an {@link ActionPanel}: a title and its actions. */
+export interface ActionPanelCategory {
+  title?: string;
+  actions?: ActionPanelItem[];
+}
+export interface ActionPanelProps extends ComponentProps {
+  label?: string;
+  shortcut?: string;
+  categories?: ActionPanelCategory[];
+  maxPerCategory?: number;
+  hideUnpopulatedToggle?: boolean;
+  /** Drawn IN the page as a link cloud (a record page's related records) instead of behind a trigger. Experimental. */
+  inline?: boolean;
+  /** The link cloud's columns (0 = 3, fewer on narrow screens). Experimental. */
+  columns?: number;
+}
+/** A categorised ACTION PANEL: a trigger opening the record's actions in columns, one per category;
+ *  `inline: true` draws the same panel in the page as a link cloud. Returned by an ACTION it opens at
+ *  once as a layer (a record's "Actions…"), built only when asked for. Experimental. */
+export const ActionPanel = fluent<ActionPanelProps>("ActionPanel");
+
 export interface FormFieldProps extends ComponentProps {
   fieldId: string;
   label?: string;
@@ -295,6 +326,9 @@ export const ListingComponent = fluent<
     searchable?: boolean;
     pageSize?: number;
     gridLayout?: string;
+    /** The layouts the user may switch the results between (table | list | cards |
+     *  masterDetail), `gridLayout` being the default; empty = no view switcher. */
+    gridLayouts?: string[];
     listingType?: string;
     toolbar?: Component[];
     groupActions?: Component[];
@@ -361,8 +395,12 @@ export interface QueueGroup {
 /** Groups of clickable work cards (each card dispatches `actionId` with `_item` = its id). */
 export const TaskQueue = fluent<ComponentProps & { actionId?: string; groups?: QueueGroup[] }>("TaskQueue");
 
-/** The views a Calendar can show. */
-export const CalendarView = { month: "month", week: "week", day: "day", list: "list" } as const;
+/**
+ * The views a Calendar can show. Since 3.4 (experimental): `year` (twelve mini-months, a click on a
+ * day or a month drilling into it), `rolling` (the `rollingDays` days STARTING at the anchor) and
+ * `past` (the `pastDays` days ENDING at it).
+ */
+export const CalendarView = { month: "month", week: "week", day: "day", list: "list", year: "year", rolling: "rolling", past: "past" } as const;
 export type CalendarView = (typeof CalendarView)[keyof typeof CalendarView];
 /** An event of a Calendar: `date` (and `endDate`) as ISO dates (`2026-12-01`) or Dates. */
 export interface CalendarEvent {
@@ -381,7 +419,13 @@ export interface CalendarDay {
   label?: string;
   tone?: string;
 }
-export const Calendar = fluent<ComponentProps & { month?: string | Date; events?: CalendarEvent[]; view?: string; views?: string[]; days?: CalendarDay[]; dayActionId?: string }>("Calendar");
+/**
+ * A calendar with events. `rollingDays` / `pastDays` size the `rolling` / `past` windows (absent:
+ * 30 days each); `viewActionId`, when set, makes a drill-down (a day or a month of the year view, a
+ * day's "+N more") dispatch that action with `_view` and `_date` instead of switching in place —
+ * what `CalendarPage` does. The three are experimental (since 3.4).
+ */
+export const Calendar = fluent<ComponentProps & { month?: string | Date; events?: CalendarEvent[]; view?: string; views?: string[]; days?: CalendarDay[]; dayActionId?: string; rollingDays?: number; pastDays?: number; viewActionId?: string }>("Calendar");
 
 /** A bar of a Gantt chart: `start`/`end` as ISO dates or Dates, `progress` 0–100. */
 export interface GanttTask {

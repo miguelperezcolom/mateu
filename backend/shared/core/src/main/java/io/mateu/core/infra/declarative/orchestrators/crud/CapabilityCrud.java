@@ -239,6 +239,11 @@ public class CapabilityCrud extends Crud<Object, Object, Object, Object, Object,
     return target.gridLayout();
   }
 
+  @Override
+  public java.util.List<GridLayout> gridLayouts() {
+    return target.gridLayouts();
+  }
+
   // the listing's export switches: the bridge used to answer Listing's defaults (false), so a
   // navigable/editable listing that offered CSV showed no Export button
   @Override

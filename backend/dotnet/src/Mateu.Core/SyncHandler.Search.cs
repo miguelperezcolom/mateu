@@ -134,11 +134,11 @@ internal sealed partial class SyncHandler
             .Cast<object>().ToList();
         var summaries = ListingSummaries(found, content, rowType, listing);
         if (found.GetType().GetProperty("TotalElements")!.GetValue(found) is not long total)
-            return PageRows(content, props, rq, summaries, wholeResult: true);
+            return PageRows(content, props, rq, summaries, wholeResult: true, listing: listing);
         var page = ToInt(GetState(rq.ComponentState, "page"), 0);
         var size = ToInt(GetState(rq.ComponentState, "size"), 10);
         if (size <= 0) size = content.Count == 0 ? 1 : content.Count;
-        var rows = content.Select(item => RowDict(item, props)).ToList();
+        var rows = content.Select(item => listing is null ? RowDict(item, props) : WithLookupLabels(RowDict(item, props), item, props, listing)).ToList();
         return CrudData(rows, size, page, total, summaries, rq);
     }
 
@@ -240,7 +240,7 @@ internal sealed partial class SyncHandler
     /// <summary>Sorts (Pageable.sort), paginates and serializes rows into the standard listing
     /// data fragment — shared by crud and declarative-listing searches.</summary>
     private static UIIncrementDto PageRows(List<object> items, List<PropertyInfo> props, RunActionRqDto rq,
-        Dictionary<string, object?>? extras = null, bool wholeResult = false)
+        Dictionary<string, object?>? extras = null, bool wholeResult = false, object? listing = null)
     {
         var propByCamel = props.ToDictionary(p => Naming.CamelCase(p.Name), p => p);
         foreach (var spec in EnumerateSort(rq.ComponentState).AsEnumerable().Reverse())
@@ -254,7 +254,7 @@ internal sealed partial class SyncHandler
         var page = ToInt(GetState(rq.ComponentState, "page"), 0);
         var size = ToInt(GetState(rq.ComponentState, "size"), 10);
         if (size <= 0) size = total == 0 ? 1 : total;
-        var rows = items.Skip(page * size).Take(size).Select(item => RowDict(item, props)).ToList();
+        var rows = items.Skip(page * size).Take(size).Select(item => listing is null ? RowDict(item, props) : WithLookupLabels(RowDict(item, props), item, props, listing)).ToList();
         // a listing's whole, unpaged result that fits the first page IS that page: its size is the
         // rows it holds, as Java's ListingData.from(rows) says (Page(pageSize = rows.size()))
         var pageSize = wholeResult && page == 0 && total <= size ? total : size;
@@ -356,6 +356,26 @@ internal sealed partial class SyncHandler
             .Where(ReadableValues.MayRead)
             .ToList();
 
+    /// <summary>A listing row with its [Lookup] properties' LABELS beside their ids
+    /// (&lt;field&gt;-label): the column reads it (GridColumn.labelPath), so "t-3" is drawn "Platform",
+    /// and the id stays the row's value. The label is the listing's, when it is an
+    /// ILookupLabelSupplier (as on a form); with none, nothing is added. (Java's
+    /// DataMapper.withLookupLabels.)</summary>
+    private static Dictionary<string, object?> WithLookupLabels(Dictionary<string, object?> row, object item, List<PropertyInfo> props, object listing)
+    {
+        if (listing is not ILookupLabelSupplier labels) return row;
+        foreach (var p in props)
+        {
+            if (p.Find<LookupAttribute>() is null || p.GetValue(item) is not { } id) continue;
+            var fieldId = Naming.CamelCase(p.Name);
+            var label = id is System.Collections.IEnumerable ids and not string
+                ? string.Join(", ", ids.Cast<object>().Select(each => labels.Label(fieldId, each)).Where(l => l is not null))
+                : labels.Label(fieldId, id);
+            if (label is not null) row[fieldId + "-label"] = label;
+        }
+        return row;
+    }
+
     /// <summary>A row as a camelCase dict; a self-referential children list (tree layouts)
     /// recurses so every level of the hierarchy rides in the same payload.</summary>
     private static Dictionary<string, object?> RowDict(object item, List<PropertyInfo> props) =>
@@ -432,7 +452,7 @@ internal sealed partial class SyncHandler
         {
             var content = (System.Collections.IEnumerable)found.GetType().GetProperty("Content")!.GetValue(found)!;
             var totalElements = (long)found.GetType().GetProperty("TotalElements")!.GetValue(found)!;
-            var pushedRows = content.Cast<object>().Select(item => RowDict(item, props)).ToList();
+            var pushedRows = content.Cast<object>().Select(item => WithLookupLabels(RowDict(item, props), item, props, instance)).ToList();
             var pushedCrud = new Dictionary<string, object?>
             {
                 ["page"] = new { content = Numbered(pushedRows, pageable.Page, pageable.Size), pageSize = pageable.Size, pageNumber = pageable.Page, totalElements },
@@ -472,7 +492,7 @@ internal sealed partial class SyncHandler
         {
             var row = new Dictionary<string, object?>();
             foreach (var p in props) row[Naming.CamelCase(p.Name)] = MappedCell(p, p.GetValue(item));
-            rows.Add(row);
+            rows.Add(WithLookupLabels(row, item, props, instance));
         }
         var crudData = new Dictionary<string, object?>
         {

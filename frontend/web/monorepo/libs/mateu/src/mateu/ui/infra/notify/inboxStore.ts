@@ -1,4 +1,5 @@
 import type { AppNotification, MessageAction, NotificationsChanged } from '@mateu/shared/apiClients/dtos/Progress.ts'
+import { uiLocale } from '@infra/ui/uiLocale.ts'
 
 /**
  * The notification INBOX's state on this page: the server's list (`NotificationsSupplier`, fetched
@@ -126,7 +127,7 @@ export const entryOfMessage = (message: {
     title: message.title || message.text || '',
     text: message.title ? message.text : null,
     unread: true,
-    when: now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+    when: now.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' }),
     variant: message.variant ?? null,
     actions: message.actions ?? [],
     local: true,

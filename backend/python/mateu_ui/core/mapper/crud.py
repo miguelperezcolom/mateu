@@ -30,7 +30,7 @@ from mateu_ui.dtos import (
     Trigger,
     VerticalLayoutMetadata,
 )
-from mateu_ui.uidl.markers import ColumnWidth, GroupDisplay, IconFor, Line, Priority, Style, ToneWhen
+from mateu_ui.uidl.markers import ColumnWidth, Frozen, FrozenEdge, GroupDisplay, IconFor, Line, Priority, Style, ToneWhen
 from mateu_ui.dtos.records import IconSpec, ToneRule
 from mateu_ui.uidl.markers import Status as StatusMarker
 from mateu_ui.uidl.page_size import PageSizeSupplier, declared_page_size
@@ -85,6 +85,7 @@ from mateu_ui.uidl.export import ExportColumn
 
 from ..export import FORMATS, CallersColumn
 from ..titles import record_title, titled_by_data
+from . import grid_layouts
 from ._base import MixinBase
 from .crud_modes import crud_form_mode, editable_in_a_row
 from ._common import (
@@ -118,6 +119,23 @@ def without_technical_id(fields: list, rows_clickable: bool) -> list:
     if not rows_clickable or len(fields) < 2:
         return fields
     return [f for f in fields if not (f.name == "id" and not f.has(Label))]
+
+def frozen_at_their_edges(fields: list) -> list:
+    """Each ``Frozen()`` column moved to its edge (Java's ListingColumnBuilder.frozenAtTheirEdges):
+    the start-frozen columns first, then the rest, then the end-frozen ones — each group in
+    declaration order. A grid only freezes from its edges: a frozen column left in the middle of
+    the row would overlap its neighbours."""
+    def edge(f):
+        marker = f.marker(Frozen)
+        return None if marker is None else FrozenEdge(marker.value)
+    if all(edge(f) is None for f in fields):
+        return fields
+    return (
+        [f for f in fields if edge(f) is FrozenEdge.START]
+        + [f for f in fields if edge(f) is None]
+        + [f for f in fields if edge(f) is FrozenEdge.END]
+    )
+
 
 class CrudMapperMixin(MixinBase):
     # ── CRUD ───────────────────────────────────────────────────────────────────
@@ -169,9 +187,9 @@ class CrudMapperMixin(MixinBase):
         columns: list[GridColumn] = []
         # the rows open by click: the technical id is not a column (W-V-TABLE-ID); HiddenInList(): the
         # entity field has no listing column (Java's ListingColumnBuilder)
-        for f in without_technical_id(
+        for f in frozen_at_their_edges(without_technical_id(
             [f for f in view_fields(element) if self.visible(f) and not f.has(HiddenInList)], True
-        ):
+        )):
             editable = inline and editable_in_a_row(f)
             columns.append(GridColumn(id=camel_case(f.name), metadata=listing_column(column_options(self.typed_column(GridColumnMeta(
                 id=camel_case(f.name),
@@ -236,6 +254,13 @@ class CrudMapperMixin(MixinBase):
                 rows_selection_enabled=True,
                 # Crud.bulk_bar(): the selection actions in a bulk bar (Java's CrudlDto.bulkBar)
                 bulk_bar=_bulk_bar(instance if instance is not None else cls),
+                # Crud.grid_layouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
+                grid_layout=grid_layouts.default_of(
+                    grid_layouts.grid_layout_of(instance if instance is not None else cls),
+                    grid_layouts.grid_layouts_of(instance if instance is not None else cls)),
+                grid_layouts=grid_layouts.offered(
+                    grid_layouts.grid_layout_of(instance if instance is not None else cls),
+                    grid_layouts.grid_layouts_of(instance if instance is not None else cls)),
                 # @page_size / PageSizeSupplier: the listing's DEFAULT page size
                 page_size=declared_page_size(
                     instance if instance is not None
@@ -547,7 +572,7 @@ class CrudMapperMixin(MixinBase):
             f for f in (view_fields(row_type) if row_type is not None else [])
             if self.grid_row_type(f) is None and self.visible(f)
         ]
-        for f in without_technical_id(row_fields, rows_clickable):
+        for f in frozen_at_their_edges(without_technical_id(row_fields, rows_clickable)):
             columns.append(GridColumn(id=camel_case(f.name), metadata=listing_column(column_options(self.typed_column(GridColumnMeta(
                 id=camel_case(f.name),
                 label=(f.marker(Label).value if f.has(Label) else humanize(f.name)),
@@ -623,7 +648,8 @@ class CrudMapperMixin(MixinBase):
                          # Listing.bulk_bar(): the selection actions in a bulk bar
                          bulk_bar=_bulk_bar(cls),
                          filters=listing_filters,
-                         grid_layout=cls().grid_layout(),
+                         grid_layout=grid_layouts.default_of(cls().grid_layout(), grid_layouts.grid_layouts_of(cls)),
+                         grid_layouts=grid_layouts.offered(cls().grid_layout(), grid_layouts.grid_layouts_of(cls)),
                          group_by=self.group_by_of(row_type) if row_type is not None else None,
                          **self.caller_shape(row_type),
                          group_actions=self.group_action_buttons(cls),
@@ -1009,9 +1035,14 @@ def listing_data_type(t) -> str:
     UI's locale, and everything else — text, enums — is "string"."""
     import datetime as _dt
 
+    from mateu_ui.uidl.listing import Bar
+
     t = _unwrap_optional(t)
     if t is bool:
         return "bool"
+    # a Bar is drawn as a block on its scale (Java's ColumnTypeMapper)
+    if t is Bar:
+        return "bar"
     if t is int:
         return "integer"
     if t in (float, Decimal):
@@ -1125,7 +1156,8 @@ def parse_px(value: str | None) -> float:
 def column_options(meta: GridColumnMeta, f) -> GridColumnMeta:
     """The options a reflected listing row field declares (Java's ListingColumnBuilder.getColumn):
     Priority() → priority/identifier; ColumnWidth() → a fixed width, flex-grow "0", the column's
-    own text as its tooltip unless a Tooltip() names another field; Line(); Style()."""
+    own text as its tooltip unless a Tooltip() names another field; Line(); Style(); Frozen() →
+    frozen / frozen_to_end (3.4)."""
     update: dict = {}
     # a Status(mappings) field's cells are status chips (Java's ColumnTypeMapper)
     if f.has(StatusMarker):
@@ -1143,9 +1175,19 @@ def column_options(meta: GridColumnMeta, f) -> GridColumnMeta:
     line = f.marker(Line)
     if line is not None:
         update["line"] = line.value
+    # Frozen(): the column stays in view at its edge while the table scrolls sideways (3.4)
+    frozen = f.marker(Frozen)
+    if frozen is not None:
+        if FrozenEdge(frozen.value) is FrozenEdge.END:
+            update["frozen_to_end"] = True
+        else:
+            update["frozen"] = True
     style = f.marker(Style)
     if style is not None and style.value:
         update["style"] = style.value
+    # a Lookup() column draws its label (the row's <field>-label); the id stays the value (3.4)
+    if f.has(Lookup):
+        update["label_path"] = camel_case(f.name) + "-label"
     update.update(cell_rules(f))
     return meta.model_copy(update=update) if update else meta
 

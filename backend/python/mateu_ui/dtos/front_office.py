@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import (
+    TYPE_CHECKING,
     Any,
     Literal,
 )
@@ -10,6 +11,9 @@ from typing import (
 from pydantic import Field, model_serializer
 
 from .base import Wire
+
+if TYPE_CHECKING:  # resolved when the package rebuilds its models (dtos/__init__.py)
+    from .records import ConfirmationTextsRecord
 
 
 class ChipRecord(Wire):
@@ -129,11 +133,28 @@ class ActionPanelMetadata(Wire):
     """Categorised action panel ("I want to…") (mirrors ``ActionPanelDto``)."""
 
     type: Literal["ActionPanel"] = "ActionPanel"
-    label: str = "I want to…"
+    # the trigger's label; an inline link cloud's optional heading (None = no heading)
+    label: str | None = "I want to…"
     shortcut: str | None = None
     categories: list[ActionPanelCategoryRecord] = Field(default_factory=list)
     max_per_category: int = 10
     hide_unpopulated_toggle: bool = False
+    #: drawn in the page as a link cloud instead of behind a trigger (omitted when false)
+    inline: bool = False
+    #: the link cloud's columns (inline only, defaulted to 3 by the mapper; omitted when 0)
+    columns: int = 0
+    #: An action answered with it (a listing row's "Actions…"): it opens at once, without its
+    #: trigger, and closing it removes it.
+    overlay: bool = False
+
+    @model_serializer(mode="wrap")
+    def _omit_inline_defaults(self, handler):
+        data = handler(self)
+        if not data.get("inline", True):
+            data.pop("inline", None)
+        if data.get("columns", 1) == 0:
+            data.pop("columns", None)
+        return data
 
 
 class MergeRecordRecord(Wire):
@@ -199,6 +220,18 @@ class MatrixCellRecord(Wire):
     tooltip: str | None = None
     disabled: bool = False
     past: bool = False
+    #: the value in each layer, by layer id (3.4); None for a grid without layers
+    values: dict[str, str] | None = None
+
+
+class MatrixLayerRecord(Wire):
+    """A layer of a matrix grid: one of the values each cell holds (mirrors ``MatrixLayerDto``)."""
+
+    id: str | None = None
+    label: str | None = None
+    editable: bool = False
+    hidden: bool = False
+    editor: MatrixEditorRecord | None = None
 
 
 class MatrixRowRecord(Wire):
@@ -231,6 +264,12 @@ class MatrixSelectionActionRecord(Wire):
     action_id: str | None = None
     label: str | None = None
     icon: str | None = None
+    #: fixed parameters sent with the selection; None when there are none
+    parameters: dict[str, Any] | None = None
+    #: the menu it is an item of; None for a button of its own
+    group: str | None = None
+    #: the question asked before it runs; None to run at once
+    confirmation: ConfirmationTextsRecord | None = None
 
 
 class MatrixToneRuleRecord(Wire):
@@ -267,6 +306,12 @@ class MatrixGridMetadata(Wire):
     attribute_columns: list[MatrixColumnRecord] = Field(default_factory=list)
     add_column_action_id: str | None = None
     add_column_label: str | None = None
+    #: the layers a cell's values are in (3.4); empty: one value per cell
+    layers: list[MatrixLayerRecord] = Field(default_factory=list)
+    #: the action « / » run to page the date window (3.4); None: no paging
+    window_action_id: str | None = None
+    window_start: str | None = None
+    window_label: str | None = None
 
 
 class MapMarkerRecord(Wire):
@@ -313,6 +358,10 @@ class QueueItemRecord(Wire):
     caption: str | None = None
     badges: list[ChipRecord] = Field(default_factory=list)
     selected: bool = False
+    #: An optional button on the card (``actionLabel`` + ``actionId``), dispatched with
+    #: ``{"_item": id}`` — e.g. "Claim" on a team queue's card (QueueItemDto.actionLabel/actionId).
+    action_label: str | None = None
+    action_id: str | None = None
 
 
 class QueueGroupRecord(Wire):

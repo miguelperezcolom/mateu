@@ -50,12 +50,30 @@ class MateuSchemaProviderTest : BasePlatformTestCase() {
     "VerticalLayout",
   )
 
-  /** A component nested in a page: its `type:` values and, once chosen, its own keys. */
-  fun testNestedComponentTypeValues() = assertOffers(
-    "specs/ui/page.yaml",
-    "type: VerticalLayout\ncontent:\n  - type: $caret\n",
-    "Button", "FormField", "Listing",
-  )
+  /** A page another tool keeps next to its own files: recognised by its name, wherever it is. */
+  fun testAUiYamlOutsideSpecsUi() {
+    val start = System.nanoTime()
+    assertOffers("forms/approval.ui.yaml", "layout:\n  type: VerticalLayout\n  content:\n    - type: $caret\n", "Card", "FormField")
+    val ms = (System.nanoTime() - start) / 1_000_000
+    assertTrue("nested type: completion took $ms ms", ms < NestedTypeCompletionSpeedTest.LIMIT_MS)
+    assertTrue(io.mateu.ijp.visualeditor.MateuVisualEditorProvider().accept(project, myFixture.file.virtualFile))
+    for (path in listOf("forms/approval.form.yaml", "forms/ui.yaml", "forms/a.ui.json")) {
+      val other = myFixture.addFileToProject(path, "name: A\n").virtualFile
+      assertFalse(path, io.mateu.ijp.visualeditor.MateuVisualEditorProvider().accept(project, other))
+    }
+  }
+
+  /**
+   * A component nested in a page: its `type:` values and, once chosen, its own keys. Timed: the JSON-schema engine took
+   * 24 s for this on a laptop (100 s, the platform's test timeout, on a CI VM); SpecsTypeCompletionContributor answers
+   * it in milliseconds, and the limit fails the slow path on any machine.
+   */
+  fun testNestedComponentTypeValues() {
+    val start = System.nanoTime()
+    assertOffers("specs/ui/page.yaml", "type: VerticalLayout\ncontent:\n  - type: $caret\n", "Button", "FormField", "Listing")
+    val ms = (System.nanoTime() - start) / 1_000_000
+    assertTrue("nested type: completion took $ms ms (limit ${NestedTypeCompletionSpeedTest.LIMIT_MS} ms)", ms < NestedTypeCompletionSpeedTest.LIMIT_MS)
+  }
 
   fun testNestedComponentKeys() = assertOffers(
     "specs/ui/page2.yaml",

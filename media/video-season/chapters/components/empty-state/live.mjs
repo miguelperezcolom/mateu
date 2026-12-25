@@ -1,20 +1,20 @@
 // C43 Empty state — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Display → Notices, callouts &
 // empty states, its YAML panel, then the Java one, pressing New walk-in booking (it only returns a message).
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/notices';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('empty', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
-    await scrollNow(page, page.getByText('No arrivals yet', { exact: true }).nth(0), 420);
+    await scrollNow(page, page.locator(word('No arrivals yet')).nth(0), 420);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera([page.getByText('No arrivals yet', { exact: true }).nth(0), page.getByText('Bookings for today will show up here as they come in.', { exact: true }).first()], { dur: 1.0, pad: 170, zmax: 2.0 });
-    await s.moveTo(page.getByText('No arrivals yet', { exact: true }).nth(0), 0.9);
+    await s.camera([page.locator(word('No arrivals yet')).nth(0), page.locator(word('Bookings for today will show up here as they come in.')).filter({ visible: true }).first()], { dur: 1.0, pad: 170, zmax: 2.0 });
+    await s.moveTo(page.locator(word('No arrivals yet')).nth(0), 0.9);
     await s.untilCue(1, -0.4);
-    await s.moveTo(page.getByText('Bookings for today will show up here as they come in.', { exact: true }).first(), 0.8);
+    await s.moveTo(page.locator(word('Bookings for today will show up here as they come in.')).filter({ visible: true }).first(), 0.8);
     await s.hold(1.8);
     await s.park(0.6);
   }, VIEW);
@@ -28,7 +28,7 @@ export async function run(c) {
     await s.moveTo(page.getByRole('button', { name: 'New walk-in booking', exact: true }).first(), 0.9);
     await s.untilCue(1, 0.5);
     await s.click(page.getByRole('button', { name: 'New walk-in booking', exact: true }).first());
-    await page.getByText(/^Starting a walk-in booking/).first().waitFor({ timeout: 5000 });
+    await page.getByText(/^Starting a walk-in booking/).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(3.4);
     await s.park(0.6);
   }, VIEW);

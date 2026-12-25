@@ -10,5 +10,9 @@ public record ComparisonCardDto(
     String rightLabel,
     String rightValue,
     String delta,
-    String trend)
+    String trend,
+    /** Good when it falls: the delta keeps its arrow and swaps its color; omitted when false. */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        boolean lowerIsBetter)
     implements ComponentMetadataDto {}

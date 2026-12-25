@@ -56,7 +56,9 @@ export const defaultSizingOf = <T extends ColumnLike>(c: T): T => {
  *  6rem — the values do not count, a long one is cut with an ellipsis instead. */
 export const textColumnStartWidth = (label: string | null | undefined): string => {
     const chars = Math.min(40, String(label ?? '').trim().length)
-    return `max(6rem, calc(${chars}ch + 3rem))`
+    // in rem, not ch: a header cell and a body cell have fonts of different sizes, and a width in ch
+    // would put the header out of line with its column
+    return `max(6rem, calc(${chars * 0.625}rem + 3rem))`
 }
 
 // a wire node's metadata: a GridColumn, or a GridGroupColumn with its own columns

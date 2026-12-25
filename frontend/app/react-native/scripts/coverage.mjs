@@ -112,7 +112,7 @@ export const RN_COVERAGE = {
   FileList: { status: 'full' },
   Checklist: { status: 'full' },
   ComparisonCard: { status: 'full' },
-  ActionPanel: { status: 'full', note: 'modal; its `shortcut` opens it from a hardware keyboard on the web build' },
+  ActionPanel: { status: 'full', note: 'modal; its `shortcut` opens it from a hardware keyboard on the web build; inline: a link cloud in the page (LinkCloudRenderer)' },
   RecordMerge: { status: 'full', note: 'one card per field (records as rows of radios)' },
   MatrixGrid: { status: 'full' },
   PlanningBoard: { status: 'full', note: 'drag + select (PanResponder)' },

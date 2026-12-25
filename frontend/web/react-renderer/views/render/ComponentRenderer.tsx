@@ -19,15 +19,18 @@ import { CrudRenderer } from './CrudRenderer'
 import { buttonVariantOf, labelVariantOf } from './looks'
 import { IMAGE_STYLE, LAYOUT_STYLE, markdownStyle, styleOf } from '@mr/render/styleOf'
 import { Markdown } from '@mr/render/Markdown'
-import { octiconOf } from './catalogue/display/shared'
+import { octiconOrGenericOf } from './catalogue/display/shared'
 import { CATALOGUE } from './catalogue'
 import { RenderBoundary } from './RenderBoundary'
 import { Element, MicroFrontend } from '@mr/render/Embedded'
 import { Box } from './Box'
 import { PageHeaderMarkup } from './page/PageHeaderMarkup'
 import './notice.css'
+import { progressBg, progressText } from '@mr/render/progressLook'
 import { tx } from '@mr/i18n/texts'
 import { AccordionGroup, AccordionPanel } from './AccordionPanel'
+import { stampHost, type FiberLike } from './stampHost'
+import { AccordionState } from '@mr/render/AccordionState'
 
 type Dict = Record<string, unknown>
 
@@ -82,15 +85,57 @@ function ClientSide({ component, state, data }: { component: Dict; state: Dict; 
     ctx: { state, data, appState: controller.session.appState },
     kids: (c: unknown = component) => childrenOf(c).map((child, i) => <ComponentRenderer key={i} component={child} state={state} data={data} />),
   }
+  // data-mateu-id: the wire id, unless the backends' "no id" placeholder ("fieldId", which many share)
+  const id = typeof component['id'] === 'string' && component['id'] && component['id'] !== 'fieldId' ? component['id'] : undefined
   const draw = CORE[type]
-  if (draw) return <>{draw(p)}</>
+  if (draw) return <Stamp type={type} id={id}>{draw(p)}</Stamp>
   // the families drawn in catalogue/ (display, status, visualisation, structure)
   const Drawn = CATALOGUE[type]
   // each catalogue component contained: one that fails is a note in its place, not a dead screen
   // (display/status/visual load on demand: a placeholder line while the family's chunk arrives)
-  if (Drawn) return <RenderBoundary compact><React.Suspense fallback={<SkeletonText />}><Drawn component={component} metadata={m} state={state} data={data} /></React.Suspense></RenderBoundary>
+  // (the stamp inside the Suspense: it mounts with the drawn component, not with the placeholder line)
+  if (Drawn) return <RenderBoundary compact><React.Suspense fallback={<SkeletonText />}><Stamp type={type} id={id}><Drawn component={component} metadata={m} state={state} data={data} /></Stamp></React.Suspense></RenderBoundary>
   // a type this renderer does not draw yet — said, never silently dropped
   return React.createElement('mateu-unsupported', { 'data-type': type || 'unknown' }, `Not drawn by this renderer yet: ${type || 'unknown'}`)
+}
+
+/**
+ * `data-mateu-type` / `data-mateu-id` on the root element this node painted (stampHost.ts): the
+ * renderer-neutral hook tests and recordings find a component by. No element of its own: it reads
+ * its fiber after each commit of its parent's render — and, since a component can change its own
+ * root later without its parent rendering (a notice drawn only once a cookie is read, a list that
+ * swaps its placeholder for rows), again in the frame after any change of the page's elements.
+ */
+class Stamp extends React.Component<{ type: string; id?: string; children?: React.ReactNode }> {
+  componentDidMount() { STAMPS.add(this); watchPage(); this.stamp() }
+  componentDidUpdate() { this.stamp() }
+  componentWillUnmount() { STAMPS.delete(this) }
+  stamp() {
+    stampHost((this as unknown as { _reactInternals?: FiberLike })._reactInternals, Stamp, this.props.type, this.props.id)
+  }
+  render() { return this.props.children ?? null }
+}
+
+/** The mounted stamps, re-applied once per frame after the page's elements change (childList only:
+ * the attributes they set do not wake it). */
+const STAMPS = new Set<Stamp>()
+let pageWatcher: MutationObserver | null = null
+let restampQueued = false
+const watchPage = () => {
+  if (pageWatcher || typeof MutationObserver === 'undefined' || typeof document === 'undefined' || !document.body) return
+  pageWatcher = new MutationObserver(() => {
+    if (restampQueued) return
+    restampQueued = true
+    requestAnimationFrame(() => { restampQueued = false; STAMPS.forEach((s) => s.stamp()) })
+  })
+  pageWatcher.observe(document.body, { childList: true, subtree: true })
+}
+
+/** A row of buttons is drawn as one bar (ButtonRow): each of its buttons still carries its data-mateu-type. */
+const stampButtonsOf = (kids: unknown[]) => {
+  const ids = new Map(kids.map((k) => [meta(k), (k as Dict)['id'] && (k as Dict)['id'] !== 'fieldId' ? String((k as Dict)['id']) : undefined] as const))
+  const StampButton = (button: Dict, drawn: React.ReactElement) => <Stamp type="Button" id={ids.get(button)}>{drawn}</Stamp>
+  return StampButton
 }
 
 const page: Draw = ({ component, m, state, data }) => <PageRenderer component={component} metadata={m} state={state} data={data} />
@@ -240,8 +285,8 @@ const badge: Draw = ({ m, ctx }) => {
   const value = interpolate(String(m['text'] ?? ''), ctx)
   if (!value.trim()) return null
   // iconOnLeft / iconOnRight are wire icon tokens; `pill` rounds it fully (Primer's Label is already the small one)
-  const Left = octiconOf(m['iconOnLeft'])
-  const Right = octiconOf(m['iconOnRight'])
+  const Left = octiconOrGenericOf(m['iconOnLeft'])
+  const Right = octiconOrGenericOf(m['iconOnRight'])
   return (
     <Label variant={labelVariantOf(m)} className={m['pill'] === true ? 'mateu-badge-pill' : undefined}>
       {Left && <Left size={12} className="mateu-badge-icon" aria-hidden="true" />}
@@ -258,8 +303,17 @@ const anchor: Draw = ({ m, ctx }) => {
 
 // `valueKey` reads the value off the state (a LongTask's progress); `indeterminate` = busy, no amount
 const progressBar: Draw = ({ m, state }) => {
-  const label = String(m['text'] ?? m['label'] ?? '') || tx('progress')
-  if (m['indeterminate'] === true) return <Spinner size="small" srText={label} />
+  const text = progressText(m)
+  const label = text || String(m['label'] ?? '') || tx('progress')
+  if (m['indeterminate'] === true) {
+    // one text, seen and announced; without one the spinner has a name of its own
+    return (
+      <Stack direction="horizontal" gap="normal" align="center" role={text ? 'status' : undefined}>
+        <Spinner size="small" srText={text ? null : label} />
+        {text ? <Text size="small">{text}</Text> : null}
+      </Stack>
+    )
+  }
   const key = typeof m['valueKey'] === 'string' && m['valueKey'] ? m['valueKey'] : ''
   const value = Number((key ? state[key] : undefined) ?? m['value'] ?? 0) || 0
   const min = Number(m['min'] ?? 0) || 0
@@ -267,8 +321,8 @@ const progressBar: Draw = ({ m, state }) => {
   const progress = max > min ? Math.round(((value - min) / (max - min)) * 100) : 0
   return (
     <div>
-      {m['text'] ? <Text as="div" size="small" style={{ marginBottom: 'var(--base-size-4)' }}>{label}</Text> : null}
-      <ProgressBar progress={Math.min(100, Math.max(0, progress))} aria-label={label} />
+      {text ? <Text as="div" size="small" style={{ marginBottom: 'var(--base-size-4)' }}>{text}</Text> : null}
+      <ProgressBar progress={Math.min(100, Math.max(0, progress))} bg={progressBg(m['theme'])} aria-label={label} />
     </div>
   )
 }
@@ -370,13 +424,14 @@ const CORE: Record<string, Draw> = {
     </div>
   ),
   HorizontalLayout: (p) => {
-    // a row of buttons only (a dialog's footer): one bar, the ones that do not fit under "More"
+    // a row of buttons only (a dialog's footer): one bar, the ones that do not fit under "More"; without
+    // `spacing` they still keep the small gap Vaadin's buttons carry as their margin, never glued together
     const kids = childrenOf(p.component)
     const buttons = kids.length >= 2 && kids.every((k) => meta(k)['type'] === 'Button') ? kids.map(meta) : null
     return (
-      <Stack direction="horizontal" wrap={buttons ? 'nowrap' : 'wrap'} gap={gapOf(p.m)} align="center"
+      <Stack direction="horizontal" wrap={buttons ? 'nowrap' : 'wrap'} gap={buttons && gapOf(p.m) === 'none' ? 'condensed' : gapOf(p.m)} align="center"
         style={{ alignItems: rowAlignOf(p.component, p.m['verticalAlignment']), justifyContent: rowJustification(p.m['justification'] as string | undefined) ?? undefined, ...styleOf(p.component) }}>
-        {buttons ? <ButtonRow buttons={buttons} state={p.state} data={p.data} /> : stackKids(p, 'row')}
+        {buttons ? <ButtonRow buttons={buttons} state={p.state} data={p.data} wrap={stampButtonsOf(kids)} /> : stackKids(p, 'row')}
       </Stack>
     )
   },
@@ -385,7 +440,7 @@ const CORE: Record<string, Draw> = {
   FormSubSection: ({ component, state, data }) => <Box component={component} state={state} data={data} level={3} />,
   TabLayout: tabLayout,
   Tab: ({ kids }) => <>{kids()}</>,
-  AccordionLayout: ({ component, state, data }) => <AccordionGroup>{childrenOf(component).map((panel, i) => <AccordionPanel key={i} panel={panel} state={state} data={data} />)}</AccordionGroup>,
+  AccordionLayout: ({ component, state, data }) => <AccordionState panels={childrenOf(component)}><AccordionGroup>{childrenOf(component).map((panel, i) => <AccordionPanel key={i} index={i} panel={panel} state={state} data={data} />)}</AccordionGroup></AccordionState>,
   AccordionPanel: ({ component, state, data }) => <AccordionPanel panel={component} state={state} data={data} />,
   Button: ({ component, m, state, data }) => <ContentButton metadata={m} state={state} data={data} id={String(component['id'] ?? '')} />,
   Text: text,
@@ -538,15 +593,18 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
     return () => ro.disconnect()
   }, [adaptable])
   if (adaptable && modeForWidth(width) === 'accordion') {
+    const panels = tabs.map((tab, i) => ({ ...(tab as Dict), metadata: { ...meta(tab), active: selected === `t${i}` } }))
     return (
       <div ref={box}>
-        <Stack gap="condensed">
-          {tabs.map((tab, i) => (
-            <TabKeyScope.Provider key={i} value={routeKeys[i] ? [...ancestors, routeKeys[i] as string] : ancestors}>
-              <AccordionPanel panel={{ ...(tab as Dict), metadata: { ...meta(tab), active: selected === `t${i}` } }} state={state} data={data} />
-            </TabKeyScope.Provider>
-          ))}
-        </Stack>
+        <AccordionState panels={panels} onOpen={(i) => choose(`t${i}`)}>
+          <AccordionGroup>
+            {panels.map((panel, i) => (
+              <TabKeyScope.Provider key={i} value={routeKeys[i] ? [...ancestors, routeKeys[i] as string] : ancestors}>
+                <AccordionPanel index={i} panel={panel} state={state} data={data} />
+              </TabKeyScope.Provider>
+            ))}
+          </AccordionGroup>
+        </AccordionState>
       </div>
     )
   }

@@ -1,17 +1,19 @@
 // C9 Tree select — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Behaviour → Forms → Tree
 // selects. Go is not pressed. The tree rows are found by their text.
-import { VIEW, waitOn, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, waitOn, scrollNow, setOrigin, mt, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/behaviour/forms/stereotype-tree-select';
 
 export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Tree selects'), async (s, page) => {
-    const selects = page.locator('mateu-vaadin-tree-select');
-    const region = selects.nth(0).getByRole('button').first();
-    const island = selects.nth(1).getByRole('button').first();
-    const toggle = (t) => page.locator('vaadin-grid-tree-toggle').filter({ hasText: t }).first();
-    const row = (t) => page.locator('vaadin-grid-cell-content').filter({ hasText: new RegExp(`^\\s*${t}\\s*$`) }).first();
-    await scrollNow(page, page.getByText('Pick a destination', { exact: true }), 110);
+    // the two fields by their label, their trees by role: Vaadin draws a grid with tree toggles, the React
+    // kits and Redwood a tree of treeitems
+    const field = (label) => page.locator(mt('FormField', 'mateu-field')).filter({ hasText: label }).first();
+    const region = field('Region').getByRole('button').first();
+    const island = field('Island').getByRole('button').first();
+    const toggle = (t) => page.locator('vaadin-grid-tree-toggle').filter({ hasText: t }).or(page.getByRole('treeitem', { name: new RegExp(`^\\s*${t}`) })).first();
+    const row = (t) => page.locator('vaadin-grid-cell-content').filter({ hasText: new RegExp(`^\\s*${t}\\s*$`) }).or(page.getByRole('treeitem', { name: t, exact: true })).first();
+    await scrollNow(page, page.locator(word('Pick a destination')), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 0.4);

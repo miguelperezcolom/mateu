@@ -27,6 +27,8 @@ public interface ReactiveListing<Row> extends ActionHandler {
 
   @Override
   default Flux<Object> handleAction(String actionId, HttpRequest httpRequest) {
+    // the rows' @Lookup labels come from this listing when it is their label supplier (DataMapper)
+    httpRequest.setAttribute("_mateuSearchedListing", this);
     return search(SearchRequestBuilder.build(this, httpRequest), httpRequest)
         .map(
             crudlData ->

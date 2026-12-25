@@ -68,9 +68,17 @@ export const CHROME_TEXTS = {
     calendarDay: 'Day',
     calendarList: 'List',
     calendarCreate: '+ Create',
+    calendarYear: 'Year',
+    calendarRolling: 'Next {count} days',
+    calendarPast: 'Past {count} days',
+    calendarMore: '+{count} more',
     calendarOneEvent: '1 event',
     calendarEvents: '{count} events',
     hideUnpopulated: 'Hide unpopulated',
+    // an inline ActionPanel (link cloud): its toggle and its default accessible name
+    hideEmpty: 'Hide empty',
+    relatedLinks: 'Related',
+    showMore: 'Show more',
     mapUnavailable: 'The map could not be loaded.',
     surfaceUnavailable: 'This part of the page could not be loaded.',
     // ── shell ──
@@ -101,6 +109,11 @@ export const CHROME_TEXTS = {
     renameViewNamed: 'Rename view “{name}”',
     viewSaved: 'View “{name}” saved',
     savedViewStale: 'Some conditions of “{name}” no longer apply: {fields}',
+    gridLayoutSwitcher: 'View as',
+    gridLayout_table: 'Table',
+    gridLayout_list: 'List',
+    gridLayout_cards: 'Cards',
+    gridLayout_masterDetail: 'Master / detail',
     saveCurrentView: 'Save current view…',
     clearFilters: 'Clear filters',
     // the listing's quick filters (mainFilter) and its pager's size picker
@@ -222,6 +235,9 @@ export const CHROME_TEXTS = {
     matrixLegend: 'Legend',
     matrixAddColumn: 'Add column',
     matrixChanged: 'changed',
+    matrixLayers: 'Layers',
+    matrixPreviousWindow: 'Previous period',
+    matrixNextWindow: 'Next period',
     searchResults: 'Search results',
     // ── live UI push (agentPush.mjs) ──
     agentConnect: 'Connect AI',
@@ -464,9 +480,16 @@ export const CHROME_TEXTS = {
     calendarDay: 'Día',
     calendarList: 'Lista',
     calendarCreate: '+ Crear',
+    calendarYear: 'Año',
+    calendarRolling: 'Próximos {count} días',
+    calendarPast: 'Últimos {count} días',
+    calendarMore: '+{count} más',
     calendarOneEvent: '1 evento',
     calendarEvents: '{count} eventos',
     hideUnpopulated: 'Ocultar vacías',
+    hideEmpty: 'Ocultar vacíos',
+    relatedLinks: 'Relacionado',
+    showMore: 'Ver más',
     mapUnavailable: 'No se ha podido cargar el mapa.',
     surfaceUnavailable: 'No se ha podido cargar esta parte de la página.',
     menu: 'Menú',
@@ -495,6 +518,11 @@ export const CHROME_TEXTS = {
     renameViewNamed: 'Renombrar la vista «{name}»',
     viewSaved: 'Vista «{name}» guardada',
     savedViewStale: 'Algunas condiciones de «{name}» ya no se aplican: {fields}',
+    gridLayoutSwitcher: 'Ver como',
+    gridLayout_table: 'Tabla',
+    gridLayout_list: 'Lista',
+    gridLayout_cards: 'Tarjetas',
+    gridLayout_masterDetail: 'Maestro / detalle',
     saveCurrentView: 'Guardar la vista actual…',
     clearFilters: 'Quitar filtros',
     // the listing's quick filters (mainFilter) and its pager's size picker
@@ -607,6 +635,9 @@ export const CHROME_TEXTS = {
     matrixLegend: 'Leyenda',
     matrixAddColumn: 'Añadir columna',
     matrixChanged: 'modificada',
+    matrixLayers: 'Capas',
+    matrixPreviousWindow: 'Periodo anterior',
+    matrixNextWindow: 'Periodo siguiente',
     searchResults: 'Resultados',
     // ── live UI push (agentPush.mjs) ──
     agentConnect: 'Conectar IA',
@@ -843,9 +874,16 @@ export const CHROME_TEXTS = {
     calendarDay: 'Jour',
     calendarList: 'Liste',
     calendarCreate: '+ Créer',
+    calendarYear: 'Année',
+    calendarRolling: '{count} prochains jours',
+    calendarPast: '{count} derniers jours',
+    calendarMore: '+{count} de plus',
     calendarOneEvent: '1 événement',
     calendarEvents: '{count} événements',
     hideUnpopulated: 'Masquer les vides',
+    hideEmpty: 'Masquer les vides',
+    relatedLinks: 'Éléments liés',
+    showMore: 'Afficher plus',
     mapUnavailable: "La carte n'a pas pu être chargée.",
     surfaceUnavailable: "Cette partie de la page n'a pas pu être chargée.",
     menu: 'Menu',
@@ -874,6 +912,11 @@ export const CHROME_TEXTS = {
     renameViewNamed: 'Renommer la vue « {name} »',
     viewSaved: 'Vue « {name} » enregistrée',
     savedViewStale: 'Certaines conditions de « {name} » ne s’appliquent plus : {fields}',
+    gridLayoutSwitcher: 'Afficher en',
+    gridLayout_table: 'Tableau',
+    gridLayout_list: 'Liste',
+    gridLayout_cards: 'Cartes',
+    gridLayout_masterDetail: 'Maître / détail',
     saveCurrentView: 'Enregistrer la vue actuelle…',
     clearFilters: 'Effacer les filtres',
     // the listing's quick filters (mainFilter) and its pager's size picker
@@ -986,6 +1029,9 @@ export const CHROME_TEXTS = {
     matrixLegend: 'Légende',
     matrixAddColumn: 'Ajouter une colonne',
     matrixChanged: 'modifiée',
+    matrixLayers: 'Couches',
+    matrixPreviousWindow: 'Période précédente',
+    matrixNextWindow: 'Période suivante',
     searchResults: 'Résultats de recherche',
     agentConnect: "Connecter l'IA",
     agentDialogTitle: "Connecter un agent d'IA",
@@ -1230,9 +1276,16 @@ export const CHROME_TEXTS = {
     calendarDay: 'Tag',
     calendarList: 'Liste',
     calendarCreate: '+ Erstellen',
+    calendarYear: 'Jahr',
+    calendarRolling: 'Nächste {count} Tage',
+    calendarPast: 'Letzte {count} Tage',
+    calendarMore: '+{count} weitere',
     calendarOneEvent: '1 Termin',
     calendarEvents: '{count} Termine',
     hideUnpopulated: 'Leere ausblenden',
+    hideEmpty: 'Leere ausblenden',
+    relatedLinks: 'Verknüpft',
+    showMore: 'Mehr anzeigen',
     mapUnavailable: 'Die Karte konnte nicht geladen werden.',
     surfaceUnavailable: 'Dieser Teil der Seite konnte nicht geladen werden.',
     menu: 'Menü',
@@ -1261,6 +1314,11 @@ export const CHROME_TEXTS = {
     renameViewNamed: 'Ansicht „{name}“ umbenennen',
     viewSaved: 'Ansicht „{name}“ gespeichert',
     savedViewStale: 'Einige Bedingungen von „{name}“ gelten nicht mehr: {fields}',
+    gridLayoutSwitcher: 'Anzeigen als',
+    gridLayout_table: 'Tabelle',
+    gridLayout_list: 'Liste',
+    gridLayout_cards: 'Karten',
+    gridLayout_masterDetail: 'Master / Detail',
     saveCurrentView: 'Aktuelle Ansicht speichern…',
     clearFilters: 'Filter entfernen',
     // the listing's quick filters (mainFilter) and its pager's size picker
@@ -1373,6 +1431,9 @@ export const CHROME_TEXTS = {
     matrixLegend: 'Legende',
     matrixAddColumn: 'Spalte hinzufügen',
     matrixChanged: 'geändert',
+    matrixLayers: 'Ebenen',
+    matrixPreviousWindow: 'Vorheriger Zeitraum',
+    matrixNextWindow: 'Nächster Zeitraum',
     searchResults: 'Suchergebnisse',
     agentConnect: 'KI verbinden',
     agentDialogTitle: 'KI-Agenten verbinden',
@@ -1617,9 +1678,16 @@ export const CHROME_TEXTS = {
     calendarDay: 'Dia',
     calendarList: 'Lista',
     calendarCreate: '+ Criar',
+    calendarYear: 'Ano',
+    calendarRolling: 'Próximos {count} dias',
+    calendarPast: 'Últimos {count} dias',
+    calendarMore: '+{count} mais',
     calendarOneEvent: '1 evento',
     calendarEvents: '{count} eventos',
     hideUnpopulated: 'Ocultar vazios',
+    hideEmpty: 'Ocultar vazios',
+    relatedLinks: 'Relacionado',
+    showMore: 'Mostrar mais',
     mapUnavailable: 'Não foi possível carregar o mapa.',
     surfaceUnavailable: 'Não foi possível carregar esta parte da página.',
     menu: 'Menu',
@@ -1648,6 +1716,11 @@ export const CHROME_TEXTS = {
     renameViewNamed: 'Renomear a visualização “{name}”',
     viewSaved: 'Visualização “{name}” salva',
     savedViewStale: 'Algumas condições de “{name}” já não se aplicam: {fields}',
+    gridLayoutSwitcher: 'Ver como',
+    gridLayout_table: 'Tabela',
+    gridLayout_list: 'Lista',
+    gridLayout_cards: 'Cartões',
+    gridLayout_masterDetail: 'Mestre / detalhe',
     saveCurrentView: 'Salvar a visualização atual…',
     clearFilters: 'Limpar filtros',
     // the listing's quick filters (mainFilter) and its pager's size picker
@@ -1760,6 +1833,9 @@ export const CHROME_TEXTS = {
     matrixLegend: 'Legenda',
     matrixAddColumn: 'Adicionar coluna',
     matrixChanged: 'alterada',
+    matrixLayers: 'Camadas',
+    matrixPreviousWindow: 'Período anterior',
+    matrixNextWindow: 'Próximo período',
     searchResults: 'Resultados da pesquisa',
     agentConnect: 'Conectar IA',
     agentDialogTitle: 'Conectar um agente de IA',
@@ -2004,9 +2080,16 @@ export const CHROME_TEXTS = {
     calendarDay: 'Giorno',
     calendarList: 'Elenco',
     calendarCreate: '+ Crea',
+    calendarYear: 'Anno',
+    calendarRolling: 'Prossimi {count} giorni',
+    calendarPast: 'Ultimi {count} giorni',
+    calendarMore: '+{count} altri',
     calendarOneEvent: '1 evento',
     calendarEvents: '{count} eventi',
     hideUnpopulated: 'Nascondi i vuoti',
+    hideEmpty: 'Nascondi i vuoti',
+    relatedLinks: 'Correlati',
+    showMore: 'Mostra altro',
     mapUnavailable: 'Impossibile caricare la mappa.',
     surfaceUnavailable: 'Impossibile caricare questa parte della pagina.',
     menu: 'Menu',
@@ -2035,6 +2118,11 @@ export const CHROME_TEXTS = {
     renameViewNamed: 'Rinomina la vista «{name}»',
     viewSaved: 'Vista «{name}» salvata',
     savedViewStale: 'Alcune condizioni di «{name}» non si applicano più: {fields}',
+    gridLayoutSwitcher: 'Visualizza come',
+    gridLayout_table: 'Tabella',
+    gridLayout_list: 'Elenco',
+    gridLayout_cards: 'Schede',
+    gridLayout_masterDetail: 'Master / dettaglio',
     saveCurrentView: 'Salva la vista attuale…',
     clearFilters: 'Rimuovi filtri',
     // the listing's quick filters (mainFilter) and its pager's size picker
@@ -2147,6 +2235,9 @@ export const CHROME_TEXTS = {
     matrixLegend: 'Legenda',
     matrixAddColumn: 'Aggiungi colonna',
     matrixChanged: 'modificata',
+    matrixLayers: 'Livelli',
+    matrixPreviousWindow: 'Periodo precedente',
+    matrixNextWindow: 'Periodo successivo',
     searchResults: 'Risultati della ricerca',
     agentConnect: 'Collega IA',
     agentDialogTitle: 'Collega un agente IA',
@@ -2516,6 +2607,22 @@ export function temporalText(value, dataType, locale) {
   const t = /^[T ]/.test(rest) ? ISO_TIME.exec(rest.slice(1)) : null
   if (!t || Number(t[1]) >= 24 || Number(t[2]) >= 60) return value
   return date + ' ' + timeWritten(Number(t[1]), Number(t[2]), loc, Number(t[3] || 0), t[4] || '') + zoneSuffix(rest.slice(1 + t[0].length))
+}
+
+const ISO_TEXT_DATE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/
+const ISO_TEXT_DATE = /^\d{4}-\d{2}-\d{2}$/
+const ISO_TEXT_TIME = /^\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/
+
+/** A text a component shows as it came (a timeline item's timestamp…) in the UI's locale when it is
+ *  an ISO date, date-time or time — libs/mateu formatIsoText (conformance/client/iso-text.json): a
+ *  server that hands over the temporal gets the listing's writing; any other text as it is. */
+export function isoText(value, locale) {
+  if (typeof value !== 'string') return value
+  const text = value.trim()
+  if (ISO_TEXT_DATE_TIME.test(text)) return temporalText(text, 'dateTime', locale)
+  if (ISO_TEXT_DATE.test(text)) return temporalText(text, 'date', locale)
+  if (ISO_TEXT_TIME.test(text)) return temporalText(text, 'time', locale)
+  return value
 }
 
 function intl(locale, options) {

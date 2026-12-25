@@ -14,6 +14,7 @@ import { materialIconOf } from '../ui/wireIcons';
 import { dense, theme, themed } from '../theme';
 import { cellLook, type ColDef } from './crudListing';
 import { cellText } from './cellText';
+import { lookupCellValue, barGeometry } from '../shared/mateuLib';
 import { backofficeTexts, summaryValueLabel, type SummaryLine } from '../core/listingSummary';
 import { uiLocale } from '../core/money';
 
@@ -34,6 +35,16 @@ export function CellValue({ col, row, textStyle, numberOfLines = 2 }: {
   if (value === undefined || value === null || value === '') {
     return <Text style={textStyle} numberOfLines={numberOfLines}>{cellText(value, col.valueLabels, col)}</Text>;
   }
+  // a Bar: a block on a track at its offset (a trace's waterfall, a share, a progress)
+  if (col.dataType === 'bar') {
+    const bar = barGeometry(value);
+    if (!bar) return null;
+    return (
+      <View style={styles.barTrack} accessible accessibilityRole="image" accessibilityLabel={bar.label}>
+        <View style={[styles.barBlock, { left: `${bar.left}%`, width: `${bar.width}%`, backgroundColor: bar.tone ? toneColors(toneOf(bar.tone)).ink : theme.primary }]} />
+      </View>
+    );
+  }
   const look = cellLook(col, row);
   if (look.kind === 'icon') {
     const ink = toneInk(look.icon.tone);
@@ -44,7 +55,8 @@ export function CellValue({ col, row, textStyle, numberOfLines = 2 }: {
       </View>
     );
   }
-  const text = cellText(value, col.valueLabels, col);
+  // a @Lookup column draws the row's label (labelPath), the id stays the value
+  const text = cellText(lookupCellValue(row, col, value), col.valueLabels, col);
   if (look.kind === 'chip') return <StatusChip label={text} tone={look.tone} />;
   return (
     <Text style={[textStyle, look.tone ? { color: toneInk(look.tone), fontWeight: '600' } : null]} numberOfLines={numberOfLines}>
@@ -90,6 +102,8 @@ export function SummaryBand({ lines, bottom }: { lines: SummaryLine[]; bottom?: 
 
 const styles = themed(() => StyleSheet.create({
   iconCell: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  barTrack: { position: 'relative', height: 10, minWidth: 64, alignSelf: 'stretch', borderRadius: 4, backgroundColor: theme.divider },
+  barBlock: { position: 'absolute', top: 0, bottom: 0, minWidth: 2, borderRadius: 4 },
   iconLabel: { flexShrink: 1 },
   band: {
     marginHorizontal: 16,

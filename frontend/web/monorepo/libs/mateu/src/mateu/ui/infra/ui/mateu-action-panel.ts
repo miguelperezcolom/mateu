@@ -4,6 +4,7 @@ import type ActionPanel from '@mateu/shared/apiClients/dtos/componentmetadata/Ac
 import type { ActionPanelItem } from '@mateu/shared/apiClients/dtos/componentmetadata/ActionPanel'
 import { FocusTrap, trapFocus } from '@infra/a11y/focusTrap.ts'
 import { chromeText } from '@infra/ui/chromeTexts.ts'
+import { countedLabel } from '@infra/ui/actionTree.ts'
 
 /**
  * The categorised ACTION PANEL ("I want to…", `ActionPanel` on the wire): a trigger button that
@@ -12,13 +13,23 @@ import { chromeText } from '@infra/ui/chromeTexts.ts'
  * "Show more" for the rest; "Hide unpopulated" hides the others. Picking an action closes the
  * layer and dispatches the standard `action-requested`. `shortcut` opens it from the keyboard.
  * All of that is client-side state. Design-system neutral (Lumo variables with fallbacks).
+ *
+ * `overlay` (an action answered with the panel, e.g. a listing row's "Actions…"): there is no
+ * trigger, the layer is open from the start and closing it (Escape, ✕, the backdrop, a pick) puts
+ * the focus back where it was when the panel arrived — the row's button.
  */
 
 export type PanelAction = { label: string, actionId: string, parameters: Record<string, unknown>, populated: boolean, disabled: boolean }
 export type PanelColumn = { index: number, title: string, actions: PanelAction[], hiddenCount: number }
 
-const labelOf = (a: ActionPanelItem) =>
-    (a.label ?? '') + ((a.count ?? 0) > 0 ? ` (${(a.count ?? 0) > 25 ? '25+' : a.count})` : '')
+const labelOf = (a: ActionPanelItem) => countedLabel(a.label ?? '', a.count)
+
+/** The focused element, looked for inside shadow roots (a grid cell's button). */
+const deepActiveElement = (): HTMLElement | null => {
+    let el: Element | null = document.activeElement
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement
+    return el instanceof HTMLElement ? el : null
+}
 
 /** The columns to paint (pure: tested without a DOM). */
 export const actionPanelColumnsOf = (
@@ -64,10 +75,13 @@ export class MateuActionPanel extends LitElement {
     @state() hideUnpopulated = false
     @state() showAll = new Set<number>()
     private focusTrap: FocusTrap | undefined
+    /** overlay mode: where the focus goes back to, and whether it already opened */
+    private returnFocusTo: HTMLElement | null = null
+    private overlayOpened = false
 
     private keydown = (e: KeyboardEvent) => {
         if (this.open && e.key === 'Escape') { e.preventDefault(); this.close(); return }
-        if (!this.open && this.panel?.shortcut && this.isConnected && this.getClientRects().length
+        if (!this.open && !this.panel?.overlay && this.panel?.shortcut && this.isConnected && this.getClientRects().length
             && shortcutMatches(this.panel.shortcut, e)) {
             e.preventDefault()
             this.show()
@@ -86,6 +100,14 @@ export class MateuActionPanel extends LitElement {
         super.disconnectedCallback()
     }
 
+    willUpdate() {
+        if (this.panel?.overlay && !this.overlayOpened) {
+            this.overlayOpened = true
+            this.returnFocusTo = deepActiveElement()
+            this.show()
+        }
+    }
+
     private show() {
         this.showAll = new Set()
         this.open = true
@@ -95,6 +117,11 @@ export class MateuActionPanel extends LitElement {
         this.open = false
         this.focusTrap?.release()
         this.focusTrap = undefined
+        if (this.panel?.overlay) {
+            const back = this.returnFocusTo
+            this.returnFocusTo = null
+            if (back?.isConnected) back.focus()
+        }
     }
 
     updated() {
@@ -119,9 +146,9 @@ export class MateuActionPanel extends LitElement {
         const label = panel.label || 'I want to…'
         const columns = actionPanelColumnsOf(panel, { showAll: this.showAll, hideUnpopulated: this.hideUnpopulated })
         return html`
-            <button class="trigger" type="button" aria-haspopup="dialog" aria-expanded="${this.open ? 'true' : 'false'}"
+            ${panel.overlay ? nothing : html`<button class="trigger" type="button" aria-haspopup="dialog" aria-expanded="${this.open ? 'true' : 'false'}"
                     title="${panel.shortcut ? `${label} (${panel.shortcut})` : label}"
-                    @click="${() => this.show()}">${label}</button>
+                    @click="${() => this.show()}">${label}</button>`}
             ${this.open ? html`
                 <div class="backdrop" @click="${() => this.close()}"></div>
                 <div class="dialog" role="dialog" aria-modal="true" aria-label="${label}">
@@ -133,7 +160,7 @@ export class MateuActionPanel extends LitElement {
                         <label class="toggle">
                             <input type="checkbox" role="switch" .checked="${this.hideUnpopulated}"
                                    @change="${(e: Event) => { this.hideUnpopulated = (e.target as HTMLInputElement).checked }}" />
-                            Hide unpopulated
+                            ${chromeText('hideUnpopulated')}
                         </label>` : nothing}
                     <div class="columns">
                         ${columns.map((column) => html`

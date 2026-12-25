@@ -12,7 +12,7 @@
 #   6 assemble   master + thumbnail + YouTube texts + the ≤ 10 MB upload copy
 #   7 check      a frame every 3 s → build/<key>/en/check/ (LOOK at them before anything is uploaded)
 # Env: RENDERER (lumo), PORT (8640: the Explorer), NO_EXPLORER=1 (films no Explorer), OUT (build/out), SKIP_RECORD=1 (reuse frames),
-#      ONLY=scene,… (record some scenes), TOOLS (Kokoro venv dir), KEEP=1 (keep the intermediate frames/wavs).
+#      ONLY=scene,… (record some scenes), RECORD_ONLY=1 (a dry run: stop after recording), TOOLS (Kokoro venv dir), KEEP=1 (keep the intermediate frames/wavs).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; cd "$here"
 ch="${1:?video, e.g. components/text-fields}"; lang="${2:-en}"
@@ -30,12 +30,14 @@ echo "== 1 tts"
 "$PYV" -I scripts/tts.py "chapters/$ch/script.json" "$lang" "$b/audio" 2>&1 | grep -vE 'Warning|warn|^\s*$|WeightNorm|dropout' || true
 echo "== 2 timeline"
 node scripts/timeline.mjs "chapters/$ch/script.json" "$b/audio/timing.json" "$b/timeline.json"
+node scripts/check-script.mjs "chapters/$ch/script.json" "$b/timeline.json"   # duplicate scenes, chapters < 10 s, contradictions
 echo "== 3 record"
 if [ -z "${SKIP_RECORD:-}" ]; then
   # NO_EXPLORER=1: a video that films something else (the deploy series: a compose stack, a native app)
   [ -n "${NO_EXPLORER:-}" ] || curl -sf -o /dev/null "http://localhost:${PORT:-8640}/" || { echo "the Explorer is not answering on :${PORT:-8640} (demo/demo-explorer)"; exit 1; }
   node scripts/record-live.mjs "$ch" "$lang"
 fi
+[ -n "${RECORD_ONLY:-}" ] && { echo "record only (a dry run): every scene recorded"; exit 0; }
 echo "== 4 render"
 node scripts/render-video.mjs "$ch" "$lang"
 echo "== 5 audio + subtitles"

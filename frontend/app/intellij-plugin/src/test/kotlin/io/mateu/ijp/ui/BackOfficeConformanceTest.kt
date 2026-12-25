@@ -29,12 +29,39 @@ class BackOfficeConformanceTest : TestCase() {
 
     private fun textOrNull(n: JsonNode): String? = if (n.isNull || n.isMissingNode) null else n.asText()
 
+    fun testTheKpiTrendCorpus() {
+        val failures = ArrayList<String>()
+        val cases = corpus("kpi-trend.json").path("cases")
+        for (c in cases) {
+            val got = TrendLook.of(textOrNull(c.path("trend")), textOrNull(c.path("label")), c.path("lowerIsBetter").asBoolean(false), c.path("delta").asBoolean(false))
+            val want = TrendLook.Look(c.path("expected").path("direction").asText(), c.path("expected").path("tone").asText())
+            if (got != want) failures += "${c.path("name").asText()}: expected $want, got $got"
+        }
+        assertTrue("the corpus is not empty", cases.size() > 10)
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    fun testTheBarCellsCorpus() {
+        val failures = ArrayList<String>()
+        val cases = corpus("bar-cells.json").path("cases")
+        for (c in cases) {
+            val got = BarCell.geometry(c.path("value"))
+            val e = c.path("expected")
+            val want = if (e.isNull) null else BarCell.Geometry(e.path("left").asDouble(), e.path("width").asDouble(), textOrNull(e.path("tone")), e.path("label").asText())
+            if (got != want) failures += "${c.path("name").asText()}: expected $want, got $got"
+        }
+        assertTrue("the corpus is not empty", cases.size() > 10)
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
     fun testTheDensityCorpus() {
         val failures = ArrayList<String>()
         val cases = corpus("density.json").path("cases")
         for (c in cases) {
             val got = Density.choose(textOrNull(c.path("appDensity")), c.path("densityToggle").asBoolean(false), textOrNull(c.path("stored")))
-            if (got != c.path("expected").asText()) failures += "${c.path("name").asText()}: expected ${c.path("expected")}, got $got"
+            // no dense level in the IDE: a dense app is drawn compact
+            val expected = c.path("expectedWithoutDense").takeIf { !it.isMissingNode }?.asText() ?: c.path("expected").asText()
+            if (got != expected) failures += "${c.path("name").asText()}: expected $expected, got $got"
         }
         assertTrue("the corpus is not empty", cases.size() > 5)
         assertTrue(failures.joinToString("\n"), failures.isEmpty())

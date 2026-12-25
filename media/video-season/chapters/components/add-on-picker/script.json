@@ -2,15 +2,15 @@
   "chapter": "C104",
   "family": "components",
   "slug": "add-on-picker",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/interactive-widgets/pickers",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/interactive-widgets/pickers",
   "title": {
     "en": "Add-on picker"
   },
   "youtube": {
     "title": "Mateu components · Add-on picker (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "AddOnPicker in Mateu sells the extras: a card for each, with its price, what's already included and a total that changes as you add. Your method gets each change.\n\nFilmed on the Mateu Explorer (entry \"AddOnPicker & PaymentPicker\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nAdd-on picker: https://mateu.io/ux-patterns/addon-picker/\nTry it: the Mateu Explorer, Components → Interactive widgets → AddOnPicker & PaymentPicker (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/interactive-widgets/pickers, light colour scheme. Adding an extra only returns a message.",
+    "description": "AddOnPicker in Mateu sells the extras: a card for each, with its price, what's already included and a total that changes as you add. Your method gets each change.\n\nFilmed on the Mateu Explorer (entry \"AddOnPicker & PaymentPicker\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nAdd-on picker: https://mateu.io/ux-patterns/addon-picker/\nTry it: the Mateu Explorer, Components → Interactive widgets → AddOnPicker & PaymentPicker (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/interactive-widgets/pickers, light colour scheme. Adding an extra only returns a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -21,10 +21,6 @@
     {
       "at": "extras",
       "en": "On the page"
-    },
-    {
-      "at": "add",
-      "en": "The total"
     },
     {
       "at": "where",
@@ -214,7 +210,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same pickers are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same pickers are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

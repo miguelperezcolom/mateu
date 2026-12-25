@@ -22,7 +22,7 @@ wildcard imports of both packages fail with "reference is ambiguous" — see
 [Java imports](/reference/java-imports/).
 :::
 
-Use the `Timeline` component: one `TimelineItem` per event, each a dot on a vertical rail with a title, an optional description, a free-form `timestamp` label and an emoji `icon`. `color` tints the dot; an `actionId` makes the entry clickable (dispatches the standard `action-requested` event).
+Use the `Timeline` component: one `TimelineItem` per event, each a dot on a vertical rail with a title, an optional description, a `timestamp` label and an emoji `icon`. `color` tints the dot; an `actionId` makes the entry clickable (dispatches the standard `action-requested` event).
 
 ```java
 @Section("History")
@@ -42,6 +42,8 @@ Component feed = Timeline.builder()
 ![Order activity](/images/docs/timeline/activity-feed.png)
 
 The renderer is dependency-free, themes through the standard CSS variables, and works in dark mode. The rail line connects consecutive dots and stops at the last entry.
+
+**Dates in the user's locale.** Give `timestamp` an ISO value, such as `event.at().toString()` for a `LocalDateTime` (`2026-03-03T09:02`), a `LocalDate` or a `LocalTime`. Every renderer then writes it in the user's locale, exactly as a date column in a listing next to it, instead of in the server's: "3/3/2026 09:02 AM" for en-US, "3/3/2026 09:02" for es. Any other text is shown as written ("Mar 3 · 09:02" above). Formatting on the server with a pattern like `d MMM` uses the JVM's default locale, so one screen could show "22 dic" beside "12/22/2026". The notification inbox's times follow the same rule.
 
 On the **Redwood** renderer the rail keeps its coloured dots, and each entry is Spectra's
 `oj-sp-timeline-event-template` (title, description, timestamp); an entry with an `actionId` offers it

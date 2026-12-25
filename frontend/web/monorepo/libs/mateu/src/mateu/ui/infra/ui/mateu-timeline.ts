@@ -4,6 +4,8 @@ import { customElement, property } from 'lit/decorators.js';
 import TimelineItem from "@mateu/shared/apiClients/dtos/componentmetadata/TimelineItem";
 import { onActivate, buttonRole, tabStop } from '@infra/a11y/activate.ts';
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts';
+import { formatIsoText } from '@infra/ui/dateFormat.ts';
+import { uiLocale } from '@infra/ui/uiLocale.ts';
 
 /**
  * Dependency-free vertical timeline / activity feed: a rail of dots down the left, each entry with a
@@ -114,7 +116,7 @@ export class MateuTimeline extends LitElement {
                         <div role=${ifDefined(buttonRole(!!item.actionId))} tabindex=${ifDefined(tabStop(!!item.actionId))} class="body" @click="${() => this.clickItem(item)}" @keydown="${onActivate(() => this.clickItem(item))}">
                             <div class="head">
                                 <span class="title">${item.title}</span>
-                                ${item.timestamp ? html`<span class="time">${item.timestamp}</span>` : nothing}
+                                ${item.timestamp ? html`<span class="time">${formatIsoText(item.timestamp, uiLocale())}</span>` : nothing}
                             </div>
                             ${item.description ? html`<div class="desc">${item.description}</div>` : nothing}
                         </div>

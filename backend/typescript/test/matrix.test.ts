@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { MatrixCell, MatrixEditor, MatrixEdits, MatrixGrid, MatrixLegendItem, MatrixSelection, type MatrixRow } from "../src/index.js";
+import { MatrixCell, MatrixEditor, MatrixEdits, MatrixGrid, MatrixLegendItem, MatrixSelection, MatrixWindow, type MatrixRow } from "../src/index.js";
 import { Mapper } from "../src/core/mapper/mapper.js";
 
 describe("MatrixGrid.monthDayStrip", () => {
@@ -118,5 +118,61 @@ describe("the MatrixGrid wire", () => {
     const nested = (row["children"] as Record<string, unknown>[])[0]!;
     expect((nested["cells"] as unknown[]).length).toBe(2);
     expect(nested["editor"]).toEqual({ type: "text" });
+  });
+});
+
+describe("MatrixGrid layers and window paging (3.4)", () => {
+  test("the wire carries the layers and the cells' values", () => {
+    const dto = new Mapper().mapComponent(
+      new MatrixGrid({
+        id: "stock",
+        columns: [{ id: "c1" }],
+        layers: [
+          { id: "allotment", label: "Allotment", editable: true, editor: MatrixEditor.integer(0, null) },
+          { id: "sold" },
+          { id: "allotment", label: "Again" },
+          { id: " ", label: "No id" },
+        ],
+        windowActionId: "move",
+        windowStart: " ",
+        sections: [{ rows: [{ id: "r", cells: [MatrixCell.ofLayers({ allotment: 10, sold: null })] }] }],
+      }),
+    );
+    const md = dto.metadata as Record<string, unknown>;
+    const layers = md["layers"] as Record<string, unknown>[];
+    expect(layers.map((l) => l["id"])).toEqual(["allotment", "sold"]);
+    expect(layers[1]!["label"]).toBe("sold");
+    expect(layers[0]!["editor"]).toEqual({ type: "integer", min: 0, max: undefined, step: 1 });
+    expect(md["windowActionId"]).toBe("move");
+    expect(md["windowStart"]).toBeUndefined();
+    const cell = ((md["sections"] as Record<string, unknown>[])[0]!["rows"] as Record<string, unknown>[])[0]!["cells"] as Record<string, unknown>[];
+    expect(cell[0]!["values"]).toEqual({ allotment: "10" });
+    // a blank plain value travels as the first layer's, for clients that know no layers
+    expect(cell[0]!["value"]).toBe("10");
+  });
+
+  test("a grid without layers sends neither layers nor values", () => {
+    const md = new Mapper().mapComponent(new MatrixGrid({ id: "g", columns: [{ id: "a" }], sections: [{ rows: [{ id: "r", cells: [MatrixCell.of(3)] }] }] }))
+      .metadata as Record<string, unknown>;
+    expect(md["layers"]).toBeUndefined();
+    const row = ((md["sections"] as Record<string, unknown>[])[0]!["rows"] as Record<string, unknown>[])[0]!;
+    expect((row["cells"] as Record<string, unknown>[])[0]!["values"]).toBeUndefined();
+  });
+
+  test("each layer is read from its own state key", () => {
+    const rq = { componentState: { stock_edits_rate: { dbl: { c1: "99.5" } }, stock_edits: { dbl: { c1: "1" } } } };
+    expect(MatrixEdits.from(rq, "stock", "rate")).toEqual([{ rowId: "dbl", columnId: "c1", value: "99.5" }]);
+    expect(MatrixEdits.from(rq, "stock")).toEqual([{ rowId: "dbl", columnId: "c1", value: "1" }]);
+    expect(MatrixEdits.stateKey("stock", "sold")).toBe("stock_edits_sold");
+    expect(MatrixEdits.stateKey("stock", "")).toBe("stock_edits");
+  });
+
+  test("the window action reads its direction and start", () => {
+    const rq = { parameters: { _direction: "previous", _windowStart: "2026-05-11" } };
+    expect(MatrixWindow.step(rq)).toBe(-1);
+    expect(MatrixWindow.start(rq)).toBe("2026-05-11");
+    expect(MatrixWindow.step({ parameters: { _direction: "next" } })).toBe(1);
+    expect(MatrixWindow.step(null)).toBe(0);
+    expect(MatrixWindow.start(undefined)).toBeUndefined();
   });
 });

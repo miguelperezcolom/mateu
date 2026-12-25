@@ -1,6 +1,6 @@
 // C12 Editable grid field — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Behaviour → Forms →
 // Editable grid fields. Recalculate is not pressed. Cells are found inside the Lines field by their role.
-import { VIEW, waitOn, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, waitOn, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/behaviour/forms/editable-grid-field';
 
@@ -10,7 +10,7 @@ export async function run(c) {
     const qty = lines.getByRole('spinbutton').nth(0);              // Consulting's quantity (the first number cell)
     const addRow = page.getByRole('button', { name: 'Add row' }).first();
     const rows = () => lines.getByRole('button', { name: 'Remove row' }).count();
-    await scrollNow(page, page.getByText('Quote lines', { exact: true }), 110);
+    await scrollNow(page, page.locator(word('Quote lines')), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 0.2);

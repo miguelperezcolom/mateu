@@ -385,6 +385,111 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 - **Going back from a record leaves the list's address in the browser.** With some ways of mounting a list
   (seen on WebFlux, with the list in the app's menu), the arrow beside the record's title showed the list and
   left the record's address: a reload opened the record again. Java.
+### Added
+
+- **Every component carries its wire type in the page: `data-mateu-type` (and `data-mateu-id`).** The
+  root element a renderer paints for a component says what it is — `[data-mateu-type="Stat"]`,
+  `[data-mateu-type="Gantt"][data-mateu-id="plan"]` — the same on Vaadin, Aura, Redwood, Primer, UI5
+  and SLDS, whose markup otherwise differs (Lit and Vaadin elements, Oracle JET, React). One browser
+  test or recording script now finds a component on every renderer. When a component's root is
+  another component's root, the innermost one carries it. Redwood: a component it folds into another
+  (MetricCards into a Spectra scoreboard band) is found as the one it is drawn as; the page-level
+  ones (App, Page, Crud, Form, Dialog, Drawer), pages drawn by its form or list templates (buttons
+  and form layouts among fields, virtual lists), folded containers (BoardLayout, Container, FullWidth)
+  and micro-frontend islands are not stamped yet, nor the embedded `<mateu-ui>` component. Held by a conformance test per renderer family and by the conformance matrix (each
+  gallery page's component must be found by its type on every renderer).
+- **`ComparisonCard.lowerIsBetter` (experimental).** "Higher is worse" now works on every trend-bearing
+  KPI: `MetricCard` and `Stat` already had it. The delta keeps its arrow and swaps its colour. Java,
+  .NET and Python.
+- **`*.ui.yaml` opens in the visual editor anywhere.** The VS Code extension and the IntelliJ plugin opened, and
+  validated, only the YAML under `specs/ui`; a page kept next to another tool's files (`approval.ui.yaml` beside
+  EventConductor's `approval.form.yaml`) is now recognised by its name.
+- **Bar cells: a block on a track, for waterfalls, shares and progress (experimental).** A row field
+  typed `Bar` (`new Bar(start, length, scale, tone, label)`, `Bar.percent(p)`) is drawn as a block from
+  `start` to `start + length` on a scale from 0 to `scale`, in its tone, with its label as tooltip and
+  accessible name. A trace's spans line up on one time axis, where they used to be drawn with block
+  characters that were cut off with "…". Java, .NET, Python and TypeScript backends; Vaadin, Aura,
+  Redwood, Primer, SLDS, UI5, React Native and IntelliJ. Wire: `GridColumn.dataType: "bar"`
+  (conformance cases `bar-cells`, `bar-cells-search`; client corpus `conformance/client/bar-cells.json`).
+- **Frozen columns in declarative listings: `@Frozen` on a row field** keeps its column in view while
+  a wide table scrolls sideways — the customer of an order, the room of a booking; `@Frozen(FrozenEdge.END)`
+  keeps a total or a status at the end edge. A frozen column is moved to its edge (start-frozen first,
+  then the rest, then end-frozen, each in declaration order; a row's trailing action columns stay
+  last), so the first start-frozen column is also the row's link. Wire `GridColumn.frozen` /
+  `frozenToEnd`. Vaadin and Aura (`vaadin-grid` frozen columns; the selection and detail columns before
+  them freeze too), Redwood (`oj-table` frozen edges), Primer and SLDS (sticky cells), Fiori (the
+  responsive table pops columns in instead of scrolling: a frozen column is the last to go); not
+  applicable on React Native (no horizontal-scroll table on a phone). .NET `[Frozen]` /
+  `[Frozen(FrozenEdge.End)]`, Python `Frozen()` / `Frozen(FrozenEdge.END)`, TypeScript `@frozen()` /
+  `@frozen("end")`; conformance case `listing-frozen-columns`; e2e SUT page `/frozen-orders`.
+- **Listings let the user switch between table, list, cards and master/detail, and remember the
+  choice.** A listing or crud declares the layouts the user may choose from with `gridLayouts()`
+  (fluent `Listing.gridLayouts`, YAML `gridLayouts: [table, list, cards]`; .NET `GridLayouts()`,
+  Python `grid_layouts()`, TypeScript `gridLayouts()`); `gridLayout()` — or the first one listed —
+  is the default. The renderers draw a compact, accessible view switcher in the listing's toolbar;
+  switching re-draws the rows already fetched, with no request, and the choice is remembered per
+  listing (route + listing id) and kept in a saved view (`_gridLayout`). Vaadin, Aura, Redwood (where
+  `list` now draws list items), Primer, SLDS, UI5 and the phone app. Wire: `CrudlDto.gridLayouts`; conformance case `grid-layouts`.
+- **Matrix grid layers and a paged date window** (experimental). A `MatrixGrid` can declare `layers`
+  (`MatrixLayer`: id, label, `editable`, `hidden`, `editor`), and each cell carries its `values` by
+  layer id (`MatrixCell.ofLayers`). A cell's plain `value` is still the first layer's. The user picks the
+  layers shown from toggles in the grid's toolbar, in the browser and without a round trip, and the
+  choice is remembered per grid. One layer: the cells show it. Several: each row becomes one sub-row
+  per layer. Edits say which layer changed: `_layer` on an immediate edit, and in batch mode each layer
+  under `<gridId>_edits_<layerId>`, read with `MatrixEdits.from(rq, gridId, layerId)`.
+  `windowActionId` (with `windowStart` and `windowLabel`) draws « / ». They run the action with
+  `_direction` and `_windowStart`, read with `MatrixWindow.step` / `start`, and the action answers with
+  the page for the new window. Vaadin, Aura, Primer, SLDS, UI5, Redwood and React Native. Java, .NET,
+  Python and TypeScript, with the conformance cases `matrix-layers`, `matrix-layers-save` and
+  `matrix-layers-window` and the client corpus `conformance/client/matrix-layers.json`. The IntelliJ
+  plugin shows the first layer only. Docs: [Matrix grid](https://mateu.io/ux-patterns/matrix-grid/).
+- **Matrix grid selection actions take parameters, a group and a confirmation.** A
+  `MatrixSelectionAction` can carry fixed `parameters`, so one method serves several entries ("Move to
+  season" → High, Low) and reads them with `MatrixSelection.parameter`. Actions that share a `group`
+  are one menu in the Selection bar. A `confirmation` asks before running, with `{count}` as the number
+  of cells selected. This works in Java, .NET, Python and TypeScript, on every renderer; on React
+  Native a group's actions are buttons that name the group. Conformance case
+  `matrix-selection-action-parameters`.
+- **A link cloud on record pages: `ActionPanel` drawn inline.** `ActionPanel.builder().inline(true)`
+  draws the panel's categories IN the page instead of behind a trigger — a record's related records
+  ("Notes 3 · Payments 12 · Documents…") in up to `columns` columns (default 3, fewer on narrow
+  screens down to one), populated links first and in bold with their count, empty ones dimmed, and
+  with `hideUnpopulatedToggle` a **Hide empty** toggle. It is a navigation landmark with a heading per
+  category; each link dispatches its action like the overlay's items, so it can open a `Dialog` or a
+  `Drawer`. Experimental. Vaadin, Aura, Redwood, Primer, SLDS, UI5 and React Native; Java, .NET
+  (`Inline`/`Columns`), Python (`inline`/`columns`) and TypeScript (the `ActionPanel` fluent component,
+  new in that port); conformance case `action-panel-inline`.
+- **A listing row opens an action panel, built for that row when it is opened.** A row action
+  (`ColumnAction`) whose method returns an `ActionPanel` opens it at once over the listing (no
+  trigger): everything you can do with the record in columns by category, each with its count of
+  related records, populated ones first and a "hide empty" toggle. The method runs only on click, so
+  the counts cost queries for that row alone, never for every row of the search. Each action of the
+  panel runs as a row action of the same row (`action-on-row-<actionId>` with the row). Keyboard: the
+  row's button opens it, the focus stays in the layer, Escape closes it and the focus goes back to the
+  row's button. Any other action may return an `ActionPanel` too (wire: `ActionPanel.overlay`, an
+  `Add` fragment). Vaadin, Aura, Redwood, Primer, SLDS, UI5 and React Native; Java, .NET, Python and
+  TypeScript (the ports, which have no per-row actions, open a panel any action returns); new
+  conformance case `action-panel-overlay`.
+- **Row actions show counts.** `ColumnAction` gains `count` and `populated` (`withCount(3)`): the row's
+  button or menu shows "Notes (3)" (capped at "25+") and emphasises populated entries, on every web
+  renderer and React Native.
+- **A dense mode, opt-in** (experimental): `@App(density = Density.DENSE)`, YAML `density: dense`. For staff who
+  work all day on one screen: labels above short fields, smaller text, rows of about 26px, and a month of
+  days in a `MatrixGrid` or a `PlanningBoard` without scrolling on a laptop. Every backend: Java, Python
+  `@app(density=Density.DENSE)`, .NET `[App(Density = Density.Dense)]`, TypeScript `@app({ density: "dense" })`.
+  Redwood draws it; the other renderers, a phone, a touch screen and a narrow window draw it as `COMPACT`.
+- **Calendar: a year view and rolling windows.** `CalendarView.year` shows the year as twelve
+  mini-months — dates with entries are marked, dates with a tone tinted — and a click on a day or a
+  month drills into it. `CalendarView.rolling` shows the next `rollingDays` days from the anchor and
+  `CalendarView.past` the `pastDays` days up to it (30 by default), as a strip of day cells that list
+  up to three entries each and a "+N more". The switcher offers them (*Year*, *Next 30 days*, *Past 14
+  days*, in the UI's language), and `Calendar.viewActionId` lets the server handle a drill-down.
+  `CalendarPage` gains `rollingDays()` / `pastDays()`; its ‹ / › step by a year or by the window.
+  Vaadin, Aura, Redwood, Primer, SLDS, UI5 and React Native; Java, .NET, Python and TypeScript
+  backends; conformance case `calendar-views`.
+
+### Fixed
+
 - **Primer and UI5: the buttons of a dialog's footer are drawn when there is room.** They all went under
   "More": the row shrinks to its content, and it measured itself instead of the footer that holds it.
   UI5's footer buttons are at the end of the bar, as in Fiori, and no longer in its middle; a row of
@@ -642,6 +747,15 @@ See [What the address of a record covers](https://mateu.io/define/yaml/permissio
 - **Where a role goes**: on every class a request can open, not only on the UI class or the menu entry. The examples say
   so in Java, C#, Python and YAML.
 - New page: [What Mateu secures and what your application secures](https://mateu.io/deploy/who-secures-what/).
+
+### Changed
+
+- **Vaadin and Aura: the left-menu shell (`MENU_ON_LEFT`) has a header over the content.** The bell,
+  the theme toggle and the other header widgets used to trail the last menu entry, and the shell had
+  no user menu and nothing on screen for the ⌘K palette. The header now holds a search box that opens
+  the palette (⌘K, or Ctrl K outside Apple platforms) and the same widgets as the other shells,
+  including the signed-in user's menu, as Redwood's global header does. On a phone it is the bar of
+  the overlay menu too (☰, title, search icon, widgets), so there is still one bar.
 
 ## [3.3.1] - 2026-12-23
 

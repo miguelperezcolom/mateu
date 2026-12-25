@@ -201,7 +201,6 @@
       "text",
       "version",
       "bulletedList",
-      "status",
       "audience",
       "aside",
       "headerBadge",
@@ -221,7 +220,8 @@
     ],
     "sometimes": [
       "stereotype",
-      "section"
+      "section",
+      "status"
     ],
     "no": [
       "action",
@@ -255,6 +255,8 @@
       "fileUpload",
       "filterable",
       "formValidation",
+      "frozen",
+      "frozenEdge",
       "groupBy",
       "groupDisplay",
       "help",

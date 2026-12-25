@@ -31,7 +31,8 @@ data class InboxItem(
                 text = node.text("text"),
                 route = node.text("route").ifBlank { null },
                 unread = node.bool("unread"),
-                whenText = node.text("when").ifBlank { null },
+                // an ISO time is written in the UI's locale (one locale everywhere); other text as it came
+                whenText = node.text("when").ifBlank { null }?.let { io.mateu.ijp.ui.DateValues.isoText(it) },
                 category = node.text("category").ifBlank { null },
                 variant = node.text("variant").ifBlank { null },
                 resolved = node.bool("resolved"),

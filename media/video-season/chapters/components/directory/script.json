@@ -2,15 +2,15 @@
   "chapter": "C90",
   "family": "components",
   "slug": "directory",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/actions-and-navigation/menus",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/actions-and-navigation/menus",
   "title": {
     "en": "Directory"
   },
   "youtube": {
     "title": "Mateu components · Directory (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Directory in Mateu shows a menu with everything in sight: a section for each group, and the links under it. Good for the first page of an app.\n\nFilmed on the Mateu Explorer (entry \"MenuBar, ContextMenu & Directory\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nDirectory: https://mateu.io/java-ui-definition/components/directory/\nTry it: the Mateu Explorer, Components → Actions & navigation → MenuBar, ContextMenu & Directory (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/actions-and-navigation/menus, light colour scheme.",
+    "description": "Directory in Mateu shows a menu with everything in sight: a section for each group, and the links under it. Good for the first page of an app.\n\nFilmed on the Mateu Explorer (entry \"MenuBar, ContextMenu & Directory\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nDirectory: https://mateu.io/java-ui-definition/components/directory/\nTry it: the Mateu Explorer, Components → Actions & navigation → MenuBar, ContextMenu & Directory (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/actions-and-navigation/menus, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -21,10 +21,6 @@
     {
       "at": "links",
       "en": "On the page"
-    },
-    {
-      "at": "javacode",
-      "en": "In Java"
     },
     {
       "at": "where",
@@ -218,7 +214,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same pages are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same pages are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

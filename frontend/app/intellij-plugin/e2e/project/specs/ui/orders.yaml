@@ -1,0 +1,7 @@
+type: Form
+title: Orders
+content:
+  - type: Text
+    text: Hello from the harness
+  - type: Button
+    label: Save order

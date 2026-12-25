@@ -42,6 +42,10 @@ final class ColumnTypeMapper {
     if (ColumnAction.class.isAssignableFrom(columnField.getType())) {
       return FieldDataType.action;
     }
+    // a Bar is drawn as a block on its scale (a span on a time axis, a share, a progress)
+    if (io.mateu.uidl.data.Bar.class.isAssignableFrom(columnField.getType())) {
+      return FieldDataType.bar;
+    }
     if (boolean.class.equals(columnField.getType())
         || Boolean.class.equals(columnField.getType())) {
       return FieldDataType.bool;

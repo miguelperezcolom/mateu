@@ -196,3 +196,45 @@ export const WarningIcon = utility('warning')
 export const SuccessIcon = utility('success')
 export const SortAscIcon = utility('arrowup')
 export const SortDescIcon = utility('arrowdown')
+export const AccessibilityIcon = utility('user')
+export const ArrowBothIcon = utility('two_way')
+export const ArrowSwitchIcon = utility('product_transfer')
+/** SLDS has no bed: drawn here for Mateu (SLDS's own icons ship unmodified, this one is not theirs). */
+export const BedIcon: Icon = ({ size = 16, className, style, ...rest }) => {
+  const px = sizeOf(size)
+  const label = rest['aria-label']
+  return (
+    <svg className={['mateu-svg-icon', className].filter(Boolean).join(' ')} viewBox="0 0 16 16" width={px} height={px} style={{ width: px, height: px, flex: 'none', ...style }}
+      aria-hidden={label ? undefined : true} aria-label={label} role={label ? 'img' : undefined} focusable="false">
+      <path fill="currentColor" d="M1 3.25a.75.75 0 0 1 1.5 0V9H7V6.75c0-.4.35-.75.75-.75H12a3 3 0 0 1 3 3v3.75a.75.75 0 0 1-1.5 0V11.5h-11v1.25a.75.75 0 0 1-1.5 0ZM4.75 5.25a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2Z" />
+    </svg>
+  )
+}
+BedIcon.displayName = 'Bed'
+export const BoldIcon = utility('bold')
+export const BrowserIcon = utility('layout')
+export const BugIcon = utility('bug')
+export const CarIcon = utility('travel_and_places')
+export const CoffeeIcon = utility('food_and_drink')
+export const CutleryIcon = utility('food_and_drink')
+export const DeviceCameraVideoIcon = utility('video')
+export const GitBranchIcon = utility('dx_branch')
+export const ItalicIcon = utility('italic')
+export const MegaphoneIcon = utility('announcement')
+export const MentionIcon = utility('slack_mentions')
+export const MortarBoardIcon = utility('education')
+export const MuteIcon = utility('volume_off')
+export const NoteIcon = utility('note')
+export const PaintbrushIcon = utility('brush')
+export const PulseIcon = utility('feed')
+export const QuoteIcon = utility('quotation_marks')
+export const ReadIcon = utility('email_open')
+export const RedoIcon = utility('redo')
+export const ReplyIcon = utility('reply')
+export const RssIcon = utility('broadcast')
+export const StrikethroughIcon = utility('strikethrough')
+export const TerminalIcon = utility('desktop_console')
+export const UndoIcon = utility('undo')
+export const UnmuteIcon = utility('volume_high')
+export const ZoomInIcon = utility('zoomin')
+export const ZoomOutIcon = utility('zoomout')

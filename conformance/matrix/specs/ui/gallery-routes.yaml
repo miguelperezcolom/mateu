@@ -96,11 +96,16 @@ routes:
     layout: gallery/text.yaml
   - route: tooltip
     layout: gallery/tooltip.yaml
+  - route: tpl-admin-area
+    layout: gallery/tpl-admin-area.yaml
+    state: {"members": [{"name": "Amara Okafor", "email": "amara@example.com", "role": "Owner"}, {"name": "Jonas Lindgren", "email": "jonas@example.com", "role": "Maintainer"}, {"name": "Lucía Ferrer", "email": "lucia@example.com", "role": "Developer"}, {"name": "Wei Zhang", "email": "wei@example.com", "role": "Viewer"}], "integrations": [{"name": "Chat notifications", "state": "Connected", "lastEvent": "2 minutes ago"}, {"name": "Issue tracker", "state": "Connected", "lastEvent": "1 hour ago"}, {"name": "Error reporting", "state": "Failing", "lastEvent": "Token expired yesterday"}]}
   - route: tpl-advanced-create-edit-detail
     layout: gallery/tpl-advanced-create-edit-detail.yaml
     state: {"guest":"Sofia Rossi","tier":"Gold","stays":14,"lastStay":"2027-01-11","balance":0,"ref":"BK-24121","checkIn":"2027-01-11","checkOut":"2027-01-14","requests":"High floor"}
   - route: tpl-advanced-create-edit
     layout: gallery/tpl-advanced-create-edit.yaml
+  - route: tpl-availability-calendar
+    layout: gallery/tpl-availability-calendar.yaml
   - route: tpl-collection-detail-selected
     layout: gallery/tpl-collection-detail-selected.yaml
     state: {"id":4,"name":"Suite 104","type":"Suite","floor":1,"beds":2,"rate":182,"status":"OUT_OF_ORDER","view":"Pool","notes":"Air-conditioning unit replaced on 2 January; the engineer signs it off on the 5th. Do not sell before then.","nextGuest":"عبد الرحمن الهاشمي","nextArrival":"2027-01-06"}
@@ -129,6 +134,8 @@ routes:
     layout: gallery/tpl-guided-process.yaml
   - route: tpl-hero-search
     layout: gallery/tpl-hero-search.yaml
+  - route: tpl-inherited-settings
+    layout: gallery/tpl-inherited-settings.yaml
   - route: tpl-item-overview-photo
     layout: gallery/tpl-item-overview-photo.yaml
     state: {"name":"Suite 501","type":"Presidential suite","floor":5,"view":"Sea","rate":640,"about":"Corner suite with a terrace over the bay."}
@@ -145,16 +152,29 @@ routes:
     layout: gallery/tpl-message-sign-in.yaml
   - route: tpl-message
     layout: gallery/tpl-message.yaml
+  - route: tpl-multi-unit-search
+    layout: gallery/tpl-multi-unit-search.yaml
+    state: {"area": "ANY", "arrival": "2027-03-12", "nights": 3, "guests": 2}
   - route: tpl-multimedia
     layout: gallery/tpl-multimedia.yaml
   - route: tpl-not-found
     layout: gallery/tpl-not-found.yaml
+  - route: tpl-planning-board
+    layout: gallery/tpl-planning-board.yaml
+  - route: tpl-record-page
+    layout: gallery/tpl-record-page.yaml
+  - route: tpl-report-catalogue
+    layout: gallery/tpl-report-catalogue.yaml
+  - route: tpl-search-results
+    layout: gallery/tpl-search-results.yaml
   - route: tpl-skeletons
     layout: gallery/tpl-skeletons.yaml
   - route: tpl-split-view
     layout: gallery/tpl-split-view.yaml
   - route: tpl-welcome
     layout: gallery/tpl-welcome.yaml
+  - route: tpl-worklist
+    layout: gallery/tpl-worklist.yaml
   - route: tree-grid
     layout: gallery/tree-grid.yaml
   - route: vertical-layout

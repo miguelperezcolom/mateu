@@ -96,8 +96,126 @@ public record Listing(
     @Experimental("parent-span grouping (3.0.23)") List<String> groupColumns,
     /** Where the summary band (@Summary) is drawn: TOP (null, the default) or BOTTOM. */
     @Experimental("listing summary band (3.0.23)")
-        io.mateu.uidl.annotations.SummaryPosition summaryPosition)
+        io.mateu.uidl.annotations.SummaryPosition summaryPosition,
+    /**
+     * The layouts the USER may switch the results between ({@code table}, {@code list}, {@code
+     * cards}, {@code masterDetail}): the renderer draws a view switcher in the listing's toolbar
+     * and remembers the choice per listing. The default is {@link #gridLayout()} when declared,
+     * else the first one listed. Fewer than two (or {@code tree}, which is a shape of the data, not
+     * a way of looking at it) = no switcher.
+     */
+    @Experimental("user-switchable grid layouts (3.4)") List<GridLayout> gridLayouts)
     implements Component, PageMainContent {
+
+  /** The shape before 3.4: the developer picks the layout, the user cannot switch it. */
+  public Listing(
+      ListingType listingType,
+      String id,
+      String title,
+      String subtitle,
+      List<Trigger> triggers,
+      List<UserTrigger> toolbar,
+      List<GridContent> columns,
+      boolean searchable,
+      List<FormField> filters,
+      String style,
+      String cssClasses,
+      String emptyStateMessage,
+      Boolean searchOnEnter,
+      Boolean autoFocusOnSearchText,
+      boolean allRowsVisible,
+      int size,
+      boolean lazyLoading,
+      boolean lazyColumnRendering,
+      boolean infiniteScrolling,
+      boolean useButtonForDetail,
+      boolean columnReorderingAllowed,
+      int pageSize,
+      boolean rowsSelectionEnabled,
+      List<Component> header,
+      List<Component> footer,
+      List<Component> preSearch,
+      boolean wrapCellContent,
+      boolean compact,
+      boolean noBorder,
+      boolean noRowBorder,
+      boolean columnBorders,
+      boolean rowStripes,
+      String vaadinGridCellBackground,
+      String vaadinGridCellPadding,
+      String gridStyle,
+      String detailPath,
+      String rowRoute,
+      String onRowSelectionChangedActionId,
+      String contentHeight,
+      int initialPage,
+      FiltersLayout filtersLayout,
+      GridLayout gridLayout,
+      String groupBy,
+      List<UserTrigger> groupActions,
+      io.mateu.uidl.data.RestDataSource rowsSource,
+      String rowStatusField,
+      String dragType,
+      boolean bulkBar,
+      List<io.mateu.uidl.data.ToneRule> rowToneWhen,
+      io.mateu.uidl.annotations.GroupDisplay groupDisplay,
+      List<String> groupColumns,
+      io.mateu.uidl.annotations.SummaryPosition summaryPosition) {
+    this(
+        listingType,
+        id,
+        title,
+        subtitle,
+        triggers,
+        toolbar,
+        columns,
+        searchable,
+        filters,
+        style,
+        cssClasses,
+        emptyStateMessage,
+        searchOnEnter,
+        autoFocusOnSearchText,
+        allRowsVisible,
+        size,
+        lazyLoading,
+        lazyColumnRendering,
+        infiniteScrolling,
+        useButtonForDetail,
+        columnReorderingAllowed,
+        pageSize,
+        rowsSelectionEnabled,
+        header,
+        footer,
+        preSearch,
+        wrapCellContent,
+        compact,
+        noBorder,
+        noRowBorder,
+        columnBorders,
+        rowStripes,
+        vaadinGridCellBackground,
+        vaadinGridCellPadding,
+        gridStyle,
+        detailPath,
+        rowRoute,
+        onRowSelectionChangedActionId,
+        contentHeight,
+        initialPage,
+        filtersLayout,
+        gridLayout,
+        groupBy,
+        groupActions,
+        rowsSource,
+        rowStatusField,
+        dragType,
+        bulkBar,
+        rowToneWhen,
+        groupDisplay,
+        groupColumns,
+        summaryPosition,
+        null);
+  }
 
   /** The shape before 3.0.23: no bulk bar, tone rules, parent-span grouping nor summary band. */
   public Listing(
@@ -200,6 +318,7 @@ public record Listing(
         null,
         null,
         null,
+        null,
         null);
   }
 
@@ -251,5 +370,9 @@ public record Listing(
 
   public GridLayout gridLayout() {
     return gridLayout != null ? gridLayout : GridLayout.auto;
+  }
+
+  public List<GridLayout> gridLayouts() {
+    return gridLayouts != null ? gridLayouts : List.of();
   }
 }

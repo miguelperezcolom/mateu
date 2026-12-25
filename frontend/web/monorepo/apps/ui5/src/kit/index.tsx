@@ -18,6 +18,7 @@ import {
   TabContainer, Tag, TextArea, Title, Token as Ui5Token, Tokenizer, Tree, TreeItem,
 } from '@ui5/webcomponents-react'
 // the Fiori illustrations it shows are registered in src/ui5/assets.ts (one lazy chunk each)
+import { bgValueState } from '@mr/render/progressLook'
 import { tx } from '@mr/i18n/texts'
 import { iconName } from './icons'
 
@@ -233,13 +234,13 @@ export function SkeletonText({ lines: _l }: AnyProps & { lines?: number }) {
   return <BusyIndicator active size="S" style={{ display: 'block', minHeight: '1.5rem' }} />
 }
 
-export function ProgressBar({ progress, barSize: _b, animated, 'aria-label': label, 'aria-valuetext': valueText, className, style }: AnyProps & {
+export function ProgressBar({ progress, barSize: _b, animated, bg, 'aria-label': label, 'aria-valuetext': valueText, className, style }: AnyProps & {
   progress?: number; barSize?: string; animated?: boolean; bg?: string; 'aria-label'?: string; 'aria-valuetext'?: string
 }) {
   if (animated && progress === undefined) return <BusyIndicator active size="S" />
   const value = Math.max(0, Math.min(100, Number(progress ?? 0)))
   // UI5 writes the value beside the bar: 1 of 3 read "33.33333333333333%"
-  return <ProgressIndicator value={value} accessibleName={label} displayValue={valueText ?? `${Math.round(value)}%`} className={className} style={style} />
+  return <ProgressIndicator value={value} valueState={bgValueState(bg)} accessibleName={label} displayValue={valueText ?? `${Math.round(value)}%`} className={className} style={style} />
 }
 
 export function Avatar({ src, alt, size: sizeProp = 32, square, className, style }: AnyProps & { src?: string; alt?: string; square?: boolean }) {
@@ -864,7 +865,9 @@ Dialog.Subtitle = function DialogSubtitle({ children, id }: AnyProps & { id?: st
 }
 Dialog.Body = function DialogBody({ children }: AnyProps) { return <>{children}</> }
 Dialog.Footer = function DialogFooter({ children }: AnyProps) {
-  return <Bar slot="footer" design="Footer" endContent={<>{children}</>} />
+  // an element of its own: Bar hands the slot to what it is given, and a view drops it (the buttons
+  // fell into the bar's middle)
+  return <Bar slot="footer" design="Footer" endContent={<div style={{ display: 'flex' }}>{children}</div>} />
 }
 Dialog.CloseButton = function DialogCloseButton({ onClose }: { onClose: () => void }) {
   return <Ui5Button design="Transparent" icon="decline" tooltip={tx('close')} accessibleName={tx('close')} onClick={() => onClose()} />

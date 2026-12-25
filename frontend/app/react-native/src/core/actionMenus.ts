@@ -12,7 +12,7 @@
  *
  * Platform-free (no React, no DOM, no React Native).
  */
-import { actionState, menuEntries, overflowSplit, selectionOf, type ActionNode, type ActionScope, type MenuEntry } from './actionTree.ts'
+import { actionState, countedLabel, menuEntries, overflowSplit, selectionOf, type ActionNode, type ActionScope, type MenuEntry } from './actionTree.ts'
 import { chromeLanguageOf, type ChromeLanguage } from './chromeLanguage.ts'
 import { saysCancel, type ConfirmationDialogTexts } from './actionConfirmation.ts'
 
@@ -63,7 +63,9 @@ export function columnActionNode(a: Dict): ActionNode & { icon?: string } {
     const kids = Array.isArray(a['children']) ? (a['children'] as unknown[]).filter((c): c is Dict => !!c && typeof c === 'object') : []
     const method = str(a['methodNameInCrud']) ?? str(a['actionId'])
     return {
-        label: String(a['label'] ?? method ?? ''),
+        // its related records ("Notes (3)", capped "25+"); a count implies populated
+        label: countedLabel(String(a['label'] ?? method ?? ''), typeof a['count'] === 'number' ? a['count'] : null),
+        populated: a['populated'] === true || (typeof a['count'] === 'number' && a['count'] > 0),
         actionId: kids.length === 0 && method ? rowActionId(method) : undefined,
         disabled: a['disabled'] === true,
         disabledReason: str(a['disabledReason']),

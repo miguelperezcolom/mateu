@@ -1,0 +1,10 @@
+{
+  "messages" : [ {
+    "duration" : 5000,
+    "persistence" : "toast",
+    "position" : "middle",
+    "text" : "Saved allotment: dbl@2026-05-12=12, sgl@2026-05-11=5; rate: dbl@2026-05-13=140.50",
+    "variant" : "success"
+  } ],
+  "wireVersion" : "3.0"
+}

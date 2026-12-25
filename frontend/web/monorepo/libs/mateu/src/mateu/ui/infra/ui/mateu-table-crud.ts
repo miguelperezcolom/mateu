@@ -16,6 +16,7 @@ import './mateu-column-chooser'
 import type { ColumnChooserEntry } from './mateu-column-chooser'
 import './mateu-content-header'
 import { ColumnLike, applyColumnPrefs, isProtectedColumn, readColumnPrefs, writeColumnPrefs } from '../columnPrefsStore.ts'
+import { GRID_LAYOUT_GLYPHS, SwitchableGridLayout, chosenGridLayout, gridLayoutScope, offeredGridLayouts, readGridLayout, writeGridLayout } from '../gridLayoutStore.ts'
 import { defaultView, layoutOf, loadSavedViews, reconcileView, savedViewsLoaded } from '../savedViewsStore.ts'
 import { interpolate, templateResolver } from './interpolation'
 import { fetchExternalPage, fetchExternalRows, pageOf, proxiedCallOf } from '@infra/http/externalOptions.ts'
@@ -53,7 +54,8 @@ import {
 } from "@infra/ui/layout/weightEngine.ts";
 import { badge } from "@infra/ui/badgeStyles.ts";
 import { getThemeForBadgetType, toStatus } from "@infra/ui/renderers/columnRenderers/statusColumnRenderer.ts";
-import { plainCellText } from "@infra/ui/renderers/columnRenderers/plainCellText.ts";
+import { plainCellText, rowCellText } from "@infra/ui/renderers/columnRenderers/plainCellText.ts";
+import { lookupCellValue } from '@infra/ui/lookupLabel.ts'
 import { onActivate } from '@infra/a11y/activate.ts';
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts';
 import { isBackButton, isNavButton } from '@infra/ui/toolbarButtonKinds.ts';
@@ -62,7 +64,7 @@ import { IDS_PARAM, SEARCH_ALIAS, SEARCH_PARAM } from '@infra/ui/idSetFilter.ts'
 import { LISTING_ENTRY, listingUrlPrefix, ownParams, ownQueryText, registerListing, unregisterListing, withOwnParams } from '@infra/ui/listingUrlScope.ts';
 import { sortDirectionOf } from '@infra/ui/sortDirection.ts';
 import { isListingOwnLoad } from '@infra/http/localRequests.ts';
-import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
+import { ChromeTextKey, chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { showsPreSearch } from '@infra/ui/listingPreSearch.ts'
 import { defaultPageSize, effectivePageSize, pageSizeOptions, pageSizeUrlParam } from '@infra/ui/listingControls.ts'
 import { conditionKeysOf, hasConditions, type ConditionFilter } from '@infra/ui/listingConditions.ts'
@@ -254,6 +256,81 @@ export class MateuTableCrud extends LitElement {
             .filter((entry): entry is ColumnChooserEntry => !!entry)
     }
 
+    // ── user-switchable result views (gridLayouts, gridLayoutStore) ──────────────
+    // A listing that offers several layouts lets the user switch its rows between them: the SAME
+    // rows, re-drawn here, no request. The choice is remembered per listing (route + id) and
+    // travels with a saved view (the filter bar asks for it and hands it back by event).
+
+    /** The user's choice in this page's life: undefined = untouched (the stored one applies), '' = the default. */
+    @state()
+    private userGridLayout: string | undefined
+
+    private get gridLayoutStorageScope(): string {
+        return gridLayoutScope(this.component?.id)
+    }
+
+    private get offeredLayouts(): SwitchableGridLayout[] {
+        return offeredGridLayouts((this.component?.metadata as Crud | undefined)?.gridLayouts)
+    }
+
+    /** The layout the user chose, when the listing offers a choice (else undefined). */
+    private get chosenLayout(): string | undefined {
+        const offered = this.offeredLayouts
+        if (!offered.length) return undefined
+        const metadata = this.component?.metadata as Crud | undefined
+        const remembered = this.userGridLayout !== undefined ? this.userGridLayout : readGridLayout(this.gridLayoutStorageScope)
+        const chosen = chosenGridLayout(offered, metadata?.gridLayout, remembered)
+        return chosen && (offered as string[]).includes(chosen) ? chosen : offered[0]
+    }
+
+    /** Switches the rows to another offered layout and remembers it (the default forgets the choice). */
+    selectGridLayout(layout: string | undefined) {
+        const offered = this.offeredLayouts
+        if (!offered.length) return
+        const next = layout && (offered as string[]).includes(layout) ? layout : ''
+        const wireDefault = (this.component?.metadata as Crud | undefined)?.gridLayout
+        writeGridLayout(this.gridLayoutStorageScope, next || undefined, wireDefault)
+        this.userGridLayout = next
+    }
+
+    // the filter bar saving a view asks which result view to keep in it
+    gridLayoutSnapshotListener = (e: Event) => {
+        const chosen = this.chosenLayout
+        if (!chosen) return
+        e.stopPropagation()
+        const detail = (e as CustomEvent).detail as { active?: string, default?: string }
+        detail.active = chosen
+        detail.default = (this.component?.metadata as Crud | undefined)?.gridLayout
+    }
+
+    // a saved view applied in the filter bar: its result view, or the listing's default
+    gridLayoutApplyListener = (e: Event) => {
+        if (!this.offeredLayouts.length) return
+        e.stopPropagation()
+        this.selectGridLayout(((e as CustomEvent).detail as { gridLayout?: string } | undefined)?.gridLayout)
+    }
+
+    private renderGridLayoutSwitcher(): TemplateResult | typeof nothing {
+        const offered = this.offeredLayouts
+        if (!offered.length) return nothing
+        const active = this.chosenLayout
+        const edge = 'var(--lumo-contrast-20pct, rgba(0,0,0,.2))'
+        return html`
+            <div role="group" class="mateu-grid-layout-switcher" aria-label="${chromeText('gridLayoutSwitcher')}"
+                 style="display: inline-flex; flex-shrink: 0; align-self: center; border: 1px solid ${edge}; border-radius: var(--lumo-border-radius-m, 6px); overflow: hidden;">
+                ${offered.map((layout, i) => {
+                    const label = chromeText(`gridLayout_${layout}` as ChromeTextKey)
+                    const pressed = layout === active
+                    return html`<button type="button" data-grid-layout="${layout}"
+                        aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${label}" title="${label}"
+                        style="font: inherit; line-height: 1; min-width: 2rem; min-height: 2rem; padding: .3rem .5rem; cursor: pointer; border: 0; ${i > 0 ? `border-inline-start: 1px solid ${edge};` : ''} background: ${pressed ? 'var(--lumo-primary-color-10pct, rgba(22,118,243,.12))' : 'var(--lumo-base-color, #fff)'}; color: ${pressed ? 'var(--lumo-primary-text-color, #1676f3)' : 'var(--lumo-body-text-color, #1a1a1a)'};"
+                        @click="${() => { if (!pressed) this.selectGridLayout(layout) }}"
+                    ><span aria-hidden="true">${GRID_LAYOUT_GLYPHS[layout]}</span></button>`
+                })}
+            </div>
+        `
+    }
+
     private renderColumnChooser(): TemplateResult | typeof nothing {
         const entries = this.columnChooserEntries
         if (entries.filter(entry => !entry.protected).length === 0) return nothing
@@ -302,6 +379,9 @@ export class MateuTableCrud extends LitElement {
      */
     private get effectiveGridLayout(): ResolvedGridLayout {
         const metadata = this.component?.metadata as Crud | undefined
+        // a listing that offers the user a choice (gridLayouts) draws the one chosen
+        const chosen = this.chosenLayout
+        if (chosen) return chosen as ResolvedGridLayout
         const raw = metadata?.gridLayout ?? 'auto'
         if (raw === 'auto') {
             // listingType is the model's other way of declaring cards (fluent Listing.listingType)
@@ -583,6 +663,8 @@ export class MateuTableCrud extends LitElement {
         this.addEventListener(SELECTION_CHANGED_EVENT, this.selectionChangedListener)
         // a saved view applied in the filter bar wrote this route's column prefs
         this.addEventListener('column-prefs-changed', this.columnPrefsChangedListener)
+        this.addEventListener('grid-layout-snapshot', this.gridLayoutSnapshotListener)
+        this.addEventListener('grid-layout-apply', this.gridLayoutApplyListener)
         window.addEventListener(URL_CHANGED_EVENT, this.urlChangedListener)
         window.addEventListener('popstate', this._onPopState)
         // a row of this listing opened (by its route, or by the `view` action): remembered for Back
@@ -604,6 +686,8 @@ export class MateuTableCrud extends LitElement {
     disconnectedCallback() {
         super.disconnectedCallback()
         this.removeEventListener('column-prefs-changed', this.columnPrefsChangedListener)
+        this.removeEventListener('grid-layout-snapshot', this.gridLayoutSnapshotListener)
+        this.removeEventListener('grid-layout-apply', this.gridLayoutApplyListener)
         clearTimeout(this.loadingTimer)
         window.removeEventListener('resize', this.windowResizeListener)
         this.resizeObserver?.disconnect()
@@ -1009,7 +1093,7 @@ export class MateuTableCrud extends LitElement {
         const columnIds = [
             ...new Set([
                 ...this.cols.map(c => c.id).filter(Boolean),
-                ...this.cols.flatMap(c => [c.captionPath, c.leadingPath, c.tooltipPath]).filter((f): f is string => !!f),
+                ...this.cols.flatMap(c => [c.captionPath, c.leadingPath, c.tooltipPath, c.labelPath]).filter((f): f is string => !!f),
                 ...rowRouteFields(metadata.rowRoute),
                 // whether the row opens at all (a group of a tree answers `viewable: false`)
                 ...(metadata.rowRoute || this.effectiveGridLayout === 'tree' ? ['viewable'] : []),
@@ -1741,7 +1825,7 @@ export class MateuTableCrud extends LitElement {
         const emptyBlock = () => clearConditions ? noMatchesTemplate(emptyMsg, clearConditions) : emptyStateTemplate(emptyMsg)
 
         const formatListValue = (col: GridColumn, item: any) => {
-            const val = item[col.id]
+            const val = lookupCellValue(item, col, item[col.id])
             if (val === null || val === undefined) return html``
             if (col.dataType === 'status') {
                 const status = toStatus(val, col.tones, col.valueLabels)!
@@ -1878,7 +1962,7 @@ export class MateuTableCrud extends LitElement {
                             @click="${() => openRow(item)}" @keydown="${onActivate(() => openRow(item))}"
                             style="cursor: pointer;"
                         >
-                            <div style="font-weight: 600;">${idCol ? plainCellText(item[idCol.id], idCol) ?? '' : ''}</div>
+                            <div style="font-weight: 600;">${idCol ? rowCellText(item, idCol) ?? '' : ''}</div>
                             <div style="font-size: var(--lumo-font-size-s); color: var(--lumo-secondary-text-color); display: flex; flex-wrap: wrap; gap: var(--lumo-space-xs); align-items: center;">
                                 ${secCols.map(c => c.label
                                     ? html`<span>${c.label}: ${formatListValue(c, item)}</span>`
@@ -1988,7 +2072,7 @@ export class MateuTableCrud extends LitElement {
                                 : handleCardClick(e.target as HTMLElement, 'view', item))}"
                         >
                             ${imageCols.length ? cardImage(item[imageCols[0].id], titleCol ? String(item[titleCol.id] ?? '') : '') : nothing}
-                            ${titleCol ? html`<div class="crud-card-title">${plainCellText(item[titleCol.id], titleCol) ?? ''}</div>` : nothing}
+                            ${titleCol ? html`<div class="crud-card-title">${rowCellText(item, titleCol) ?? ''}</div>` : nothing}
                             <div style="display: flex; flex-direction: column; gap: var(--lumo-space-xs); padding: var(--lumo-space-s) 0;">
                                 ${dataCols.map(col => html`
                                     <div style="display: flex; gap: var(--lumo-space-s); font-size: var(--lumo-font-size-s);">
@@ -2026,7 +2110,7 @@ export class MateuTableCrud extends LitElement {
                                     @click="${() => { this.selectedItem = item }}" @keydown="${onActivate(() => { this.selectedItem = item })}"
                                     style="cursor: pointer;"
                                 >
-                                    <div style="font-weight: 600;">${idCol ? plainCellText(item[idCol.id], idCol) ?? '' : ''}</div>
+                                    <div style="font-weight: 600;">${idCol ? rowCellText(item, idCol) ?? '' : ''}</div>
                                     <div style="font-size: var(--lumo-font-size-s); color: var(--lumo-secondary-text-color); display: flex; flex-wrap: wrap; gap: var(--lumo-space-xs); align-items: center;">
                                         ${secCols.map(c => html`${formatListValue(c, item)} `)}
                                     </div>
@@ -2117,10 +2201,10 @@ export class MateuTableCrud extends LitElement {
                         ${node.hasChildren ? html`<button class="crud-tree-toggle" tabindex="-1" aria-hidden="true"
                             @click="${(e: Event) => { e.stopPropagation(); toggle(node.key, !node.expanded) }}">${node.expanded ? '▾' : '▸'}</button>`
                             : html`<span class="crud-tree-toggle" aria-hidden="true"></span>`}
-                        ${plainCellText(item[treeCol.id], treeCol) ?? ''}</td>` : nothing}
+                        ${rowCellText(item, treeCol) ?? ''}</td>` : nothing}
                     ${restCols.map((c: any) => c.id === 'select'
                         ? html`<td role="gridcell"><button class="crud-btn small" @click="${(e: Event) => { e.stopPropagation(); this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'action-on-row-select', parameters: { _clickedRow: item } }, bubbles: true, composed: true })) }}">${chromeText('select')}</button></td>`
-                        : html`<td role="gridcell">${plainCellText(item[c.id], c) ?? ''}</td>`)}
+                        : html`<td role="gridcell">${rowCellText(item, c) ?? ''}</td>`)}
                     ${viewCell ? html`<td role="gridcell" style="text-align: end;">${rowOpens(item) ? html`<button class="crud-btn small" tabindex="-1" @click="${(e: Event) => { e.stopPropagation(); openRow(item) }}">${chromeText('view')}</button>` : nothing}</td>` : nothing}
                 </tr>`
             }
@@ -2255,6 +2339,7 @@ export class MateuTableCrud extends LitElement {
                     </div>
                     <div style="${FILTER_ROW_STYLE} padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;">
                         <div style="flex: 1; min-width: 0;">${componentRenderer.get()?.renderFilterBar(this, this.component, this.baseUrl, this.state, this.data, this.appState, this.appData, true)}</div>
+                        ${this.renderGridLayoutSwitcher()}
                         ${this.renderColumnChooser()}
                     </div>
                     ${summaryAtBottom ? nothing : summaryHtml}
@@ -2317,6 +2402,7 @@ export class MateuTableCrud extends LitElement {
             <div data-crud-box style="${this.boxStyle()}">
                 <div style="${FILTER_ROW_STYLE} padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;">
                     <div style="flex: 1; min-width: 0;">${componentRenderer.get()?.renderFilterBar(this, this.component, this.baseUrl, this.state, this.data, this.appState, this.appData)}</div>
+                    ${this.renderGridLayoutSwitcher()}
                     ${this.renderColumnChooser()}
                 </div>
                 ${summaryAtBottom ? nothing : summaryHtml}

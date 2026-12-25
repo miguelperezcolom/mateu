@@ -8,9 +8,9 @@ import { type Dict, type Row } from '@mr/listing/rows'
 import { ColumnChooser, useColumnPrefs } from '@mr/views/render/listing/ColumnChooser'
 import { ImportDialog } from '@mr/views/render/listing/ImportDialog'
 import { Model, Listing } from '@mr/views/render/CrudRenderer'
-import { ListingSearch } from '@mr/views/render/ListingToolbar'
-/** Above the rows: the search box, Filter, saved views, Columns and the listing's toolbar. */
-export { ListingSearch }
+import { ListingLayoutSwitcher, ListingSearch } from '@mr/views/render/ListingToolbar'
+/** Above the rows: the search box, Filter, saved views, View as, Columns and the listing's toolbar. */
+export { ListingLayoutSwitcher, ListingSearch }
 
 export function ListingActions({ m, listing, scope, columnPrefs, state, selected, titleId, total, part }: {
   m: Model; listing: Listing; scope: string; columnPrefs: ReturnType<typeof useColumnPrefs>; state: Dict; selected: Row[]; titleId: string; total: number
@@ -28,7 +28,8 @@ export function ListingActions({ m, listing, scope, columnPrefs, state, selected
   const offersViews = (m.searchable || m.filters.length > 0) && !controller.windowless
   const tableLike = m.layout !== 'tree' && !m.navigation && m.defs.length > 1
   const hasFilterArea = m.searchable || m.filters.length > 0 || offersViews
-  if (!m.toolbar.length && !hasFilterArea && !tableLike && !m.title) return null
+  const switches = listing.gridLayout.offered.length > 1
+  if (!m.toolbar.length && !hasFilterArea && !tableLike && !switches && !m.title) return null
   return (
     <>
       {hasFilterArea && part !== 'table' && (
@@ -46,6 +47,7 @@ export function ListingActions({ m, listing, scope, columnPrefs, state, selected
           <ActionBar buttons={m.toolbar.map((raw) => withSelectionGate(raw as never, selected) as Dict)} ctx={ctx}
             scope={actionScopeOf(ctx, m.id, selected)} onRun={onRun} share={0.6} />
         )}
+        <ListingLayoutSwitcher listing={listing} />
         {tableLike && <ColumnChooser defs={m.defs} prefs={columnPrefs.prefs} onChange={columnPrefs.update} />}
         </div>
       </Toolbar>}

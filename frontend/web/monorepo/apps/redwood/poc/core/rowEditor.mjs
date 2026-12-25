@@ -1143,6 +1143,14 @@ export function overlayTransportOf(reg, actionId) {
 export function confirmationOf(ctx, actionId, lang, state, parameters) {
   const action = declaredActionOf(ctx, actionId)
   const tree = ctx && ctx.tree
+  // a matrix grid's selection action may ask its own question (`{count}`: the cells selected)
+  const matrixAction = tree ? matrixSelectionActionOf(tree, actionId, parameters) : null
+  if (matrixAction && matrixAction.confirmation) {
+    const count = selectedCellsOf(parameters)
+    const c = matrixAction.confirmation
+    return confirmationTextsOf({ id: actionId, confirmationTexts: { ...c, message: c.message == null ? c.message : String(c.message).split('{count}').join(String(count)) } },
+      { label: matrixAction.label || undefined, count }, lang)
+  }
   // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
   const bulkField = tree ? bulkFieldOfAction(tree, actionId) : ''
   const st = state || (ctx && ctx.state) || {}
@@ -1157,6 +1165,33 @@ export function confirmationOf(ctx, actionId, lang, state, parameters) {
     return question ? confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang) : null
   }
   return confirmationTextsOf({ ...action, id: actionId }, asked, lang)
+}
+
+/** The cells a matrix selection action runs on (its `_selection`: `[{rowId, columnIds}]`). */
+const selectedCellsOf = (parameters) => {
+  const entries = parameters && Array.isArray(parameters._selection) ? parameters._selection : []
+  return entries.reduce((n, e) => n + (e && Array.isArray(e.columnIds) ? e.columnIds.length : 0), 0)
+}
+
+/** The selection action of a matrix grid in `tree` that a run of `actionId` with `parameters` is:
+ *  the same id, and every parameter it declares sent with the same value (one method may serve
+ *  several entries, told apart by their parameters). */
+export function matrixSelectionActionOf(tree, actionId, parameters) {
+  if (!parameters || !Array.isArray(parameters._selection)) return null
+  let found = null
+  const walk = (node, isRoot) => {
+    if (found || !node || typeof node !== 'object') return
+    if (Array.isArray(node)) { node.forEach((x) => walk(x, false)); return }
+    if (!isRoot && node.type === 'ServerSide') return
+    if (node.metadata && node.metadata.type === 'MatrixGrid') {
+      found = (node.metadata.selectionActions || []).find((a) => a && a.actionId === actionId
+        && Object.entries(a.parameters || {}).every(([k, v]) => String(parameters[k]) === String(v))) || null
+      if (found) return
+    }
+    for (const v of Object.values(node)) if (v && typeof v === 'object') walk(v, false)
+  }
+  walk(tree, true)
+  return found
 }
 
 /** A listing ROW action's own question (`confirm`): titled and answered with the action's verb. */

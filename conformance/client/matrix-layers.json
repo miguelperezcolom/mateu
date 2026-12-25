@@ -1,0 +1,139 @@
+{
+  "description": "MatrixGrid layers and date-window paging (3.4): which layers are shown (the user's stored choice, else the layers not hidden, else the first), ticking/unticking one (never none), the grid as drawn for the layers shown (one layer: the cells show it; several: one sub-row per layer, id '<rowId>\u001f<layerId>', label '<row> · <layer>', the row's children after its last sub-row; editable = row editable AND layer editable; editor = the layer's, else the row's), batch edits per layer (<gridId>_edits_<layerId>), the parameters of an edit/cell action (_layer) and of the window action (_direction, _windowStart), and a selection over sub-rows as it travels (real row ids). Reference: libs/mateu matrixLayers.ts; run by Redwood and React Native / the React renderers.",
+  "layers": [
+    { "id": "allotment", "label": "Allotment", "editable": true, "editor": { "type": "integer", "min": 0 } },
+    { "id": "sold", "label": "Sold" },
+    { "id": "available", "label": "Available", "hidden": true },
+    { "id": "rate", "label": "Rate", "editable": true, "hidden": true, "editor": { "type": "number" } }
+  ],
+  "visible": [
+    { "name": "no stored choice: the layers not hidden", "stored": null, "expected": ["allotment", "sold"] },
+    { "name": "a stored choice wins, in the declared order", "stored": ["rate", "allotment"], "expected": ["allotment", "rate"] },
+    { "name": "ids the grid no longer declares are ignored", "stored": ["gone", "available"], "expected": ["available"] },
+    { "name": "a stored choice naming nothing known falls back to the defaults", "stored": ["gone"], "expected": ["allotment", "sold"] },
+    { "name": "an empty stored choice falls back to the defaults", "stored": [], "expected": ["allotment", "sold"] },
+    { "name": "something that is not a list is ignored", "stored": "rate", "expected": ["allotment", "sold"] }
+  ],
+  "allHidden": {
+    "layers": [{ "id": "a", "hidden": true }, { "id": "b", "hidden": true }],
+    "expected": ["a"]
+  },
+  "toggle": [
+    { "name": "ticking adds in the declared order", "visible": ["sold"], "layer": "allotment", "expected": ["allotment", "sold"] },
+    { "name": "unticking removes", "visible": ["allotment", "sold"], "layer": "allotment", "expected": ["sold"] },
+    { "name": "the last one shown cannot be unticked", "visible": ["rate"], "layer": "rate", "expected": ["rate"] },
+    { "name": "an unknown layer changes nothing", "visible": ["sold"], "layer": "gone", "expected": ["sold"] }
+  ],
+  "grid": {
+    "layers": [
+      { "id": "allotment", "label": "Allotment", "editable": true, "editor": { "type": "integer", "min": 0 } },
+      { "id": "sold", "label": "Sold" },
+      { "id": "rate", "label": "Rate", "editable": true }
+    ],
+    "sections": [
+      {
+        "id": "rooms",
+        "rows": [
+          {
+            "id": "dbl", "label": "Double", "editable": true, "editor": { "type": "text" },
+            "cells": [
+              { "value": "", "values": { "allotment": "10", "sold": "6", "rate": "120" } },
+              { "value": "9", "values": { "sold": "9" }, "tone": "danger" }
+            ],
+            "children": [
+              { "id": "dbl-sea", "label": "Sea view", "editable": false, "cells": [{ "values": { "allotment": "2", "sold": "1" } }, { "value": "1" }] }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "layered": [
+    {
+      "name": "no layer shown: the grid as it came",
+      "visible": [],
+      "rows": [
+        { "id": "dbl", "label": "Double", "editable": true, "editor": "text", "values": ["", "9"] },
+        { "id": "dbl-sea", "label": "Sea view", "editable": false, "editor": null, "values": [null, "1"] }
+      ],
+      "refs": {}
+    },
+    {
+      "name": "one layer: the cells show it; a plain value is the first layer's",
+      "visible": ["allotment"],
+      "rows": [
+        { "id": "dbl", "label": "Double", "layerId": "allotment", "editable": true, "editor": "integer", "values": ["10", "9"] },
+        { "id": "dbl-sea", "label": "Sea view", "layerId": "allotment", "editable": false, "editor": "integer", "values": ["2", "1"] }
+      ],
+      "refs": { "dbl": { "rowId": "dbl", "layerId": "allotment" }, "dbl-sea": { "rowId": "dbl-sea", "layerId": "allotment" } }
+    },
+    {
+      "name": "one other layer: a value it lacks is blank; not editable when the layer is not",
+      "visible": ["sold"],
+      "rows": [
+        { "id": "dbl", "label": "Double", "layerId": "sold", "editable": false, "editor": "text", "values": ["6", "9"] },
+        { "id": "dbl-sea", "label": "Sea view", "layerId": "sold", "editable": false, "editor": null, "values": ["1", ""] }
+      ],
+      "refs": { "dbl": { "rowId": "dbl", "layerId": "sold" }, "dbl-sea": { "rowId": "dbl-sea", "layerId": "sold" } }
+    },
+    {
+      "name": "several layers: one sub-row per layer, children after the last",
+      "visible": ["allotment", "rate"],
+      "rows": [
+        { "id": "dbl\u001fallotment", "label": "Double · Allotment", "layerId": "allotment", "layerLabel": "Allotment", "layerFirst": true, "editable": true, "editor": "integer", "values": ["10", "9"], "children": [] },
+        { "id": "dbl\u001frate", "label": "Double · Rate", "layerId": "rate", "layerLabel": "Rate", "layerFirst": false, "editable": true, "editor": "text", "values": ["120", ""], "children": ["dbl-sea\u001fallotment", "dbl-sea\u001frate"] },
+        { "id": "dbl-sea\u001fallotment", "label": "Sea view · Allotment", "layerId": "allotment", "layerLabel": "Allotment", "layerFirst": true, "editable": false, "editor": "integer", "values": ["2", "1"], "children": [] },
+        { "id": "dbl-sea\u001frate", "label": "Sea view · Rate", "layerId": "rate", "layerLabel": "Rate", "layerFirst": false, "editable": false, "editor": null, "values": ["", ""], "children": [] }
+      ],
+      "refs": {
+        "dbl\u001fallotment": { "rowId": "dbl", "layerId": "allotment" },
+        "dbl\u001frate": { "rowId": "dbl", "layerId": "rate" },
+        "dbl-sea\u001fallotment": { "rowId": "dbl-sea", "layerId": "allotment" },
+        "dbl-sea\u001frate": { "rowId": "dbl-sea", "layerId": "rate" }
+      }
+    }
+  ],
+  "edits": {
+    "gridId": "stock",
+    "visible": ["allotment", "rate"],
+    "state": {
+      "stock_edits_allotment": { "dbl": { "c1": "12" }, "gone": { "c1": "1" } },
+      "stock_edits_rate": { "dbl": { "c2": "130" } },
+      "stock_edits_sold": { "dbl": { "c1": "99" } },
+      "stock_edits": { "dbl": { "c1": "7" } }
+    },
+    "drawn": { "dbl\u001fallotment": { "c1": "12" }, "dbl\u001frate": { "c2": "130" } },
+    "byLayer": [
+      { "name": "drawn edits go back to their layer", "edits": { "dbl\u001fallotment": { "c1": "12", "c2": "5" }, "dbl-sea\u001frate": { "c1": "3" } },
+        "expected": { "allotment": { "dbl": { "c1": "12", "c2": "5" } }, "rate": { "dbl-sea": { "c1": "3" } } } },
+      { "name": "a layer shown with no edits left is emptied", "edits": {}, "expected": { "allotment": {}, "rate": {} } }
+    ]
+  },
+  "parameters": [
+    { "name": "a sub-row's edit names its real row and layer", "visible": ["allotment", "rate"], "row": "dbl\u001frate", "column": "c1", "value": "130",
+      "expected": { "_rowId": "dbl", "_columnId": "c1", "_value": "130", "_layer": "rate" } },
+    { "name": "one layer shown: the layer is still named", "visible": ["sold"], "row": "dbl", "column": "c2", "value": "4",
+      "expected": { "_rowId": "dbl", "_columnId": "c2", "_value": "4", "_layer": "sold" } },
+    { "name": "a grid without layers sends no layer", "visible": null, "row": "dbl", "column": "c2", "value": "4",
+      "expected": { "_rowId": "dbl", "_columnId": "c2", "_value": "4" } }
+  ],
+  "selection": {
+    "visible": ["allotment", "rate"],
+    "travels": [
+      { "name": "sub-rows merge into their row, columns once each",
+        "entries": [{ "rowId": "dbl\u001fallotment", "columnIds": ["c1", "c2"] }, { "rowId": "dbl\u001frate", "columnIds": ["c2"] }, { "rowId": "dbl-sea\u001frate", "columnIds": ["c1"] }],
+        "expected": [{ "rowId": "dbl", "columnIds": ["c1", "c2"] }, { "rowId": "dbl-sea", "columnIds": ["c1"] }] }
+    ],
+    "restores": [
+      { "name": "a stored selection selects the cell in every sub-row",
+        "entries": [{ "rowId": "dbl", "columnIds": ["c2"] }],
+        "expected": [{ "rowId": "dbl\u001fallotment", "columnIds": ["c2"] }, { "rowId": "dbl\u001frate", "columnIds": ["c2"] }] }
+    ]
+  },
+  "window": [
+    { "name": "next with the window start", "grid": { "windowActionId": "move", "windowStart": "2026-05-11" }, "direction": "next",
+      "expected": { "_direction": "next", "_windowStart": "2026-05-11" } },
+    { "name": "previous without a window start", "grid": { "windowActionId": "move" }, "direction": "previous",
+      "expected": { "_direction": "previous" } }
+  ]
+}

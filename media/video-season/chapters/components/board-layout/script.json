@@ -2,15 +2,15 @@
   "chapter": "C18",
   "family": "components",
   "slug": "board-layout",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/board-and-dashboard-layout",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/layout/board-and-dashboard-layout",
   "title": {
     "en": "Board layout"
   },
   "youtube": {
     "title": "Mateu components · Board layout (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Board layouts in Mateu: a BoardLayout is made of BoardLayoutRows whose BoardLayoutItems share the row's width; an item can span several board columns (boardCols). Any component fits in a tile.\n\nFilmed on the Mateu Explorer (entry \"Board & dashboard layouts\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nBoardLayout: https://mateu.io/java-ui-definition/components/board-layout/\nTry it: the Mateu Explorer, Components → Layout → Board & dashboard layouts (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/board-and-dashboard-layout, light colour scheme. The DashboardLayout on the same page has a video of its own.",
+    "description": "Board layouts in Mateu: a BoardLayout is made of BoardLayoutRows whose BoardLayoutItems share the row's width; an item can span several board columns (boardCols). Any component fits in a tile.\n\nFilmed on the Mateu Explorer (entry \"Board & dashboard layouts\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nBoardLayout: https://mateu.io/java-ui-definition/components/board-layout/\nTry it: the Mateu Explorer, Components → Layout → Board & dashboard layouts (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/layout/board-and-dashboard-layout, light colour scheme. The DashboardLayout on the same page has a video of its own.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -151,7 +151,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same boards are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same boards are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

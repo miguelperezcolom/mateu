@@ -251,14 +251,18 @@ export class MateuFilterBar extends LitElement {
                 values[field.fieldId] = this.state[field.fieldId]
             }
         })
-        // the listing's layout too: its sort, its columns (order + hidden) and its page size
+        // the listing's layout too: its sort, its columns (order + hidden), its page size and the
+        // result view the user chose (the listing answers that one, synchronously: it owns it)
         const prefs = readColumnPrefs(this.viewsScope)
+        const gridLayout: { active?: string, default?: string } = {}
+        this.dispatchEvent(new CustomEvent('grid-layout-snapshot', { detail: gridLayout, bubbles: true, composed: true }))
         Object.assign(values, layoutValuesOf({
             sort: this.state.sort as Array<{ fieldId: string, direction: string }> | undefined,
             columnOrder: prefs?.order,
             hiddenColumns: prefs?.hidden,
             pageSize: this.state.size as number | undefined,
-        }, this.metadata?.pageSize))
+            gridLayout: gridLayout.active,
+        }, this.metadata?.pageSize, gridLayout.default))
         return values
     }
 
@@ -299,6 +303,9 @@ export class MateuFilterBar extends LitElement {
             clearColumnPrefs(this.viewsScope)
         }
         this.dispatchEvent(new CustomEvent('column-prefs-changed', { bubbles: true, composed: true }))
+        // the view's result view (none saved = the listing's default); the listing ignores one it
+        // does not offer
+        this.dispatchEvent(new CustomEvent('grid-layout-apply', { detail: { gridLayout: layout.gridLayout }, bubbles: true, composed: true }))
         if (dropped.length) {
             const stale = chromeTextf('savedViewStale', { name: view.name, fields: dropped.join(', ') })
             notify({ text: stale, variant: 'warning', duration: 6000 }, this)

@@ -58,9 +58,12 @@ export interface ActionPanelCategoryDto {
 export interface ActionPanelDto {
   type: "ActionPanel";
   categories?: Array<ActionPanelCategoryDto>;
+  columns?: number;
   hideUnpopulatedToggle?: boolean;
+  inline?: boolean;
   label?: string;
   maxPerCategory?: number;
+  overlay?: boolean;
   shortcut?: string;
 }
 
@@ -344,7 +347,10 @@ export interface CalendarDto {
   days?: Array<CalendarDayDto>;
   events?: Array<CalendarEventDto>;
   month?: string;
+  pastDays?: number;
+  rollingDays?: number;
   view?: string;
+  viewActionId?: string;
   views?: Array<string>;
 }
 
@@ -489,6 +495,7 @@ export interface ComparisonCardDto {
   delta?: string;
   leftLabel?: string;
   leftValue?: string;
+  lowerIsBetter?: boolean;
   rightLabel?: string;
   rightValue?: string;
   title?: string;
@@ -578,6 +585,7 @@ export interface CrudlDto {
   filtersLayout?: string;
   footer?: Array<ComponentDto>;
   gridLayout?: string;
+  gridLayouts?: Array<string>;
   gridStyle?: string;
   groupActions?: Array<ButtonDto>;
   groupBy?: string;
@@ -918,6 +926,7 @@ export interface FormFieldDto {
   stepButtonsVisible?: boolean;
   stereotype?: string;
   style?: string;
+  tones?: Record<string, string>;
   treeLeavesOnly?: boolean;
   useButtonForDetail?: boolean;
 }
@@ -1015,6 +1024,7 @@ export interface GridColumnDto {
   id?: string;
   identifier?: boolean;
   label?: string;
+  labelPath?: string;
   leadingPath?: string;
   line?: number;
   priority?: number;
@@ -1238,6 +1248,7 @@ export interface MatrixCellDto {
   tone?: string;
   tooltip?: string;
   value?: string;
+  values?: Record<string, string>;
 }
 
 export interface MatrixColumnDto {
@@ -1265,6 +1276,7 @@ export interface MatrixGridDto {
   columns?: Array<MatrixColumnDto>;
   editActionId?: string;
   editMode?: string;
+  layers?: Array<MatrixLayerDto>;
   legend?: Array<MatrixLegendItemDto>;
   rowFilter?: boolean;
   rowHeaderLabel?: string;
@@ -1273,6 +1285,17 @@ export interface MatrixGridDto {
   selectionActionId?: string;
   selectionActions?: Array<MatrixSelectionActionDto>;
   toneRules?: Array<MatrixToneRuleDto>;
+  windowActionId?: string;
+  windowLabel?: string;
+  windowStart?: string;
+}
+
+export interface MatrixLayerDto {
+  editable?: boolean;
+  editor?: MatrixEditorDto;
+  hidden?: boolean;
+  id?: string;
+  label?: string;
 }
 
 export interface MatrixLegendItemDto {
@@ -1303,8 +1326,11 @@ export interface MatrixSectionDto {
 
 export interface MatrixSelectionActionDto {
   actionId?: string;
+  confirmation?: ConfirmationTextsDto;
+  group?: string;
   icon?: string;
   label?: string;
+  parameters?: Record<string, unknown>;
 }
 
 export interface MatrixToneRuleDto {

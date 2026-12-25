@@ -95,6 +95,7 @@ internal static class ComponentMapper
             StepButtonsVisible = ff.StepButtonsVisible,
             Style = ff.Style,
             CssClasses = ff.CssClasses,
+            Tones = ff.Tones is { Count: > 0 } tones ? tones : null,
             Attributes = FieldAttributes(ff),
             Link = ff.Link is { } link ? new NavLinkDto(link.Href, link.Icon, link.Title, link.Target) : null,
             FieldActions = ff.FieldActions is { Count: > 0 } actions
@@ -118,7 +119,7 @@ internal static class ComponentMapper
             CalendarViewName(cal.View ?? CalendarView.Month),
             cal.Views.Select(CalendarViewName).ToList(),
             cal.Days.Select(d => new CalendarDayDto(Iso(d.Date), d.Label, d.Tone)).ToList(),
-            cal.DayActionId)),
+            cal.DayActionId, cal.RollingDays, cal.PastDays, cal.ViewActionId)),
 
         PricingTable pt => Dto(pt, new PricingTableMetadataDto(pt.Plans.Select(p => new PricingPlanDto(
             p.Id, p.Name, p.Price, p.Period, p.Featured, p.Features, p.CtaLabel, p.ActionId)).ToList())),
@@ -152,7 +153,7 @@ internal static class ComponentMapper
         Checklist ch => Dto(ch, new ChecklistMetadataDto(ch.Title, ch.Items.Select(i =>
             new ChecklistItemDto(i.Id, i.Label, i.Done, i.ActionId)).ToList())),
         ComparisonCard cc => Dto(cc, new ComparisonCardMetadataDto(cc.Title, cc.LeftLabel,
-            cc.LeftValue, cc.RightLabel, cc.RightValue, cc.Delta, cc.Trend)),
+            cc.LeftValue, cc.RightLabel, cc.RightValue, cc.Delta, cc.Trend) { LowerIsBetter = cc.LowerIsBetter }),
 
         // Front-office UX components.
         EntityHeader eh => Dto(eh, new EntityHeaderMetadataDto(
@@ -174,13 +175,16 @@ internal static class ComponentMapper
         RecordMerge rm => Dto(rm, MapRecordMerge(rm)),
 
         ActionPanel ap => Dto(ap, new ActionPanelMetadataDto(
-            string.IsNullOrWhiteSpace(ap.Label) ? "I want to…" : ap.Label,
-            ap.Shortcut,
+            ap.Inline ? (string.IsNullOrWhiteSpace(ap.Label) ? null : ap.Label)
+                : string.IsNullOrWhiteSpace(ap.Label) ? "I want to…" : ap.Label,
+            ap.Inline ? null : ap.Shortcut,
             ap.Categories.Select(c => new ActionPanelCategoryDto(c.Title, c.Actions.Select(i =>
                 new ActionPanelItemDto(i.Label, i.ActionId, i.Parameters, i.Count,
                     i.Populated || i.Count is > 0, i.Disabled)).ToList())).ToList(),
             ap.MaxPerCategory > 0 ? ap.MaxPerCategory : 10,
-            ap.HideUnpopulatedToggle)),
+            ap.HideUnpopulatedToggle,
+            ap.Inline,
+            ap.Inline ? (ap.Columns > 0 ? ap.Columns : 3) : 0)),
 
         MatrixGrid mg => Dto(mg, MapMatrixGrid(mg)),
 
@@ -204,7 +208,7 @@ internal static class ComponentMapper
 
         TaskQueue tq => Dto(tq, new TaskQueueMetadataDto(tq.ActionId, tq.Groups.Select(g =>
             new QueueGroupDto(g.Label, g.Items.Select(i => new QueueItemDto(
-                i.Id, i.Title, i.Caption, i.Badges.Select(MapChip).ToList(), i.Selected)).ToList())).ToList())),
+                i.Id, i.Title, i.Caption, i.Badges.Select(MapChip).ToList(), i.Selected, i.ActionLabel, i.ActionId)).ToList())).ToList())),
 
         ResourceGrid rg => Dto(rg, new ResourceGridMetadataDto(
             rg.ActionId, rg.Columns, rg.RecommendedLabel, rg.Items.Select(i => new ResourceItemDto(
@@ -294,7 +298,8 @@ internal static class ComponentMapper
             PageSize = l.PageSize > 0 ? l.PageSize : 10,
             Filters = l.Filters.Select(f => Map(f).Metadata).ToList(),
             RowsSource = l.RowsSource is null ? null : MateuCatalogs.ToDto(l.RowsSource),
-            GridLayout = l.GridLayout ?? "auto",
+            GridLayout = GridLayouts.DefaultOf(l.GridLayout, l.GridLayouts),
+            GridLayouts = GridLayouts.Offered(l.GridLayout, l.GridLayouts),
             Compact = l.Compact,
             EmptyStateMessage = l.EmptyStateMessage,
             RowRoute = RoutedTabs.RelativeRowRoute(l.RowRoute),
@@ -774,6 +779,8 @@ internal static class ComponentMapper
     private static MatrixGridMetadataDto MapMatrixGrid(MatrixGrid mg)
     {
         var columns = MatrixColumns(mg.Columns);
+        var layers = MatrixLayers(mg.Layers);
+        var layerIds = layers.Select(l => l.Id).ToList();
         return new MatrixGridMetadataDto(
             mg.RowHeaderLabel,
             columns,
@@ -781,7 +788,7 @@ internal static class ComponentMapper
                 string.IsNullOrWhiteSpace(s.Id) ? "section" + i : s.Id!,
                 s.Title,
                 s.Collapsed,
-                (s.Rows ?? []).Where(r => r is not null).Select(r => MatrixRowOf(r, columns.Count)).ToList())
+                (s.Rows ?? []).Where(r => r is not null).Select(r => MatrixRowOf(r, columns.Count, layerIds)).ToList())
             {
                 Header = BlankToNull(s.Header),
             }).ToList(),
@@ -796,7 +803,14 @@ internal static class ComponentMapper
                 _ => null,
             },
             SelectionActions = (mg.SelectionActions ?? []).Where(a => a is not null)
-                .Select(a => new MatrixSelectionActionDto(a.ActionId, a.Label, a.Icon)).ToList(),
+                .Select(a => new MatrixSelectionActionDto(a.ActionId, a.Label, a.Icon)
+                {
+                    Parameters = a.Parameters is { Count: > 0 } ? a.Parameters : null,
+                    Group = BlankToNull(a.Group),
+                    Confirmation = a.Confirmation is { } c
+                        ? new ConfirmationTextsDto(c.Title, c.Message, c.ConfirmationText, c.DenialText)
+                        : null,
+                }).ToList(),
             SelectionActionId = BlankToNull(mg.SelectionActionId),
             EditMode = mg.EditMode == MatrixEditMode.Batch ? "batch" : null,
             ToneRules = (mg.ToneRules ?? []).Where(r => r is not null && !string.IsNullOrWhiteSpace(r.When))
@@ -808,7 +822,39 @@ internal static class ComponentMapper
             AttributeColumns = MatrixColumns(mg.AttributeColumns),
             AddColumnActionId = BlankToNull(mg.AddColumnActionId),
             AddColumnLabel = BlankToNull(mg.AddColumnLabel),
+            Layers = layers,
+            WindowActionId = BlankToNull(mg.WindowActionId),
+            WindowStart = BlankToNull(mg.WindowStart),
+            WindowLabel = BlankToNull(mg.WindowLabel),
         };
+    }
+
+    /// <summary>The layers with an id, in declaration order (a repeated id keeps its first declaration).</summary>
+    private static List<MatrixLayerDto> MatrixLayers(IReadOnlyList<MatrixLayer>? layers)
+    {
+        var seen = new HashSet<string>();
+        return (layers ?? []).Where(l => l is not null && !string.IsNullOrWhiteSpace(l.Id) && seen.Add(l.Id))
+            .Select(l => new MatrixLayerDto(l.Id, string.IsNullOrWhiteSpace(l.Label) ? l.Id : l.Label, l.Editable, l.Hidden,
+                MatrixEditorOf(l.Editor)))
+            .ToList();
+    }
+
+    private static string CellValueOf(MatrixCell cell, IReadOnlyList<string> layerIds) =>
+        string.IsNullOrEmpty(cell.Value) && layerIds.Count > 0 && cell.Values is { } values
+            && values.TryGetValue(layerIds[0], out var first) && first is not null
+            ? first
+            : cell.Value ?? "";
+
+    /// <summary>The cell's values in the layers the grid DECLARES: a page leaves one out for who may
+    /// not see it, and may still build its cells from one shared map.</summary>
+    private static IReadOnlyDictionary<string, string>? MatrixValuesOf(
+        IReadOnlyDictionary<string, string>? values, IReadOnlyList<string> layerIds)
+    {
+        if (values is null || values.Count == 0) return null;
+        var map = new OrderedDictionary<string, string>();
+        foreach (var (key, value) in values)
+            if (key is not null && value is not null && layerIds.Contains(key)) map[key] = value;
+        return map.Count == 0 ? null : map;
     }
 
     private static string? BlankToNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
@@ -825,16 +871,19 @@ internal static class ComponentMapper
         : new MatrixEditorDto(string.IsNullOrWhiteSpace(editor.Type) ? "text" : editor.Type!, editor.Min, editor.Max, editor.Step);
 
     /// <summary>One cell per column, always: a short row is padded with blanks, a long one cut.</summary>
-    private static MatrixRowDto MatrixRowOf(MatrixRow row, int columnCount)
+    /// <remarks>In a layered grid a cell with a blank Value carries its first layer's value as Value,
+    /// so a client that knows no layers still shows the first layer.</remarks>
+    private static MatrixRowDto MatrixRowOf(MatrixRow row, int columnCount, IReadOnlyList<string> layerIds)
     {
         var cells = Enumerable.Range(0, columnCount).Select(ci => row.Cells is not null && ci < row.Cells.Count && row.Cells[ci] is { } cell
-            ? new MatrixCellDto(cell.Value ?? "", cell.Tone, cell.Link)
+            ? new MatrixCellDto(CellValueOf(cell, layerIds), cell.Tone, cell.Link)
             {
                 Mark = BlankToNull(cell.Mark),
                 Icon = BlankToNull(cell.Icon),
                 Tooltip = BlankToNull(cell.Tooltip),
                 Disabled = cell.Disabled,
                 Past = cell.Past,
+                Values = MatrixValuesOf(cell.Values, layerIds),
             }
             : new MatrixCellDto("", null, false)).ToList();
         var attributes = new Dictionary<string, string>();
@@ -842,11 +891,40 @@ internal static class ComponentMapper
             if (key is not null && value is not null) attributes[key] = value;
         return new MatrixRowDto(row.Id, row.Label, cells, row.Editable, row.Emphasis)
         {
-            Children = (row.Children ?? []).Where(c => c is not null).Select(c => MatrixRowOf(c, columnCount)).ToList(),
+            Children = (row.Children ?? []).Where(c => c is not null).Select(c => MatrixRowOf(c, columnCount, layerIds)).ToList(),
             Collapsed = row.Collapsed,
             Editor = MatrixEditorOf(row.Editor),
             Attributes = attributes,
         };
+    }
+
+    /// <summary>An ActionPanel an ACTION answered with: it opens at once as a layer (no trigger).
+    /// Answered by a row action (<c>action-on-row-&lt;method&gt;</c> with a <c>_clickedRow</c>),
+    /// each of its actions runs as a row action of that row: <c>action-on-row-&lt;actionId&gt;</c>
+    /// with the row as <c>_clickedRow</c> besides the item's own parameters (mirrors Java's
+    /// ActionPanelMapper.mapOpenedActionPanelToDto).</summary>
+    public static ClientSideComponentDto MapOpenedActionPanel(ActionPanel ap, string? actionId,
+        IReadOnlyDictionary<string, object?>? parameters)
+    {
+        const string rowPrefix = "action-on-row-";
+        var row = actionId is not null && actionId.StartsWith(rowPrefix)
+            && parameters is not null && parameters.TryGetValue("_clickedRow", out var clicked) && clicked is not null
+            ? clicked : null;
+        // one that an action opens is a layer, however it is declared
+        var dto = (ClientSideComponentDto)Map(ap with { Inline = false });
+        var meta = (ActionPanelMetadataDto)dto.Metadata;
+        var categories = row is null ? meta.Categories : meta.Categories.Select(c => c with
+        {
+            Actions = c.Actions.Select(i => string.IsNullOrWhiteSpace(i.ActionId) ? i : i with
+            {
+                ActionId = i.ActionId.StartsWith(rowPrefix) ? i.ActionId : rowPrefix + i.ActionId,
+                Parameters = new Dictionary<string, object?>(i.Parameters ?? new Dictionary<string, object?>())
+                {
+                    ["_clickedRow"] = row,
+                },
+            }).ToList(),
+        }).ToList();
+        return dto with { Metadata = meta with { Categories = categories, Overlay = true } };
     }
 
     private static ClientSideComponentDto Dto(IComponent c, ComponentMetadataDto meta, IEnumerable<ComponentDto>? children = null) =>

@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/neutralChrome-CvV9Wa5P.js
 import{Ai as e,qr as t}from"./index-C-Nnx7x_.js";var n=e`
+========
+import{Pi as e,Zr as t}from"./index-B5Ia68xS.js";var n=e`
+>>>>>>>> 9c30e3ab47:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/neutralChrome-BZm-UG3k.js
     .nbtn {
         display: inline-flex;
         align-items: center;

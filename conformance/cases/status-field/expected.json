@@ -1,0 +1,146 @@
+{
+  "commands" : [ {
+    "data" : "Shipment",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "children" : [ {
+          "cssClasses" : "mateu-section",
+          "metadata" : {
+            "content" : {
+              "children" : [ {
+                "children" : [ {
+                  "children" : [ {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 1,
+                        "dataType" : "string",
+                        "fieldId" : "ref",
+                        "label" : "Ref",
+                        "optionsColumns" : 1,
+                        "sliderMax" : 100,
+                        "stereotype" : "regular",
+                        "type" : "FormField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  }, {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 1,
+                        "dataType" : "status",
+                        "fieldId" : "state",
+                        "label" : "State",
+                        "options" : [ {
+                          "label" : "Open",
+                          "value" : "OPEN"
+                        }, {
+                          "label" : "Shipped",
+                          "value" : "SHIPPED"
+                        }, {
+                          "label" : "Lost",
+                          "value" : "LOST"
+                        } ],
+                        "optionsColumns" : 1,
+                        "readOnly" : true,
+                        "sliderMax" : 100,
+                        "stereotype" : "select",
+                        "tones" : {
+                          "LOST" : "danger",
+                          "OPEN" : "warning",
+                          "SHIPPED" : "success"
+                        },
+                        "type" : "FormField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  }, {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 1,
+                        "dataType" : "string",
+                        "fieldId" : "next",
+                        "label" : "Next",
+                        "options" : [ {
+                          "label" : "Open",
+                          "value" : "OPEN"
+                        }, {
+                          "label" : "Shipped",
+                          "value" : "SHIPPED"
+                        }, {
+                          "label" : "Lost",
+                          "value" : "LOST"
+                        } ],
+                        "optionsColumns" : 1,
+                        "sliderMax" : 100,
+                        "stereotype" : "select",
+                        "type" : "FormField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "autoResponsive" : true,
+                    "expandColumns" : true,
+                    "maxColumns" : 1,
+                    "type" : "FormLayout"
+                  },
+                  "type" : "ClientSide"
+                } ],
+                "metadata" : {
+                  "type" : "VerticalLayout"
+                },
+                "style" : "width: 100%;",
+                "type" : "ClientSide"
+              } ],
+              "metadata" : {
+                "type" : "Div"
+              },
+              "style" : "flex: 1; min-width: 0; width:100%;",
+              "type" : "ClientSide"
+            },
+            "type" : "Card",
+            "variants" : [ "outlined" ]
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "pageTitle" : "Shipment status form",
+          "pageType" : "form",
+          "title" : "Shipment",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "initialData" : {
+        "next" : "OPEN",
+        "ref" : "S-1",
+        "state" : "SHIPPED"
+      },
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    },
+    "state" : {
+      "next" : "OPEN",
+      "ref" : "S-1",
+      "state" : "SHIPPED"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

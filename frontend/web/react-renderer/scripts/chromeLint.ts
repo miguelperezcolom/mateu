@@ -15,7 +15,7 @@ const SHARED = new URL('../', import.meta.url).pathname
 const EXCLUDED = [
   /i18n\//,
   /catalogue\/visual\/definitions\.tsx$/, // the workflow / form designers (the web excludes its own)
-  /catalogue\/display\/shared\.tsx$/, // wire icon tokens → the design system's icon names
+  /catalogue\/display\/iconNames\.ts$/, // wire icon tokens → the design system's icon names
   /catalogue\/families\.ts$/, // wire type names
   /\/scripts\//, /\/vite\//, // build-time tooling
 ]

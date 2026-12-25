@@ -836,6 +836,31 @@ test('a Dialog that shows more than lines is painted from its content (EntityHea
   assert.match(modal, /mateuDialog\.hasRichContent[\s\S]*mateuDialog\.content[\s\S]*<!-- @atoms host/)
 })
 
+test('a row action answered with an ActionPanel (overlay) opens it in the modal: its columns, no trigger, row-bound actions', () => {
+  const panel = { type: 'ClientSide', id: 'ap-1', metadata: { type: 'ActionPanel', label: 'Order O-1001', overlay: true, hideUnpopulatedToggle: true, maxPerCategory: 10,
+    categories: [{ title: 'View', actions: [
+      { label: 'Payments', actionId: 'action-on-row-payments', parameters: { _clickedRow: { id: 'O-1001' } }, count: 0, populated: false },
+      { label: 'Notes', actionId: 'action-on-row-notes', parameters: { _clickedRow: { id: 'O-1001' } }, count: 3, populated: true },
+    ] }] }, children: [] }
+  const reg = reduceContexts(emptyReg(), { fragments: [{ action: 'Add', targetComponentId: '', component: panel }] })
+  const dialog = dialogOverlayOf(reg)
+  assert.ok(dialog && dialog.isDialog, 'painted by the modal, not the drawer')
+  assert.equal(dialog.title, 'Order O-1001')
+  assert.equal(dialog.hasRichContent, true)
+  assert.deepEqual(dialog.actions, [], 'its actions are the panel\'s, not footer buttons')
+  const atom = dialog.content.flatMap((b) => flatAtoms(b.items)).find((a) => a.isActionPanel)
+  assert.ok(atom.overlay)
+  assert.deepEqual(atom.categories[0].actions.map((a) => [a.label, a.actionId]), [['Notes (3)', 'action-on-row-notes'], ['Payments', 'action-on-row-payments']])
+  assert.deepEqual(atom.categories[0].actions[0].parameters, { _clickedRow: { id: 'O-1001' } })
+  // the atom draws its columns without its trigger and without a dialog of its own
+  const tpl = readFileSync(join(here, 'templates/atoms.html'), 'utf8')
+  const branch = tpl.slice(tpl.indexOf('isActionPanel'), tpl.indexOf('isCollapsible'))
+  assert.match(branch, /!\$current\.data\.overlay[\s\S]*data-ap-open[\s\S]*\$current\.data\.overlay[\s\S]*mateu-ap-overlay/)
+  // a page's own ActionPanel is not an overlay of this kind
+  const own = reduceContexts(emptyReg(), { fragments: [{ action: 'Add', targetComponentId: '', component: { ...panel, metadata: { ...panel.metadata, overlay: false } } }] })
+  assert.equal(dialogOverlayOf(own), null)
+})
+
 test('page toolbar: a RouteLink button carries its resolved route (it navigates) and its label is interpolated', () => {
   const host = {
     state: { id: 26, name: 'Luke' },

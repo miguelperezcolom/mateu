@@ -2,15 +2,15 @@
   "chapter": "C16",
   "family": "components",
   "slug": "form-layout",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/fields/form-layout",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/fields/form-layout",
   "title": {
     "en": "Form layout"
   },
   "youtube": {
     "title": "Mateu components · Form layout (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Form layout in Mateu: FormSection titles a group, FormLayout flows fields into up to maxColumns columns, FormSubSection groups fields inside a section, FormRow keeps fields on one line, FormItem wraps the parts of one field and CustomField puts any component in a labelled slot. Or write the fields of a class with @Section, and Mateu infers the tree.\n\nFilmed on the Mateu Explorer (entry \"Form fields & layout\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nFormLayout: https://mateu.io/java-ui-definition/components/form-layout/\nFormField: https://mateu.io/java-ui-definition/components/form-field/\nTry it: the Mateu Explorer, Components → Fields & forms → Form fields & layout (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/fields/form-layout, light colour scheme. Register is not pressed.",
+    "description": "Form layout in Mateu: FormSection titles a group, FormLayout flows fields into up to maxColumns columns, FormSubSection groups fields inside a section, FormRow keeps fields on one line, FormItem wraps the parts of one field and CustomField puts any component in a labelled slot. Or write the fields of a class with @Section, and Mateu infers the tree.\n\nFilmed on the Mateu Explorer (entry \"Form fields & layout\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nFormLayout: https://mateu.io/java-ui-definition/components/form-layout/\nFormField: https://mateu.io/java-ui-definition/components/form-field/\nTry it: the Mateu Explorer, Components → Fields & forms → Form fields & layout (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/fields/form-layout, light colour scheme. Register is not pressed.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -25,10 +25,6 @@
     {
       "at": "javacode",
       "en": "From a Java class"
-    },
-    {
-      "at": "java",
-      "en": "The same sections"
     },
     {
       "at": "where",
@@ -248,7 +244,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same forms are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same forms are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

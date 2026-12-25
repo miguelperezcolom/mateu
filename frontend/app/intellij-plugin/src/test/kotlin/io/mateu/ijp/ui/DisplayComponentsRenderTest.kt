@@ -72,7 +72,7 @@ class DisplayComponentsRenderTest : BasePlatformTestCase() {
     fun testAMetricTileDrillsInFromTheKeyboard() {
         val ctx = context()
         val tile = render(ctx, """{"type":"MetricCard","title":"Revenue","value":"12.4k","trendLabel":"+8%","trend":"up","actionId":"openRevenue"}""")
-        assertTrue(texts(tile).containsAll(listOf("Revenue", "12.4k", "+8%")))
+        assertTrue(texts(tile).containsAll(listOf("Revenue", "12.4k", "▲ +8%")))
         val target = targets(tile).single()
         assertTrue("named for a screen reader", target.accessibleContext.accessibleName.contains("Revenue"))
         pressEnter(target)

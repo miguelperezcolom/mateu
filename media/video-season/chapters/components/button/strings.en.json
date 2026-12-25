@@ -8,7 +8,7 @@
   "styles.pill": "`buttonStyle` · `color` · `size`",
   "javacode.pill": "`callable(() -> …)`",
   "press.pill": "`callable` → runs on the server",
-  "where.eyebrow": "No design system in the declaration",
+  "where.eyebrow": "One declaration, every renderer",
   "where.title": "Six web renderers",
   "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
   "close.line": "Button · declared once",

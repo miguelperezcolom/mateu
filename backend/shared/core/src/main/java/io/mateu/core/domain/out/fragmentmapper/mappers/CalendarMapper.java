@@ -44,6 +44,9 @@ public class CalendarMapper {
                         .toList()
                     : List.of())
             .dayActionId(calendar.dayActionId())
+            .rollingDays(calendar.rollingDays())
+            .pastDays(calendar.pastDays())
+            .viewActionId(calendar.viewActionId())
             .build(),
         calendar.id(),
         List.of(),

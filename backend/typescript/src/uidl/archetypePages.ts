@@ -328,12 +328,19 @@ function today(): Date {
   return parseIsoDate(new Date())!;
 }
 
-const VIEW_LABELS: Record<string, string> = { month: "Month", week: "Week", day: "Day", list: "List" };
+const VIEW_LABELS: Record<string, string> = { month: "Month", week: "Week", day: "Day", list: "List", year: "Year" };
+/** A rolling window's length: at least one day. */
+function windowOf(days: number | undefined): number {
+  return Math.max(1, Math.trunc(days ?? 30));
+}
 
 /**
  * A calendar page (the Redwood "Calendar" template): the calendar toolbar (‹ / Today / ›, the view
  * switcher, an optional "+ Create") over a Calendar whose events ACT when clicked. Implement
- * `events` (once per month the displayed period touches) and `actionOn`.
+ * `events` (once per month the displayed period touches) and `actionOn`. Since 3.4 `views` may also
+ * list `year` (the chevrons step by a year; a click on a day or a month drills into it) and the
+ * rolling windows `rolling` and `past`, sized by `rollingDays()` and `pastDays()` (the chevrons step
+ * by the window).
  */
 export abstract class CalendarPage<Event extends CalendarEvent = CalendarEvent> {
   static readonly mateuPageType = "collection";
@@ -388,21 +395,38 @@ export abstract class CalendarPage<Event extends CalendarEvent = CalendarEvent> 
   actionOnDay(_day: Date, _rq: RunActionRq | undefined): unknown {
     return undefined;
   }
+  /** How many days the `rolling` view shows, starting at the anchor date. Default: 30 (since 3.4). */
+  rollingDays(): number {
+    return 30;
+  }
+  /** How many days the `past` view shows, ending at the anchor date. Default: 30 (since 3.4). */
+  pastDays(): number {
+    return 30;
+  }
 
   currentMonth(): Date {
     return (this.month ? parseIsoDate(this.month) : undefined) ?? parseIsoDate(this.initialMonth())!;
   }
+  private allowedViews(): CalendarView[] {
+    return this.views().length ? this.views() : [CalendarView.month];
+  }
   currentView(): CalendarView {
-    const allowed = this.views().length ? this.views() : [CalendarView.month];
+    const allowed = this.allowedViews();
     return allowed.find((v) => v === this.view) ?? allowed[0]!;
   }
-  /** The first and last date the view shows around `anchor`. */
-  static period(view: CalendarView, anchor: Date): [Date, Date] {
+  /**
+   * The first and last date the view shows around `anchor`; `windows` sizes the rolling views
+   * (default 30 days each).
+   */
+  static period(view: CalendarView, anchor: Date, windows: { rollingDays?: number; pastDays?: number } = {}): [Date, Date] {
     if (view === "day") return [anchor, anchor];
     if (view === "week") {
       const monday = addDays(anchor, -((anchor.getUTCDay() + 6) % 7));
       return [monday, addDays(monday, 6)];
     }
+    if (view === "year") return [new Date(Date.UTC(anchor.getUTCFullYear(), 0, 1)), new Date(Date.UTC(anchor.getUTCFullYear(), 11, 31))];
+    if (view === "rolling") return [anchor, addDays(anchor, windowOf(windows.rollingDays) - 1)];
+    if (view === "past") return [addDays(anchor, -(windowOf(windows.pastDays) - 1)), anchor];
     const first = new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth(), 1));
     return [first, addDays(addMonths(first, 1), -1)];
   }
@@ -421,6 +445,9 @@ export abstract class CalendarPage<Event extends CalendarEvent = CalendarEvent> 
     const view = this.currentView();
     if (view === "week") return addDays(anchor, 7 * direction);
     if (view === "day") return addDays(anchor, direction);
+    if (view === "year") return addMonths(anchor, 12 * direction);
+    if (view === "rolling") return addDays(anchor, direction * windowOf(this.rollingDays()));
+    if (view === "past") return addDays(anchor, direction * windowOf(this.pastDays()));
     return addMonths(anchor, direction);
   }
 
@@ -442,17 +469,32 @@ export abstract class CalendarPage<Event extends CalendarEvent = CalendarEvent> 
     if (d) this.month = isoDateOf(d);
     return this;
   }
+  /**
+   * `_view`: switches to it when it is one of `views()` — a requested `day` the page lacks shows the
+   * month instead (a drill-down from the year view), any other unknown view is ignored; `_date` (an
+   * ISO date, optional — what a drill-down sends): moves there.
+   */
   switchCalendarView(action: ActionRequest): this {
     const requested = action.parameters["_view"];
-    if (requested !== null && requested !== undefined) this.view = String(requested);
+    if (requested !== null && requested !== undefined) {
+      const allowed: string[] = this.allowedViews();
+      let name = String(requested);
+      if (!allowed.includes(name) && name === "day") name = "month";
+      if (allowed.includes(name)) this.view = name;
+    }
+    const d = parseIsoDate(action.parameters["_date"]);
+    if (d) this.month = isoDateOf(d);
     return this;
+  }
+  private windows(): { rollingDays: number; pastDays: number } {
+    return { rollingDays: windowOf(this.rollingDays()), pastDays: windowOf(this.pastDays()) };
   }
   /** An event click (`_clickedEvent` = {id, …}): the event's `actionOn` result. */
   openCalendarEvent(action: ActionRequest): unknown {
     const clicked = action.parameters["_clickedEvent"];
     const raw = clicked && typeof clicked === "object" ? (clicked as Record<string, unknown>)["id"] : action.parameters["_eventId"];
     this.eventId = raw === null || raw === undefined ? null : String(raw);
-    const [from, to] = CalendarPage.period(this.currentView(), this.currentMonth());
+    const [from, to] = CalendarPage.period(this.currentView(), this.currentMonth(), this.windows());
     for (const e of this.eventsOf(from, to)) if (e.id !== undefined && String(e.id) === this.eventId) return this.actionOn(e, action.rq) ?? this;
     return this;
   }
@@ -467,7 +509,8 @@ export abstract class CalendarPage<Event extends CalendarEvent = CalendarEvent> 
   component(): Component {
     const anchor = this.currentMonth();
     const view = this.currentView();
-    const [from, to] = CalendarPage.period(view, anchor);
+    const windows = this.windows();
+    const [from, to] = CalendarPage.period(view, anchor, windows);
     // every event chip dispatches one uniform action; the clicked event rides in _clickedEvent
     const events = this.eventsOf(from, to).map((e) => ({ ...e, actionId: "openCalendarEvent" }));
     const buttons: Component[] = [
@@ -478,7 +521,8 @@ export abstract class CalendarPage<Event extends CalendarEvent = CalendarEvent> 
     const views = this.views();
     if (views.length > 1) {
       for (const option of views) {
-        buttons.push(new Button({ label: VIEW_LABELS[option] ?? option, actionId: "switchCalendarView", parameters: { _view: option }, buttonStyle: option === view ? "primary" : undefined }));
+        const label = option === "rolling" ? `Next ${windows.rollingDays} days` : option === "past" ? `Past ${windows.pastDays} days` : (VIEW_LABELS[option] ?? option);
+        buttons.push(new Button({ label, actionId: "switchCalendarView", parameters: { _view: option }, buttonStyle: option === view ? "primary" : undefined }));
       }
     }
     if (this.showCreate()) buttons.push(new Button({ label: "+ Create", actionId: "createCalendarEvent", buttonStyle: "primary" }));
@@ -486,8 +530,8 @@ export abstract class CalendarPage<Event extends CalendarEvent = CalendarEvent> 
     return new VerticalLayout({
       spacing: true,
       content: [
-        new HorizontalLayout({ spacing: true, style: "align-items: center;", content: buttons }),
-        new Calendar({ month: isoDateOf(anchor), events, view, days: days.length ? days.map((d) => ({ ...d, date: isoDateOf(parseIsoDate(d.date) ?? anchor) })) : undefined, dayActionId: this.daysClickable() ? "openCalendarDay" : undefined }),
+        new HorizontalLayout({ spacing: true, wrap: true, style: "align-items: center;", content: buttons }),
+        new Calendar({ month: isoDateOf(anchor), events, view, days: days.length ? days.map((d) => ({ ...d, date: isoDateOf(parseIsoDate(d.date) ?? anchor) })) : undefined, dayActionId: this.daysClickable() ? "openCalendarDay" : undefined, rollingDays: windows.rollingDays, pastDays: windows.pastDays, viewActionId: views.length > 1 ? "switchCalendarView" : undefined }),
       ],
     });
   }

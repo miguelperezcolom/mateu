@@ -157,6 +157,12 @@ class Crud(Generic[T]):
         ``Listing.bulkBar()``). Experimental."""
         return False
 
+    def grid_layouts(self) -> list[str]:
+        """The layouts the USER may switch the results between — ``"table"``, ``"list"``,
+        ``"cards"``, ``"masterDetail"`` — the first one being the default; empty (the default) or
+        a single layout = no view switcher (Java's ``Crud.gridLayouts()``). Experimental."""
+        return []
+
     @staticmethod
     def id_of(entity) -> str | None:
         v = getattr(entity, "id", None)
@@ -258,6 +264,26 @@ class NumberRange:
         if value is None:
             return False
         return (self.from_ is None or value >= self.from_) and (self.to is None or value <= self.to)
+
+
+@dataclass(frozen=True)
+class Bar:
+    """A bar drawn in a listing cell, on a scale from 0 to ``scale``: a block from ``start`` to
+    ``start + length``, in a tone — one row's span on a shared time axis (a trace's waterfall), a
+    share of a total, a progress. A row field typed ``Bar`` is a ``bar`` column. ``scale`` 0 or less
+    = 100; ``tone`` success | warning | danger | info | neutral (``None`` = the accent colour);
+    ``label`` = the text alternative. The Python analogue of ``io.mateu.uidl.data.Bar``."""
+
+    start: float = 0.0
+    length: float = 0.0
+    scale: float = 100.0
+    tone: "str | None" = None
+    label: "str | None" = None
+
+    @staticmethod
+    def percent(percent: float) -> "Bar":
+        """A progress or a share: a block from 0 to ``percent``, on a scale of 100."""
+        return Bar(0.0, float(percent), 100.0)
 
 
 @dataclass(frozen=True)
@@ -401,6 +427,15 @@ class Listing(Generic[R]):
         whose row type carries a self-referential children list, and is never auto-selected. The
         Python analogue of ``ListingBackend.gridLayout``."""
         return "auto"
+
+    def grid_layouts(self) -> list[str]:
+        """The layouts the USER may switch the results between — ``"table"``, ``"list"``,
+        ``"cards"``, ``"masterDetail"``: the renderer draws a compact view switcher in the
+        listing's toolbar, re-draws the rows already fetched in the chosen layout and remembers the
+        choice per listing. The default is :meth:`grid_layout` when declared, else the first one
+        listed. Empty (the default), a single layout or a ``"tree"`` listing = no switcher (Java's
+        ``Listing.gridLayouts()``). Experimental."""
+        return []
 
     def bulk_bar(self) -> bool:
         """Draw the toolbar actions that need a selection in a BULK BAR shown above the rows

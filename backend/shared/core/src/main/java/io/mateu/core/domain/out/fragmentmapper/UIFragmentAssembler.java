@@ -40,15 +40,20 @@ public final class UIFragmentAssembler {
     if (component != null && component.containerId() != null) {
       initiatorComponentId = component.containerId();
     }
+    // an action answered with an ActionPanel: it opens at once as a layer (an overlay, like a
+    // Dialog), bound to the clicked row when a row action asked for it
     ComponentDto componentDto =
-        mapComponentToDto(
-            componentSupplier,
-            component,
-            baseUrl,
-            route,
-            consumedRoute,
-            initiatorComponentId,
-            httpRequest);
+        component instanceof io.mateu.uidl.data.ActionPanel panel
+            ? io.mateu.core.domain.out.fragmentmapper.mappers.ActionPanelMapper
+                .mapOpenedActionPanelToDto(panel, httpRequest)
+            : mapComponentToDto(
+                componentSupplier,
+                component,
+                baseUrl,
+                route,
+                consumedRoute,
+                initiatorComponentId,
+                httpRequest);
     return new UIFragmentDto(
         initiatorComponentId,
         componentDto,

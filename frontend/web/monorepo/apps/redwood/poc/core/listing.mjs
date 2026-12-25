@@ -1,5 +1,6 @@
+import { BAR_CELL_SUFFIX, barCellOf, barCellRows } from './barCell.mjs'
 import { textPx, withSlack } from './textWidth.mjs'
-import { applyColumnPrefs } from '../prefs.mjs'
+import { applyColumnPrefs, chosenGridLayout, gridLayoutScope, listingScope, offeredGridLayouts, readGridLayout } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
 import { dragMimeOf } from './atoms.mjs'
 import { actionMenuChoiceOf, actionMenuItemsOf, actionState, bulkBarOf, flatActionLeavesOf, isSelectionAction, menuEntries, selectionOf, selectionRuleOf } from '../actionTree.mjs'
@@ -331,6 +332,7 @@ export function listingOf(ctx, opts = {}) {
     // the card grid shows unless the pre-search blocks stand in for the results (like the table)
     showCards: listing.cardLayout && !preSearch,
     phoneItems: listing.phoneItems && !preSearch,
+    listLayout: listing.listLayout && !preSearch,
     ...(preSearch ? {
       tableClass: listing.tableClass + ' oj-helper-hidden',
       paging: { ...listing.paging, visible: false, shown: false },
@@ -500,6 +502,10 @@ export function listingBaseOf(ctx, opts = {}) {
   // column groups flattened to their leaf columns (leafColumnsOf): from here on a listing only
   // ever sees plain columns
   const md = { ...crudNode.metadata, columns: leafColumnsOf(crudNode.metadata.columns) }
+  // USER-SWITCHABLE RESULT VIEWS (CrudlDto.gridLayouts): the layout the user chose (remembered per
+  // route + listing, prefs.mjs) is the one drawn — the same rows re-projected, no round trip
+  const gridLayoutSwitcher = gridLayoutSwitcherOf(md, crudNode.id, opts)
+  if (gridLayoutSwitcher) md.gridLayout = gridLayoutSwitcher.value
   const loaded = listingDataOf(ctx, crudNode)
   // the CollectionDetail archetype's collection: navigation through a dataset, not a work table — no
   // column header when no column names itself, no views/columns tools, its counter above the rows
@@ -525,7 +531,7 @@ export function listingBaseOf(ctx, opts = {}) {
     currentRowTestOf(ctx, crudNode, md))
   // CELLS BY VALUE AND BY RULE (GridColumn.icons / toneWhen): <id>__toneCell, or a status badge in
   // the rule's tone — evaluated against the row AS IT ARRIVED (content), see cellRuleRows
-  const cellRows = cellRuleRows(rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
+  const cellRows = cellRuleRows(rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(barCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
     content, tableColumns)
   // SPAN GROUPING (groupDisplay "span"): no heading rows; the parent's columns (groupColumns) are
   // drawn once, on the group's first row — the others read a blank <id>__spanCell (spanCellRows)
@@ -567,6 +573,13 @@ export function listingBaseOf(ctx, opts = {}) {
     // class is precomputed on the rows (statusBadgeRows, CSP without ternaries)
     if (c.dataType === 'status') {
       def.template = 'cellStatusBadge'
+    }
+    // a BAR (Bar: a trace's waterfall, a share, a progress): a block on a track at its offset, in
+    // its tone — {label, cls, style} precomputed on the rows (barCellRows, CSP)
+    if (c.dataType === 'bar') {
+      def.field = c.id + BAR_CELL_SUFFIX
+      def.template = 'cellBar'
+      def.sortable = 'disabled'
     }
     // ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen): the cell reads
     // <id>__toneCell (cellRuleRows) — a status column keeps its badge (in the rule's tone) unless it
@@ -674,7 +687,7 @@ export function listingBaseOf(ctx, opts = {}) {
   const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []
   const selecting = !!(md.rowsSelectionEnabled || bulkActions.length)
   const state0 = (ctx && ctx.state) || {}
-  const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) })
+  const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) }) || (md.gridLayout === 'list' && !tree && !collection)
   return {
     // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
     // table footer with the range and the controls; precomputed (VB CSP)
@@ -713,6 +726,10 @@ export function listingBaseOf(ctx, opts = {}) {
     // gridLayout = cards: a responsive grid of CARDS instead of the table (the web renderer's
     // card grid) — the cards are precomputed per row (VB CSP); see listingCardsOf
     cardLayout: isCardLayout(md),
+    // the view switcher (oj-buttonset-one in the listing tools) — null when there is no choice
+    gridLayoutSwitcher,
+    // gridLayout = list: the rows as LIST ITEMS (the phone's list items, at every width)
+    listLayout: md.gridLayout === 'list' && !tree && !collection,
     // the table's rows as list items at phone width (the page shows one or the other by mateuNarrow)
     phoneItems,
     cards: isCardLayout(md) || phoneItems ? listingCardsOf(statusBadgeRows(page.content || [], md.columns || []), md.columns || []) : [],
@@ -728,7 +745,7 @@ export function listingBaseOf(ctx, opts = {}) {
     // rows instead of the airy 'list' ones.
     // And the APP-WIDE compact density (@App(density) / the user's "Compact view", density.mjs) too;
     // baseDisplay = the listing's own, what the switch goes back to (the table's data-base-display).
-    display: appDensity() === 'compact' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
+    display: appDensity() !== 'default' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
     baseDisplay: md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
     // WORK table: a row click does NOT navigate (cells are edited in place)
     editable: (md.columns || []).some((col) => (col.metadata || col).editable),
@@ -1241,10 +1258,16 @@ export const UUID_CELL_SUFFIX = '__uuidCell'
 /** The projected row-actions cell of an actionGroup column (rowActionCellRows), beside the raw value. */
 export const ROW_ACTIONS_CELL_SUFFIX = '__actionsCell'
 
+/** «Notes» with its related records: «Notes (3)», capped «(25+)» (the action panel's rule). */
+export const countedLabelOf = (label, count) =>
+  typeof count === 'number' && count > 0 ? label + ' (' + (count > 25 ? '25+' : count) + ')' : label
+
 /** A ColumnAction (row data: methodNameInCrud, label, disabled, disabledReason, confirm, section,
- *  separatorBefore, children) as an action-tree node: its method is its actionId. */
+ *  separatorBefore, children, count, populated) as an action-tree node: its method is its actionId.
+ *  Its count of related records goes into the label and implies `populated` (drawn in bold). */
 const rowActionNodeOf = (a) => ({
-  label: (a && (a.label || a.methodNameInCrud)) || '',
+  label: countedLabelOf((a && (a.label || a.methodNameInCrud)) || '', a && a.count),
+  populated: !!(a && (a.populated || (typeof a.count === 'number' && a.count > 0))),
   actionId: a && a.methodNameInCrud ? String(a.methodNameInCrud) : undefined,
   disabled: !!(a && a.disabled),
   disabledReason: a && a.disabledReason,
@@ -1273,7 +1296,10 @@ export function rowActionsCellOf(group, row) {
     moreLabel: chromeText('moreActions'),
     actions: asMenu ? [] : nodes.map((n) => {
       const st = actionState(n, scope)
-      return { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+      const a = { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+      // populated (a row action with related records) draws bold; absent otherwise, so the row's shape is unchanged
+      if (n.populated) a.labelClass = 'mateu-action-populated'
+      return a
     }),
     menuItems: asMenu ? actionMenuItemsOf(menuEntries(nodes, scope), (e) => (e.node && e.node.actionId ? { kind: 'rowAction', methodName: e.node.actionId } : null)) : [],
   }
@@ -1571,6 +1597,28 @@ export function rowLinesRows(rows, extra) {
 }
 
 /**
+ * The VIEW SWITCHER of a listing that offers the user several layouts (CrudlDto.gridLayouts): the
+ * offered choices as oj-buttonset-one options (an icon + the layout's name, its accessible name),
+ * the one on (the remembered choice while it is offered, else the wire's default) and the scope the
+ * choice is kept under (route + listing id, the web's gridLayoutStore). null without a choice.
+ */
+export function gridLayoutSwitcherOf(md, listingId, opts = {}) {
+  const offered = offeredGridLayouts(md && md.gridLayouts)
+  if (!offered.length) return null
+  const scope = gridLayoutScope(opts.route != null ? opts.route : listingScope(), listingId)
+  const remembered = opts.gridLayout !== undefined ? opts.gridLayout : readGridLayout(scope)
+  const value = chosenGridLayout(offered, md.gridLayout, remembered)
+  const ICONS = { table: 'oj-ux-ico-table', list: 'oj-ux-ico-list', cards: 'oj-ux-ico-cards', masterDetail: 'oj-ux-ico-detail-view' }
+  return {
+    scope,
+    value,
+    defaultLayout: offered.includes(md.gridLayout) ? md.gridLayout : offered[0],
+    label: chromeText('gridLayoutSwitcher'),
+    options: offered.map((layout) => ({ value: layout, label: chromeText('gridLayout_' + layout), icon: ICONS[layout] })),
+  }
+}
+
+/**
  * Whether the listing is laid out as a grid of CARDS (`gridLayout = cards`, or the older
  * `listingType` card declaration with gridLayout auto) — the same rule as the web renderer's
  * effectiveGridLayout. Anything else (table, auto, list, masterDetail, tree) keeps the table.
@@ -1628,15 +1676,17 @@ export function listingCardsOf(rows, columns) {
   const badges = textual.filter((c) => c.dataType === 'status')
   const pairs = textual.filter((c) => c !== title && c.dataType !== 'status')
   const actionCols = visible.filter((c) => c.dataType === 'actionGroup')
-  const textOf = (c, v) => {
-    const shown = valueLabelOf(c, v)
-    return lineValueText(shown)
+  // as in the table: a @Lookup column reads as the row's label, a Bar as its text alternative
+  const textOf = (c, row) => {
+    if (c.dataType === 'bar') return barCellOf(row[c.id]).label
+    const label = c.labelPath ? row[c.labelPath] : null
+    return lineValueText(label != null && label !== '' ? label : valueLabelOf(c, row[c.id]))
   }
   return (rows || []).filter((row) => row && !row._group).map((row) => {
     const card = {
       key: row._rowNumber,
       rowId: row.id == null ? '' : String(row.id),
-      title: title ? textOf(title, row[title.id]) : '',
+      title: title ? textOf(title, row) : '',
       image: image && row[image.id] ? String(row[image.id]) : '',
       badges: badges.map((c) => {
         // the rows come through statusBadgeRows: a status (object or plain word) carries its badge
@@ -1645,10 +1695,10 @@ export function listingCardsOf(rows, columns) {
       }).filter((b) => b && b.text),
       lines: extra.map((line, i) => ({
         key: 'l' + (i + 2),
-        pairs: line.map((col) => col.metadata || col).map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) }))
+        pairs: line.map((col) => col.metadata || col).map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row) }))
           .filter((p) => p.text !== ''),
       })).filter((l) => l.pairs.length),
-      pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) })),
+      pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row) })),
       // like a table row: one action is a button, more are a ⋮ menu beside the title
       ...cardActionsOf(actionCols, row),
     }
@@ -1711,6 +1761,8 @@ const isTotalledNumberColumn = (c) => !!c && !!c.aggregate && ['integer', 'numbe
 
 export function labelColumn(c, rows) {
   return !!(c && ((c.valueLabels && Object.keys(c.valueLabels).length) || isBoolColumn(c) || isMoneyColumn(c) || isTemporalColumn(c) || isTotalledNumberColumn(c)
+      // a @Lookup column draws the row's label (labelPath), the id stays the value (3.4)
+      || !!c.labelPath
       // a column of free-form maps (a row record's Map<String, String>) reads as their entries
       || (Array.isArray(rows) && rows.some((r) => r && isFreeMap(r[c.id]))))) && !c.editable
     && c.dataType !== 'status' && c.dataType !== 'actionGroup' && c.stereotype !== 'primary'
@@ -1740,7 +1792,8 @@ export function labelCellRows(rows, columns) {
   return rows.map((row) => {
     const out = { ...row }
     for (const c of cols) {
-      const shown = valueLabelOf(c, row[c.id])
+      const label = c.labelPath ? row[c.labelPath] : null
+      const shown = label != null && label !== '' ? label : valueLabelOf(c, row[c.id])
       out[c.id + LABEL_CELL_SUFFIX] = shown == null ? '' : String(shown)
     }
     return out

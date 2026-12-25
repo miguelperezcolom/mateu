@@ -435,11 +435,14 @@ class AppVariant(str, Enum):
 class Density(Enum):
     """How dense an app's screens are drawn (``@app(density=...)``, YAML ``AppShell.density``):
     ``COMPACT`` condenses every screen like ``@compact`` does for one page (smaller controls and
-    spacing; same font size). The member values are the wire names. Java's ``Density`` (since
-    3.0.23, EXPERIMENTAL)."""
+    spacing; same font size). ``DENSE`` (experimental, 3.4) is denser still, for staff who work all
+    day on one screen: labels above short fields, smaller text, rows of about 24px; Redwood draws it,
+    the other renderers draw it as ``COMPACT``, and so does a narrow window or a touch screen. The
+    member values are the wire names. Java's ``Density`` (since 3.0.23, EXPERIMENTAL)."""
 
     DEFAULT = "default"
     COMPACT = "compact"
+    DENSE = "dense"
 
 
 class SummaryPosition(Enum):
@@ -578,7 +581,8 @@ def app(
     (Java's ``@App(pageWidth)``).
 
     ``density=Density.COMPACT`` (since 3.0.23, EXPERIMENTAL) condenses every screen of the app —
-    forms, listings and the shell — like ``@compact`` does for one page; ``density_toggle=True``
+    forms, listings and the shell — like ``@compact`` does for one page (``Density.DENSE``, 3.4, is
+    denser still: see ``Density``); ``density_toggle=True``
     offers the user a "Compact view" switch (Java's ``@App(density, densityToggle)``)."""
     back = coerce_enum(back_link, BackLink, "@app(back_link)")
     app_density = coerce_enum(density, Density, "@app(density)")
@@ -615,7 +619,7 @@ def app(
             "ask_label": ask_label.strip() or None,
             "ask_icon": ask_icon.strip() or None,
             "page_width": app_page_width,
-            "density": "compact" if app_density is Density.COMPACT else None,
+            "density": None if app_density is Density.DEFAULT else app_density.value,
             "density_toggle": bool(density_toggle),
         })
         # coherence-plan #5: @app(route="/x") declares BOTH that the class is an app AND its route —

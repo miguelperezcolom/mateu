@@ -1,25 +1,34 @@
+<<<<<<<< HEAD:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-agent-connect-dialog-6Zc_V6c7.js
 import{Ai as e,Br as t,C as n,Di as r,Ei as i,Hr as a,Kr as o,Ni as s,Rr as c,S as l,Ur as u,_i as d,vi as f,x as p,xr as m}from"./index-C-Nnx7x_.js";var h=e=>{let t=Math.max(0,Math.floor(e));return`${Math.floor(t/60)}:${String(t%60).padStart(2,`0`)}`},g=e=>e.length?e.join(`, `):d(`agentAnAgent`),_=class extends a{constructor(...e){super(...e),this.baseUrl=``,this.phase=`loading`,this.code=``,this.secondsLeft=0,this.agents=[],this.copied=!1,this.busy=!1,this.onStatus=e=>{let t=this.paired;this.paired=e.paired,this.agents=e.agents,e.paired?(clearInterval(this.timer),this.phase=`connected`):t===!0&&this.phase===`connected`&&this.close()},this.onKeydown=e=>{e.key===`Escape`&&(e.stopPropagation(),this.close())},this.isPaired=()=>this.phase===`connected`}connectedCallback(){super.connectedCallback(),this.addEventListener(`keydown`,this.onKeydown),this.unsubscribe=l(this.onStatus),this.phase!==`connected`&&this.requestCode()}disconnectedCallback(){super.disconnectedCallback(),this.removeEventListener(`keydown`,this.onKeydown),this.unsubscribe?.(),this.unsubscribe=void 0,clearInterval(this.timer),this.focusTrap?.release(),this.focusTrap=void 0}firstUpdated(){let e=this.renderRoot.querySelector(`[role="dialog"]`);e&&(this.focusTrap=m(e))}close(){clearInterval(this.timer),this.focusTrap?.release(),this.focusTrap=void 0,this.remove()}async requestCode(){if(this.app){this.phase=`loading`,clearInterval(this.timer);try{let e=await p(this.app,this.baseUrl,this);if(this.isPaired())return;this.code=e.code,this.secondsLeft=e.expiresInSeconds,this.phase=`code`;let t=Date.now()+e.expiresInSeconds*1e3;this.timer=setInterval(()=>{this.secondsLeft=Math.max(0,Math.round((t-Date.now())/1e3)),this.secondsLeft<=0&&(clearInterval(this.timer),this.phase===`code`&&(this.phase=`expired`))},1e3)}catch{this.isPaired()||(this.phase=`failed`)}this.focusTrap?.refresh()}}async disconnect(){if(this.app&&!this.busy){this.busy=!0;try{await n(this.app,this.baseUrl,this),this.close()}catch{this.busy=!1,c(d(`agentDisconnectFailed`),{politeness:`assertive`})}}}async copy(){try{await navigator.clipboard.writeText(this.code)}catch{}this.copied=!0,c(d(`agentCodeCopied`)),setTimeout(()=>{this.copied=!1},2e3)}renderBody(){switch(this.phase){case`loading`:return o`<p id="agent-connect-desc" role="status">${d(`agentGettingCode`)}</p>`;case`failed`:return o`
                     <p id="agent-connect-desc" role="alert">${d(`agentPairFailed`)}</p>
                     <div class="buttons"><button class="primary" @click="${()=>this.requestCode()}">${d(`retry`)}</button></div>`;case`expired`:return o`
                     <p id="agent-connect-desc">${d(`agentCodeExpired`)}</p>
                     <div class="buttons"><button class="primary" @click="${()=>this.requestCode()}">${d(`agentNewCode`)}</button></div>`;case`code`:return o`
                     <p id="agent-connect-desc">${d(`agentPairInstruction`)}</p>
+========
+import{Ai as e,C as t,Hr as n,Kr as r,Li as i,Pi as a,S as o,Si as s,Wr as c,Xr as l,ji as u,qr as d,wr as f,x as p,xi as m}from"./index-B5Ia68xS.js";var h=e=>{let t=Math.max(0,Math.floor(e));return`${Math.floor(t/60)}:${String(t%60).padStart(2,`0`)}`},g=e=>e.length?e.join(`, `):m(`agentAnAgent`),_=class extends r{constructor(...e){super(...e),this.baseUrl=``,this.phase=`loading`,this.code=``,this.secondsLeft=0,this.agents=[],this.copied=!1,this.busy=!1,this.onStatus=e=>{let t=this.paired;this.paired=e.paired,this.agents=e.agents,e.paired?(clearInterval(this.timer),this.phase=`connected`):t===!0&&this.phase===`connected`&&this.close()},this.onKeydown=e=>{e.key===`Escape`&&(e.stopPropagation(),this.close())},this.isPaired=()=>this.phase===`connected`}connectedCallback(){super.connectedCallback(),this.addEventListener(`keydown`,this.onKeydown),this.unsubscribe=o(this.onStatus),this.phase!==`connected`&&this.requestCode()}disconnectedCallback(){super.disconnectedCallback(),this.removeEventListener(`keydown`,this.onKeydown),this.unsubscribe?.(),this.unsubscribe=void 0,clearInterval(this.timer),this.focusTrap?.release(),this.focusTrap=void 0}firstUpdated(){let e=this.renderRoot.querySelector(`[role="dialog"]`);e&&(this.focusTrap=f(e))}close(){clearInterval(this.timer),this.focusTrap?.release(),this.focusTrap=void 0,this.remove()}async requestCode(){if(this.app){this.phase=`loading`,clearInterval(this.timer);try{let e=await p(this.app,this.baseUrl,this);if(this.isPaired())return;this.code=e.code,this.secondsLeft=e.expiresInSeconds,this.phase=`code`;let t=Date.now()+e.expiresInSeconds*1e3;this.timer=setInterval(()=>{this.secondsLeft=Math.max(0,Math.round((t-Date.now())/1e3)),this.secondsLeft<=0&&(clearInterval(this.timer),this.phase===`code`&&(this.phase=`expired`))},1e3)}catch{this.isPaired()||(this.phase=`failed`)}this.focusTrap?.refresh()}}async disconnect(){if(this.app&&!this.busy){this.busy=!0;try{await t(this.app,this.baseUrl,this),this.close()}catch{this.busy=!1,n(m(`agentDisconnectFailed`),{politeness:`assertive`})}}}async copy(){try{await navigator.clipboard.writeText(this.code)}catch{}this.copied=!0,n(m(`agentCodeCopied`)),setTimeout(()=>{this.copied=!1},2e3)}renderBody(){switch(this.phase){case`loading`:return l`<p id="agent-connect-desc" role="status">${m(`agentGettingCode`)}</p>`;case`failed`:return l`
+                    <p id="agent-connect-desc" role="alert">${m(`agentPairFailed`)}</p>
+                    <div class="buttons"><button class="primary" @click="${()=>this.requestCode()}">${m(`retry`)}</button></div>`;case`expired`:return l`
+                    <p id="agent-connect-desc">${m(`agentCodeExpired`)}</p>
+                    <div class="buttons"><button class="primary" @click="${()=>this.requestCode()}">${m(`agentNewCode`)}</button></div>`;case`code`:return l`
+                    <p id="agent-connect-desc">${m(`agentPairInstruction`)}</p>
+>>>>>>>> 9c30e3ab47:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-agent-connect-dialog-DM3ax57d.js
                     <div class="code">${this.code}</div>
-                    <p class="countdown" aria-live="off">${f(`agentCodeExpiresIn`,{time:h(this.secondsLeft)})}</p>
+                    <p class="countdown" aria-live="off">${s(`agentCodeExpiresIn`,{time:h(this.secondsLeft)})}</p>
                     <div class="buttons">
-                        <button class="primary copy" @click="${()=>this.copy()}">${this.copied?d(`agentCodeCopied`):d(`agentCopyCode`)}</button>
-                    </div>`;case`connected`:return o`
-                    <p id="agent-connect-desc" class="connected"><span class="dot" aria-hidden="true"></span>${f(`agentConnectedTo`,{agents:g(this.agents)})}</p>
+                        <button class="primary copy" @click="${()=>this.copy()}">${this.copied?m(`agentCodeCopied`):m(`agentCopyCode`)}</button>
+                    </div>`;case`connected`:return l`
+                    <p id="agent-connect-desc" class="connected"><span class="dot" aria-hidden="true"></span>${s(`agentConnectedTo`,{agents:g(this.agents)})}</p>
                     <div class="buttons">
-                        <button class="danger disconnect" ?disabled="${this.busy}" @click="${()=>this.disconnect()}">${d(`agentDisconnect`)}</button>
-                    </div>`}}render(){return o`
+                        <button class="danger disconnect" ?disabled="${this.busy}" @click="${()=>this.disconnect()}">${m(`agentDisconnect`)}</button>
+                    </div>`}}render(){return l`
             <div class="backdrop" @click="${()=>this.close()}"></div>
             <div class="panel" role="dialog" aria-modal="true" aria-labelledby="agent-connect-title" aria-describedby="agent-connect-desc">
-                <h2 id="agent-connect-title">${d(`agentDialogTitle`)}</h2>
-                <button class="close" @click="${()=>this.close()}" aria-label="${d(`close`)}"
-                        title="${d(`close`)}">✕</button>
-                ${this.renderBody()??u}
-            </div>`}static{this.styles=e`
+                <h2 id="agent-connect-title">${m(`agentDialogTitle`)}</h2>
+                <button class="close" @click="${()=>this.close()}" aria-label="${m(`close`)}"
+                        title="${m(`close`)}">✕</button>
+                ${this.renderBody()??d}
+            </div>`}static{this.styles=a`
         :host { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; }
         .backdrop { position: absolute; inset: 0; background: var(--lumo-shade-50pct, rgba(0, 0, 0, .5)); }
         .panel {
@@ -56,4 +65,4 @@ import{Ai as e,Br as t,C as n,Di as r,Ei as i,Hr as a,Kr as o,Ni as s,Rr as c,S 
         .danger { background: var(--lumo-error-color, #d32f2f); color: var(--lumo-error-contrast-color, #fff); }
         button[disabled] { opacity: .6; cursor: default; }
         button:focus-visible { outline: 2px solid var(--lumo-primary-color, #1676f3); outline-offset: 2px; }
-    `}};t([r({attribute:!1})],_.prototype,`app`,void 0),t([r()],_.prototype,`baseUrl`,void 0),t([i()],_.prototype,`phase`,void 0),t([i()],_.prototype,`code`,void 0),t([i()],_.prototype,`secondsLeft`,void 0),t([i()],_.prototype,`agents`,void 0),t([i()],_.prototype,`copied`,void 0),t([i()],_.prototype,`busy`,void 0),_=t([s(`mateu-agent-connect-dialog`)],_);var v=e=>{document.querySelectorAll(`mateu-agent-connect-dialog`).forEach(e=>e.close());let t=document.createElement(`mateu-agent-connect-dialog`);return t.app=e.app,t.baseUrl=e.baseUrl??``,document.body.appendChild(t),t};export{v as openAgentConnectDialog};
+    `}};c([u({attribute:!1})],_.prototype,`app`,void 0),c([u()],_.prototype,`baseUrl`,void 0),c([e()],_.prototype,`phase`,void 0),c([e()],_.prototype,`code`,void 0),c([e()],_.prototype,`secondsLeft`,void 0),c([e()],_.prototype,`agents`,void 0),c([e()],_.prototype,`copied`,void 0),c([e()],_.prototype,`busy`,void 0),_=c([i(`mateu-agent-connect-dialog`)],_);var v=e=>{document.querySelectorAll(`mateu-agent-connect-dialog`).forEach(e=>e.close());let t=document.createElement(`mateu-agent-connect-dialog`);return t.app=e.app,t.baseUrl=e.baseUrl??``,document.body.appendChild(t),t};export{v as openAgentConnectDialog};

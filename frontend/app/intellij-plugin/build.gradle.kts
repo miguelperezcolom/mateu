@@ -1034,7 +1034,7 @@ tasks.test {
     jvmArgs("-Djava.awt.headless=true")
     // Opt-in LIVE probes against a running backend (AgentPushLiveProbeTest): -Pmateu.live.baseUrl=…
     // … and OidcLiveProbeTest against a real OIDC provider: -Pmateu.live.oidc=<issuer>|<backend>,…
-    for (key in listOf("mateu.live.baseUrl", "mateu.live.route", "mateu.live.oidc", "mateu.live.oidc.handoff")) {
+    for (key in listOf("mateu.live.baseUrl", "mateu.live.route", "mateu.live.oidc", "mateu.live.oidc.handoff", "mateu.schema.fastTypeCompletion")) {
         (findProperty(key) as String?)?.let { systemProperty(key, it) }
     }
     // a live run must not be answered from the cache of a run without (or against another) backend
@@ -1044,4 +1044,14 @@ tasks.test {
     // result outlives a change to the cases.
     inputs.dir(rootProject.file("../../../conformance/cases"))
         .withPropertyName("conformanceCorpus").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+/** The IDE this plugin is built against, and its version: e2e/run.sh starts that same one (or, off Linux, its Linux build). */
+tasks.register("idePath") {
+    val path = provider { intellijPlatform.platformPath.toString() }
+    val ideVersionOf = provider { intellijPlatform.productInfo.version }
+    doLast {
+        println("ide=" + path.get())
+        println("version=" + ideVersionOf.get())
+    }
 }

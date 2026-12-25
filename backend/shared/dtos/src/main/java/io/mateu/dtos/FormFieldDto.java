@@ -26,6 +26,8 @@ import lombok.Builder;
  * @param propertyCell A dense header's cell: read-only, label above the plain-text value
  * @param bulkActions A grid field's bulk bar: the actions on its selected rows, drawn above the
  *     grid while rows are selected; null when it has none
+ * @param tones A status field's tones: value → success | warning | danger | info | neutral, what
+ *     its badge is painted in; absent when it declares none
  */
 @Builder
 public record FormFieldDto(
@@ -82,7 +84,10 @@ public record FormFieldDto(
         List<ButtonDto> bulkActions,
     @com.fasterxml.jackson.annotation.JsonInclude(
             com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
-        boolean foldsToChip)
+        boolean foldsToChip,
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+        java.util.Map<String, String> tones)
     implements ComponentMetadataDto {
 
   public FormFieldDto {

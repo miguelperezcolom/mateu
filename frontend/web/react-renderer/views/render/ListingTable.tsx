@@ -7,6 +7,7 @@ import { initialSortOf, type Dict, type Row } from '@mr/listing/rows'
 import { columnGeometry } from './listing/geometry'
 import { splitDefs } from './listing/lines'
 import { LinesTable } from './listing/LinesTable'
+import { frozenSpecOf, useFrozenColumns } from './listing/frozen'
 import { aggregatable, BodyProps, GroupCell } from './CrudRenderer'
 
 import { tx } from '@mr/i18n/texts'
@@ -53,11 +54,15 @@ function SingleLineTable({ m, defs, rows, live, cellOf, linkColumn, titleId, sor
       renderCell: (row: Row) => (isGroupRow(row) ? null : actionsOf(row)),
     })
   }
+  // @Frozen (3.4): the leading / trailing frozen columns stick while the table scrolls sideways
+  const frozen = frozenSpecOf(defs.map((c) => c.fieldId), metaOf, actionsOf ? m.actionColumns : [])
+  const tableRef = React.useRef<HTMLDivElement>(null)
+  useFrozenColumns(tableRef, frozen, tableColumns.length)
   const footerText = footers
     ? defs.filter((c) => footers[c.fieldId] !== undefined).map((c, i) => (i === 0 && !c.aggregate ? footers[c.fieldId] : `${c.label}: ${footers[c.fieldId]}`)).join(' · ')
     : ''
   return (
-    <div style={{ gridArea: 'table', ...(m.contentHeight ? { maxHeight: m.contentHeight } : {}) }} className={['mateu-listing-table', m.looks, m.contentHeight ? 'mateu-listing-scroll' : ''].filter(Boolean).join(' ')}>
+    <div ref={tableRef} style={{ gridArea: 'table', ...(m.contentHeight ? { maxHeight: m.contentHeight } : {}) }} className={['mateu-listing-table', m.looks, m.contentHeight ? 'mateu-listing-scroll' : '', frozen.start + frozen.end > 0 ? 'mateu-listing-frozen' : ''].filter(Boolean).join(' ')}>
       <DataTable
         aria-labelledby={m.title ? titleId : undefined}
         data={displayRows as never[]}

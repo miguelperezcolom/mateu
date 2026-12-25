@@ -17,10 +17,16 @@ final class StandardFormFieldBuilder {
       HttpRequest httpRequest,
       boolean readOnly,
       boolean forCreationForm) {
+    boolean effectivelyReadOnly =
+        readOnly || PageFormBuilder.isReadOnly(field, instance, forCreationForm, httpRequest);
+    // a READ-ONLY @Status field reads as its badge, in the tones its mappings give each value (an
+    // editable one stays the select / text it is)
+    boolean statusBadge = effectivelyReadOnly && StatusTones.declares(field);
     return FormField.builder()
         .id(getFieldId(field, prefix, readOnly))
         .label(getLabel(field, instance, httpRequest))
-        .dataType(getDataType(field))
+        .dataType(statusBadge ? io.mateu.uidl.data.FieldDataType.status : getDataType(field))
+        .tones(statusBadge ? StatusTones.of(field) : null)
         .style(getStyle(field, instance, httpRequest))
         .stereotype(getStereotype(field, instance, httpRequest))
         .required(isRequired(field, instance, httpRequest))
@@ -31,8 +37,7 @@ final class StandardFormFieldBuilder {
         .stepButtonsVisible(getStepButtonsVisible(field))
         .remoteCoordinates(getRemoteCoordinates(prefix, field))
         .optionsSource(getOptionsSource(field))
-        .readOnly(
-            readOnly || PageFormBuilder.isReadOnly(field, instance, forCreationForm, httpRequest))
+        .readOnly(effectivelyReadOnly)
         .options(getOptions(field, instance, httpRequest))
         .treeLeavesOnly(
             io.mateu.core.infra.reflection.MetaAnnotations.isPresent(

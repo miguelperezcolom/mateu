@@ -148,6 +148,41 @@ describe('mateu-matrix-grid wave 2 (DOM)', () => {
         expect(changes[changes.length - 1]).toMatchObject({ fieldId: 'avail_selection', value: [], seed: true })
     })
 
+    it('selection actions: parameters travel with the selection, a group is one menu, a confirmation asks first', async () => {
+        await mount({
+            ...GRID,
+            selectionActions: [
+                { actionId: 'close', label: 'Close sales', confirmation: { message: 'Close {count} days?', confirmationText: 'Close' } },
+                { actionId: 'season', label: 'High', parameters: { season: 'high' }, group: 'Season' },
+                { actionId: 'season', label: 'Low', parameters: { season: 'low', _selection: 'ignored' }, group: 'Season' },
+            ],
+        })
+        await press(cell('Double, Tue 2'))
+        await press(cell('Allotment, Tue 2'), { shiftKey: true })
+        const entries = [{ rowId: 'dbl', columnIds: ['d2'] }, { rowId: 'dbl-allot', columnIds: ['d2'] }]
+        const bar = $('[role="toolbar"]')
+        const menuButton = Array.from(bar.querySelectorAll('button')).find((b) => b.textContent?.startsWith('Season'))!
+        expect(menuButton.getAttribute('aria-haspopup')).toBe('menu')
+        expect(menuButton.getAttribute('aria-expanded')).toBe('false')
+        expect(bar.querySelector('[role="menu"]')).toBeNull()
+        menuButton.click()
+        await flush()
+        expect(menuButton.getAttribute('aria-expanded')).toBe('true')
+        const items = $$('[role="menuitem"]')
+        expect(items.map((i) => i.textContent)).toEqual(['High', 'Low'])
+        items[1].click()
+        await flush()
+        expect(actions).toEqual([{ actionId: 'season', parameters: { season: 'low', _selection: entries } }])
+        expect($('[role="menu"]')).toBeNull()
+        // the question first, with the count; nothing runs until it is answered yes
+        Array.from($('[role="toolbar"]').querySelectorAll('button')).find((b) => b.textContent === 'Close sales')!.click()
+        const dialog = document.querySelector('[role="alertdialog"]') as HTMLElement
+        expect(dialog.textContent).toContain('Close 2 days?')
+        expect(actions).toHaveLength(1)
+        ;(dialog.querySelector('.mateu-confirm-accept') as HTMLElement).click()
+        expect(actions[1]).toEqual({ actionId: 'close', parameters: { _selection: entries } })
+    })
+
     it('keyboard: arrows move, shift+arrows extend, space selects, escape clears; selectionActionId fires on each change', async () => {
         await mount({ ...GRID, selectionActionId: 'selected' })
         const first = cell('Double, Mon 1')

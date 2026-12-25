@@ -92,7 +92,12 @@ public record CrudlDto(
     // where the summary band is drawn: "bottom"; null = top
     @com.fasterxml.jackson.annotation.JsonInclude(
             com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        String summaryPosition)
+        String summaryPosition,
+    // the layouts the USER may switch the results between (table | list | cards | masterDetail),
+    // gridLayout being the default; null = no view switcher
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        List<String> gridLayouts)
     implements ComponentMetadataDto {
 
   public CrudlDto {

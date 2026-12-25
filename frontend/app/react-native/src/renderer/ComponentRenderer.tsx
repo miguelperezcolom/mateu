@@ -46,6 +46,8 @@ import {
 } from './DisplayRenderer';
 import { PlanningBoardRenderer } from './PlanningBoardRenderer';
 import { ActionPanelRenderer } from './ActionPanelRenderer';
+import { LinkCloudRenderer } from './LinkCloudRenderer';
+import { isInlinePanel } from './linkCloud';
 import { RecordMergeRenderer } from './RecordMergeRenderer';
 import { MatrixGridRenderer } from './MatrixGridRenderer';
 import { MapRenderer } from './MapRenderer';
@@ -436,6 +438,7 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
     case 'ProcessMonitor':
       return <ProcessMonitorRenderer component={component} />;
     case 'ActionPanel':
+      if (isInlinePanel(metadata)) return <LinkCloudRenderer metadata={metadata} state={state} />;
       return <ActionPanelRenderer metadata={metadata} state={state} />;
     case 'RecordMerge':
       return <RecordMergeRenderer metadata={metadata} />;

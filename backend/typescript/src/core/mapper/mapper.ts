@@ -50,6 +50,7 @@ import { normalizeRoute, typeName } from "../registry.js";
 import { editedInPlace, VALIDATIONS_ATTRIBUTE } from "../rowEditing.js";
 import { rowValidations } from "../validation.js";
 import { keyFigure, rowCell, toWire } from "../values.js";
+import { defaultGridLayout, offeredGridLayouts } from "../gridLayouts.js";
 
 export type Translator = (text: string) => string;
 
@@ -398,9 +399,12 @@ export class Mapper {
       attributes.push(...(this.uploads ?? new Uploads()).fieldAttributes(fileUpload, fieldId, multiple, ro, currentRequest().identity));
     }
     const style = suppliedStyle || f.marker<string>("fieldStyle") || f.marker<string>("style");
+    // a READ-ONLY @status field reads as its badge, in the tones its mappings give each value
+    // (Java's StandardFormFieldBuilder + StatusTones); an editable one stays the select it is
+    const statusBadge = ro && f.has("status");
     const md = meta("FormField", {
       fieldId,
-      dataType: this.inferDataType(f.type, f, plain),
+      dataType: statusBadge ? "status" : this.inferDataType(f.type, f, plain),
       label,
       stereotype,
       required: required || undefined,
@@ -421,6 +425,7 @@ export class Mapper {
       autocomplete: this.inputPurpose(f.marker<string>("autocomplete"), stereotype, ro),
       fieldActions: this.fieldButtons(f),
       optionsSource: this.restOptionsOf(f),
+      tones: statusBadge ? statusTonesOf(f) : undefined,
     });
     return client(md, { id: fieldId, style });
   }
@@ -1609,7 +1614,8 @@ export class Mapper {
           columns,
           searchable: props["searchable"] === true,
           pageSize: (props["pageSize"] as number) > 0 ? props["pageSize"] : 10,
-          gridLayout: props["gridLayout"] ?? "auto",
+          gridLayout: defaultGridLayout(props["gridLayout"] as string | undefined, props["gridLayouts"] as unknown[] | undefined),
+          gridLayouts: offeredGridLayouts(props["gridLayout"] as string | undefined, props["gridLayouts"] as unknown[] | undefined),
           crudlType: props["listingType"] ?? "table",
           filtersLayout: props["filtersLayout"] ?? "auto",
           toolbar: buttons("toolbar"),
@@ -1715,6 +1721,8 @@ export class Mapper {
       }
       case "MatrixGrid":
         return { metadata: meta("MatrixGrid", matrixGridMetadata(props)), children };
+      case "ActionPanel":
+        return { metadata: actionPanelMetadata(props), children };
       case "MicroFrontend": {
         // resolved by the host while it builds the response (core/microfrontends.ts), or as before
         const server = props["resolve"] === "SERVER";
@@ -1833,15 +1841,41 @@ function matrixColumns(cols: unknown): Json[] {
   }));
 }
 
-function matrixRow(row: Json, columnCount: number): Json {
+/** The layers with an id, in declaration order (a repeated id keeps its first declaration). */
+function matrixLayers(raw: unknown): Json[] {
+  const seen = new Set<string>();
+  const out: Json[] = [];
+  for (const l of Array.isArray(raw) ? raw : []) {
+    if (!isObj(l)) continue;
+    const id = blankToNull(l["id"]);
+    if (id === undefined || seen.has(String(id))) continue;
+    seen.add(String(id));
+    out.push({ id, label: blankToNull(l["label"]) ?? id, editable: l["editable"] === true, hidden: l["hidden"] === true, editor: matrixEditor(l["editor"]) });
+  }
+  return out;
+}
+
+/** A cell's values in the layers the grid DECLARES: a page leaves one out for who may not see it. */
+function matrixValues(raw: unknown, layerIds: readonly string[]): Record<string, string> | undefined {
+  if (!isObj(raw)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) if (v !== null && v !== undefined && layerIds.includes(k)) out[k] = String(v);
+  return Object.keys(out).length ? out : undefined;
+}
+
+function matrixRow(row: Json, columnCount: number, layerIds: readonly string[]): Json {
   const given = Array.isArray(row["cells"]) ? (row["cells"] as unknown[]) : [];
   const cells: Json[] = [];
   for (let i = 0; i < columnCount; i++) {
     const cell = i < given.length ? given[i] : null;
+    const values = isObj(cell) ? matrixValues(cell["values"], layerIds) : undefined;
+    let value = isObj(cell) && cell["value"] !== null && cell["value"] !== undefined ? String(cell["value"]) : "";
+    // in a layered grid a blank value travels as the first layer's (for clients that know no layers)
+    if (value === "") value = values?.[layerIds[0]!] ?? "";
     cells.push(
       isObj(cell)
         ? {
-            value: cell["value"] === null || cell["value"] === undefined ? "" : String(cell["value"]),
+            value,
             tone: cell["tone"],
             link: cell["link"] === true,
             mark: blankToNull(cell["mark"]),
@@ -1849,6 +1883,7 @@ function matrixRow(row: Json, columnCount: number): Json {
             tooltip: blankToNull(cell["tooltip"]),
             disabled: cell["disabled"] === true,
             past: cell["past"] === true,
+            values,
           }
         : { value: "", link: false },
     );
@@ -1861,7 +1896,7 @@ function matrixRow(row: Json, columnCount: number): Json {
     cells,
     editable: row["editable"] === true,
     emphasis: row["emphasis"] === true,
-    children: (Array.isArray(row["children"]) ? row["children"] : []).filter(isObj).map((c) => matrixRow(c, columnCount)),
+    children: (Array.isArray(row["children"]) ? row["children"] : []).filter(isObj).map((c) => matrixRow(c, columnCount, layerIds)),
     collapsed: row["collapsed"] === true,
     editor: matrixEditor(row["editor"]),
     attributes,
@@ -1870,13 +1905,15 @@ function matrixRow(row: Json, columnCount: number): Json {
 
 function matrixGridMetadata(props: Json): Json {
   const columns = matrixColumns(props["columns"]);
+  const layers = matrixLayers(props["layers"]);
+  const layerIds = layers.map((l) => String(l["id"]));
   const sections = (Array.isArray(props["sections"]) ? props["sections"] : []).map((s, i) => {
     const section = isObj(s) ? s : {};
     return {
       id: blankToNull(section["id"]) ?? "section" + i,
       title: section["title"],
       collapsed: section["collapsed"] === true,
-      rows: (Array.isArray(section["rows"]) ? section["rows"] : []).filter(isObj).map((r) => matrixRow(r, columns.length)),
+      rows: (Array.isArray(section["rows"]) ? section["rows"] : []).filter(isObj).map((r) => matrixRow(r, columns.length, layerIds)),
       header: blankToNull(section["header"]),
     };
   });
@@ -1889,7 +1926,14 @@ function matrixGridMetadata(props: Json): Json {
     editActionId: props["editActionId"],
     // the defaults travel as absent: "absent == default" (none / immediate)
     selection: props["selection"] && props["selection"] !== "none" ? props["selection"] : undefined,
-    selectionActions: list(props["selectionActions"]).map((a) => ({ actionId: a["actionId"], label: a["label"], icon: a["icon"] })),
+    selectionActions: list(props["selectionActions"]).map((a) => ({
+      actionId: a["actionId"],
+      label: a["label"],
+      icon: a["icon"],
+      parameters: a["parameters"] && Object.keys(a["parameters"]).length ? a["parameters"] : undefined,
+      group: blankToNull(a["group"]),
+      confirmation: selectionConfirmationOf(a["confirmation"]),
+    })),
     selectionActionId: blankToNull(props["selectionActionId"]),
     editMode: props["editMode"] && props["editMode"] !== "immediate" ? props["editMode"] : undefined,
     toneRules: list(props["toneRules"])
@@ -1900,6 +1944,10 @@ function matrixGridMetadata(props: Json): Json {
     attributeColumns: matrixColumns(props["attributeColumns"]),
     addColumnActionId: blankToNull(props["addColumnActionId"]),
     addColumnLabel: blankToNull(props["addColumnLabel"]),
+    layers: layers.length ? layers : undefined,
+    windowActionId: blankToNull(props["windowActionId"]),
+    windowStart: blankToNull(props["windowStart"]),
+    windowLabel: blankToNull(props["windowLabel"]),
   };
 }
 
@@ -2177,4 +2225,57 @@ function fluentToneRules(raw: unknown): Json[] | undefined {
     .map((r) => ({ expression: String(r["expression"] ?? r["expr"] ?? "").trim(), tone: String(r["tone"] ?? "").trim() }))
     .filter((r) => r.expression && r.tone);
   return out.length ? out : undefined;
+}
+
+const STATUS_TONES: Record<string, string> = { SUCCESS: "success", WARNING: "warning", DANGER: "danger", INFO: "info" };
+
+/** The tones of a @status field as the wire says them: for an enum every member in the default
+ *  tone, then each mapping's (Java's StatusTones; NONE → neutral). */
+function statusTonesOf(f: FieldInfo): Json {
+  const status = f.marker<{ mappings: Record<string, string>; default: string }>("status")!;
+  const tone = (kind: string | undefined) => STATUS_TONES[String(kind ?? "").toUpperCase()] ?? "neutral";
+  const tones: Json = {};
+  if (f.type.kind === "enum") for (const m of enumMembers(f.type.enum)) tones[m.name] = tone(status.default);
+  for (const [raw, kind] of Object.entries(status.mappings ?? {})) tones[raw] = tone(kind);
+  return tones;
+}
+
+/** A matrix selection action's question on the wire (absent: it runs at once). */
+function selectionConfirmationOf(raw: unknown): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const c = raw as Record<string, unknown>;
+  return { title: c["title"], message: c["message"], confirmationText: c["confirmationText"], denialText: c["denialText"] };
+}
+
+/** ActionPanel's defaults, as Java's ActionPanelMapper: a count implies populated, 10 per column;
+ *  the overlay's label gets its default, an inline link cloud's is an optional heading,
+ *  ignores the shortcut and has 3 columns unless told otherwise. */
+function actionPanelMetadata(props: Json): ReturnType<typeof meta> {
+  const inline = props["inline"] === true;
+  const label = typeof props["label"] === "string" && props["label"].trim() ? props["label"] : undefined;
+  const max = typeof props["maxPerCategory"] === "number" && props["maxPerCategory"] > 0 ? props["maxPerCategory"] : 10;
+  const columns = typeof props["columns"] === "number" && props["columns"] > 0 ? props["columns"] : 3;
+  const categories = ((props["categories"] as Json[] | undefined) ?? []).map((c) => ({
+    title: c["title"] ?? null,
+    actions: ((c["actions"] as Json[] | undefined) ?? []).map((a) => ({
+      label: a["label"] ?? null,
+      actionId: a["actionId"] ?? null,
+      parameters: a["parameters"] ?? null,
+      count: a["count"] ?? null,
+      populated: a["populated"] === true || (typeof a["count"] === "number" && a["count"] > 0),
+      disabled: a["disabled"] === true,
+    })),
+  }));
+  const md = meta("ActionPanel", {
+    ...props,
+    categories,
+    maxPerCategory: max,
+    hideUnpopulatedToggle: props["hideUnpopulatedToggle"] === true,
+    shortcut: inline ? undefined : props["shortcut"],
+    inline: inline || undefined,
+    columns: inline ? columns : undefined,
+  });
+  if (label) md["label"] = label;
+  else if (inline) delete md["label"];
+  return md;
 }

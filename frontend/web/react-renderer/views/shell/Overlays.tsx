@@ -11,6 +11,7 @@ import { ViewHost, ControllerProvider } from '@mr/render/ViewHost'
 import { ComponentRenderer } from '../render/ComponentRenderer'
 import { tx } from '@mr/i18n/texts'
 import { declineLabelOf } from '@rn/core/actionConfirmation'
+import { ActionPanel } from '../render/catalogue/status/menus'
 
 type Dict = Record<string, unknown>
 
@@ -48,6 +49,12 @@ function OverlayLayer({ entry, session: fallback, onClose, onContent }: { entry:
       )
     }
     return <ViewHost session={session} serverSideNode={node} opener={entry.opener} embedded />
+  }
+
+  // an ActionPanel an action answered with (a listing row's "Actions…"): open at once; its
+  // actions (row-bound by the server) run on the view that opened it
+  if (type === 'ActionPanel') {
+    return opener ? <ControllerProvider value={opener}><ActionPanel metadata={meta} onClose={onClose} /></ControllerProvider> : null
   }
 
   if (type === 'ConfirmDialog') {

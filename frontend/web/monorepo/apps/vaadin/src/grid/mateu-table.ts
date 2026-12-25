@@ -527,6 +527,10 @@ export class MateuTable extends LitElement {
         // visible instead of sitting past the horizontal scroll (rowActionColumns.ts)
         const gridColumns = withRowActionsPinnedToEnd(withDefaultColumnSizing(multiLine ? lines.first : (this.metadata?.columns ?? [])))
         const actionsPinned = endsPinned(gridColumns as { metadata?: GridColumn }[])
+        // @Frozen (3.4): a data column frozen to the start makes the columns BEFORE it (the selection
+        // checkbox, the detail chevron) frozen too — vaadin-grid freezes from the edge, and a frozen
+        // column after a scrolling one would slide over it
+        const startFrozen = (gridColumns as { metadata?: GridColumn }[]).some(c => !!c?.metadata?.frozen)
         const hasDetail = !!this.metadata?.detailPath
         const loadedRows: any[] = (items ?? page?.content ?? []) as any[]
         const gridDetailsOpened = multiLine ? loadedRows.filter(row => !isGroupRow(row)) : this.detailsOpenedItems
@@ -604,9 +608,9 @@ export class MateuTable extends LitElement {
                     style="${this.metadata?.gridStyle}"
             >
                 ${(this.metadata?.rowsSelectionEnabled || this.selectsForBulkBar())?html`
-                    <vaadin-grid-selection-column></vaadin-grid-selection-column>
+                    <vaadin-grid-selection-column ?frozen="${startFrozen}"></vaadin-grid-selection-column>
                 `:nothing}
-                ${this.metadata?.detailPath && !this.metadata?.useButtonForDetail ? detailIndicatorColumn(isGroupRow, multiLine ? this.isDetailOpen : undefined) : nothing}
+                ${this.metadata?.detailPath && !this.metadata?.useButtonForDetail ? detailIndicatorColumn(isGroupRow, multiLine ? this.isDetailOpen : undefined, startFrozen) : nothing}
                 ${gridColumns.map(column => renderColumnOrGroup(column, this, this.baseUrl, this.state, this.data, this.appState, this.appData, footers))}
                 ${this.metadata?.useButtonForDetail?html`
                     <vaadin-grid-column
@@ -642,7 +646,7 @@ export class MateuTable extends LitElement {
                     : emptyStateTemplate(this.emptyStateMessage??this.metadata?.emptyStateMessage)}</span>
                 ${this.metadata?.columns?.find(column => (column.metadata as GridColumn).tooltipPath)?html`<vaadin-tooltip slot="tooltip" .generator="${this.tooltipGenerator}"></vaadin-tooltip>`:nothing}
             </vaadin-grid>
-            <div class="scroll-cue" aria-hidden="true"></div>
+            ${actionsPinned ? nothing : html`<div class="scroll-cue" aria-hidden="true"></div>`}
             <slot></slot>
        `
     }

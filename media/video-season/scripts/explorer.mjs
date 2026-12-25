@@ -1,6 +1,33 @@
 // Helpers shared by the season's live.mjs files: the Mateu Explorer (demo/demo-explorer) filmed with the
 // Shot API of record-live.mjs. Nothing here draws anything: it scrolls the real page and waits for it.
 
+/**
+ * A component by its WIRE TYPE, as a CSS selector: `[data-mateu-type="Stat"]`, the renderer-neutral hook
+ * every renderer stamps on a component's root (Mateu 3.4: Lumo, Aura, Redwood, Primer, UI5, SLDS), or —
+ * on Lumo/Aura before 3.4 — the Lit/Vaadin tag it is drawn as (`legacy`, e.g. 'mateu-stat'). So one
+ * script films every renderer from 3.4 on and still films Lumo on 3.3.x.
+ *   page.locator(mt('Stat', 'mateu-stat')).nth(1)
+ */
+export const mt = (type, legacy) => (legacy
+  // the legacy tag only where nothing is stamped: not a stamped element, not inside one (a 3.4 renderer
+  // stamps a wrapper around the Vaadin element, which must not count twice in nth())
+  ? `[data-mateu-type="${type}"], ${legacy}:not([data-mateu-type]):not([data-mateu-type] ${legacy})`
+  : `[data-mateu-type="${type}"]`);
+
+/**
+ * A text on the page, renderer-neutral: locator(word('Included')). The `mtword` selector engine (registered by
+ * record-live.mjs) takes the visible elements whose own text IS the text (exact), and only when there are none
+ * the ones where it appears as a whole word: renderers compose a label with more ("Added · € 20 / person") and
+ * UI5's web components add text of their own, so an exact match alone fails there. A fallback to the whole
+ * word, or more than one visible match, is logged as a lookup warning (build/<key>/<lang>/lookups.txt), so a
+ * reviewer checks those frames only.
+ */
+export const word = (text) => `mtword=${JSON.stringify(String(text))}`;
+
+/** Whether the renderer stamps data-mateu-type (3.4+): where a legacy tag also matches the shell's own
+ * elements (its icons, its menu bar), an nth() over the legacy tag counts those first. */
+export const stampedPage = async (page) => (await page.locator('[data-mateu-type]').count()) > 0;
+
 /** The viewport every season video films (16:9, fits the series' console window; scale 2 for the camera). */
 export const VIEW = { viewport: { w: 1600, h: 900 }, scale: 2 };
 
@@ -12,7 +39,8 @@ export async function waitOn(s, cond, what, max = 300) {
   for (let i = 0; i < max; i++) { if (await cond()) return; await s.settleFrames(1); }
   throw new Error(`${s.scene.id}: never saw ${what}`);
 }
-export const visible = (loc) => () => loc.first().isVisible().catch(() => false);
+// any VISIBLE match: a renderer may keep hidden copies of the same text (Primer keeps every code tab in the DOM)
+export const visible = (loc) => () => loc.filter({ visible: true }).first().isVisible().catch(() => false);
 
 /** The page's main scroller (the Explorer scrolls a container, not the window). */
 const SCROLLER = () => {

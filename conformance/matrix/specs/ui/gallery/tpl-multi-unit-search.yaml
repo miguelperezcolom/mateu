@@ -1,0 +1,122 @@
+# matrix-group: Page templates
+# Multi-unit search with alternatives (ux-patterns/multi-unit-search.md), the call-centre screen:
+# one request (where, when, how many) searched across every property at once; each answers with
+# what it can sell (units left, toned when scarce, Hold) or, when it cannot, with alternatives to
+# offer on the phone (arrive a day earlier or later). Java: MultiUnitSearch (demo-redwood-showcase,
+# /multi-unit-search-demo).
+# matrix-state: {"area": "ANY", "arrival": "2027-03-12", "nights": 3, "guests": 2}
+type: Form
+overline: Reservations
+title: Multi-unit search
+subtitle: Availability across properties
+kpis:
+  - {label: Properties searched, value: "4"}
+  - {label: Can sell, value: "2"}
+  - {label: On hold, value: "0"}
+toolbar:
+  - {type: Button, label: Search, buttonStyle: primary, actionId: search}
+content:
+  - type: FormSection
+    title: Request
+    content:
+      - type: FormLayout
+        maxColumns: 4
+        content:
+          - type: FormField
+            id: area
+            label: Area
+            stereotype: select
+            options:
+              - {value: ANY, label: Any}
+              - {value: CITY, label: City}
+              - {value: COAST, label: Coast}
+              - {value: MOUNTAINS, label: Mountains}
+          - {type: FormField, id: arrival, label: Arrival, dataType: date, required: true}
+          - {type: FormField, id: nights, label: Nights, dataType: integer, min: 1, max: 14}
+          - {type: FormField, id: guests, label: Guests, dataType: integer, min: 1, max: 5}
+  - type: FormSection
+    title: Results
+    content:
+      - type: Card
+        variants: [outlined]
+        style: "width: 100%;"
+        title: {type: Text, text: Old Town Suites, container: h4}
+        subtitle: {type: Text, text: "City"}
+        content:
+          type: VerticalLayout
+          spacing: true
+          content:
+              - type: HorizontalLayout
+                spacing: true
+                content:
+                  - {type: Text, text: "Studio · sleeps 2"}
+                  - {type: Text, text: "€ 285 total"}
+                  - {type: Badge, text: "3 left", color: success}
+                  - {type: Button, label: Hold, actionId: hold, parameters: {property: OLD, type: STUDIO}}
+              - type: HorizontalLayout
+                spacing: true
+                content:
+                  - {type: Text, text: "1-bedroom · sleeps 3"}
+                  - {type: Text, text: "€ 390 total"}
+                  - {type: Badge, text: "Last one", color: warning}
+                  - {type: Button, label: Hold, actionId: hold, parameters: {property: OLD, type: ONE_BEDROOM}}
+      - type: Card
+        variants: [outlined]
+        style: "width: 100%;"
+        title: {type: Text, text: Hillside Lodge, container: h4}
+        subtitle: {type: Text, text: "Mountains"}
+        content:
+          type: VerticalLayout
+          spacing: true
+          content:
+              - type: HorizontalLayout
+                spacing: true
+                content:
+                  - {type: Text, text: "Studio · sleeps 2"}
+                  - {type: Text, text: "€ 257 total"}
+                  - {type: Badge, text: "Last one", color: warning}
+                  - {type: Button, label: Hold, actionId: hold, parameters: {property: HIL, type: STUDIO}}
+              - type: HorizontalLayout
+                spacing: true
+                content:
+                  - {type: Text, text: "1-bedroom · sleeps 3"}
+                  - {type: Text, text: "€ 351 total"}
+                  - {type: Badge, text: "4 left", color: success}
+                  - {type: Button, label: Hold, actionId: hold, parameters: {property: HIL, type: ONE_BEDROOM}}
+              - type: HorizontalLayout
+                spacing: true
+                content:
+                  - {type: Text, text: "2-bedroom · sleeps 5"}
+                  - {type: Text, text: "€ 486 total"}
+                  - {type: Badge, text: "2 left", color: warning}
+                  - {type: Button, label: Hold, actionId: hold, parameters: {property: HIL, type: TWO_BEDROOM}}
+      - type: Card
+        variants: [outlined]
+        style: "width: 100%;"
+        title: {type: Text, text: Harbour Apartments, container: h4}
+        subtitle: {type: Text, text: "Coast · not available"}
+        content:
+          type: VerticalLayout
+          spacing: true
+          content:
+              - {type: Text, text: "Nothing for 2 guests on these dates."}
+              - type: HorizontalLayout
+                spacing: true
+                content:
+                  - {type: Button, label: "Try arriving Wed 10 Mar", buttonStyle: secondary, actionId: tryDates, parameters: {arrival: "2027-03-10"}}
+                  - {type: Button, label: "Try arriving Tue 9 Mar", buttonStyle: secondary, actionId: tryDates, parameters: {arrival: "2027-03-09"}}
+      - type: Card
+        variants: [outlined]
+        style: "width: 100%;"
+        title: {type: Text, text: Beach Club, container: h4}
+        subtitle: {type: Text, text: "Coast · not available"}
+        content:
+          type: VerticalLayout
+          spacing: true
+          content:
+              - {type: Text, text: "Nothing for 2 guests on these dates."}
+              - {type: Text, text: "No alternative within three days."}
+actions:
+  - {id: search, steps: [{type: Emit, event: tpl-multi-unit-search}]}
+  - {id: hold, steps: [{type: Emit, event: tpl-multi-unit-hold}]}
+  - {id: tryDates, steps: [{type: Emit, event: tpl-multi-unit-try-dates}]}

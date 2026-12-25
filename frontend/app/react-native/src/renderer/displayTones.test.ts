@@ -25,18 +25,24 @@ test('the badge palette: named colors, error and danger alike, unknown/absent �
 });
 
 test('a stat trend: up by default, down red, flat faint with an arrow', () => {
-  assert.deepEqual(statTrend(undefined), { color: theme.success, glyph: '▲' });
+  // no trend: no direction unless the delta is signed (a missing trend used to read as up: a green ▲ for anything)
+  assert.deepEqual(statTrend(undefined, false, '5'), { color: theme.faint, glyph: '' });
+  assert.deepEqual(statTrend(undefined, false, '+5'), { color: theme.success, glyph: '▲' });
+  assert.deepEqual(statTrend('up'), { color: theme.success, glyph: '▲' });
   assert.deepEqual(statTrend('down'), { color: theme.danger, glyph: '▼' });
   assert.deepEqual([statTrend('down', true), statTrend('up', true)], [{ color: theme.success, glyph: '▼' }, { color: theme.danger, glyph: '▲' }], 'better when it falls');
-  assert.deepEqual(statTrend('flat'), { color: theme.faint, glyph: '→' });
+  assert.deepEqual(statTrend('flat'), { color: theme.faint, glyph: '' });
   // an unknown trend is colored like "up" but has the neutral arrow
-  assert.deepEqual(statTrend('sideways'), { color: theme.success, glyph: '→' });
+  assert.deepEqual(statTrend('sideways'), { color: theme.faint, glyph: '' });
 });
 
 test('a comparison delta: flat by default, no mark', () => {
   assert.deepEqual(comparisonDelta(undefined), { color: theme.faint, background: 'rgba(0,0,0,.06)', mark: '' });
   assert.deepEqual(comparisonDelta('up'), { color: theme.success, background: 'rgba(18,183,106,.12)', mark: '▲' });
   assert.deepEqual(comparisonDelta('down'), { color: theme.danger, background: 'rgba(225,29,72,.12)', mark: '▼' });
+  // lower is better: the same arrow, the other colour; no trend: the delta's sign
+  assert.deepEqual(comparisonDelta('down', true), { color: theme.success, background: 'rgba(18,183,106,.12)', mark: '▼' });
+  assert.deepEqual(comparisonDelta(undefined, false, '+2'), { color: theme.success, background: 'rgba(18,183,106,.12)', mark: '▲' });
 });
 
 test('callout colors per theme, anything else is info', () => {

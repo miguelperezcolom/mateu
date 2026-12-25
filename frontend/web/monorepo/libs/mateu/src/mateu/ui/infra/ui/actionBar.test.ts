@@ -79,4 +79,11 @@ describe('row actions (ColumnAction) on the action tree', () => {
             children: [{ actionId: 'partial', label: 'Partial', disabled: false }],
         })
     })
+
+    it('show their related records ("Notes (3)", capped at 25+); a count implies populated', () => {
+        expect(columnActionNode({ methodNameInCrud: 'notes', label: 'Notes', count: 3 })).toMatchObject({ label: 'Notes (3)', populated: true })
+        expect(columnActionNode({ methodNameInCrud: 'payments', label: 'Payments', count: 40 }).label).toBe('Payments (25+)')
+        expect(columnActionNode({ methodNameInCrud: 'print', label: 'Print', count: 0 })).toMatchObject({ label: 'Print', populated: false })
+        expect(columnActionNode({ methodNameInCrud: 'docs', label: 'Documents', populated: true }).populated).toBe(true)
+    })
 })

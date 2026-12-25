@@ -285,6 +285,30 @@ declared, never evaluated:
 One harness at a time per JVM in Java (the core keeps its bean provider in a static holder): do not
 run harness tests in parallel threads. A `Screen` is one user's tab and is not thread-safe.
 
+## Browser tests: finding a component on every renderer
+
+In the browser, every component a renderer paints carries its **wire type** on its root element, and
+its id when it has one:
+
+```html
+<mateu-stat data-mateu-type="Stat" data-mateu-id="revenue">…</mateu-stat>      <!-- Vaadin, Aura -->
+<div class="…" data-mateu-type="Stat" data-mateu-id="revenue">…</div>         <!-- Primer, UI5, SLDS -->
+<oj-sp-…       data-mateu-type="Stat" data-mateu-id="revenue">…</oj-sp-…>      <!-- Redwood -->
+```
+
+So a Playwright (or any) browser test written once runs on every renderer:
+
+```ts
+const revenue = page.locator('[data-mateu-type="Stat"][data-mateu-id="revenue"]')
+await expect(page.locator('[data-mateu-type="Badge"]').first()).toBeVisible()
+```
+
+Playwright's CSS selectors pierce open shadow roots, which is where the Vaadin and Aura renderers
+draw a component's children. Inside a component, prefer roles and text (`getByRole('tab', { name })`):
+the markup inside differs per design system. When a component's root is another component's root,
+the innermost one carries the attributes. Redwood draws some components folded into one element
+(consecutive MetricCards are one Spectra scoreboard); there, find the element it is drawn as.
+
 ## Next
 
 - [Testing](/java-user-manual/advanced/testing/) — unit tests of actions and view models

@@ -5,6 +5,7 @@
  * deduplicated by id (a pushed entry with a known id REPLACES it). Grouped by `category`, filtered
  * (unread / all / resolved). See design/progress-and-notifications.md.
  */
+import { isoText } from './temporalText.ts';
 
 export interface InboxAction {
   label?: string | null;
@@ -53,7 +54,8 @@ export function inboxItemOf(raw: unknown): InboxItem | null {
     text: text(r['text']) || null,
     route: text(r['route']) || null,
     unread: r['unread'] !== false,
-    when: text(r['when']) || null,
+    // an ISO time is written in the UI's locale (one locale everywhere); other text as it came
+    when: (isoText(text(r['when'])) as string) || null,
     category: text(r['category']) || null,
     variant: text(r['variant']) || null,
     resolved: r['resolved'] === true,

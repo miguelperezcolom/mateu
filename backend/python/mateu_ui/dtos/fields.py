@@ -114,6 +114,10 @@ class FormFieldMetadata(Wire):
     #: actions on its selected rows, drawn above the grid while rows are selected; None when it
     #: has none. Experimental.
     bulk_actions: "list[Button] | None" = None
+    #: A STATUS field's tones: value → success | warning | danger | info | neutral, what its badge
+    #: is painted in (a read-only ``Status()`` field; Java's FormFieldDto.tones); None when it
+    #: declares none. Experimental.
+    tones: "dict[str, str] | None" = None
 
 
 class FieldActionRecord(Wire):
@@ -216,6 +220,9 @@ class CrudMetadata(Wire):
     #: The renderer's grid layout: auto (renderer decides) | table | list | cards | masterDetail
     #: | tree (hierarchical rows carrying a self-referential children list — never auto-selected).
     grid_layout: str = "auto"
+    #: The layouts the USER may switch the results between (table | list | cards | masterDetail),
+    #: grid_layout being the default; None (omitted) = no view switcher (CrudlDto.gridLayouts).
+    grid_layouts: list[str] | None = None
     #: Rows per page. LOAD-BEARING: the renderer does not default it — without it the Vaadin grid
     #: painted every row EMPTY (the right count, no cells) and no pager. Java's CrudlDto always
     #: sends it (10 unless the listing says otherwise).

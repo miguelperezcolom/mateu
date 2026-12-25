@@ -144,6 +144,41 @@ const EVENTS: Record<string, CalendarEvent[]> = {
 };
 const monthsAsked: string[] = [];
 
+/**
+ * A restrictions calendar for rooms: the year at a glance, the next 30 days and the past 14 — no
+ * day view, so a drill-down into a day shows its month. Two restrictions on the 12th of every month.
+ */
+const restrictionMonthsAsked: string[] = [];
+@ui("/tests/room-restrictions")
+class RoomRestrictions extends CalendarPage {
+  override initialMonth() {
+    return new Date(Date.UTC(2027, 2, 10));
+  }
+  override views() {
+    return [CalendarView.year, CalendarView.rolling, CalendarView.past, CalendarView.month];
+  }
+  override pastDays() {
+    return 14;
+  }
+  events(month: Date) {
+    const key = month.toISOString().slice(0, 10);
+    restrictionMonthsAsked.push(key);
+    const day = `${key.slice(0, 7)}-12`;
+    return [
+      { id: `min-${key}`, title: "Min stay 2", date: day },
+      { id: `cta-${key}`, title: "Closed to arrival", date: day },
+    ];
+  }
+  actionOn(event: CalendarEvent) {
+    return `/restrictions/${event.id}`;
+  }
+  override days(from: Date, to: Date) {
+    const out = [];
+    for (let d = from; d <= to; d = new Date(d.getTime() + 86_400_000)) out.push({ date: d, tone: d.getUTCDate() === 12 ? "warning" : undefined });
+    return out;
+  }
+}
+
 @ui("/tests/calendar")
 class MyCalendar extends CalendarPage {
   override initialMonth() {
@@ -301,6 +336,7 @@ const ALL = [
   CustomerOverview,
   MyTodo,
   MyCalendar,
+  RoomRestrictions,
   ProjectPlan,
   OrdersManagement,
   SmartHotels,
@@ -495,6 +531,75 @@ describe("CalendarPage", () => {
     expect(iso(CalendarPage.period("month", anchor))).toEqual(["2026-12-01", "2026-12-31"]);
     expect(iso(CalendarPage.period("week", anchor))).toEqual(["2026-12-28", "2027-01-03"]);
     expect(iso(CalendarPage.period("day", anchor))).toEqual(["2026-12-31", "2026-12-31"]);
+    expect(iso(CalendarPage.period("year", anchor))).toEqual(["2026-01-01", "2026-12-31"]);
+    expect(iso(CalendarPage.period("rolling", anchor))).toEqual(["2026-12-31", "2027-01-29"]);
+    expect(iso(CalendarPage.period("past", anchor, { pastDays: 7 }))).toEqual(["2026-12-25", "2026-12-31"]);
+  });
+
+  test("the windows default to thirty days and a page with a switcher drills down through the server", async () => {
+    const md = ofType(componentOf(await sync(MyCalendar)), "Calendar")[0]!["metadata"];
+    expect(md["rollingDays"]).toBe(30);
+    expect(md["pastDays"]).toBe(30);
+    expect(md["viewActionId"]).toBe("switchCalendarView");
+  });
+
+  test("the year view carries the whole year and asks every month", async () => {
+    restrictionMonthsAsked.length = 0;
+    const inc = await sync(RoomRestrictions);
+    const md = ofType(componentOf(inc), "Calendar")[0]!["metadata"];
+    expect(md["view"]).toBe("year");
+    expect(md["month"]).toBe("2027-03-10");
+    expect(md["days"]).toHaveLength(365);
+    expect(md["days"][0]["date"]).toBe("2027-01-01");
+    expect(md["days"][364]["date"]).toBe("2027-12-31");
+    expect(md["events"]).toHaveLength(24);
+    expect(restrictionMonthsAsked).toContain("2027-01-01");
+    expect(restrictionMonthsAsked).toContain("2027-12-01");
+    expect(md["rollingDays"]).toBe(30);
+    expect(md["pastDays"]).toBe(14);
+    expect(md["viewActionId"]).toBe("switchCalendarView");
+    const labels = ofType(componentOf(inc), "Button").map((b) => b["metadata"]["label"]);
+    expect(labels).toEqual(["‹", "Today", "›", "Year", "Next 30 days", "Past 14 days", "Month"]);
+  });
+
+  test("the chevrons step a year in the year view", async () => {
+    const md = ofType(componentOf(await sync(RoomRestrictions, { actionId: "previousCalendarMonth", componentState: { month: "2027-03-10", view: "year" } })), "Calendar")[0]!["metadata"];
+    expect(md["month"]).toBe("2026-03-10");
+    expect(md["days"][0]["date"]).toBe("2026-01-01");
+  });
+
+  test("the rolling view shows the next days and steps by them", async () => {
+    const md = ofType(componentOf(await sync(RoomRestrictions, { actionId: "switchCalendarView", parameters: { _view: "rolling" }, componentState: { month: "2027-03-10" } })), "Calendar")[0]!["metadata"];
+    expect(md["view"]).toBe("rolling");
+    expect(md["days"]).toHaveLength(30);
+    expect(md["days"][0]["date"]).toBe("2027-03-10");
+    expect(md["days"][29]["date"]).toBe("2027-04-08");
+    // the March and April restrictions: two entries on the same day each
+    expect(md["events"].map((e: J) => e["date"])).toEqual(["2027-03-12", "2027-03-12", "2027-04-12", "2027-04-12"]);
+    const next = ofType(componentOf(await sync(RoomRestrictions, { actionId: "nextCalendarMonth", componentState: { month: "2027-03-10", view: "rolling" } })), "Calendar")[0]!["metadata"];
+    expect(next["month"]).toBe("2027-04-09");
+  });
+
+  test("the past view ends on the anchor", async () => {
+    const md = ofType(componentOf(await sync(RoomRestrictions, { actionId: "switchCalendarView", parameters: { _view: "past" }, componentState: { month: "2027-03-10" } })), "Calendar")[0]!["metadata"];
+    expect(md["view"]).toBe("past");
+    expect(md["days"]).toHaveLength(14);
+    expect(md["days"][0]["date"]).toBe("2027-02-25");
+    expect(md["days"][13]["date"]).toBe("2027-03-10");
+    const previous = ofType(componentOf(await sync(RoomRestrictions, { actionId: "previousCalendarMonth", componentState: { month: "2027-03-10", view: "past" } })), "Calendar")[0]!["metadata"];
+    expect(previous["month"]).toBe("2027-02-24");
+  });
+
+  test("a drill-down into a day: its month without a day view, the day with one; an unknown view is ignored", async () => {
+    const month = ofType(componentOf(await sync(RoomRestrictions, { actionId: "switchCalendarView", parameters: { _view: "day", _date: "2027-07-04" }, componentState: { month: "2027-03-10", view: "year" } })), "Calendar")[0]!["metadata"];
+    expect(month["view"]).toBe("month");
+    expect(month["month"]).toBe("2027-07-04");
+    expect(month["days"]).toHaveLength(31);
+    const day = ofType(componentOf(await sync(MyCalendar, { actionId: "switchCalendarView", parameters: { _view: "day", _date: "2026-12-24" }, componentState: { month: "2026-12-15" } })), "Calendar")[0]!["metadata"];
+    expect(day["view"]).toBe("day");
+    expect(day["month"]).toBe("2026-12-24");
+    const kept = ofType(componentOf(await sync(MyCalendar, { actionId: "switchCalendarView", parameters: { _view: "decade" }, componentState: { month: "2026-12-15", view: "week" } })), "Calendar")[0]!["metadata"];
+    expect(kept["view"]).toBe("week");
   });
 });
 

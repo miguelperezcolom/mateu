@@ -1,14 +1,18 @@
+<<<<<<<< HEAD:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-camera-capture-DynxoCOB.js
 import{Ai as e,Br as t,Di as n,Ei as r,Hr as i,Kr as a,Ni as o,Ur as s,_i as c,cr as l}from"./index-C-Nnx7x_.js";var u=class extends i{constructor(...e){super(...e),this.fieldId=``,this.cameraOpen=!1,this.cameraError=!1,this.fileFallback=e=>{let t=e.target,n=t.files?.[0];if(!n)return;let r=new FileReader;r.onload=()=>this.emit(r.result),r.readAsDataURL(n),t.value=``}}disconnectedCallback(){super.disconnectedCallback(),this.stopStream()}emit(e){this.dispatchEvent(new CustomEvent(`value-changed`,{detail:{value:e,fieldId:this.fieldId},bubbles:!0,composed:!0}))}stopStream(){this.stream?.getTracks().forEach(e=>e.stop()),this.stream=void 0}async openCamera(){this.cameraError=!1;try{this.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:`environment`},audio:!1}),this.cameraOpen=!0,await this.updateComplete;let e=this.renderRoot.querySelector(`video`);e&&(e.srcObject=this.stream,await e.play())}catch{this.stopStream(),this.cameraOpen=!1,this.cameraError=!0}}closeCamera(){this.stopStream(),this.cameraOpen=!1}shoot(){let e=this.renderRoot.querySelector(`video`);if(!e||e.videoWidth===0)return;let t=document.createElement(`canvas`);t.width=e.videoWidth,t.height=e.videoHeight,t.getContext(`2d`).drawImage(e,0,0),this.closeCamera(),this.emit(t.toDataURL(`image/jpeg`,.9))}triggerFallback(){this.renderRoot.querySelector(`input[type=file]`)?.click()}render(){let e=this.value!=null&&this.value!==``;return a`
+========
+import{Ai as e,Kr as t,Li as n,Pi as r,Wr as i,Xr as a,ji as o,qr as s,ur as c,xi as l}from"./index-B5Ia68xS.js";var u=class extends t{constructor(...e){super(...e),this.fieldId=``,this.cameraOpen=!1,this.cameraError=!1,this.fileFallback=e=>{let t=e.target,n=t.files?.[0];if(!n)return;let r=new FileReader;r.onload=()=>this.emit(r.result),r.readAsDataURL(n),t.value=``}}disconnectedCallback(){super.disconnectedCallback(),this.stopStream()}emit(e){this.dispatchEvent(new CustomEvent(`value-changed`,{detail:{value:e,fieldId:this.fieldId},bubbles:!0,composed:!0}))}stopStream(){this.stream?.getTracks().forEach(e=>e.stop()),this.stream=void 0}async openCamera(){this.cameraError=!1;try{this.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:`environment`},audio:!1}),this.cameraOpen=!0,await this.updateComplete;let e=this.renderRoot.querySelector(`video`);e&&(e.srcObject=this.stream,await e.play())}catch{this.stopStream(),this.cameraOpen=!1,this.cameraError=!0}}closeCamera(){this.stopStream(),this.cameraOpen=!1}shoot(){let e=this.renderRoot.querySelector(`video`);if(!e||e.videoWidth===0)return;let t=document.createElement(`canvas`);t.width=e.videoWidth,t.height=e.videoHeight,t.getContext(`2d`).drawImage(e,0,0),this.closeCamera(),this.emit(t.toDataURL(`image/jpeg`,.9))}triggerFallback(){this.renderRoot.querySelector(`input[type=file]`)?.click()}render(){let e=this.value!=null&&this.value!==``;return a`
+>>>>>>>> 9c30e3ab47:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/mateu-camera-capture-DGhuWowy.js
             <input type="file" accept="image/*" capture="environment" style="display: none;"
                    @change="${this.fileFallback}">
             ${this.cameraOpen?a`
                 <video class="viewfinder" playsinline muted></video>
                 <div class="actions">
-                    <button class="button button--primary" @click="${this.shoot}">${c(`capture`)}</button>
-                    <button class="button" @click="${this.closeCamera}">${c(`cancel`)}</button>
+                    <button class="button button--primary" @click="${this.shoot}">${l(`capture`)}</button>
+                    <button class="button" @click="${this.closeCamera}">${l(`cancel`)}</button>
                 </div>
             `:a`
-                ${e?a`<img class="preview" src="${this.value}" alt="Photo"/>`:a`<div class="placeholder" aria-hidden="true">${l(`vaadin:camera`,`width: var(--lumo-icon-size-l, 2.25rem); height: var(--lumo-icon-size-l, 2.25rem);`)}</div>`}
+                ${e?a`<img class="preview" src="${this.value}" alt="Photo"/>`:a`<div class="placeholder" aria-hidden="true">${c(`vaadin:camera`,`width: var(--lumo-icon-size-l, 2.25rem); height: var(--lumo-icon-size-l, 2.25rem);`)}</div>`}
                 <div class="actions">
                     <button class="button button--primary" @click="${this.openCamera}">
                         ${e?`Retake`:`Take photo`}
@@ -16,11 +20,11 @@ import{Ai as e,Br as t,Di as n,Ei as r,Hr as i,Kr as a,Ni as o,Ur as s,_i as c,c
                     ${this.cameraError?a`
                         <button class="button" @click="${this.triggerFallback}">Use file / native camera</button>`:s}
                     ${e?a`
-                        <button class="button button--danger" @click="${()=>this.emit(``)}">${c(`delete`)}</button>`:s}
+                        <button class="button button--danger" @click="${()=>this.emit(``)}">${l(`delete`)}</button>`:s}
                 </div>
                 ${this.cameraError?a`
                     <div class="error-hint">Camera unavailable — the file picker opens the device camera on phones.</div>`:s}
-            `}`}static{this.styles=e`
+            `}`}static{this.styles=r`
         :host {
             display: block;
             max-width: 420px;
@@ -76,4 +80,4 @@ import{Ai as e,Br as t,Di as n,Ei as r,Hr as i,Kr as a,Ni as o,Ur as s,_i as c,c
             font-size: var(--lumo-font-size-xs, 0.75rem);
             color: var(--lumo-secondary-text-color, rgba(0, 0, 0, 0.6));
         }
-    `}};t([n()],u.prototype,`fieldId`,void 0),t([n()],u.prototype,`value`,void 0),t([r()],u.prototype,`cameraOpen`,void 0),t([r()],u.prototype,`cameraError`,void 0),u=t([o(`mateu-camera-capture`)],u);export{u as MateuCameraCapture};
+    `}};i([o()],u.prototype,`fieldId`,void 0),i([o()],u.prototype,`value`,void 0),i([e()],u.prototype,`cameraOpen`,void 0),i([e()],u.prototype,`cameraError`,void 0),u=i([n(`mateu-camera-capture`)],u);export{u as MateuCameraCapture};

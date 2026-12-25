@@ -29,6 +29,7 @@ import { factAction } from './factAction';
 import { calloutColors, comparisonDelta, displayIcon, meterModel, noticeLook, paletteColor, PALETTE, processDotColor, statTrend, stepLook, taskProgressBackground } from './displayTones';
 import { foldoutOpenStates } from '../core/foldoutFit';
 import { checklistProgress, commentAvatar, fileIcon, funnelStages, heatCells, initiallyFlagged, isImageAvatar, ledgerTotal, initialPaymentMethod, initialQueueSelection, noticeShows, offerFooterOf, ratingStars, resourceCardWidth, skeletonCount, sparkHeights, taskProgressModel } from './displayFigures';
+import { isoText } from '../core/temporalText.ts';
 
 type Dict = Record<string, unknown>;
 const meta = (c: unknown): Dict => ((c as Dict)?.['metadata'] as Dict) ?? {};
@@ -294,7 +295,7 @@ export function TimelineRenderer({ component }: { component: unknown }) {
             <View style={styles.timelineBody}>
               <View style={styles.timelineHead}>
                 <Text style={styles.timelineTitle}>{it.title ?? ''}</Text>
-                {!!it.timestamp && <Text style={styles.timelineTime}>{it.timestamp}</Text>}
+                {!!it.timestamp && <Text style={styles.timelineTime}>{String(isoText(it.timestamp))}</Text>}
               </View>
               {!!it.description && <Text style={styles.timelineDesc}>{it.description}</Text>}
             </View>
@@ -365,7 +366,7 @@ export function ProgressStepsRenderer({ component }: { component: unknown }) {
 export function StatRenderer({ component }: { component: unknown }) {
   const controller = useViewController();
   const m = meta(component) as unknown as Stat;
-  const { color: trendColor, glyph: trendGlyph } = statTrend(m.trend, m.lowerIsBetter);
+  const { color: trendColor, glyph: trendGlyph } = statTrend(m.trend, m.lowerIsBetter, m.delta);
   const spark = sparkHeights(m.spark ?? []);
   const tile = (
     <View style={styles.statTile}>
@@ -1019,7 +1020,7 @@ export function ComparisonCardRenderer({ component }: { component: unknown }) {
   const m = meta(component);
   const title = m['title'] as string | undefined;
   const delta = m['delta'] as string | undefined;
-  const { color: deltaColor, background: deltaBg, mark } = comparisonDelta(m['trend'] as string | undefined);
+  const { color: deltaColor, background: deltaBg, mark } = comparisonDelta(m['trend'] as string | undefined, m['lowerIsBetter'] === true, delta);
   return (
     <View style={styles.cmpCard}>
       {!!title && <Text style={styles.cmpTitle}>{title}</Text>}

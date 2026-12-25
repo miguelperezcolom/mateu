@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/vaadin-markdown-BY_aCJKZ.js
 import{Ai as e,Hr as t,Kr as n}from"./index-C-Nnx7x_.js";import{b as r,d as i,f as a,g as o,v as s}from"./vaadinCanvasRenderer-CyofZQeI.js";import{renderMarkdownToElement as c}from"./markdown-helpers-DkSreKsB.js";var l=e`
+========
+import{Kr as e,Pi as t,Xr as n}from"./index-B5Ia68xS.js";import{b as r,d as i,f as a,g as o,v as s}from"./vaadinCanvasRenderer-CeRWDAV9.js";import{renderMarkdownToElement as c}from"./markdown-helpers-DucHda3S.js";var l=t`
+>>>>>>>> 9c30e3ab47:frontend/app/intellij-plugin/src/main/resources/visual-editor/assets/vaadin-markdown-CdlFbiId.js
   @layer vaadin.base {
     vaadin-markdown {
       line-height: 1.6;
@@ -181,7 +185,7 @@ import{Ai as e,Hr as t,Kr as n}from"./index-C-Nnx7x_.js";import{b as r,d as i,f 
       }
     }
   }
-`,u=class extends i(s(a(o(t)))){static get is(){return`vaadin-markdown`}static get styles(){return e`
+`,u=class extends i(s(a(o(e)))){static get is(){return`vaadin-markdown`}static get styles(){return t`
       :host {
         display: block;
       }
