@@ -283,7 +283,8 @@ final class LoadLocks {
       if (field == null) {
         return false;
       }
-      if (!FieldAccess.mayWrite(field, httpRequest)) {
+      // asked of the class that holds it: its file may lock what it inherits
+      if (!FieldAccess.mayWrite(at, field, httpRequest)) {
         return true;
       }
       at = field.getType();
