@@ -24639,10 +24639,26 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
   const signInStoreJson = (kind, key) => { try { const v = JSON.parse(signInStoreGet(kind, key) || 'null'); return v && typeof v === 'object' ? v : null } catch (e) { return null } }
 
+  /**
+   * The address the page was opened with. Visual Builder's runtime takes the query off while it starts,
+   * before the shell loads: the provider's `?code=&state=` was gone by then, so the sign-in never
+   * completed and asked the provider again, for ever. index.html keeps the query (__mateuInitialSearch)
+   * until loadMateuShell has opened the route.
+   */
+  const openedHref = (win) => {
+    const url = new URL(win.location.href)
+    if (win.__mateuInitialSearch) url.search = win.__mateuInitialSearch
+    return url.href
+  }
+
   const signInDefaultEnv = () => ({
-    href: () => window.location.href,
+    href: () => openedHref(window),
     assign: (url) => window.location.assign(url),
-    replaceUrl: (url) => window.history.replaceState(window.history.state, '', url),
+    replaceUrl: (url) => {
+      window.history.replaceState(window.history.state, '', url)
+      // loadMateuShell opens the route with it
+      if (window.__mateuInitialSearch) window.__mateuInitialSearch = new URL(url, window.location.href).search
+    },
     fetch: (...args) => fetch(...args),
     crypto: globalThis.crypto,
     now: () => Date.now(),
@@ -35756,6 +35772,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // ── the catalogue ─────────────────────────────────────────────────────────────────────────────
 
   let restCatalogue = []
@@ -36704,6 +36721,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // the same call is still in flight (a double click): it answers for itself — this one is no
       // success to report, nor a successRoute to follow while the first may yet be refused (R-5)
       if (!inc || isDuplicateAnswer(inc)) return duplicateAnswer()
+      // the source asked for a step-up nobody confirmed: the call was not made. Nothing to report after
+      // a "no"; when every attempt was refused it failed
+      const unconfirmed = unconfirmedStepUpOf(inc)
+      if (unconfirmed) return unconfirmed === 'cancelled' ? inc : failure(0)
       const appData = (inc && inc.appData) || {}
       const err = appData._restfetchError
       if (err) return failure(typeof err.status === 'number' ? err.status : 0, err.detail, err.fieldErrors)
@@ -40701,6 +40722,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { ...increment, commands: (increment?.commands || []).filter(c => c?.type !== 'StepUpRequired'), messages: [] }
   }
 
+  /** {@link withoutStepUpNotice} of an action that did not run: 'cancelled' (the user closed the
+   *  question) or 'failed' (no attempt was accepted). Marked by this client, never read off the wire. */
+  function unconfirmedStepUpAnswer(increment, why) {
+    return Object.defineProperty(withoutStepUpNotice(increment), '__mateuStepUp', { value: why, enumerable: false })
+  }
+
+  /** Why the step-up of this answer gave no proof ('cancelled' | 'failed'), or undefined. */
+  function unconfirmedStepUpOf(increment) {
+    return increment ? increment.__mateuStepUp : undefined
+  }
+
   /** The proof or the error `_step-up-verify` answered. */
   function stepUpVerdictOf(increment) {
     for (const fragment of increment?.fragments || []) {
@@ -40902,10 +40934,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const challenge = stepUpChallengeOf(increment)
     const ask = stepUpAsker()
     if (!challenge || !ask || options.stepUpProof) return increment
-    const proof = await confirmStepUp(challenge, ask, async (response) => stepUpVerdictOf(await callMateu(base, {
+    // no proof means two things: the user closed the question, or no attempt was accepted
+    let cancelled = false
+    const asking = async (asked, error) => {
+      const typed = await ask(asked, error)
+      if (typed == null) cancelled = true
+      return typed
+    }
+    const proof = await confirmStepUp(challenge, asking, async (response) => stepUpVerdictOf(await callMateu(base, {
       ...body, actionId: STEP_UP_VERIFY_ACTION, parameters: { challenge: challenge.challenge, response },
     }, { ...options, quiet: true })), chromeText('stepUpFailed'))
-    if (!proof) return withoutStepUpNotice(increment)
+    if (!proof) return unconfirmedStepUpAnswer(increment, cancelled ? 'cancelled' : 'failed')
     return callMateu(base, body, { ...options, stepUpProof: proof })
   }
 
@@ -41244,7 +41283,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }, { timeoutMillis: extra && extra.timeoutMillis, idempotent: extra && extra.idempotent, ...(proxiedWrite ? { local: false } : {}) })
       .then((inc) => {
         release()
-        if (inc) (isErrorAnswer(inc) ? actionFailed : actionSucceeded)(source, actionId)
+        // an action the user did not confirm did not run: nothing follows a "no", and when every attempt
+        // was refused it failed (its OnError follows)
+        const unconfirmed = unconfirmedStepUpOf(inc)
+        if (inc && unconfirmed !== 'cancelled') (unconfirmed || isErrorAnswer(inc) ? actionFailed : actionSucceeded)(source, actionId)
+        if (unconfirmed) return inc // as marked: a REST action reads the mark
         // …and whatever an older remote still sends, the window is not the island's to name
         return outbound.embeddedChrome || outbound.windowless ? withoutWindowCommands(inc) : inc
       }, (e) => { release(); throw e })
