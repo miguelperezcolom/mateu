@@ -43,7 +43,7 @@ In an app made from the Micronaut starter and run from its single jar, creating 
 </plugin>
 ```
 
-The starter will have it from 3.3.4. A project you already have needs it added.
+A later version of the starter will have it. A project you already have needs it added.
 
 ### Long-running actions and proxy read timeouts
 
@@ -81,7 +81,7 @@ Or give the class a public field, or a private one with a getter.
 ### Helidon: Mateu's log lines don't appear
 
 Projects created from the Helidon starter have no SLF4J provider, so nothing Mateu logs is shown, its warnings about refused requests
-included. The application starts with `SLF4J(W): No SLF4J providers were found`. A fix of the starter is planned for 3.3.4; existing
+included. The application starts with `SLF4J(W): No SLF4J providers were found`. A fix of the starter is planned for a later version; existing
 projects need the workaround.
 
 **Workaround:** add this to the `<dependencies>` of your `pom.xml`. The version comes from Helidon's parent
@@ -187,7 +187,7 @@ With the Redwood renderer, the tick stays in its place in the list and not with 
 rows, the row that takes a ticked row's place appears ticked instead, and Delete deletes that one. With Python, .NET and TypeScript it
 also happens after you delete a ticked row: if you then tick another one and press Delete, both are deleted. The confirmation gives the
 record's name, or how many there are, but a list with Undo (`Restorable`) deletes without asking, and Undo may not bring the record
-back (see the next entry). A fix is planned for 3.3.4.
+back (see the next entry). A fix is planned for a later version.
 
 **Workaround:** sort and search first, and tick the rows afterwards. Before you press Delete, look at which rows are ticked. After a
 delete, untick the row that appears ticked, or reload the page.
@@ -263,7 +263,7 @@ creates a second record. The same happens if the form is still open when the net
 - With Java, reloading the page after saving a record offline can show it empty, with a notice that the changes haven't been
   sent. Open the record again from the list.
 
-A fix for both is planned for 3.3.4.
+A fix for both is planned for a later version.
 
 ### Offline in the browser: changes aren't sent if the app gets the token only after a 401
 
@@ -323,7 +323,7 @@ for a later version.
 ### Python, .NET and TypeScript: a list's own buttons on ticked rows do nothing
 
 With the Vaadin renderer, pressing a button that your application adds to a list, to act on the ticked rows, does nothing: no
-request is sent and there is no message. It works with Java. A fix is planned for 3.3.4. In these three backends, a list that
+request is sent and there is no message. It works with Java. A fix is planned for a later version. In these three backends, a list that
 isn't a crud and can't delete rows draws no tick boxes either, so its own buttons stay disabled. That part is planned for a later version.
 
 **Workaround:** put the button on the record instead of the list (`@view_toolbar_button` in Python, `[ViewToolbarButton]` in

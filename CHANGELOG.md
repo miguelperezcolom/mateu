@@ -8,7 +8,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
-## [3.3.3] - 2026-12-27
+## [3.3.3] - 2026-12-25
 
 **Roles declared in Mateu now cover more cases.** In 3.3.2 and earlier, a role on the address of a record or on the
 class of a list didn't cover every way of reaching the same records and forms: for example, a record could be deleted
