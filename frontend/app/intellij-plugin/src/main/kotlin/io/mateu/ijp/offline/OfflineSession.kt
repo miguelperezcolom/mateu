@@ -156,21 +156,23 @@ class OfflineSession(private val ports: Ports) {
         retry?.cancel(false)
         periodic?.cancel(false)
         runCatching { running?.get(30, TimeUnit.SECONDS) }
-        synchronized(this) { store?.close(); store = null }
+        synchronized(this) { runCatching { store?.close() }; store = null }
         if (ports.scheduler == null) scheduler.shutdownNow()
         set { it.copy(active = false) }
     }
 
-    /** Signing out: the `wipeOnSignOut` datasets lose their records (their pending changes stay), then [close]. */
-    fun signOut() {
+    /** Signing out: the `wipeOnSignOut` datasets lose their records (their pending changes stay), then [close].
+     *  False = they could not be deleted; it is closed all the same. */
+    fun signOut(): Boolean {
         val s = store
-        val m = manifest
-        if (s != null && m != null) s.transaction {
-            for (d in m.datasets.filter { it.wipeOnSignOut }) {
+        val toWipe = manifest?.datasets.orEmpty().filter { it.wipeOnSignOut }
+        val wiped = runCatching { if (s != null && toWipe.isNotEmpty()) s.transaction {
+            for (d in toWipe) {
                 s.clearDataset(d.name); s.setCursor(d.name, null); s.setMeta(SyncEngine.lastSyncedAtKey(d.name), null)
             }
-        }
+        } }.onFailure { println("[Mateu] offline: the data was not deleted at sign-out (${it.javaClass.simpleName})") }.isSuccess
         close()
+        return wiped
     }
 
     /**

@@ -71,7 +71,8 @@ same computer never sees the first one's data, and the file names carry no ident
   safe), never next to the file. Indexed values are stored as keyed hashes. Dataset names and record
   keys are not encrypted.
 - **Sign-out** closes the database (it stays, locked, until the same person signs in again);
-  datasets declared `wipeOnSignOut` are deleted. Every open screen of the UI is closed too. The app
+  datasets declared `wipeOnSignOut` are deleted (if they can't be, the session ends all the same and a
+  notification says so). Every open screen of the UI is closed too. The app
   asks first when there are changes not sent yet, or unsaved data in the forms it keeps track of
   (`@ConfirmOnNavigationIfDirty`). The sign-out after a time of inactivity does not ask.
 - **Changes that belong to nobody** — made before sign-in was set up, or in the copy that people whose

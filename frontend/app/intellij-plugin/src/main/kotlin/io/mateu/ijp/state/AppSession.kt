@@ -767,7 +767,17 @@ class AppSession(
         set(value) { field = value; apiClient.offline = value }
 
     /** The session ends (project closed): the stream, the idle watcher, its islands and the pool stop. */
+    /** The UI was closed: an answer still on its way opens nothing any more. */
+    @Volatile var isDisposed = false
+        private set
+
+    /** What else ends with this session. */
+    val onDispose = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+
     fun dispose() {
+        isDisposed = true
+        onDispose.forEach { runCatching(it) }
+        onDispose.clear()
         offline?.dispose()
         offline = null
         synchronized(this) { islands.toList() }.forEach { it.dispose() }

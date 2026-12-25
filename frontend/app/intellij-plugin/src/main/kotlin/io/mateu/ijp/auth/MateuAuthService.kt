@@ -130,11 +130,13 @@ class MateuAuthService(private val project: Project) : TokenProvider {
     fun setManualToken(token: String?) = MateuCredentials.set(MateuCredentials.Kind.TOKEN, backend, token)
 
     /** Sign out of the UI the project points at now — the other UIs keep their sessions. */
-    fun signOut() {
-        when (settings.authMode) {
-            AuthMode.OIDC -> sessions.signOut(sessionKey())
-            else -> MateuCredentials.clear(backend)
-        }
+    fun signOut() = signOutOfCurrentUi()()
+
+    /** [signOut] of the UI the project points at NOW, for later: by then it may point at another one. */
+    fun signOutOfCurrentUi(): () -> Unit {
+        val backend = backend
+        val key = sessionKey()
+        return if (settings.authMode == AuthMode.OIDC) ({ sessions.signOut(key) }) else ({ MateuCredentials.clear(backend) })
     }
 
     /**

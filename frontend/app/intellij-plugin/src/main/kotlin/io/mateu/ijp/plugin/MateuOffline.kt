@@ -69,6 +69,7 @@ object MateuOffline {
             },
             connectivity = Connectivity(s.baseUrl),
             forgetOwner = { properties.unsetValue(rememberedKey); owner.clear() },
+            onNotWiped = { notify(SyncIndicator.texts()["notWiped"], "warning") },
             nobodys = nobodys,
             namesNobody = { scope != null && tokens.heldToken()?.let { DesktopOffline.ownerOf(it, scope, tokens::personOf) == null } == true },
             onNameless = {
@@ -82,8 +83,12 @@ object MateuOffline {
             stillTheirs = {
                 val token = auth.heldToken()
                 val scopeNow = auth.sessionScope()
-                if (signedIn == null) scopeNow == null
-                else signedIn.onlyOf(if (token == null) signedIn.last() else DesktopOffline.ownerOf(token, scopeNow, auth::personOf))
+                when {
+                    scopeNow != scope -> false // another way of signing in, or none
+                    signedIn == null || signedIn.unused -> true
+                    token != null -> signedIn.onlyOf(DesktopOffline.ownerOf(token, scopeNow, auth::personOf))
+                    else -> auth.isSignedIn() && signedIn.onlyOf(signedIn.last())
+                }
             },
         )
         // a YAML page's REST source calls meet offline operation too (protocol.md §7)

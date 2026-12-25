@@ -46,6 +46,7 @@ class MateuViewManager(private val project: Project, private val session: AppSes
     }
 
     init {
+        session.onDispose += { waiting.forEach { it.dispose() }; waiting.clear() }
         // Dirty guard on tab close (@ConfirmOnNavigationIfDirty): there is no veto API for editor
         // tabs, so when a dirty Mateu tab is closed we ask — "Keep Editing" reopens the SAME file,
         // whose panel and state travel on the MateuVirtualFile, restoring everything intact.
@@ -137,6 +138,7 @@ class MateuViewManager(private val project: Project, private val session: AppSes
      * is what shows again.
      */
     fun showPreview(title: String, panel: JComponent, ctx: AppContext) {
+        if (session.isDisposed) { ctx.dispose(); return }
         closePreview()
         val scroll = com.intellij.ui.components.JBScrollPane(FillOrScrollPanel(panel))
         scroll.border = null
@@ -152,7 +154,11 @@ class MateuViewManager(private val project: Project, private val session: AppSes
         FileEditorManager.getInstance(project).closeFile(file)
     }
 
+    /** Views asked for whose first answer hasn't come. */
+    private val waiting = java.util.concurrent.ConcurrentHashMap.newKeySet<AppContext>()
+
     private fun open(label: String, route: String?, consumedRoute: String?, serverSideType: String?, actionId: String?, preferEditor: Boolean, baseUrl: String? = null) {
+        if (session.isDisposed) return
         // navigating anywhere (even back to the same entry) shows the real screen again
         closePreview()
         // "New" views are never cached/re-focused: every New opens a FRESH editor tab, so several
@@ -177,7 +183,11 @@ class MateuViewManager(private val project: Project, private val session: AppSes
         // the first content, a slow or failed answer left the click looking ignored. (A row's record
         // still waits for its content: it may replace the current preview tab.)
         val placedNow = if (!preferEditor) placeEditor(ctx, panel, title).also { if (cacheable) focusByKey[key] = it } else null
-        ctx.onFirstContent = { isCrud ->
+        waiting += ctx
+        ctx.onFirstContent = onFirstContent@{ isCrud ->
+            waiting -= ctx
+            // the answer came after the UI was closed (signed out, somebody else signed in): it is not shown
+            if (session.isDisposed) { ctx.dispose(); return@onFirstContent }
             // Row detail / New / Edit navigations from a listing open in a central editor tab — wire
             // this for EVERY crud, so a listing hosted in the editor (e.g. the home screen) drills
             // down just like one in the bottom tool window.

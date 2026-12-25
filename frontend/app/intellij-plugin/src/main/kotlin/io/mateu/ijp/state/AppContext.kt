@@ -1433,6 +1433,7 @@ class AppContext(val session: AppSession) {
             }
             return
         }
+        if (disposed || session.isDisposed) return // closed while this answer was on its way
         val owner = contentPane?.let { javax.swing.SwingUtilities.getWindowAncestor(it) }
         var shown: JsonNode = component
         val dialog = javax.swing.JDialog(owner, OverlayState.title(meta, overlayState), java.awt.Dialog.ModalityType.MODELESS).also { io.mateu.ijp.ui.UiWindows.mark(it, session) }

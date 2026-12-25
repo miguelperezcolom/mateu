@@ -13,7 +13,9 @@ import io.mateu.ijp.auth.MateuCredentials
 import java.net.InetSocketAddress
 import java.util.Base64
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** What a person had open closes with their sign-in, and nothing else does: the project's own service, a stub server. */
 class SignOutViewsTest : BasePlatformTestCase() {
@@ -21,6 +23,9 @@ class SignOutViewsTest : BasePlatformTestCase() {
     private lateinit var server: HttpServer
     /** (token, body) of every request */
     private val seen = Collections.synchronizedList(ArrayList<Pair<String?, String>>())
+    /** the answer of /jobs/2 waits for it */
+    @Volatile private var hold: CountDownLatch? = null
+    private val held = CountDownLatch(1)
     private val service get() = project.getService(MateuProjectService::class.java)
     private val editors get() = FileEditorManager.getInstance(project)
     private val notes = LightVirtualFile("notes.txt", "mine")
@@ -33,8 +38,11 @@ class SignOutViewsTest : BasePlatformTestCase() {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.executor = Executors.newCachedThreadPool()
         server.createContext("/") { ex ->
-            seen += ex.requestHeaders.getFirst("Authorization")?.removePrefix("Bearer ") to ex.requestBody.readBytes().decodeToString()
-            val out = """{"fragments":[],"messages":[],"commands":[]}""".toByteArray()
+            val asked = ex.requestBody.readBytes().decodeToString()
+            val second = "/jobs/2" in asked
+            seen += ex.requestHeaders.getFirst("Authorization")?.removePrefix("Bearer ") to asked
+            hold?.takeIf { second }?.let { held.countDown(); it.await(5, TimeUnit.SECONDS) }
+            val out = """{"fragments":[],"messages":[],"commands":[]}""".replace("\"fragments\":[]", if (second) RECORD else "\"fragments\":[]").toByteArray()
             ex.responseHeaders.add("Content-Type", "application/json")
             ex.sendResponseHeaders(200, out.size.toLong())
             ex.responseBody.use { it.write(out) }
@@ -141,6 +149,92 @@ class SignOutViewsTest : BasePlatformTestCase() {
         service.reconnect()
         assertEquals("tabs left", emptyList<String>(), tabs().map { it.presentableTitle })
         assertTrue("the user's own file", editors.isFileOpen(notes))
+    }
+
+    fun testNorWhenSignInIsTurnedOff() {
+        anaWorks()
+        MateuCredentials.sessions.rememberAccessToken(MateuAuthService.getInstance(project).sessionKey(), null) // expired
+        MateuSettings.getInstance(project).state.authMode = MateuSettings.AuthMode.NONE
+        service.signInChanged()
+        assertEquals("tabs left", emptyList<String>(), tabs().map { it.presentableTitle })
+        MateuSettings.getInstance(project).state.authMode = MateuSettings.AuthMode.OIDC
+    }
+
+    fun testAnAnswerThatComesAfterThePersonChangedOpensNothing() {
+        anaWorks()
+        hold = CountDownLatch(1)
+        service.session!!.openDetailHandler!!.invoke("Job 2", "/jobs/2", "", null, null)
+        waitUntil("her request") { held.count == 0L }
+        signIn("bernat")
+        service.reconnect()
+        hold!!.countDown()
+        repeat(60) { PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue(); Thread.sleep(10) }
+        assertEquals("tabs left", emptyList<String>(), tabs().map { it.presentableTitle })
+    }
+
+    fun testTheOneSignedOutIsTheUiThatWasOpen() {
+        anaWorks()
+        val auth = MateuAuthService.getInstance(project)
+        val hers = auth.sessionKey()
+        service.session!!.requestSignOut()
+        MateuSettings.getInstance(project).state.oidcClientId = "another" // another UI is opened meanwhile
+        MateuCredentials.sessions.rememberAccessToken(auth.sessionKey(), token("ana"))
+        waitUntil("the end of her session") { !MateuCredentials.sessions.isSignedIn(hers) }
+        assertTrue(auth.isSignedIn())
+    }
+
+    /** Ana's copy opened with no connection: no token, only what is remembered of her. */
+    private fun anaStartsOffline() {
+        anaWorks()
+        tabs().forEach { it.ctx!!.setDirtyState(false) }
+        editors.openFiles.forEach(editors::closeFile)
+        val key = MateuAuthService.getInstance(project).sessionKey()
+        MateuCredentials.sessions.storeRefreshToken(key, "refresh-ana")
+        MateuCredentials.sessions.rememberAccessToken(key, null)
+        service.reconnect()
+        assertEquals(io.mateu.ijp.offline.DesktopOffline.personOfJwt(token("ana")), service.session!!.offline!!.refresh()?.session?.owner)
+    }
+
+    private fun bernatSignsIn() {
+        MateuCredentials.sessions.signedIn(MateuAuthService.getInstance(project).sessionKey(), io.mateu.ijp.auth.OidcDeviceFlow.Tokens(token("bernat"), null, null))
+        service.reconnect()
+    }
+
+    fun testNorWhenTheFirstPersonStartedWithNoConnection() {
+        anaStartsOffline()
+        service.session!!.openAppRoute("Job 1", "/jobs/1")
+        waitUntil("her tab") { tabs().isNotEmpty() }
+        bernatSignsIn()
+        assertEquals("tabs left", emptyList<String>(), tabs().map { it.presentableTitle })
+    }
+
+    fun testNorATabOfAMountedUiWhichSendsNothingMore() {
+        anaStartsOffline()
+        service.session!!.openRemoteViewHandler!!("Fed job", "/jobs/1", "", null, null, "/fed")
+        waitUntil("her tab") { tabs().isNotEmpty() }
+        val tab = tabs().single()
+        assertNotSame(service.session, tab.ctx!!.session)
+        repeat(50) { PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue(); Thread.sleep(10) } // her screen settles
+        tab.ctx.putState("title", "Ana was here")
+        bernatSignsIn()
+        assertEquals("tabs left", emptyList<String>(), tabs().map { it.presentableTitle })
+        assertTrue(tab.ctx.session.isDisposed)
+        seen.clear()
+        runCatching { tab.ctx.runAction("save", emptyMap()) }
+        repeat(100) { PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue(); Thread.sleep(10) }
+        assertEquals(emptyList<String>(), seen.toList().map { it.second }.filter { "Ana was here" in it })
+    }
+
+    fun testNorWhenAnotherProviderIsSetUp() {
+        anaWorks()
+        MateuSettings.getInstance(project).state.oidcIssuer = "https://other"
+        service.signInChanged()
+        assertEquals("tabs left", emptyList<String>(), tabs().map { it.presentableTitle })
+        MateuSettings.getInstance(project).state.oidcIssuer = "https://idp"
+    }
+
+    private companion object {
+        const val RECORD = """"fragments":[{"component":{"type":"ServerSide","id":"e","serverSideType":"app.Job","initialData":{},"children":[]},"state":{}}]"""
     }
 
     fun testTheSamePersonSigningInAgainKeepsTheirTabs() {

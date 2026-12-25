@@ -241,6 +241,9 @@ class SignedInOwner(
     /** Whether the UI has only ever been [person]'s (null = somebody no token names): what it shows may stay. */
     fun onlyOf(person: String?): Boolean = seen.all { it == person }
 
+    /** Nobody signed in has used it yet. */
+    val unused: Boolean get() = seen.isEmpty()
+
     /** Whoever was seen last. */
     fun last(): String? = read()
 
@@ -248,7 +251,9 @@ class SignedInOwner(
         // signed out: nobody — the database stays locked until the same person signs in
         if (!isSignedIn()) return null
         val token = runCatching { tokens.accessToken() }.getOrNull()
-        return if (token != null) ownerOf(token) else read()?.takeIf { it != DesktopOffline.sharedOwner(scope) }
+        if (token != null) return ownerOf(token)
+        // with no connection: their copy opens all the same, so the UI has been theirs
+        return read()?.takeIf { it != DesktopOffline.sharedOwner(scope) }?.also { seen += it }
     }
 }
 
@@ -340,6 +345,8 @@ class OwnerBoundOffline(
     val connectivity: Connectivity,
     /** Signing out: whoever [owner] remembers without a token is forgotten. */
     private val forgetOwner: () -> Unit = {},
+    /** Signed out, but the data to delete at sign-out could not be deleted. */
+    private val onNotWiped: () -> Unit = {},
     /** What nobody can be tied to, told to whoever is signed in; null for a UI with no sign-in. */
     val nobodys: NobodysChanges? = null,
     /** Whether whoever is signed in now is the only one this open UI has been used by. */
@@ -399,9 +406,13 @@ class OwnerBoundOffline(
      */
     @Synchronized
     fun signOut(endSession: () -> Unit = {}) {
-        current?.session?.signOut()
+        // whatever happens to the copy, the session ends
+        val wiped = current?.let { copy -> runCatching { copy.session.signOut() }.getOrDefault(false) } ?: true
         current = null
-        try { endSession() } finally { forgetOwner() }
+        try { endSession() } finally {
+            forgetOwner()
+            if (!wiped) onNotWiped()
+        }
         listeners.forEach { runCatching { it(null) } }
     }
 

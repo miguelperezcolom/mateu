@@ -289,7 +289,7 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
         val auth = io.mateu.ijp.auth.MateuAuthService.getInstance(project)
 
         s.signOutAvailable = { auth.isSignedIn() }
-        s.signOutHandler = { auth.signOut() }
+        s.signOutHandler = auth.signOutOfCurrentUi()
         // Development mode ("Run Mateu App (Live)"): the backend's manifest names its live-reload
         // events — a YAML edit, a HotSwap's reload or a restart re-renders the shell and every open
         // view, like the browser. A production backend names none: nothing is followed.

@@ -96,6 +96,15 @@ class OpaqueTokensTest : TestCase() {
         assertFalse(owner.onlyOf(null))
     }
 
+    fun testACopyOpenedWithNoConnectionCountsAsUsed() {
+        sessions.storeRefreshToken(key, "refresh-a1")
+        remembered = person("ana")
+        val owner = owner()
+        assertEquals(person("ana"), owner.find()) // no token: the provider can't be reached
+        assertTrue(owner.onlyOf(person("ana")))
+        assertFalse(owner.onlyOf(person("bernat")))
+    }
+
     private fun leave(owner: String, vararg ids: String) = databases.open("ui1", owner, true)!!.let { s ->
         ids.forEach { id ->
             s.writeLog(ChangeLog.appendChange(s.readLog(), ChangeLog.NewChange("jobs", id, "update", mapOf("id" to id), emptyMap(), 1), ChangeLog.Ids({ id }, { 0L })))

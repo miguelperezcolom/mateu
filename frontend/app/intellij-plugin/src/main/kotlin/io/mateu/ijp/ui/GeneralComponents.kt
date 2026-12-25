@@ -904,7 +904,13 @@ internal fun remoteSession(host: AppSession, baseUrl: String?, appState: Map<Str
     // credentials go only where the app's backend already named ([declareRemotes])
     val tokens = if (host.credentials.mayCarryCredentials(base)) host.apiClient.tokenProvider
         else io.mateu.ijp.api.TokenProvider.NONE
-    return AppSession(base, appState, tokens, sources = host.sources, credentials = host.credentials)
+    val mounted = AppSession(base, appState, tokens, sources = host.sources, credentials = host.credentials)
+    // it works in the name of whoever uses the host: it ends with it, wherever it is shown
+    val end = { mounted.dispose() }
+    host.onDispose += end
+    mounted.onDispose += { host.onDispose -= end }
+    if (host.isDisposed) mounted.dispose()
+    return mounted
 }
 
 /**
