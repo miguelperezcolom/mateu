@@ -20,6 +20,8 @@ import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
  */
 
 type El = MateuComponent & Record<string, any>
+/** The element's value-changed handler (typed as a listener, called as the field calls it). */
+const changed = (el: El, e: Event) => (el.valueChangedListener as EventListener)(e)
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
 
 /** Each call waits for the test; what the form held when it was made is noted. */
@@ -41,7 +43,7 @@ const mount = async () => {
     return el
 }
 const type = (el: El, value: string) =>
-    el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'name', value }, bubbles: true, composed: true }))
+    changed(el, new CustomEvent('value-changed', { detail: { fieldId: 'name', value }, bubbles: true, composed: true }))
 const names = () => calls.map((c) => c.name)
 
 beforeEach(() => {

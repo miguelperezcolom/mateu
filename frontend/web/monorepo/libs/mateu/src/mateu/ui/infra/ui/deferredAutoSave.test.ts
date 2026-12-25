@@ -22,6 +22,8 @@ import { renderComponent } from './renderers/renderComponent.ts'
 componentRenderer.set({ renderClientSideComponent: (c: any, n: any, b: any, st: any, d: any, a: any, ad: any) => html`<span>${n.metadata?.fieldId ? String(st?.[n.metadata.fieldId]) : ''}</span>${(n.children ?? []).map((k: any) => renderComponent(c, k, b, st, d, a, ad))}` } as any)
 
 type El = MateuComponent & Record<string, any>
+/** The element's value-changed handler (typed as a listener, called as the field calls it). */
+const changed = (el: El, e: Event) => (el.valueChangedListener as EventListener)(e)
 
 const toasts: ToastMessage[] = []
 const sent: CustomEvent[] = []
@@ -66,7 +68,7 @@ const mount = async (component: Record<string, unknown>, state: Record<string, u
 }
 
 const type = (el: El, value: string) =>
-    el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'name', value }, bubbles: true, composed: true }))
+    changed(el, new CustomEvent('value-changed', { detail: { fieldId: 'name', value }, bubbles: true, composed: true }))
 const saves = () => sent.filter((e) => e.detail.actionId === 'save').map((e) => e.detail.componentState as Record<string, unknown>)
 const toastTexts = () => toasts.map((t: any) => String(t.text ?? t))
 const roomsNotices = () => toastTexts().filter((t) => t.includes('Rooms')).length
@@ -371,8 +373,8 @@ describe('an AutoSave waits for the parts still loading (A20)', () => {
             const a = await mountIn(form('formA', 'partA'), { id: 'A1', name: 'Ann' }, root)
             const b = await mountIn(form('formB', 'partB'), { id: 'B1', name: 'Ben' }, root)
             await tick(150)
-            a.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'name', value: 'Anna' }, bubbles: true, composed: true }))
-            b.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'name', value: 'Benny' }, bubbles: true, composed: true }))
+            changed(a, new CustomEvent('value-changed', { detail: { fieldId: 'name', value: 'Anna' }, bubbles: true, composed: true }))
+            changed(b, new CustomEvent('value-changed', { detail: { fieldId: 'name', value: 'Benny' }, bubbles: true, composed: true }))
             await tick(120)
             expect(sent).toHaveLength(0) // both wait, each for its own part
             // B's part first: B goes, carrying B's state only — A's wait did not hold it back

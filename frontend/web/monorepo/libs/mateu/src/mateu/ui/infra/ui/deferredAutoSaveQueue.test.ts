@@ -21,6 +21,8 @@ import { carrying, sentStates } from './echo.ts'
 componentRenderer.set({ renderClientSideComponent: (c: any, n: any, b: any, st: any, d: any, a: any, ad: any) => html`<span>${n.metadata?.fieldId ? String(st?.[n.metadata.fieldId]) : ''}</span>${(n.children ?? []).map((k: any) => renderComponent(c, k, b, st, d, a, ad))}` } as any)
 
 type El = MateuComponent & Record<string, any>
+/** The element's value-changed handler (typed as a listener, called as the field calls it). */
+const changed = (el: El, e: Event) => (el.valueChangedListener as EventListener)(e)
 
 const toasts: ToastMessage[] = []
 const sent: CustomEvent[] = []
@@ -65,10 +67,8 @@ const mount = async (component: Record<string, unknown>, state: Record<string, u
 }
 
 const type = (el: El, value: string) =>
-    el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'name', value }, bubbles: true, composed: true }))
-const saves = () => sent.filter((e) => e.detail.actionId === 'save').map((e) => e.detail.componentState as Record<string, unknown>)
+    changed(el, new CustomEvent('value-changed', { detail: { fieldId: 'name', value }, bubbles: true, composed: true }))
 const toastTexts = () => toasts.map((t: any) => String(t.text ?? t))
-const roomsNotices = () => toastTexts().filter((t) => t.includes('Rooms')).length
 
 beforeEach(() => {
     n++
@@ -89,10 +89,6 @@ afterEach(() => {
     vi.unstubAllGlobals()
 })
 
-const ROWS: [string, Record<string, unknown>[]][] = [
-    ['only `*` (Java adds it for @AutoSave)', [{ id: '*' }]],
-    ['`*` and a validated `save`', [{ id: '*' }, { id: 'save', validationRequired: true }]],
-]
 
 // what each auto-save was sent with, noted when it is SENT (an answer is read against it)
 const noted = new WeakMap<CustomEvent, ReturnType<typeof sentStates>>()
@@ -266,9 +262,9 @@ describe('two forms that auto-save through one action of their page take turns',
         const root = outer.shadowRoot!.querySelector('mateu-api-caller')!
         const a = await mountIn(form('formA'), { id: 'A1', name: 'Ann' }, root)
         const b = await mountIn(form('formB'), { id: 'B1', name: 'Ben' }, root)
-        a.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'name', value: 'Anna' }, bubbles: true, composed: true }))
+        changed(a, new CustomEvent('value-changed', { detail: { fieldId: 'name', value: 'Anna' }, bubbles: true, composed: true }))
         await tick(60)
-        b.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'name', value: 'Benny' }, bubbles: true, composed: true }))
+        changed(b, new CustomEvent('value-changed', { detail: { fieldId: 'name', value: 'Benny' }, bubbles: true, composed: true }))
         await tick(120)
         expect(forms()).toEqual([{ id: 'A1', name: 'Anna' }])
         await reply(outer, savesSent()[0], undefined)
@@ -284,7 +280,7 @@ describe('two forms that auto-save through one action of their page take turns',
         const a = await mountIn(form('formA'), { id: 'A1', name: 'Ann' }, root)
         const b = await mountIn(form('formB'), { id: 'B1', name: 'Ben' }, root)
         const typeIn = async (f: El, value: string) => {
-            f.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'name', value }, bubbles: true, composed: true }))
+            changed(f, new CustomEvent('value-changed', { detail: { fieldId: 'name', value }, bubbles: true, composed: true }))
             await tick(80)
         }
         await typeIn(a, 'Anna')
@@ -541,7 +537,7 @@ describe('a pressed action pressed again while its own run is in flight: one req
     it(`Pay, typing in another field, Pay again before the answer (id ${id}): one request, and it says so`, async () => {
         const el = await mount(page([{ id: 'pay', validationRequired: true }], false, { triggers: [] }), { ...(id === undefined ? {} : { id }), name: 'Ann', note: '' })
         await press(el, 'pay')
-        el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
+        changed(el, new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
         await press(el, 'pay')
         await tick(50)
         el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'pay' }, bubbles: true, composed: true }))
@@ -555,7 +551,7 @@ describe('a pressed action pressed again while its own run is in flight: one req
         dirtyGuard.install(); dirtyGuard.markClean()
         const el = await mount(page([{ id: 'pay', validationRequired: true }], false, { triggers: [], confirmOnNavigationIfDirty: true }), { id: '42', name: 'Ann', note: '' })
         await press(el, 'pay')
-        el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
+        changed(el, new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
         expect(dirtyGuard.dirty).toBe(true)
         // the answer: the server's MarkAsClean, then the outcome
         el.dispatchEvent(new CustomEvent('clean', { bubbles: true, composed: true }))
@@ -569,7 +565,7 @@ describe('a pressed action pressed again while its own run is in flight: one req
         const { dirtyGuard } = await import('./dirtyGuard')
         dirtyGuard.install(); dirtyGuard.markClean()
         const el = await mount(page([{ id: 'pay', validationRequired: true }], false, { triggers: [], confirmOnNavigationIfDirty: true }), { id: '42', name: 'Ann', note: '' })
-        el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
+        changed(el, new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
         await press(el, 'pay')
         el.dispatchEvent(new CustomEvent('clean', { bubbles: true, composed: true }))
         el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'pay' }, bubbles: true, composed: true }))
@@ -585,7 +581,7 @@ describe('a pressed action pressed again while its own run is in flight: one req
         const el = await mount(tracked, { id: '42', name: 'Ann', note: '' })
         await press(el, 'pay')
         const pay = sent.filter((e) => e.detail.actionId === 'pay').at(-1)!
-        el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
+        changed(el, new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
         el.applyFragment(carrying({ targetComponentId: el.id, state: { id: '43', name: 'Zed', note: '' }, action: 'Replace', ...(redraw ? { component: tracked } : {}) } as any, noted.get(pay)!))
         el.dispatchEvent(new CustomEvent('clean', { bubbles: true, composed: true }))
         el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'pay' }, bubbles: true, composed: true }))
@@ -601,7 +597,7 @@ describe('a pressed action pressed again while its own run is in flight: one req
         const el = await mount(tracked, { id: null, name: 'Ann', note: '' })
         await press(el, 'pay')
         const pay = sent.filter((e) => e.detail.actionId === 'pay').at(-1)!
-        el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
+        changed(el, new CustomEvent('value-changed', { detail: { fieldId: 'note', value: 'gift' }, bubbles: true, composed: true }))
         el.applyFragment(carrying({ targetComponentId: el.id, state: { id: '77', name: 'Ann', note: '' }, action: 'Replace' } as any, noted.get(pay)!))
         el.dispatchEvent(new CustomEvent('clean', { bubbles: true, composed: true }))
         el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'pay' }, bubbles: true, composed: true }))

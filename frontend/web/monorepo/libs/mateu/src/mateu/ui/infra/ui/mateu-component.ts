@@ -138,7 +138,7 @@ interface SaveTurn {
     form: MateuComponent
     records: number[]
     holders: MateuComponent[]
-    view: string
+    view: string | undefined
     /** the form's id when it came: another non-empty id at its turn is another record, whatever an answer said */
     id: unknown
     detail: SaveDetail
@@ -153,7 +153,7 @@ interface AutoSaveRetry {
     holders: MateuComponent[]
     /** the record each holder showed (`_record`) */
     bindings: number[]
-    view: string
+    view: string | undefined
     retries: number
     last: string
     text?: string
@@ -769,7 +769,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     private _partRetries = 0
 
     /** Pressed runs in flight here, per action: the form pressed from, and the person's edits when it left. */
-    private _presses = new Map<string, { form: MateuComponent, edits: number, record: number, id: unknown, view: string }>()
+    private _presses = new Map<string, { form: MateuComponent, edits: number, record: number, id: unknown, view: string | undefined }>()
 
     private _isPress(detail: Record<string, unknown>): boolean {
         return !detail._autoSave && !detail.background && !detail.fromOnLoad && !detail._load
@@ -993,20 +993,22 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 }
             }
             const unwatchers = holders.map((h) => h.watchDeferredParts(watch))
-            entry = { actionId: key.actionId, form: key.form, bindings, view, retries: retriesNow(), unwatch: () => unwatchers.forEach((u) => u()), last: 'refuse', holders }
-            this._autoSaveRetries.push(entry)
-            holders.forEach((h) => h._autoSaveRefusals.add(entry!))
+            const created: AutoSaveRetry = { actionId: key.actionId, form: key.form, bindings, view, retries: retriesNow(), unwatch: () => unwatchers.forEach((u) => u()), last: 'refuse', holders }
+            entry = created
+            this._autoSaveRetries.push(created)
+            holders.forEach((h) => h._autoSaveRefusals.add(created))
         }
+        const current: AutoSaveRetry = entry
         // a part the user may not see (403): the form says in its place that nothing is being saved, while that holds
         const notSaving = gate?.reason === 'refused' ? gate.id : undefined
-        if (entry.notSaving !== notSaving) {
-            entry.notSaving = notSaving
+        if (current.notSaving !== notSaving) {
+            current.notSaving = notSaving
             holders.forEach((h) => h.requestUpdate())
         }
-        entry.text = text
-        entry.last = gateNow()
-        entry.retries = retriesNow()
-        entry.again = again
+        current.text = text
+        current.last = gateNow()
+        current.retries = retriesNow()
+        current.again = again
     }
 
     private _dropAutoSaveRetry(entry: AutoSaveRetry) {
