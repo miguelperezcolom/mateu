@@ -89,28 +89,83 @@ export const moneyEditText = (value: unknown, locale: string = uiLocale()): stri
     return Number.isFinite(num) ? String(num).replace('.', decimalMark(locale)) : ''
 }
 
-/**
- * The number typed (or pasted) into a money input; null when blank or not a number. Both marks are
- * understood — "1,234.50" and "1.234,50", the last one being the decimals'. With one mark only it is
- * the decimals', except where the locale groups with it and it stands before exactly three digits:
- * "1,234" is one thousand… in English, and 1.234 in Spanish.
- */
-export const parseMoneyText = (text: string, locale: string = uiLocale()): number | null => {
-    const typed = text.replace(/[\s'’]/g, '')
-    if (!typed) return null
-    const last = Math.max(typed.lastIndexOf(','), typed.lastIndexOf('.'))
-    let plain = typed
-    if (last >= 0) {
-        const mark = typed[last]
-        const repeated = typed.indexOf(mark) !== last
-        const mixed = typed.includes(',') && typed.includes('.')
-        const groups = !mixed && (repeated
-            || (mark !== decimalMark(locale) && /^-?[1-9]\d{0,2}[.,]\d{3}$/.test(typed)))
-        plain = groups
-            ? typed.replace(/[.,]/g, '')
-            : typed.slice(0, last).replace(/[.,]/g, '') + '.' + typed.slice(last + 1)
+/** How `locale` groups an amount: the mark between groups, and the size of the groups above the last. */
+const groupingOf = (locale: string): { mark: string, upper: number } => {
+    const [, mark = '', upper = ''] = /(\D)(\d+)\D\d{3}\D\d+$/.exec(formatMoneyNumber(123456789, locale)) ?? []
+    return { mark, upper: upper.length === 2 ? 2 : 3 }
+}
+
+/** The ways `currency` is written beside an amount ("€", "EUR", "US$", "kr"). */
+const currencyMarks = (currency: string, locale: string): string[] => {
+    const marks = [currency]
+    for (const own of [locale, 'en']) {
+        for (const currencyDisplay of ['symbol', 'narrowSymbol'] as const) {
+            try {
+                const parts = new Intl.NumberFormat(own, { style: 'currency', currency, currencyDisplay }).formatToParts(1)
+                marks.push(parts.find((p) => p.type === 'currency')?.value ?? currency)
+            } catch {
+                // a malformed locale or currency code: the code alone
+            }
+        }
     }
-    if (!/\d/.test(plain)) return null
-    const num = Number(plain)
-    return Number.isNaN(num) ? null : num
+    return marks.map((m) => m.toLowerCase())
+}
+
+/** Without the currency before or after it; null when it is not the field's (dollars in a field of euros). */
+const withoutCurrency = (text: string, locale: string, currency?: string): string | null => {
+    const [, sign, before, amount, after] = /^([+-]?)\s?([^\d.,'+-]*)([^\p{L}\p{Sc}]*)(.*)$/u.exec(text) ?? []
+    if (amount === undefined) return null
+    const marks = [before.trim(), after.trim()].filter((m) => m !== '')
+    if (marks.length > 1) return null
+    if (marks.length === 1) {
+        const known = currency
+            ? currencyMarks(currency, locale).includes(marks[0].toLowerCase())
+            : /^([A-Z]{0,3}\p{Sc}|[A-Z]{3})$/u.test(marks[0])
+        if (!known) return null
+    }
+    return sign && /^\s?[+-]/.test(amount) ? null : sign + amount.trim()
+}
+
+/**
+ * The number typed (or pasted) into a money input; null when blank or when it cannot be read as ONE
+ * amount — never a guess: "12.3.4", "1,23,4" or "12.50x" are not amounts.
+ *
+ * Both notations are understood — "1,234.50" and "1.234,50", the last mark being the decimals' — and
+ * groups may also be separated by spaces or apostrophes, but they must be groups: three digits (two in
+ * the locales that write 12,34,567). With one mark only it is the decimals', except where the locale
+ * groups with it and it stands before exactly three digits: "1,234" is one thousand… in English, and
+ * 1.234 in Spanish. The currency may stand beside the amount when it is `currency` (any, when the
+ * field has none).
+ */
+export const parseMoneyText = (text: string, locale: string = uiLocale(), currency?: string): number | null => {
+    const typed = text.replace(/[\u200e\u200f\u061c]/g, '').replace(/\u2212/g, '-').replace(/’/g, "'").replace(/\s+/g, ' ').trim()
+    const amount = typed && withoutCurrency(typed, locale, currency)
+    if (!amount) return null
+    const [, sign, body] = /^([+-]?) ?(.*)$/.exec(amount) as RegExpExecArray
+    if (!/^[\d.,' ]*\d[\d.,' ]*$/.test(body)) return null
+    const own = decimalMark(locale)
+    const grouping = groupingOf(locale)
+
+    const last = Math.max(body.lastIndexOf(','), body.lastIndexOf('.'))
+    const mark = body[last]
+    const otherMark = [...body].some((c) => /[^\d]/.test(c) && c !== mark)
+    const once = last >= 0 && body.indexOf(mark) === last
+    const decimalsAt = !once || (!otherMark && mark !== own && /^[1-9]\d{0,2}[.,]\d{3}$/.test(body)) ? -1 : last
+    const whole = decimalsAt < 0 ? body : body.slice(0, decimalsAt)
+    const decimals = decimalsAt < 0 ? '' : body.slice(decimalsAt + 1)
+    if (/\D/.test(decimals)) return null
+    // the other notation's decimals, three or more of them after an ungrouped number: more likely a
+    // group with a digit too many or too few ("12,3456", "1234,567" in English) than a fraction
+    if (decimalsAt >= 0 && mark !== own && decimals.length > 2 && !/^0*$/.test(whole) && !/[.,]/.test(whole)) return null
+
+    const separator = /\D/.exec(whole)?.[0]
+    if (separator) {
+        const s = `\\${separator}`
+        const thousands = new RegExp(`^[1-9]\\d{0,2}(${s}\\d{3})+$`)
+        const lakhs = new RegExp(`^[1-9]\\d?(${s}\\d{2})*${s}\\d{3}$`)
+        if (!thousands.test(whole) && !(grouping.upper === 2 && separator === grouping.mark && lakhs.test(whole))) return null
+    }
+    const num = Number(`${sign}${whole.replace(/\D/g, '') || '0'}.${decimals || '0'}`)
+    // beyond this a number no longer holds every digit: another amount would be kept
+    return Number.isSafeInteger(Math.trunc(num)) ? num : null
 }

@@ -353,6 +353,62 @@ describe('mateu-field: text-like widgets', () => {
         expect(changes.at(-1)).toEqual({ value: 5, fieldId: 'f' })
     })
 
+    it('text that is no amount commits nothing, stays on screen and is marked once focus leaves', async () => {
+        const { el, root, changes } = await mount({ dataType: 'number', stereotype: 'money' }, { f: 89.5 })
+        const money = root.querySelector('mateu-money-field') as any
+        await money.updateComplete
+        const input = money.shadowRoot.querySelector('vaadin-text-field') as any
+        const leave = await typeAmount(money, '12.3.4')
+        expect(changes).toEqual([])
+        expect(input.invalid).toBe(false)
+        await leave()
+        expect(shownAmount(money)).toBe('12.3.4')
+        expect([input.invalid, input.errorMessage]).toEqual([true, 'This amount cannot be read. Check the separators and the currency.'])
+        // the page drawn again with the same amount (another field edited) does not hide it
+        el.state = { f: 89.5, g: 1 }
+        await el.updateComplete
+        await money.updateComplete
+        expect(shownAmount(money)).toBe('12.3.4')
+        // corrected: committed, and no longer wrong
+        await (await typeAmount(money, '1,234.00'))()
+        expect(changes).toEqual([{ value: 1234, fieldId: 'f' }])
+        expect([shownAmount(money), input.invalid]).toEqual(['1,234.00', false])
+    })
+
+    it('the text gives way to another amount from the server, and to another record', async () => {
+        const { el, root } = await mount({ dataType: 'money' }, { f: { value: 10, currency: 'EUR' } })
+        const money = root.querySelector('mateu-money-field') as any
+        const input = money.shadowRoot.querySelector('vaadin-text-field') as any
+        const settle = async () => { await el.updateComplete; await money.updateComplete }
+        await (await typeAmount(money, '10x'))()
+        el.state = { f: { value: 10, currency: 'EUR' } }
+        await settle()
+        expect(shownAmount(money)).toBe('10x')
+        el.state = { f: { value: 20, currency: 'EUR' } }
+        await settle()
+        expect([shownAmount(money), input.invalid]).toEqual(['20.00', false])
+        await (await typeAmount(money, '20x'))()
+        el.field = { ...el.field } as never
+        await settle()
+        expect([shownAmount(money), input.invalid]).toEqual(['20.00', false])
+    })
+
+    it('a pasted amount is read with its currency; another currency is refused', async () => {
+        const { root, changes } = await mount({ dataType: 'money' }, { f: { value: 10, currency: 'EUR' } })
+        const money = root.querySelector('mateu-money-field') as any
+        await (await typeAmount(money, '€1,234.56'))()
+        expect(changes.at(-1)).toEqual({ value: { value: 1234.56, currency: 'EUR' }, fieldId: 'f' })
+        expect(shownAmount(money)).toBe('1,234.56')
+        const before = changes.length
+        await (await typeAmount(money, '$99'))()
+        expect(changes).toHaveLength(before)
+        expect(shownAmount(money)).toBe('$99')
+        // the paste itself is let in, a typed letter is not
+        const input = money.shadowRoot.querySelector('vaadin-text-field')
+        const typing = (inputType: string, data: string) => !input.dispatchEvent(new InputEvent('beforeinput', { inputType, data, cancelable: true }))
+        expect([typing('insertText', 'x'), typing('insertText', '5'), typing('insertFromPaste', '12.50x')]).toEqual([true, false, false])
+    })
+
     it('a money field shows the validation error the server sent for it', async () => {
         const { root } = await mount({ dataType: 'number', stereotype: 'money' }, { f: 12 }, { errors: { f: ['Too much'] } })
         const money = root.querySelector('mateu-money-field') as any

@@ -18,6 +18,7 @@ import { dirtyGuard } from './dirtyGuard'
  * element mounted in the document; the transport is the `server-side-action-requested` event.
  */
 
+import { markReadable, markUnreadable } from './unreadableInputs'
 const toasts: ToastMessage[] = []
 const sent: CustomEvent[] = []
 const recordSent = (e: Event) => sent.push(e as CustomEvent)
@@ -642,6 +643,67 @@ describe('keyboard shortcuts', () => {
         expect(sent).toHaveLength(0)
         document.dispatchEvent(new KeyboardEvent('keydown', { key: '1', code: 'Digit1', altKey: true }))
         expect(sent.map(e => e.detail.actionId)).toEqual(['save'])
+    })
+})
+
+describe('a field whose text is not a value', () => {
+    /** An input inside the component, two shadow roots down, holding text nothing can be read from. */
+    const badInput = (el: Element, id: string) => {
+        const field = document.createElement('div')
+        const input = document.createElement('div')
+        input.id = id
+        field.attachShadow({ mode: 'open' }).appendChild(input)
+        ;(el.shadowRoot ?? el).appendChild(field)
+        markUnreadable(input, () => 'Not an amount')
+        return {
+            correct: () => {
+                markReadable(input)
+                ;(el as any).inputReadableListener(new CustomEvent('input-readable', { detail: { fieldId: id } }))
+            },
+        }
+    }
+    const press = (el: Element, actionId: string, more = {}) =>
+        (el as any).manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId, ...more } }))
+    const ids = () => sent.map(e => e.detail.actionId)
+
+    it('refuses Save until it is corrected, even back to the amount the state has', async () => {
+        const el = await mount(serverSide({ actions: [{ id: 'save', validationRequired: true }] }), { price: 89.5 }) as any
+        const input = badInput(el, 'price')
+        press(el, 'save')
+        expect(ids()).toEqual([])
+        expect(el.data.errors.price).toEqual(['Not an amount'])
+        input.correct()
+        expect(el.data.errors.price ?? []).toEqual([])
+        press(el, 'save')
+        expect(ids()).toEqual(['save'])
+    })
+
+    it('refuses a draft saved without validations, naming only that field; other actions and autosave run', async () => {
+        const el = await mount(serverSide({
+            validations: [{ fieldId: 'name', condition: 'state.name', message: 'Required' }],
+            actions: [{ id: 'saveDraft' }, { id: 'recalc' }, { id: 'save-quietly' }],
+        }), { price: 89.5 }) as any
+        const input = badInput(el, 'price')
+        press(el, 'saveDraft')
+        expect(ids()).toEqual([])
+        expect(el.data.errors).toEqual({ price: ['Not an amount'] })
+        press(el, 'recalc')
+        press(el, 'save-quietly', { _origin: { kind: 'trigger' } })
+        expect(ids()).toEqual(['recalc', 'save-quietly'])
+        input.correct()
+        expect(el.data.errors).toEqual({})
+        press(el, 'saveDraft')
+        expect(ids()).toContain('saveDraft')
+    })
+
+    it('is not the business of another component, nor of a list\'s row editor on the page\'s own save', async () => {
+        const actions = [{ id: 'save', validationRequired: true }, { id: 'save-other', validationRequired: true }]
+        const el = await mount(serverSide({ actions }), { lines: [] })
+        const other = await mount(serverSide({ actions }), {})
+        badInput(el, 'lines-price')
+        press(el, 'save')
+        press(other, 'save-other')
+        expect(ids()).toEqual(['save', 'save-other'])
     })
 })
 

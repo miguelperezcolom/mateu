@@ -32,6 +32,7 @@ export function renderMoneyField(host: MateuField, _fieldId: string, value: Fiel
                     label="${label}"
                     @value-changed="${host.valueChanged}"
                     .value="${value}"
+                    .source="${host.field}"
                     .defaultCurrency="${declared ? String(declared).toUpperCase() : undefined}"
                     .helperText="${host.helperText()}"
                     ?numeric="${isNumberDeclaredMoney(host.field)}"

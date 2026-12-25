@@ -14,6 +14,8 @@ import "@vaadin/card"
 import { customElement, property, state } from 'lit/decorators.js';
 import {Amount} from "@mateu/shared/apiClients/dtos/Amount.ts";
 import { formatMoneyNumber, moneyEditText, parseMoneyText, uiLocale } from '@infra/ui/moneyFormat.ts'
+import { INPUT_READABLE_EVENT, markReadable, markUnreadable } from '@infra/ui/unreadableInputs.ts'
+import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types"
 
 
@@ -21,6 +23,10 @@ import { ComponentState, ComponentData } from "@infra/ui/renderers/types"
  * An amount of money being edited: the plain number while it has the focus, the formatted amount
  * (thousands separator, two decimals — moneyFormat's rule) once focus leaves. A text input, because
  * a numeric one cannot hold a grouped number.
+ *
+ * Text that is not an amount ("12.3.4", "12.50x") commits nothing and is never replaced by the last
+ * amount: it stays, marked as wrong once focus leaves, and the form cannot be saved until it is
+ * corrected (unreadableInputs.ts).
  */
 @customElement('mateu-money-field')
 export class MateuMoneyField extends LitElement {
@@ -86,8 +92,20 @@ export class MateuMoneyField extends LitElement {
     @property()
     errorMessage = ''
 
+    /** The field this input is drawn for: when it becomes another one, what was being typed is gone. */
+    @property({ attribute: false })
+    source?: unknown
+
     @state()
     private editing = false
+
+    /** The draft is not an amount. */
+    @state()
+    private unreadable = false
+
+    /** ...and the user has left the field: until then it may be on the way to one. */
+    @state()
+    private unreadableShown = false
 
     /** What is being typed ("12.", "0,"): the committed number alone would eat the mark. */
     @state()
@@ -139,17 +157,64 @@ export class MateuMoneyField extends LitElement {
         return (typeof this.value === 'object' && this.value?.locale) || uiLocale()
     }
 
+    /** The text as an amount in the field's currency (null: blank, or not one). */
+    private read(text: string): number | null {
+        const currency = this.amount?.currency ?? (this.numeric ? this.defaultCurrency : this.empty.currency)
+        return parseMoneyText(text, this.writtenIn, currency)
+    }
+
+    private setUnreadable(unreadable: boolean) {
+        if (unreadable === this.unreadable) return
+        this.unreadable = unreadable
+        if (unreadable) {
+            markUnreadable(this, () => chromeText('amountUnreadable'))
+            return
+        }
+        this.unreadableShown = false
+        markReadable(this)
+        this.dispatchEvent(new CustomEvent(INPUT_READABLE_EVENT, { detail: { fieldId: this.id }, bubbles: true, composed: true }))
+    }
+
+    connectedCallback() {
+        super.connectedCallback()
+        if (this.unreadable) markUnreadable(this, () => chromeText('amountUnreadable'))
+    }
+
+    disconnectedCallback() {
+        super.disconnectedCallback()
+        markReadable(this)
+    }
+
+    /** The amount before `changed`, when it is the value that changed. */
+    private amountBefore(changed: PropertyValues): number | undefined {
+        const before = changed.get('value') as Amount | number | string | undefined
+        const value = before !== null && typeof before === 'object' ? before.value : before
+        return value === undefined || value === null || value === '' ? undefined : Number(value)
+    }
+
     willUpdate(changed: PropertyValues) {
+        if (changed.has('source') && this.unreadable && !this.focused) {
+            this.editing = false
+            this.setUnreadable(false)
+        }
+        // text that is no amount gives way only to another amount, not to the same one bound again
+        if (this.unreadable && this.amountBefore(changed) === (this.amount && Number(this.amount.value))) return
         // changed from elsewhere (an action, a reload) while it is being edited: the draft gives way
         if (this.editing && changed.has('value')
-            && (parseMoneyText(this.draft, this.writtenIn) ?? 0) !== (this.amount?.value ?? 0)) {
+            && (this.read(this.draft) ?? 0) !== (this.amount?.value ?? 0)) {
             this.draft = moneyEditText(this.amount?.value, this.writtenIn)
+            this.setUnreadable(false)
+            if (!this.focused) this.editing = false
         }
     }
 
+    private focused = false
+
     private startEditing = (e: Event) => {
         // the currency picker takes the focus inside the same field: the amount is not being edited
-        if (this.editing || (e.target as HTMLElement).localName !== 'input') return
+        if ((e.target as HTMLElement).localName !== 'input') return
+        this.focused = true
+        if (this.editing) return
         this.draft = moneyEditText(this.amount?.value, this.writtenIn)
         this.editing = true
         // The plain number goes in NOW, not on the next render: a value changed later drops the
@@ -167,15 +232,28 @@ export class MateuMoneyField extends LitElement {
     /** A pointer is going down on the field: the focus that follows is a click's. */
     private pressed = false
 
-    private stopEditing = () => { this.editing = false; this.pressed = false }
+    private stopEditing = () => {
+        this.focused = false
+        this.pressed = false
+        // the text that is no amount stays, to be seen and corrected
+        this.unreadableShown = this.unreadable
+        this.editing = this.unreadable
+    }
+
+    /** Only what an amount is written with can be typed; a pasted text comes in whole, to be read or refused. */
+    private beforeInput = (e: InputEvent) => {
+        if (e.inputType === 'insertText' && e.data && !/^[\d.,\-\s'’\p{Sc}]*$/u.test(e.data)) e.preventDefault()
+    }
 
     typed = (e: Event) => {
         const text = (e.target as HTMLInputElement).value
         this.draft = text
         this.editing = true
-        const typed = parseMoneyText(text, this.writtenIn)
-        // "-", "." … on the way to a number: nothing to commit yet
-        if (typed === null && text.trim() !== '') return
+        const typed = this.read(text)
+        // "-", "." … on the way to a number, or no amount at all: nothing to commit
+        const unreadable = typed === null && text.trim() !== ''
+        this.setUnreadable(unreadable)
+        if (unreadable) return
         if (this.numeric) {
             if (typed === (this.amount?.value ?? null)) return
             this.value = typed ?? undefined
@@ -218,16 +296,16 @@ export class MateuMoneyField extends LitElement {
                     label="${this.label ?? nothing}"
                     inputmode="decimal"
                     autocomplete="off"
-                    allowed-char-pattern="[\\d.,\\-\\s'’]"
                     placeholder="${this.placeholder ?? nothing}"
                     @pointerdown="${(e: Event) => { this.pressed = (e.target as HTMLElement).localName === 'input' }}"
                     @focusin="${this.startEditing}"
                     @focusout="${this.stopEditing}"
+                    @beforeinput="${this.beforeInput}"
                     @input="${this.typed}"
                     .value="${shown}"
                     .helperText="${this.helperText}"
-                    .errorMessage="${this.errorMessage}"
-                    .invalid="${this.invalid}"
+                    .errorMessage="${this.unreadableShown ? chromeText('amountUnreadable') : this.errorMessage}"
+                    .invalid="${this.invalid || this.unreadableShown}"
                     .manualValidation="${true}"
                     ?autofocus="${this.autofocus}"
                     ?required="${this.required || nothing}"

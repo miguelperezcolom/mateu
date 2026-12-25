@@ -132,6 +132,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- **Vaadin, money fields, text that is not an amount:** "12.3.4" was saved as 1,234.00, and pasting "12.50x" kept the previous
+  amount without a word. Such a text now stays on screen, marked as wrong, and the form is not saved until it is corrected.
+  Amounts are read as before in both notations ("1,234.56" and "1.234,56"), with spaces or apostrophes between groups, and
+  an amount can now be pasted with its currency ("1.234,56 €") when it is the field's. Some amounts that used to be guessed
+  are now asked for again: "1234,567" or "12,3456" in English, "12 3 4", and more digits than a number can hold.
 - **Working offline, a value set back to what it was:** the synchronisation saved the value that had been undone. Changing a
   field, saving, putting the original back and saving again now leaves nothing to send (or only the other fields that did
   change), and the record is no longer marked as pending. If the first change was already on its way, the original is sent

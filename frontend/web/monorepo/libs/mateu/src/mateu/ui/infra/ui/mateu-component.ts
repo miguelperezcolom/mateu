@@ -86,6 +86,7 @@ import { safeNavigate } from '@infra/ui/safeNavigate.ts'
 import { runJs } from '@infra/ui/runJs.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { rowColumnsOf, rowErrors, rowGridsOf, rowValidationsOf, type RowErrors } from '@infra/ui/gridRows.ts'
+import { unreadableInputsOf } from '@infra/ui/unreadableInputs.ts'
 import { dirtyGuard, enclosingOverlay } from '@infra/ui/dirtyGuard.ts'
 import { isConflictDialogAnswer, isLeaveAction } from '@infra/ui/leaveActions.ts'
 import { hasSelection, SELECTION_CHANGED_EVENT } from '@infra/ui/selectionGate.ts'
@@ -363,10 +364,17 @@ export class MateuComponent extends ComponentElement {
             valid = false
             newData['errors'][field].push(chromeText('fieldRequired'))
         }
+        // A field whose text is not a value (an amount "12.3.4"): the state still holds the previous one.
+        const unreadable = Object.entries(unreadableInputsOf(this)).filter(([field]) => fieldsToValidate
+            ? fieldsToValidate.includes(field) : !isListEditorField(field, this.state))
+        for (const [field, message] of unreadable) {
+            valid = false
+            newData['errors'][field] = [message]
+        }
         // (a field the rule USED to require is compared too, so its message goes once the rule lets go)
         const ruleRequiredBefore = this._ruleRequiredFields
         this._ruleRequiredFields = ruleRequired
-        if (validatons || ruleRequired.length > 0 || ruleRequiredBefore.length > 0) {
+        if (validatons || ruleRequired.length > 0 || ruleRequiredBefore.length > 0 || unreadable.length > 0) {
             // The data is replaced (and the form re-rendered) only when the errors CHANGED: per
             // field, by their joined messages, plus any field whose errors are no longer computed
             // (they are dropped). Written as `a?[b]?.join(','):''` this used to parse as a ternary,
@@ -596,6 +604,20 @@ export class MateuComponent extends ComponentElement {
         }))
     }
 
+    /** An input's text can be read again, maybe as the value the state already had: its error goes. */
+    inputReadableListener = (e: Event) => {
+        e.stopPropagation()
+        if (this.data?._valid === false) {
+            this.checkValidations()
+            return
+        }
+        const errors = { ...((this.data?.errors ?? {}) as Record<string, string[]>) }
+        const fieldId = (e as CustomEvent<{ fieldId: string }>).detail.fieldId
+        if (!errors[fieldId]) return
+        delete errors[fieldId]
+        this.data = { ...this.data, errors }
+    }
+
     actionRequestedListener: EventListenerOrEventListenerObject = (e: Event) => {
         e.preventDefault()
         e.stopPropagation()
@@ -646,6 +668,8 @@ export class MateuComponent extends ComponentElement {
             serverNamed?: boolean
             // the leave question (unsaved changes) was already asked for this action
             _leaveChecked?: boolean
+            /** what asked for it, when it was not the user pressing something */
+            _origin?: { kind: string }
             /** an action-tree item already asked its own `confirm` (actionBar.ts runActionItem) */
             _confirmed?: boolean
         }
@@ -708,6 +732,17 @@ export class MateuComponent extends ComponentElement {
                 if (action && action.rowsSelectedRequired) {
                     if (!this.state['crud_selected_items'] || this.state['crud_selected_items'].length == 0) {
                         this.notify(chromeText('selectRowsFirst'))
+                        return
+                    }
+                }
+
+                // a save that skips the validations (a wizard's "save draft") still cannot save an
+                // amount other than the one on screen; only that is checked
+                if (action && !action.validationRequired && /^save/.test(detail.actionId)
+                    && detail._origin?.kind !== 'trigger') {
+                    const initiatorComponent = _pendingInitiatorComponent ?? this
+                    if (initiatorComponent.showServiceFieldErrors(unreadableInputsOf(initiatorComponent))) {
+                        _pendingInitiatorComponent = null
                         return
                     }
                 }
@@ -1629,6 +1664,7 @@ export class MateuComponent extends ComponentElement {
             <mateu-api-caller 
                     @value-changed="${this.valueChangedListener}"
                     @data-changed="${this.dataChangedListener}"
+                    @input-readable="${this.inputReadableListener}"
                     @close-modal-requested="${this.closeModalRequestedListener}"
                     @filter-reset-requested="${this.resetFilters}"
                     @action-requested="${this.actionRequestedListener}">

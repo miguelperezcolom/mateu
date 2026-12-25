@@ -179,6 +179,8 @@ const en = {
     // field widgets
     // a field a client-side rule makes required (the server's own text for @NotEmpty)
     fieldRequired: 'Cannot be empty',
+    // text in a money field that is not an amount ("12.3.4")
+    amountUnreadable: 'This amount cannot be read. Check the separators and the currency.',
     upload: 'Upload',
     replace: 'Replace',
     useImageUrl: 'Use a URL',
@@ -663,6 +665,7 @@ const es: Catalogue = {
     import: 'Importar',
     itemsFound: '{count} elementos encontrados.',
     fieldRequired: 'No puede estar vacío',
+    amountUnreadable: 'No se entiende este importe. Revisa los separadores y la moneda.',
     upload: 'Subir',
     replace: 'Reemplazar',
     useImageUrl: 'Usar una URL',
@@ -1122,6 +1125,7 @@ const fr: Catalogue = {
     import: 'Importer',
     itemsFound: '{count} éléments trouvés.',
     fieldRequired: 'Ne peut pas être vide',
+    amountUnreadable: 'Ce montant est illisible. Vérifiez les séparateurs et la devise.',
     upload: 'Téléverser',
     replace: 'Remplacer',
     useImageUrl: 'Utiliser une URL',
@@ -1584,6 +1588,7 @@ const de: Catalogue = {
     import: 'Importieren',
     itemsFound: '{count} Elemente gefunden.',
     fieldRequired: 'Darf nicht leer sein',
+    amountUnreadable: 'Dieser Betrag ist nicht lesbar. Prüfen Sie die Trennzeichen und die Währung.',
     upload: 'Hochladen',
     replace: 'Ersetzen',
     useImageUrl: 'URL verwenden',
@@ -2046,6 +2051,7 @@ const pt: Catalogue = {
     import: 'Importar',
     itemsFound: '{count} itens encontrados.',
     fieldRequired: 'Não pode ficar vazio',
+    amountUnreadable: 'Não é possível ler este valor. Verifique os separadores e a moeda.',
     upload: 'Enviar',
     replace: 'Substituir',
     useImageUrl: 'Usar uma URL',
@@ -2508,6 +2514,7 @@ const it: Catalogue = {
     import: 'Importa',
     itemsFound: '{count} elementi trovati.',
     fieldRequired: 'Non può essere vuoto',
+    amountUnreadable: 'Importo non leggibile. Controlla i separatori e la valuta.',
     upload: 'Carica',
     replace: 'Sostituisci',
     useImageUrl: 'Usa un URL',
