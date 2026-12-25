@@ -328,6 +328,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Lists filtered in memory (the default `CrudStore.find`):** a filter on a number could leave rows out by their
   decimals alone (9.0 did not find 9.00), and very large integers could be filtered and sorted wrongly. Exact match,
   ranges and sorting now compare numbers by value.
+- **Building Mateu from source:** two tests failed when the repository was under a folder called `src` or
+  `target`.
 
 ## [3.3.3] - 2026-12-25
 
