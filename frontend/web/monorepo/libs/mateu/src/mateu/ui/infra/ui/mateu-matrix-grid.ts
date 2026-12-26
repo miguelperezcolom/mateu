@@ -775,7 +775,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
                     const last = on && this.visibleLayerIds.length === 1
                     return html`<button type="button" class="layer-toggle ${on ? 'on' : ''}" aria-pressed="${on ? 'true' : 'false'}"
                         aria-disabled="${last ? 'true' : nothing}" data-layer="${l.id}"
-                        @click="${() => this.toggleLayerShown(l.id)}"><span class="check" aria-hidden="true">${on ? '✓' : ''}</span>${l.label || l.id}</button>`
+                        @click="${() => this.toggleLayerShown(l.id)}">${on ? html`<span class="check" aria-hidden="true">✓</span>` : nothing}${l.label || l.id}</button>`
                 })}
             </div>` : nothing}
             ${window ? html`<div class="window" role="group" aria-label="${grid.windowLabel ?? chromeText('matrixGrid')}">
@@ -1037,7 +1037,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         .toolbar-label { font-weight: 600; margin-inline-end: 0.25rem; }
         .layer-toggle, .window button { font: inherit; cursor: pointer; min-height: 24px; padding: 0.15rem 0.6rem; border-radius: 999px;
             border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); background: var(--lumo-base-color, #fff); color: var(--lumo-body-text-color, #1a1a1a); }
-        .layer-toggle .check { display: inline-block; width: 1em; }
+        .layer-toggle .check { margin-inline-end: 0.35em; }
         .layer-toggle.on { background: var(--lumo-primary-color-10pct, rgba(11,107,203,.12)); border-color: var(--lumo-primary-color, #0b6bcb); font-weight: 600; }
         .layer-toggle[aria-disabled="true"] { cursor: default; }
         .window button { border-radius: var(--lumo-border-radius-s, 4px); min-width: 2rem; }

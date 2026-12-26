@@ -50,6 +50,7 @@ import "@vaadin/combo-box";
 import { columnAlign } from "@infra/ui/columnAlign.ts";
 import { plainCellText } from "@infra/ui/renderers/columnRenderers/plainCellText.ts";
 import { isCellEdit, noteEditStart } from "./inlineCellCommit.ts";
+import { editorColumnWidth } from "@infra/ui/columnSizing.ts";
 import { editorWidthRem, rowKey } from "@infra/ui/gridRows.ts";
 
 /** What each cell editor held when it got the focus (Escape puts it back). */
@@ -350,7 +351,7 @@ export const renderColumn = (mateuColumn: GridColumn,
                                 ?auto-width="${mateuColumn.autoWidth && !mateuColumn.editable}"
                                 flex-grow="${mateuColumn.flexGrow??nothing}"
                                 ?resizable="${mateuColumn.resizable}"
-                                width="${mateuColumn.width ?? (mateuColumn.editable ? editorWidthRem(mateuColumn.editorType) + 'rem' : nothing)}"
+                                width="${mateuColumn.width ?? (mateuColumn.editable ? editorColumnWidth(editorWidthRem(mateuColumn.editorType), colLabel) : nothing)}"
                                 .direction="${sortDirectionOf(state, mateuColumn.id)}"
                                 data-data-type="${mateuColumn.dataType}"
                                 data-stereotype="${mateuColumn.stereotype}"
@@ -388,7 +389,7 @@ export const renderColumn = (mateuColumn: GridColumn,
                                 ?auto-width="${mateuColumn.autoWidth && !mateuColumn.editable}"
                                 flex-grow="${mateuColumn.flexGrow??nothing}"
                                 ?resizable="${mateuColumn.resizable}"
-                                width="${mateuColumn.width ?? (mateuColumn.editable ? editorWidthRem(mateuColumn.editorType) + 'rem' : nothing)}"
+                                width="${mateuColumn.width ?? (mateuColumn.editable ? editorColumnWidth(editorWidthRem(mateuColumn.editorType), colLabel) : nothing)}"
                                 data-data-type="${mateuColumn.dataType}"
                                 data-stereotype="${mateuColumn.stereotype}"
                                 ${headerRenderer(colLabel)}
@@ -424,7 +425,7 @@ export const renderColumn = (mateuColumn: GridColumn,
                                 ?auto-width="${mateuColumn.autoWidth && !mateuColumn.editable}"
                                 flex-grow="${mateuColumn.flexGrow??nothing}"
                                 ?resizable="${mateuColumn.resizable}"
-                                width="${mateuColumn.width ?? (mateuColumn.editable ? editorWidthRem(mateuColumn.editorType) + 'rem' : nothing)}"
+                                width="${mateuColumn.width ?? (mateuColumn.editable ? editorColumnWidth(editorWidthRem(mateuColumn.editorType), colLabel) : nothing)}"
                                 data-data-type="${mateuColumn.dataType}"
                                 data-stereotype="${mateuColumn.stereotype}"
                                 .xcolumn="${mateuColumn}"

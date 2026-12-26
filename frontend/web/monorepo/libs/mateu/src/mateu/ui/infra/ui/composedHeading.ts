@@ -31,7 +31,8 @@ type Node = { type?: string, id?: string, route?: string, pageType?: string,
 /** A Text drawn as a page-level heading (h1/h2) with something in it: the page wrote its own title. */
 const isHeadingText = (n: Node) =>
     n.metadata?.type === 'Text'
-    && (n.metadata.container === 'h1' || n.metadata.container === 'h2')
+    // the data-management archetype marks its heading by its id: its window title was drawn over it
+    && (n.metadata.container === 'h1' || n.metadata.container === 'h2' || n.id === 'data-management-title')
     && typeof n.metadata.text === 'string' && n.metadata.text.trim() !== ''
 
 const named = (n: Node | undefined, depth = 0): boolean => {

@@ -61,6 +61,12 @@ export const textColumnStartWidth = (label: string | null | undefined): string =
     return `max(8rem, calc(${chars * 0.625}rem + 3rem))`
 }
 
+/** A column edited in place is not measured: as wide as its editor, and never less than its header. */
+export const editorColumnWidth = (editorRem: number, label: string | null | undefined): string => {
+    const chars = Math.min(40, String(label ?? '').trim().length)
+    return `max(${editorRem}rem, calc(${chars * 0.625}rem + 3rem))`
+}
+
 // a wire node's metadata: a GridColumn, or a GridGroupColumn with its own columns
 type ColumnMeta = ColumnLike & { type?: string, columns?: ColumnNode[], [k: string]: unknown }
 interface ColumnNode { metadata?: ColumnMeta }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { declaresSizing, defaultSizingOf, textColumnStartWidth, isCompactColumn, withDefaultColumnSizing } from './columnSizing'
+import { declaresSizing, defaultSizingOf, editorColumnWidth, textColumnStartWidth, isCompactColumn, withDefaultColumnSizing } from './columnSizing'
 
 const col = (metadata: any) => ({ id: metadata.id, metadata: { type: 'GridColumn', ...metadata } })
 
@@ -94,5 +94,10 @@ describe('columnSizing', () => {
     it('empty or missing columns', () => {
         expect(withDefaultColumnSizing([])).toEqual([])
         expect(withDefaultColumnSizing(undefined as any)).toEqual([])
+    })
+
+    it('a column edited in place has room for its header as well as its editor', () => {
+        expect(editorColumnWidth(6, 'Quantity')).toBe('max(6rem, calc(5rem + 3rem))')
+        expect(editorColumnWidth(9, undefined)).toBe('max(9rem, calc(0rem + 3rem))')
     })
 })

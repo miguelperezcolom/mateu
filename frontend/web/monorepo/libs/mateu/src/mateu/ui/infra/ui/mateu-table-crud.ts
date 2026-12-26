@@ -2625,8 +2625,12 @@ export class MateuTableCrud extends LitElement {
         .crud-btn.danger.primary { background: var(--lumo-error-color, #c0392b); color: #fff; border-color: transparent; }
 
         .m-listbox { display: flex; flex-direction: column; }
-        .m-item { padding: .5rem 0; border-radius: var(--lumo-border-radius-m, 6px); }
-        .m-item[selected], .m-item[data-selected] { background: var(--lumo-primary-color-10pct, rgba(26,115,232,.12)); }
+        /* a row that opens something looks like one: its own edge, and an answer to the pointer */
+        .m-item { padding: .625rem .75rem; border-block-end: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); }
+        .m-item:hover:not([disabled]):not([selected]) { background: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
+        .m-item:focus-visible { outline: 2px solid var(--lumo-primary-color, #1a73e8); outline-offset: -2px; }
+        .m-item[disabled] { border: 0; }
+        .m-item[selected], .m-item[data-selected] { background: var(--lumo-primary-color-10pct, rgba(26,115,232,.12)); box-shadow: inset 3px 0 0 var(--lumo-primary-color, #1676f3); }
         .m-formlayout { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--lumo-space-m, 1rem); }
 
         .crud-card {
