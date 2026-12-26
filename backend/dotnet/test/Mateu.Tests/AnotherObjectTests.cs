@@ -127,7 +127,7 @@ public class AnotherObjectTests
     }
 
     private static readonly Dictionary<string, SyncHandler> Handlers = new[] { "staff", "boss" }.ToDictionary(role => role,
-        role => new SyncHandler(new MateuRegistry(typeof(AoOrders).Assembly), identity: () => new Identity(Roles: [role])));
+        role => new SyncHandler(FixturesOnly.Registry("Ao"), identity: () => new Identity(Roles: [role])));
 
     private static string Saved(string role, JsonElement one, bool inRow = false)
     {
