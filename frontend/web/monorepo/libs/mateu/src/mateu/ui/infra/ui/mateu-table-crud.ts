@@ -2445,7 +2445,7 @@ export class MateuTableCrud extends LitElement {
                         <div style="flex: 1 1 0; min-width: min(16rem, 100% - 3rem);">
                             ${this.renderTrail(trailCrumbs)}
                             ${metadata?.title ? html`
-                                <h2 style="margin: 0; font-size: var(--lumo-font-size-xl); font-weight: 600; color: var(--lumo-header-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${this.evalLabel(metadata.title)}</h2>
+                                <h2 style="margin: 0; font-size: var(--mateu-page-title-size, var(--lumo-font-size-xl, 1.375rem)); font-weight: 600; color: var(--lumo-header-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${this.evalLabel(metadata.title)}</h2>
                             ` : nothing}
                             ${metadata?.subtitle ? html`
                                 <span style="display: block; color: var(--lumo-secondary-text-color); font-size: var(--lumo-font-size-s); margin-top: var(--lumo-space-xs);">${this.evalLabel(metadata.subtitle)}</span>

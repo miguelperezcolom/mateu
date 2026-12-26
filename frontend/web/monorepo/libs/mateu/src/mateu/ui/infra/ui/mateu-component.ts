@@ -2834,7 +2834,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             padding-block-start: var(--lumo-space-m, 1rem);
         }
         :host([data-own-heading]) h2 {
-            font-size: var(--lumo-font-size-xl, 1.375rem);
+            font-size: var(--mateu-page-title-size, var(--lumo-font-size-xl, 1.375rem));
             font-weight: 600;
         }
 

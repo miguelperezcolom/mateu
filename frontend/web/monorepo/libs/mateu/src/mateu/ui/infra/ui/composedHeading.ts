@@ -92,7 +92,7 @@ export class MateuComposedHeading extends LitElement {
             margin: 0 0 var(--lumo-space-m, 1rem) 0;
             padding-block-start: var(--lumo-space-m, 1rem);
             padding-inline: var(--mateu-edge-header-gutter, 0px);
-            font-size: var(--lumo-font-size-xl, 1.375rem);
+            font-size: var(--mateu-page-title-size, var(--lumo-font-size-xl, 1.375rem));
             font-weight: 600;
             color: var(--lumo-header-text-color, inherit);
         }

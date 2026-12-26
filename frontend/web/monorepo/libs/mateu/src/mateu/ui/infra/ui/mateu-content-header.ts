@@ -736,7 +736,7 @@ export class MateuContentHeader extends LitElement {
 
         /* a page's title has one size, on a listing (mateu-table-crud) and on a form */
         .header-title-block h2 {
-            font-size: var(--lumo-font-size-xl, 1.375rem);
+            font-size: var(--mateu-page-title-size, var(--lumo-font-size-xl, 1.375rem));
             font-weight: 600;
         }
 
