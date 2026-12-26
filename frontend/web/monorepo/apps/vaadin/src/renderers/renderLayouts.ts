@@ -166,13 +166,18 @@ const withJustifyContent = (style: string, justification: string | undefined): s
     return 'justify-content: ' + justifyContent + ';' + style
 }
 
+/** A row of buttons goes on in a second line when there is no room, as the core's own rows do. */
+const onlyButtons = (component: Component): boolean =>
+    (component.children?.length ?? 0) > 1
+    && component.children!.every(child => (child as ClientSideComponent).metadata?.type == ComponentMetadataType.Button)
+
 export const renderHorizontalLayout = (container: LitElement, component: Component, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {
     const metadata = (component as ClientSideComponent).metadata as HorizontalLayout
     const theme = ''
         + (metadata.padding?' padding':'')
         + (metadata.spacing?' spacing':'')
         + (metadata.spacingVariant?' spacing-' + metadata.spacingVariant:'')
-        + (metadata.wrap?' wrap':'')
+        + (metadata.wrap || onlyButtons(component)?' wrap':'')
     let style = component.style;
     if (metadata.fullWidth) {
         style = style?'width: 100%;' + style:'width: 100%;'

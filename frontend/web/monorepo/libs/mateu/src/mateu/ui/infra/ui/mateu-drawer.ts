@@ -390,7 +390,7 @@ export class MateuDrawer extends ComponentElement {
         .backdrop {
             position: fixed;
             inset: 0;
-            background: var(--mateu-drawer-backdrop, rgba(0, 0, 0, 0.35));
+            background: var(--mateu-drawer-backdrop, var(--lumo-shade-30pct, rgba(0, 0, 0, 0.35)));
             opacity: 0;
             transition: opacity 0.25s ease;
             z-index: 1000;

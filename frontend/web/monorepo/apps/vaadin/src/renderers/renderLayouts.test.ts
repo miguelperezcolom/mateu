@@ -248,6 +248,21 @@ describe('justification (justify-content)', () => {
         })
     }
 
+    it('a row placed at its end takes the width it is placed in', () => {
+        const row = (justification?: string) => (mountTemplate(renderHorizontalLayout(container, { type: 'ClientSide', id: 'h', children: [],
+            metadata: { type: 'HorizontalLayout', justification } } as never, '', {}, {}, {}, {})).querySelector('vaadin-horizontal-layout') as HTMLElement).getAttribute('style') ?? ''
+        expect(row('END')).toContain('align-self: stretch')
+        expect(row()).not.toContain('align-self')
+    })
+
+    it('a row of buttons may take a second line, one of anything else only when it says so', () => {
+        const themeOf = (types: string[]) => mountTemplate(renderHorizontalLayout(container, { type: 'ClientSide', id: 'h',
+            children: types.map((type, i) => ({ type: 'ClientSide', id: `c${i}`, metadata: { type, label: 'x', text: 'x' } })),
+            metadata: { type: 'HorizontalLayout' } } as never, '', {}, {}, {}, {})).querySelector('vaadin-horizontal-layout')!.getAttribute('theme') ?? ''
+        expect(themeOf(['Button', 'Button', 'Button'])).toContain('wrap')
+        expect(themeOf(['Button', 'Text'])).not.toContain('wrap')
+    })
+
     it('an unknown value writes no declaration', () => {
         const h = mountTemplate(renderHorizontalLayout(container, { type: 'ClientSide', id: 'h', children: [], metadata: { type: 'HorizontalLayout', justification: 'x; color: red' } } as never, '', {}, {}, {}, {}))
         expect(h.querySelector('vaadin-horizontal-layout')!.getAttribute('style') ?? '').not.toContain('justify-content')

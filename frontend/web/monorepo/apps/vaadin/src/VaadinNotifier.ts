@@ -53,36 +53,40 @@ function show(message: ToastMessage, initiator: HTMLElement) {
     notification.renderer = (root: HTMLElement) => {
         if (root.firstElementChild) return
         if (duration > 0) timer = pausableDismiss(root, duration, close)
+        // a row of its own: what surrounds it is the theme's, and Aura's left the ✕ under the text
+        const row = document.createElement('div')
+        row.style.cssText = 'display: flex; align-items: center; gap: 0.75rem;'
+        root.append(row)
         if (message.title) {
             const title = document.createElement('strong')
             title.textContent = message.title
-            title.style.marginRight = '0.5rem'
-            root.append(title)
+            row.append(title)
         }
         const text = document.createElement('span')
         text.textContent = message.text
-        root.append(text)
+        text.style.cssText = 'flex: 1; min-width: 0;'
+        row.append(text)
         for (const control of controls) {
             const button = document.createElement('button')
             button.textContent = control.label
-            button.style.cssText = 'margin-left: 0.75rem; background: none; border: 1px solid currentColor;'
+            button.style.cssText = 'background: none; border: 1px solid currentColor;'
                 + ' border-radius: var(--lumo-border-radius-s, 4px); color: inherit; cursor: pointer;'
                 + ' padding: 0.15rem 0.6rem; font: inherit; font-weight: 600;'
             button.addEventListener('click', () => {
                 control.run()
                 close()
             })
-            root.append(button)
+            row.append(button)
         }
         if (duration <= 0) {
             // a toast that stays needs a way out
             const closeButton = document.createElement('button')
             closeButton.textContent = '✕'
             closeButton.setAttribute('aria-label', chromeText('dismiss'))
-            closeButton.style.cssText = 'margin-left: 0.75rem; background: none; border: none; color: inherit;'
-                + ' cursor: pointer; font: inherit; font-weight: 600;'
+            closeButton.style.cssText = 'background: none; border: none; color: inherit;'
+                + ' cursor: pointer; font: inherit; font-weight: 600; min-width: 1.5rem; min-height: 1.5rem; margin-inline-start: auto;'
             closeButton.addEventListener('click', close)
-            root.append(closeButton)
+            row.append(closeButton)
         }
     }
     replaceKeyedToast(message.key, close)
