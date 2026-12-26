@@ -41,13 +41,13 @@ define([
           actionId || route, label, confirm);
         const answer = bridge.awaitConfirmation();
         await Actions.callComponentMethod(context, { selector: '#mateuHeaderConfirm', method: 'open' });
-        if (!(await answer)) return;
+        if (!(await answer)) return 'cancelled';
       }
 
       // the built-in sign-in's "Sign out" (bridge signIn.mjs): local, never sent to the server
       if (actionId === bridge.SIGN_OUT_ACTION) {
         await bridge.signOut();
-        return;
+        return 'ok';
       }
 
       // a header action (or a dropdown child — its oj-option value is actionId || route) that
@@ -59,10 +59,14 @@ define([
           chain: 'onMateuNavigate',
           params: { event: { detail: { currentId: target } } },
         });
-        return;
+        return 'ok';
       }
       if (!actionId) {
         return;
+      }
+      // a flow of the shell (or the app's catalogue) that WAITS: its steps run in the browser
+      if (bridge.waitingShellFlowOf($application.variables.mateuRegistry, actionId)) {
+        return Actions.callChain(context, { chain: 'runMateuMenuRules', params: { actionId } });
       }
       const base = bridge.mateuBase($application.constants.mateuBaseUrl);
       // a second press while the first is in flight sends nothing (the double-submit slot)
@@ -73,7 +77,7 @@ define([
         serverSideType: $application.variables.mateuShellSST || undefined,
         appState: $application.variables.mateuAppState || {},
       });
-      if (bridge.isDuplicateAnswer(increment)) return;
+      if (bridge.isDuplicateAnswer(increment)) return 'cancelled';
       const reg = bridge.reduceContexts($application.variables.mateuRegistry, increment);
       bridge.applyDomEffects(reg.effects, reg);
       $application.variables.mateuRegistry = reg;
@@ -95,6 +99,7 @@ define([
           params: { event: { detail: { currentId: reg.effects.navigate.route } } },
         });
       }
+      return bridge.answerOutcomeOf(increment);
     }
   }
 

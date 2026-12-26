@@ -6,7 +6,7 @@ import java.util.Locale
  * Version skew between this plugin and the backends it talks to — the contract every Mateu renderer
  * shares (pure; the IDE wiring lives in the project service):
  *
- * - every Mateu request (sync / sse) says who is calling: `X-Mateu-Renderer: intellij/<v> wire/<w>`
+ * - every Mateu request (sync / sse) says who is calling: `X-Mateu-Renderer: intellij/<v> wire/<w> flows/1`
  *   (third-party REST sources — [MateuApiClient.fetchExternal], `ui/RestFetch.kt` — never get it);
  * - every Mateu response carries `X-Mateu-Build`, an opaque fingerprint of the deployed UI. The
  *   first one seen per backend (the url up to its `/mateu/` segment) is that backend's BASELINE for
@@ -68,9 +68,9 @@ class BuildSkew {
             }.getOrNull()?.takeIf { it.isNotBlank() } ?: "unknown"
         }
 
-        /** `intellij/<version> wire/<major>.<minor>`. */
+        /** `intellij/<version> wire/<major>.<minor> flows/1` (`flows/`: it runs the flows that wait, state/FlowSteps.kt). */
         fun rendererHeaderValue(version: String = pluginVersion, wire: String = WIRE): String =
-            "intellij/${version.ifBlank { "unknown" }} wire/$wire"
+            "intellij/${version.ifBlank { "unknown" }} wire/$wire flows/1"
 
         /** The backend a request url belongs to: the url up to (excluding) its `/mateu/` segment. */
         fun backendKeyOf(url: String): String {

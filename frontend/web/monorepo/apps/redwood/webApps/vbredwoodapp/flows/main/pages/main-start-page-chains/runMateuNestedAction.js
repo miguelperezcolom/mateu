@@ -38,6 +38,10 @@ define([
       if (!nestedContext) {
         return;
       }
+      // a flow it (or the app's catalogue) declares runs in the browser, step by step
+      if (bridge.declaredFlowOf(reg, actionId, nestedId)) {
+        return Actions.callChain(context, { chain: 'runMateuFlow', params: { actionId, parameters, surfaceId: nestedId, owner: 'nested' } });
+      }
       // same as in runMateuAction: the nested island lives in its host's backend
       const base = bridge.baseOf($application.variables.mateuRegistry)
         || bridge.mateuBase($application.constants.mateuBaseUrl);
@@ -75,17 +79,20 @@ define([
       const previousRoute = nestedContext.state ? nestedContext.state._route : null;
       const componentState = Object.assign({}, seed, nestedContext.state);
       const isSse = bridge.isSseAction(nestedContext, actionId);
+      let outcome; // how it ended: what the chain returns
       if (isSse) {
         const increments = await bridge.runMateuActionSse(
           base, nestedContext, outbound.route || '',
           actionId, componentState, { appState, parameters: parameters || {} });
-        if (bridge.isDuplicateAnswer(increments)) return; // a double press: the first one answers (R-4)
+        if (bridge.isDuplicateAnswer(increments)) return 'cancelled'; // a double press: the first one answers (R-4)
+        outcome = bridge.answerOutcomeOf(increments);
         increments.forEach(apply);
       } else {
         const answered = await bridge.runMateuAction(
           base, nestedContext, outbound.route || '',
           actionId, componentState, { appState, parameters: parameters || {} });
-        if (bridge.isDuplicateAnswer(answered)) return; // a double press: the first one answers (R-4)
+        if (bridge.isDuplicateAnswer(answered)) return 'cancelled'; // a double press: the first one answers (R-4)
+        outcome = bridge.answerOutcomeOf(answered);
         apply(answered);
       }
       await maybeFlip(nestedId, previousRoute);
@@ -141,6 +148,7 @@ define([
           method: 'open',
         });
       }
+      return outcome;
     }
   }
 

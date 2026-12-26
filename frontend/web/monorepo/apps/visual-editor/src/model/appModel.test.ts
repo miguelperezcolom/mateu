@@ -137,9 +137,9 @@ widgets:
 
     it('edits a shell flow with the page flow model', () => {
         let doc = parseApp(shell)
-        doc = setAppActionSteps(doc, 'newOrder', [...appActionSteps(doc, 'newOrder'), { type: 'MarkClean', extra: {} }])
+        doc = setAppActionSteps(doc, 'newOrder', [...appActionSteps(doc, 'newOrder'), { type: 'MarkClean' }])
         doc = addAppFlowAction(doc, 'announce')
-        doc = setAppActionSteps(doc, 'announce', [{ type: 'Emit', event: 'started', extra: {} }])
+        doc = setAppActionSteps(doc, 'announce', [{ type: 'Emit', event: 'started' }])
         const out = parse(serializeApp(doc))
         expect(out.actions[0].confirmationRequired).toBe(true)
         expect(out.actions[0].steps).toEqual([{ type: 'Navigate', route: 'orders/new', note: 'kept' }, { type: 'MarkClean' }])

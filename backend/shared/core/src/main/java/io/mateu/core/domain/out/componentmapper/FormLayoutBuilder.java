@@ -12,6 +12,7 @@ import io.mateu.uidl.data.FieldStereotype;
 import io.mateu.uidl.data.FormField;
 import io.mateu.uidl.data.FormLayout;
 import io.mateu.uidl.data.FormRow;
+import io.mateu.uidl.data.LoadedPart;
 import io.mateu.uidl.data.Separator;
 import io.mateu.uidl.data.TabLayout;
 import io.mateu.uidl.data.VerticalLayout;
@@ -42,6 +43,9 @@ class FormLayoutBuilder {
    * greater than 1) always wins, as everywhere else in layout inference.
    */
   private static Component widenIfIntrinsicallyWide(Component field, int columns) {
+    if (field instanceof LoadedPart part) {
+      return part.around(widenIfIntrinsicallyWide(part.content(), columns));
+    }
     if (columns > 1
         && field instanceof FormField formField
         && formField.colspan() <= 1
@@ -68,7 +72,8 @@ class FormLayoutBuilder {
         continue;
       }
       field = widenIfIntrinsicallyWide(field, columns);
-      int span = (field instanceof FormField formField) ? formField.colspan() : 1;
+      var drawn = field instanceof LoadedPart part ? part.content() : field;
+      int span = (drawn instanceof FormField formField) ? formField.colspan() : 1;
       // A field spanning the whole row gets a row of its own, like a separator.
       if (columns > 1 && span >= columns) {
         if (!pendingRow.isEmpty()) {
@@ -112,7 +117,8 @@ class FormLayoutBuilder {
    * {@code @Tab} used to be ignored.
    */
   static java.util.stream.Stream<Component> withSeparatorBefore(
-      Field field, Component formField, int columns) {
+      Field field, Component drawn, int columns) {
+    var formField = LoadAnnotations.field(field, drawn);
     if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.SeparatorBefore.class)) {
       return java.util.stream.Stream.of(
           Separator.builder().attributes(java.util.Map.of("data-colspan", "" + columns)).build(),

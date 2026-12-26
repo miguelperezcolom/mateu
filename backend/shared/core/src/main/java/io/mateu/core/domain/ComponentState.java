@@ -13,6 +13,7 @@ import static io.mateu.core.infra.declarative.orchestrators.wizard.Wizard.addRow
 import io.mateu.core.domain.out.componentmapper.PageTypeResolver;
 import io.mateu.core.domain.out.componentmapper.PageWidthResolver;
 import io.mateu.core.domain.out.componentmapper.StaticViewResolver;
+import io.mateu.core.domain.out.fragmentmapper.mappers.TreeActionHarvester;
 import io.mateu.dtos.ServerSideComponentDto;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.fluent.Component;
@@ -103,12 +104,7 @@ public final class ComponentState {
             httpRequest);
       }
     }
-    return new ServerSideComponentDto(
-        httpRequest.getAttribute("upstreamComponentId") != null
-            ? httpRequest.getAttribute("upstreamComponentId").toString()
-            : UUID.randomUUID().toString(),
-        serverSideTypeOf(modelView),
-        consumedRoute,
+    var children =
         components.stream()
             .map(
                 component ->
@@ -120,11 +116,18 @@ public final class ComponentState {
                         consumedRoute,
                         initiatorComponentId,
                         httpRequest))
-            .toList(),
+            .toList();
+    return new ServerSideComponentDto(
+        httpRequest.getAttribute("upstreamComponentId") != null
+            ? httpRequest.getAttribute("upstreamComponentId").toString()
+            : UUID.randomUUID().toString(),
+        serverSideTypeOf(modelView),
+        consumedRoute,
+        children,
         getState(modelView, httpRequest),
         "width: 100%;",
         "",
-        mapActions(modelView, httpRequest),
+        TreeActionHarvester.withLoads(mapActions(modelView, httpRequest), children),
         mapTriggers(modelView, httpRequest),
         mapRules(modelView, httpRequest),
         mapValidations(modelView, route, httpRequest),
@@ -191,7 +194,7 @@ public final class ComponentState {
    * keys. Removing only the exact key left the nested value travelling (GA round 2, J5).
    */
   @SuppressWarnings("unchecked")
-  static void withoutHidden(Map<String, Object> state, String id) {
+  public static void withoutHidden(Map<String, Object> state, String id) {
     if (id == null || id.isEmpty()) {
       return;
     }

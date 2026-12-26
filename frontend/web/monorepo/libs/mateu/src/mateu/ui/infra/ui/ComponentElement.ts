@@ -436,6 +436,40 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
         this._lastOwnState = this.state
     }
 
+    /**
+     * A part that loads after the page wrote these keys: they are this element's own from here
+     * on, like a state answer of its own server — a parent re-binding `.state` from its older copy
+     * must not drop them (until the server speaks about them, or another view takes over).
+     */
+    protected adoptLoadedState(keys: readonly string[], next: Record<string, unknown>) {
+        // what the user typed (or a dialog bound) before the answer came stays: an edit wins
+        let merged = next
+        keys.forEach(key => {
+            if (this._locallyEdited.has(key) && this.state && key in this.state) {
+                if (merged === next) merged = { ...next }
+                merged[key] = this.state[key]
+            } else this._serverSaid.add(key)
+        })
+        this.state = merged
+        this._lastOwnState = merged
+    }
+
+    /** The keys the user edited that the server hasn't spoken about since (read before an answer is applied). */
+    protected get locallyEditedKeys(): ReadonlySet<string> {
+        return this._locallyEdited
+    }
+
+    /** A state this element itself decided (an answer read against its request): its own against a parent re-bind. */
+    protected adoptOwnState(next: Record<string, unknown>) {
+        this.state = next
+        this._lastOwnState = next
+    }
+
+    /** These keys are not this element's own any more (another record took the view): no defence for them. */
+    protected forgetOwnKeys(keys: readonly string[]) {
+        keys.forEach(key => { this._locallyEdited.delete(key); this._serverSaid.delete(key); this._seeded.delete(key) })
+    }
+
     protected adoptEditedState(fieldId: string, next: Record<string, any>) {
         this._locallyEdited.add(fieldId)
         this.state = next

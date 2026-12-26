@@ -349,6 +349,7 @@
   "idleTitle": "Are you still there?",
   "idleMessage": "For your security you will be signed out in {seconds} seconds.",
   "idleStay": "Stay signed in",
+  "flowStopped": "These steps stopped: the way they are defined has a mistake.",
   "stepUpTitle": "Confirm it's you",
   "stepUpCodePrompt": "Enter the code from your authenticator app.",
   "stepUpPasswordPrompt": "Enter your password.",

@@ -243,10 +243,11 @@ What each screen shows:
 ([why](/java-user-manual/build/capability-listings/#the-technical-id-is-not-a-column)); put
 `@Label("Code")` on it to keep it. ² An input for a user with the `manager` role.
 
-What the forms do not let the user write is never taken from the browser: a create starts the
+A save doesn't take from the browser what these forms don't let the user write: a create starts the
 hidden and read-only fields from a fresh instance — so the store fills `customerSince` in when it is
 missing — and an edit keeps the stored values of `customerSince`, `openOrders` and (for anyone but a
-manager) `creditLimit`. The annotations are the visibility rules of the form *and* of the save.
+manager) `creditLimit`. The annotations count for the form *and* for the save. Who may change a customer, or their credit limit, is
+checked in your use case too.
 
 - `@HiddenInEditor` hides a field on the editor only — the creation form has its own
   `@HiddenInCreate`; put both on a field that only the detail and the listing show.

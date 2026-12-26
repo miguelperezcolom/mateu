@@ -132,7 +132,7 @@ public class RunActionUseCase {
 
   private Flux<UIIncrementDto> handleRequest(RunActionCommand incoming) {
     log.debug("run action {}", incoming.actionId());
-    final RunActionCommand command;
+    final RunActionCommand guarded;
     // The client names the server-side type it is talking to; only types the application exposes
     // may be resolved (C1). Refused here, before anything loads, instantiates or asks the
     // container for the class — every path below (contract, preview, rest proxy, actions) and
@@ -145,10 +145,33 @@ public class RunActionUseCase {
       // place as the relative one (/page): read it as such, or the app answers for its own content
       // and the shell reloads forever (see MountPrefixedRoutes)
       var relative = asMountRootLoad(MountPrefixedRoutes.relativize(incoming));
-      var guarded = yamlUidlLoader != null ? yamlUidlLoader.guard(relative) : relative;
+      guarded = yamlUidlLoader != null ? yamlUidlLoader.guard(relative) : relative;
+    } catch (io.mateu.core.application.security.MateuForbiddenException e) {
+      return RESTFETCH_ACTION.equals(incoming.actionId()) && LoadCalls.isLoad(incoming)
+          ? Flux.just(LoadCalls.refused()) // one answer, whatever closed it
+          : Flux.error(e);
+    }
+    if (LoadFallback.isAnActionLoad(guarded)) {
+      return guarded(
+          guarded, () -> Flux.error(new io.mateu.uidl.UserFacingException(LoadFallback.NOTICE)));
+    }
+    return LoadFallback.postsIslands(guarded)
+        ? guarded(
+            guarded,
+            () ->
+                LoadFallback.withoutReplacedIslands(guarded, uiIncrementMapperProvider)
+                    .flatMapMany(this::handleGuarded))
+        : handleGuarded(guarded);
+  }
+
+  private Flux<UIIncrementDto> handleGuarded(RunActionCommand guarded) {
+    final RunActionCommand command;
+    try {
       // the islands that take part in the host's save (design A2/A5): a lazy level's state joins
       // the host's under its path before the host is built
-      command = io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.mergeLevels(guarded);
+      command =
+          YamlUidlLoader.withoutKept(
+              io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.mergeLevels(guarded));
     } catch (io.mateu.core.application.security.MateuForbiddenException e) {
       return Flux.error(e);
     }
@@ -261,6 +284,7 @@ public class RunActionUseCase {
                   taskId != null ? String.valueOf(taskId) : null, command.httpRequest()));
     }
     return (resolveInstance(command)
+            .flatMap(instance -> BlankSaves.refused(instance, command, uiIncrementMapperProvider))
             .flatMapMany(
                 instance ->
                     actionRunnerProvider
@@ -636,14 +660,36 @@ public class RunActionUseCase {
   public static final String RESTFETCH_ERROR_KEY = "_restfetchError";
 
   private Flux<UIIncrementDto> handleRestFetch(RunActionCommand command) {
+    if (LoadCalls.isLoad(command) && !LoadFallback.loadsLater(command.httpRequest())) {
+      return Flux.just(LoadCalls.refused());
+    }
     return resolveInstance(command)
         // The upstream call is a BLOCKING java.net.http send (once per selected row on the bulk
         // path): it must not run on the reactive event-loop thread that serves every other request,
         // so the whole fetch moves to the bounded elastic pool, made for exactly this.
         .flatMap(
             instance ->
-                Mono.fromCallable(() -> restProxy().fetch(instance, command))
+                Mono.fromCallable(
+                        () ->
+                            LoadCalls.isLoad(command)
+                                ? new LoadCalls(restProxy(), uiIncrementMapperProvider)
+                                    .fetch(instance, command)
+                                : restProxy().fetch(instance, command))
                     .subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic()))
+        // a part of a page that is not the caller's is refused like one that is not in it
+        .onErrorResume(
+            io.mateu.core.application.security.MateuForbiddenException.class,
+            e ->
+                LoadCalls.isLoad(command)
+                    ? Mono.just(LoadCalls.refused())
+                    : Mono.<UIIncrementDto>error(e))
+        .onErrorResume(
+            io.mateu.uidl.UserFacingException.class,
+            e ->
+                LoadCalls.isLoad(command)
+                        && io.mateu.core.infra.security.PageScope.RELOAD.equals(e.getMessage())
+                    ? Mono.just(LoadCalls.stale())
+                    : Mono.<UIIncrementDto>error(e))
         .flux();
   }
 
@@ -731,6 +777,13 @@ public class RunActionUseCase {
         .map(io.mateu.core.domain.out.fragmentmapper.mappers.ReferencedRestSources::apply)
         // the `route` scope: every level's path parameters, in the data of each drawn view
         .map(increment -> RouteParamsData.apply(increment, command.route(), command.httpRequest()))
+        // the rows of a listing with columns the server loads after them
+        .flatMap(increment -> RowSeals.apply(increment, command, uiIncrementMapperProvider))
+        // ...a renderer that does not load parts after the page gets none
+        .map(increment -> LoadFallback.apply(increment, command))
+        .map(increment -> SameRecord.apply(increment, command))
+        // ...and no source that would fill what is locked for the caller
+        .map(increment -> LoadLocks.apply(increment, command.httpRequest()))
         .map(
             increment ->
                 io.mateu.core.domain.out.componentmapper.ScopeSeals.sealPage(

@@ -349,6 +349,7 @@
   "idleTitle": "Êtes-vous toujours là ?",
   "idleMessage": "Pour votre sécurité, vous serez déconnecté dans {seconds} secondes.",
   "idleStay": "Rester connecté",
+  "flowStopped": "Ces étapes se sont arrêtées : leur définition contient une erreur.",
   "stepUpTitle": "Confirmez votre identité",
   "stepUpCodePrompt": "Saisissez le code de votre application d’authentification.",
   "stepUpPasswordPrompt": "Saisissez votre mot de passe.",

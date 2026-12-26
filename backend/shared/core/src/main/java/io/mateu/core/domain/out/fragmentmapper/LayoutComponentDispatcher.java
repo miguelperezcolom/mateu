@@ -27,6 +27,7 @@ import static io.mateu.core.domain.out.fragmentmapper.mappers.TabLayoutMapper.ma
 import static io.mateu.core.domain.out.fragmentmapper.mappers.TabMapper.mapTabToDto;
 import static io.mateu.core.domain.out.fragmentmapper.mappers.VerticalLayoutMapper.mapVerticalLayoutToDto;
 
+import io.mateu.core.domain.out.fragmentmapper.mappers.Loads;
 import io.mateu.dtos.ComponentDto;
 import io.mateu.uidl.data.*;
 import io.mateu.uidl.fluent.*;
@@ -78,15 +79,21 @@ final class LayoutComponentDispatcher {
           accordionLayout, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
     }
     if (component instanceof AccordionPanel accordionPanel) {
-      return mapAccordionPanelToDto(
-          accordionPanel, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
+      return Loads.part(
+          accordionPanel.load(),
+          mapAccordionPanelToDto(
+              accordionPanel, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest),
+          httpRequest);
     }
     if (component instanceof TabLayout tabLayout) {
       return mapTabLayoutToDto(
           tabLayout, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
     }
     if (component instanceof Tab tab) {
-      return mapTabToDto(tab, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
+      return Loads.part(
+          tab.load(),
+          mapTabToDto(tab, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest),
+          httpRequest);
     }
     if (component instanceof BoardLayout boardLayout) {
       return mapBoardLayoutToDto(

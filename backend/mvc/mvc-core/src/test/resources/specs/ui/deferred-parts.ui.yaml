@@ -1,0 +1,5 @@
+# Fixture for DeferredPartsIT: definition pages, one with a part that loads after it.
+type: UI
+basePath: /deferred-yaml
+routes:
+  - deferred-parts-routes.yaml

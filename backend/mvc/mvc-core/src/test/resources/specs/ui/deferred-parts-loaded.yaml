@@ -1,0 +1,12 @@
+layout:
+  type: VerticalLayout
+  content:
+    - type: Card
+      id: guest
+      content: {type: Text, text: "${state.guest.name}"}
+      load: {source: {url: /service/guest, proxy: true}, into: [guest]}
+    - type: Card
+      id: card
+      eyesOnly: {roles: [editor]}
+      content: {type: Text, text: "${state.card}"}
+      load: {source: {url: /service/guest, proxy: true}, resultPath: card, into: [card]}

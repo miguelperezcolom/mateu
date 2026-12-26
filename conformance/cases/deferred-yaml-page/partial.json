@@ -1,0 +1,51 @@
+{
+  "commands" : [ {
+    "data" : "Kpis partial",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "children" : [ {
+          "id" : "open-card",
+          "load" : {
+            "into" : [ "open" ],
+            "source" : {
+              "url" : "/kpis"
+            }
+          },
+          "metadata" : {
+            "content" : {
+              "metadata" : {
+                "container" : "div",
+                "text" : "${state.open}",
+                "type" : "Text"
+              },
+              "type" : "ClientSide"
+            },
+            "title" : {
+              "metadata" : {
+                "container" : "div",
+                "text" : "Open",
+                "type" : "Text"
+              },
+              "type" : "ClientSide"
+            },
+            "type" : "Card"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "type" : "VerticalLayout"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "style" : "max-width:900px;margin: auto;",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

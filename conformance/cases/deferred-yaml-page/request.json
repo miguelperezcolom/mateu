@@ -1,0 +1,7 @@
+{
+  "route": "/kpis",
+  "also": {
+    "bare": "/kpis-bare",
+    "partial": "/kpis-partial"
+  }
+}

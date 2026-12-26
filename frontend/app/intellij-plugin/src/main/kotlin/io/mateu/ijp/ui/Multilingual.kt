@@ -287,12 +287,10 @@ object Multilingual {
             failed = false
             busy[ctx] = true
             redraw()
-            var answered = false
             // an answer resets the screen's live state before its data lands (AppContext.runAction);
             // a data-only answer redraws nothing, so what the user typed elsewhere is put back
             val saved = HashMap(ctx.currentComponentState)
             ctx.registerFieldDataHandler("_translations") { data ->
-                answered = true
                 for ((k, v) in saved) if (!ctx.currentComponentState.containsKey(k)) ctx.currentComponentState[k] = v
                 val translations = textsOf(data)
                 SwingUtilities.invokeLater {
@@ -302,12 +300,12 @@ object Multilingual {
                     redraw()
                 }
             }
-            ctx.runAction(action, mapOf("_text" to texts[source], "_from" to source, "_targets" to targets), silent = true) { ok ->
+            ctx.runAction(action, mapOf("_text" to texts[source], "_from" to source, "_targets" to targets), silent = true) { outcome ->
                 SwingUtilities.invokeLater {
                     ctx.unregisterFieldDataHandler("_translations")
                     busy.remove(ctx)
                     translating = false
-                    if (!ok || !answered) failed = !ok
+                    failed = outcome == io.mateu.ijp.state.ActionOutcome.ERROR
                     redraw()
                 }
             }

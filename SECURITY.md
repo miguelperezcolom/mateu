@@ -33,10 +33,12 @@ longer, we tell you why and agree a new date.
 
 | Version | Supported |
 |---|---|
-| 3.3.x — the latest 3.3 release | ✅ security fixes, in the next patch release |
-| 3.2.x | ❌ upgrade to the latest 3.3 |
-| 3.1.x | ❌ since 2026-12-23 — upgrade to the latest 3.3 ([Upgrading to 3.3](https://mateu.io/reference/upgrading-to-3-3/)) |
-| 3.0.x | ❌ since 2026-12-23 — upgrade to the latest 3.3 ([Upgrading to 3.3](https://mateu.io/reference/upgrading-to-3-3/)) |
+| 3.5.x — the latest 3.5 release | ✅ security fixes, in the next patch release |
+| 3.4.x | ❌ upgrade to the latest 3.5 |
+| 3.3.x | ❌ upgrade to the latest 3.5 |
+| 3.2.x | ❌ upgrade to the latest 3.5 |
+| 3.1.x | ❌ since 2026-12-23 — upgrade to the latest 3.5 (start with [Upgrading to 3.3](https://mateu.io/reference/upgrading-to-3-3/)) |
+| 3.0.x | ❌ since 2026-12-23 — upgrade to the latest 3.5 (start with [Upgrading to 3.3](https://mateu.io/reference/upgrading-to-3-3/)) |
 | Older 3.0 betas and alphas | ❌ — upgrade to the latest release ([migration guide](https://mateu.io/reference/migrating-from-alpha/)) |
 | 1.x / 2.x | ❌ |
 

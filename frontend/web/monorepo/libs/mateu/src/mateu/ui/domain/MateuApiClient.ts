@@ -65,6 +65,13 @@ export interface RunActionOptions {
     /** Streams only: Retry pressed in the task center — a failure is told even with no screen left. */
     fromTaskCenter?: boolean
     /**
+     * A flow that waits for this action (flowSteps.ts): told once how it ended, after its answer
+     * was applied — `ok`, `error` (a failed request, or an answer carrying any error message) or
+     * `cancelled` (the view went away, the step-up was cancelled).
+     */
+    // `status`: the HTTP status of a run that failed in transport (a part's action load tells a 403 apart)
+    flowSettle?: (outcome: 'ok' | 'error' | 'cancelled', answer?: { closesOverlay?: boolean, status?: number }) => void
+    /**
      * Streams only: a `_progress-resume` stream, and the tasks it follows. They count as reported
      * from the first byte, and it is the last try: what it leaves running ends failed.
      */

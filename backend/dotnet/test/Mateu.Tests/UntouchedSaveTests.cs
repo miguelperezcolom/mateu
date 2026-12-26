@@ -344,32 +344,26 @@ public sealed class UntouchedSaveTests
 
     private static void Served(Dictionary<string, string> files, Action<Func<string, string, string, string, JsonObject, JsonObject?, JsonNode>> test)
     {
-        var dir = Directory.CreateTempSubdirectory("untouched-").FullName;
-        try
+        var configuration = OneConfiguration.Of(FixturesOnly.Registry("Saved", "Located", "Itself"), files);
+        test((role, route, type, action, state, parameters) =>
         {
-            foreach (var (name, text) in files) File.WriteAllText(Path.Combine(dir, name), text);
-            test((role, route, type, action, state, parameters) =>
+            try
             {
-                try
-                {
-                    return Wire(new SyncHandler(new MateuRegistry(typeof(SavedPart).Assembly), specsDir: dir, identity: () => new Identity(Roles: [role]))
-                {
-                    RequestQuery = () => route.Split('?') is [_, var query]
-                        ? query.Split('&').Select(e => e.Split('=')).ToDictionary(e => e[0], e => e[1]) : new Dictionary<string, string>(),
-                }.Handle(new RunActionRqDto
-                {
-                    Route = route, ConsumedRoute = "/" + route.Split('/', '?')[1], InitiatorComponentId = "x", ServerSideType = type, ActionId = action,
-                    ComponentState = state.Deserialize<Dictionary<string, object?>>()!,
-                    Parameters = (parameters ?? []).Deserialize<Dictionary<string, object?>>()!,
-                }));
-                }
-                catch (UserFacingException said)
-                {
-                    return JsonValue.Create(said.Message)!;
-                }
-            });
-        }
-        finally { Directory.Delete(dir, true); }
+                return Wire(configuration.Server(() => new Identity(Roles: [role]),
+                    query: () => route.Split('?') is [_, var query]
+                        ? query.Split('&').Select(e => e.Split('=')).ToDictionary(e => e[0], e => e[1]) : new Dictionary<string, string>())
+                    .Handle(new RunActionRqDto
+                    {
+                        Route = route, ConsumedRoute = "/" + route.Split('/', '?')[1], InitiatorComponentId = "x", ServerSideType = type, ActionId = action,
+                        ComponentState = state.Deserialize<Dictionary<string, object?>>()!,
+                        Parameters = (parameters ?? []).Deserialize<Dictionary<string, object?>>()!,
+                    }));
+            }
+            catch (UserFacingException said)
+            {
+                return JsonValue.Create(said.Message)!;
+            }
+        });
     }
 
     [Theory]

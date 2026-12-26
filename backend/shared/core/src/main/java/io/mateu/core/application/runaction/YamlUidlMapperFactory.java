@@ -204,6 +204,8 @@ final class YamlUidlMapperFactory {
         new NamedType(io.mateu.uidl.data.AdvancedCreateEditPage.class, "AdvancedCreateEditPage"),
         new NamedType(io.mateu.uidl.data.MultimediaContentPage.class, "MultimediaContentPage"),
         new NamedType(io.mateu.uidl.data.MessagePage.class, "MessagePage"),
+        // never authored: what LoadedNodes makes of a component with a `load:`
+        new NamedType(io.mateu.uidl.data.LoadedPart.class, "LoadedPart"),
         new NamedType(AccordionLayout.class, "AccordionLayout"),
         new NamedType(AccordionPanel.class, "AccordionPanel"),
         new NamedType(Anchor.class, "Anchor"),

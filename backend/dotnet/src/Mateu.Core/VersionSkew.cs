@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -133,6 +134,39 @@ internal sealed class VersionSkew
         if (_warned.Count >= MaxRememberedRenderers || !_warned.TryAdd(value, 0)) return null;
         return $"Renderer '{value}' speaks wire {version}; this server speaks {serverWireVersion}. "
                + "Upgrade the renderer or the server so their majors match.";
+    }
+
+    /// <summary>The Mateu release whose renderers run flows that wait (a <c>Flow</c> command).</summary>
+    public const string FlowsSince = "3.5.0";
+
+    /// <summary>The token a renderer that runs flows adds to <c>X-Mateu-Renderer</c>.</summary>
+    public const string FlowsToken = "flows/";
+
+    private static readonly AsyncLocal<StrongBox<bool>?> FlowServed = new();
+    private readonly ConcurrentDictionary<string, byte> _warnedFlows = new(StringComparer.Ordinal);
+
+    /// <summary>Starts watching one request for a <c>Flow</c> command (the middleware, before the handler).</summary>
+    internal static StrongBox<bool> WatchFlows() => FlowServed.Value = new StrongBox<bool>(false);
+
+    /// <summary>A <c>Flow</c> command is being served on this request (ActionRegistry.Commands).</summary>
+    internal static void NoteFlowServed()
+    {
+        if (FlowServed.Value is { } box) box.Value = true;
+    }
+
+    /// <summary>A first-party renderer (a <c>wire/</c> header) without the <c>flows/</c> token.</summary>
+    public static bool PredatesFlows(string? header) =>
+        WireOf(header) is not null && !header!.Contains(FlowsToken, StringComparison.Ordinal);
+
+    /// <summary>The warning, once per renderer value, for a renderer that predates flows and was served
+    /// one: its buttons with such a flow do nothing. Null otherwise.</summary>
+    public string? FlowWarningFor(string? header)
+    {
+        if (!PredatesFlows(header)) return null;
+        var value = MateuLogging.Safe(header!.Trim());
+        if (_warnedFlows.Count >= MaxRememberedRenderers || !_warnedFlows.TryAdd(value, 0)) return null;
+        return $"Renderer '{value}' does not run flows that wait (steps with onSuccess, onError or when): "
+               + $"its buttons with such a flow do nothing. Upgrade it to Mateu {FlowsSince} or later.";
     }
 
     /// <summary>Whether <paramref name="path"/> is one of Mateu's endpoints (a <c>/mateu/</c> segment).</summary>

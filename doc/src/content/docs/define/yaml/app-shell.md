@@ -217,8 +217,11 @@ globalSearch:
 - **`contextSelectors`** — `fieldName`, `label` (default: the field name, humanized) and either
   static `options` or an `optionsSource`. The picked value is kept by the browser and sent in the
   app state of every request, exactly like an `@AppContext` picker (a Java server reads it with
-  `HttpRequest.appContext(fieldName)`). A source is called with `${state.searchText}` (what the user
-  typed in the picker), so a large list can be searched server-side.
+  `HttpRequest.appContext(fieldName)`). The value comes from the browser: the code or the service
+  that uses it to choose data must check that this user may use it (see
+  [Application context selector](/ux-patterns/app-context/#check-the-value-before-you-use-it)).
+  A source is called with `${state.searchText}` (what the user typed in the picker), so a large
+  list can be searched server-side.
 - **`headerActions`** — `label`, `icon`, and either `route` (in-app navigation, relative to the
   mount like the menu's routes) or `actionId`: one of the shell's `actions:` flows or an
   [action-catalogue](/concepts/action-catalogue/) entry runs **in the browser**, like a menu

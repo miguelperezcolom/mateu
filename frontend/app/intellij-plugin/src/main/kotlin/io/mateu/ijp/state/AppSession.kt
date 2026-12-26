@@ -31,6 +31,8 @@ class AppSession(
 
     /** Control/context data echoed back on every request; seeded from the launch config. */
     val appState: MutableMap<String, Any?> = HashMap(config)
+    /** The app's data the answers brought, as the conditions of flows read it. */
+    val appData: MutableMap<String, Any?> = HashMap()
 
     /** Off-EDT work (HTTP). UI mutations always hop back onto the EDT via [SwingUtilities.invokeLater]. */
     val executor: ExecutorService = Executors.newCachedThreadPool { r ->
@@ -96,7 +98,8 @@ class AppSession(
     var onAppMenuChanged: (() -> Unit)? = null
 
     // ── overlays (Drawer/Dialog) — close callbacks, topmost last (CloseModal unwinds one) ──
-    private val overlays = ArrayDeque<() -> Unit>()
+    private class OpenOverlay(val close: () -> Unit, val view: () -> AppContext?)
+    private val overlays = ArrayDeque<OpenOverlay>()
 
     /**
      * Open overlays by their own id → refresh-in-place callback (component, state, data); it answers
@@ -107,10 +110,12 @@ class AppSession(
     /** Open overlays by id that take a STATE update aimed at them (a LongTask's progress steps). */
     val overlayStateUpdaters = HashMap<String, (com.fasterxml.jackson.databind.JsonNode) -> Unit>()
 
-    fun pushOverlay(close: () -> Unit) = overlays.addLast(close)
-    fun removeOverlay(close: () -> Unit) = overlays.remove(close)
+    fun pushOverlay(view: () -> AppContext? = { null }, close: () -> Unit) { overlays.addLast(OpenOverlay(close, view)) }
+    fun removeOverlay(close: () -> Unit) = overlays.removeAll { it.close === close }
+    /** The context the overlay in front renders in. */
+    fun topOverlay(): AppContext? = overlays.lastOrNull()?.view?.invoke()
     fun closeTopOverlay() {
-        overlays.removeLastOrNull()?.invoke()
+        overlays.removeLastOrNull()?.close?.invoke()
     }
 
     /** Fired when an @AppContext selector changes — the host reloads the app shell. */
@@ -394,7 +399,7 @@ class AppSession(
     var actionCatalogue: com.fasterxml.jackson.databind.JsonNode? = null
 
     /** Runs a catalogue REST action reached from the menu (no view state); set by the host view. */
-    var restActionRunner: ((String, com.fasterxml.jackson.databind.JsonNode) -> Unit)? = null
+    var restActionRunner: ((String, com.fasterxml.jackson.databind.JsonNode, (ActionOutcome) -> Unit) -> Unit)? = null
 
     /** The app's root route (`App.rootRoute`): shell-flow routes are relative to the mount. */
     var appRootRoute: String = ""
@@ -423,34 +428,84 @@ class AppSession(
             openViewHandler?.invoke(t("label"), t("route"), t("consumedRoute"), t("serverSideType"), t("actionId"))
             return
         }
-        for (effect in ShellFlows.effects(item, appActions, actionCatalogue)) {
-            when (effect) {
-                is ShellFlows.Effect.Navigate -> {
-                    val root = appRootRoute.trimEnd('/')
-                    openViewHandler?.invoke(effect.route, "$root/${effect.route}", appRootRoute, null, null)
-                }
-                is ShellFlows.Effect.Url -> io.mateu.ijp.ui.SafeHtml.browse(effect.url) { java.awt.Desktop.getDesktop().browse(java.net.URI(it)) }
-                is ShellFlows.Effect.RunAction -> openViewHandler?.invoke(
-                    t("label").ifBlank { effect.actionId },
-                    homeRoute ?: appRootRoute,
-                    homeConsumedRoute ?: "",
-                    appServerSideType ?: homeServerSideType,
-                    effect.actionId,
-                )
-                is ShellFlows.Effect.RestAction -> restActionRunner?.invoke(effect.actionId, effect.restAction)
-                    ?: openViewHandler?.invoke(
-                        t("label").ifBlank { effect.actionId },
-                        homeRoute ?: appRootRoute,
-                        homeConsumedRoute ?: "",
-                        appServerSideType ?: homeServerSideType,
-                        effect.actionId,
-                    )
-                is ShellFlows.Effect.Event -> dispatchEvent(effect.eventName, effect.payload)
-                is ShellFlows.Effect.CloseOverlay -> {
-                    closeTopOverlay()
-                    effect.eventName?.let { dispatchEvent(it, effect.payload) }
-                }
+        for (effect in ShellFlows.effects(item, appActions, actionCatalogue)) perform(effect, t("label"))
+    }
+
+    /** Does what a menu leaf's rule asks; [label] names the view an action's answer opens in. */
+    private fun perform(effect: ShellFlows.Effect, label: String) {
+        when (effect) {
+            is ShellFlows.Effect.Navigate -> {
+                val root = appRootRoute.trimEnd('/')
+                openViewHandler?.invoke(effect.route, "$root/${effect.route}", appRootRoute, null, null)
             }
+            is ShellFlows.Effect.Url -> io.mateu.ijp.ui.SafeHtml.browse(effect.url) { java.awt.Desktop.getDesktop().browse(java.net.URI(it)) }
+            is ShellFlows.Effect.RunAction -> openViewHandler?.invoke(
+                label.ifBlank { effect.actionId },
+                homeRoute ?: appRootRoute,
+                homeConsumedRoute ?: "",
+                appServerSideType ?: homeServerSideType,
+                effect.actionId,
+            )
+            is ShellFlows.Effect.RestAction -> restActionRunner?.invoke(effect.actionId, effect.restAction) {}
+                ?: perform(ShellFlows.Effect.RunAction(effect.actionId), label)
+            is ShellFlows.Effect.Event -> dispatchEvent(effect.eventName, effect.payload)
+            is ShellFlows.Effect.CloseOverlay -> {
+                closeTopOverlay()
+                effect.eventName?.let { dispatchEvent(it, effect.payload) }
+            }
+            is ShellFlows.Effect.Flow -> {
+                // one run at a time: a second click on the entry while its steps wait does nothing
+                if (!runningShellFlows.add(effect.actionId)) return
+                FlowSteps.start(effect.flow, ShellFlowHost(label), effect.actionId) { runningShellFlows.remove(effect.actionId) }
+            }
+        }
+    }
+
+    private val runningShellFlows = HashSet<String>()
+
+    /** The steps a menu entry runs: no page is behind them, so their `state` and `data` are empty. */
+    private inner class ShellFlowHost(private val label: String) : FlowSteps.Host {
+        override val owner = "shell"
+
+        private fun scope(): Map<String, Any?> = mapOf(
+            "state" to emptyMap<String, Any?>(), "data" to emptyMap<String, Any?>(),
+            "appState" to appState, "appData" to appData, "route" to (activeView?.routeScope ?: emptyMap<String, Any?>()),
+        )
+
+        override fun apply(command: com.fasterxml.jackson.databind.JsonNode): Boolean {
+            val resolved = if (command.path("type").asText() != "NavigateTo") command
+                else (command.deepCopy() as com.fasterxml.jackson.databind.node.ObjectNode)
+                    .put("data", Expressions.interpolateUrl(command.path("data").asText(""), scope()))
+            ShellFlows.commandEffect(resolved)?.let { perform(it, label) }
+            return false // a menu is in no overlay
+        }
+
+        override fun run(
+            actionId: String, parameters: com.fasterxml.jackson.databind.JsonNode?, run: FlowSteps.Run,
+            last: Boolean, done: (FlowSteps.Answer) -> Unit,
+        ) {
+            val rest = ShellFlows.resolve(actionId, appActions, actionCatalogue)?.path("restAction")?.takeIf { it.isObject }
+            val runner = restActionRunner
+            if (rest != null && runner != null) return runner(actionId, rest) { done(FlowSteps.Answer(it)) }
+            if (last) {
+                perform(ShellFlows.Effect.RunAction(actionId), label)
+                return done(FlowSteps.Answer(ActionOutcome.OK)) // nothing depends on how it ends
+            }
+            // the answer opens in a view of its own, which tells nobody how it ended: rather than take
+            // it for a success, the steps stop here
+            println("[Mateu] A menu's steps can not wait for the server action \"$actionId\": stopped, nothing sent.")
+            notifier?.invoke(null, FlowSteps.texts(io.mateu.ijp.ui.MoneyValues.uiLocale()).notFromMenu(actionId), "error", null)
+            done(FlowSteps.Answer(ActionOutcome.CANCELLED))
+        }
+
+        override fun flowOf(actionId: String) =
+            FlowSteps.flowOfCommands(ShellFlows.resolve(actionId, appActions, actionCatalogue)?.path("commands"))
+        override fun condition(expr: String) = Expressions.condition(expr, scope())
+        override fun alive() = true
+        override fun warn(message: String) = println("[Mateu] $message")
+        override fun fail(failure: FlowSteps.Failure, message: String) {
+            println("[Mateu] ${failure.code}: $message")
+            notifier?.invoke(null, FlowSteps.texts(io.mateu.ijp.ui.MoneyValues.uiLocale()).stopped, "error", null)
         }
     }
 

@@ -95,7 +95,7 @@ to expose:
 mateu.mcp.enabled=true
 ```
 
-Permissions are still enforced per request over the caller's token, exactly as on the UI endpoints.
+Mateu applies the roles you declare to these requests as on the UI endpoints, as one more barrier. Your use cases have to check too.
 
 ## Development mode (live reload)
 

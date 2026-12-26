@@ -86,7 +86,7 @@ final class YamlPartials {
       for (var child : array) {
         var items =
             isYamlPartial(child)
-                ? guarded(child, itemsOf(child.path("ref").asText(), chain))
+                ? loaded(child, guarded(child, itemsOf(child.path("ref").asText(), chain)))
                 : null;
         if (items != null) {
           items.forEach(out::add);
@@ -103,7 +103,7 @@ final class YamlPartials {
         var value = object.get(name);
         var items =
             isYamlPartial(value)
-                ? guarded(value, itemsOf(value.path("ref").asText(), chain))
+                ? loaded(value, guarded(value, itemsOf(value.path("ref").asText(), chain)))
                 : null;
         if (items == null) {
           object.set(name, composeNode(value, chain));
@@ -200,6 +200,29 @@ final class YamlPartials {
     var content = stack.putArray("content");
     items.forEach(content::add);
     return List.of(stack);
+  }
+
+  /**
+   * {@code items} as one part when the reference to the partial says how it loads: they are filled
+   * together, so they are stacked.
+   */
+  private static List<JsonNode> loaded(JsonNode reference, List<JsonNode> items) {
+    if (items == null || items.isEmpty() || !reference.path(LoadedNodes.LOAD).isObject()) {
+      return items;
+    }
+    var part = MAPPER.createObjectNode();
+    part.put("type", "VerticalLayout");
+    // who may not see it is not told what it loads either
+    ACCESS_KEYS.stream()
+        .filter(reference::has)
+        .forEach(key -> part.set(key, reference.get(key).deepCopy()));
+    if (reference.hasNonNull("id")) {
+      part.set("id", reference.get("id"));
+    }
+    var content = part.putArray("content");
+    items.forEach(content::add);
+    part.set(LoadedNodes.LOAD, reference.get(LoadedNodes.LOAD).deepCopy());
+    return List.of(part);
   }
 
   /** The partial's file as a source tree, field types applied; null when there is none. */

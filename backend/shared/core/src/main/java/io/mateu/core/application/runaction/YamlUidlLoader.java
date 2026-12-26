@@ -749,6 +749,10 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
         }
       };
 
+  static java.util.Set<Class<?>> listsIn(Class<?> page) {
+    return LISTS_IN.get(page);
+  }
+
   private java.util.Set<Class<?>> openPages(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var pages = new java.util.LinkedHashSet<>(served(httpRequest));
     pages.removeIf(page -> !mayOpen(page, httpRequest));
@@ -966,6 +970,29 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       return java.util.Set.of();
     }
     return listsOf(record, loader.openPages(httpRequest), httpRequest);
+  }
+
+  /**
+   * Whether {@code type} is what some list served by the application, open or not, has forms of.
+   */
+  static boolean isOfAList(Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return !listsOf(type, served(httpRequest), null).isEmpty();
+  }
+
+  /** Every list in the pages the application serves, open or not. */
+  static java.util.Set<Class<?>> listsServed(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var lists = new java.util.LinkedHashSet<Class<?>>();
+    served(httpRequest).forEach(page -> lists.addAll(LISTS_IN.get(page)));
+    return lists;
+  }
+
+  /** The lists the pages the caller may open show them. */
+  static java.util.Set<Class<?>> listsOpen(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var lists = new java.util.LinkedHashSet<Class<?>>();
+    if (httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader loader) {
+      loader.openPages(httpRequest).forEach(page -> listsIn(page, lists, httpRequest, 4));
+    }
+    return lists;
   }
 
   private boolean mayOpen(Class<?> page, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
@@ -2315,6 +2342,10 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       narrowed = withoutLocked(narrowed, ofPieces.locked());
       locked.addAll(ofPieces.locked());
       hidden.addAll(ofPieces.hidden());
+      if (httpRequest != null && actionId != null && !actionId.isBlank()) {
+        // a save is checked against what its form loads after the page (BlankSaves)
+        DeclaredLoads.inItsFiles(LayoutLoads.of(spec.layout(), httpRequest), httpRequest);
+      }
       if (!spec.dependsOnRequest()) {
         continue;
       }
@@ -2668,6 +2699,25 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     var narrowed = new java.util.LinkedHashMap<>(command.componentState());
     locked.forEach(narrowed::remove);
     return command.withComponentState(narrowed);
+  }
+
+  /**
+   * {@code command} without what the page's files keep from the caller, in every spelling its state
+   * has it once the levels are in it.
+   */
+  static RunActionCommand withoutKept(RunActionCommand command) {
+    if (command.componentState() == null
+        || command.httpRequest() == null
+        || !(command
+                .httpRequest()
+                .getAttribute(io.mateu.core.infra.security.PageScope.LOCKED_ELSEWHERE)
+            instanceof java.util.Collection<?> names)) {
+      return command;
+    }
+    var state = new java.util.LinkedHashMap<>(command.componentState());
+    names.forEach(
+        name -> io.mateu.core.domain.ComponentState.withoutHidden(state, String.valueOf(name)));
+    return state.equals(command.componentState()) ? command : command.withComponentState(state);
   }
 
   /** The action catalogue, when there is a bean context to ask (null in a bare unit test). */
@@ -3148,7 +3198,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     var node = root.has("layout") ? root.get("layout") : root;
     // Field types are defaults resolved BEFORE the tree becomes components, so a FormField and a
     // GridColumn share one vocabulary and the wire never carries `fieldType`.
-    return mapper.treeToValue(fieldTypes.resolve(node), Component.class);
+    return mapper.treeToValue(LoadedNodes.wrapped(fieldTypes.resolve(node)), Component.class);
   }
 
   private InputStream resolve(String path) {

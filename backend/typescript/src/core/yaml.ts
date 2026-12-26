@@ -18,7 +18,7 @@ import { camelcasize, humanizeConstant } from "./naming.js";
 import { requiredCondition } from "./validation.js";
 import { trimSlashes } from "./paths.js";
 import { busyLabelOf } from "./request.js";
-import { buttonGroupDto, finishLayout, gridColumnMetadata, formFieldExtras, isComponentNode, layoutStyle, mapSpecialYaml, stepCommand } from "./yamlComponents.js";
+import { buttonGroupDto, finishLayout, gridColumnMetadata, formFieldExtras, isComponentNode, layoutStyle, mapSpecialYaml, stepCommands } from "./yamlComponents.js";
 
 import type { RouteEntry } from "../uidl/routes.js";
 export type { RouteEntry };
@@ -960,7 +960,7 @@ function actionDto(a: Json): Json {
     }
     out["restAction"] = ra;
   }
-  if (Array.isArray(a["steps"])) out["commands"] = (a["steps"] as Json[]).map(stepCommand);
+  if (Array.isArray(a["steps"])) out["commands"] = stepCommands(a["steps"] as Json[]);
   return out;
 }
 

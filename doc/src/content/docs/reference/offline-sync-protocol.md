@@ -110,7 +110,7 @@ name, label or description.
 
 `cursor` is what the previous page answered as `nextCursor` (`null` the first time). `limit`
 defaults to 500, capped at `mateu.offline.max-page-size` (1000). Records are serialised exactly as a
-listing row, so the fields the caller may not read never leave. `resetRequired: true` = drop the
+listing row, with much of what `@EyesOnly` hides from the caller left out. `pull` returns only what each person may have. `resetRequired: true` = drop the
 copy and replace it with what follows. A page beyond the dataset's `maxRecords` is cut there.
 
 ### `_offline-push {dataset, change}`
@@ -130,7 +130,7 @@ Sent with the header `Idempotency-Key: <changeId>`. One of three answers:
 ```
 
 Before the app's `SyncSource.push` runs, the server checks the direction, the bound crud's write
-gates, drops the fields the caller could not write, runs bean validation (`rejected`, the source is
+gates, drops much of what the caller could not write online, runs bean validation (`rejected`, the source is
 never called) and checks that every file field holds a stored file (`rejected` with "This file has
 not been uploaded."). A repeated `Idempotency-Key` answers the remembered result; a validation
 refusal is not remembered.

@@ -108,12 +108,14 @@ final class PageContentBuilder {
                         "", field, instance, initiatorComponentId, httpRequest, 1)
                     : labelled(
                         field,
-                        mapToComponent(
-                            getValue(field, instance),
-                            baseUrl,
-                            route,
-                            initiatorComponentId,
-                            httpRequest)))
+                        LoadAnnotations.part(
+                            field,
+                            mapToComponent(
+                                getValue(field, instance),
+                                baseUrl,
+                                route,
+                                initiatorComponentId,
+                                httpRequest))))
         .toList();
   }
 

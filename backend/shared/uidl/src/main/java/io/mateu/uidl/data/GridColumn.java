@@ -58,8 +58,84 @@ public record GridColumn(
     @Experimental("tone by rule (3.0.23)") List<ToneRule> toneWhen,
     // A cell that SHOWS another row value than the one it holds (a @Lookup column: the id stays
     // the value, its label is drawn): the row key with the text to draw; null = the value itself.
-    @Experimental("lookup labels in listings (3.4)") String labelPath)
+    @Experimental("lookup labels in listings (3.5)") String labelPath,
+    // Each cell is filled after the rows, from a source that reads the row. Null = in the row.
+    @Experimental("parts that load after the page (since 3.5)") Load load)
     implements GridContent {
+
+  /** The shape before cells that load after the rows (3.5): no {@code load}. */
+  public GridColumn(
+      String id,
+      String label,
+      FieldDataType dataType,
+      FieldStereotype stereotype,
+      String style,
+      String cssClasses,
+      ColumnAlignment align,
+      boolean sortable,
+      String sortingProperty,
+      boolean filterable,
+      boolean frozen,
+      boolean frozenToEnd,
+      boolean autoWidth,
+      String flexGrow,
+      boolean resizable,
+      String width,
+      String tooltipPath,
+      String actionId,
+      String text,
+      String captionPath,
+      String leadingPath,
+      Integer priority,
+      boolean identifier,
+      boolean editable,
+      String editorType,
+      List<Option> editorOptions,
+      Double weight,
+      String aggregate,
+      Integer line,
+      java.util.Map<String, String> tones,
+      java.util.Map<String, String> valueLabels,
+      java.util.Map<String, IconSpec> icons,
+      List<ToneRule> toneWhen,
+      String labelPath) {
+    this(
+        id,
+        label,
+        dataType,
+        stereotype,
+        style,
+        cssClasses,
+        align,
+        sortable,
+        sortingProperty,
+        filterable,
+        frozen,
+        frozenToEnd,
+        autoWidth,
+        flexGrow,
+        resizable,
+        width,
+        tooltipPath,
+        actionId,
+        text,
+        captionPath,
+        leadingPath,
+        priority,
+        identifier,
+        editable,
+        editorType,
+        editorOptions,
+        weight,
+        aggregate,
+        line,
+        tones,
+        valueLabels,
+        icons,
+        toneWhen,
+        labelPath,
+        null);
+  }
 
   /** The shape before {@code labelPath}, kept so code compiled against it keeps linking. */
   public GridColumn(
@@ -130,6 +206,7 @@ public record GridColumn(
         valueLabels,
         icons,
         toneWhen,
+        null,
         null);
   }
 
@@ -198,6 +275,7 @@ public record GridColumn(
         line,
         tones,
         valueLabels,
+        null,
         null,
         null);
   }

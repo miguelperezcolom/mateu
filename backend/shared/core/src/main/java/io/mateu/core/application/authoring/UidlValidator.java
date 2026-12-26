@@ -4,9 +4,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.mateu.core.application.runaction.LoadedNodes;
+import io.mateu.core.application.security.YamlAccess;
+import io.mateu.core.domain.load.LoadRules;
+import io.mateu.core.domain.out.fragmentmapper.mappers.Loads;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -95,6 +101,13 @@ public final class UidlValidator {
 
   // ── one validation ─────────────────────────────────────────────────────────────────────────
 
+  private static final String NOT_IN_A_GRID_FIELD =
+      "This column's load is not drawn inside a form's grid field: it shows blank.";
+
+  private static final String NOT_IN_AN_OVERLAY =
+      "Loads in a dialog or drawer an action returns do not load in 3.5: this part shows 'Not"
+          + " available.'";
+
   private final class Run {
 
     private final ValidationContext context;
@@ -102,6 +115,20 @@ public final class UidlValidator {
     private final ArrayNode warnings = om.createArrayNode();
     private String kind;
     private Set<String> declaredActions;
+
+    /** An app shell: its flows run from the menu, with no page. */
+    private boolean shell;
+
+    private final Map<String, PageField> fields = new HashMap<>();
+
+    /** Why a load is not drawn where the walk is; null when it is. */
+    private String notDrawn;
+
+    /** The parts everybody is drawn, by id: what a role hides may share one with another. */
+    private final Set<String> parts = new HashSet<>();
+
+    private boolean hiddenBySome;
+
     private int visited;
     private boolean aborted;
 
@@ -142,6 +169,7 @@ public final class UidlValidator {
         issue(errors, "empty", "The YAML is empty.", "$", null);
         return report();
       }
+      collectFields(root);
       validateRoot(root);
       return report();
     }
@@ -182,7 +210,8 @@ public final class UidlValidator {
         kind = "component";
         var pageBranch = branch(b -> b.has("allOf"));
         var pageKeys = pageBranch.get("allOf").get(1).path("properties");
-        prepareActionCheck(mapping, !"AppShell".equals(type));
+        shell = "AppShell".equals(type);
+        prepareActionCheck(mapping, !shell);
         validateDiscriminated(mapping, defs.get("Component"), "Component", "$", pageKeys);
         return;
       }
@@ -387,6 +416,8 @@ public final class UidlValidator {
         String path,
         String defName,
         Map<String, JsonNode> extraKeys) {
+      var wasHidden = hiddenBySome;
+      hiddenBySome |= get(mapping, "eyesOnly") != null;
       var properties = schema.path("properties");
       for (var required : schema.path("required")) {
         if (get(mapping, required.asText()) == null) {
@@ -415,7 +446,21 @@ public final class UidlValidator {
         }
         if (propertySchema != null) {
           semantic(defName, key, value, childPath);
+          if ("load".equals(key)) {
+            checkLoad(mapping, value, "GridColumn".equals(defName), path);
+          } else if ("groupBy".equals(key) && defName != null) {
+            checkGroupBy(mapping, value, childPath);
+          }
+          var wasIn = notDrawn;
+          if ("FormField".equals(defName) && "columns".equals(key)) {
+            notDrawn = NOT_IN_A_GRID_FIELD;
+          } else if ("Dialog".equals(defName)
+              || "Drawer".equals(defName)
+              || "ConfirmDialog".equals(defName)) {
+            notDrawn = NOT_IN_AN_OVERLAY;
+          }
           validateNode(value, propertySchema, childPath, key);
+          notDrawn = wasIn;
         } else if (additional != null && additional.isObject()) {
           validateNode(value, additional, childPath, key);
         } else if (schema.has("properties")) {
@@ -436,6 +481,141 @@ public final class UidlValidator {
               keyNode.getStartMark());
         }
       }
+      hiddenBySome = wasHidden;
+    }
+
+    // ── what loads after the page ────────────────────────────────────────────────────────────
+
+    /**
+     * The rules every server and renderer follows ({@link LoadRules}), on the load as written; and
+     * what the server cannot do with a column whose values it does not have. A key of the wrong
+     * shape is the schema's to say.
+     */
+    private void checkLoad(MappingNode node, Node value, boolean column, String path) {
+      var load = value instanceof MappingNode ? LoadedNodes.loadOf(plain(value)) : null;
+      if (load == null) {
+        return;
+      }
+      var id = scalarText(get(node, "id"));
+      var problem =
+          column
+              ? LoadRules.problemOf(load, true, id, null)
+              : id == null || id.isBlank()
+                  ? Loads.NEEDS_AN_ID
+                  : !hiddenBySome && !parts.add(id)
+                      ? "Two parts have the id " + id + "."
+                      : LoadRules.problemOf(load, false, id, null);
+      if (problem != null) {
+        issue(errors, "invalid_load", problem, path + ".load", value.getStartMark());
+      } else if (!column && load.source() != null) {
+        checkMixedAccess(LoadRules.intoOf(load, id), path + ".load", value);
+      }
+      if (NOT_IN_A_GRID_FIELD.equals(notDrawn)
+          ? column
+          // what the browser fetches itself does load there
+          : NOT_IN_AN_OVERLAY.equals(notDrawn)
+              && !column
+              && (load.source() == null || load.source().proxy())) {
+        issue(warnings, "load_not_drawn", notDrawn, path + ".load", value.getStartMark());
+      }
+      if (!column) {
+        return;
+      }
+      for (var key : List.of("sortable", "filterable", "aggregate", "group")) {
+        var asked = get(node, key);
+        if (asked != null && !isNull(asked) && !"false".equals(scalarText(asked))) {
+          issue(
+              errors,
+              "load_column_server_feature",
+              SERVER_FEATURE,
+              path + "." + key,
+              asked.getStartMark());
+        }
+      }
+    }
+
+    private void checkGroupBy(MappingNode listing, Node value, String path) {
+      var by = scalarText(value);
+      if (by == null || !(get(listing, "columns") instanceof SequenceNode columns)) {
+        return;
+      }
+      for (var one : columns.getValue()) {
+        if (one instanceof MappingNode column
+            && get(column, "load") instanceof Node load
+            && !isNull(load)
+            && by.equals(scalarText(get(column, "id")))) {
+          issue(errors, "load_column_server_feature", SERVER_FEATURE, path, value.getStartMark());
+          return;
+        }
+      }
+    }
+
+    /**
+     * A source that fills a field and another whose access differs: whoever can edit only the first
+     * gets the part without its load, and cannot save. It works for the others: a warning.
+     */
+    private void checkMixedAccess(List<String> into, String path, Node at) {
+      for (var edited : into) {
+        var field = fields.get(edited);
+        if (field == null || field.readOnly()) {
+          continue;
+        }
+        for (var locked : into) {
+          var other = fields.get(locked);
+          if (other != null && !other.rule().isEmpty() && !other.rule().equals(field.rule())) {
+            issue(
+                warnings,
+                "load_mixes_access",
+                "Users who can change "
+                    + edited
+                    + " but not "
+                    + locked
+                    + " will not get this load and cannot save: load them with an action.",
+                path,
+                at.getStartMark());
+            return;
+          }
+        }
+      }
+    }
+
+    private void collectFields(Node root) {
+      var pending = new java.util.ArrayDeque<Map.Entry<Node, String>>();
+      pending.push(Map.entry(root, ""));
+      for (var left = MAX_NODES; !pending.isEmpty() && left > 0; left--) {
+        var next = pending.pop();
+        var rule = next.getValue();
+        if (next.getKey() instanceof SequenceNode list) {
+          for (var item : list.getValue()) {
+            pending.push(Map.entry(item, rule));
+          }
+        }
+        if (!(next.getKey() instanceof MappingNode map)) {
+          continue;
+        }
+        if (get(map, "type") != null) {
+          for (var key : YamlAccess.KEYS) {
+            var access = YamlAccess.accessOf(plain(get(map, key)));
+            if (access != null) {
+              var said =
+                  String.join(
+                      ";",
+                      names(access.roles()),
+                      names(access.groups()),
+                      names(access.scopes()),
+                      names(access.permissions()) + "|");
+              rule = rule.contains(said) ? rule : rule + said;
+            }
+          }
+        }
+        var id = scalarText(get(map, "id"));
+        if (id != null && "FormField".equals(scalarText(get(map, "type")))) {
+          fields.put(id, new PageField("true".equals(scalarText(get(map, "readOnly"))), rule));
+        }
+        for (var tuple : map.getValue()) {
+          pending.push(Map.entry(tuple.getValueNode(), rule));
+        }
+      }
     }
 
     // ── semantic checks ──────────────────────────────────────────────────────────────────────
@@ -443,6 +623,10 @@ public final class UidlValidator {
     private void semantic(String defName, String key, Node value, String path) {
       var text = scalarText(value);
       if (blank(text)) {
+        return;
+      }
+      if ("when".equals(key) && STEP_DEFS.contains(defName)) {
+        condition(text, path, value);
         return;
       }
       if ("ref".equals(key) && "RestDataSource".equals(defName)) {
@@ -497,6 +681,42 @@ public final class UidlValidator {
                 + " runs if the view model bound to the page has an action of that name.",
             path,
             value.getStartMark());
+      }
+    }
+
+    /**
+     * A step's {@code when:} (flows that wait): a call the browser's evaluator does not allow makes
+     * the condition unknown, so the step never runs; in an app shell's flow (a menu) there is no
+     * page, so {@code state} and {@code data} are empty. Both are warnings: the flow still runs.
+     */
+    private void condition(String expr, String path, Node at) {
+      var unsupported = unsupportedConditionCall(expr);
+      if (unsupported != null) {
+        issue(
+            warnings,
+            "unsupported_condition",
+            "Condition "
+                + quote(expr)
+                + " uses "
+                + unsupported
+                + ": a step's when: may call only "
+                + String.join(", ", CONDITION_METHODS)
+                + " and Math."
+                + String.join("/", CONDITION_MATH)
+                + ". Anything else makes the condition unknown, and the step is skipped.",
+            path,
+            at.getStartMark());
+      }
+      if (shell && PAGE_READ.matcher(stripStrings(expr)).find()) {
+        issue(
+            warnings,
+            "menu_condition_reads_page",
+            "Condition "
+                + quote(expr)
+                + " reads state or data, but a menu flow has no page: both are empty here. Read"
+                + " appState, appData or route instead.",
+            path,
+            at.getStartMark());
       }
     }
 
@@ -607,6 +827,54 @@ public final class UidlValidator {
   }
 
   // ── scalar typing (normative, see the class javadoc) ───────────────────────────────────────
+
+  // ── a step's when: (the browser's evaluateCondition, libs/mateu expression.ts) ────────────
+
+  private static final Set<String> STEP_DEFS =
+      Set.of("Navigate", "Emit", "CloseOverlay", "RunAction", "MarkClean", "MarkDirty");
+
+  /** The calls a condition may make (expression.ts CONDITION_METHODS / CONDITION_MATH). */
+  static final List<String> CONDITION_METHODS =
+      List.of("includes", "startsWith", "endsWith", "toLowerCase", "toUpperCase", "trim");
+
+  static final List<String> CONDITION_MATH = List.of("abs", "min", "max", "round", "floor", "ceil");
+
+  private static final Pattern CALL =
+      Pattern.compile("(Math\\s*\\.\\s*)?(\\.\\s*|\\?\\.\\s*)?([A-Za-z_$][A-Za-z0-9_$]*)\\s*\\(");
+
+  private static final Pattern PAGE_READ =
+      Pattern.compile("(?<![A-Za-z0-9_$.])(state|data)\\s*(\\?\\.|\\.|\\[)");
+
+  private static final Pattern STRING_LITERAL =
+      Pattern.compile("'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"|`(?:[^`\\\\]|\\\\.)*`");
+
+  private static String stripStrings(String expr) {
+    return STRING_LITERAL.matcher(expr).replaceAll("''");
+  }
+
+  /** The first call or arrow a condition may not use, in words; null when there is none. */
+  static String unsupportedConditionCall(String expr) {
+    var code = stripStrings(expr);
+    if (code.contains("=>")) {
+      return "a function (=>)";
+    }
+    var calls = CALL.matcher(code);
+    while (calls.find()) {
+      var name = calls.group(3);
+      if (calls.group(1) != null) {
+        if (!CONDITION_MATH.contains(name)) {
+          return "Math." + name + "()";
+        }
+      } else if (calls.group(2) != null) {
+        if (!CONDITION_METHODS.contains(name)) {
+          return "." + name + "()";
+        }
+      } else if (!"Math".equals(name)) {
+        return name + "()";
+      }
+    }
+    return null;
+  }
 
   private static boolean isNull(Node node) {
     if (!(node instanceof ScalarNode scalar) || !isPlain(scalar)) {
@@ -745,6 +1013,48 @@ public final class UidlValidator {
       current = swap;
     }
     return previous[b.length()];
+  }
+
+  private static final String SERVER_FEATURE =
+      "A column that loads after its rows cannot be sorted, filtered, grouped or totalled by the"
+          + " server.";
+
+  /**
+   * A field of the page: whether it is read-only for everybody, and the access rules on it and on
+   * what holds it, as text (empty: none).
+   */
+  private record PageField(boolean readOnly, String rule) {}
+
+  private static String names(java.util.Collection<String> names) {
+    return names == null ? "" : names.stream().sorted().collect(Collectors.joining(","));
+  }
+
+  /** A node as the loader reads it. */
+  private JsonNode plain(Node node) {
+    if (node instanceof MappingNode map) {
+      var out = om.createObjectNode();
+      for (var tuple : map.getValue()) {
+        if (tuple.getKeyNode() instanceof ScalarNode key) {
+          out.set(key.getValue(), plain(tuple.getValueNode()));
+        }
+      }
+      return out;
+    }
+    if (node instanceof SequenceNode list) {
+      var out = om.createArrayNode();
+      list.getValue().forEach(item -> out.add(plain(item)));
+      return out;
+    }
+    if (!(node instanceof ScalarNode scalar) || isNull(node)) {
+      return om.nullNode();
+    }
+    if (isPlain(scalar) && INT.matcher(scalar.getValue()).matches()) {
+      return om.getNodeFactory().numberNode(new java.math.BigInteger(scalar.getValue()));
+    }
+    return isPlain(scalar)
+            && ("true".equals(scalar.getValue()) || "false".equals(scalar.getValue()))
+        ? om.getNodeFactory().booleanNode("true".equals(scalar.getValue()))
+        : om.getNodeFactory().textNode(scalar.getValue());
   }
 
   private static Node get(MappingNode mapping, String key) {

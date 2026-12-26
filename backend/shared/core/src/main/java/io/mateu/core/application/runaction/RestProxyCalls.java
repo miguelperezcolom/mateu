@@ -88,6 +88,9 @@ final class RestProxyCalls {
     var params = parametersOf(command);
     var kind = String.valueOf(params.getOrDefault("_sourceKind", ""));
     var id = String.valueOf(params.getOrDefault("_sourceId", ""));
+    if (!SOURCE_KINDS.contains(kind)) {
+      return loadError(400, "invalid", "Unknown _sourceKind.");
+    }
     RestSourceResolver.checkAccess(instance, kind, id, command.httpRequest());
     var source =
         RestSourceResolver.resolve(
@@ -95,47 +98,12 @@ final class RestProxyCalls {
     if (source == null) {
       return body(Map.of());
     }
-    // a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
-    if (source.ref() != null && !source.ref().isBlank()) {
-      var unread = UnreadableFiles.ofKind("Sources");
-      if (unread != null) {
-        throw UnreadableFiles.refusal(unread); // the file may say more of it
-      }
-      restSourceRegistry
-          .get(source.ref())
-          .ifPresent(
-              entry ->
-                  io.mateu.core.infra.security.stepup.StepUpGate.require(
-                      entry.stepUp(), command.httpRequest()));
-    }
+    requireStepUp(source, command);
     // A route's fixedParams win over the client's state and the action's parameters on this leg
     // too (fixed > client state > path > query > defaults, as on the hydrating path): a pin
     // enforced only when hydrating the view model would be a suggestion to a proxied url.
-    var state = callState(command.componentState(), params);
     var fixed = new LinkedHashMap<String, Object>();
-    // and what the page a list is embedded in fixes (its parent) is the page's, as in its search
-    var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(command.httpRequest());
-    if (guard != null) {
-      fixed.putAll(guard.pin(state));
-    }
-    fixed.putAll(actionInstanceCreator.fixedParamsFor(command.route()));
-    state.putAll(fixed);
-    // and what the page itself says, whatever the request's state and parameters do
-    state = checked(state, command.httpRequest());
-    if (instance instanceof SeededYamlPage
-        && command.httpRequest() != null
-        && command
-                .httpRequest()
-                .getAttribute(io.mateu.core.infra.security.PageScope.LOCKED_ELSEWHERE)
-            instanceof java.util.Collection<?> locked) {
-      // what a definition's access keys hide or lock for the caller is what the route says of it:
-      // not
-      // the request's state, nor a parameter of its action
-      var says = actionInstanceCreator.routesOwnParams(command.route());
-      for (var name : locked) {
-        state.put(String.valueOf(name), says.get(String.valueOf(name)));
-      }
-    }
+    var state = stateOf(instance, command, params, fixed);
     // SAMPLE mode (opt-in only, see SampleSources): a source carrying sample data answers with it
     // instead of being called — the proxied twin of the browser's short-circuit in
     // fetchExternalJson, so both legs agree. A read gets the sample; a write (and a bulk one)
@@ -165,6 +133,60 @@ final class RestProxyCalls {
       return restFetchError(
           e.status, "Request failed" + statusSuffix(e.status), e.detail, e.fieldErrors);
     }
+  }
+
+  /** A source whose catalogue entry declares stepUp waits for the user to confirm who they are. */
+  void requireStepUp(RestDataSource source, RunActionCommand command) {
+    if (source.ref() == null || source.ref().isBlank()) {
+      return;
+    }
+    var unread = UnreadableFiles.ofKind("Sources");
+    if (unread != null) {
+      throw UnreadableFiles.refusal(unread); // the file may say more of it
+    }
+    restSourceRegistry
+        .get(source.ref())
+        .ifPresent(
+            entry ->
+                io.mateu.core.infra.security.stepup.StepUpGate.require(
+                    entry.stepUp(), command.httpRequest()));
+  }
+
+  /**
+   * The state a proxied source is called with: the request's, with {@code params} over it, and over
+   * both what the route, the page and the caller's own locks say. {@code fixed} takes what the
+   * route and the page fix.
+   */
+  Map<String, Object> stateOf(
+      Object instance,
+      RunActionCommand command,
+      Map<String, Object> params,
+      Map<String, Object> fixed) {
+    var state = callState(command.componentState(), params);
+    // and what the page a list is embedded in fixes (its parent) is the page's, as in its search
+    var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(command.httpRequest());
+    if (guard != null) {
+      fixed.putAll(guard.pin(state));
+    }
+    fixed.putAll(actionInstanceCreator.fixedParamsFor(command.route()));
+    state.putAll(fixed);
+    // and what the page itself says, whatever the request's state and parameters do
+    state = checked(state, command.httpRequest());
+    if (instance instanceof SeededYamlPage
+        && command.httpRequest() != null
+        && command
+                .httpRequest()
+                .getAttribute(io.mateu.core.infra.security.PageScope.LOCKED_ELSEWHERE)
+            instanceof java.util.Collection<?> locked) {
+      // what a definition's access keys hide or lock for the caller is what the route says of it:
+      // not
+      // the request's state, nor a parameter of its action
+      var says = actionInstanceCreator.routesOwnParams(command.route());
+      for (var name : locked) {
+        state.put(String.valueOf(name), says.get(String.valueOf(name)));
+      }
+    }
+    return state;
   }
 
   private static Map<String, Object> checked(
@@ -349,7 +371,11 @@ final class RestProxyCalls {
     return state;
   }
 
-  private static Map<String, Object> parametersOf(RunActionCommand command) {
+  /** The kinds of source a view declares; the parts that load after the page have their own. */
+  private static final java.util.Set<String> SOURCE_KINDS =
+      java.util.Set.of("options", "rows", "action", "data");
+
+  static Map<String, Object> parametersOf(RunActionCommand command) {
     var rq = command.httpRequest() != null ? command.httpRequest().runActionRq() : null;
     return rq != null && rq.parameters() != null ? rq.parameters() : Map.of();
   }
@@ -359,6 +385,34 @@ final class RestProxyCalls {
     var method = source.method() == null ? "GET" : source.method().trim().toUpperCase();
     Object body = "GET".equals(method) || method.isEmpty() ? source.sample() : Map.of();
     return body(body);
+  }
+
+  /** Why a part or a cell was not loaded, said by Mateu itself ({@code reason}). */
+  static UIIncrementDto loadError(int status, String reason, String message) {
+    var error = new LinkedHashMap<String, Object>();
+    error.put("status", status);
+    error.put("reason", reason);
+    error.put("message", message);
+    return UIIncrementDto.builder().appData(Map.of(RESTFETCH_ERROR_KEY, error)).build();
+  }
+
+  /**
+   * The upstream's failure of a load: its status and what the service said. No {@code reason}, not
+   * even a null one: that is for Mateu's own answers.
+   */
+  static UIIncrementDto loadFailure(RestProxyException e) {
+    return restFetchError(e.status, "Request failed" + statusSuffix(e.status), e.detail);
+  }
+
+  /** A loaded value in its envelope; {@link io.mateu.core.domain.load.LoadPaths#MISSING} = none. */
+  static UIIncrementDto loaded(Object value) {
+    var envelope = new LinkedHashMap<String, Object>();
+    var found = value != io.mateu.core.domain.load.LoadPaths.MISSING;
+    envelope.put("found", found);
+    if (found) {
+      envelope.put("value", value);
+    }
+    return body(envelope);
   }
 
   private static UIIncrementDto body(Object body) {
@@ -460,6 +514,15 @@ final class RestProxyCalls {
       RestDataSource source,
       Map<String, Object> state,
       io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return performRestCall(source, state, httpRequest, Duration.ofSeconds(60));
+  }
+
+  /** As above, giving up after {@code timeout}. */
+  Object performRestCall(
+      RestDataSource source,
+      Map<String, Object> state,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest,
+      Duration timeout) {
     var method =
         source.method() == null || source.method().isBlank()
             ? "GET"
@@ -475,7 +538,7 @@ final class RestProxyCalls {
         io.mateu.core.infra.observability.Observability.child(
             httpRequest, "mateu rest_proxy " + method, spanAttributes)) {
       try {
-        return send(source, state, httpRequest, method, span);
+        return send(source, state, httpRequest, method, timeout, span);
       } catch (RestProxyException e) {
         span.attribute("http.response.status_code", e.status == 0 ? null : e.status);
         span.failed(e.getMessage());
@@ -489,6 +552,7 @@ final class RestProxyCalls {
       Map<String, Object> state,
       io.mateu.uidl.interfaces.HttpRequest httpRequest,
       String method,
+      Duration timeout,
       io.mateu.core.infra.observability.Telemetry.ChildSpan span) {
     var url = source.url();
     try {
@@ -503,7 +567,7 @@ final class RestProxyCalls {
       var builder =
           java.net.http.HttpRequest.newBuilder()
               .uri(java.net.URI.create(absolute(resolvedUrl, httpRequest)))
-              .timeout(Duration.ofSeconds(60))
+              .timeout(timeout)
               .header("Accept", "application/json");
       if (source.headers() != null) {
         for (var e : source.headers().entrySet()) {

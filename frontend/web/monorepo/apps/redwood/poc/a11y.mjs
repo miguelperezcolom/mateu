@@ -340,7 +340,7 @@ const isRouteRequest = (actionId) => !actionId || actionId === '__load__'
  * verdict: `veil: 'hidden'` = the pressed control shows the wait, the page-wide busy bar must not.
  */
 export function markPressedControlBusy(request) {
-  const { actionId, registry } = request || {}
+  const { actionId, registry, flow } = request || {}
   const recent = !!lastPress.control && Date.now() - lastPress.at <= PRESS_GRACE_MS
   // a JET button's own inner <button> is what the click lands on: the busy state is the component's
   // (its display="icons", its width, its label attribute)
@@ -354,12 +354,16 @@ export function markPressedControlBusy(request) {
     return busyPresentation({ action: null, label: null, pressed: false })
   }
   const action = busyActionOf(registry, actionId)
+  // a step of a flow that waits: the control that started the flow already shows the whole wait
+  if (!flow && markedControls.some((m) => m.flow && m.control && (!control || m.control === control))) {
+    return { busy: false, text: null, announce: null, veil: 'hidden' }
+  }
   const shown = busyPresentation({ action, label: control ? busyControlLabel(control) : null, pressed: !!control })
   if (shown.announce) announce(shown.announce)
   if (control && !(action && action.background)) {
     markPending(control)
     if (shown.busy) showBusyControl(control, shown.text)
-    markedControls.push({ actionId, control, identity: busyIdentityOf(control), busy: shown.busy, text: shown.text })
+    markedControls.push({ actionId, control, identity: busyIdentityOf(control), busy: shown.busy, text: shown.text, flow: !!flow })
   }
   return shown
 }

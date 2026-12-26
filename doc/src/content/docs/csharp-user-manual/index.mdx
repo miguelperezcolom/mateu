@@ -747,9 +747,10 @@ public class SalesDashboard : Dashboard   // or Foldout, Welcome, ItemOverview
 - **Events** — `[Emits("event-name")]` advertises an event a view emits; `[SubscribeTo("event",
   "action")]` runs `action` when that event fires (an `OnCustomEvent` trigger).
 - **Security** — `[EyesOnly(Permissions = new[] { "x" })]` on a view class restricts it (403, and its
-  menu entries hidden). Logging in is your ASP.NET Core authentication's job — `[App]` carries no
-login/logout URLs. Field and action access is covered in
-  [Identity, permissions and secrets](#identity-permissions-and-secrets) below.
+  menu entries hidden). It doesn't cover the forms and lists inside that view: put the attribute on
+  their classes too. Logging in is your ASP.NET Core authentication's job — `[App]` carries no
+  login/logout URLs. Field and action access is covered in [Identity, permissions and
+  secrets](#identity-permissions-and-secrets) below.
 
 ```csharp
 public class UpperTranslator : ITranslator
@@ -779,31 +780,35 @@ the host configures (JWT bearer, cookies, Windows) applies as is:
 A `[ReadOnlyUnless]` or `[DisabledUnless]` on a whole class, or on the property that holds a form or a list, isn't
 checked everywhere on the server: your use case has to refuse the change. See [Locks](/deploy/who-secures-what/#locks-read-only-for-some-people).
 
-The gates hold on every path a request can take, not only on what is drawn:
+These attributes choose what each person is shown. Mateu also checks them on many requests, as one more barrier. The use case
+has to check what each person may do and return only what each person may see: see
+[What Mateu secures and what your application secures](/deploy/who-secures-what/). What the server does, among other things:
 
-- an `[EyesOnly]` property of a **listing row** is neither a column nor a value in the rows (nor a
-  sort, filter or totals key) for a caller who may not see it; inside a **nested form**, a
-  **grid field's rows**, a **wizard's state** and a **nested object in a listing cell** the
-  attributes hold at every level, and a `[GroupBy]` column the caller may not read gives no groups;
+- an `[EyesOnly]` property is there to keep the property from being shown to a caller without the role, and Mateu leaves
+  its value out of much of what it sends. Don't count on it for a value that somebody mustn't have: the use case doesn't
+  return it;
 - a **settable** class-typed property of a view is a nested form: it is drawn, its values travel in
   the state and the client edits them (bound into the view's own copy, never into a shared default
   object). An object the view only **holds** — a service, an HTTP client, its configuration — is a
   get-only property (`public Svc Svc { get; } = …`), a field or a non-public member: never sent,
   never written;
 - a **proxied** `[RestAction]`/`[RestOptions]` is refused (403) by `__restfetch__` when its method's
-  `[EyesOnly]`/`[DisabledUnless]` (or its property's `[EyesOnly]`) refuses the caller — the server
-  never makes, with your secrets, a call the caller could not trigger;
-- a **save** binds only what its form let the user write: a `[ReadOnly]`, hidden or create-only
-  property keeps the stored value on a crud save, an inline row edit, an editable view's save and a
-  capability listing's save/create; a crud *create* whose id names a stored record is an edit and
+  `[EyesOnly]`/`[DisabledUnless]` (or its property's `[EyesOnly]`) refuses the caller;
+- a **save** starts from the stored record and drops much of what is sent for a `[ReadOnly]`, hidden or create-only
+  property. Don't count on it: the use case has to check what the caller may change; a crud *create* whose id names a stored record is an edit and
   needs `CanEdit`;
+- **in an ordinary page, a read-only value comes back from the browser.** The previous rule is about records
+  and rows that are saved. In a page of your own, a `[ReadOnly]` or `[Hidden]` property comes back as the
+  request sends it. The page's code must not trust it: load it again before you decide anything with it.
+  Mateu drops much of what is sent for a property that `[EyesOnly]`, `[ReadOnlyUnless]`, `[DisabledUnless]` or the
+  role keys of a YAML file keep from the caller, if the property declares its type. The properties a list hangs from are
+  checked too (see below);
 - a view model a `routes.yaml` entry binds keeps its entries' keys when a request names it under
   another route: allowed only when one of its own routes is reachable for the caller, and then
   with the union of their locked fields, refused actions and hidden fields; a field its layout
-  hides (`eyesOnly:`) is not in the view model's state either;
+  hides (`eyesOnly:`) is left out of much of what is sent;
 - a listing query is bounded: a page below 0 is the first, a page size is at most
-  `MATEU_LISTING_MAX_PAGE_SIZE` (500), and a sort or filter on a field the caller cannot read is
-  dropped;
+  `MATEU_LISTING_MAX_PAGE_SIZE` (500), and Mateu drops many of the sorts and filters on a field that the caller cannot read;
 - `_presence` answers nothing about a record whose route or view the caller may not open;
 - an `Idempotency-Key` has a per-caller share (`MATEU_IDEMPOTENCY_MAX_ENTRIES_PER_CALLER`, 100) of
   both tables, a key resent with another request is refused, and a keyed run goes on (keeping its
@@ -829,9 +834,8 @@ builder.Services.AddMateu(o =>
 
 `[Audience("staff")]` is **not** one of these gates. The audience is the value of the `[AppContext]`
 selector named `audience` — app state the client sends — so it only *projects* what is rendered
-(fields, buttons, menu entries for that persona). It never refuses an invocation: anything a client
-could get by clearing a selector is not protected. Put `[EyesOnly]`/`[DisabledUnless]` on whatever
-must really be restricted.
+(fields, buttons, menu entries for that persona). It never refuses an invocation: anything a client could get by clearing a selector is not protected. To choose by role what is shown, use
+`[EyesOnly]`/`[DisabledUnless]`; whatever must really be restricted is checked in the use case.
 
 ## Errors
 
@@ -874,6 +878,38 @@ public class BackofficeApp
         hotels.Select(h => new OptionDto(h.Id, h.Name)).ToList();
 }
 ```
+
+An action reads the value from the request: give it a `RunActionRqDto` parameter. Who is asking is
+the `HttpContext.User` that ASP.NET authenticated (`AddMateu` registers `IHttpContextAccessor`).
+The value comes from the browser, like any other parameter of a request, and Mateu does not check
+that it is one of the selector's options or that this user may use it. The options are a help for picking, not a
+permission. Check the value on the server before you use it to choose data, and read "nothing
+picked" as "show nothing", never as "no filter":
+
+```csharp
+using Mateu.Dtos;   // RunActionRqDto
+using Mateu.Uidl;
+using Microsoft.AspNetCore.Http;
+
+[UI("rooms")]
+public class Rooms
+{
+    private static readonly IHttpContextAccessor Http = new HttpContextAccessor();
+
+    [Button]
+    public Message Greet(RunActionRqDto rq)
+    {
+        var user = Http.HttpContext?.User;   // who is signed in
+        var hotel = rq.AppState.TryGetValue("hotel", out var raw) ? raw?.ToString() : null;
+        if (user is null || string.IsNullOrEmpty(hotel) || !hotels.MayUse(user, hotel))
+            return new("Pick one of your hotels first.");   // show nothing
+        return new($"Hello from hotel {hotel}");
+    }
+}
+```
+
+`hotels.MayUse(...)` is your application's own check. More in
+[Application context selector](/ux-patterns/app-context/#check-the-value-before-you-use-it).
 
 ## Capture fields & tree selects
 

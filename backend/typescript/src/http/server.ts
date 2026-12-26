@@ -32,6 +32,7 @@ import { colorSchemeWireValue } from "../core/colorSchemes.js";
 import * as progress from "../core/progress.js";
 import * as observability from "../core/observability.js";
 import * as idempotency from "../core/idempotency.js";
+import * as flowSteps from "../core/flowSteps.js";
 import { accepts, storedType, FILE_NAME_HEADER, fileName as uploadFileName, formatSize, TICKET_HEADER, type Ticket } from "../core/uploads.js";
 import { decodeComponent, IncomingFile, StoredFile, type FileStorage, type UploadTarget } from "../uidl/uploads.js";
 import type { ActionAuditListener } from "../uidl/audit.js";
@@ -573,6 +574,7 @@ export class MateuHttp {
     const streams: AsyncGenerator<Json>[] | undefined = kind === "sse" ? [] : undefined;
     let ctx: RequestContext | undefined;
     let observation: observability.RequestObservation | undefined;
+    const flowsServed = { flow: false };
     try {
       parsed = this.body(rq) as RunActionRq;
       if (!parsed.route) parsed.route = route;
@@ -586,7 +588,7 @@ export class MateuHttp {
         return { status: 200, headers: { ...headers, ...SSE_HEADERS, "Content-Type": "text/event-stream; charset=utf-8" }, body: this.resumeStream(request, ctx) };
       }
       const requestContext = ctx;
-      const run = () => observability.within(observation!, () => withRequest(requestContext, () => this.handler.handle(request)));
+      const run = () => flowSteps.watchFlows(flowsServed, () => observability.within(observation!, () => withRequest(requestContext, () => this.handler.handle(request))));
       if (kind === "sync") {
         // a request carrying an Idempotency-Key (the offline send queue) runs once per caller,
         // view, action and key; the key is claimed only at a checkpoint, once the request passed
@@ -613,6 +615,10 @@ export class MateuHttp {
       }
     }
     observability.end(observation, this.options.auditListeners ?? [], rq.principal ?? null, (m) => this.logger.warn(m));
+    if (flowsServed.flow) {
+      const warning = flowSteps.flowWarningFor(header(rq.headers, RENDERER_HEADER));
+      if (warning) this.logger.warn(warning);
+    }
     const json = JSON.stringify(payload);
     if (kind === "sse" && status === 200) {
       const sseHeaders = { ...headers, ...SSE_HEADERS, "Content-Type": "text/event-stream; charset=utf-8" };

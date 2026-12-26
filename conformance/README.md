@@ -106,7 +106,8 @@ So both sides normalise before comparing:
 
 - **drop** generated identifiers (`id` values the server invents) — but NOT an action's `id`
   (inside `actions[]`): that is the name the client sends, so a missing or renamed action is a
-  contract break;
+  contract break; and NOT the `id` of an object with a `load` (a part of a page or a column that
+  loads after it): that is the name the client asks for it with;
 - **keep** `targetComponentId`: it is the request's `initiatorComponentId` ECHOED, so a request
   with no initiator (a renderer's page load — every case here) answers an empty target in the
   three servers. The ports used to answer `"ux_main"`, a slot only the web client knows, and the

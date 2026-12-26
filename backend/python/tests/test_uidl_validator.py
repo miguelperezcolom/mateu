@@ -259,3 +259,53 @@ def test_a_url_whose_host_the_client_would_choose_is_flagged(url, flagged):
     listing = f'type: Listing\nrowsSource:\n  url: "{url}"\ncolumns: [{{type: GridColumn, id: name}}]\n'
     messages = [w["message"] for w in validate(listing)["warnings"]]
     assert any("chooses the origin" in m for m in messages) == flagged
+
+
+# a step's when: (flows that wait): the Java reference's warnings (UidlValidatorTest)
+_CONDITION_CASES = [
+    {
+        "yaml": "viewModel: com.acme.Orders\ntype: VerticalLayout\ncontent: []\nactions:\n  - id: go\n    steps:\n      - type: RunAction\n        actionId: save\n        onSuccess:\n          - type: Navigate\n            route: /x\n            when: state.items.filter(i => i.open).length > 0\n      - type: Emit\n        event: done\n        when: \"state.name.trim().toLowerCase().includes('a(b)') && Math.max(state.a, 1) > 0\"\n      - type: MarkClean\n        when: state.total.toFixed(2) > 0\n",
+        "warnings": [
+            "unsupported_condition",
+            "unsupported_condition"
+        ],
+        "path": "$.actions[0].steps[0].onSuccess[0].when",
+        "contains": "uses a function (=>)"
+    },
+    {
+        "yaml": "type: AppShell\ntitle: Shop\nactions:\n  - id: go\n    steps:\n      - type: Navigate\n        route: /a\n        when: state.total > 0\n      - type: Navigate\n        route: /b\n        when: \"appState.tenant == 'state.x' && route.id != null\"\n",
+        "warnings": [
+            "menu_condition_reads_page"
+        ],
+        "path": "$.actions[0].steps[0].when",
+        "contains": "a menu flow has no page"
+    },
+    {
+        "yaml": "type: VerticalLayout\ncontent: []\nactions:\n  - id: go\n    steps:\n      - type: MarkClean\n        when: state.total > 0\n",
+        "warnings": []
+    }
+]
+
+
+@pytest.mark.parametrize("case", _CONDITION_CASES)
+def test_step_conditions_are_checked(case):
+    report = validate(case["yaml"])
+    errors, warnings = codes(report)
+    assert errors == []
+    assert warnings == case["warnings"]
+    if case["warnings"]:
+        assert report["warnings"][0]["path"] == case["path"]
+        assert case["contains"] in report["warnings"][0]["message"]
+
+
+def test_unsupported_condition_calls():
+    assert v.unsupported_condition_call("x => 1") == "a function (=>)"
+    assert v.unsupported_condition_call("parseInt(state.a) > 0") == "parseInt()"
+    assert v.unsupported_condition_call("Math.random() > 0") == "Math.random()"
+    assert v.unsupported_condition_call("state?.a?.startsWith('x')") is None
+    assert v.unsupported_condition_call("state.total.toFixed(2) > 0") == ".toFixed()"
+
+
+def test_a_condition_that_is_not_text_is_a_wrong_type():
+    errors, _ = codes(validate("type: VerticalLayout\ncontent: []\nactions:\n  - id: go\n    steps:\n      - type: MarkClean\n        when: [1, 2]\n"))
+    assert errors

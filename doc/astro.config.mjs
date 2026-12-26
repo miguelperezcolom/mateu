@@ -125,6 +125,7 @@ export default defineConfig({
 								{ slug: 'concepts/pages-and-components', label: 'Pages & components' },
 								{ slug: 'define/yaml/partials', label: 'Partials' },
 								{ slug: 'concepts/action-catalogue', label: 'Actions' },
+								{ slug: 'concepts/steps-that-wait', label: 'Steps that wait' },
 								{ slug: 'concepts/data-sources', label: 'Data sources' },
 								{ slug: 'concepts/state-and-triggers', label: 'State, scopes & triggers' },
 								{
@@ -309,6 +310,7 @@ export default defineConfig({
 										{ slug: 'ux-patterns/empty-states-and-skeletons' },
 										{ slug: 'ux-patterns/undo' },
 										{ slug: 'ux-patterns/long-running-jobs' },
+										{ slug: 'ux-patterns/parts-that-load-later' },
 										{ slug: 'ux-patterns/hover-details' },
 										{ slug: 'ux-patterns/progress-steps' },
 										{ slug: 'ux-patterns/task-progress' },

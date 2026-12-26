@@ -10,6 +10,7 @@
  */
 
 import { interpolateUrl } from './expressions.ts';
+import { evaluateCondition, FLOW_COMMAND, flowOfCommands, runFlow, type FlowData, type FlowHost, type FlowOutcome } from '../shared/mateuLib.ts';
 
 type Json = Record<string, unknown>;
 
@@ -219,7 +220,19 @@ export function actionEffects(
     else effects.push({ kind: 'runAction', actionId });
     return effects;
   }
-  for (const command of commands) {
+  for (const command of commands) commandEffects(command as Json, owner, catalogue, effects, depth);
+  return effects;
+}
+
+/** The effects of one lowered command at app scope (a step of a flow that waits applies one). */
+export function commandEffects(
+  command: Json | null | undefined,
+  owner: ShellAction[] | null | undefined,
+  catalogue: ShellAction[] | null | undefined,
+  effects: ShellEffect[] = [],
+  depth = 0,
+): ShellEffect[] {
+  {
     switch (command?.type) {
       case 'NavigateTo': {
         const route = inAppRoute(command.data);
@@ -249,4 +262,67 @@ export function actionEffects(
     }
   }
   return effects;
+}
+
+/**
+ * The flow that WAITS (3.5) a menu leaf runs: its first rule's action, when that action carries a
+ * `Flow` command; otherwise undefined and the leaf runs its effects as before.
+ */
+export function menuLeafWaitingFlow(
+  item: FlowMenuItem,
+  actions: ShellAction[] | null | undefined,
+  catalogue: ShellAction[] | null | undefined = sharedActionCatalogue.get(),
+): { actionId: string; flow: FlowData } | undefined {
+  const ids = menuRuleActionIds(item);
+  if (ids.length !== 1) return undefined;
+  const commands = resolveAction(ids[0], actions, catalogue)?.commands as Json[] | undefined;
+  return Array.isArray(commands) && commands.length === 1 && commands[0]?.type === FLOW_COMMAND
+    ? { actionId: ids[0], flow: commands[0].data as FlowData } : undefined;
+}
+
+/** What a menu flow needs from the app shell. */
+export interface ShellFlowSurface {
+  actions: ShellAction[] | null | undefined;
+  catalogue: ShellAction[] | null | undefined;
+  /** Runs one effect (navigate, url, event, closeOverlay) as a menu leaf does. */
+  effect(effect: ShellEffect): void;
+  /** Runs an app-level server (or REST) action and says how it ended. */
+  runAppAction(actionId: string): Promise<FlowOutcome>;
+  appState(): Json;
+  /** The route parameters of the screen on view. */
+  route(): Json;
+  alive(): boolean;
+  notify(text: string): void;
+}
+
+/**
+ * Runs a menu flow that waits, at app scope: its state and data are empty, it reads appState,
+ * appData and the route (the web's mateu-app runShellFlow). A RunAction to an action the shell or
+ * the catalogue declares runs that flow; any other goes to the server on the app's rail.
+ */
+export function runShellFlow(actionId: string, flow: FlowData, surface: ShellFlowSurface): Promise<FlowOutcome> {
+  const scope = () => ({ state: {}, data: {}, appState: surface.appState() ?? {}, appData: {}, route: surface.route() ?? {} });
+  const host: FlowHost = {
+    owner: 'shell',
+    apply: (command) => {
+      const resolved = resolveFlowCommand(command as unknown as Json, scope());
+      for (const effect of commandEffects(resolved, surface.actions, surface.catalogue)) {
+        // a RunAction command reaches here only when the interpreter replays a plain flow: the
+        // server leg is the interpreter's (host.run), never a fire-and-forget effect
+        if (effect.kind === 'runAction' || effect.kind === 'restAction') continue;
+        surface.effect(effect);
+      }
+      return 'stay';
+    },
+    run: (id) => surface.runAppAction(id).catch((): FlowOutcome => 'error'),
+    flowOf: (id) => flowOfCommands(resolveAction(id, surface.actions, surface.catalogue)?.commands as never),
+    condition: (expr) => evaluateCondition(expr, scope()),
+    alive: surface.alive,
+    warn: (message) => console.warn('[mateu] flow:', message),
+    fail: (_code, message) => {
+      console.warn('[mateu] flow:', message);
+      surface.notify('These steps stopped: the way they are defined has a mistake.');
+    },
+  };
+  return runFlow(flow, host, { id: actionId });
 }

@@ -120,6 +120,7 @@ export class HttpService implements Service {
                 initiator.dispatchEvent(new CustomEvent('backend-cancelled-event', {
                     bubbles: true, composed: true, detail: { actionId },
                 }))
+                options.flowSettle?.('cancelled')
                 return
             }
 
@@ -143,8 +144,13 @@ export class HttpService implements Service {
                     bubbles: true,
                     composed: true
                 }))
+                options.flowSettle?.('cancelled')
                 return
             }
+            // a flow counts ANY error message as a failure (the triggers below keep their rule), and
+            // so an action whose every attempt to confirm was refused
+            options.flowSettle?.(unconfirmed || uiIncrement?.messages?.some(m => m?.variant == 'error') ? 'error' : 'ok',
+                { closesOverlay: !!uiIncrement?.commands?.some(c => c?.type === 'CloseModal') })
 
             // The server answers an exception with an error message (the error boundary), not an
             // HTTP error: that answer FAILED — its OnError triggers run, and its OnSuccess ones
@@ -172,8 +178,10 @@ export class HttpService implements Service {
                 // toast, no OnSuccess/OnError chain. The transport already released the initiator.
                 console.debug?.('mateu: dropped the answer (' + reason.outcome + ') to an action of a view no longer on screen',
                     actionId, serverSideType, baseUrl)
+                options.flowSettle?.('cancelled')
                 return
             }
+            options.flowSettle?.('error', { status: (reason as { response?: { status?: number } } | undefined)?.response?.status })
             console.warn('Action request failed', reason)
                 // The transport already announced (and toasted) a failure it saw itself; raising
                 // a second `backend-failed-event` here would show the user two toasts for one

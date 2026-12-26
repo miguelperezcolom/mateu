@@ -1,0 +1,133 @@
+package io.mateu.core.application.runaction;
+
+import io.mateu.core.domain.ComponentState;
+import io.mateu.core.domain.out.UiIncrementMapperProvider;
+import io.mateu.core.infra.declarative.orchestrators.HostSaveIslands;
+import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
+import io.mateu.core.infra.declarative.orchestrators.crud.actionhandlers.PersistActionHandler;
+import io.mateu.core.infra.declarative.orchestrators.crud.routeresolvers.CrudFormComponentBuilder;
+import io.mateu.core.infra.declarative.orchestrators.crud.routeresolvers.EditorButtons;
+import io.mateu.core.infra.declarative.orchestrators.editableview.EditableView;
+import io.mateu.core.infra.declarative.orchestrators.wizard.Wizard;
+import io.mateu.core.infra.reflection.MetaAnnotations;
+import io.mateu.core.infra.reflection.read.AllMethodsProvider;
+import io.mateu.dtos.UIFragmentDto;
+import io.mateu.dtos.UIIncrementDto;
+import io.mateu.uidl.annotations.WizardCompletionAction;
+import io.mateu.uidl.fluent.Component;
+import java.util.List;
+import java.util.function.Function;
+import reactor.core.publisher.Mono;
+
+/**
+ * The form an action stores, which is not always in the page drawn from its route: an editable view
+ * is drawn there to be read, and a crud whose forms open in a drawer is its list.
+ *
+ * @param type what the form is of; {@code Object} when its page does not say
+ * @param drawn the form as its page draws it, in the mode it is saved in
+ * @param saves whether the action is known to store it; if not, only when the form validates it
+ */
+record SavedForm(
+    Class<?> type, Function<RunActionCommand, Mono<UIIncrementDto>> drawn, boolean saves) {
+
+  /**
+   * The form {@code actionId} stores of {@code page}; null when it stores none.
+   *
+   * @param everyButton those of a crud's form that do not validate it too: they run on it
+   */
+  static SavedForm of(
+      Object page, String actionId, UiIncrementMapperProvider mappers, boolean everyButton) {
+    if (page instanceof EditableView<?, ?> view) {
+      return "save".equals(actionId) && !view.readOnly()
+          ? new SavedForm(
+              HostSaveIslands.editorOf(view.getClass()),
+              command -> DrawnLoads.page(view.editor(command.httpRequest()), command, mappers),
+              true)
+          : null;
+    }
+    if (page instanceof Crud<?, ?, ?, ?, ?, ?> crud) {
+      return ofACrud(crud, actionId, everyButton);
+    }
+    if (page instanceof Wizard wizard) {
+      return leavesAStep(wizard, actionId)
+          ? new SavedForm(
+              wizard.currentStepField().getType(),
+              command -> DrawnLoads.page(wizard.getStep(), command, mappers),
+              true)
+          : null;
+    }
+    return new SavedForm(
+        page.getClass(), command -> DrawnLoads.page(page, command, mappers), false);
+  }
+
+  private static SavedForm ofACrud(
+      Crud<?, ?, ?, ?, ?, ?> crud, String actionId, boolean everyButton) {
+    var persists = List.of("save", "create", PersistActionHandler.SAVE_AND_NEXT).contains(actionId);
+    if (!persists
+        && !actionId.startsWith(EditorButtons.EDIT_PREFIX)
+        && !actionId.startsWith(EditorButtons.CREATE_PREFIX)) {
+      return null;
+    }
+    var creation = "create".equals(actionId) || actionId.startsWith(EditorButtons.CREATE_PREFIX);
+    if (creation ? !crud.canCreate() : !crud.canEdit()) {
+      return null; // refused by the crud itself
+    }
+    Class<?> type = creation ? crud.creationFormClass() : crud.editorClass();
+    if (!persists && !everyButton && !EditorButtons.validates(type, actionId, creation)) {
+      return null;
+    }
+    return new SavedForm(
+        type, command -> Mono.fromSupplier(() -> formOf(crud, creation, command)), true);
+  }
+
+  /** The part {@code id} of the form an editable view has; null when it has none. */
+  static DrawnLoads.Part partOf(
+      Object page, String id, RunActionCommand command, UiIncrementMapperProvider mappers) {
+    if (page instanceof EditableView<?, ?> view) {
+      return view.readOnly()
+          ? null
+          : DrawnLoads.of(view.editor(command.httpRequest()), command, mappers)
+              .map(drawn -> java.util.Optional.ofNullable(drawn.part(id)))
+              .blockOptional() // off the request's own thread, as every load
+              .flatMap(part -> part)
+              .orElse(null);
+    }
+    return null; // a crud's form is CrudForms'
+  }
+
+  private static UIIncrementDto formOf(
+      Crud<?, ?, ?, ?, ?, ?> crud, boolean creation, RunActionCommand command) {
+    return drawnOf(
+        crud,
+        creation,
+        PersistActionHandler.formOf(creation, command.httpRequest(), crud),
+        command);
+  }
+
+  /** The form of {@code crud}, to create or to edit, as it is drawn over {@code editor}. */
+  static UIIncrementDto drawnOf(
+      Crud<?, ?, ?, ?, ?, ?> crud, boolean creation, Object editor, RunActionCommand command) {
+    var httpRequest = command.httpRequest();
+    Component form = CrudFormComponentBuilder.build(creation, httpRequest, editor, crud);
+    var drawn =
+        ComponentState.wrap(
+            form,
+            editor,
+            command.baseUrl(),
+            command.route(),
+            command.consumedRoute(),
+            command.initiatorComponentId(),
+            httpRequest);
+    return UIIncrementDto.builder()
+        .fragments(List.of(UIFragmentDto.builder().component(drawn).build()))
+        .build();
+  }
+
+  /** Next, or what completes it. A draft may be incomplete, and going back stores nothing. */
+  private static boolean leavesAStep(Wizard wizard, String actionId) {
+    return "next".equals(actionId)
+        || AllMethodsProvider.getAllMethods(wizard.getClass()).stream()
+            .filter(method -> MetaAnnotations.isPresent(method, WizardCompletionAction.class))
+            .anyMatch(method -> method.getName().equals(actionId));
+  }
+}

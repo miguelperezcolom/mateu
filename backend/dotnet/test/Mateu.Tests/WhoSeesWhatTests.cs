@@ -116,36 +116,26 @@ public sealed class WhoSeesWhatTests
     public void The_key_counts_there(string place, string key)
     {
         var p = Table["places"]!.AsArray().First(x => $"{x!["place"]}" == place)!;
-        var dir = Directory.CreateTempSubdirectory("places-").FullName;
-        try
+        var configuration = OneConfiguration.Of(FixturesOnly.Registry("Places"), p["files"]!.AsObject().Select(f =>
+            KeyValuePair.Create(f.Key, $"{f.Value}".Replace("<key>", key).Replace("{page}", typeof(PlacesPage).FullName!))));
+        var route = $"{p["at"] ?? "/p"}";
+        string Ask(string role)
         {
-            foreach (var (name, text) in p["files"]!.AsObject())
+            var handler = configuration.Server(() => new Identity(Roles: [role]));
+            try
             {
-                var path = Path.Combine(dir, name);
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                File.WriteAllText(path, $"{text}".Replace("<key>", key).Replace("{page}", typeof(PlacesPage).FullName));
-            }
-            var route = $"{p["at"] ?? "/p"}";
-            string Ask(string role)
-            {
-                var handler = new SyncHandler(new MateuRegistry(typeof(PlacesPage).Assembly), specsDir: dir,
-                    identity: () => new Identity(Roles: [role]));
-                try
+                return JsonSerializer.Serialize(handler.Handle(new RunActionRqDto
                 {
-                    return JsonSerializer.Serialize(handler.Handle(new RunActionRqDto
-                    {
-                        Route = route, ConsumedRoute = "_empty", InitiatorComponentId = "x",
-                        ServerSideType = p["typed"] is null ? "" : typeof(PlacesPage).FullName!, ActionId = $"{p["action"]}",
-                        ComponentState = p["state"].Deserialize<Dictionary<string, object?>>() ?? [],
-                    }), new JsonSerializerOptions(JsonSerializerDefaults.Web));
-                }
-                catch (UserFacingException e) { return e.Message; }
-                catch (MateuForbiddenException) { return "403"; }
+                    Route = route, ConsumedRoute = "_empty", InitiatorComponentId = "x",
+                    ServerSideType = p["typed"] is null ? "" : typeof(PlacesPage).FullName!, ActionId = $"{p["action"]}",
+                    ComponentState = p["state"].Deserialize<Dictionary<string, object?>>() ?? [],
+                }), new JsonSerializerOptions(JsonSerializerDefaults.Web));
             }
-            Assert.DoesNotContain("HUSH", Ask("staff"));
-            if (p["boss"] is null) Assert.Contains("HUSH", Ask("boss"));
+            catch (UserFacingException e) { return e.Message; }
+            catch (MateuForbiddenException) { return "403"; }
         }
-        finally { Directory.Delete(dir, true); }
+        Assert.DoesNotContain("HUSH", Ask("staff"));
+        if (p["boss"] is null) Assert.Contains("HUSH", Ask("boss"));
     }
 
     [Fact]
@@ -178,85 +168,78 @@ public sealed class WhoSeesWhatTests
             ["{below}"] = typeof(PlacesOwnRoutedPage).FullName!,
         };
         PlacesHostPage.Opened = $"{g["class"]}" == "page" ? () => new PlacesPage() : () => new PlacesOwnPage();
-        var dir = Directory.CreateTempSubdirectory("places-").FullName;
-        try
+        var configuration = OneConfiguration.Of(FixturesOnly.Registry("Places"), g["files"]!.AsObject().Select(f =>
+            KeyValuePair.Create(f.Key, $"{f.Value}".Replace("{page}", typeof(PlacesPage).FullName!).Replace("{class}", names["{class}"]))));
+        string Ask(string role, string route, string consumed, string type, string action, Dictionary<string, object?>? state = null)
         {
-            foreach (var (name, text) in g["files"]!.AsObject())
-                File.WriteAllText(Path.Combine(dir, name), $"{text}".Replace("{page}", typeof(PlacesPage).FullName)
-                    .Replace("{class}", names["{class}"]));
-            string Ask(string role, string route, string consumed, string type, string action, Dictionary<string, object?>? state = null)
+            var handler = configuration.Server(() => new Identity(Roles: [role]));
+            try
             {
-                var handler = new SyncHandler(new MateuRegistry(typeof(PlacesPage).Assembly), specsDir: dir,
-                    identity: () => new Identity(Roles: [role]));
-                try
+                return JsonSerializer.Serialize(handler.Handle(new RunActionRqDto
                 {
-                    return JsonSerializer.Serialize(handler.Handle(new RunActionRqDto
-                    {
-                        Route = route, ConsumedRoute = consumed, InitiatorComponentId = "x",
-                        ServerSideType = names.GetValueOrDefault(type, ""), ActionId = action, ComponentState = state ?? [],
-                    }), new JsonSerializerOptions(JsonSerializerDefaults.Web));
-                }
-                catch (UserFacingException e) { return e.Message; }
-                catch (MateuForbiddenException) { return "403"; }
+                    Route = route, ConsumedRoute = consumed, InitiatorComponentId = "x",
+                    ServerSideType = names.GetValueOrDefault(type, ""), ActionId = action, ComponentState = state ?? [],
+                }), new JsonSerializerOptions(JsonSerializerDefaults.Web));
             }
-            List<string> Strings(string key) => any[key]!.AsArray().Select(x => $"{x}").ToList();
-            var open = g["open"] is { } o ? $"{o}" : null;
-            var seen =
-                (from route in Strings("routes").Concat(g["routes"]?.AsArray().Select(x => $"{x}") ?? []) where route != open && !g["skip"]!.AsArray().Any(x => $"{x}" == route)
-                 from consumed in Strings("consumed")
-                 from type in Strings("types")
-                 from action in new[] { "", "act" }
-                 where Ask("staff", route, consumed, type, action).Contains("HUSH")
-                 select $"{(action == "" ? "read" : action)} at '{route}', consumed '{consumed}', type '{type}'").ToList();
-            Assert.Empty(seen);
-            // a class below it, at a route of its own
-            if (g["hosted"]?.GetValue<bool>() ?? true)
-            {
-                string Below(string role, string action, Dictionary<string, object?>? state = null) => Ask(role, "/own-sub-page", "", "{below}", action, state);
-                Assert.DoesNotContain("HUSH", Below("staff", ""));
-                Assert.Contains("OPENVAL", Below("staff", ""));
-                Assert.Contains("fixed=server", Below("staff", "tell", new() { ["fixed"] = "forged" }));
-                Assert.Contains("fixed=forged", Below("boss", "tell", new() { ["fixed"] = "forged" }));
-                Assert.DoesNotContain("HUSH", Below("staff", "act"));
-                Assert.Contains("HUSH-acted", Below("boss", "act"));
-            }
-            var at = $"{g["at"]}";
-            Assert.Contains("HUSH-own", Ask("boss", at, "", "", ""));
-            Assert.Contains("HUSH-acted", Ask("boss", at, "", "{class}", "act"));
-            foreach (var action in Strings("hostActions"))
-            {
-                Assert.Contains("HUSH-own", Ask("boss", "/host-page", "", "{host}", action));
-                if (g["hosted"] is null) Assert.DoesNotContain("HUSH", Ask("staff", "/host-page", "", "{host}", action));
-            }
-            if (g["hosted"] is null)
-            {
-                var shown = new List<string>();
-                foreach (var holder in any["holders"]!.AsArray())
-                {
-                    var (where, type) = ($"{holder!["at"]}", $"{holder["type"]}");
-                    Dictionary<string, object?> State(JsonNode it) => JsonSerializer.Deserialize<Dictionary<string, object?>>(
-                        holder["state"]!.ToJsonString().Replace("\"\\u003Cit\\u003E\"", it.ToJsonString()).Replace("\"<it>\"", it.ToJsonString()))!;
-                    if (!Ask("boss", where, "", type, "").Contains("HUSH-own")) shown.Add($"boss does not see it at {where}");
-                    if (Ask("staff", where, "", type, "").Contains("HUSH")) shown.Add($"staff sees it at {where}");
-                    foreach (var it in any["posts"]!.AsArray())
-                        if (!Ask("staff", where, "", type, "kept", State(it!)).Contains("is-kept")) shown.Add($"staff changes it at {where} ({holder["case"]}) with {it!.ToJsonString()}");
-                    if (!Ask("boss", where, "", type, "kept", State(any["changes"]!)).Contains("is-changed")) shown.Add($"boss does not change it at {where}");
-                }
-                if (Ask("staff", "/host-page", "", "{host}", $"{any["heldIn"]}").Contains("HUSH")) shown.Add("staff sees it in the dialog of a page that has it");
-                if (!Ask("boss", "/host-page", "", "{host}", $"{any["heldIn"]}").Contains("HUSH-own")) shown.Add("boss does not see it in the dialog of a page that has it");
-                Assert.Empty(shown);
-            }
-            if ($"{g["class"]}" != "page" && g["hosted"] is null)
-            {
-                Assert.Contains("fixed=server", Ask("staff", "/host-page", "", "{class}", "tell", new() { ["fixed"] = "forged" }));
-                Assert.Contains("fixed=forged", Ask("boss", "/host-page", "", "{class}", "tell", new() { ["fixed"] = "forged" }));
-            }
-            // a class with no route of its own does not run by its name here
-            if ($"{g["class"]}" != "page") Assert.Equal(g["hosted"]?.GetValue<bool>() ?? true,
-                Ask("staff", "/host-page", "", "{class}", "tell").Contains("fixed="));
-            if (open is not null) Assert.Contains("HUSH-acted", Ask("staff", open, "", "{class}", "act"));
+            catch (UserFacingException e) { return e.Message; }
+            catch (MateuForbiddenException) { return "403"; }
         }
-        finally { Directory.Delete(dir, true); }
+        List<string> Strings(string key) => any[key]!.AsArray().Select(x => $"{x}").ToList();
+        var open = g["open"] is { } o ? $"{o}" : null;
+        var seen =
+            (from route in Strings("routes").Concat(g["routes"]?.AsArray().Select(x => $"{x}") ?? []) where route != open && !g["skip"]!.AsArray().Any(x => $"{x}" == route)
+             from consumed in Strings("consumed")
+             from type in Strings("types")
+             from action in new[] { "", "act" }
+             where Ask("staff", route, consumed, type, action).Contains("HUSH")
+             select $"{(action == "" ? "read" : action)} at '{route}', consumed '{consumed}', type '{type}'").ToList();
+        Assert.Empty(seen);
+        // a class below it, at a route of its own
+        if (g["hosted"]?.GetValue<bool>() ?? true)
+        {
+            string Below(string role, string action, Dictionary<string, object?>? state = null) => Ask(role, "/own-sub-page", "", "{below}", action, state);
+            Assert.DoesNotContain("HUSH", Below("staff", ""));
+            Assert.Contains("OPENVAL", Below("staff", ""));
+            Assert.Contains("fixed=server", Below("staff", "tell", new() { ["fixed"] = "forged" }));
+            Assert.Contains("fixed=forged", Below("boss", "tell", new() { ["fixed"] = "forged" }));
+            Assert.DoesNotContain("HUSH", Below("staff", "act"));
+            Assert.Contains("HUSH-acted", Below("boss", "act"));
+        }
+        var at = $"{g["at"]}";
+        Assert.Contains("HUSH-own", Ask("boss", at, "", "", ""));
+        Assert.Contains("HUSH-acted", Ask("boss", at, "", "{class}", "act"));
+        foreach (var action in Strings("hostActions"))
+        {
+            Assert.Contains("HUSH-own", Ask("boss", "/host-page", "", "{host}", action));
+            if (g["hosted"] is null) Assert.DoesNotContain("HUSH", Ask("staff", "/host-page", "", "{host}", action));
+        }
+        if (g["hosted"] is null)
+        {
+            var shown = new List<string>();
+            foreach (var holder in any["holders"]!.AsArray())
+            {
+                var (where, type) = ($"{holder!["at"]}", $"{holder["type"]}");
+                Dictionary<string, object?> State(JsonNode it) => JsonSerializer.Deserialize<Dictionary<string, object?>>(
+                    holder["state"]!.ToJsonString().Replace("\"\\u003Cit\\u003E\"", it.ToJsonString()).Replace("\"<it>\"", it.ToJsonString()))!;
+                if (!Ask("boss", where, "", type, "").Contains("HUSH-own")) shown.Add($"boss does not see it at {where}");
+                if (Ask("staff", where, "", type, "").Contains("HUSH")) shown.Add($"staff sees it at {where}");
+                foreach (var it in any["posts"]!.AsArray())
+                    if (!Ask("staff", where, "", type, "kept", State(it!)).Contains("is-kept")) shown.Add($"staff changes it at {where} ({holder["case"]}) with {it!.ToJsonString()}");
+                if (!Ask("boss", where, "", type, "kept", State(any["changes"]!)).Contains("is-changed")) shown.Add($"boss does not change it at {where}");
+            }
+            if (Ask("staff", "/host-page", "", "{host}", $"{any["heldIn"]}").Contains("HUSH")) shown.Add("staff sees it in the dialog of a page that has it");
+            if (!Ask("boss", "/host-page", "", "{host}", $"{any["heldIn"]}").Contains("HUSH-own")) shown.Add("boss does not see it in the dialog of a page that has it");
+            Assert.Empty(shown);
+        }
+        if ($"{g["class"]}" != "page" && g["hosted"] is null)
+        {
+            Assert.Contains("fixed=server", Ask("staff", "/host-page", "", "{class}", "tell", new() { ["fixed"] = "forged" }));
+            Assert.Contains("fixed=forged", Ask("boss", "/host-page", "", "{class}", "tell", new() { ["fixed"] = "forged" }));
+        }
+        // a class with no route of its own does not run by its name here
+        if ($"{g["class"]}" != "page") Assert.Equal(g["hosted"]?.GetValue<bool>() ?? true,
+            Ask("staff", "/host-page", "", "{class}", "tell").Contains("fixed="));
+        if (open is not null) Assert.Contains("HUSH-acted", Ask("staff", open, "", "{class}", "act"));
     }
 
     [Fact]

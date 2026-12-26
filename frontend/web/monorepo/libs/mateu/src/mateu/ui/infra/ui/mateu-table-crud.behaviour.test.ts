@@ -592,6 +592,77 @@ describe('listings fed by an external endpoint', () => {
         expect(root.querySelectorAll('.m-item')).toHaveLength(2)
     })
 
+    it.each([[false], [true]])('the page the user went to survives the page around it drawing again with its own state, which has no page (listing drawn in between: %s)', async (drawnBetween) => {
+        registerExternalJsonMock(() => remote)
+        const pageState = {}
+        const { el } = await mount(external(), undefined, { state: pageState })
+        await settle()
+        el.pageChanged(new CustomEvent('page-changed', { detail: { page: 1 } }))
+        // the page around it draws again: it binds ITS state, with no page in it
+        if (drawnBetween) await el.updateComplete
+        el.state = pageState
+        await settle()
+        await el.updateComplete
+        expect(el.state.page).toBe(1)
+        expect(el.data.crud.page.content.map((r: any) => r._rowNumber)).toEqual(['C3'])
+    })
+
+    const many = Array.from({ length: 6 }, (_, i) => ({ id: 'R' + (i + 1), customer: 'Name ' + (i + 1) }))
+    const shown = (el: any) => el.data.crud.page.content.map((r: any) => r._rowNumber)
+    const toPage = async (el: any, page: number) => {
+        el.pageChanged(new CustomEvent('page-changed', { detail: { page } }))
+        await settle()
+        await el.updateComplete
+        expect(el.state.page).toBe(page)
+    }
+
+    it.each([[false], [true]])('back at the URL without a page, the page around drawing again does not bring the old page (rows on their way: %s)', async (onTheirWay) => {
+        registerExternalJsonMock(() => many)
+        const pageState = {}
+        const { el } = await mount(external(), undefined, { state: pageState })
+        await settle()
+        await toPage(el, 2)
+        expect(shown(el)).toEqual(['R5', 'R6'])
+        history.replaceState(null, '', '/orders')
+        el.component = external() as never
+        await el.updateComplete
+        if (!onTheirWay) await settle()
+        el.state = pageState
+        await settle()
+        await el.updateComplete
+        expect(el.state.page).toBe(0)
+        expect(shown(el)).toEqual(['R1', 'R2'])
+    })
+
+    it.each([[false], [true]])('another listing drawn by the same element starts at its first page (rows on their way: %s)', async (onTheirWay) => {
+        registerExternalJsonMock(({ url }) => url.includes('invoices') ? remote : many)
+        const pageState = {}
+        const { el } = await mount(external(), undefined, { state: pageState })
+        await settle()
+        await toPage(el, 2)
+        history.replaceState(null, '', '/invoices')
+        el.component = external({ rowsSource: { url: 'https://api.test/invoices' } }) as never
+        await el.updateComplete
+        if (!onTheirWay) await settle()
+        el.state = pageState
+        await settle()
+        await el.updateComplete
+        expect(el.state.page).toBe(0)
+        expect(shown(el)).toEqual(['A1', 'B2'])
+    })
+
+    it('opened at a linked page, the page around drawing again keeps that page', async () => {
+        history.replaceState(null, '', '/orders?page=1')
+        registerExternalJsonMock(() => many)
+        const pageState = {}
+        const { el } = await mount(external(), undefined, { state: pageState })
+        el.state = pageState
+        await settle()
+        await el.updateComplete
+        expect(el.state.page).toBe(1)
+        expect(shown(el)).toEqual(['R3', 'R4'])
+    })
+
     it('a slow answer to an EARLIER search does not overwrite the rows of the latest one', async () => {
         // type "ma", then "madrid": the broader search is the slower one, and its answer — landing
         // last — used to replace the rows of the search the box still shows
@@ -774,5 +845,22 @@ describe('mateu-table-crud embedded in a record', () => {
         el.data = { ...el.data, ...trail } as never
         await el.updateComplete
         expect(root.querySelector('.breadcrumbs-bar')).toBeNull()
+    })
+})
+
+describe('a loaded column answering stale asks for the rows again (small 10)', () => {
+    it('keeps the page, the size and the selection: it is not a new search', async () => {
+        const { LISTING_RELOAD_EVENT } = await import('./deferredColumns.ts')
+        const { el, actions } = await mount(crud(), rows)
+        el.state = { ...el.state, page: 2, size: 10, crud_selected_items: [rows[1]] }
+        await el.updateComplete
+        const before = actions().length
+        el.dispatchEvent(new CustomEvent(LISTING_RELOAD_EVENT, { bubbles: true, composed: true }))
+        const asked = actions().slice(before)
+        expect(asked).toHaveLength(1)
+        expect(asked[0].actionId).toBe('search')
+        expect(asked[0].parameters._searchState).toMatchObject({ page: 2, size: 10 })
+        expect(el.state.crud_selected_items).toEqual([rows[1]])
+        expect(el.state.page).toBe(2)
     })
 })

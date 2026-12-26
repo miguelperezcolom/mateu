@@ -349,6 +349,7 @@
   "idleTitle": "Você ainda está aí?",
   "idleMessage": "Por segurança, sua sessão será encerrada em {seconds} segundos.",
   "idleStay": "Continuar conectado",
+  "flowStopped": "Estas etapas pararam: a definição delas tem um erro.",
   "stepUpTitle": "Confirme que é você",
   "stepUpCodePrompt": "Digite o código do seu aplicativo de autenticação.",
   "stepUpPasswordPrompt": "Digite sua senha.",

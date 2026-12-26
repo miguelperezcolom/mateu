@@ -13,7 +13,9 @@ const { startPolling, setPollingRunner } = await import('./polling.mjs')
 const {
   STEP_UP_HEADER, confirmStepUp, setStepUpAsker, stepUpAsker, stepUpChallengeOf, stepUpPromptOf,
   stepUpVerdictOf, withoutStepUpNotice,
+  unconfirmedStepUpOf,
 } = await import('./stepUp.mjs')
+const { answerOutcomeOf } = await import('./actionOutcome.mjs')
 const askStepUp = stepUpAsker()
 
 let passed = 0
@@ -79,6 +81,8 @@ test('cancelling runs nothing and shows nothing', async () => {
     assert.deepEqual(answer.messages, [])
     assert.deepEqual(answer.commands, [])
     assert.equal(requests.length, 1)
+    assert.equal(answerOutcomeOf(answer), 'cancelled', 'nothing ran, and it is not a failure')
+    assert.equal(JSON.stringify(answer).includes('mateuStepUp'), false, 'a mark of ours, not of the wire')
   } finally {
     globalThis.fetch = realFetch
     setStepUpAsker(undefined)
@@ -160,6 +164,68 @@ test('a streamed action the server holds did not run (a stream asks for nothing)
   }
 })
 
+test('an approver who cancels is a cancel too; attempts never accepted are a failure', async () => {
+  const realFetch = globalThis.fetch
+  const overridden = { ...held, commands: [{ type: 'StepUpRequired', data: { ...held.commands[0].data, input: 'credentials' } }] }
+  serve((rq) => (rq.body.actionId === '_step-up-verify' ? { fragments: [{ data: { _stepUp: { error: 'Wrong' } } }] } : overridden))
+  try {
+    setStepUpAsker(async () => null)
+    assert.equal(answerOutcomeOf(await callMateu('', { route: '/transfer', actionId: 'transfer' })), 'cancelled')
+    let asked = 0
+    setStepUpAsker(async () => { asked++; return '000000' })
+    const refused = await callMateu('', { route: '/transfer', actionId: 'transfer' })
+    assert.equal(unconfirmedStepUpOf(refused), 'failed')
+    assert.equal(answerOutcomeOf(refused), 'error')
+    assert.ok(asked > 1)
+    // wrong first, then closed: closed is what the user did last
+    asked = 0
+    setStepUpAsker(async () => (asked++ ? null : '000000'))
+    assert.equal(answerOutcomeOf(await callMateu('', { route: '/transfer', actionId: 'transfer' })), 'cancelled')
+  } finally {
+    globalThis.fetch = realFetch
+    setStepUpAsker(undefined)
+  }
+})
+
+test('a stream ends as its task did: failed, cancelled, or fine', () => {
+  const task = (state) => ({ messages: [], commands: [{ type: 'Progress', data: { taskId: 't1', state } }] })
+  assert.equal(answerOutcomeOf([task('running'), task('failed')]), 'error')
+  assert.equal(answerOutcomeOf([task('running'), task('cancelled')]), 'cancelled')
+  assert.equal(answerOutcomeOf([task('running'), task('done')]), 'ok')
+})
+
+test('an action the user did not confirm runs neither its OnSuccess nor its OnError', async () => {
+  const realFetch = globalThis.fetch
+  const { runMateuAction } = await import('./transport.mjs')
+  const { startPolling, setPollingRunner, stopPolling } = await import('./polling.mjs')
+  const ran = []
+  const ctx = { id: 'c1', state: {}, tree: { id: 'c1', serverSideType: 'x.Transfer', triggers: [
+    { type: 'OnSuccess', actionId: 'refresh', calledActionId: 'transfer', timeoutMillis: 1 },
+    { type: 'OnError', actionId: 'apologise', calledActionId: 'transfer', timeoutMillis: 1 }] } }
+  setPollingRunner((id) => ran.push(id))
+  startPolling(ctx)
+  let answer = held
+  serve(() => answer)
+  const transfer = async () => {
+    await runMateuAction('', ctx, '/transfer', 'transfer', {})
+    await new Promise((r) => setTimeout(r, 20))
+    return ran.splice(0)
+  }
+  try {
+    setStepUpAsker(async () => null)
+    assert.deepEqual(await transfer(), [])
+    answer = done
+    assert.deepEqual(await transfer(), ['refresh'])
+    answer = { ...done, messages: [{ variant: 'error', text: 'No funds' }] }
+    assert.deepEqual(await transfer(), ['apologise'])
+  } finally {
+    globalThis.fetch = realFetch
+    setStepUpAsker(undefined)
+    setPollingRunner(null)
+    if (stopPolling) stopPolling()
+  }
+})
+
 test('with nobody to ask, the server\'s notice is shown as it came', async () => {
   const realFetch = globalThis.fetch
   setStepUpAsker(undefined)
@@ -167,6 +233,7 @@ test('with nobody to ask, the server\'s notice is shown as it came', async () =>
   try {
     const answer = await callMateu('', { route: '/transfer', actionId: 'transfer' })
     assert.equal(answer.messages.length, 1)
+    assert.equal(answerOutcomeOf(answer), 'error', 'still held: it did not run')
   } finally {
     globalThis.fetch = realFetch
   }

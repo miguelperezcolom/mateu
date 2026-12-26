@@ -1,3 +1,5 @@
+import { stripRoutePrefix } from './routePrefix'
+
 /**
  * What the address bar should become when a route change is applied, or null when it should be
  * left alone.
@@ -50,10 +52,12 @@ export const pathBelowConsumedRoute = (
     while (mount.endsWith('/')) mount = mount.slice(0, -1)
     const underMount = !!mount && (pathname === mount || pathname.startsWith(mount + '/'))
     const inner = underMount ? pathname.substring(mount.length) : pathname
-    if (inner.startsWith(consumedRoute)) return (underMount ? mount : '') + (inner.substring(consumedRoute.length) || '/')
+    // whole segments only: `/orders` is not on the way to `/ordersArchive`
+    const below = stripRoutePrefix(inner, consumedRoute)
+    if (below !== inner) return (underMount ? mount : '') + (below || '/')
     // a consumed route spelt WITH the mount is taken off as it is (the only case this handled before)
-    if (pathname.startsWith(consumedRoute)) return pathname.substring(consumedRoute.length) || '/'
-    return undefined
+    const rest = stripRoutePrefix(pathname, consumedRoute)
+    return rest !== pathname ? rest || '/' : undefined
 }
 
 /**

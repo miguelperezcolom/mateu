@@ -64,6 +64,9 @@ object StepUp {
     /** The action never ran: the user said no, or no attempt was accepted. */
     fun didNotRun(answer: JsonNode?): Boolean = answer?.path(UNCONFIRMED)?.isTextual == true
 
+    /** Every attempt was refused: the action never ran. */
+    fun failed(answer: JsonNode?): Boolean = answer?.path(UNCONFIRMED)?.asText() == "failed"
+
     fun verdictOf(answer: JsonNode?): Verdict {
         for (fragment in answer?.path("fragments") ?: return Verdict()) {
             val value = fragment.path("data").path("_stepUp")

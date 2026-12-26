@@ -16,20 +16,20 @@ import { toastLifetime } from './toastLifetime.ts';
 import { MateuApiClient } from '../api/MateuApiClient.ts';
 
 test('renderer header: name, app version and the wire this build speaks', () => {
-  assert.equal(rendererHeaderValue('1.2.3', '3.0'), 'react-native/1.2.3 wire/3.0');
+  assert.equal(rendererHeaderValue('1.2.3', '3.0'), 'react-native/1.2.3 wire/3.0 flows/1');
   setRendererVersion('');
-  assert.equal(rendererHeaderValue(), 'react-native/unknown wire/3.0');
+  assert.equal(rendererHeaderValue(), 'react-native/unknown wire/3.0 flows/1');
   setRendererVersion(' 1.0.0 ');
-  assert.equal(rendererHeaderValue(), 'react-native/1.0.0 wire/3.0');
+  assert.equal(rendererHeaderValue(), 'react-native/1.0.0 wire/3.0 flows/1');
 });
 
 test('renderer header: another renderer on this core names itself (the Primer web renderer)', () => {
   setRendererName('primer');
-  assert.equal(rendererHeaderValue('0.0.1', '3.0'), 'primer/0.0.1 wire/3.0');
+  assert.equal(rendererHeaderValue('0.0.1', '3.0'), 'primer/0.0.1 wire/3.0 flows/1');
   assert.equal(getRendererName(), 'primer');
   setRendererName('');
   assert.equal(getRendererName(), 'react-native');
-  assert.equal(rendererHeaderValue('0.0.1', '3.0'), 'react-native/0.0.1 wire/3.0');
+  assert.equal(rendererHeaderValue('0.0.1', '3.0'), 'react-native/0.0.1 wire/3.0 flows/1');
 });
 
 test('backend key: the url up to the /mateu/ segment', () => {
@@ -116,7 +116,7 @@ test('client: sync calls carry X-Mateu-Renderer and report a redeploy once, a st
   } finally {
     globalThis.fetch = original;
   }
-  assert.match(sent[0]['X-Mateu-Renderer'] ?? '', /^react-native\/\S+ wire\/3\.0$/);
+  assert.match(sent[0]['X-Mateu-Renderer'] ?? '', /^react-native\/\S+ wire\/3\.0 flows\/1$/);
   assert.deepEqual(notices, ['updated', 'stale']);
 });
 

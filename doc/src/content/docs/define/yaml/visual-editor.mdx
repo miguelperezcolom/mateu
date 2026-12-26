@@ -130,7 +130,7 @@ you add links, groups, separators and **actions**.
 
 - **Actions** — the shell's [flows](/define/yaml/app-shell/#flows-on-the-shell): add an
   action, give it an id and build its steps (Navigate, Emit, Close overlay, Run action, Mark
-  clean/dirty) with the same flow editor a page's actions use. They are written to the shell's
+  clean/dirty) with the same [flow editor](#flows-and-their-steps) a page's actions use. They are written to the shell's
   `actions:` and round-trip losslessly.
 - **Action menu items** — a menu entry that runs an action instead of navigating (a `RuleLink` with a
   `RunAction` rule). Its action id is picked from the actions the shell declares; you can still type
@@ -140,6 +140,33 @@ you add links, groups, separators and **actions**.
 
 Each `RouteLink` names a **route** in the `route` field: choose it from the dropdown of the routes
 declared in this mount, or type it (e.g. `orders`) — it must match a `route:` in the routes file.
+
+#### Flows and their steps
+
+A page's **Actions** panel, the app shell and the action catalogue edit a flow the same way: as a tree. Each
+step has its type, its parameter and a **when** condition; a `RunAction` also has **on success** and **on
+error**, with steps of their own, at any depth
+([steps that wait](/concepts/steps-that-wait/)).
+
+- An empty branch stays until you remove it, because the flow still waits for the action.
+- A step with branches keeps its type until they are removed. Removing a step removes what is inside it; undo
+  brings it all back.
+- **when** says so while you type if no renderer would run the condition: it does not parse, or it calls
+  something outside the allowed list. The step would always be skipped.
+- A step type or a key the editor does not know is shown and kept as written.
+
+With the keyboard, on a step's row:
+
+| Key | What it does |
+|---|---|
+| ↑ ↓ Home End | go to another step |
+| → ← | open or close a step with branches; ← also goes to the step it is in |
+| Enter, Escape | go into the step's fields, come back to the row |
+| Alt+↑ Alt+↓ | move the step; past the end of *on success* it goes on into *on error*, if there is one |
+| Alt+→ | put it into the `RunAction` right above |
+| Alt+← | take it out of its branch |
+| Insert or + | add a step after it |
+| Delete or Backspace | remove it |
 
 ### 3. The routes — `routes.yaml`
 

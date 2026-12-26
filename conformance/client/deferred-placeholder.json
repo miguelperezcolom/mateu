@@ -1,0 +1,155 @@
+{
+  "about": "What a part shows while it loads (deferredParts.ts placeholderOf): its shape from the component type, the author's kind and count. Each renderer draws the shape with its own skeleton.",
+  "cases": [
+    {
+      "name": "a card",
+      "type": "Card",
+      "load": {
+        "source": {}
+      },
+      "expected": {
+        "kind": "skeleton",
+        "shape": "card",
+        "count": 1
+      }
+    },
+    {
+      "name": "a metric card with a spinner",
+      "type": "MetricCard",
+      "load": {
+        "source": {},
+        "placeholder": "spinner"
+      },
+      "expected": {
+        "kind": "spinner",
+        "shape": "card",
+        "count": 1
+      }
+    },
+    {
+      "name": "a listing",
+      "type": "Crud",
+      "load": {
+        "source": {}
+      },
+      "expected": {
+        "kind": "skeleton",
+        "shape": "grid",
+        "count": 5
+      }
+    },
+    {
+      "name": "a section with a hinted count",
+      "type": "FormSection",
+      "load": {
+        "source": {},
+        "placeholderCount": 4
+      },
+      "expected": {
+        "kind": "skeleton",
+        "shape": "form",
+        "count": 4
+      }
+    },
+    {
+      "name": "a field",
+      "type": "FormField",
+      "load": {
+        "action": "a"
+      },
+      "expected": {
+        "kind": "skeleton",
+        "shape": "text",
+        "count": 1
+      }
+    },
+    {
+      "name": "an unknown type is a text line",
+      "type": "Whatever",
+      "load": {
+        "source": {}
+      },
+      "expected": {
+        "kind": "skeleton",
+        "shape": "text",
+        "count": 1
+      }
+    },
+    {
+      "name": "none",
+      "type": "Card",
+      "load": {
+        "source": {},
+        "placeholder": "none"
+      },
+      "expected": {
+        "kind": "none",
+        "shape": "card",
+        "count": 1
+      }
+    },
+    {
+      "name": "a bad count falls back",
+      "type": "Grid",
+      "load": {
+        "source": {},
+        "placeholderCount": 0
+      },
+      "expected": {
+        "kind": "skeleton",
+        "shape": "grid",
+        "count": 5
+      }
+    },
+    {
+      "name": "a huge count is capped",
+      "type": "Grid",
+      "load": {
+        "source": {},
+        "placeholderCount": 999
+      },
+      "expected": {
+        "kind": "skeleton",
+        "shape": "grid",
+        "count": 50
+      }
+    },
+    {
+      "name": "a cell is one text line, whatever the hint",
+      "type": "GridColumn",
+      "cell": true,
+      "load": {
+        "source": {},
+        "placeholderCount": 4
+      },
+      "expected": {
+        "kind": "skeleton",
+        "shape": "text",
+        "count": 1
+      }
+    },
+    {
+      "name": "a whole-number count written 5.0",
+      "type": "Grid",
+      "loadJson": "{\"source\":{},\"placeholderCount\":4.0}",
+      "expected": {
+        "kind": "skeleton",
+        "shape": "grid",
+        "count": 4
+      }
+    },
+    {
+      "name": "a fractional count falls back",
+      "type": "Grid",
+      "load": {
+        "source": {},
+        "placeholderCount": 2.5
+      },
+      "expected": {
+        "kind": "skeleton",
+        "shape": "grid",
+        "count": 5
+      }
+    }
+  ]
+}

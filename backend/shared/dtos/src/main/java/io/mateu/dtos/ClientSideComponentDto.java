@@ -18,11 +18,27 @@ public record ClientSideComponentDto(
      * = unset (the renderer keeps its default flow). Portable intent-as-data — the web maps it to
      * flex/grid, native to its own constraints. Set by inference or an explicit @Size override.
      */
-    String sizing)
+    String sizing,
+    /* a part that loads after the page (3.5); null = loaded with it */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        LoadDto load)
     implements ComponentDto {
 
   public ClientSideComponentDto {
     children = children != null ? Collections.unmodifiableList(children) : List.of();
+  }
+
+  /** The shape before parts that load after the page (3.5): no {@code load}. */
+  public ClientSideComponentDto(
+      ComponentMetadataDto metadata,
+      String id,
+      List<ComponentDto> children,
+      String style,
+      String cssClasses,
+      String slot,
+      String sizing) {
+    this(metadata, id, children, style, cssClasses, slot, sizing, null);
   }
 
   /**
@@ -36,7 +52,7 @@ public record ClientSideComponentDto(
       String style,
       String cssClasses,
       String slot) {
-    this(metadata, id, children, style, cssClasses, slot, null);
+    this(metadata, id, children, style, cssClasses, slot, null, null);
   }
 
   @Override
@@ -46,23 +62,27 @@ public record ClientSideComponentDto(
 
   @Override
   public ComponentDto setStyle(String style) {
-    return new ClientSideComponentDto(metadata, id, children, style, cssClasses, slot, sizing);
+    return new ClientSideComponentDto(
+        metadata, id, children, style, cssClasses, slot, sizing, load);
   }
 
   @Override
   public ComponentDto addStyle(String style) {
     var newStyle = this.style == null ? "" : this.style;
     newStyle += ";" + style;
-    return new ClientSideComponentDto(metadata, id, children, newStyle, cssClasses, slot, sizing);
+    return new ClientSideComponentDto(
+        metadata, id, children, newStyle, cssClasses, slot, sizing, load);
   }
 
   @Override
   public ComponentDto setSlot(String slot) {
-    return new ClientSideComponentDto(metadata, id, children, style, cssClasses, slot, sizing);
+    return new ClientSideComponentDto(
+        metadata, id, children, style, cssClasses, slot, sizing, load);
   }
 
   @Override
   public ComponentDto withChildren(List<ComponentDto> children) {
-    return new ClientSideComponentDto(metadata, id, children, style, cssClasses, slot, sizing);
+    return new ClientSideComponentDto(
+        metadata, id, children, style, cssClasses, slot, sizing, load);
   }
 }

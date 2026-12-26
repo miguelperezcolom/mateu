@@ -30,6 +30,7 @@ export const dispatchAppHeaderAction = async (
     actionId: string,
     parameters: Record<string, unknown> = {},
     callback?: (increment?: unknown) => void,
+    options: { flowSettle?: (outcome: 'ok' | 'error' | 'cancelled') => void } = {},
 ): Promise<void> => {
     const root = ((container as unknown as { renderRoot?: Element | ShadowRoot }).renderRoot ?? container) as Element | ShadowRoot
     const comp = findComponent(root)
@@ -50,6 +51,8 @@ export const dispatchAppHeaderAction = async (
         true,
         callback,
         false,
-        ''
+        '',
+        // a flow waiting for this app action (a menu flow, flowSteps.ts) is told how it ended
+        options.flowSettle ? { flowSettle: options.flowSettle } : undefined,
     )
 }

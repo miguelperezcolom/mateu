@@ -163,7 +163,7 @@ internal sealed partial class SyncHandler
                     : null);
                 continue;
             }
-            var value = ConvertValue(raw, p.PropertyType);
+            var value = ConvertValue(ReflectionMapper.GridRowType(p) is { } of ? WithEnumsAsStored(raw, of) : raw, p.PropertyType);
             if (value is not null) p.SetValue(instance, value);
         }
     }

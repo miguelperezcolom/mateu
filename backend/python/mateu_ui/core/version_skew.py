@@ -10,6 +10,7 @@ shared with Java and .NET. Nothing changes in the wire JSON.
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import inspect
 import logging
@@ -114,6 +115,26 @@ def _log_safe(value: str) -> str:
     return "".join("?" if (ord(c) < 32 or ord(c) == 127) else c for c in clipped)
 
 
+#: The Mateu release whose renderers run flows that wait (a ``Flow`` command).
+FLOWS_SINCE = "3.5.0"
+#: The token a renderer that runs flows adds to ``X-Mateu-Renderer``.
+FLOWS_TOKEN = "flows/"
+
+_flow_served: contextvars.ContextVar[list[bool] | None] = contextvars.ContextVar("mateu_flow_served", default=None)
+
+
+def note_flow_served() -> None:
+    """A ``Flow`` command is being served on this request (uidl.flow.flow_commands)."""
+    box = _flow_served.get()
+    if box is not None:
+        box[0] = True
+
+
+def predates_flows(header: str | None) -> bool:
+    """A first-party renderer (a ``wire/`` header) without the ``flows/`` token."""
+    return wire_of(header) is not None and FLOWS_TOKEN not in (header or "")
+
+
 class VersionSkew:
     """The build id of one ``add_mateu`` (computed once, lazily) and its renderer warnings."""
 
@@ -124,6 +145,7 @@ class VersionSkew:
         self._build_id: str | None = None
         self._lock = threading.Lock()
         self._warned: set[str] = set()
+        self._warned_flows: set[str] = set()
 
     @property
     def build_id(self) -> str:
@@ -157,6 +179,22 @@ class VersionSkew:
         return (
             f"Renderer '{value}' speaks wire {version}; this server speaks {server_wire_version}. "
             "Upgrade the renderer or the server so their majors match."
+        )
+
+
+    def flow_warning_for(self, header: str | None) -> str | None:
+        """The warning, once per renderer value, for a renderer that predates flows and was served
+        one: its buttons with such a flow do nothing. None otherwise."""
+        if not predates_flows(header):
+            return None
+        value = _log_safe(header.strip())  # type: ignore[union-attr]
+        with self._lock:
+            if value in self._warned_flows or len(self._warned_flows) >= MAX_REMEMBERED_RENDERERS:
+                return None
+            self._warned_flows.add(value)
+        return (
+            f"Renderer '{value}' does not run flows that wait (steps with onSuccess, onError or when): "
+            f"its buttons with such a flow do nothing. Upgrade it to Mateu {FLOWS_SINCE} or later."
         )
 
 
@@ -194,7 +232,14 @@ class VersionSkewMiddleware:
                 message = {**message, "headers": headers}
             await send(message)
 
-        await self.app(scope, receive, send_with_build)
+        box = [False]
+        token = _flow_served.set(box)
+        try:
+            await self.app(scope, receive, send_with_build)
+        finally:
+            _flow_served.reset(token)
+        if box[0] and (flow_warning := self.skew.flow_warning_for(renderer)) is not None:
+            log.warning("%s", flow_warning)
 
 
 def _exposed(headers: list[tuple[bytes, bytes]]) -> list[tuple[bytes, bytes]]:

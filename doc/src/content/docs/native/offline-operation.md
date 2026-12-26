@@ -450,18 +450,16 @@ public class Inspection implements Identifiable {
 
 Offline only **delays** the server's verdict. It never replaces it.
 
-- **What leaves the server**: only what `pull` returns for the caller, minus every field the caller
-  may not read (`@EyesOnly` fields never reach the phone, exactly as in a listing row), and at most
-  `maxRecords`. A dataset whose source carries a class-level `@EyesOnly` the caller does not meet is
-  not in their manifest at all. When nobody is signed in, a device that already has it keeps it, and asks its user to
+- **What leaves the server**: only what `pull` returns for the caller, with much of what `@EyesOnly` hides from them left out, and at most
+  `maxRecords`. A dataset whose source carries a class-level `@EyesOnly` the caller does not meet is not in their manifest. `pull`
+  is your use case: it returns only what each person may have. When nobody is signed in, a device that already has it keeps it, and asks its user to
   sign in if it has changes to send. If the source has no role of its own and the lists of the dataset are all closed to
   the caller, by a role on their class or by `access:` on their route, the device gets none of its records and every
   change it sends is `rejected`.
 - **Every push is checked again** like an online save: the dataset's direction (a `DOWN` dataset
-  takes no push), the bound crud's write gates (`@ReadOnly`, `@Not*`, `canEdit()`…), the fields the
-  caller could not write online are dropped, and bean validation runs (a failure is `rejected` with
-  "There are validation errors" and the field errors, and your `push` is never called). A modified
-  app can only send what its user could have saved online. A change or a deletion of a record whose
+  takes no push), the bound crud's write gates (`@ReadOnly`, `@Not*`, `canEdit()`…), much of what the caller could not write online is dropped, and bean validation runs (a failure is `rejected` with
+  "There are validation errors" and the field errors, and your `push` is never called). What a modified app sends goes through the same checks. As online, your use
+  case has to check too. A change or a deletion of a record whose
   [address is closed](/define/yaml/permissions/#what-the-address-of-a-record-covers) to its user is
   `rejected` too. If the user isn't signed in, it isn't rejected: it waits, and the app asks them to sign in.
 - **What a device downloads**: if the source declares who may hold the dataset (`@EyesOnly`), those roles decide. If it

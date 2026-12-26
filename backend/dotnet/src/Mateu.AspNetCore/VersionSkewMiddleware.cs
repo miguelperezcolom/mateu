@@ -45,7 +45,11 @@ internal static class VersionSkewMiddleware
             if (headers.ContainsKey("Access-Control-Allow-Origin")) Expose(headers);
             return Task.CompletedTask;
         });
+        var flows = VersionSkew.WatchFlows();
         await next();
+        if (flows.Value && skew.FlowWarningFor(ctx.Request.Headers[VersionSkew.RendererHeader].FirstOrDefault()) is { } flowWarning)
+            ctx.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Mateu.VersionSkew")
+                .LogWarning("{Warning}", flowWarning);
     }
 
     /// <summary>Adds the build header to <c>Access-Control-Expose-Headers</c>, keeping what is there.</summary>

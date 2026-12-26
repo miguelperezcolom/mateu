@@ -38,13 +38,13 @@ define([
       }
       // the island's Cancel with unsaved edits asks first, as runMateuAction's (confirmLeaveAction)
       if (!bridge.confirmLeaveAction(actionId, $application.variables, undefined, parameters)) {
-        return;
+        return 'cancelled';
       }
       // its validationRequired action does not leave with required fields empty (Explorer F2)
       const refusal = bridge.surfaceRefusalOf(before, islandId, actionId, $page.variables.mateuIslandDraft);
       if (refusal) {
         await bridge.showFieldErrors(refusal.missing, null, { messages: refusal.messages });
-        return;
+        return 'error';
       }
       // same as in runMateuAction: the island lives in its host's backend
       const base = bridge.baseOf($application.variables.mateuRegistry)
@@ -68,7 +68,11 @@ define([
         $page.variables.mateuConfirm = confirmation;
         const answer = bridge.awaitConfirmation();
         await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
-        if (!(await answer)) return;
+        if (!(await answer)) return 'cancelled';
+      }
+      // a flow the island (or the app's catalogue) declares runs in the browser, step by step
+      if (bridge.declaredFlowOf(before, actionId, islandId)) {
+        return Actions.callChain(context, { chain: 'runMateuFlow', params: { actionId, parameters, surfaceId: islandId, owner: 'island' } });
       }
       const draftSent = bridge.draftSent($page.variables.mateuIslandDraft); // what is typed from here on is newer than the answer
       const outbound = islandContext.outbound || {};
@@ -86,18 +90,21 @@ define([
       // actions advertised Action.sse(true) (LongTask, e.g. scanning) → /sse endpoint
       const isSse = bridge.isSseAction(islandContext, actionId);
       let lastIncrement = null;
+      let outcome; // how it ended: what the chain returns
       if (isSse) {
         // LongTask: its Progress goes to the bridge's task center (same as runMateuAction)
         const increments = await bridge.runMateuActionSse(
           base, islandContext, outbound.route || '',
           actionId, componentState, { appState, parameters: parameters || {} });
-        if (bridge.isDuplicateAnswer(increments)) return; // a double press: the first one answers (R-4)
+        if (bridge.isDuplicateAnswer(increments)) return 'cancelled'; // a double press: the first one answers (R-4)
+        outcome = bridge.answerOutcomeOf(increments);
         increments.forEach((inc) => { lastIncrement = inc; apply(inc); });
       } else {
         lastIncrement = await bridge.runMateuAction(
           base, islandContext, outbound.route || '',
           actionId, componentState, { appState, parameters: parameters || {} });
-        if (bridge.isDuplicateAnswer(lastIncrement)) return; // a double press: the first one answers (R-4)
+        if (bridge.isDuplicateAnswer(lastIncrement)) return 'cancelled'; // a double press: the first one answers (R-4)
+        outcome = bridge.answerOutcomeOf(lastIncrement);
         apply(lastIncrement);
       }
 
@@ -245,6 +252,7 @@ define([
           method: 'open',
         });
       }
+      return outcome;
     }
   }
 

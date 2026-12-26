@@ -103,6 +103,17 @@ public final class EditorButtons {
         .toList();
   }
 
+  /** Whether {@code actionId} is a button of a form of {@code type} that validates it first. */
+  public static boolean validates(Class<?> type, String actionId, boolean isCreation) {
+    var name = actionId.substring(prefix(isCreation).length());
+    return Stream.<java.lang.reflect.Member>concat(
+            getAllFields(type).stream(), getAllMethods(type).stream())
+        .filter(member -> member.getName().equals(name))
+        .map(AnnotatedElement.class::cast)
+        .filter(member -> MetaAnnotations.isPresent(member, io.mateu.uidl.annotations.Button.class))
+        .anyMatch(EditorButtons::requiresValidation);
+  }
+
   /** Whether the action runs only on a valid form — the same rule its advertised action follows. */
   public static boolean requiresValidation(AnnotatedElement element) {
     var declared = MetaAnnotations.find(element, io.mateu.uidl.annotations.Action.class);

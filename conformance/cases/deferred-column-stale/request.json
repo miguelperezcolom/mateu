@@ -1,0 +1,47 @@
+{
+  "upstream": {
+    "/customers/C-7": {
+      "id": "C-7",
+      "name": "Ann",
+      "taxId": "secret"
+    },
+    "/customers/C-9": {
+      "id": "C-9",
+      "name": "Bob",
+      "taxId": "secret"
+    }
+  },
+  "steps": [
+    {
+      "name": "rows",
+      "actionId": "search",
+      "route": "/conformance/deferred-column"
+    },
+    {
+      "name": "tampered",
+      "actionId": "__restfetch__",
+      "parameters": {
+        "_sourceKind": "cell",
+        "_sourceId": "crud.customerName",
+        "_row": {
+          "customer.id": "C-7"
+        },
+        "_seal": "<tampered:0>"
+      },
+      "route": "/conformance/deferred-column"
+    },
+    {
+      "name": "missing",
+      "actionId": "__restfetch__",
+      "parameters": {
+        "_sourceKind": "cell",
+        "_sourceId": "crud.customerName",
+        "_row": {
+          "customer.id": "C-7"
+        },
+        "_seal": ""
+      },
+      "route": "/conformance/deferred-column"
+    }
+  ]
+}
