@@ -3075,6 +3075,14 @@ test('a read-only text area is as tall as its text, not four empty lines', () =>
   }
 })
 
+test('a boolean reads the same in a record as in its listing: Yes / No, in the page language', () => {
+  for (const f of ['flows/main/pages/main-start-page.html', '../../poc/templates/atoms.html', '../../poc/templates/drawer-body.html', '../../poc/templates/listing-body.html']) {
+    const switches = (webApp(f).match(/<oj-switch[^>]*>/g) || []).filter((x) => /\sreadonly=/.test(x))
+    assert.ok(switches.length && switches.every((x) => x.includes('translations.switch-on="[[ $application.translations.appBundle.yes ]]"')
+      && x.includes('translations.switch-off="[[ $application.translations.appBundle.no ]]"')), f)
+  }
+})
+
 test('under the last field of a form there is only the page padding: no empty footer, no empty actions row', () => {
   assert.match(webApp('resources/css/app.css'), /\.mateu-form-section:last-child \.oj-sp-section-footer-empty \{ padding-bottom: 0; \}/)
   const rows = webApp('flows/main/pages/main-start-page.html').match(/<oj-bind-if test="[^"]*">\s*<div class="oj-flex oj-sm-margin-6x-top">\s*<oj-bind-for-each data="\[\[ \$application\.variables\.mateuFormActions \]\]">/g) || []
