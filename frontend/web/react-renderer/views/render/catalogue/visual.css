@@ -123,7 +123,7 @@ button.mv-cal-more { color: var(--fgColor-accent); }
   border: 1px solid var(--borderColor-default, rgba(0,0,0,.3)); background: var(--bgColor-default, Canvas); color: inherit; }
 .mv-matrix-layer-on { border-color: var(--borderColor-accent-emphasis, currentColor); background: var(--bgColor-accent-muted, rgba(11,107,203,.12)); font-weight: 600; }
 .mv-matrix-layer[aria-disabled="true"] { cursor: default; }
-.mv-matrix-layer-check { display: inline-block; width: 1em; }
+.mv-matrix-layer-check { margin-inline-end: 0.35em; }
 .mv-matrix-window-button { border-radius: var(--borderRadius-medium, 6px); min-width: 2rem; }
 .mv-matrix-window-label { font-weight: 600; padding-inline: var(--base-size-4, 0.25rem); }
 .mv-matrix-layer-label { color: var(--fgColor-muted, inherit); font-weight: 400; }

@@ -289,7 +289,7 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
                 <button key={t.id} type="button" className={t.on ? 'mv-matrix-layer mv-matrix-layer-on' : 'mv-matrix-layer'}
                   aria-pressed={t.on} aria-disabled={t.locked || undefined} data-layer={t.id}
                   onClick={() => showLayers(toggleLayer(layers, visible, t.id))}>
-                  <span aria-hidden className="mv-matrix-layer-check">{t.on ? '✓' : ''}</span>{t.label}
+                  {t.on && <span aria-hidden className="mv-matrix-layer-check">✓</span>}{t.label}
                 </button>
               ))}
             </div>
