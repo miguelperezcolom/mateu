@@ -1190,3 +1190,11 @@ test('the server\'s refusal of a step is withdrawn by the step that follows it',
   await c.runAction('next');
   assert.deepEqual(withdrawn, [key]);
 });
+
+test('a dashboard is titled as its window, which its answer names after drawing it', async () => {
+  const grid = { type: 'ClientSide', metadata: { type: 'ResponsiveGrid' }, children: [] };
+  const answer = { ...fragment(ssc({ pageType: 'dashboard' }, [grid])), commands: [{ type: 'SetWindowTitle', data: 'Ops' }] };
+  const { c, renders } = harness([answer]);
+  await c.initialLoad('/ops');
+  assert.equal(((renders.at(-1)!.component as Json).metadata as Json).title, 'Ops');
+});

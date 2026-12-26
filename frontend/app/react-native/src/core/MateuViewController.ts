@@ -17,6 +17,7 @@ import { externalAuthHeaders, jsonBodyOf, restSourceCallOf, throughRestIntercept
 import { hasRestSourceInterceptor, type RestSourceCall } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/http/restInterceptor.ts';
 import { declaresJson, jsonSafeContext } from './jsonTemplate.ts';
 import { resolvedPageTitle } from './windowTitle.ts';
+import { composedPage, retitled } from './composedPage.ts';
 import { announce, announceLive } from '../a11y/a11y.ts';
 import { presentDocument } from './documentEffects.ts';
 import type { FileDownloadData } from './documents.ts';
@@ -1457,7 +1458,9 @@ export class MateuViewController {
     const opensOverlay = asArray(increment['fragments']).some(
       (f) => floatingIntentOf(str(f['action']) || 'Replace', f['component'] as Json | null, !!this.view.component) === 'overlay',
     );
+    this.titleComing = windowTitleIn(increment['commands']);
     for (const fragment of asArray(increment['fragments'])) this.applyFragment(fragment);
+    this.titleComing = '';
 
     for (const msg of asArray(increment['messages'])) {
       const toast = toastOf(msg);
@@ -1754,13 +1757,16 @@ export class MateuViewController {
           viaMediator: !!this.navigationServerSideType && !!sst && sst !== this.navigationServerSideType
             && this.currentConsumedRoute !== '',
         };
+        // a page with nothing naming it (a Dashboard) is titled as its window (core/composedPage.ts)
+        const drawn = children.length === 1 ? children[0] : { children };
+        const root = this.windowless ? drawn : composedPage(component, drawn, this.titleComing || this.windowTitle);
         // another step or screen: what the last one refused is over
         this.withdrawInvalid();
-        this.view = { ...this.view, component: children.length === 1 ? children[0] : { children }, data, envelope };
+        this.view = { ...this.view, component: root, data, envelope };
         this.applyRules(); // initial pass: conditional visibility/disabling on first render
         this.publish({
           envelope,
-          component: children.length === 1 ? children[0] : { children },
+          component: root,
           state: { ...this.currentComponentState },
           data,
           loading: false,
@@ -1928,6 +1934,8 @@ export class MateuViewController {
           this.windowTitle = title;
           this.session.setTitle(title);
           this.onTitle?.(title);
+          const page = retitled(this.view.component, title);
+          if (page) this.publish({ ...this.view, component: page });
           // Navigating in a native app replaces the screen without any platform-level signal a
           // screen reader would pick up on its own, so it is announced here — the mobile
           // counterpart of the web renderers' live-region announcement.
@@ -2055,11 +2063,21 @@ export class MateuViewController {
 
   /** The title last shown for this screen (SetWindowTitle, or the page's own once resolved). */
   private windowTitle = '';
+  /** The title the answer being applied brings: its commands run after its page is drawn. */
+  private titleComing = '';
 }
 
 /** The title of every validation notice, ours and the server's (ServerConstraintCheck.TITLE). */
 const INVALID_TITLE = 'There are validation errors';
 let invalidKeys = 0;
+
+/** The window title an answer's commands set ('' = none). */
+function windowTitleIn(commands: unknown): string {
+  const data = asArray(commands).filter((c) => c['type'] === 'SetWindowTitle').at(-1)?.['data'];
+  const title = typeof data === 'string' ? data : str((data as Json | null | undefined)?.['title']);
+  return title.startsWith('[') ? '' : title;
+}
+
 
 /** Whether an edit changed a value (arrays/objects by content: a multi-select re-sends a new array). */
 function sameValue(a: unknown, b: unknown): boolean {
