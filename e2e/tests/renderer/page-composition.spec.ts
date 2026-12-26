@@ -141,3 +141,48 @@ test('a listing opened without an app around it keeps the page\'s gutter', async
   expect(box.x).toBeGreaterThanOrEqual(12);
   expect(1280 - box.x - box.width).toBeGreaterThanOrEqual(12);
 });
+
+test('a list view\'s table is joined to its header, a centred column\'s heading is centred', async ({ page }) => {
+  only(/^ux-slds$/);
+  await open(page, '/full-crud');
+  await expect(page.locator('table')).toBeVisible();
+  const [gap, heading, value] = await page.evaluate(() => {
+    const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+    const middle = (r: DOMRect) => r.left + r.width / 2;
+    const label = document.querySelector('thead tr')!.lastElementChild!.querySelector('.slds-truncate')!;
+    const text = document.createRange();
+    text.selectNodeContents(label);
+    return [box('table').top - box('.mateu-page-header').bottom, middle(text.getBoundingClientRect()), middle(document.querySelector('tbody tr')!.lastElementChild!.getBoundingClientRect())];
+  });
+  expect(gap).toBeLessThanOrEqual(1);
+  expect(Math.abs(heading! - value!)).toBeLessThanOrEqual(12);
+});
+
+test('a matrix fills the width of its card', async ({ page }) => {
+  only(REACT);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, '/matrix-layers');
+  const spare = await page.locator('.mv-matrix').first().evaluate((el) => el.clientWidth - el.querySelector('table')!.getBoundingClientRect().width);
+  expect(spare).toBeLessThanOrEqual(2);
+});
+
+test('the focused field says its own error, and the floorplan is edge to edge', async ({ page }) => {
+  only(/^ux-ui5$/);
+  await open(page, '/wizard');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('Cannot be empty').first()).toBeVisible();
+  await expect(page.locator('ui5-input').first().locator('[slot=valueStateMessage]')).toHaveText('Cannot be empty');
+  await open(page, '/dashboard-grid');
+  expect((await page.locator('ui5-dynamic-page').first().boundingBox())!.x).toBe(0);
+});
+
+test('on a phone, cards keep a gutter and a listing\'s actions do not touch', async ({ page }) => {
+  only(/^ux-ui5$/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/full-crud/new');
+  await expect(page.getByRole('textbox', { name: /Title/ }).first()).toBeVisible();
+  expect((await page.locator('.mateu-page-body').first().boundingBox())!.x).toBeGreaterThanOrEqual(12);
+  await open(page, '/full-crud');
+  const x = await page.locator('.mateu-listing-actions ui5-button').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left, r.right]));
+  for (let i = 1; i < x.length; i++) expect(x[i]![0]! - x[i - 1]![1]!).toBeGreaterThanOrEqual(6);
+});
