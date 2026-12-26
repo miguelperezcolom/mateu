@@ -14,9 +14,9 @@
 .mateu-table-frame { position: relative; min-width: 0; }
 .mateu-table-frame::after {
   content: ''; position: absolute; inset-block: 0; inset-inline-end: 0; width: 1.5rem; pointer-events: none; opacity: 0; transition: opacity .15s;
-  background: linear-gradient(to left, color-mix(in srgb, var(--fgColor-default, CanvasText) 28%, transparent), transparent);
+  background: linear-gradient(to left, color-mix(in srgb, var(--fgColor-default, CanvasText) 14%, transparent), transparent);
 }
-[dir=rtl] .mateu-table-frame::after { background: linear-gradient(to right, color-mix(in srgb, var(--fgColor-default, CanvasText) 28%, transparent), transparent); }
+[dir=rtl] .mateu-table-frame::after { background: linear-gradient(to right, color-mix(in srgb, var(--fgColor-default, CanvasText) 14%, transparent), transparent); }
 .mateu-table-frame[data-more]::after { opacity: 1; }
 /* @Frozen (3.4): a listing with frozen columns scrolls sideways inside itself, and its frozen cells
    (position: sticky, set by listing/frozen.ts) keep an opaque background over what scrolls under
