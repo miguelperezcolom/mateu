@@ -186,6 +186,8 @@ jobs:
       - name: How the published app is signed
         run: |
           set +o pipefail # grep -q closes the pipe early; the checks below read captured text
+          # stapler asks Apple for the ticket: one lost connection must not leave an installer out (3.4.0, Intel)
+          stapled() { for n in 1 2 3 4 5; do xcrun stapler validate "$1" && return 0; sleep $((n * 10)); done; return 1; }
           rc=0
           for app in "$PUBLISHED_ZIP_APP" "$PUBLISHED_DMG_APP"; do
             codesign -dv --verbose=2 "$app" 2>&1 | grep -E 'Identifier|Authority|TeamIdentifier|Signature|flags' || true
@@ -195,7 +197,7 @@ jobs:
               echo "$info" | grep -q '^Authority=Developer ID Application' || { echo "::error::$app: not signed with a Developer ID Application certificate"; rc=1; }
               echo "$info" | grep -Eq 'flags=.*runtime' || { echo "::error::$app: hardened runtime is off (notarization needs it)"; rc=1; }
               if [ "$HAS_NOTARY" = "true" ]; then
-                xcrun stapler validate "$app" || { echo "::error::no stapled notarization ticket on $app"; rc=1; }
+                stapled "$app" || { echo "::error::no stapled notarization ticket on $app"; rc=1; }
                 spctl --assess --type execute --verbose=2 "$app" || { echo "::error::Gatekeeper rejects $app"; rc=1; }
               fi
             fi
@@ -203,7 +205,7 @@ jobs:
           if [ "$HAS_SIGNING" != "true" ]; then
             echo "::notice::Ad-hoc signature (no MACOS_* signing secrets): Gatekeeper will warn on first launch."
           elif [ "$HAS_NOTARY" = "true" ]; then
-            xcrun stapler validate "$PUBLISHED_DMG" || { echo "::error::no stapled notarization ticket on $PUBLISHED_DMG"; rc=1; }
+            stapled "$PUBLISHED_DMG" || { echo "::error::no stapled notarization ticket on $PUBLISHED_DMG"; rc=1; }
             [ "$rc" = 0 ] && echo "Developer ID + notarized + stapled — Gatekeeper accepts it."
           else
             echo "::warning::Signed with a Developer ID but NOT notarized (MACOS_NOTARY_* secrets missing): Gatekeeper still blocks a downloaded copy."
