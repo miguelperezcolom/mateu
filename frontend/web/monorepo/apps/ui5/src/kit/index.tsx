@@ -320,7 +320,7 @@ Blankslate.SecondaryAction = BlankslateAction
 
 // ── form controls ──────────────────────────────────────────────────────────────────────────────
 
-interface FieldCtx { id: string; captionId: string; validationId: string; required: boolean; disabled: boolean; invalid: boolean; labelText: string; inline: boolean }
+interface FieldCtx { id: string; captionId: string; validationId: string; required: boolean; disabled: boolean; invalid: boolean; message: string; labelText: string; inline: boolean }
 const FormControlContext = createContext<FieldCtx | null>(null)
 const useField = () => useContext(FormControlContext)
 
@@ -346,13 +346,15 @@ export function FormControl({ children, required, disabled, id, className, style
   const auto = useId()
   const cid = id ?? `f${auto.replace(/:/g, '')}`
   const kids = React.Children.toArray(children)
-  const invalid = kids.some((c) => React.isValidElement(c) && c.type === FCValidation)
+  const said = kids.find((c) => React.isValidElement(c) && c.type === FCValidation) as React.ReactElement<AnyProps> | undefined
+  const invalid = !!said
+  const message = textOf(said?.props.children)
   const labelEl = kids.find((c) => React.isValidElement(c) && c.type === FCLabel) as React.ReactElement<AnyProps> | undefined
   // a checkbox or a radio carries its own label, after the box (as Fiori draws it)
   const inline = kids.some((c) => React.isValidElement(c) && (c.type === Checkbox || c.type === Radio || c.type === ToggleSwitch))
   const ctx = useMemo<FieldCtx>(() => ({
-    id: cid, captionId: `${cid}-caption`, validationId: `${cid}-validation`, required: !!required, disabled: !!disabled, invalid, labelText: textOf(labelEl?.props.children), inline,
-  }), [cid, required, disabled, invalid, labelEl, inline])
+    id: cid, captionId: `${cid}-caption`, validationId: `${cid}-validation`, required: !!required, disabled: !!disabled, invalid, message, labelText: textOf(labelEl?.props.children), inline,
+  }), [cid, required, disabled, invalid, message, labelEl, inline])
   return (
     <FormControlContext.Provider value={ctx}>
       <div className={className} style={{ display: 'flex', flexDirection: inline ? 'row' : 'column', justifyContent: inline ? 'flex-start' : undefined, alignItems: inline ? 'center' : undefined, gap: '0.25rem', minWidth: 0, ...style }}>
@@ -365,6 +367,9 @@ FormControl.Label = FCLabel
 FormControl.Caption = FCCaption
 FormControl.Validation = FCValidation
 FormControl.LeadingVisual = FCLeadingVisual
+
+/** What UI5 says beside the focused field: the field's own message, not its generic "Invalid entry". */
+const messageOf = (f: FieldCtx | null) => (f?.message ? <div>{f.message}</div> : undefined)
 
 const valueStateOf = (f: FieldCtx | null, status?: string) =>
   status === 'error' || f?.invalid ? 'Negative' : status === 'success' ? 'Positive' : status === 'warning' ? 'Critical' : 'None'
@@ -409,6 +414,7 @@ export const TextInput = React.forwardRef<any, InputProps>(function TextInput(
       readonly={readOnly || undefined}
       required={required || f?.required || undefined}
       valueState={valueStateOf(f, validationStatus) as never}
+      valueStateMessage={messageOf(f)}
       maxlength={maxLength}
       name={name}
       icon={leadingVisual && iconName(leadingVisual) ? <IconOf name={iconName(leadingVisual)!} /> : undefined}
@@ -447,6 +453,7 @@ export const Textarea = React.forwardRef<HTMLElement, InputProps & { rows?: numb
       readonly={readOnly || undefined}
       required={required || f?.required || undefined}
       valueState={valueStateOf(f, validationStatus) as never}
+      valueStateMessage={messageOf(f)}
       accessibleName={rest['aria-label'] as string | undefined}
       className={className}
       style={{ width: '100%', ...style }}
@@ -544,6 +551,7 @@ export const Select = Object.assign(React.forwardRef<HTMLElement, InputProps & {
       disabled={disabled || f?.disabled || undefined}
       required={required || f?.required || undefined}
       valueState={valueStateOf(f, validationStatus) as never}
+      valueStateMessage={messageOf(f)}
       accessibleName={rest['aria-label'] as string | undefined}
       className={className}
       style={{ width: '100%', ...style }}
