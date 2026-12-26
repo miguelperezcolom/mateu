@@ -25,18 +25,21 @@ describe('columnSizing', () => {
         // a text column starts from its HEADER, not its values (a long value would push the other
         // columns off the card), and grows
         expect(defaultSizingOf({ id: 'name', label: 'Name', dataType: 'string', autoWidth: true } as any))
-            .toEqual({ id: 'name', label: 'Name', dataType: 'string', autoWidth: false, width: 'max(8rem, calc(2.5rem + 3rem))', flexGrow: '1' })
+            .toEqual({ id: 'name', label: 'Name', dataType: 'string', autoWidth: false, width: 'max(6rem, calc(2.5rem + 3rem))', flexGrow: '1' })
         // a YAML column comes with autoWidth false: the same
         expect(defaultSizingOf({ id: 'email', dataType: 'string', autoWidth: false } as any))
-            .toEqual({ id: 'email', dataType: 'string', autoWidth: false, width: 'max(8rem, calc(0rem + 3rem))', flexGrow: '1' })
+            .toEqual({ id: 'email', dataType: 'string', autoWidth: false, width: 'max(6rem, calc(0rem + 3rem))', flexGrow: '1' })
         expect(defaultSizingOf({ id: 'notes', dataType: 'string', weight: 2 } as any).flexGrow).toBe('2')
         expect(defaultSizingOf({ id: 'notes', dataType: 'string', weight: 0.5 } as any).flexGrow).toBe('0.5')
     })
 
-    it('a text column starts from its header: at least 8rem, a long label at most 40 characters', () => {
-        expect(textColumnStartWidth('Billing name')).toBe('max(8rem, calc(7.5rem + 3rem))')
-        expect(textColumnStartWidth(undefined)).toBe('max(8rem, calc(0rem + 3rem))')
-        expect(textColumnStartWidth('x'.repeat(90))).toBe('max(8rem, calc(25rem + 3rem))')
+    it('a text column starts from its header: at least 6rem (8rem a link), a long label at most 40 characters', () => {
+        expect(textColumnStartWidth('Billing name')).toBe('max(6rem, calc(7.5rem + 3rem))')
+        expect(textColumnStartWidth('Name', true)).toBe('max(8rem, calc(2.5rem + 3rem))')
+        expect(defaultSizingOf({ id: 'name', stereotype: 'link', label: 'Name' } as any).width).toBe('max(8rem, calc(2.5rem + 3rem))')
+        expect(defaultSizingOf({ id: 'name', actionId: 'view', label: 'Name' } as any).width).toBe('max(8rem, calc(2.5rem + 3rem))')
+        expect(textColumnStartWidth(undefined)).toBe('max(6rem, calc(0rem + 3rem))')
+        expect(textColumnStartWidth('x'.repeat(90))).toBe('max(6rem, calc(25rem + 3rem))')
     })
 
     it('a declared width or flexGrow wins, exactly as before', () => {

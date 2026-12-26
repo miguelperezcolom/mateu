@@ -29,6 +29,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   too little contrast.
 - Vaadin: an error already corrected stayed readable to screen readers beside the later success.
 - Aura: the button that closes a notification was drawn under its text.
+- Vaadin: in a month's calendar an event takes a second line before it is cut, and on a phone its words are readable.
 - Vaadin: the title of a Gantt or data-management page is drawn, and announced, as every page's; in a narrow
   panel of a foldout the buttons go under the title; a task's caption is no longer in a typewriter font.
 - Vaadin: charts take the page's colours; in dark mode their labels could hardly be read.

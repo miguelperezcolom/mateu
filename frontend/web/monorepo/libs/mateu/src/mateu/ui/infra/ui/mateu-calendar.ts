@@ -165,6 +165,16 @@ export class MateuCalendar extends LitElement {
             border-left: 3px solid var(--mateu-cal-accent, var(--lumo-primary-color, #1a73e8));
         }
         .grid.week .chip, .grid.day .chip, .agenda .chip { white-space: normal; }
+        /* a month's cell is narrow: an event takes a second line before it is cut */
+        .grid.month .chip {
+            white-space: normal; overflow-wrap: break-word; hyphens: auto;
+            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35;
+        }
+        @media (max-width: 640px) {
+            .grid.month .cell { padding: 2px 1px; }
+            .grid.month .chip { padding-inline: 2px 1px; border-left-width: 2px; font-size: .6875rem; }
+            .grid.month .label { hyphens: auto; font-size: .6875rem; }
+        }
         .time { font-variant-numeric: tabular-nums; opacity: .8; margin-right: .25rem; }
         /* WCAG 2.5.8: a clickable chip is a 24px target (axe target-size, Explorer F5) */
         .chip.clickable { cursor: pointer; min-height: 24px; box-sizing: border-box; line-height: 22px; }

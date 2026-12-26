@@ -1,5 +1,5 @@
 import { NUMERIC, type Dict } from '@mr/listing/rows'
-import { declaresSizing, isCompactColumn, textColumnStartWidth } from '@infra/ui/columnSizing'
+import { declaresSizing, isCompactColumn, isLinkColumn, textColumnStartWidth } from '@infra/ui/columnSizing'
 
 /**
  * A column's geometry on Primer's DataTable, from what the wire says (GridColumnDto):
@@ -25,7 +25,7 @@ export function columnGeometry(meta: Dict, dataType: string): { width?: string; 
   if (!declaresSizing(meta as never)) {
     return isCompactColumn({ ...meta, dataType: meta['dataType'] ?? dataType } as never)
       ? { width: 'auto', align, centered }
-      : { width: 'growCollapse', minWidth: textColumnStartWidth(meta['label'] as string | undefined), align, centered }
+      : { width: 'growCollapse', minWidth: textColumnStartWidth(meta['label'] as string | undefined, isLinkColumn(meta as never)), align, centered }
   }
   if (meta['autoWidth'] === true) return { width: 'auto', align, centered }
   if (width && width !== 'auto') return flexGrow && flexGrow > 0 ? { width: 'grow', minWidth: width, align, centered } : { width, align, centered }
