@@ -13120,8 +13120,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a box inside another, which is how any screen with tabs or with a
     // table inside looked — whereas a normal record (the form branch) has none. With a
     // title it is a real card and is respected, same as when there are several.
-    if (merged.length === 1 && merged[0].isCard && !cardHasTitle(merged[0])) {
-      merged = [{ ...merged[0], isCard: false, isPlain: true }]
+    // So is the only card of a wizard's step, between its progress bar and its Back / Next: the fields
+    // stood inside a second box, off the edges of both.
+    const cards = merged.filter((block) => block.isCard)
+    const furniture = (block) => block.items.every((atom) => atom.isProgressBar || atom.isProgress || atom.isButtons)
+    if (cards.length === 1 && !cardHasTitle(cards[0]) && merged.every((block) => block === cards[0] || furniture(block))) {
+      merged = merged.map((block, i) => (block !== cards[0] ? block
+        : { ...block, isCard: false, isPlain: true, ...(i ? { blockClass: block.blockClass + ' oj-sm-margin-4x-top' } : {}) }))
     }
     return merged.length ? merged : null
   }

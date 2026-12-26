@@ -3057,6 +3057,19 @@ test('menú TABS: la barra de pestañas sale en todas las páginas, la home incl
   assert.equal(nav[1], '[[ $application.variables.mateuMenuTabs ]]', 'nada de ocultarla en la home')
 })
 
+test('the only card of a wizard step is not a box inside the page: its fields share the edges of the progress bar', () => {
+  const cs = (metadata, children = []) => ({ type: 'ClientSide', metadata, children })
+  const field = cs({ type: 'FormField', fieldId: 'name', dataType: 'string', label: 'Name' })
+  const card = (title) => cs({ type: 'Card', title: title ? cs({ type: 'Text', text: title }) : null, content: cs({ type: 'FormLayout' }, [cs({ type: 'FormRow' }, [field])]) })
+  const step = (...middle) => hostContentOf({ id: HOST_ID, kind: 'host', state: {}, data: {}, tree: { type: 'ServerSide', children: [cs({ type: 'VerticalLayout' }, [
+    cs({ type: 'ProgressBar', min: 0, max: 3, value: 1, text: 'Step 1 of 2' }), ...middle,
+    cs({ type: 'HorizontalLayout' }, [cs({ type: 'Button', label: 'Next', actionId: 'next' })])])] } })
+  assert.equal(step(card()).filter((b) => b.isCard).length, 0)
+  assert.match(step(card())[1].blockClass, /oj-sm-margin-4x-top/, 'without the box, still apart from the bar')
+  assert.equal(step(card('Address')).filter((b) => b.isCard).length, 1, 'a titled one is a real card')
+  assert.equal(step(card(), card()).filter((b) => b.isCard).length, 2, 'two are told apart by their frames')
+})
+
 test('an app with no menu has no tab bar: its empty band covered the page actions on a phone', () => {
   assert.equal(shellNavOf({ shell: { variant: 'TABS', menu: [] } }).tabs, false)
   assert.equal(shellNavOf({ shell: { variant: 'TABS', menu: [{ label: 'Hidden', route: '/h', visible: false }] } }).tabs, false)
