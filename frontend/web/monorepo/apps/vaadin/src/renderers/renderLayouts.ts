@@ -47,10 +47,11 @@ export const renderFormLayout = (container: LitElement, component: ClientSideCom
     }
     // Vertical spacing between form rows. The reflective form emits "0" by default, which glued
     // every field row to the next; fall back to a comfortable Lumo default (which @Compact shrinks
-    // along with the other --lumo-space-* tokens) unless the wire asks for a real, non-zero value.
+    // along with the other --lumo-space-* tokens; a look whose fields bring their own room, as Lumo's
+    // do above the label, asks for less with --mateu-form-row-spacing) unless the wire asks for a real, non-zero value.
     const rowSpacing = metadata.itemRowSpacing && metadata.itemRowSpacing !== '0'
         ? metadata.itemRowSpacing
-        : 'var(--lumo-space-m)'
+        : 'min(var(--lumo-space-m), var(--mateu-form-row-spacing, 100rem))'
     style += '--vaadin-form-layout-row-spacing: ' + rowSpacing + ';'
     if (metadata.itemLabelSpacing) {
         style += '--vaadin-form-layout-label-spacing: ' + metadata.itemLabelSpacing + ';'

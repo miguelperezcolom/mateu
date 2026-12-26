@@ -73,7 +73,7 @@ describe('renderFormLayout', () => {
 
     it('a zero row spacing from the wire falls back to a comfortable default; a real one is kept', () => {
         const zero = mountTemplate(renderFormLayout(container, form({ itemRowSpacing: '0' }) as never, '', {}, {}, {}, {}))
-        expect(zero.querySelector('vaadin-form-layout')!.getAttribute('style')).toContain('--vaadin-form-layout-row-spacing: var(--lumo-space-m);')
+        expect(zero.querySelector('vaadin-form-layout')!.getAttribute('style')).toContain('--vaadin-form-layout-row-spacing: min(var(--lumo-space-m), var(--mateu-form-row-spacing, 100rem));')
         const real = mountTemplate(renderFormLayout(container, form({ itemRowSpacing: '2rem', columnSpacing: '1rem', fullWidth: true }) as never, '', {}, {}, {}, {}))
         const style = real.querySelector('vaadin-form-layout')!.getAttribute('style')!
         expect(style).toContain('--vaadin-form-layout-row-spacing: 2rem;')

@@ -69,8 +69,11 @@ export class MateuComposedHeading extends LitElement {
     static styles = css`
         :host { display: block; }
         h2 {
+            /* where and how large a page's title is drawn everywhere (mateu-content-header) */
             margin: 0 0 var(--lumo-space-m, 1rem) 0;
-            font-size: var(--lumo-font-size-xxl, 1.75rem);
+            padding-block-start: var(--lumo-space-m, 1rem);
+            padding-inline: var(--mateu-edge-header-gutter, 0px);
+            font-size: var(--lumo-font-size-xl, 1.375rem);
             font-weight: 600;
             color: var(--lumo-header-text-color, inherit);
         }

@@ -729,6 +729,12 @@ export class MateuContentHeader extends LitElement {
             padding-top: 0;
         }
 
+        /* a page's title has one size, on a listing (mateu-table-crud) and on a form */
+        .header-title-block h2 {
+            font-size: var(--lumo-font-size-xl, 1.375rem);
+            font-weight: 600;
+        }
+
         /* The way back: a chevron sitting before the title, at its optical size rather than a
            button's. Quiet until pointed at, like the affordance it imitates — a detail view's back
            arrow is furniture, not an action competing with Save. */

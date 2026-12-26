@@ -909,19 +909,24 @@ export class MateuUx extends ConnectedElement {
         /* --mateu-content-gutter: the gutter a shell WITHOUT padded content area asks its content
            view for (MENU_ON_TOP's two-band shell: 24px, 16px on a phone); a padded .app-content
            sets it to 0. Fixed keeps its 1392px column and gets the gutter when narrower. */
+        :host {
+            /* what every page keeps to its sides when no shell says: the shells' own gutter, 24px,
+               down to 16px on a phone. One for all page types, or each title starts somewhere else. */
+            --mateu-standalone-gutter: clamp(1rem, 2.5vw, 1.5rem);
+        }
         :host([data-page-width='fixed']) {
             box-sizing: border-box;
-            max-width: min(calc(1392px + 2 * var(--mateu-content-gutter, var(--lumo-space-m, 1rem))), 100%);
+            max-width: min(calc(1392px + 2 * var(--mateu-content-gutter, var(--mateu-standalone-gutter))), 100%);
             margin-inline: auto;
             /* a STANDALONE page (no app shell to set the gutter) keeps the design system's side
                gutter — on a phone the content used to touch the screen edges (UX review W-V-GUTTER);
                every shell sets --mateu-content-gutter itself (0 where its content area is padded) */
-            padding-inline: var(--mateu-content-gutter, var(--lumo-space-m, 1rem));
+            padding-inline: var(--mateu-content-gutter, var(--mateu-standalone-gutter));
         }
         :host([data-page-width='full']) {
             box-sizing: border-box;
             /* the gutter, plus what Redwood's full-width margin grows past 1440px (up to 96px) */
-            padding-inline: calc(var(--mateu-content-gutter, 24px) + clamp(0px, (100% - 1440px) / 2, 72px));
+            padding-inline: calc(var(--mateu-content-gutter, var(--mateu-standalone-gutter)) + clamp(0px, (100% - 1440px) / 2, 72px));
         }
         /* the view that took the gutter is the page: views nested in it (islands, a drawer's
            content) are not, and must not take it again. An edge view (a remote shell's root)
@@ -935,7 +940,7 @@ export class MateuUx extends ConnectedElement {
            gutter the shell asked for — mateu-page reads it (RDS anatomy: only the content band
            reaches the edges). Inside a padded .app-content the gutter is 0: the shell pads it. */
         :host([data-page-width='edge']) {
-            --mateu-edge-header-gutter: var(--mateu-content-gutter, 0px);
+            --mateu-edge-header-gutter: var(--mateu-content-gutter, var(--mateu-standalone-gutter));
         }
         /* The server's default page column (max-width 900px — a form's reading measure) only
            applies to a FIXED page: a full or edge one takes the width it resolved to (pageColumnCap,
