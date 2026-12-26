@@ -33,7 +33,8 @@ function SingleLineTable({ m, defs, rows, live, cellOf, linkColumn, titleId, sor
     const g = columnGeometry(metaOf(col.fieldId), col.dataType)
     return {
       id: col.fieldId,
-      header: col.label,
+      // centred like its values, which DataTable cannot do
+      header: g.centered ? () => <span className="mateu-cell-centered">{col.label}</span> : col.label,
       field: col.fieldId,
       rowHeader: col === linkColumn,
       sortBy: col.sortable ? true : undefined,
