@@ -15,6 +15,8 @@ export const openConfirmDialog = (
     texts: ConfirmationDialogTexts,
     onConfirm: () => void,
     signal?: AbortSignal,
+    /** told once when the dialog closes without a confirmation (denied, Escape, backdrop, gone) */
+    onCancel?: () => void,
 ): void => {
     const { header, message, confirmationText, denialText, destructive } = texts
     const backdrop = document.createElement('div')
@@ -30,12 +32,17 @@ export const openConfirmDialog = (
     card.setAttribute('aria-describedby', titleId + '-msg')
     const modal = new AbortController()
     let trap: FocusTrap | undefined
-    const close = () => {
+    let answered = false
+    const close = (confirmed = false) => {
+        if (!answered) {
+            answered = true
+            if (!confirmed) onCancel?.()
+        }
         modal.abort()
         trap?.release()
         if (backdrop.parentElement) backdrop.parentElement.removeChild(backdrop)
     }
-    signal?.addEventListener('abort', close, { signal: modal.signal })
+    signal?.addEventListener('abort', () => close(), { signal: modal.signal })
     const btn = 'font:inherit;font-weight:600;padding:.45rem 1rem;border-radius:var(--lumo-border-radius-m,6px);cursor:pointer;'
     render(html`
         <h3 id="${titleId}" style="margin:0 0 var(--lumo-space-s,.5rem);">${header}</h3>
@@ -44,7 +51,7 @@ export const openConfirmDialog = (
             <button class="mateu-confirm-deny" style="${btn}border:1px solid var(--lumo-contrast-30pct,rgba(0,0,0,.25));background:var(--lumo-base-color,#fff);color:var(--lumo-body-text-color,#1a1a1a);"
                     @click="${() => close()}">${denialText}</button>
             <button class="mateu-confirm-accept" style="${btn}border:none;background:${destructive ? 'var(--lumo-error-color,#c62828)' : 'var(--lumo-primary-color,#1676f3)'};color:${destructive ? 'var(--lumo-error-contrast-color,#fff)' : 'var(--lumo-primary-contrast-color,#fff)'};"
-                    @click="${() => { close(); onConfirm() }}">${confirmationText}</button>
+                    @click="${() => { close(true); onConfirm() }}">${confirmationText}</button>
         </div>
     `, card)
     backdrop.appendChild(card)

@@ -1,0 +1,4 @@
+layout:
+  type: VerticalLayout
+  content:
+    - {type: Partial, ref: open-card}

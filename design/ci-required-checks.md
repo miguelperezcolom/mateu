@@ -51,7 +51,7 @@ The jobs `ci-ok` aggregates and their known flakes, as of this change:
 | `intellij-plugin` | "Could not find bundled plugin with ID: 'com.intellij.java'" — 5 runs, all with a cold Gradle cache and a swallowed `ClosedFileSystemException` on `plugins/java/lib/java-impl.jar` while the IntelliJ Platform Gradle Plugin indexes the IDE (JetBrains/intellij-platform-gradle-plugin#2192) | fixed: cached + validated layout index (warmed on master by `warm-caches.yml`), one retry on that exact signature (`scripts/intellij-gradle.sh`) |
 | `renderer-vb`     | `page.goto(..., networkidle)` 60 s timeout (Oracle CDN); skeleton check racing a fixed 6 s sleep | fixed: probes wait on the app's ready signal with one bounded retry (`e2e/vb-ready.mjs`) |
 | `e2e`             | none — every failure seen was the same spec failing on all five adapters (real); Playwright already retries twice on CI | — |
-| `backend-tests`, `python*`, `frontend-lib`, `bundle-freshness`, `tooling-tests` | none — failures seen were real (dependency bumps, a doc-comment warning-as-error, stale bundles) | — |
+| `backend-tests`, `dotnet-tests`, `python*`, `frontend-lib`, `bundle-freshness`, `tooling-tests` | none — failures seen were real (dependency bumps, a doc-comment warning-as-error, stale bundles) | — |
 
 Dependabot PRs that bump Maven majors fail `backend-tests`/`e2e`/`renderer-vb` for real (e.g. Helidon
 4.x BOM without the MP server version, Micronaut `NullMarked`); with `ci-ok` required they simply

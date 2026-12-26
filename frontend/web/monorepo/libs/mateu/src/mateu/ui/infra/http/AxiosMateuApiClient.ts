@@ -361,8 +361,12 @@ export class AxiosMateuApiClient implements MateuApiClient {
         // loop, hammering the server and freezing the UI. When an identical request repeats past
         // the threshold within a short window, abort the in-flight storm and return an empty
         // increment (no fragment → nothing re-renders → the loop dies), surfacing one error toast.
+        // A load that comes after the page (a part, a cell, a page of cells: `__restfetch__` or an
+        // action with `_load`) is asked once per part or row: twelve rows are twelve different
+        // requests, not a loop. Its parameters are part of its identity.
+        const isLoad = actionId === '__restfetch__' || !!(parameters as { _load?: unknown } | undefined)?._load
         const loopSignature = [baseUrl, route, consumedRoute, serverSideType ?? '', actionId,
-            initiatorComponentId].join('')
+            initiatorComponentId, isLoad ? JSON.stringify(parameters ?? {}) : ''].join('')
         const loop = loopGuard.check(loopSignature)
         if (loop.blocked) {
             this.abortRepetitions(loopSignature)

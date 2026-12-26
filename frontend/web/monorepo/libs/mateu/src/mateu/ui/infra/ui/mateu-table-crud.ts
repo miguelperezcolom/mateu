@@ -1,4 +1,5 @@
 import { announceUrlChange, URL_CHANGED_EVENT } from '@infra/ui/urlChanges.ts'
+import { LISTING_RELOAD_EVENT, rowFieldsReadBy } from './deferredColumns.ts'
 import { hasSelection, requiresSelection, sameSelection, selectionStillOnScreen, SELECTION_CHANGED_EVENT } from "@infra/ui/selectionGate";
 import { splitForBulkBar, withSelectionCleared } from "@infra/ui/bulkBar.ts";
 import "@infra/ui/mateu-bulk-bar.ts";
@@ -671,10 +672,35 @@ export class MateuTableCrud extends LitElement {
         // and for the record's automatic previous / next (navigation in depth §5–§6)
         this.addEventListener('route-changed', this._onRowRoute)
         this.addEventListener('action-requested', this._onRowAction)
+        // a cell that loads after the rows answered "out of date": fetch the rows again (fresh seals)
+        this.addEventListener(LISTING_RELOAD_EVENT, this._onReloadRequested)
         registerListing(this)
     }
 
     columnPrefsChangedListener = () => { this._columnPrefsRevision++ }
+
+    /**
+     * A loaded column's cell answered stale (its row changed on the server): the rows of the page
+     * on screen are fetched again — the same page, size, sort and selection, the rows kept until
+     * the new ones come (a search would go to page 1 and drop the selection).
+     */
+    private _onReloadRequested = (e: Event) => {
+        e.stopPropagation()
+        const metadata = (this.component as ClientSideComponent).metadata as Crud
+        if (metadata.rowsSource) {
+            this._fetchRowsFromRest(metadata, undefined)
+            return
+        }
+        this.dispatchEvent(new CustomEvent('action-requested', {
+            detail: {
+                actionId: 'search',
+                parameters: { crudId: this.id, _searchState: { ...this.state } },
+                background: this.ownLoadingBackground()
+            },
+            bubbles: true,
+            composed: true
+        }))
+    }
 
     // the URL moved under this listing: updated() compares it with the one it applied
     urlChangedListener = () => this.requestUpdate()
@@ -696,6 +722,7 @@ export class MateuTableCrud extends LitElement {
         window.removeEventListener('popstate', this._onPopState)
         this.removeEventListener('route-changed', this._onRowRoute)
         this.removeEventListener('action-requested', this._onRowAction)
+        this.removeEventListener(LISTING_RELOAD_EVENT, this._onReloadRequested)
         unregisterListing(this)
     }
 
@@ -790,6 +817,7 @@ export class MateuTableCrud extends LitElement {
     private _runSearch(e?: Event) {
         this.beginLoading()
         const metadata = (this.component as ClientSideComponent).metadata as Crud
+        this._pageAsked = 0
         this.state = { ...this.state, size: this._pageSizeOf(metadata), page: 0, crud_selected_items: [] }
         // the selection was just reset: selection-gated toolbar buttons (here and in the page header)
         this.dispatchEvent(new CustomEvent(SELECTION_CHANGED_EVENT, { bubbles: true, composed: true }))
@@ -989,6 +1017,7 @@ export class MateuTableCrud extends LitElement {
     }
 
     pageChanged(e: CustomEvent) {
+        this._pageAsked = e.detail.page
         this.state = { ...this.state, page: e.detail.page }
         this.handleSearchRequested(undefined)
     }
@@ -998,6 +1027,7 @@ export class MateuTableCrud extends LitElement {
         const size = Number(e.detail?.size)
         if (!(size > 0)) return
         this._sizePicked = true
+        this._pageAsked = 0
         this.state = { ...this.state, size, page: 0 }
         this.handleSearchRequested(undefined)
     }
@@ -1094,6 +1124,9 @@ export class MateuTableCrud extends LitElement {
             ...new Set([
                 ...this.cols.map(c => c.id).filter(Boolean),
                 ...this.cols.flatMap(c => [c.captionPath, c.leadingPath, c.tooltipPath, c.labelPath]).filter((f): f is string => !!f),
+                // the row fields a column that loads after the rows reads (its source's `${row.x}`,
+                // a batch's row key): not columns either, and the cell cannot be asked for without them
+                ...this.cols.flatMap(c => rowFieldsReadBy(c.load)),
                 ...rowRouteFields(metadata.rowRoute),
                 // whether the row opens at all (a group of a tree answers `viewable: false`)
                 ...(metadata.rowRoute || this.effectiveGridLayout === 'tree' ? ['viewable'] : []),
@@ -1286,11 +1319,34 @@ export class MateuTableCrud extends LitElement {
     protected willUpdate(_changedProperties: PropertyValues) {
         super.willUpdate(_changedProperties)
         if (_changedProperties.has("data") || _changedProperties.has("state")) this.keepSelectionOnScreen()
+        if (_changedProperties.has("state")) this._keepRestPaging(_changedProperties.get("state") as Record<string, unknown> | undefined)
         if (!_changedProperties.has("data")) return
         if (this.data?.[this.id] != undefined) return
         const kept = this._restRows
         if (!kept || kept.key !== MateuTableCrud._initKeyOf(this.component)) return
         this.data = { ...this.data, [this.id]: kept.listing }
+    }
+
+    /**
+     * A listing fed by an external endpoint pages HERE: its page, size and sort live only in its own
+     * state (no server answer carries them). A page around it that draws again hands it the page's
+     * state, which has none of them — the page the user went to was lost, and the rows fetched for
+     * it were cut as page 1 ("Page 1 of 3" after ›, a YAML page with a part that loads later). What
+     * the page's state does say still wins.
+     */
+    private _pageAsked: number | undefined
+
+    private _keepRestPaging(previous: Record<string, unknown> | undefined) {
+        const metadata = (this.component as ClientSideComponent | undefined)?.metadata as Crud | undefined
+        if (!metadata?.rowsSource || previous === this.state) return
+        const kept: Record<string, unknown> = {}
+        for (const key of ['page', 'size', 'sort'] as const) {
+            if (previous?.[key] !== undefined && (this.state ?? {})[key] === undefined) kept[key] = previous[key]
+        }
+        // the page the user asked for, when the page around drew again in the same turn (before
+        // this listing had drawn the page it was asked for)
+        if ((this.state ?? {}).page === undefined && this._pageAsked !== undefined) kept.page = this._pageAsked
+        if (Object.keys(kept).length) this.state = { ...(this.state ?? {}), ...kept }
     }
 
     /** The listing as it is on screen, for remembering an opening (collectionOpening). */
@@ -1525,6 +1581,8 @@ export class MateuTableCrud extends LitElement {
                 // unfiltered opening one — whichever answer arrived last won, so the chip showed
                 // the view's filter over every row.
                 if (!urlChanged) this.state = this._withDefaultView(metadata, this.state)
+                // it starts over: the page asked for before is not this opening's (_keepRestPaging)
+                this._pageAsked = this.state.page
                 // views kept on the SERVER are not known yet on the first opening: once they arrive,
                 // a default view still applies if nothing was set meanwhile (one more search)
                 if (!urlChanged && location && !location.search && !savedViewsLoaded(location.pathname)) {

@@ -118,7 +118,7 @@ Mateu works alongside DDD and hexagonal architecture, CQRS with separate read an
 
 **Integration lives on the server.** The browser speaks one protocol with one endpoint; every call to APIs, services and repositories happens server-side. The client is a terminal, not an integration point.
 
-**The browser is untrusted.** The UI definition is also the write-authorization boundary: on every request, hydration drops incoming state for fields the definition hides or locks for that user (`@EyesOnly`, `@ReadOnlyUnless`). What a user cannot edit in the UI, a tampered request cannot write either.
+**The browser is untrusted.** Roles in the UI definition (`@EyesOnly`, `@ReadOnlyUnless`) choose what each person is shown. Mateu also refuses many of the requests that they don't allow, as one more barrier. The use case has to check what each person may do and return only what each person may see: [What Mateu secures and what your application secures](/deploy/who-secures-what/).
 
 **Rendering is pluggable.** The UI definition is a protocol. Different renderers can consume the same definition and produce different visual results. Switching design systems does not require rewriting the definition.
 

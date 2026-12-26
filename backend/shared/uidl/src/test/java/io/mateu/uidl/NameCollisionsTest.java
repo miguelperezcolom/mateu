@@ -48,6 +48,7 @@ class NameCollisionsTest {
           Map.entry("FormLayout", "annotations data"),
           Map.entry("Icon", "annotations data"),
           Map.entry("KPI", "annotations data"),
+          Map.entry("Load", "annotations data"),
           Map.entry("Menu", "annotations data"),
           Map.entry("Notice", "annotations data"),
           Map.entry("RestAction", "annotations data"),

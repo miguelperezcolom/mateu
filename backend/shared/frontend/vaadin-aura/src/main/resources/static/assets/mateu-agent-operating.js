@@ -1,5 +1,5 @@
 
-import{C as e,D as t,M as n,a as r,s as i}from"./vendor-lit.js";import{r as a}from"./chromeTexts.js";import{Nt as o,Rt as s,V as c}from"./mateu-vaadin-aura.js";var l=class extends e{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await c()}finally{this.stopping=!1}}}render(){return t`
+import{C as e,D as t,M as n,a as r,s as i}from"./vendor-lit.js";import{r as a}from"./chromeTexts.js";import{V as o,mt as s,yt as c}from"./mateu-vaadin-aura.js";var l=class extends e{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await o()}finally{this.stopping=!1}}}render(){return t`
             <div class="notice" role="status">
                 <span class="dot" aria-hidden="true"></span>
                 <span class="text">${a(`agentOperating`)}</span>
@@ -29,5 +29,5 @@ import{C as e,D as t,M as n,a as r,s as i}from"./vendor-lit.js";import{r as a}fr
             border-radius: var(--lumo-border-radius-m, .25rem); padding: .15rem .6rem;
         }
         .stop:hover { background: var(--lumo-contrast-10pct, rgba(0, 0, 0, .06)); }
-        ${o}
-    `}};s([r()],l.prototype,`stopping`,void 0),l=s([i(`mateu-agent-operating`)],l);
+        ${s}
+    `}};c([r()],l.prototype,`stopping`,void 0),l=c([i(`mateu-agent-operating`)],l);

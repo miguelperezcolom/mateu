@@ -74,15 +74,37 @@ public Message greet(HttpRequest httpRequest) {
 }
 ```
 
+### Check the value before you use it
+
+The value comes from the browser, like any other parameter of a request. Mateu gives it to your
+code as it arrives: it does not check that it is one of the selector's options, or that this user
+may use it. The options are a help for picking, not a permission. Only your application knows who
+may see what, so check the value on the server before you use it to choose data:
+
+```java
+@Button
+public Message greet(HttpRequest httpRequest) {
+    var hotel = httpRequest.appContext("hotel");
+    if (hotel == null || !hotels.mayUse(httpRequest, String.valueOf(hotel))) {
+        return new Message("Pick one of your hotels first.");   // show nothing
+    }
+    return new Message("Hello from hotel " + hotel);
+}
+```
+
+`hotels.mayUse(...)` is your application's own check, the same one you make where the user picks
+a hotel anywhere else. `null` means that nothing is picked: read it as "show nothing", never as
+"no filter".
+
 **Nothing is selected until the user picks.** A fresh browser has no context: the header picker
-is empty and `appContext(...)` is `null`, so a screen that needs one shows its unscoped (or empty)
-state rather than silently working on the FIRST hotel of the list — a preselected option that the
+is empty and `appContext(...)` is `null`, so a screen that needs one shows its empty state rather
+than silently working on the FIRST hotel of the list — a preselected option that the
 user never chose would scope every search, save and export to it. Pick a default yourself when one
 is right (seed it in the `@UI` class's field initializer, or let the app's `HomeRouteSupplier`
 redirect to a chooser). This is the contract of every renderer (decided 2026-10-17).
 
-An `AutoCrud` typically uses it inside `store()`/`search(...)` to scope the data — the widget
-stays fully decoupled from the screens.
+An `AutoCrud` typically uses it inside `store()`/`search(...)` to scope the data, after the same
+check (see above) — the widget stays fully decoupled from the screens.
 
 ## Behaviour
 

@@ -118,6 +118,8 @@ class Run {
   private readonly warnings: Issue[] = [];
   private kind: string | null = null;
   private declaredActions: Set<string> | undefined;
+  /** An app shell: its flows run from the menu, with no page. */
+  private shell = false;
   private visited = 0;
   private aborted = false;
   private lines = new LineCounter();
@@ -210,7 +212,8 @@ class Run {
       this.kind = "component";
       const pageBranch = this.branch((b) => "allOf" in b);
       const pageKeys = (((pageBranch["allOf"] as Json[])[1]!["properties"] as Json) ?? {}) as Json;
-      this.prepareActionCheck(root, type !== "AppShell");
+      this.shell = type === "AppShell";
+      this.prepareActionCheck(root, !this.shell);
       this.validateDiscriminated(root, (this.defs["Component"] as Json) ?? {}, "Component", "$", pageKeys);
       return;
     }
@@ -410,6 +413,10 @@ class Run {
     const text = scalarText(value ?? undefined);
     if (text === null || blank(text)) return;
     const ctx = this.context;
+    if (key === "when" && defName !== null && STEP_DEFS.has(defName)) {
+      this.condition(text, path, value);
+      return;
+    }
     if (key === "ref" && defName === "RestDataSource") {
       this.resolves(ctx.source, text, "unresolved_source", `Source ${quote(text)} is not in the source catalogue (sources.yaml).`, path, value);
     } else if (key === "ref" && defName === "Partial") {
@@ -428,6 +435,35 @@ class Run {
         `Action ${quote(text)} is not declared in this page's actions: (or the action catalogue);` + " it only runs if the view model bound to the page has an action of that name.",
         path,
         this.mark(value),
+      );
+    }
+  }
+
+  /**
+   * A step's `when:` (flows that wait): a call the browser's evaluator does not allow makes the
+   * condition unknown, so the step never runs; in an app shell's flow (a menu) there is no page, so
+   * `state` and `data` are empty. Both are warnings: the flow still runs. (The Java reference's rule.)
+   */
+  private condition(expr: string, path: string, at: YNode): void {
+    const unsupported = unsupportedConditionCall(expr);
+    if (unsupported !== null) {
+      this.issue(
+        this.warnings,
+        "unsupported_condition",
+        `Condition ${quote(expr)} uses ${unsupported}: a step's when: may call only ${CONDITION_METHODS.join(", ")}` +
+          ` and Math.${CONDITION_MATH.join("/")}. Anything else makes the condition unknown, and the step is skipped.`,
+        path,
+        this.mark(at),
+      );
+    }
+    if (this.shell && PAGE_READ.test(stripStrings(expr))) {
+      this.issue(
+        this.warnings,
+        "menu_condition_reads_page",
+        `Condition ${quote(expr)} reads state or data, but a menu flow has no page: both are empty here. Read` +
+          " appState, appData or route instead.",
+        path,
+        this.mark(at),
       );
     }
   }
@@ -589,6 +625,36 @@ function found(node: Exclude<YNode, null>): string {
 }
 
 /** A value in a message: double-quoted, with `\` and `"` escaped. */
+// ── a step's when: (the browser's evaluateCondition, libs/mateu expression.ts) ──────────────
+
+const STEP_DEFS = new Set(["Navigate", "Emit", "CloseOverlay", "RunAction", "MarkClean", "MarkDirty"]);
+export const CONDITION_METHODS = ["includes", "startsWith", "endsWith", "toLowerCase", "toUpperCase", "trim"];
+export const CONDITION_MATH = ["abs", "min", "max", "round", "floor", "ceil"];
+const CALL = /(Math\s*\.\s*)?(\.\s*|\?\.\s*)?([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g;
+const PAGE_READ = /(?<![A-Za-z0-9_$.])(state|data)\s*(\?\.|\.|\[)/;
+const STRING_LITERAL = /'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
+
+function stripStrings(expr: string): string {
+  return expr.replace(STRING_LITERAL, "''");
+}
+
+/** The first call or arrow a condition may not use, in words; null when there is none. */
+export function unsupportedConditionCall(expr: string): string | null {
+  const code = stripStrings(expr);
+  if (code.includes("=>")) return "a function (=>)";
+  for (const m of code.matchAll(CALL)) {
+    const name = m[3];
+    if (m[1] !== undefined) {
+      if (!CONDITION_MATH.includes(name)) return `Math.${name}()`;
+    } else if (m[2] !== undefined) {
+      if (!CONDITION_METHODS.includes(name)) return `.${name}()`;
+    } else if (name !== "Math") {
+      return `${name}()`;
+    }
+  }
+  return null;
+}
+
 export function quote(value: string): string {
   return '"' + value.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
 }

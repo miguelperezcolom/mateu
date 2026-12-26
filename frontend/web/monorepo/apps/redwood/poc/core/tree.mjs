@@ -453,10 +453,20 @@ export function dialogOverlayOf(reg) {
 /** Pops a given overlay (not necessarily the top one) — the user dismissed THAT panel. */
 export function dismissOverlayById(reg, id) {
   if (!id || !reg.contexts || !reg.contexts[id]) return reg
+  noteOverlayDismissed(id)
   const contexts = { ...reg.contexts }
   delete contexts[id]
   return { ...reg, contexts, stack: (reg.stack || []).filter((k) => k !== id) }
 }
+
+/**
+ * The overlays the USER closed (Esc, ✕, Cancel), as against the ones an answer or a step closed: a flow
+ * waiting in one of the first is cancelled, in one of the second it goes on (flowHost.mjs).
+ */
+const dismissedOverlays = new Set()
+export function noteOverlayDismissed(id) { dismissedOverlays.add(id) }
+export function forgetOverlayDismissed(id) { dismissedOverlays.delete(id) }
+export const wasOverlayDismissed = (id) => dismissedOverlays.has(id)
 
 function overlayProjectionOf(reg, id) {
   if (!id || !reg.contexts[id]) return null

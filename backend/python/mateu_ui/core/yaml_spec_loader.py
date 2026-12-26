@@ -391,6 +391,8 @@ def declared_actions_of(data: Any) -> tuple:
 def _declared_action(action_id: str, node: dict) -> DeclaredAction:
     from mateu_ui.dtos import Action, ConfirmationTextsRecord, CustomEventRecord, RestAction
 
+    from mateu_ui.uidl.flow import flow_commands as _flow_commands
+
     from .action_registry import _step, lower
 
     def flag(n: dict, key: str) -> bool:
@@ -447,7 +449,7 @@ def _declared_action(action_id: str, node: dict) -> DeclaredAction:
             if rest is not None
             else None
         ),
-        commands=[lower(s) for s in steps] or None,
+        commands=_flow_commands(steps, lower),
     )
     return DeclaredAction(dto, source)
 

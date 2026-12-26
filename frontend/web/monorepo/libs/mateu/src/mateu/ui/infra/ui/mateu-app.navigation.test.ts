@@ -472,6 +472,40 @@ describe('shell flows and actions', () => {
         expect(requested).toEqual([{ actionId: 'fromCatalogue' }])
     })
 
+    it('a menu flow that waits runs the app action, then goes on with onSuccess (3.5)', async () => {
+        let settle: ((o: 'ok' | 'error' | 'cancelled') => void) | undefined
+        mocks.dispatchAppHeaderAction.mockImplementationOnce((_app: unknown, _el: unknown, _id: unknown, _p: unknown, _cb: unknown, options: any) => {
+            settle = options?.flowSettle
+            return Promise.resolve()
+        })
+        const el = await mount(app({
+            rootRoute: '/bo',
+            actions: [{ id: 'syncAndGo', commands: [{ type: 'Flow', data: { v: 1, steps: [
+                { type: 'RunAction', actionId: 'serverSide', onSuccess: [{ type: 'Navigate', route: '/customers', when: "appState.tenant === undefined" }] },
+            ] } }] }],
+        }))
+        el.runMenuRules([{ action: RuleAction.RunAction, actionId: 'syncAndGo' }] as never)
+        await vi.waitFor(() => expect(settle).toBeDefined())
+        expect(routes).toEqual([])
+        settle!('ok')
+        await vi.waitFor(() => expect(el.selectedRoute).toBe('/bo/customers'))
+    })
+
+    it('a menu flow whose app action failed runs onError, not onSuccess (3.5)', async () => {
+        mocks.dispatchAppHeaderAction.mockImplementationOnce((_a: unknown, _b: unknown, _c: unknown, _d: unknown, _e: unknown, options: any) => {
+            options?.flowSettle?.('error')
+            return Promise.resolve()
+        })
+        const el = await mount(app({
+            rootRoute: '/bo',
+            actions: [{ id: 'f', commands: [{ type: 'Flow', data: { v: 1, steps: [
+                { type: 'RunAction', actionId: 'serverSide', onSuccess: [{ type: 'Navigate', route: '/never' }], onError: [{ type: 'Navigate', route: '/help' }] },
+            ] } }] }],
+        }))
+        el.runShellAction('f')
+        await vi.waitFor(() => expect(el.selectedRoute).toBe('/bo/help'))
+    })
+
     it('a failing app action is told to the user', async () => {
         const shown: unknown[] = []
         setNotifier({ show: (m) => shown.push(m) })

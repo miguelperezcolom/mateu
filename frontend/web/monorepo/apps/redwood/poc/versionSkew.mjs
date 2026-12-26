@@ -2,7 +2,7 @@
 // Mateu renderer follows — transport HEADERS only, nothing in the wire JSON):
 //
 //  - every request to a Mateu endpoint (sync / sse) says who is calling:
-//      X-Mateu-Renderer: redwood/<version> wire/<major>.<minor>
+//      X-Mateu-Renderer: redwood/<version> wire/<major>.<minor> flows/1
 //    never a third-party REST source (restSources.mjs fetches those itself, without this header);
 //  - every Mateu response says which deployment answered: X-Mateu-Build (opaque, equality only).
 //    The FIRST build seen per backend (origin + baseUrl, the URL up to `/mateu/`) is the baseline of
@@ -33,9 +33,10 @@ export const RENDERER_WIRE_VERSION = `${SUPPORTED_WIRE_MAJOR}.0`
 export const RENDERER_HEADER = 'X-Mateu-Renderer'
 export const BUILD_HEADER = 'X-Mateu-Build'
 
-/** `redwood/<version> wire/<major>.<minor>` */
+/** `redwood/<version> wire/<major>.<minor> flows/1`: `flows/` says this renderer runs the flows that
+ *  wait (core/flowSteps.mjs) — a server warns once when it serves one to a renderer that does not. */
 export function rendererHeaderValue(version = rendererVersion(), wire = RENDERER_WIRE_VERSION) {
-  return `${RENDERER_NAME}/${version || 'unknown'} wire/${wire}`
+  return `${RENDERER_NAME}/${version || 'unknown'} wire/${wire} flows/1`
 }
 
 /** Index of the `/mateu/` segment of a URL, or -1 (not a Mateu endpoint). */

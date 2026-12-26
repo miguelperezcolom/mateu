@@ -73,7 +73,7 @@ they drift; `npm run sync-resources` re-copies them.
 | Env var | Meaning |
 |---|---|
 | `MATEU_BASE_URL` | **required** — e.g. `http://localhost:8080` |
-| `MATEU_TOKEN` | optional Bearer token, relayed to the backend. **RBAC is enforced by the backend** (`@EyesOnly`/`@ReadOnlyUnless`); this sidecar only relays the token — it never widens access. A request the backend refuses (403) is the tool error `Error: Forbidden`. |
+| `MATEU_TOKEN` | optional Bearer token, relayed to the backend. The backend applies the roles you declare (`@EyesOnly`/`@ReadOnlyUnless`), and your use cases have to check too; this sidecar only relays the token. A request the backend refuses (403) is the tool error `Error: Forbidden`. |
 | `MATEU_DEV` | `true`/`1` → development mode: `mateu_save_spec` is listed and callable |
 | `MATEU_SPECS_DIR` | where `mateu_save_spec` writes; default `src/main/resources/specs/ui` under the working directory (it must exist) |
 | `MATEU_PUSH` | `true`/`1` → the live UI push tools are listed and forwarded to the backend |

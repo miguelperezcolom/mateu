@@ -330,6 +330,29 @@ test('app.css: the spinner is drawn, the pulse goes for a spinner control, and r
   assert.match(reduced, /\.mateu-busy-spinner \{ animation: none;/)
 })
 
+test('a flow that waits: its button stays busy between its actions, announced once, with no veil', () => {
+  const go = ojButton('Save and go')
+  doc.body.appendChild(go)
+  const reg = registry([{ id: 'saveAndGo', busyLabel: 'Saving…' }, { id: 'save', busyLabel: 'Sending…' }, { id: 'print' }])
+  fire(go.querySelector('span'), 'click')
+  markPressedControlBusy({ actionId: 'saveAndGo', registry: reg, flow: true })
+  polite().textContent = ''
+  const realNow = Date.now
+  try {
+    for (const [actionId, later] of [['save', 0], ['print', 60000]]) {
+      Date.now = () => realNow() + later
+      assert.deepEqual(markPressedControlBusy({ actionId, registry: reg }), { busy: false, text: null, announce: null, veil: 'hidden' })
+      clearPressedControlBusy({ actionId })
+      assert.equal(go.getAttribute('aria-busy'), 'true', actionId + ' ended: the flow goes on')
+      assert.equal(go.querySelector('.mateu-busy-text').textContent, 'Saving…')
+    }
+  } finally { Date.now = realNow }
+  assert.equal(polite().textContent, '')
+  clearPressedControlBusy({ actionId: 'saveAndGo' })
+  assert.equal(go.hasAttribute('aria-busy'), false)
+  go.remove()
+})
+
 for (const { name, fn } of tests) {
   try {
     await fn()

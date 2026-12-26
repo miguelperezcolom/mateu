@@ -315,6 +315,24 @@ class SealedScopeHostShapesSyncTest {
     }
   }
 
+  /** Two islands take part in its save. */
+  @UI("/shapes/docs-page")
+  public static class DocsPage {
+    public String title = "docs";
+
+    @Inline(participatesInHostSave = true)
+    public DocView first = DocPage.seeded();
+
+    @Inline(participatesInHostSave = true)
+    public DocView second = DocPage.seeded();
+
+    @Button
+    @io.mateu.uidl.annotations.Action(validationRequired = true)
+    public void store() {
+      STORE.add("host");
+    }
+  }
+
   record Shape(String page, String type, String action, String inner, Class<?> list) {}
 
   static final Map<String, Shape> SHAPES =
@@ -363,6 +381,7 @@ class SealedScopeHostShapesSyncTest {
             ProxiedPage.class,
             Proxied.class,
             DocPage.class,
+            DocsPage.class,
             DocView.class,
             OfRecord.class,
             OfSection.class,
@@ -580,6 +599,61 @@ class SealedScopeHostShapesSyncTest {
                         state)))
         .isTrue();
     assertThat(STORE).isEmpty();
+  }
+
+  /** The page is old: nothing is wrong with who asks, and none of its islands is saved. */
+  @Test
+  void anIslandWithAnExpiredSealAsksToReloadAndSavesNothing() throws Exception {
+    var clock =
+        Class.forName("io.mateu.core.infra.uploads.UploadTickets").getDeclaredField("clock");
+    clock.setAccessible(true);
+    var now = (java.time.Clock) clock.get(null);
+    var old = send("/shapes/docs-page", "_empty", null, "", JSON.createObjectNode());
+    try {
+      clock.set(null, java.time.Clock.offset(now, java.time.Duration.ofHours(9)));
+      var fresh = send("/shapes/docs-page", "_empty", null, "", JSON.createObjectNode());
+      var state = JSON.createObjectNode();
+      var islands = state.putObject("_islands");
+      islands.set("first", island(fresh, DocView.class.getName()).path("initialData"));
+      islands.set("second", island(old, DocView.class.getName()).path("initialData"));
+      clear();
+      assertThat(
+              send(
+                      "/shapes/docs-page",
+                      "/shapes/docs-page",
+                      DocsPage.class.getName(),
+                      "store",
+                      state)
+                  .toString())
+          .contains("This page is out of date. Reload it and try again.");
+      assertThat(STORE).isEmpty();
+      // another list's, expired or not, is still somebody else's
+      ((ObjectNode) islands.path("second"))
+          .put(
+              "_seal",
+              island(
+                      send("/shapes/section-page", "_empty", null, "", JSON.createObjectNode()),
+                      OfSection.class.getName())
+                  .path("initialData")
+                  .path("_seal")
+                  .asText());
+      assertThat(
+              ListsInTabsJourneyTest.refused(
+                  () ->
+                      send(
+                          "/shapes/docs-page",
+                          "/shapes/docs-page",
+                          DocsPage.class.getName(),
+                          "store",
+                          state)))
+          .isTrue();
+      assertThat(STORE).isEmpty();
+      islands.set("second", islands.path("first").deepCopy());
+      send("/shapes/docs-page", "/shapes/docs-page", DocsPage.class.getName(), "store", state);
+      assertThat(STORE).containsExactly("doc 7", "doc 7", "host");
+    } finally {
+      clock.set(null, now);
+    }
   }
 
   private static void merge(ObjectNode state, JsonNode answer) {

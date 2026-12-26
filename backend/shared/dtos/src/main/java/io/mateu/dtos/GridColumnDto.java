@@ -50,8 +50,86 @@ public record GridColumnDto(
     /* a @Lookup column: the row key with the text to draw (its label); null = the value itself */
     @com.fasterxml.jackson.annotation.JsonInclude(
             com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        String labelPath)
+        String labelPath,
+    /* a cell value that loads after the rows (3.5); null = in the row */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        LoadDto load)
     implements ComponentMetadataDto {
+
+  /** The shape before cells that load after the rows (3.5): no {@code load}. */
+  public GridColumnDto(
+      String id,
+      String label,
+      String dataType,
+      String stereotype,
+      String style,
+      String cssClasses,
+      String align,
+      boolean sortable,
+      String sortingProperty,
+      boolean filterable,
+      boolean frozen,
+      boolean frozenToEnd,
+      boolean autoWidth,
+      String flexGrow,
+      boolean resizable,
+      String width,
+      String tooltipPath,
+      String actionId,
+      String text,
+      String captionPath,
+      String leadingPath,
+      Integer priority,
+      boolean identifier,
+      boolean editable,
+      String editorType,
+      java.util.List<OptionDto> editorOptions,
+      Double weight,
+      String aggregate,
+      Integer line,
+      java.util.Map<String, String> tones,
+      java.util.Map<String, String> valueLabels,
+      java.util.Map<String, IconSpecDto> icons,
+      java.util.List<ToneRuleDto> toneWhen,
+      String labelPath) {
+    this(
+        id,
+        label,
+        dataType,
+        stereotype,
+        style,
+        cssClasses,
+        align,
+        sortable,
+        sortingProperty,
+        filterable,
+        frozen,
+        frozenToEnd,
+        autoWidth,
+        flexGrow,
+        resizable,
+        width,
+        tooltipPath,
+        actionId,
+        text,
+        captionPath,
+        leadingPath,
+        priority,
+        identifier,
+        editable,
+        editorType,
+        editorOptions,
+        weight,
+        aggregate,
+        line,
+        tones,
+        valueLabels,
+        icons,
+        toneWhen,
+        labelPath,
+        null);
+  }
 
   /** The shape before {@code labelPath}, kept so code compiled against it keeps linking. */
   public GridColumnDto(
@@ -122,6 +200,7 @@ public record GridColumnDto(
         valueLabels,
         icons,
         toneWhen,
+        null,
         null);
   }
 
@@ -190,6 +269,7 @@ public record GridColumnDto(
         line,
         tones,
         valueLabels,
+        null,
         null,
         null);
   }

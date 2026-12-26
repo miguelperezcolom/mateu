@@ -97,6 +97,20 @@ public final class ClientWritableFields {
     return typed == null ? null : FlattenedNames.within(type, typed, null, null, httpRequest);
   }
 
+  /** A row's {@code values} with what the inputs of the objects in it are drawn with. */
+  public static Map<String, Object> forItsInputs(
+      Class<?> type, Map<String, Object> values, HttpRequest httpRequest) {
+    var out = new LinkedHashMap<>(values);
+    FlattenedNames.inputs(type, values, httpRequest).forEach(out::putIfAbsent);
+    return out;
+  }
+
+  /** What was {@code edited} of a row that said {@code was}, each value in the object it is of. */
+  public static Map<String, Object> fromItsInputs(
+      Class<?> type, Map<String, Object> edited, Map<String, Object> was, HttpRequest httpRequest) {
+    return FlattenedNames.edited(type, edited, was, httpRequest);
+  }
+
   /**
    * The entity a save stores: {@code posted} with the fields the form did not let the user write
    * taken from {@code baselineInstance} (see {@link #restrict}), laid over the baseline so the

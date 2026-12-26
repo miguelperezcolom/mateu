@@ -24,17 +24,19 @@ define([
      * @param {string} params.actionId    id of the Mateu action (from the button's $current)
      * @param {Object} params.parameters  extra parameters (e.g. the row on the view click)
      * @param {Object} params.event       ojAction event (fallback: data-action-id)
-     * @param {Object} params.increment   a READY answer (the chat's generated screen: the shell ran `__preview__`)
+     * @param {Object} params.increment   a READY answer (the chat's generated screen, a step of a waiting flow)
+     * @param {string} params.within      the waiting flow this run is part of (bridge.runWaitingFlow)
+     * @returns {'ok'|'error'|'cancelled'|undefined} how it ended (bridge.answerOutcomeOf); undefined: nothing to run
      */
-    async run(context, { actionId, parameters, event, increment }) {
+    async run(context, { actionId, parameters, event, increment, within }) {
       const { $application, $page } = context;
 
       // the pressed control is marked by the transport hooks (bridge.trackPressedControls), for ALL chains
       try {
-        return await this.dispatch(context, { actionId, parameters, event, increment });
+        return await this.dispatch(context, { actionId, parameters, event, increment, within });
       } catch (e) {
         // its screen is gone (navigated away while in flight): die silently
-        if (bridge.isStaleResponse(e)) return undefined;
+        if (bridge.isStaleResponse(e)) return 'cancelled';
         // "Retry" has to re-run the whole ACTION, not just the request: a response nobody
         // processes changes nothing on screen.
         bridge.setLastRetry({ kind: 'action', actionId: actionId || (event && event.target && event.target.dataset && event.target.dataset.actionId), parameters });
@@ -42,7 +44,7 @@ define([
       }
     }
 
-    async dispatch(context, { actionId, parameters, event, increment }) {
+    async dispatch(context, { actionId, parameters, event, increment, within }) {
       const { $application, $page } = context;
 
       let id = actionId;
@@ -52,39 +54,15 @@ define([
       if (!id) return;
       // a RouteLink button ALWAYS navigates, from any surface (its id is the label's echo: 403)
       const routed = bridge.routedActionOf($application.variables.mateuRegistry, id, $page.variables.mateuDraft);
-      if (routed) return routed.navigate ? Actions.fireEvent(context, { name: 'application:mateuNavigate', payload: { route: routed.navigate, force: true } }) : undefined;
+      if (routed && !routed.navigate) return 'error';
+      if (routed) {
+        await Actions.fireEvent(context, { name: 'application:mateuNavigate', payload: { route: routed.navigate, force: true } });
+        return 'ok';
+      }
       // a LEAVE action (Cancel…) with unsaved changes asks as the menu does; «stay» sends nothing
-      if (!bridge.confirmLeaveAction(id, $application.variables, undefined, parameters)) return;
-      // «go to parent» without a back button: the automatic trail put it there, and it is a
-      // navigation — the same as the menu's (navigation-requested, which the shell listens to)
-      // the way back from the NOT FOUND page (navigationAction of the oj-sp-empty-state): navigate
-      // to the route the server sends (the parent of the record that does not exist, or home)
-      if (id === '__notFoundBack') {
-        const backRoute = ($application.variables.mateuNotFound || {}).backRoute;
-        if (backRoute) {
-          document.dispatchEvent(new CustomEvent('navigation-requested', {
-            detail: { route: backRoute }, bubbles: true, composed: true,
-          }));
-        }
-        return;
-      }
-      if (id === '__goToParent') {
-        const parentRoute = ($application.variables.mateuPageHeader || {}).parentRoute;
-        if (parentRoute) {
-          document.dispatchEvent(new CustomEvent('navigation-requested', {
-            detail: { route: parentRoute }, bubbles: true, composed: true,
-          }));
-        }
-        return;
-      }
-      // the header's PEER arrows (PeerNavigationSupplier / a YAML `peerNav:`): they navigate like
-      // a breadcrumb — a side without a route is drawn disabled, so it never gets here
-      if (id === '__peerPrev' || id === '__peerNext') {
-        const header = $application.variables.mateuPageHeader || {};
-        const peerRoute = id === '__peerPrev' ? header.prevRoute : header.nextRoute;
-        if (peerRoute) bridge.requestPeerNavigation(peerRoute, $application.variables.mateuRegistry);
-        return;
-      }
+      if (!bridge.confirmLeaveAction(id, $application.variables, undefined, parameters)) return 'cancelled';
+      // the header's own navigations (go to parent, the peer arrows, the not-found page's way back)
+      if (bridge.runChromeNavigation(id, $application.variables)) return 'ok';
 
       // The screen may come from another pod (federated menu): its loads and actions keep
       // talking to THAT backend, not to the shell's.
@@ -109,12 +87,13 @@ define([
       });
       // the chat's generated screen arrives answered: none of the outbound checks apply to it
       // …and so is a BOUND overlay's Apply / Cancel (A2): answered here, never sent
-      const preset = id === bridge.CHAT_PREVIEW_PAINT_ACTION ? (increment || { fragments: [] })
+      const flowStep = id === bridge.FLOW_STEP_ACTION; // …as a step of a flow that waits (runMateuFlow)
+      const preset = flowStep || id === bridge.CHAT_PREVIEW_PAINT_ACTION ? (increment || { fragments: [] })
         : bridge.boundOverlayAnswerOf(before, id, { draft: $page.variables.mateuDraft, drawerDraft: $page.variables.mateuDrawerDraft });
       if (!preset && plan.stop === 'selectionRequired') {
         $page.variables.mateuToastText = bridge.chromeText('selectRowsFirst');
         await Actions.callComponentMethod(context, { selector: '#mateuToast', method: 'open' });
-        return;
+        return 'error';
       }
       if (!preset && plan.stop === 'fieldErrors') {
         // the required fields are marked as a Redwood form does (a failed bound or pattern with
@@ -126,14 +105,14 @@ define([
           try { await Actions.callComponentMethod(context, { selector: '#' + barId, method: 'refresh' }); } catch (ignored) { /* not mounted yet */ }
         }
         await bridge[revealed ? 'showFieldErrorsSoon' : 'showFieldErrors'](plan.missing, null, { messages: plan.messages, inOverlay: plan.inOverlay });
-        return;
+        return 'error';
       }
       if (!preset && plan.stop === 'rowErrors') {
         $page.variables.mateuRowErrors = plan.rowErrors;
         if (plan.rowEditor) {
           $page.variables.mateuRowEditor = plan.rowEditor;
         }
-        return;
+        return 'error';
       }
       const overlayBefore = plan.overlay;
       const listReq = plan.listReq;
@@ -151,9 +130,14 @@ define([
         const answer = bridge.awaitConfirmation();
         await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
         if (!(await answer)) {
-          return;
+          return 'cancelled';
         }
       }
+      // a declared flow that WAITS for its actions: step by step, in its own chain
+      if (!preset && bridge.waitingFlowOf(before, id)) {
+        return Actions.callChain(context, { chain: 'runMateuFlow', params: { actionId: id, parameters, within } });
+      }
+      const flowsToRun = []; // flows that an event or a RunAction of this answer names: run once it is painted
       const draftSent = bridge.draftSent($page.variables.mateuDraft); const viewport = bridge.keepViewport(); // scroll + focus, restored after an in-place re-render (below)
       const appState = $application.variables.mateuAppState || {};
       // the HOST's actions advertised Action.sse(true) (e.g. opFirma → tablet) go through the
@@ -175,7 +159,7 @@ define([
       const applyInc = (inc) => {
         lastIncrement = inc;
         returnedConfirms.push(...bridge.returnedConfirmDialogsOf(inc));
-        reg = bridge.reduceContexts(reg, inc);
+        reg = bridge.reduceContexts(reg, inc, inc.flowStep);
         refusedFields = bridge.refusedFieldsOf(inc, reg) || refusedFields;
         bridge.applyDomEffects(reg.effects, reg);
         if (touchesHost(inc)) hostRepainted = true;
@@ -187,6 +171,7 @@ define([
       // like any increment (NavigateTo / DispatchEvent / CloseModal / MarkAsClean …).
       // its placeholders (a Navigate route `x/${state._markerId}`) read the state + the parameters
       const clientFlow = preset ? null : bridge.pageFlowOf(before, id, { state: { ...(componentState || {}), ...(parameters || {}) }, appState });
+      let outcome = 'ok'; // what this run returns: answered here, unless a server answers it
       if (preset) {
         applyInc(preset);
       } else if (clientFlow) {
@@ -198,13 +183,15 @@ define([
           base, transportCtx, route, id, componentState, {
             ...transportExtra, parameters: parameters || {}, appState,
           });
-        if (bridge.isDuplicateAnswer(increments)) return; // a double press: the first one answers (R-4)
+        if (bridge.isDuplicateAnswer(increments)) return 'cancelled'; // a double press: the first one answers (R-4)
+        outcome = bridge.answerOutcomeOf(increments);
         increments.forEach(applyInc);
       } else {
         const answered = await bridge.runMateuAction(
           base, transportCtx, route, id, componentState,
           { ...transportExtra, parameters: parameters || {}, appState });
-        if (bridge.isDuplicateAnswer(answered)) return; // a double press: the first one answers (R-4)
+        if (bridge.isDuplicateAnswer(answered)) return 'cancelled'; // a double press: the first one answers (R-4)
+        outcome = bridge.answerOutcomeOf(answered);
         applyInc(answered);
       }
       // RE-RENDER of the host by the action (it returned the page: a new component, with another
@@ -289,6 +276,7 @@ define([
       for (const busEvent of allEvents) {
         const hostNow = reg.contexts[bridge.HOST_ID];
         for (const triggerActionId of bridge.followUpActionsOf(hostNow, busEvent)) {
+          if (bridge.declaredFlowOf(reg, triggerActionId)) { flowsToRun.push([triggerActionId, busEvent.detail]); continue; }
           if (triggerActionId === 'search') listingRefreshedInPlace = true;
           const refresh = await bridge.runMateuAction(base, hostNow, route, triggerActionId, // a listing: its own query, same page
             bridge.followUpStateOf(hostNow, triggerActionId, busEvent.detail, { searchText: $application.variables.mateuLastSearchText,
@@ -332,8 +320,8 @@ define([
         const ask = $page.variables.mateuConfirm = returnedConfirms[returnedConfirms.length - 1];
         const answer = bridge.awaitConfirmation();
         await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
-        const chosen = (await answer) ? ask.confirmActionId : ask.denyActionId; if (chosen) await Actions.callChain(context, { chain: 'runMateuAction', params: { actionId: chosen } });
-        return;
+        const chosen = (await answer) ? ask.confirmActionId : ask.denyActionId; if (!chosen) return 'cancelled'; // the pick is what runs: its outcome is this one's
+        return Actions.callChain(context, { chain: 'runMateuAction', params: { actionId: chosen } });
       }
 
       // A response that ONLY brings messages (e.g. the «rate missing» with which a wizard
@@ -350,7 +338,7 @@ define([
           $page.variables.mateuToastText = toast.text;
           await Actions.callComponentMethod(context, { selector: '#mateuToast', method: 'open' });
         }
-        return;
+        return outcome;
       }
 
       // projections: drawer, listing, form
@@ -461,7 +449,7 @@ define([
       assign(bridge.wizardVarsOf(hostAfter, wizardProjection, summary.actions, { keepStep: true }));
 
       // the typed values survive an overlay closed by CloseModal / a browser-run flow (N-2/N-4)
-      $page.variables.mateuDraft = bridge.pageDraftAfterAction({ draft: $page.variables.mateuDraft, overlayNow, overlayBefore, ranInBrowser: !!clientFlow, hostRepainted, reRendered, typed });
+      $page.variables.mateuDraft = bridge.pageDraftAfterAction({ draft: $page.variables.mateuDraft, overlayNow, overlayBefore, ranInBrowser: !!clientFlow || flowStep, hostRepainted, reRendered, typed });
       // island that appeared with the action (e.g. the TaskQueue detail after openGuest):
       // its content is loaded if its context does not exist yet, and it is (re)projected
       const islandsAfter = bridge.collectIslands(hostAfter.tree);
@@ -719,9 +707,12 @@ define([
         $page.variables.mateuDrawerDraft = bridge.pickerSearchStateOf(pickerNow);
         await Actions.callChain(context, { chain: 'runMateuAction', params: { actionId: 'search' } });
       }
+      for (const [flowId, detail] of flowsToRun) {
+        await Actions.callChain(context, { chain: 'runMateuAction', params: { actionId: flowId, parameters: detail || {}, within } });
+      }
       // a flow the browser ran leaves like a menu click: unsaved changes (a MarkDirty step of the
       // same flow included) ask first, and «stay» navigates nowhere (W-3, as on Vaadin)
-      const flowStays = !!(effects.navigate && effects.navigate.route) && !bridge.confirmFlowNavigation($application.variables, !!clientFlow);
+      const flowStays = !!(effects.navigate && effects.navigate.route) && !bridge.confirmFlowNavigation($application.variables, !!clientFlow || flowStep);
       if (!flowStays && effects.navigate && (effects.navigate.route || effects.navigate.url)) {
         if ($page.variables.mateuModalOpen) {
           $page.variables.mateuModalOpen = false;
@@ -741,6 +732,7 @@ define([
           });
         }
       }
+      return flowStays ? 'cancelled' : outcome;
     }
   }
 

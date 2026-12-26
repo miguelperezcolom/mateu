@@ -246,13 +246,13 @@
         "column" : 1
       }, {
         "code" : "unknown_property",
-        "message" : "Unknown key \"fooBar\" (ignored). Known keys here: type, id, label, dataType, stereotype, readOnly, required, autofocus, placeholder, description, options, remoteCoordinates, optionsSource, initialValue, style, cssClasses, columns, inlineEditing, onItemSelectionActionId, rowSelectionShortcut, colspan, formPosition, formStyle, formTheme, formColumns, sliderMin, sliderMax, stepButtonsVisible, step, min, max, itemIdPath, attributes, detailPath, useButtonForDetail, minHeightWhenDetailVisible, optionsColumns, mainFilter, treeLeavesOnly, multiline, propertyRow, link, autocomplete, fieldActions, propertyCell, bulkActions, foldsToChip, tones, note, eyesOnly, readOnlyUnless, disabledUnless, fieldType, viewModel, actions, triggers, pageType.",
+        "message" : "Unknown key \"fooBar\" (ignored). Known keys here: type, id, label, dataType, stereotype, readOnly, required, autofocus, placeholder, description, options, remoteCoordinates, optionsSource, initialValue, style, cssClasses, columns, inlineEditing, onItemSelectionActionId, rowSelectionShortcut, colspan, formPosition, formStyle, formTheme, formColumns, sliderMin, sliderMax, stepButtonsVisible, step, min, max, itemIdPath, attributes, detailPath, useButtonForDetail, minHeightWhenDetailVisible, optionsColumns, mainFilter, treeLeavesOnly, multiline, propertyRow, link, autocomplete, fieldActions, propertyCell, bulkActions, foldsToChip, tones, note, load, eyesOnly, readOnlyUnless, disabledUnless, fieldType, viewModel, actions, triggers, pageType.",
         "path" : "$.fooBar",
         "line" : 4,
         "column" : 1
       }, {
         "code" : "unknown_property",
-        "message" : "Unknown key \"my-key\" (ignored). Known keys here: type, id, label, dataType, stereotype, readOnly, required, autofocus, placeholder, description, options, remoteCoordinates, optionsSource, initialValue, style, cssClasses, columns, inlineEditing, onItemSelectionActionId, rowSelectionShortcut, colspan, formPosition, formStyle, formTheme, formColumns, sliderMin, sliderMax, stepButtonsVisible, step, min, max, itemIdPath, attributes, detailPath, useButtonForDetail, minHeightWhenDetailVisible, optionsColumns, mainFilter, treeLeavesOnly, multiline, propertyRow, link, autocomplete, fieldActions, propertyCell, bulkActions, foldsToChip, tones, note, eyesOnly, readOnlyUnless, disabledUnless, fieldType, viewModel, actions, triggers, pageType.",
+        "message" : "Unknown key \"my-key\" (ignored). Known keys here: type, id, label, dataType, stereotype, readOnly, required, autofocus, placeholder, description, options, remoteCoordinates, optionsSource, initialValue, style, cssClasses, columns, inlineEditing, onItemSelectionActionId, rowSelectionShortcut, colspan, formPosition, formStyle, formTheme, formColumns, sliderMin, sliderMax, stepButtonsVisible, step, min, max, itemIdPath, attributes, detailPath, useButtonForDetail, minHeightWhenDetailVisible, optionsColumns, mainFilter, treeLeavesOnly, multiline, propertyRow, link, autocomplete, fieldActions, propertyCell, bulkActions, foldsToChip, tones, note, load, eyesOnly, readOnlyUnless, disabledUnless, fieldType, viewModel, actions, triggers, pageType.",
         "path" : "$['my-key']",
         "line" : 5,
         "column" : 1
@@ -600,6 +600,10 @@
             "type" : "string",
             "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
           },
+          "load" : {
+            "$ref" : "#/$defs/Load",
+            "description" : "How this part loads after the page: from a source or with an action."
+          },
           "eyesOnly" : {
             "$ref" : "#/$defs/Access",
             "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -642,6 +646,97 @@
                 "type" : "string"
               }
             }
+          }
+        },
+        "Load" : {
+          "type" : "object",
+          "properties" : {
+            "source" : {
+              "$ref" : "#/$defs/RestDataSource"
+            },
+            "action" : {
+              "type" : "string"
+            },
+            "resultPath" : {
+              "type" : "string"
+            },
+            "into" : {
+              "type" : "array",
+              "items" : {
+                "type" : "string"
+              }
+            },
+            "on" : {
+              "type" : "string"
+            },
+            "placeholder" : {
+              "type" : [ "string", "object" ]
+            },
+            "placeholderCount" : {
+              "type" : "integer"
+            },
+            "reloadAfter" : {
+              "type" : "array",
+              "items" : {
+                "type" : "string"
+              }
+            },
+            "batch" : {
+              "$ref" : "#/$defs/LoadBatch"
+            }
+          }
+        },
+        "LoadBatch" : {
+          "type" : "object",
+          "properties" : {
+            "source" : {
+              "$ref" : "#/$defs/RestDataSource"
+            },
+            "key" : {
+              "type" : "string"
+            },
+            "rowKey" : {
+              "type" : "string"
+            },
+            "itemsPath" : {
+              "type" : "string"
+            },
+            "valuePath" : {
+              "type" : "string"
+            }
+          }
+        },
+        "RestDataSource" : {
+          "type" : "object",
+          "properties" : {
+            "ref" : {
+              "type" : "string"
+            },
+            "url" : {
+              "type" : "string"
+            },
+            "method" : {
+              "type" : "string"
+            },
+            "headers" : {
+              "type" : "object"
+            },
+            "body" : {
+              "type" : "string"
+            },
+            "itemsPath" : {
+              "type" : "string"
+            },
+            "valuePath" : {
+              "type" : "string"
+            },
+            "labelPath" : {
+              "type" : "string"
+            },
+            "proxy" : {
+              "type" : "boolean"
+            },
+            "sample" : { }
           }
         }
       }

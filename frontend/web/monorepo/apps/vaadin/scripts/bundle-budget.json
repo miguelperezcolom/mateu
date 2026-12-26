@@ -1,8 +1,8 @@
 {
-  "rawBytes": 3170906,
-  "gzipBytes": 794169,
-  "measuredRawBytes": 3019910,
-  "measuredGzipBytes": 756351,
+  "rawBytes": 3378345,
+  "gzipBytes": 856321,
+  "measuredRawBytes": 3217471,
+  "measuredGzipBytes": 815543,
   "note": "Ceiling = measured + 5%. Raise it only as a reviewed change, saying why.",
-  "reason": "2026-12-08: back-office waves 0 (deep nesting, hierarchical actions) and 1 §1–§3 (app-wide density, cell icons/tones by rule, parent-span grouping, the summary band) live on the listing's eager path: 738.9 KB gzip, 0.2 KB over the 738.7 KB ceiling — re-baselined with --update."
+  "reason": "2026-12-26: 3.5.0 brings parts that load later and actions with several steps, both on the eager path of every page (+16.6 KB gzip in the main chunk against 3.4.0) — reviewed and accepted for 3.5; loading them only on the pages that use them is planned for 3.6."
 }

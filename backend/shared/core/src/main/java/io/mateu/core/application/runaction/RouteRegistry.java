@@ -456,6 +456,7 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
     var authoredTable = authoredFrom(cl);
     // Precedence: routes.yaml > code supplier > annotation-derived.
     var merged = authoredTable.mergedOver(supplied.mergedOver(derived));
+    UntoldForms.warnOnce(cl, merged);
     log.info(
         "Route registry: {} entries ({} derived from annotations, {} supplied in code, {} authored"
             + " across {} mount(s))",

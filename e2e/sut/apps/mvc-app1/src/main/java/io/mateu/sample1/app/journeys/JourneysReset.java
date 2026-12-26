@@ -18,6 +18,7 @@ public class JourneysReset {
     JArticlesCrud.reset();
     JOrdersCrud.reset();
     JLinesCrud.reset();
+    JRowObject.reset();
     return "ok";
   }
 }

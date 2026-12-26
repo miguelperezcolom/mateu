@@ -81,9 +81,9 @@ class ProgressAndInboxRenderTest : RenderTestCase() {
         covered(ctx)
         ctx.contentPane = ctx.newSlot()
         ctx.report(task("t1"))
-        var outcome: Boolean? = null
+        var outcome: io.mateu.ijp.state.ActionOutcome? = null
         ctx.runAction("save", null) { outcome = it }
-        assertEquals(false, outcome)
+        assertEquals(io.mateu.ijp.state.ActionOutcome.CANCELLED, outcome)
         assertTrue(server.actionIds().isEmpty())
     }
 

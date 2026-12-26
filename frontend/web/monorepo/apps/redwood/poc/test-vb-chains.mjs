@@ -90,7 +90,7 @@ const GENERATED = process.argv.includes('--generated')
 async function sourceBridge() {
   const makeAmd = readFileSync(join(here, 'make-amd.mjs'), 'utf8')
   const list = makeAmd.slice(makeAmd.indexOf('export const MODULES = ['), makeAmd.indexOf(']', makeAmd.indexOf('export const MODULES = [')))
-  const files = ['reduceContexts.mjs', ...[...list.matchAll(/'([\w-]+\.mjs)'/g)].map((m) => m[1])]
+  const files = ['reduceContexts.mjs', ...[...list.matchAll(/'([\w/-]+\.mjs)'/g)].map((m) => m[1])]
   const scope = {}
   for (const f of files) Object.assign(scope, await import('./' + f))
   // the wiring after the concatenated body and the API object, exactly as make-amd emits them
@@ -137,6 +137,11 @@ chains.loadMateuShell = chain('pages/shell-page-chains/loadMateuShell.js')
 chains.onMateuNavigate = chain('pages/shell-page-chains/onMateuNavigate.js')
 chains.runMateuAction = chain('flows/main/pages/main-start-page-chains/runMateuAction.js')
 chains.runMateuIslandAction = chain('flows/main/pages/main-start-page-chains/runMateuIslandAction.js')
+chains.runMateuFlow = chain('flows/main/pages/main-start-page-chains/runMateuFlow.js')
+chains.runMateuNestedAction = chain('flows/main/pages/main-start-page-chains/runMateuNestedAction.js')
+chains.runMateuSurfaceAction = chain('flows/main/pages/main-start-page-chains/runMateuSurfaceAction.js')
+chains.runMateuHeaderAction = chain('pages/shell-page-chains/runMateuHeaderAction.js')
+chains.runMateuMenuRules = chain('pages/shell-page-chains/runMateuMenuRules.js')
 chains.hostInputChanged = chain('flows/main/pages/main-start-page-chains/hostInputChanged.js')
 chains.mateuFieldEdited = chain('flows/main/pages/main-start-page-chains/mateuFieldEdited.js')
 chains.islandFieldEdited = chain('flows/main/pages/main-start-page-chains/islandFieldEdited.js')
@@ -1303,6 +1308,79 @@ test('runMateuAction: a wizard\'s next with its required fields empty marks them
   assert.equal(nexts, 1)
 })
 
+test('runMateuAction returns how it ended: ok, error, or cancelled when nothing ran', async () => {
+  const p = page('po', 'x.Outcomes', 'Outcomes', [text('x')], { actions: [
+    { id: 'save' }, { id: 'warn' }, { id: 'refuse' }, { id: 'purge', confirmationRequired: true }, { id: 'scan', sse: true },
+    { id: 'goHome', commands: [{ type: 'NavigateTo', data: '/home' }] },
+    { id: 'later', commands: [{ type: 'SomethingNewer', data: { v: 1, steps: [{ type: 'RunAction', actionId: 'save' }, { type: 'Navigate', route: 'orders' }] } }] }] })
+  answer(byRoute('/outcomes'), replace(p))
+  const says = (...variants) => ({ fragments: [], commands: [], messages: variants.map((variant) => ({ variant, text: variant })) })
+  answer((b) => b.actionId === 'save', says('success'))
+  answer((b) => b.actionId === 'warn', says('warning'))
+  answer((b) => b.actionId === 'refuse', says('success', 'error'))
+  let stream = [says('info'), says('success')]
+  answer((b) => b.actionId === 'scan', () => ({ __sse: stream }))
+  const ctx = newContext()
+  await navigate(ctx, '/outcomes')
+  const run = (actionId) => new chains.runMateuAction().run(ctx, { actionId })
+  assert.equal(await run('save'), 'ok')
+  assert.equal(await run('warn'), 'ok', 'a warning is not a failure')
+  assert.equal(await run('refuse'), 'error', 'one error among its messages is')
+  confirmAnswer = false
+  assert.equal(await run('purge'), 'cancelled', '«No» is not a failure')
+  confirmAnswer = true
+  assert.equal(await run('scan'), 'ok')
+  stream = [says('info'), says('error'), says('success')]
+  assert.equal(await run('scan'), 'error', 'an error anywhere in the stream')
+  stream = [{ fragments: [], messages: [], commands: [{ type: 'StepUpRequired', data: { challenge: 'C' } }] }]
+  assert.equal(await run('scan'), 'error', 'a stream asks for no step-up: the action did not run')
+  assert.equal(await run('goHome'), 'ok')
+  // two presses: the second is dropped while the first is in flight
+  assert.deepEqual(await Promise.all([run('save'), run('save')]), ['ok', 'cancelled'])
+  // a command this version does not know does nothing at all, not even a part of it
+  const before = sent.length
+  const navs = () => calls.filter((c) => c[0] === 'event' && c[1] === 'application:mateuNavigate').length
+  const navsBefore = navs()
+  await run('later')
+  assert.deepEqual([sent.length, navs()], [before, navsBefore])
+})
+
+test('runMateuAction: a refusal before sending is an error', async () => {
+  answer(byRoute('/wizard'), fx('load-wizard'))
+  const ctx = newContext()
+  await navigate(ctx, '/wizard')
+  assert.equal(await new chains.runMateuAction().run(ctx, { actionId: 'next' }), 'error', 'its required fields are empty')
+})
+
+test('runMateuAction: an answer that comes when its screen is gone is cancelled', async () => {
+  const slow = page('pslow', 'x.Slow', 'Slow', [text('x')], { actions: [{ id: 'save' }] })
+  answer(byRoute('/slow'), replace(slow))
+  answer(byRoute('/other'), replace(page('pother', 'x.Other', 'Other', [text('y')])))
+  let release
+  answer((b) => b.actionId === 'save', () => new Promise((r) => { release = () => r({ fragments: [], messages: [], commands: [] }) }))
+  const ctx = newContext()
+  ctx.$application.constants.mateuBaseUrl = location.origin // a backend of another origin is tied to no screen
+  await navigate(ctx, '/slow')
+  const running = new chains.runMateuAction().run(ctx, { actionId: 'save' })
+  await settle()
+  await navigate(ctx, '/other')
+  release()
+  assert.equal(await running, 'cancelled')
+  assert.equal(ctx.$application.variables.mateuHostTitle, 'Other')
+})
+
+test('runMateuIslandAction returns how it ended', async () => {
+  serveIsland()
+  let messages = []
+  answer((b) => b.actionId === 'note', () => ({ fragments: [], commands: [], messages }))
+  const ctx = newContext()
+  await navigate(ctx, '/island-host')
+  const run = () => new chains.runMateuIslandAction().run(ctx, { actionId: 'note' })
+  assert.equal(await run(), 'ok')
+  messages = [{ variant: 'error', text: 'No' }]
+  assert.equal(await run(), 'error')
+})
+
 test('runMateuAction: a flow the page declares runs in the browser, with no server round trip', async () => {
   const p = page('pf', 'x.Flows', 'Flows', [text('x')], { actions: [
     { id: 'goHome', commands: [{ type: 'NavigateTo', data: '/home' }] }] })
@@ -1771,6 +1849,237 @@ test('N-11 (GA review 2): a read whose BODY stalls past the ceiling is retried a
     assert.deepEqual(inc.fragments, [])
     assert.equal(reads, 1)
   } finally { clearInterval(keepAlive); win.fetch = realFetch; globalThis.fetch = realGlobal; bridge.setTransportHooks(null) }
+})
+
+// ═══ flows that wait (the `Flow` command: onSuccess, onError, when) ═══════════════════════════
+
+const waits = (id, steps, extra = {}) => ({ id, ...extra, commands: [{ type: 'Flow', targetComponentId: null, data: { v: 1, steps } }] })
+const plainFlow = (id, ...commands) => ({ id, commands: commands.map(([type, data]) => ({ type, data })) })
+const ran = { commands: [], messages: [], fragments: [] }
+const said = (variant, words) => ({ ...ran, messages: [{ variant, title: words, text: words }] })
+const stateSaid = (state) => ({ ...ran, fragments: [{ targetComponentId: '', action: 'Replace', component: null, state, data: null }] })
+const flowPage = (actions, state = {}) => {
+  const ctx = newContext()
+  Object.assign(ctx.$application.variables, {
+    mateuRegistry: bridge.reduceContexts({ contexts: {}, stack: [], shell: null },
+      replace(page('orders', 'x.Orders', 'Orders', [text('orders')], { actions, route: '/orders' }), state)),
+    mateuSelectedRoute: '/orders',
+  })
+  return ctx
+}
+const actionsSent = () => sent.map((x) => x.body.actionId)
+const navigated = () => calls.filter((c) => c[0] === 'event' && c[1] === 'application:mateuNavigate').map((c) => c[2].route)
+const press = (ctx, actionId, chainName = 'runMateuAction', params = {}) => new chains[chainName]().run(ctx, { actionId, ...params })
+const SAVE_AND_GO = [{ type: 'RunAction', actionId: 'save', onSuccess: [
+  { type: 'Navigate', route: 'pending', when: '(state.pendingLines ?? 0) > 0' }, { type: 'Navigate', route: 'orders' },
+], onError: [{ type: 'RunAction', actionId: 'noteFailure' }] }]
+
+test('a flow that waits: the next step reads the state the action left', async () => {
+  const actions = [waits('saveAndGo', SAVE_AND_GO), { id: 'save' }, { id: 'noteFailure' }]
+  answer((b) => b.actionId === 'save', stateSaid({ pendingLines: 2 }))
+  assert.equal(await press(flowPage(actions), 'saveAndGo'), 'ok')
+  assert.deepEqual([actionsSent(), navigated()], [['save'], ['pending']])
+  reset()
+  answer((b) => b.actionId === 'save', stateSaid({ pendingLines: 0 }))
+  await press(flowPage(actions), 'saveAndGo')
+  assert.deepEqual(navigated(), ['orders'])
+})
+
+test('a flow that waits: an error message, a 403 and a dead server run onError and nothing after it', async () => {
+  for (const failure of [said('error', 'No stock'), { status: 403 }, DOWN]) {
+    reset()
+    answer((b) => b.actionId === 'save', failure)
+    answer((b) => b.actionId === 'noteFailure', ran)
+    const ctx = flowPage([waits('saveAndGo', [...SAVE_AND_GO, { type: 'Navigate', route: 'never' }]), { id: 'save' }, { id: 'noteFailure' }])
+    assert.equal(await press(ctx, 'saveAndGo'), 'error')
+    assert.ok(actionsSent().includes('noteFailure'), JSON.stringify(failure))
+    assert.deepEqual(navigated(), [])
+  }
+})
+
+test('a flow that waits: each action keeps its own confirmation; «No» cancels the flow, no branch runs', async () => {
+  confirmAnswer = false
+  answer((b) => b.actionId === 'save', ran)
+  const ctx = flowPage([waits('saveAndGo', SAVE_AND_GO), { id: 'save', confirmationRequired: true }, { id: 'noteFailure' }])
+  assert.equal(await press(ctx, 'saveAndGo'), 'cancelled')
+  assert.deepEqual([actionsSent(), navigated()], [[], []])
+})
+
+test('a flow that waits: leaving the page while it waits runs nothing more, also with a question left open', async () => {
+  let respond
+  answer((b) => b.actionId === 'save', () => new Promise((r) => { respond = r }))
+  const ctx = flowPage([waits('saveAndGo', SAVE_AND_GO), { id: 'save' }, { id: 'noteFailure' }])
+  const run = press(ctx, 'saveAndGo')
+  await settle()
+  bridge.beginView()
+  assert.equal(await run, 'cancelled')
+  respond(ran)
+  await settle()
+  assert.deepEqual([actionsSent(), navigated()], [['save'], []])
+})
+
+test('a flow that waits: a second click while it runs is ignored, and the button is free afterwards', async () => {
+  let respond
+  answer((b) => b.actionId === 'save', () => new Promise((r) => { respond = () => r(ran) }))
+  const ctx = flowPage([waits('saveAndGo', SAVE_AND_GO), { id: 'save' }, { id: 'noteFailure' }])
+  const first = press(ctx, 'saveAndGo')
+  await settle()
+  assert.equal(await press(ctx, 'saveAndGo'), 'cancelled')
+  respond()
+  assert.equal(await first, 'ok')
+  assert.deepEqual([actionsSent(), navigated()], [['save'], ['orders']])
+  const again = press(ctx, 'saveAndGo')
+  await settle()
+  respond()
+  assert.equal(await again, 'ok')
+})
+
+test('a flow that waits: steps that call themselves stop, and the user is told', async () => {
+  const ctx = flowPage([waits('a', [{ type: 'RunAction', actionId: 'b' }]), waits('b', [{ type: 'RunAction', actionId: 'a' }])])
+  assert.equal(await press(ctx, 'a'), 'error')
+  assert.deepEqual(actionsSent(), [])
+  const told = calls.filter((c) => c[0] === 'notification')
+  assert.equal(told.length, 1)
+  assert.equal(told[0][1].type, 'error')
+})
+
+test('a flow that waits: what is typed reaches the condition and stays typed; a plain flow that names it runs it', async () => {
+  const actions = [waits('mark', [{ type: 'MarkDirty', when: "state.name === 'Ann'" }, { type: 'RunAction', actionId: 'save' }]),
+    plainFlow('outer', ['RunAction', { actionId: 'mark' }]), { id: 'save' }]
+  answer((b) => b.actionId === 'save', ran)
+  const ctx = flowPage(actions, { name: '' })
+  ctx.$page.variables.mateuDraft = { name: 'Ann' }
+  assert.equal(await press(ctx, 'outer'), 'ok')
+  assert.equal(ctx.$application.variables.mateuRegistry.contexts[bridge.HOST_ID].dirty, true, 'the condition read what was typed')
+  assert.equal(sent.find((x) => x.body.actionId === 'save').body.componentState.name, 'Ann')
+})
+
+test('a flow that waits, in an island and in a surface: their actions go to them, the steps to the page', async () => {
+  for (const [chainName, variables, params] of [
+    ['runMateuIslandAction', { mateuIslandId: 'isl' }, {}],
+    ['runMateuSurfaceAction', {}, { surfaceId: 'isl' }],
+  ]) {
+    reset()
+    answer((b) => b.actionId === 'save', { ...ran, fragments: [{ targetComponentId: 'isl', action: 'Replace', component: null, state: { pendingLines: 1 }, data: null }] })
+    const ctx = flowPage([])
+    const reg = ctx.$application.variables.mateuRegistry
+    const tree = page('isl', 'x.Lines', 'Lines', [text('lines')], { actions: [waits('saveAndGo', SAVE_AND_GO), { id: 'save' }, { id: 'noteFailure' }] })
+    Object.assign(ctx.$application.variables, variables, { mateuRegistry: { ...reg, contexts: { ...reg.contexts,
+      isl: { id: 'isl', kind: 'island', tree, state: {}, data: {}, outbound: { route: '/lines', serverSideType: 'x.Lines', baseUrl: 'http://api' } } } } })
+    assert.equal(await press(ctx, 'saveAndGo', chainName, params), 'ok', chainName)
+    assert.deepEqual([actionsSent(), navigated()], [['save'], ['pending']], chainName)
+    assert.equal(sent[0].body.serverSideType, 'x.Lines', chainName)
+  }
+})
+
+/** The page with a drawer open over it, whose form declares `actions`. */
+const flowDrawer = (actions, pageActions = []) => {
+  const ctx = flowPage(pageActions)
+  const form = page('form', 'x.Line', 'Line', [text('line')], { actions })
+  ctx.$application.variables.mateuRegistry = bridge.reduceContexts(ctx.$application.variables.mateuRegistry, { ...ran,
+    fragments: [{ targetComponentId: '', action: 'Add', component: { type: 'ClientSide', id: 'drawer', metadata: { type: 'Drawer', title: 'Line', content: form }, children: [] }, state: {}, data: null }] })
+  assert.equal(ctx.$application.variables.mateuRegistry.stack.length, 1, 'the drawer is open')
+  return ctx
+}
+const SAVE_LINE = [{ type: 'RunAction', actionId: 'save', onSuccess: [{ type: 'Navigate', route: 'lines' }], onError: [{ type: 'MarkDirty' }] }]
+
+test('a flow that waits, in a drawer: its save closes the drawer and the flow goes on; a refused one stays', async () => {
+  answer((b) => b.actionId === 'save', { ...ran, commands: [{ type: 'CloseModal', data: null }] })
+  const ctx = flowDrawer([waits('saveLine', SAVE_LINE), { id: 'save' }])
+  assert.equal(await press(ctx, 'saveLine'), 'ok')
+  assert.equal(ctx.$application.variables.mateuRegistry.stack.length, 0)
+  assert.deepEqual(navigated(), ['lines'])
+  reset()
+  answer((b) => b.actionId === 'save', said('error', 'No stock'))
+  const refused = flowDrawer([waits('saveLine', SAVE_LINE), { id: 'save' }])
+  assert.equal(await press(refused, 'saveLine'), 'error')
+  assert.equal(refused.$application.variables.mateuRegistry.stack.length, 1)
+  assert.deepEqual(navigated(), [])
+})
+
+test('a flow that waits, in a drawer: the USER closing it while it waits cancels the flow', async () => {
+  let respond
+  answer((b) => b.actionId === 'save', () => new Promise((r) => { respond = () => r(ran) }))
+  const ctx = flowDrawer([waits('saveLine', SAVE_LINE), { id: 'save' }])
+  const run = press(ctx, 'saveLine')
+  await settle()
+  ctx.$application.variables.mateuRegistry = bridge.dismissOverlay(ctx.$application.variables.mateuRegistry)
+  respond()
+  assert.equal(await run, 'cancelled')
+  assert.deepEqual(navigated(), [])
+})
+
+test('an action both a drawer and the page under it declare is the drawer\'s', async () => {
+  answer((b) => b.actionId === 'go', ran)
+  const ctx = flowDrawer([{ id: 'go' }], [plainFlow('go', ['NavigateTo', 'elsewhere'])])
+  await press(ctx, 'go')
+  assert.deepEqual([actionsSent(), navigated()], [['go'], []], 'the server action of the drawer, not the flow of the page')
+})
+
+test('a flow that waits: a question left open when the page goes ends the flow', async () => {
+  answer((b) => b.actionId === 'save', ran)
+  const ctx = flowPage([waits('saveAndGo', SAVE_AND_GO), { id: 'save', confirmationRequired: true }, { id: 'noteFailure' }])
+  const method = Actions.callComponentMethod
+  Actions.callComponentMethod = async () => {} // nobody answers
+  try {
+    const run = press(ctx, 'saveAndGo')
+    await settle()
+    bridge.beginView()
+    assert.equal(await run, 'cancelled')
+  } finally { Actions.callComponentMethod = method; bridge.answerConfirmation(false) }
+  await settle()
+  assert.deepEqual([actionsSent(), navigated()], [[], []])
+})
+
+test('a flow that waits: an event it emits that starts it again is stopped, not run for ever', async () => {
+  const ctx = flowPage([waits('again', [{ type: 'Emit', event: 'changed' }])])
+  ctx.$application.variables.mateuRegistry.contexts[bridge.HOST_ID].tree.triggers = [{ type: 'OnCustomEvent', eventName: 'changed', actionId: 'again' }]
+  await press(ctx, 'again')
+  assert.equal(calls.filter((c) => c[0] === 'notification').length, 1)
+  assert.ok(calls.filter((c) => c[1] === 'runMateuFlow').length <= 2)
+})
+
+test('a flow that waits, in a drawer: once closed, the page flow its event fires runs whole, same id or not', async () => {
+  answer(() => true, ran)
+  const ctx = flowDrawer([waits('save', [{ type: 'CloseOverlay' }, { type: 'Emit', event: 'saved' }])],
+    [waits('save', [{ type: 'RunAction', actionId: 'refresh' }, { type: 'MarkDirty' }, { type: 'Navigate', route: 'lines' }]), { id: 'refresh' }])
+  ctx.$application.variables.mateuRegistry.contexts[bridge.HOST_ID].tree.triggers = [{ type: 'OnCustomEvent', eventName: 'saved', actionId: 'save' }]
+  assert.equal(await press(ctx, 'save'), 'ok')
+  assert.deepEqual([actionsSent(), navigated()], [['refresh'], ['lines']])
+  assert.equal(calls.filter((c) => c[0] === 'notification').length, 0)
+})
+
+test('a flow that waits, in a nested island; and a plain flow of an island runs in the browser', async () => {
+  const withIslands = (islandActions, nestedActions) => {
+    const ctx = flowPage([])
+    const reg = ctx.$application.variables.mateuRegistry
+    const own = (id, actions) => ({ id, kind: 'island', tree: page(id, 'x.' + id, id, [text(id)], { actions }), state: {}, data: {}, outbound: { route: '/' + id, serverSideType: 'x.' + id, baseUrl: 'http://api' } })
+    Object.assign(ctx.$application.variables, { mateuIslandId: 'isl', mateuNestedId: 'nest', mateuNestedSeed: '{"stayId":7}', mateuIslandSeed: '{}',
+      mateuRegistry: { ...reg, contexts: { ...reg.contexts, isl: own('isl', islandActions), nest: own('nest', nestedActions) } } })
+    return ctx
+  }
+  answer((b) => b.actionId === 'save', ran)
+  const steps = [{ type: 'RunAction', actionId: 'save', onSuccess: [{ type: 'Navigate', route: 'stays/${state.stayId}' }] }]
+  assert.equal(await press(withIslands([], [waits('go', steps), { id: 'save' }]), 'go', 'runMateuNestedAction'), 'ok')
+  assert.deepEqual([actionsSent(), navigated()], [['save'], ['stays/7']])
+  assert.equal(sent[0].body.serverSideType, 'x.nest')
+  reset()
+  assert.equal(await press(withIslands([plainFlow('home', ['NavigateTo', 'home'])], []), 'home', 'runMateuIslandAction'), 'ok')
+  assert.deepEqual([actionsSent(), navigated()], [[], ['home']])
+})
+
+test('a flow that waits, in the menu and in a header action: its server action is waited for', async () => {
+  const shell = { actions: [waits('closeAndGo', [{ type: 'RunAction', actionId: 'closeDay', onSuccess: [{ type: 'Navigate', route: 'days' }], onError: [{ type: 'MarkDirty' }] }])] }
+  for (const failed of [false, true]) {
+    reset()
+    answer((b) => b.actionId === 'closeDay', failed ? said('error', 'Still open') : ran)
+    answer(byRoute('/days'), replace(page('days', 'x.Days', 'Days', [text('days')])))
+    const ctx = flowPage([])
+    ctx.$application.variables.mateuRegistry = { ...ctx.$application.variables.mateuRegistry, shell }
+    assert.equal(await press(ctx, 'closeAndGo', 'runMateuHeaderAction'), failed ? 'error' : 'ok')
+    assert.equal(calls.some((c) => c[0] === 'callChain' && c[1] === 'onMateuNavigate' && /days/.test(JSON.stringify(c[2]))), !failed)
+    assert.equal(ctx.$application.variables.mateuDirty, failed)
+  }
 })
 
 for (const { name, fn } of queue) {

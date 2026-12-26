@@ -1,0 +1,7 @@
+routes:
+  - route: kpis
+    layout: kpis.yaml
+  - route: kpis-bare
+    layout: kpis-bare.yaml
+  - route: kpis-partial
+    layout: kpis-partial.yaml

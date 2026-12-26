@@ -1,7 +1,7 @@
 import { reduceContexts, HOST_ID, MENU_RULE_PREFIX, menuNodeIdOf, autoSaveOf, rangeEditOf, declaredActionOf, withContextState } from './reduceContexts.mjs'
 import { valueChangeActionOf } from './rules.mjs'
 import { chromeText } from './i18n.mjs'
-import { urlOfRoute } from './mount.mjs'
+import { requestPeerNavigation, urlOfRoute } from './mount.mjs'
 import { undoLastMove } from './historyIndex.mjs'
 import { interpolateRestUrl } from './restSources.mjs'
 
@@ -73,6 +73,26 @@ export function resolveFlowCommands(commands, scope) {
 export const CHROME_NAVIGATION_ACTIONS = Object.freeze(['__goToParent', '__peerPrev', '__peerNext', '__notFoundBack'])
 
 /**
+ * Runs one of {@link CHROME_NAVIGATION_ACTIONS}; false when `actionId` is none of them. Each goes the
+ * way the menu's navigations go (navigation-requested, which the shell listens to), to where the
+ * page says: the automatic trail's parent, the route the server sent with the NOT FOUND page (the
+ * parent of the record that does not exist, or home), or the peer record (PeerNavigationSupplier / a
+ * YAML `peerNav:`; a side without a route is drawn disabled, so it never gets here).
+ */
+export function runChromeNavigation(actionId, vars, doc = document) {
+  if (!CHROME_NAVIGATION_ACTIONS.includes(actionId)) return false
+  const header = vars.mateuPageHeader || {}
+  if (actionId === '__peerPrev' || actionId === '__peerNext') {
+    const peer = actionId === '__peerPrev' ? header.prevRoute : header.nextRoute
+    if (peer) requestPeerNavigation(peer, vars.mateuRegistry)
+    return true
+  }
+  const route = actionId === '__goToParent' ? header.parentRoute : (vars.mateuNotFound || {}).backRoute
+  if (route) doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
+  return true
+}
+
+/**
  * Whether a content button's action is CLAIMED by something on screen — a context (page, overlay,
  * island, micro frontend) that advertises it (its actions, a `prefix*` wildcard included, or its
  * declared flows) or the app's action catalogue. Vaadin's rule (mateu-component sends only what it
@@ -120,8 +140,13 @@ function actionIdsDrawnBy(tree) {
 
 export function pageFlowOf(reg, actionId, scope, contextId = HOST_ID) {
   // `contextId`: a SURFACE of its own (an inline island, a MicroFrontend) owns ITS actions the same way
-  const host = reg && reg.contexts ? reg.contexts[contextId || HOST_ID] : null
-  const own = [...((host && host.declaredActions) || []), ...((host && host.tree && host.tree.actions) || [])]
+  const contexts = (reg && reg.contexts) || {}
+  const host = contexts[contextId || HOST_ID]
+  // a form open in a drawer or a dialog owns ITS actions before the page under it does
+  const stack = (reg && reg.stack) || []
+  const top = (contextId || HOST_ID) === HOST_ID && stack.length ? contexts[stack[stack.length - 1]] : null
+  const own = [...((top && top.declaredActions) || []), ...((top && top.surface && top.surface.actions) || []),
+    ...((host && host.declaredActions) || []), ...((host && host.tree && host.tree.actions) || [])]
     .find((a) => a && a.id === actionId)
   const commands = own ? flowCommandsOf(own) : flowCommandsOf(catalogueActionOf(reg && reg.shell, actionId))
   return resolveFlowCommands(commands, scope)
@@ -132,7 +157,7 @@ export function pageFlowOf(reg, actionId, scope, contextId = HOST_ID) {
  * flows' commands — a CloseOverlay closes the top overlay), `navigate` ({route} in-app, or {url}),
  * the bus `events` ({name, detail}), the `serverActions` to dispatch app-level (a RunAction rule
  * with no declared flow, or a flow's RunAction step) and `dirty` (true/false when a flow marked the
- * screen, null otherwise). RunJS rules are not run (the VB CSP forbids eval) — they are reported
+ * screen, null otherwise); `flows`: the ids of the flows that wait, for the chain to run. RunJS rules are not run (the VB CSP forbids eval) — they are reported
  * in `skipped`.
  */
 function runShellAction(plan, actionId, depth) {
@@ -141,6 +166,16 @@ function runShellAction(plan, actionId, depth) {
     plan.serverActions.push(actionId)
     return
   }
+  // a flow that WAITS (flowHost.mjs) cannot be planned ahead: the chain runs it step by step
+  if (commands.some((c) => c && c.type === 'Flow')) {
+    plan.flows.push(actionId)
+    return
+  }
+  applyShellCommands(plan, commands, depth)
+}
+
+/** The commands of a shell flow reduced into `plan`; also one step of a waiting flow ({@link shellStepPlanOf}). */
+function applyShellCommands(plan, commands, depth) {
   const next = reduceContexts(plan.reg, { commands, fragments: [], messages: [] }, { initiator: HOST_ID })
   const effects = next.effects || {}
   plan.reg = next
@@ -161,8 +196,17 @@ function runShellAction(plan, actionId, depth) {
   }
 }
 
+const emptyShellPlan = (reg) => ({ reg, navigate: null, events: [], serverActions: [], flows: [], dirty: null, skipped: [] })
+
+/** The plan of ONE step's commands of a waiting shell flow, applied by the shell chain like a leaf's. */
+export function shellStepPlanOf(reg, commands) {
+  const plan = emptyShellPlan(reg)
+  applyShellCommands(plan, commands, 0)
+  return plan
+}
+
 export function menuRulePlanOf(reg, rules) {
-  const plan = { reg, navigate: null, events: [], serverActions: [], dirty: null, skipped: [] }
+  const plan = emptyShellPlan(reg)
   for (const rule of rules || []) {
     if (!rule) continue
     if (rule.action !== 'RunAction' || !rule.actionId) {

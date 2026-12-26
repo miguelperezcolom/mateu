@@ -105,7 +105,7 @@ public class CommandMapper {
     // #3). v0 verbs are 1:1 with a UICommand, so a returned Step (or a list of them) becomes
     // commands on the increment — the flow model made live, additively.
     if (instance instanceof Step step) {
-      result.add(mapCommand(httpRequest, targetComponentId, step.toCommand()));
+      result.add(mapCommand(httpRequest, targetComponentId, returnedStep(step).toCommand()));
     }
     if (instance instanceof Collection<?> collection) {
       result.addAll(
@@ -133,12 +133,27 @@ public class CommandMapper {
                                 httpRequest,
                                 targetComponentId,
                                 new UICommand(UICommandType.NavigateTo, url.toString()));
-                        case Step s -> mapCommand(httpRequest, targetComponentId, s.toCommand());
+                        case Step s ->
+                            mapCommand(httpRequest, targetComponentId, returnedStep(s).toCommand());
                         default -> mapCommand(httpRequest, targetComponentId, (UICommand) o);
                       })
               .toList());
     }
     return result;
+  }
+
+  /**
+   * A step returned from a method runs as the one command it lowers to. A step that waits (its
+   * onSuccess / onError) or has a condition is refused here rather than lowered without them: such
+   * a flow is declared on an action (Action.steps), whose button runs it in the browser.
+   */
+  static Step returnedStep(Step step) {
+    if (step.waits()) {
+      throw new IllegalStateException(
+          "A step with onSuccess, onError or when can not be returned from a method: declare the"
+              + " flow on an action (Action.steps) and return a RunAction of that action instead.");
+    }
+    return step;
   }
 
   /**

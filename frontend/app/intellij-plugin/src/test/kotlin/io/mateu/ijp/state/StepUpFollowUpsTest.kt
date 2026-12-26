@@ -74,7 +74,7 @@ class StepUpFollowUpsTest : RenderTestCase() {
             sent.clear()
             StepUp.asker = { _, _ -> asker() }
             val told = ArrayList<Boolean>()
-            ctx.runAction(actionId, null) { told.add(it) }
+            ctx.runAction(actionId, null) { told.add(it == ActionOutcome.OK) }
             val until = System.currentTimeMillis() + 5_000
             while (told.isEmpty()) {
                 if (System.currentTimeMillis() > until) fail("the run never ended: $sent")

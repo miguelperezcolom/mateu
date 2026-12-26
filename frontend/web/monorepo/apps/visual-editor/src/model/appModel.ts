@@ -1,7 +1,7 @@
 import { stringify } from 'yaml'
 import { parseSpec } from './specYaml'
 import {
-    type FlowStep, type RawAction, actionIdsIn, stepsIn, withStepsIn, withFlowActionIn, withoutActionIn,
+    type RawStep, type RawAction, actionIdsIn, stepsIn, withStepsIn, withFlowActionIn, withoutActionIn,
 } from './flowEditor'
 
 /**
@@ -226,11 +226,11 @@ export function appActionIds(doc: AppDoc): string[] {
     return actionIdsIn(doc.actions ?? [])
 }
 
-export function appActionSteps(doc: AppDoc, actionId: string): FlowStep[] {
+export function appActionSteps(doc: AppDoc, actionId: string): RawStep[] {
     return stepsIn(doc.actions ?? [], actionId)
 }
 
-export function setAppActionSteps(doc: AppDoc, actionId: string, steps: FlowStep[]): AppDoc {
+export function setAppActionSteps(doc: AppDoc, actionId: string, steps: RawStep[]): AppDoc {
     return { ...doc, actions: withStepsIn(doc.actions ?? [], actionId, steps) }
 }
 

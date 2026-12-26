@@ -705,7 +705,7 @@ jobs:
     needs: [npm-build, all]
     if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20 # npm can take ten minutes to show what it has accepted
     permissions:
       id-token: write # npm provenance: the package names the workflow run that built it
     steps:
@@ -760,7 +760,7 @@ jobs:
         run: |
           set -euo pipefail
           name_version="$(tar -xzOf npm/*.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s);console.log(p.name+"@"+p.version)})')"
-          for _ in 1 2 3 4 5 6; do npm view "$name_version" version >/dev/null 2>&1 && exit 0; sleep 20; done
+          for _ in $(seq 1 40); do npm view "$name_version" version --prefer-online >/dev/null 2>&1 && exit 0; sleep 20; done
           echo "::error::$name_version is not on npm after publishing"; exit 1
   # The TypeScript/Node server as the `@mateu-io/server` npm package (backend/typescript), in lockstep
   # with Maven: the same release, the number spelled as SemVer by scripts/npm-version.sh (the
@@ -815,7 +815,7 @@ jobs:
     needs: [npm-server-build, all]
     if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20 # npm can take ten minutes to show what it has accepted
     permissions:
       id-token: write # npm provenance: the package names the workflow run that built it
     steps:
@@ -860,7 +860,7 @@ jobs:
         run: |
           set -euo pipefail
           name_version="$(tar -xzOf npm-server/*.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s);console.log(p.name+"@"+p.version)})')"
-          for _ in 1 2 3 4 5 6; do npm view "$name_version" version >/dev/null 2>&1 && exit 0; sleep 20; done
+          for _ in $(seq 1 40); do npm view "$name_version" version --prefer-online >/dev/null 2>&1 && exit 0; sleep 20; done
           echo "::error::$name_version is not on npm after publishing"; exit 1
   # Build provenance (SLSA, Sigstore-signed, stored by GitHub) for what this release distributes:
   # every asset on the GitHub Release, the jars sent to Maven Central, the Python sdist + wheel, the

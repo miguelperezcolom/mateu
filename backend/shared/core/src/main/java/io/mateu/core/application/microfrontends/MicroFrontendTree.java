@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * anywhere a component can — children, a card's content, a tab — and a surface moving does not make
  * it go blind.
  */
-final class MicroFrontendTree {
+public final class MicroFrontendTree {
 
   /** A micro frontend to resolve, and the component that carries it. */
   record Found(ClientSideComponentDto host, MicroFrontendDto microFrontend) {}
@@ -70,6 +70,12 @@ final class MicroFrontendTree {
    * The increment with each found component replaced by what {@code replacements} says (identity),
    * the same instance where nothing changed.
    */
+  /** {@code increment} with each of the components replaced by another, wherever it is. */
+  public static UIIncrementDto withReplaced(
+      UIIncrementDto increment, Map<ClientSideComponentDto, ComponentDto> replacements) {
+    return rewrite(increment, new IdentityHashMap<>(replacements));
+  }
+
   static UIIncrementDto rewrite(
       UIIncrementDto increment,
       IdentityHashMap<ClientSideComponentDto, ComponentDto> replacements) {

@@ -505,7 +505,8 @@ public class Users {
 }
 ```
 
-Use it for authorization. On a **class** it refuses that page and its actions; on a **form field** it hides the field,
+Use it to choose what each person is shown. The use case decides what they may do. On a **class** it refuses that page and its actions, but not the forms and
+lists inside the page, which need their own role; on a **form field** it hides the field,
 and on an **action** the button, when the current user is not authorized. On a **menu entry** it only hides the entry:
 the page needs its own role. [Give permissions](/deploy/sign-in/#give-permissions). Mateu does not authenticate: the identity is the one your
 host framework authenticated (Spring Security, Quarkus, Micronaut, JAX-RS), or what a
@@ -523,17 +524,14 @@ decode. No identity → every restricted element is denied. See
 The same four dimensions are used by `@ReadOnlyUnless` and `@DisabledUnless` below. Matching is
 AND across the dimensions you declare, OR within each; no dimension declared → unrestricted.
 
-### Enforced on write, not just on render
+### Also checked when writing
 
-The browser is untrusted, so these restrictions are not merely visual. On every request, when
-Mateu hydrates the ViewModel from the incoming component state, it **drops** any state entry
-targeting a field whose `@EyesOnly` or `@ReadOnlyUnless` restriction the request does not
-satisfy — a tampered component state cannot write a field the UI hides or locks (the Mateu
-equivalent of mass-assignment protection). The field keeps its server-side value instead.
+When Mateu fills the ViewModel from the component state of a request, it drops much of what is sent for a field whose `@EyesOnly`
+or `@ReadOnlyUnless` the caller doesn't satisfy, as one more barrier. Don't count on it: the use case
+has to check what the caller may change: see [What Mateu secures and what your application secures](/deploy/who-secures-what/).
 
 Consequence: never rely on the round-tripped state for a protected field's value — compute it
-server-side (initializer, `load()`, or the action itself). For an unauthorized user the client
-copy is never read back.
+server-side (initializer, `load()`, or the action itself). For a user without the role, don't take the browser's copy.
 
 ---
 
@@ -561,7 +559,8 @@ BigDecimal salary;                  // non-staff: hidden · staff: read-only · 
 
 Renders a field or a button (`@Button` / `@Toolbar`) **disabled unless** the current user
 matches one of the declared identity dimensions — same dimensions and matching as `@EyesOnly`.
-Disabled state is carried as a client-side rule; the authorization is decided server-side.
+Disabled state is carried as a client-side rule. The server also refuses the action, or drops much of what is sent for the field, as one
+more barrier: the use case has to check.
 
 ```java
 @DisabledUnless(scopes = "write")
@@ -708,7 +707,7 @@ These are also part of the public DSL and are worth knowing:
 - `@RangeFilter` — render a numeric field's listing filter as a min–max range (temporal fields are ranges by default); the bounds travel as `<field>_from`/`<field>_to` and reach the store (`CrudStore`) as a `FilterCriterion`
 - Home route — the home is the app's first menu item, or what the app class returns from `HomeRouteSupplier.homeRoute()`
 - `@Fab` — floating action button (app level or page level)
-- `@AppContext` — application-level context selector on the app header (active hotel, company…); options from an enum or a `LookupOptionsSupplier`, value readable everywhere via `httpRequest.appContext(fieldName)`
+- `@AppContext` — application-level context selector on the app header (active hotel, company…); options from an enum or a `LookupOptionsSupplier`, value readable everywhere via `httpRequest.appContext(fieldName)`; it comes from the browser, so check that the user may use it before you use it to choose data ([how](/ux-patterns/app-context/#check-the-value-before-you-use-it))
 - `@KPI` — render a numeric field as a dashboard KPI card
 - `@WizardCompletionAction` — the method that completes a `Wizard` (shown on the penultimate step)
 - `@WizardProgress` — the wizard's progress style: `BAR` (default), `STEPS` (connected step bullets) or `RAIL` (sticky lateral band: `current | total` counter over the vertical step list)

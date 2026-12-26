@@ -77,7 +77,7 @@ public class FieldMapper {
                         column ->
                             mapComponentToDto(
                                 null,
-                                column,
+                                Loads.notInAGridField(column, formField.id()),
                                 baseUrl,
                                 route,
                                 consumedRoute,

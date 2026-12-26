@@ -275,8 +275,24 @@ export function lowerAction(action: Record<string, unknown>): Record<string, unk
     const { description: _description, ...withoutDescription } = action
     if (!Array.isArray(withoutDescription.steps)) return withoutDescription
     const { steps, ...rest } = withoutDescription
+    // a flow that waits (a `when`, or a RunAction with onSuccess / onError) travels as ONE `Flow`
+    // command with the steps as authored (the server's ActionDtoMapper); the interpreter checks them
+    if (flowWaits(steps as unknown[])) {
+        return { ...rest, commands: [{ targetComponentId: null, type: 'Flow', data: { v: 1, steps } }] }
+    }
     const commands = (steps as Record<string, unknown>[]).map(lowerStep).filter(Boolean)
     return commands.length ? { ...rest, commands } : rest
+}
+
+/** Whether a flow waits: a step with a condition (anything but blank text) or a branch (not null). */
+export function flowWaits(steps: unknown[]): boolean {
+    return steps.some((step) => {
+        if (!step || typeof step !== 'object') return false
+        const s = step as Record<string, unknown>
+        const when = s.when
+        if (when !== undefined && when !== null && !(typeof when === 'string' && when.trim() === '')) return true
+        return (s.onSuccess !== undefined && s.onSuccess !== null) || (s.onError !== undefined && s.onError !== null)
+    })
 }
 
 /** The server's `Humanizer.toCamelCase`: where a menu entry with no route of its own points. */

@@ -68,7 +68,9 @@ final class ListingColumnBuilder {
     for (int i = 0; i < shown.size(); i++) {
       var field = shown.get(i);
       var column = getColumn(field, instance, baseUrl, route, initiatorComponentId, httpRequest);
-      if (!grouped) column = column.toBuilder().sortable(isSortable(rowClass, column)).build();
+      // its values are not the rows': there is nothing to sort by
+      if (!grouped && column.load() == null)
+        column = column.toBuilder().sortable(isSortable(rowClass, column)).build();
       // @Frozen: the column stays in view at its edge while the table scrolls sideways
       var edge = frozenEdgeOf(field);
       if (edge == FrozenEdge.START) column = column.toBuilder().frozen(true).build();
@@ -156,7 +158,11 @@ final class ListingColumnBuilder {
     // the row detail is not a column: it is what opens under the row (see detailPath)
     if (MetaAnnotations.isPresent(field, Details.class)) return false;
     if (Collection.class.isAssignableFrom(field.getType())) return false;
-    return true;
+    // a cell asked with a value the caller may not read would tell it
+    var load = LoadAnnotations.ofColumn(field);
+    return load == null
+        || io.mateu.core.domain.out.fragmentmapper.mappers.Loads.mayReadRow(
+            rowClass, load, httpRequest);
   }
 
   private static GridColumn getColumn(
@@ -199,8 +205,10 @@ final class ListingColumnBuilder {
     // Inline row editing: when the listing class is annotated @InlineEditing, every data column
     // (except the ones a saved row never takes from the client) is edited in place; commits
     // dispatch the crud's update-row action.
+    var load = LoadAnnotations.ofColumn(field);
     boolean editable =
         instance != null
+            && load == null
             && MetaAnnotations.isPresent(instance.getClass(), InlineEditing.class)
             && isEditableInARow(field);
     return GridColumn.builder()
@@ -236,7 +244,8 @@ final class ListingColumnBuilder {
         .editorOptions(editable ? GridColumnBuilder.getEditorOptions(field) : null)
         // an enum column's cells read as its labels ("In house"), not the raw constant
         .valueLabels(GridColumnBuilder.getValueLabels(field))
-        .aggregate(aggregateOf(field))
+        .aggregate(load == null ? aggregateOf(field) : null)
+        .load(load)
         .line(
             MetaAnnotations.isPresent(field, Line.class)
                 ? MetaAnnotations.find(field, Line.class).value()

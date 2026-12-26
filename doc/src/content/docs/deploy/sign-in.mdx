@@ -272,12 +272,22 @@ can use the UI. The details, per framework and version, are in the advisory
 
 ## Give permissions
 
-Signing in says who somebody is, not what they may do. That is a role, and Mateu enforces it on the server on every
-call.
+**Never base your application's security on what happens in the UI.** In Mateu you choose which menu entries, fields and
+buttons are shown. Your backend decides, in each use case, what each person may do and what information they get. See
+[What Mateu secures and what your application secures](/deploy/who-secures-what/).
 
-Put the role on **every class a request can open**: each page, each crud and its record class, each page a dialog
-shows, and also on the button that opens that dialog. A role on the UI (or app) class protects only that class, and
-a role on a menu entry does not protect the page it opens.
+Signing in says who somebody is, not what they may do. [Check that in the use case](/deploy/who-secures-what/#check-the-permission-in-the-use-case),
+with your framework's security, and return from it only the records and the data that the caller may have.
+
+Then put roles in Mateu, so that each person is shown what they can use. Mateu also answers 403 to whoever opens a page or
+runs a button without its role. That is one more barrier, never the only one.
+
+Put the role on **every class a request can open**: each page, each form and list shown inside a page (in a
+field, a tab or a dialog), each crud and its record class, and also on the button that opens a dialog. A role on a page's
+class protects only that class, not the forms and lists inside it; the same goes for the UI (or app) class. A role on a
+menu entry does not protect the page it opens. `access:` on the route of a page that contains a list protects the
+page, not the list: put the role on the list's class (and on its record class), or give the list a route of its own in the
+routes file, with its own `access:`.
 
 So that no page is forgotten, write the role once, in an annotation of your own, and put that on every page:
 
@@ -360,8 +370,9 @@ routes:
     access: {roles: [admin]}
 ```
 
-`access:` on a route covers the routes nested under its entry, not a page declared beside it. It does not cover a class that a dialog shows and that is not
-one of those routes: put the role on that class and on the button.
+`access:` on a route covers the routes nested under its entry, not a page declared beside it. It does not cover the
+classes of the forms and lists that the page shows in a field, a tab or a dialog, if they aren't one of those routes: put the
+role on each of those classes, and on the button that opens the dialog.
 
 </TabItem>
 </Tabs>

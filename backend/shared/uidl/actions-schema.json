@@ -118,6 +118,9 @@
         },
         "event" : {
           "type" : "string"
+        },
+        "when" : {
+          "type" : "string"
         }
       }
     },
@@ -159,7 +162,10 @@
         "event" : {
           "type" : "string"
         },
-        "payload" : { }
+        "payload" : { },
+        "when" : {
+          "type" : "string"
+        }
       }
     },
     "MarkClean" : {
@@ -170,6 +176,9 @@
         "type" : {
           "type" : "string",
           "const" : "MarkClean"
+        },
+        "when" : {
+          "type" : "string"
         }
       }
     },
@@ -181,6 +190,9 @@
         "type" : {
           "type" : "string",
           "const" : "MarkDirty"
+        },
+        "when" : {
+          "type" : "string"
         }
       }
     },
@@ -194,6 +206,9 @@
           "const" : "Navigate"
         },
         "route" : {
+          "type" : "string"
+        },
+        "when" : {
           "type" : "string"
         }
       }
@@ -256,7 +271,7 @@
       }
     },
     "RunAction" : {
-      "description" : "Run a server action by id (the \"call the server\" verb — needs a backend).",
+      "description" : "Run an action by id (the \"call the server\" verb, or another declared flow).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -265,6 +280,21 @@
           "const" : "RunAction"
         },
         "actionId" : {
+          "type" : "string"
+        },
+        "onSuccess" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/Step"
+          }
+        },
+        "onError" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/Step"
+          }
+        },
+        "when" : {
           "type" : "string"
         }
       }

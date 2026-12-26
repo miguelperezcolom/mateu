@@ -1,0 +1,121 @@
+{
+  "_comment": "What a validator says of the parts and columns that load after the page (load:). Each issue: [code, message (null: not pinned), path, line, column].",
+  "cases": [
+    {
+      "name": "a part and a column that load after the page",
+      "yaml": "layout:\n  type: VerticalLayout\n  content:\n    - type: Card\n      id: open\n      content: {type: Text, text: \"${state.open}\"}\n      load: {source: {url: /open}, placeholder: {skeleton: 4}, on: shown, reloadAfter: [save]}\n    - type: Listing\n      id: orders\n      columns:\n        - {type: GridColumn, id: customer, label: Customer, sortable: false, load: {source: {url: \"/customers/${row.id}\"}}}\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "a source and an action",
+      "yaml": "layout:\n  type: Card\n  id: open\n  load: {source: {url: /open}, action: loadOpen}\nactions:\n  - {id: loadOpen}\n",
+      "errors": [
+        [
+          "invalid_load",
+          "load takes a source or an action, not both.",
+          "$.layout.load",
+          4,
+          9
+        ]
+      ],
+      "warnings": []
+    },
+    {
+      "name": "a source that reads what it fills",
+      "yaml": "layout:\n  type: Card\n  id: total\n  load: {source: {url: \"/total?was=${state.total}\"}}\n",
+      "errors": [
+        [
+          "invalid_load",
+          "A part's source cannot read what it fills (state.total).",
+          "$.layout.load",
+          4,
+          9
+        ]
+      ],
+      "warnings": []
+    },
+    {
+      "name": "a column that fills a field",
+      "yaml": "layout:\n  type: Listing\n  id: orders\n  columns:\n    - {type: GridColumn, id: customer, load: {source: {url: /c}, into: [name]}}\n",
+      "errors": [
+        [
+          "invalid_load",
+          "A column has no into: its value is the cell.",
+          "$.layout.columns[0].load",
+          5,
+          46
+        ]
+      ],
+      "warnings": []
+    },
+    {
+      "name": "what the server cannot do with a loaded column",
+      "yaml": "layout:\n  type: Listing\n  id: orders\n  groupBy: customer\n  columns:\n    - type: GridColumn\n      id: customer\n      sortable: true\n      load: {source: {url: \"/c/${row.id}\"}}\n",
+      "errors": [
+        [
+          "load_column_server_feature",
+          "A column that loads after its rows cannot be sorted, filtered, grouped or totalled by the server.",
+          "$.layout.groupBy",
+          4,
+          12
+        ],
+        [
+          "load_column_server_feature",
+          "A column that loads after its rows cannot be sorted, filtered, grouped or totalled by the server.",
+          "$.layout.columns[0].sortable",
+          8,
+          17
+        ]
+      ],
+      "warnings": []
+    },
+    {
+      "name": "keys of the wrong shape are the schema's to say",
+      "yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: Card, id: a, load: soon}\n    - {type: Card, id: b, load: {source: {url: /b}, into: b}}\n",
+      "errors": [
+        [
+          "wrong_type",
+          null,
+          "$.layout.content[0].load",
+          4,
+          33
+        ],
+        [
+          "wrong_type",
+          null,
+          "$.layout.content[1].load.into",
+          5,
+          59
+        ]
+      ],
+      "warnings": []
+    },
+    {
+      "name": "fields whose access differs",
+      "yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: name, readOnlyUnless: {roles: [editor]}}\n    - {type: FormField, id: notes}\n    - type: Card\n      id: person\n      load: {source: {url: /person}, into: [name, notes]}\n",
+      "errors": [],
+      "warnings": [
+        [
+          "load_mixes_access",
+          "Users who can change notes but not name will not get this load and cannot save: load them with an action.",
+          "$.layout.content[2].load",
+          8,
+          13
+        ]
+      ]
+    },
+    {
+      "name": "fields with the same access, one by its container",
+      "yaml": "layout:\n  type: VerticalLayout\n  content:\n    - type: VerticalLayout\n      readOnlyUnless: {roles: [editor]}\n      content:\n        - {type: FormField, id: name}\n    - {type: FormField, id: notes, readOnlyUnless: {roles: [editor]}}\n    - {type: Card, id: person, load: {source: {url: /person}, into: [name, notes]}}\n",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "read-only for everybody is no lock, and an action may fill anything",
+      "yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: total, readOnly: true}\n    - {type: FormField, id: name, readOnlyUnless: {roles: [editor]}}\n    - {type: FormField, id: notes}\n    - {type: Card, id: a, load: {source: {url: /a}, into: [total, notes]}}\n    - {type: Card, id: b, load: {action: loadB, into: [name, notes]}}\nactions:\n  - {id: loadB}\n",
+      "errors": [],
+      "warnings": []
+    }
+  ]
+}

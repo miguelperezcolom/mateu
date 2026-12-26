@@ -10,6 +10,7 @@ import io.mateu.dtos.FoldoutPanelInfoDto;
 import io.mateu.uidl.data.FoldoutLayout;
 import io.mateu.uidl.data.FoldoutNavigation;
 import io.mateu.uidl.data.FoldoutPanel;
+import io.mateu.uidl.data.LoadedPart;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,13 +52,17 @@ public class FoldoutLayoutMapper {
               .build());
       if (panel.content() != null) {
         children.add(
-            mapComponentToDto(
-                    null,
-                    panel.content(),
-                    baseUrl,
-                    route,
-                    consumedRoute,
-                    initiatorComponentId,
+            // a panel is no component of its own on the wire: what loads is its content
+            Loads.part(
+                    new LoadedPart(panel.id(), panel.content(), panel.load()),
+                    mapComponentToDto(
+                        null,
+                        panel.content(),
+                        baseUrl,
+                        route,
+                        consumedRoute,
+                        initiatorComponentId,
+                        httpRequest),
                     httpRequest)
                 .setSlot("panel-" + i));
       }

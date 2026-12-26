@@ -8,7 +8,9 @@ import assert from 'node:assert/strict'
 import { tabBadgeOf } from './core/display.mjs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { evaluateExpression } from './rules.mjs'
+import { evaluateExpression, conditionOutcome } from './rules.mjs'
+import { flowOfCommands, runFlow } from './core/flowSteps.mjs'
+import { resolveFlowCommands } from './shellFlows.mjs'
 import { isoText } from './i18n.mjs'
 import { trendLook } from './core/trendLook.mjs'
 import { barGeometry } from './core/barCell.mjs'
@@ -579,4 +581,89 @@ console.log(`${passed} client conformance cases OK (expressions, route params, s
   const badgeCorpus = JSON.parse(readFileSync(corpusFile('tab-badge.json'), 'utf8'))
   for (const c of badgeCorpus.tabBadge) assert.equal(tabBadgeOf(c), c.text, `tab badge — ${c.badge} in ${c.tone}`)
   console.log(`tab badge: ${badgeCorpus.tabBadge.length} corpus cases`)
+}
+
+// ── the declared flows that wait: their `when:` conditions and their runs (flow-steps.json) ─────
+{
+  const flowCorpus = JSON.parse(readFileSync(corpusFile('flow-steps.json'), 'utf8'))
+  for (const c of flowCorpus.conditions) {
+    const decided = conditionOutcome(c.expr, flowCorpus.contexts[c.context])
+    assert.deepEqual(decided.ok ? !!decided.value : { $unknown: true }, c.expected, `flow condition — ${c.name}: ${c.expr}`)
+  }
+  for (const c of flowCorpus.flows) {
+    const trace = []
+    const state = { ...(c.state || {}) }
+    const runs = {}
+    const started = []
+    const hosts = {}
+    // other hosts of the case share its trace, state and answers, but own their flows and overlay
+    const hostOf = (owner, { flows, overlay, closeKills }) => {
+      let alive = true
+      const scope = () => ({ state: c.menu ? {} : { ...state, ...(c.parameters || {}) }, data: {}, appState: c.appState || {}, appData: c.appData || {}, route: c.route || {} })
+      const token = (command) => {
+        const data = command.data
+        switch (command.type) {
+          case 'NavigateTo': return 'navigate ' + resolveFlowCommands([command], scope())[0].data
+          case 'DispatchEvent': return 'emit ' + data.eventName
+          case 'CloseModal': return data ? 'close ' + data.eventName : 'close'
+          case 'MarkAsClean': return 'clean'
+          case 'MarkAsDirty': return 'dirty'
+          default: return 'command ' + command.type
+        }
+      }
+      const flowOf = (id) => ((flows || {})[id] ? { v: 1, steps: flows[id] } : flowOfCommands((c.plainFlows || {})[id]))
+      const applied = (command) => {
+          const t = token(command)
+          if (c.applyRejects === t) throw new Error('the command failed')
+          trace.push(t)
+          if (c.leavesAfterCommand === t) alive = false
+          const fired = command.type === 'DispatchEvent' && (c.triggers || {})[command.data.eventName]
+          const at = fired && fired.flow ? { host: hosts[fired.host], flow: fired.flow } : { host, flow: fired }
+          if (fired) started.push(runFlow(at.host.flowOf(at.flow), at.host, { id: at.flow }))
+          if (command.type !== 'CloseModal' || !overlay) return 'stay'
+          if (closeKills) alive = false
+          return 'closed'
+      }
+      const host = {
+        owner,
+        // the chains apply a command now and answer later
+        apply: (command) => (c.asyncApply ? (async () => applied(command))() : applied(command)),
+        async run(actionId, parameters, run) {
+          trace.push('run ' + actionId + (parameters ? ' ' + JSON.stringify(parameters) : ''))
+          const n = runs[actionId] || 0
+          runs[actionId] = n + 1
+          for (const command of (c.plainFlows || {})[actionId] || []) {
+            const id = command.type === 'RunAction' && command.data.actionId
+            if (!id) host.apply(command, run)
+            else if (flowOf(id)) await runFlow(flowOf(id), host, { id, within: run })
+            else await host.run(id, undefined, run)
+          }
+          const answer = ((c.actions || {})[actionId] || [])[n]
+          assert.ok(answer, `${c.name}: the case scripts no answer #${n + 1} for ${actionId}`)
+          Object.assign(state, answer.state || {})
+          if (c.leavesAfter === actionId) alive = false
+          if (answer.rejects) throw new Error('the network failed')
+          if (!answer.closes) return answer.outcome
+          if (closeKills) alive = false
+          return { outcome: answer.outcome, closed: true }
+        },
+        flowOf,
+        condition: (expr) => conditionOutcome(expr, scope()),
+        alive: () => alive,
+        warn: () => { trace.push('warn') },
+        fail: (code) => { trace.push('fail ' + code) },
+      }
+      return host
+    }
+    const host = hostOf('main', c)
+    for (const [name, spec] of Object.entries(c.hosts || {})) hosts[name] = hostOf(name, spec)
+    const outcome = await runFlow(c.noVersion ? { steps: c.steps } : { v: c.version ?? 1, steps: c.steps }, host, { id: c.id })
+    await Promise.all(started)
+    const label = `flow — ${c.name}`
+    assert.equal(outcome, c.expected.outcome, label)
+    if (c.expected.trace) assert.deepEqual(trace, c.expected.trace, label)
+    for (const [name, count] of Object.entries(c.expected.traceCount || {})) assert.equal(trace.filter((t) => t === name).length, count, `${label}: ${name}`)
+    if (c.expected.traceEnd) assert.deepEqual(trace.slice(-c.expected.traceEnd.length), c.expected.traceEnd, label)
+  }
+  console.log(`flows that wait: ${flowCorpus.conditions.length} conditions and ${flowCorpus.flows.length} runs of the corpus`)
 }

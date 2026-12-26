@@ -328,15 +328,19 @@ final class SectionFormRenderer {
             new SectionFields(LayoutInference.MORE_OPTIONS_LABEL, plan.get().folded(), columns),
             columns,
             ctx);
-    return VerticalLayout.builder()
-        .style("width: 100%;")
-        .content(
-            List.of(
-                main,
-                AccordionLayout.builder()
-                    .panels(List.of(new AccordionPanel(LayoutInference.MORE_OPTIONS_LABEL, folded)))
-                    .build()))
-        .build();
+    return LoadAnnotations.section(
+        ctx.prefix(),
+        sectionFields.fields(),
+        VerticalLayout.builder()
+            .style("width: 100%;")
+            .content(
+                List.of(
+                    main,
+                    AccordionLayout.builder()
+                        .panels(
+                            List.of(new AccordionPanel(LayoutInference.MORE_OPTIONS_LABEL, folded)))
+                        .build()))
+            .build());
   }
 
   /**
@@ -401,6 +405,11 @@ final class SectionFormRenderer {
   }
 
   private static Component buildFormLayout(Section section, Ctx ctx) {
+    var fields = ctx.fieldsPerSection().get(section).fields();
+    return LoadAnnotations.section(ctx.prefix(), fields, drawFormLayout(section, ctx));
+  }
+
+  private static Component drawFormLayout(Section section, Ctx ctx) {
     if (section.dense()) {
       var columns = section.columns() > 0 ? section.columns() : DENSE_COLUMNS;
       return asPropertyGrid(toFormLayout(ctx.fieldsPerSection().get(section), columns, ctx));
@@ -420,6 +429,9 @@ final class SectionFormRenderer {
    * can still end with e.g. an action or a nested component.
    */
   private static Component asPropertyList(Component component) {
+    if (component instanceof LoadedPart part) {
+      return part.around(asPropertyList(part.content()));
+    }
     if (component instanceof FormField field) {
       if (field.dataType() != FieldDataType.component
           && field.stereotype() != FieldStereotype.grid) {
@@ -460,6 +472,9 @@ final class SectionFormRenderer {
    * and grid fields are left untouched, like a property list.
    */
   private static Component asPropertyGrid(Component component) {
+    if (component instanceof LoadedPart part) {
+      return part.around(asPropertyGrid(part.content()));
+    }
     if (component instanceof FormField field) {
       if (field.dataType() != FieldDataType.component
           && field.stereotype() != FieldStereotype.grid) {

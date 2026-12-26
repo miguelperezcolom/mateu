@@ -7,19 +7,16 @@ import { pageActions, withPageActions, PageAction } from './pageActions'
  * Navigate / Emit / CloseOverlay / RunAction / MarkClean / MarkDirty (each lowers 1:1 to a wire command).
  * Authorable classless in YAML now that the runtime registers the verbs (see YamlDeclaredFlowSyncTest).
  *
- * Pure read/write over `PageDoc.rest.actions` (the preserved envelope); `extra` keeps any unmodelled
- * field so a round trip is lossless. Deep logic still lives in a `@Action`; a step delegates via RunAction.
+ * Pure read/write over `PageDoc.rest.actions` (the preserved envelope). Steps are the file's own data,
+ * never a model of it, so a round trip loses nothing; what is inside one (its verb's param, `when:`, a
+ * RunAction's branches) is edited by stepTree. Deep logic still lives in a `@Action`; a step delegates
+ * via RunAction.
  */
 export const STEP_TYPES = ['Navigate', 'Emit', 'CloseOverlay', 'RunAction', 'MarkClean', 'MarkDirty'] as const
 export type StepType = (typeof STEP_TYPES)[number]
 
-export interface FlowStep {
-    type: string
-    route?: string // Navigate
-    event?: string // Emit / CloseOverlay
-    actionId?: string // RunAction
-    extra: Record<string, unknown>
-}
+/** One entry of a `steps:` list, exactly as the file has it (normally a mapping with a `type`). */
+export type RawStep = unknown
 
 /** The param field a verb takes (or null for the no-arg MarkClean/MarkDirty). */
 export function stepParam(type: string): { key: 'route' | 'event' | 'actionId'; label: string } | null {
@@ -32,8 +29,6 @@ export function stepParam(type: string): { key: 'route' | 'event' | 'actionId'; 
     }
 }
 
-const STEP_KNOWN = ['type', 'route', 'event', 'actionId']
-
 export interface RawAction {
     id?: string
     steps?: unknown
@@ -45,12 +40,12 @@ export function pageActionIds(doc: PageDoc): string[] {
     return actionIdsIn(rawActions(doc))
 }
 
-export function actionSteps(doc: PageDoc, actionId: string): FlowStep[] {
+export function actionSteps(doc: PageDoc, actionId: string): RawStep[] {
     return stepsIn(rawActions(doc), actionId)
 }
 
 /** Set (replacing) the steps of an action, creating the action if it isn't declared yet. Switches to a flow. */
-export function setActionSteps(doc: PageDoc, actionId: string, steps: FlowStep[]): PageDoc {
+export function setActionSteps(doc: PageDoc, actionId: string, steps: RawStep[]): PageDoc {
     return withActions(doc, withStepsIn(rawActions(doc), actionId, steps))
 }
 
@@ -74,17 +69,16 @@ export function actionIdsIn(actions: RawAction[]): string[] {
 }
 
 /** The steps of one action of a raw list (none when it is not a flow). */
-export function stepsIn(actions: RawAction[], actionId: string): FlowStep[] {
+export function stepsIn(actions: RawAction[], actionId: string): RawStep[] {
     const a = actions.find((x) => x.id === actionId)
-    return Array.isArray(a?.steps) ? (a!.steps as unknown[]).map(toStep) : []
+    return Array.isArray(a?.steps) ? (a!.steps as RawStep[]) : []
 }
 
 /** The list with that action's steps replaced (the action is appended when it is not declared). */
-export function withStepsIn(actions: RawAction[], actionId: string, steps: FlowStep[]): RawAction[] {
-    const raw = steps.map(stepToRaw)
+export function withStepsIn(actions: RawAction[], actionId: string, steps: RawStep[]): RawAction[] {
     return actions.some((a) => a.id === actionId)
-        ? actions.map((a) => (a.id === actionId ? withSteps(a, raw) : a))
-        : [...actions, { id: actionId, steps: raw }]
+        ? actions.map((a) => (a.id === actionId ? withSteps(a, steps) : a))
+        : [...actions, { id: actionId, steps }]
 }
 
 /** The list with an (empty) flow action of that id - the SAME list when it is already declared. */
@@ -109,34 +103,10 @@ function withActions(doc: PageDoc, actions: RawAction[]): PageDoc {
     return withPageActions(doc, actions as PageAction[])
 }
 
-/** Replace an action's steps, dropping the key when the flow is emptied (keeps a restAction-only action clean). */
-function withSteps(a: RawAction, steps: Record<string, unknown>[]): RawAction {
+/** Replace an action's steps. An emptied flow is still a flow; only a REST action drops the key. */
+function withSteps(a: RawAction, steps: RawStep[]): RawAction {
     const next = { ...a }
-    if (steps.length) next.steps = steps
+    if (steps.length || !a.restAction) next.steps = steps
     else delete next.steps
     return next
-}
-
-function toStep(raw: unknown): FlowStep {
-    const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-    return {
-        type: typeof r.type === 'string' ? r.type : 'Navigate',
-        route: r.route as string | undefined,
-        event: r.event as string | undefined,
-        actionId: r.actionId as string | undefined,
-        extra: omit(r, STEP_KNOWN),
-    }
-}
-
-function stepToRaw(s: FlowStep): Record<string, unknown> {
-    const out: Record<string, unknown> = { type: s.type }
-    const p = stepParam(s.type)
-    if (p && s[p.key]) out[p.key] = s[p.key]
-    return { ...out, ...s.extra }
-}
-
-function omit(obj: Record<string, unknown>, keys: string[]): Record<string, unknown> {
-    const out: Record<string, unknown> = {}
-    for (const k of Object.keys(obj)) if (!keys.includes(k)) out[k] = obj[k]
-    return out
 }

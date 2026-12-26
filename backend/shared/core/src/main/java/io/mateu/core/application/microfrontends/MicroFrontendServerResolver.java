@@ -2,6 +2,8 @@ package io.mateu.core.application.microfrontends;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.mateu.core.application.out.MateuHttpClient;
+import io.mateu.core.domain.out.FlowRenderers;
+import io.mateu.core.domain.out.LoadRenderers;
 import io.mateu.dtos.ClientSideComponentDto;
 import io.mateu.dtos.ComponentDto;
 import io.mateu.dtos.FragmentCacheDto;
@@ -308,7 +310,9 @@ public final class MicroFrontendServerResolver {
       return Mono.just(fallback(plan, started, Outcome.ERROR, correlationId, plan.problem()));
     }
     var microFrontend = plan.microFrontend();
-    var url = urlOf(plan);
+    // what the remote draws depends on whether the renderer loads parts later: two fragments
+    var renderer = rendererOf(request);
+    var url = urlOf(plan) + (LoadRenderers.loadsLater(renderer) ? "#loads" : "");
     var strategy = identities.of(plan.remote());
     return Mono.fromCallable(() -> strategy.headers(plan.remote(), request))
         // a strategy may block (a token exchange): never on the request thread
@@ -323,6 +327,9 @@ public final class MicroFrontendServerResolver {
               }
               var headers = new LinkedHashMap<String, String>(identityHeaders);
               headers.put(DefaultCorrelationIdProvider.HEADER, correlationId);
+              if (renderer != null) {
+                headers.put(FlowRenderers.HEADER, renderer);
+              }
               var known = cache.get(FragmentCacheKeys.known(url));
               if (known != null && !known.isBlank()) {
                 headers.put(FRAGMENT_KEYS_HEADER, known);
@@ -354,6 +361,15 @@ public final class MicroFrontendServerResolver {
                     error instanceof TimeoutException
                         ? degrade(plan, started, Outcome.TIMEOUT, correlationId, null)
                         : degrade(plan, started, Outcome.ERROR, correlationId, messageOf(error))));
+  }
+
+  private static String rendererOf(HttpRequest request) {
+    try {
+      var header = request == null ? null : request.getHeaderValue(FlowRenderers.HEADER);
+      return header == null || header.isBlank() ? null : header.replaceAll("[\\r\\n]", " ");
+    } catch (RuntimeException unreadable) {
+      return null;
+    }
   }
 
   /**

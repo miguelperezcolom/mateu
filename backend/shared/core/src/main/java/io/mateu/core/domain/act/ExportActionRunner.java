@@ -169,6 +169,8 @@ public class ExportActionRunner implements ActionRunner {
         io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(rowClass)) {
       if (MetaAnnotations.isPresent(field, Hidden.class)
           || MetaAnnotations.isPresent(field, HiddenInList.class)
+          // its values come after the rows, one call each: they are not in the export
+          || MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Load.class)
           // the column the listing does not draw for the caller is not in their file either
           || !io.mateu.core.domain.FieldAccess.isShown(rowClass, field, httpRequest)) {
         continue;

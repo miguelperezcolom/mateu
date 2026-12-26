@@ -112,6 +112,8 @@ class _Run:
         self.warnings: list[dict] = []
         self.kind: str | None = None
         self.declared_actions: set[str] | None = None
+        # an app shell: its flows run from the menu, with no page
+        self.shell = False
         self.visited = 0
         self.aborted = False
 
@@ -168,7 +170,8 @@ class _Run:
             self.kind = "component"
             page_branch = self.branch(lambda b: "allOf" in b)
             page_keys = (page_branch["allOf"][1].get("properties") or {})
-            self.prepare_action_check(root, type_ != "AppShell")
+            self.shell = type_ == "AppShell"
+            self.prepare_action_check(root, not self.shell)
             self.validate_discriminated(root, self.defs.get("Component") or {}, "Component", "$", page_keys)
             return
         if _has(root, "layout") or _has(root, "layoutDelta"):
@@ -365,6 +368,9 @@ class _Run:
         if text is None or _blank(text):
             return
         ctx = self.context
+        if key == "when" and def_name in _STEP_DEFS:
+            self.condition(text, path, value)
+            return
         if key == "ref" and def_name == "RestDataSource":
             self.resolves(
                 ctx.source, text, "unresolved_source",
@@ -403,6 +409,31 @@ class _Run:
                 " it only runs if the view model bound to the page has an action of that name.",
                 path,
                 value.start_mark,
+            )
+
+    def condition(self, expr: str, path: str, at: Node) -> None:
+        """A step's ``when:`` (flows that wait): a call the browser's evaluator does not allow makes the
+        condition unknown, so the step never runs; in an app shell's flow (a menu) there is no page,
+        so ``state`` and ``data`` are empty. Both are warnings: the flow still runs."""
+        unsupported = unsupported_condition_call(expr)
+        if unsupported is not None:
+            self.issue(
+                self.warnings,
+                "unsupported_condition",
+                f"Condition {quote(expr)} uses {unsupported}: a step's when: may call only "
+                f"{', '.join(CONDITION_METHODS)} and Math.{'/'.join(CONDITION_MATH)}. Anything else makes"
+                " the condition unknown, and the step is skipped.",
+                path,
+                at.start_mark,
+            )
+        if self.shell and _PAGE_READ.search(_strip_strings(expr)):
+            self.issue(
+                self.warnings,
+                "menu_condition_reads_page",
+                f"Condition {quote(expr)} reads state or data, but a menu flow has no page: both are empty"
+                " here. Read appState, appData or route instead.",
+                path,
+                at.start_mark,
             )
 
     def proxy_safe(self, template: str, path: str, at: Node) -> None:
@@ -547,6 +578,38 @@ def _found(node: Node) -> str:
     if isinstance(node, SequenceNode):
         return "a list"
     return quote(str(node.value))
+
+
+# ── a step's when: (the browser's evaluateCondition, libs/mateu expression.ts) ────────────────
+
+_STEP_DEFS = frozenset({"Navigate", "Emit", "CloseOverlay", "RunAction", "MarkClean", "MarkDirty"})
+CONDITION_METHODS = ("includes", "startsWith", "endsWith", "toLowerCase", "toUpperCase", "trim")
+CONDITION_MATH = ("abs", "min", "max", "round", "floor", "ceil")
+_CALL = re.compile(r"(Math\s*\.\s*)?(\.\s*|\?\.\s*)?([A-Za-z_$][A-Za-z0-9_$]*)\s*\(")
+_PAGE_READ = re.compile(r"(?<![A-Za-z0-9_$.])(state|data)\s*(\?\.|\.|\[)")
+_STRING_LITERAL = re.compile(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|`(?:[^`\\]|\\.)*`")
+
+
+def _strip_strings(expr: str) -> str:
+    return _STRING_LITERAL.sub("''", expr)
+
+
+def unsupported_condition_call(expr: str) -> str | None:
+    """The first call or arrow a condition may not use, in words; None when there is none."""
+    code = _strip_strings(expr)
+    if "=>" in code:
+        return "a function (=>)"
+    for m in _CALL.finditer(code):
+        name = m.group(3)
+        if m.group(1) is not None:
+            if name not in CONDITION_MATH:
+                return f"Math.{name}()"
+        elif m.group(2) is not None:
+            if name not in CONDITION_METHODS:
+                return f".{name}()"
+        elif name != "Math":
+            return f"{name}()"
+    return None
 
 
 def quote(value: str) -> str:

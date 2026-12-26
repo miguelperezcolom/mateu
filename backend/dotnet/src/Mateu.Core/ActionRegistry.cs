@@ -240,14 +240,98 @@ internal sealed class ActionRegistry : ISpecsCache
                 "Navigate" => new Navigate(Str(map, "route") ?? ""),
                 "Emit" => new Emit(Str(map, "event") ?? "", map.TryGetValue("payload", out var p) ? p : null),
                 "CloseOverlay" => new CloseOverlay(Str(map, "event")),
-                "RunAction" => new RunAction(Str(map, "actionId") ?? ""),
+                "RunAction" => new RunAction(Str(map, "actionId") ?? "")
+                {
+                    OnSuccess = map.TryGetValue("onSuccess", out var ok) ? BranchOf(ok, "onSuccess") : null,
+                    OnError = map.TryGetValue("onError", out var ko) ? BranchOf(ko, "onError") : null,
+                },
                 "MarkClean" => new MarkClean(),
                 "MarkDirty" => new MarkDirty(),
                 var other => Unknown(other),
             };
-            if (step is not null) steps.Add(step);
+            if (step is not null) steps.Add(map.TryGetValue("when", out var when) ? step with { When = WhenOf(when) } : step);
         }
         return steps;
+    }
+
+    /// <summary>A branch as authored: a list of steps (an empty list waits and runs nothing).</summary>
+    private static IReadOnlyList<FlowStep> BranchOf(object? node, string key)
+    {
+        if (node is null) return [];
+        if (node is not IEnumerable<object> || node is string)
+        {
+            // the browser refuses a flow whose branch is not a list and runs none of it
+            Log.LogWarning("A RunAction's {Key} is not a list of steps: the browser runs none of that flow", key);
+            return [new UnreadableStep()];
+        }
+        return StepsOf(node);
+    }
+
+    /// <summary>A step's condition as text. YAML booleans arrive as their text, which the browser reads
+    /// the same; a list or a map is no condition: the step is skipped (the browser warns).</summary>
+    private static string? WhenOf(object? node)
+    {
+        switch (node)
+        {
+            case null: return null;
+            case string text: return text;
+            case bool b: return b ? "true" : "false";
+            default:
+                Log.LogWarning("A step's when: is not text: the browser skips that step");
+                return "false";
+        }
+    }
+
+    /// <summary>Whether a flow waits (a condition anywhere, or a RunAction with branches): then it travels
+    /// as ONE <c>Flow</c> command, which a renderer that does not know it ignores.</summary>
+    public static bool Waits(IReadOnlyList<FlowStep> steps) => steps.Any(s => s.Waits());
+
+    /// <summary>A flow's commands on the wire: plain commands, or one <c>Flow</c> command when it waits.</summary>
+    public static List<UICommandDto>? Commands(IReadOnlyList<FlowStep> steps)
+    {
+        if (steps.Count == 0) return null;
+        if (!Waits(steps)) return steps.Select(Lower).ToList();
+        VersionSkew.NoteFlowServed();
+        return [new UICommandDto(null!, "Flow", new Dictionary<string, object?> { ["v"] = 1, ["steps"] = FlowSteps(steps) })];
+    }
+
+    private static List<Dictionary<string, object?>> FlowSteps(IReadOnlyList<FlowStep> steps) =>
+        steps.Select(FlowStepOf).ToList();
+
+    /// <summary>A step in the authored shape the <c>Flow</c> command carries (Java's ActionDtoMapper.flowStep).</summary>
+    private static Dictionary<string, object?> FlowStepOf(FlowStep step)
+    {
+        var out_ = new Dictionary<string, object?>();
+        switch (step)
+        {
+            case Navigate n: out_["type"] = "Navigate"; out_["route"] = n.Route; break;
+            case Emit e:
+                out_["type"] = "Emit"; out_["event"] = e.Event;
+                if (e.Payload is not null) out_["payload"] = e.Payload;
+                break;
+            case CloseOverlay c:
+                out_["type"] = "CloseOverlay";
+                if (c.Event is not null) out_["event"] = c.Event;
+                break;
+            case RunAction r:
+                out_["type"] = "RunAction"; out_["actionId"] = r.ActionId;
+                if (r.OnSuccess is not null) out_["onSuccess"] = FlowSteps(r.OnSuccess);
+                if (r.OnError is not null) out_["onError"] = FlowSteps(r.OnError);
+                break;
+            case MarkClean: out_["type"] = "MarkClean"; break;
+            case MarkDirty: out_["type"] = "MarkDirty"; break;
+            // a branch that was not a list: a step the browser does not know, so it runs none of the flow
+            case UnreadableStep: out_["type"] = "Unreadable"; break;
+            default: throw new ArgumentOutOfRangeException(nameof(step));
+        }
+        if (!string.IsNullOrWhiteSpace(step.When)) out_["when"] = step.When;
+        return out_;
+    }
+
+    /// <summary>What an unreadable branch becomes: the browser refuses the whole flow.</summary>
+    private sealed record UnreadableStep : FlowStep
+    {
+        public override bool Waits() => true;
     }
 
     private static FlowStep? Unknown(string? type)
@@ -276,11 +360,23 @@ internal sealed class ActionRegistry : ISpecsCache
         RestAction = action.RestAction is { } r
             ? new RestActionDto(MateuCatalogs.ToDto(r.Source), r.SuccessMessage, r.ResultPath)
             : null,
-        Commands = action.Steps.Count == 0 ? null : action.Steps.Select(Lower).ToList(),
+        Commands = Commands(action.Steps),
     };
 
     /// <summary>The whole catalogue on the wire (AppMetadataDto.ActionCatalogue).</summary>
     public static List<ActionDto> MapCatalogue(ActionCatalog catalog) => catalog.Actions.Where(a => a.ClientRunnable()).Select(ToDto).ToList();
+
+    /// <summary>Every RunAction of a flow, those inside branches too.</summary>
+    internal static IEnumerable<RunAction> RunActionsOf(IEnumerable<FlowStep>? steps)
+    {
+        foreach (var step in steps ?? [])
+        {
+            if (step is not RunAction r) continue;
+            yield return r;
+            foreach (var inner in RunActionsOf(r.OnSuccess)) yield return inner;
+            foreach (var inner in RunActionsOf(r.OnError)) yield return inner;
+        }
+    }
 
     /// <summary>A step as the one wire command it is (Java's Step.toCommand).</summary>
     public static UICommandDto Lower(FlowStep step) => step switch
@@ -312,7 +408,7 @@ internal sealed class ActionRegistry : ISpecsCache
             if (known.Contains(id) || catalog.Get(id) is not { } entry || !entry.ClientRunnable()) continue;
             known.Add(id);
             found.Add(entry);
-            foreach (var step in entry.Steps.OfType<RunAction>()) pending.Enqueue(step.ActionId);
+            foreach (var step in RunActionsOf(entry.Steps)) pending.Enqueue(step.ActionId);
         }
         return found;
     }

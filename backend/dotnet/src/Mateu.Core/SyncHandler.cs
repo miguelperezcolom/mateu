@@ -1666,9 +1666,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             [cmd.TargetComponentId == "ux_main" && rq is not null ? cmd with { TargetComponentId = Target(rq) } : cmd]),
         // A flow Step (coherence-plan #3) is behavior: lower it to its wire command. v0 verbs are
         // 1:1 with a UICommand, so a returned Step (or a list of them) becomes commands.
-        FlowStep step => UIIncrementDto.Of(commands: [Retarget(StepToCommand(step), rq)]),
+        FlowStep step => UIIncrementDto.Of(commands: [Retarget(StepToCommand(Returned(step)), rq)]),
         IEnumerable<FlowStep> steps => UIIncrementDto.Of(commands:
-            steps.Select(s => Retarget(StepToCommand(s), rq)).ToList()),
+            steps.Select(s => Retarget(StepToCommand(Returned(s)), rq)).ToList()),
         // A list of results (a message + commands, e.g. [Message, UICommandDto.Announce(...)])
         // answers all of them, in order (mirrors Java mapping a returned Collection).
         IEnumerable<object> many => Merge(many.Select(r => MapResult(r, rq))),
@@ -1708,6 +1708,14 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             // answer) keeps its flag — it used to be dropped there (mirrors Java's MessageMapper)
             appendBanners: all.Any(i => i.AppendBanners));
     }
+
+    /// <summary>A returned step runs as the one command it lowers to; one that waits (branches or a
+    /// condition) is refused rather than lowered without them (mirrors Java's CommandMapper.returnedStep).</summary>
+    internal static FlowStep Returned(FlowStep step) => step.Waits()
+        ? throw new InvalidOperationException(
+            "A step with OnSuccess, OnError or When can not be returned from a method: declare the flow on"
+            + " an action (the action catalogue or the YAML steps) and return a RunAction of that action instead.")
+        : step;
 
     /// <summary>Lowers a v0 flow Step to the wire command it produces (mirrors Java Step.toCommand).</summary>
     private static UICommandDto StepToCommand(FlowStep step) => step switch

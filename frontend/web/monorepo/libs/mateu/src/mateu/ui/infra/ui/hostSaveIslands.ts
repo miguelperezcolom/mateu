@@ -79,15 +79,34 @@ function componentsBelow(root: Element, stopAt?: (el: WithState) => boolean): Wi
  */
 export function collectHostSaveIslands(host: Element): Record<string, State> {
     const islands: Record<string, State> = {}
+    for (const { key, wrapper, innermost } of hostSaveIslandsBelow(host)) {
+        islands[key] = islandStateOf(key, wrapper.state, innermost.map(c => c.state))
+    }
+    return islands
+}
+
+/**
+ * The components whose state a host's save posts (the walk of {@link collectHostSaveIslands}):
+ * each island's wrapper and its innermost components. The parts that load after the page in them
+ * gate the host's save (deferred parts, A9) — the same walk, so the two cannot differ.
+ */
+export function hostSaveIslandComponents(host: Element): Element[] {
+    return hostSaveIslandsBelow(host).flatMap(({ wrapper, innermost }) => [wrapper as unknown as Element, ...innermost as unknown as Element[]])
+}
+
+function hostSaveIslandsBelow(host: Element): { key: string, wrapper: WithState, innermost: WithState[] }[] {
+    const out: { key: string, wrapper: WithState, innermost: WithState[] }[] = []
+    const seen = new Set<string>()
     for (const component of componentsBelow(host)) {
         const key = hostSaveKeyOf(component.state)
-        if (!key || key in islands) continue
+        if (!key || seen.has(key)) continue
         const isIsland = (el: WithState) => !!hostSaveKeyOf(el.state)
         const inner = componentsBelow(component, isIsland)
         if (inner.length === 0) continue
+        seen.add(key)
         // the innermost ones: the outer layers (shell, ux…) only echo the host's state
         const innermost = inner.filter(c => componentsBelow(c, isIsland).length === 0)
-        islands[key] = islandStateOf(key, component.state, innermost.map(c => c.state))
+        out.push({ key, wrapper: component, innermost })
     }
-    return islands
+    return out
 }

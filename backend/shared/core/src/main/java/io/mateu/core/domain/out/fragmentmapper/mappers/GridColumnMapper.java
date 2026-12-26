@@ -22,14 +22,15 @@ public class GridColumnMapper {
             .stereotype(gridColumn.stereotype().name())
             .autoWidth(gridColumn.autoWidth() || gridColumn.width() == null)
             .cssClasses(gridColumn.cssClasses())
-            .filterable(gridColumn.filterable())
+            .filterable(gridColumn.filterable() && gridColumn.load() == null)
             .flexGrow(gridColumn.flexGrow())
             .frozen(gridColumn.frozen())
             .frozenToEnd(gridColumn.frozenToEnd())
             .id(gridColumn.id())
             .label(gridColumn.label())
             .resizable(gridColumn.resizable())
-            .sortable(gridColumn.sortable())
+            // what loads after the rows is not theirs to sort, filter or total by
+            .sortable(gridColumn.sortable() && gridColumn.load() == null)
             .sortingProperty(gridColumn.sortingProperty())
             .width(getWidth(gridColumn))
             .tooltipPath(gridColumn.tooltipPath())
@@ -57,7 +58,8 @@ public class GridColumnMapper {
                                     o.icon()))
                         .toList())
             .weight(gridColumn.weight())
-            .aggregate(gridColumn.aggregate())
+            .aggregate(gridColumn.load() == null ? gridColumn.aggregate() : null)
+            .load(Loads.toDto(gridColumn.load(), true, gridColumn.id(), httpRequest))
             // only lines > 1 travel: a listing without @Line keeps the wire it had
             .line(gridColumn.line() > 1 ? gridColumn.line() : null)
             .tones(

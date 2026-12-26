@@ -3,7 +3,8 @@
 // through sync/{route|_no_route} with actionId '' on loads. SINGLE source: this file is
 // tested in Node (capture.mjs) and packaged as AMD for VB (make-amd.mjs).
 
-import { actionFailed, actionSucceeded, isErrorAnswer } from './polling.mjs'
+import { actionFailed, actionSucceeded } from './polling.mjs'
+import { answerOutcomeOf } from './actionOutcome.mjs'
 import { heldAppState, reduceContexts, mediatorOf, HOST_ID, formLookupsOf, markLookupsLoaded, actionTransportOf, splitNestedApps, onLoadTriggers, listingOf, pendingSubresourcesOf, withSubresources, withInitialValues, inlineIslandOf, withoutWindowCommands, returnedConfirmDialogsOf, findByType, pageListingNodeOf } from './reduceContexts.mjs'
 import { fetchWithPolicy, classifyRequestFailure, connectivity, pendingActions, isIdempotentAction, currentView, isViewStale, staleResponseError, isStaleResponse, duplicateAnswer, duplicateStream } from './resilience.mjs'
 import { awaitBundle, hasBundle, bundledIncrementFor } from './bundle.mjs'
@@ -446,9 +447,10 @@ export function runMateuAction(base, ctx, route, actionId, componentState, extra
       release()
       // an action the user did not confirm did not run: nothing follows a "no", and when every attempt
       // was refused it failed (its OnError follows)
-      const unconfirmed = unconfirmedStepUpOf(inc)
-      if (inc && unconfirmed !== 'cancelled') (unconfirmed || isErrorAnswer(inc) ? actionFailed : actionSucceeded)(source, actionId)
-      if (unconfirmed) return inc // as marked: a REST action reads the mark
+      const outcome = inc ? answerOutcomeOf(inc) : 'cancelled'
+      if (outcome === 'ok') actionSucceeded(source, actionId)
+      if (outcome === 'error') actionFailed(source, actionId)
+      if (unconfirmedStepUpOf(inc)) return inc // as marked: a REST action (and a flow) reads the mark
       // …and whatever an older remote still sends, the window is not the island's to name
       return outbound.embeddedChrome || outbound.windowless ? withoutWindowCommands(inc) : inc
     }, (e) => { release(); throw e })
@@ -1018,6 +1020,7 @@ export async function runSurfaceAction(reg, surfaceId, actionId, parameters, ext
   // the increment is reduced AS the surface's (initiator): its MarkAsClean/Dirty land on it and the
   // bus events it emits carry it as their source
   // (a list in a tab neither names nor moves the window: a server that says so is not followed)
+  const outcome = flow ? 'ok' : answerOutcomeOf(increment)
   let next = reduceContexts(reg, isEmbeddedMediator(ctx) ? withoutWindowCommands(increment) : increment, { initiator: surfaceId })
   const toasts = [...(next.effects.toasts || [])]
   // where the surface's answer (or flow) sends the page: the reductions below must not lose it
@@ -1042,7 +1045,7 @@ export async function runSurfaceAction(reg, surfaceId, actionId, parameters, ext
   const returnedConfirms = returnedConfirmDialogsOf(increment)
   // an answer that re-rendered the host brings fresh inline islands: register them (no I/O)
   next = await ensureInlineIslands(outbound.baseUrl, next, extra)
-  return { ...next, effects: { ...next.effects, toasts, returnedConfirms, navigate: navigate || next.effects.navigate || null } }
+  return { ...next, effects: { ...next.effects, toasts, returnedConfirms, outcome, navigate: navigate || next.effects.navigate || null } }
 }
 
 /**

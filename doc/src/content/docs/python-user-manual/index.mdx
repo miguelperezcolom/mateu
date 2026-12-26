@@ -183,6 +183,9 @@ app = FastAPI()
 add_mateu(app, views)
 ```
 
+If you pass classes instead of a module, include the record classes that hold a `Subresource()`, and the lists that have a
+route. Otherwise, opening them says "Not found".
+
 ### `add_mateu` options
 
 ```python
@@ -230,15 +233,15 @@ add_mateu(
 - **Concurrency.** The handler runs in the threadpool (a slow proxied upstream never blocks the event
   loop); per-request state lives in `ContextVar`s.
 - **Audience is a projection, not security.** `Audience()` / `@audience` read the client-controlled
-  `appState["audience"]` — any caller can send any value. Tailor screens with it; hide data with
-  `EyesOnly`. Like Java and .NET, an `@audience` action is therefore never refused at invocation;
-  an `Audience()` row field is left out of listing columns AND row data, like an `EyesOnly` one.
+  `appState["audience"]` — any caller can send any value. Tailor screens with it. To show something only to some roles, use
+  `EyesOnly`; to protect data, check in the use case. Like Java and .NET, an `@audience` action is therefore never refused at invocation;
+  an `Audience()` row field is left out of listing columns and of much of the row data, like an `EyesOnly` one.
 - **Nested forms and held objects.** A public annotated attribute holding a data object is a
   nested form: it is drawn, its values travel in the state and the client edits them (bound into
   the view's own copy, never into a shared class-level default). An object the view only **holds**
   — a service, an HTTP client, its configuration — is spelled `_name`, `ClassVar[...]` or
-  `Final[...]`: never sent, never written. `EyesOnly` holds inside nested objects, grid rows and a
-  wizard's state too.
+  `Final[...]`: never sent, never written. `EyesOnly` also counts inside nested objects, grid
+  rows and wizards. Don't count on it for a value that somebody mustn't have: the use case doesn't return it.
 - **Bounded by default.** A listing page asks for at most 500 rows (`listing_max_page_size` /
   `MATEU_LISTING_MAX_PAGE_SIZE`); an upload ticket sends 10 files for a single-file field and
   `uploads_max_files_per_ticket` / `MATEU_UPLOADS_MAX_FILES_PER_TICKET` (100) for a multiple one
@@ -777,10 +780,15 @@ automatically and dispatch to the method of the same (camelCased) name.
 - **i18n** — subclass `Translator`, override `translate`, and pass it to `add_mateu(..., translator=…)`.
 - **Events** — `@emits("event-name")` advertises an event; `@subscribe_to("event", "action")` runs
   `action` when that event fires.
-- **Security** — `EyesOnly(...)` on a field hides it, `ReadOnlyUnless(...)` / `DisabledUnless(...)`
-  lock it; `@eyes_only(...)` on a **class** refuses the whole view (403, by route, type or sub-route)
-  and hides menu entries leading to it, on a **method** hides the button / menu entry and refuses the
-  call. All match the identity `add_mateu` resolves (see above).
+- **Security** — `EyesOnly(...)` on a field hides it, `ReadOnlyUnless(...)` / `DisabledUnless(...)` lock
+  it; `@eyes_only(...)` on a **class** refuses that view (403) and hides the menu entries leading to it,
+  but not the forms and lists inside it, which need their own; on a **method** hides the button / menu
+  entry and refuses the call. All match the identity `add_mateu` resolves (see above).
+- **In an ordinary page, a read-only value comes back from the browser.** In a view of your own, a
+  `ReadOnly()` or `Hidden()` field comes back as the request sends it. The view's code must not trust
+  it: load it again before you decide anything with it. Mateu drops much of what is sent for a field that
+  `EyesOnly(...)`, `ReadOnlyUnless(...)`, `DisabledUnless(...)` or the role keys of a YAML file keep from the caller,
+  if the field declares its type. The fields a list hangs from are checked too (see below).
 
 ```python
 class UpperTranslator(Translator):
@@ -809,6 +817,28 @@ class BackofficeApp:
     def hotel(self):
         return [(h.id, h.name) for h in hotels]
 ```
+
+An action reads the value from `request.app_state` (an `ActionRequest` parameter). Who is asking is
+the identity your app established for the request, `current_request().principal`. The value comes
+from the browser, like any other parameter of a request, and Mateu does not check that it is one of
+the selector's options or that this user may use it. The options are a help for picking, not a
+permission. Check the value on the server before you use it to choose data, and read "nothing
+picked" as "show nothing", never as "no filter":
+
+```python
+@ui("rooms")
+class Rooms:
+    @button()
+    def greet(self, request: ActionRequest) -> Message:
+        caller = current_request().principal   # who is signed in (mateu_ui.core)
+        hotel = request.app_state.get("hotel")
+        if caller is None or not hotel or not hotels.may_use(caller, hotel):
+            return Message("Pick one of your hotels first.")  # show nothing
+        return Message(f"Hello from hotel {hotel}")
+```
+
+`hotels.may_use(...)` is your application's own check. More in
+[Application context selector](/ux-patterns/app-context/#check-the-value-before-you-use-it).
 
 ## Capture fields & tree selects
 

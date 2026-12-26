@@ -1,0 +1,25 @@
+{
+  "commands" : [ {
+    "data" : "Kpis",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "metadata" : {
+          "fullWidth" : true,
+          "text" : "This part isn't available in this version of the app yet.",
+          "theme" : "info",
+          "type" : "Notice"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "style" : "max-width:900px;margin: auto;",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

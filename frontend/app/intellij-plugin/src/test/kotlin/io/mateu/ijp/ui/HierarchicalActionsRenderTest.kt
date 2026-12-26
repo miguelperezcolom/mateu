@@ -146,4 +146,16 @@ class HierarchicalActionsRenderTest : RenderTestCase() {
         assertEquals("archive", archive.actionId)
         assertEquals("Archive it?", archive.confirm)
     }
+
+    fun testAButtonShownFromZeroIsShownWithANullValue() {
+        val button = """{"type":"Button","label":"Discount","actionId":"discount","visibleWhen":"state.discount >= 0"}"""
+        fun shown(state: Map<String, Any?>): Boolean {
+            val ctx = context()
+            ctx.currentComponentState.putAll(state)
+            return buttons(render(ctx, button)).any { it.isVisible }
+        }
+        assertTrue(shown(mapOf("discount" to null)))
+        assertFalse(shown(mapOf("discount" to -1)))
+        assertFalse(shown(emptyMap()))
+    }
 }

@@ -23,7 +23,7 @@ public class ParityApp {
 
   // Spring Security is on the test classpath (for the static-asset test); open everything here.
   @Bean
-  SecurityFilterChain permitAll(HttpSecurity http) throws Exception {
+  public SecurityFilterChain permitAll(HttpSecurity http) throws Exception {
     // CSRF stays at Spring Security's default: Mateu's own auto-configuration exempts its JSON
     // calls (MateuCsrfAutoConfiguration), so the whole parity suite runs through that exemption
     return http.addFilterBefore(new ParityRolesAuthentication(), AuthorizationFilter.class)

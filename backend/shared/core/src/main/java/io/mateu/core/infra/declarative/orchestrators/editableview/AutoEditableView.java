@@ -53,6 +53,12 @@ public abstract class AutoEditableView<T> extends EditableView<T, T> {
 
   public abstract void persist(T entity, HttpRequest httpRequest);
 
+  /** What {@code view} shows and edits, as it declares it; Object when it does not say. */
+  public static Class<?> entityClassOf(Class<?> view) {
+    Class<?> declared = getGenericClass(view, AutoEditableView.class, "T");
+    return declared == null ? Object.class : declared;
+  }
+
   Class<T> entityClass() {
     return getGenericClass(getClass(), AutoEditableView.class, "T");
   }

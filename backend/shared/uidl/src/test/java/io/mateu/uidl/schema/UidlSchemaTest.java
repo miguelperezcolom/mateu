@@ -421,6 +421,7 @@ class UidlSchemaTest {
     // A guard on the excluded set itself: shrinking it silently would widen the authoring surface
     // without anyone deciding to. Growing it should be a reviewed change too.
     assertThat(UidlSchemaGenerator.EXCLUDED)
-        .containsExactlyInAnyOrder("ServerSideComponent", "ModelViewComponent", "PageView");
+        .containsExactlyInAnyOrder(
+            "ServerSideComponent", "ModelViewComponent", "PageView", "LoadedPart");
   }
 }

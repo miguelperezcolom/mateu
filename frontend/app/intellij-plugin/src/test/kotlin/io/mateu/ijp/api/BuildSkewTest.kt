@@ -10,9 +10,9 @@ import java.util.Locale
 class BuildSkewTest : TestCase() {
 
     fun testRendererHeader() {
-        assertEquals("intellij/0.2.17 wire/3.0", BuildSkew.rendererHeaderValue("0.2.17", "3.0"))
-        assertEquals("intellij/unknown wire/3.0", BuildSkew.rendererHeaderValue("", "3.0"))
-        assertTrue(BuildSkew.rendererHeaderValue().matches(Regex("intellij/\\S+ wire/3\\.0")))
+        assertEquals("intellij/0.2.17 wire/3.0 flows/1", BuildSkew.rendererHeaderValue("0.2.17", "3.0"))
+        assertEquals("intellij/unknown wire/3.0 flows/1", BuildSkew.rendererHeaderValue("", "3.0"))
+        assertTrue(BuildSkew.rendererHeaderValue().matches(Regex("intellij/\\S+ wire/3\\.0 flows/1")))
     }
 
     fun testBackendKey() {
@@ -89,7 +89,7 @@ class BuildSkewTest : TestCase() {
             } catch (expected: StaleScreenException) {
             }
             assertEquals(listOf(BuildSkew.Notice.UPDATED, BuildSkew.Notice.STALE), notices)
-            assertTrue(renderers.all { it != null && it.matches(Regex("intellij/\\S+ wire/3\\.0")) })
+            assertTrue(renderers.all { it != null && it.matches(Regex("intellij/\\S+ wire/3\\.0 flows/1")) })
         } finally {
             server.stop(0)
         }

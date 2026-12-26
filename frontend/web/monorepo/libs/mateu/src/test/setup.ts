@@ -30,3 +30,9 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {}
     if (!Element.prototype.scrollBy) Element.prototype.scrollBy = () => {}
 }
+
+// A page's load slots are shared by every part and cell in the window: each test starts with all
+// four free, whatever requests an earlier one left hanging.
+import { beforeEach as beforeEachTest } from 'vitest'
+import { resetPageLoadSlots } from '@infra/ui/deferredParts.ts'
+beforeEachTest(() => resetPageLoadSlots())

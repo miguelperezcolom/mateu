@@ -1,0 +1,5 @@
+layout:
+  type: Card
+  id: open-card
+  title: {type: Text, text: Open}
+  content: {type: Text, text: "${state.open}"}

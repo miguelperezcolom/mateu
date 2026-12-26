@@ -43,6 +43,8 @@ import {
 import type { GridDataProviderParams, GridDataProviderCallback } from "@vaadin/grid/src/vaadin-grid-data-provider-mixin.js";
 import { columnBodyRenderer, gridRowDetailsRenderer } from "@vaadin/grid/lit";
 import { detailIndicatorColumn } from "./detailIndicatorColumn.ts";
+import { webColumnLoads, loadedColumnsOf } from "@infra/ui/webColumnLoads.ts";
+import { ACTION_SUCCEEDED_EVENT, columnsReadState, LISTING_RELOAD_EVENT, type CellView, type DeferredColumns, type LoadedColumnDef } from "@infra/ui/deferredColumns.ts";
 import { badge } from "@infra/ui/badgeStyles.ts";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import { columnRenderer, renderColumnOrGroup, sorterChanged } from "./renderColumn.ts";
@@ -95,6 +97,59 @@ export class MateuTable extends LitElement {
     detailsOpenedItems: any[] = []
 
     pagesRequested: number[] = []
+
+    // ── cells that load after the rows (GridColumn.load, 3.5) ──
+    private _deferred?: DeferredColumns
+    private _deferredSignature?: string
+    private _deferredRows?: unknown
+    private _deferredPending?: [GridColumn[], unknown[] | undefined]
+    private _deferredColumns: LoadedColumnDef[] = []
+
+    /** What a loaded column's cell shows now (undefined: the column is not loaded). */
+    deferredCell(row: Record<string, unknown>, columnId: string): CellView | undefined {
+        return this._deferred?.has(columnId) ? this._deferred.cell(row, columnId) : undefined
+    }
+
+    retryDeferredCell(row: Record<string, unknown>, columnId: string): void {
+        this._deferred?.retry(row, columnId)
+    }
+
+    reloadDeferred(): void {
+        this._deferred?.userReload()
+    }
+
+    /** What the cells were last set up with: a table attached again (moved) sets them up again at once. */
+    private _deferredLastArgs?: [GridColumn[], unknown[] | undefined]
+
+    private syncDeferredColumns(columns: GridColumn[], rows: unknown[] | undefined): void {
+        this._deferredLastArgs = [columns, rows]
+        const loaded = loadedColumnsOf(columns)
+        this._deferredColumns = loaded
+        const signature = loaded.length ? JSON.stringify(loaded) : undefined
+        if (signature !== this._deferredSignature) {
+            this._deferred?.dispose()
+            this._deferred = undefined
+            this._deferredRows = undefined
+            this._deferredSignature = signature
+            if (signature) {
+                this._deferred = webColumnLoads({
+                    element: this,
+                    listingId: this.id,
+                    columns: loaded,
+                    state: () => this.state,
+                    data: () => this.data,
+                    // one repaint for the cells that changed: the rows, selection and scroll stay
+                    onChange: () => this.grid?.requestContentUpdate(),
+                    reloadRows: () => this.dispatchEvent(new CustomEvent(LISTING_RELOAD_EVENT, { bubbles: true, composed: true })),
+                    rowIdOf: (row, index) => String(row?.[this.identifierFieldName ?? '_rowNumber'] ?? row?.['_rowNumber'] ?? index),
+                })
+            }
+        }
+        if (this._deferred && rows !== this._deferredRows) {
+            this._deferredRows = rows
+            this._deferred.setRows(((rows ?? []) as Record<string, unknown>[]).filter(r => !isGroupRow(r)))
+        }
+    }
 
     // Re-measure guard: a vaadin-grid attached while its container has 0 height (which happens
     // while an app-shell/mediator re-mounts around it during SPA navigation) computes an item
@@ -239,8 +294,14 @@ export class MateuTable extends LitElement {
         super.connectedCallback()
         document.addEventListener(DENSITY_CHANGED_EVENT, this._onDensityChanged)
         this.addEventListener('action-requested', this._onActionRequested)
+        window.addEventListener(ACTION_SUCCEEDED_EVENT, this._onPageActionSucceeded)
         // Back on the listing finds its opened row through focusRow (collectionOpening.focusOpenedRow)
         this.setAttribute('data-mateu-focus-row', '')
+        // attached again (moved in the page): its loaded cells again now, not at its next update
+        if (this._deferredLastArgs && !this._deferred) {
+            this.syncDeferredColumns(...this._deferredLastArgs)
+            this.grid?.requestContentUpdate?.()
+        }
     }
 
     /** The row the user opened before coming Back: marked, scrolled to and focused. */
@@ -273,6 +334,11 @@ export class MateuTable extends LitElement {
         super.disconnectedCallback()
         document.removeEventListener(DENSITY_CHANGED_EVENT, this._onDensityChanged)
         this.removeEventListener('action-requested', this._onActionRequested)
+        window.removeEventListener(ACTION_SUCCEEDED_EVENT, this._onPageActionSucceeded)
+        this._deferred?.dispose()
+        this._deferred = undefined
+        this._deferredSignature = undefined
+        this._deferredRows = undefined
         this._resizeObserver?.disconnect()
         this._resizeObserver = undefined
         this.overflowObserver?.disconnect()
@@ -314,8 +380,24 @@ export class MateuTable extends LitElement {
         this.grid?.requestContentUpdate()
     }
 
+    /** An action of the page succeeded: the loaded columns naming it in `reloadAfter` load again. */
+    private _onPageActionSucceeded = (e: Event) => {
+        const actionId = (e as CustomEvent<{ actionId?: string }>).detail?.actionId
+        if (actionId) this._deferred?.actionSucceeded(actionId)
+    }
+
     protected updated(_changedProperties: PropertyValues) {
         super.updated(_changedProperties);
+        // a loaded column whose request reads the state: a state change asks for its cells again
+        if (_changedProperties.has('state') && _changedProperties.get('state') !== undefined && this._deferred
+            && columnsReadState(this._deferredColumns)) {
+            this._deferred.stateChanged('server')
+        }
+        if (this._deferredPending) {
+            const [columns, rows] = this._deferredPending
+            this._deferredPending = undefined
+            this.syncDeferredColumns(columns, rows)
+        }
         this._applyCellPartNameGenerator()
         this.grid?.clearCache()
         // A grid re-attached during SPA navigation can keep stale physical rows (blank rows,
@@ -513,6 +595,8 @@ export class MateuTable extends LitElement {
                 ? ((c.metadata as GridGroupColumn).columns ?? []).map(cc => cc.metadata as GridColumn)
                 : [c.metadata as GridColumn])
         const footers = buildAggregateFooters(flatColumnMetas, listing, groupBy)
+        // synced in updated(): asking for cells dispatches requests, never during a render
+        this._deferredPending = [flatColumnMetas, this.metadata?.infiniteScrolling ? undefined : page?.content]
         // Multi-line rows (@Line → GridColumn.line): the line-1 columns are the grid's columns; the
         // others are drawn under each row, spanning it, in the row-details area — which is then
         // open for EVERY row. The @Details toggle keeps its own state (detailsOpenedItems) and its

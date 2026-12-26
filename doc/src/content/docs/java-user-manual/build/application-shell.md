@@ -238,7 +238,7 @@ public class AdminPanel {
 ```
 
 A role on the shell's class protects only that class, and a role on a menu entry does not protect the page it opens:
-put it on every page ([Give permissions](/deploy/sign-in/#give-permissions)).
+put it on every page, and on the forms and lists inside it ([Give permissions](/deploy/sign-in/#give-permissions)).
 
 See [Security](/java-user-manual/advanced/security/) for details.
 

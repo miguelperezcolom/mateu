@@ -30,8 +30,42 @@ public record MetricCard(
      * For a metric that is good when it falls (overdue invoices, incidents, waiting time): the
      * trend keeps its arrow and swaps its color, so "down" reads as good and "up" as bad.
      */
-    @Experimental("KPI direction (since 3.3)") boolean lowerIsBetter)
+    @Experimental("KPI direction (since 3.3)") boolean lowerIsBetter,
+    /** How it loads after the page; null = with it. */
+    @io.mateu.uidl.annotations.Experimental("parts that load after the page (since 3.5)") Load load)
     implements Component {
+
+  /** The shape before {@code load}, kept so code compiled against it keeps linking. */
+  public MetricCard(
+      String id,
+      String title,
+      String value,
+      String unit,
+      MetricTrend trend,
+      String trendLabel,
+      String icon,
+      String description,
+      String actionId,
+      String style,
+      String cssClasses,
+      String timeframe,
+      boolean lowerIsBetter) {
+    this(
+        id,
+        title,
+        value,
+        unit,
+        trend,
+        trendLabel,
+        icon,
+        description,
+        actionId,
+        style,
+        cssClasses,
+        timeframe,
+        lowerIsBetter,
+        null);
+  }
 
   /** The 3.0-alpha.411 shape (no timeframe), kept so code compiled against it keeps linking. */
   public MetricCard(

@@ -322,8 +322,26 @@ public final class UploadTickets {
    * What the seal fixes, when it is well formed, signed by this server, not expired and issued to
    * the caller of {@code httpRequest}; null otherwise.
    */
-  @SuppressWarnings("unchecked")
   public static Seal openSeal(String seal, HttpRequest httpRequest) {
+    var read = readSeal(seal, httpRequest);
+    return read == null || hasExpired(read) ? null : read;
+  }
+
+  /**
+   * What a seal fixed until it expired, when it is well formed, signed by this server and issued to
+   * the caller; null when it still holds, or is none of ours. Only to say so: it fixes nothing now.
+   */
+  public static Seal expiredSeal(String seal, HttpRequest httpRequest) {
+    var read = readSeal(seal, httpRequest);
+    return read != null && hasExpired(read) ? read : null;
+  }
+
+  private static boolean hasExpired(Seal seal) {
+    return seal.expiresEpochSeconds() <= clock.instant().getEpochSecond();
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Seal readSeal(String seal, HttpRequest httpRequest) {
     if (seal == null || seal.isBlank()) {
       return null;
     }
@@ -345,9 +363,6 @@ public final class UploadTickets {
         return null;
       }
       var expires = Long.parseLong(parts[5]);
-      if (expires <= clock.instant().getEpochSecond()) {
-        return null;
-      }
       if (!MessageDigest.isEqual(
           parts[4].getBytes(StandardCharsets.UTF_8),
           callerHash(httpRequest).getBytes(StandardCharsets.UTF_8))) {

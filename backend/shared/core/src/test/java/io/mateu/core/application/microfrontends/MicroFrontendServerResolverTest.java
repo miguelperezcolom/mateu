@@ -266,4 +266,68 @@ class MicroFrontendServerResolverTest {
         FragmentCachePolicies.stamp(pageWith(BASE), "", request, "the screen it routed to");
     assertThat(stamped.fragmentCache().varyBy()).isEqualTo("shared");
   }
+
+  /** The remote answers each as it can draw, and the host keeps both answers apart. */
+  @Test
+  void aRendererNeverGetsTheFragmentKeptForAnother() {
+    for (var policy :
+        List.of(
+            new io.mateu.dtos.FragmentCacheDto(60, "shared", null, false),
+            new io.mateu.dtos.FragmentCacheDto(60, "user", null, false),
+            new io.mateu.dtos.FragmentCacheDto(60, "key", "v1", false))) {
+      var asked = new java.util.ArrayList<String>();
+      MateuHttpClient http =
+          new HangingClient() {
+            @Override
+            public CompletableFuture<UIIncrementDto> sendWithHeaders(
+                String baseUrl, RunActionRqDto request, Map<String, String> headers) {
+              var renderer = headers.get("X-Mateu-Renderer");
+              asked.add(renderer);
+              var later = renderer != null && renderer.contains("loads/1");
+              if (headers.containsKey(MicroFrontendServerResolver.FRAGMENT_KEYS_HEADER)) {
+                return CompletableFuture.failedFuture(new AssertionError("offered another's key"));
+              }
+              return CompletableFuture.completedFuture(
+                  UIIncrementDto.builder()
+                      .fragments(
+                          List.of(
+                              new UIFragmentDto(
+                                  "x",
+                                  new ClientSideComponentDto(
+                                      new io.mateu.dtos.DivDto(later ? "with loads" : "notice"),
+                                      "a",
+                                      List.of(),
+                                      "",
+                                      "",
+                                      null),
+                                  Map.of(),
+                                  Map.of(),
+                                  UIFragmentActionDto.Replace,
+                                  null)))
+                      .fragmentCache(policy)
+                      .build());
+            }
+          };
+      var resolver = resolver(http);
+      for (var round = 0; round < 2; round++) {
+        assertThat(painted(resolver, "vaadin/1 wire/3.0 loads/1")).contains("with loads");
+        assertThat(painted(resolver, "react/1 wire/3.0")).contains("notice");
+        assertThat(painted(resolver, null)).contains("notice");
+      }
+      // one call for each kind of renderer: the rest came from what the host kept
+      assertThat(asked)
+          .as("%s", policy)
+          .containsExactly("vaadin/1 wire/3.0 loads/1", "react/1 wire/3.0");
+    }
+  }
+
+  private static String painted(MicroFrontendServerResolver resolver, String renderer) {
+    var request = new FakeHttpRequest(null);
+    if (renderer != null) {
+      request.withHeader("X-Mateu-Renderer", renderer);
+    }
+    return WireMapper.shared()
+        .valueToTree(resolver.resolve(pageWith(BASE + "/orders"), request).block())
+        .toString();
+  }
 }

@@ -1,0 +1,46 @@
+{
+  "rows" : {
+    "fragments" : [ {
+      "action" : "Replace",
+      "data" : {
+        "crud" : {
+          "page" : {
+            "content" : [ {
+              "_seals" : {
+                "customerName" : "<seal>"
+              }
+            }, {
+              "_rowNumber" : 1,
+              "_seals" : {
+                "customerName" : "<seal>"
+              }
+            } ],
+            "pageSize" : 2,
+            "totalElements" : 2
+          }
+        }
+      }
+    } ],
+    "wireVersion" : "3.0"
+  },
+  "tampered" : {
+    "appData" : {
+      "_restfetchError" : {
+        "message" : "This page is out of date. Reload it.",
+        "reason" : "stale",
+        "status" : 409
+      }
+    },
+    "wireVersion" : "3.0"
+  },
+  "missing" : {
+    "appData" : {
+      "_restfetchError" : {
+        "message" : "This page is out of date. Reload it.",
+        "reason" : "stale",
+        "status" : 409
+      }
+    },
+    "wireVersion" : "3.0"
+  }
+}

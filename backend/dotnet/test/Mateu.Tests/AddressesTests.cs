@@ -236,28 +236,25 @@ public sealed class AddressesTests
     private static SyncHandler Server(string closed, string who)
     {
         var id = closed switch { "one" => "7", "edit" => ":id/edit", "new" => "new", _ => ":id" };
-        var root = Directory.CreateTempSubdirectory("addresses-").FullName;
-        File.WriteAllText(Path.Combine(root, "routes.yaml"), "type: Routes\nroutes:\n" + string.Concat(
-            new[] { "addressed", "addressed-drawer", "addressed-inline", "addressed-typed", "addressed-loose", "addressed-hand", "addressed-numbers" }
-                .Select(list => $"  - {{route: '{list}/{id}', access: {{roles: [boss]}}}}\n"))
-            + string.Concat(new[] { "front", "back" }.Select(at => $"  - {{route: 'addressed-{at}/list', viewModel: {typeof(AddressedTwice).FullName}}}\n"))
-            + $"  - {{route: 'addressed-back/list/{id}', access: {{roles: [boss]}}}}\n"
-            + $"  - {{route: 'addressed-guests/:guest/rooms', viewModel: {typeof(AddressedNested).FullName}}}\n"
-            + $"  - {{route: 'addressed-guests/:guest/rooms/{id}', access: {{roles: [boss]}}}}\n");
-        Directory.CreateDirectory(Path.Combine(root, "shop"));
-        File.WriteAllText(Path.Combine(root, "shop", "routes.yaml"), "type: Routes\nbasePath: /addressed-shop\nroutes:\n"
-            + $"  - {{route: list, viewModel: {typeof(AddressedMounted).FullName}}}\n"
-            + $"  - {{route: 'list/{id}', access: {{roles: [boss]}}}}\n");
+        var files = new Dictionary<string, string>();
         if (Alone.TryGetValue(closed, out var at))
+            files["routes.yaml"] = $"type: Routes\nroutes:\n  - {{route: '{at}', access: {{roles: [boss]}}}}\n"
+                + $"  - {{route: 'addressed-folders/:folder', viewModel: {typeof(AddressedFolder).FullName}}}\n";
+        else
         {
-            Directory.Delete(Path.Combine(root, "shop"), true);
-            File.WriteAllText(Path.Combine(root, "routes.yaml"), $"type: Routes\nroutes:\n  - {{route: '{at}', access: {{roles: [boss]}}}}\n"
-                + $"  - {{route: 'addressed-folders/:folder', viewModel: {typeof(AddressedFolder).FullName}}}\n");
+            files["routes.yaml"] = "type: Routes\nroutes:\n" + string.Concat(
+                new[] { "addressed", "addressed-drawer", "addressed-inline", "addressed-typed", "addressed-loose", "addressed-hand", "addressed-numbers" }
+                    .Select(list => $"  - {{route: '{list}/{id}', access: {{roles: [boss]}}}}\n"))
+                + string.Concat(new[] { "front", "back" }.Select(at => $"  - {{route: 'addressed-{at}/list', viewModel: {typeof(AddressedTwice).FullName}}}\n"))
+                + $"  - {{route: 'addressed-back/list/{id}', access: {{roles: [boss]}}}}\n"
+                + $"  - {{route: 'addressed-guests/:guest/rooms', viewModel: {typeof(AddressedNested).FullName}}}\n"
+                + $"  - {{route: 'addressed-guests/:guest/rooms/{id}', access: {{roles: [boss]}}}}\n";
+            files["shop/routes.yaml"] = "type: Routes\nbasePath: /addressed-shop\nroutes:\n"
+                + $"  - {{route: list, viewModel: {typeof(AddressedMounted).FullName}}}\n"
+                + $"  - {{route: 'list/{id}', access: {{roles: [boss]}}}}\n";
         }
-        return new SyncHandler(new MateuRegistry(typeof(AddressesTests).Assembly), specsDir: root, identity: () => new Identity(Roles: [who]))
-        {
-            Principal = () => who, PresenceStore = new InMemoryPresenceStore(),
-        };
+        return OneConfiguration.Of(FixturesOnly.Registry("Addressed"), files)
+            .Server(() => new Identity(Roles: [who]), () => who, new InMemoryPresenceStore());
     }
 
     private static Dictionary<string, object?> Of(JsonNode? values) =>

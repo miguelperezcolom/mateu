@@ -54,6 +54,8 @@ internal sealed class UidlValidator(JsonObject specsSchema)
         private readonly JsonArray _warnings = [];
         private string? _kind;
         private HashSet<string>? _declaredActions;
+        /// <summary>An app shell: its flows run from the menu, with no page.</summary>
+        private bool _shell;
         private int _visited;
         private bool _aborted;
 
@@ -130,7 +132,8 @@ internal sealed class UidlValidator(JsonObject specsSchema)
                 _kind = "component";
                 var pageBranch = Branch(b => b.ContainsKey("allOf"));
                 var pageKeys = (pageBranch["allOf"] as JsonArray)?[1]?["properties"] as JsonObject;
-                PrepareActionCheck(mapping, type != "AppShell");
+                _shell = type == "AppShell";
+                PrepareActionCheck(mapping, !_shell);
                 ValidateDiscriminated(mapping, (JsonObject)v._defs["Component"]!, "Component", "$", pageKeys);
                 return;
             }
@@ -363,6 +366,11 @@ internal sealed class UidlValidator(JsonObject specsSchema)
         {
             var text = ScalarText(value);
             if (Blank(text)) return;
+            if (key == "when" && defName is not null && StepDefs.Contains(defName))
+            {
+                Condition(text!, path, value);
+                return;
+            }
             if (key == "ref" && defName == "RestDataSource")
                 Resolves(context.Source, text!, "unresolved_source",
                     "Source " + Quote(text!) + " is not in the source catalogue (sources.yaml).", path, value);
@@ -388,6 +396,23 @@ internal sealed class UidlValidator(JsonObject specsSchema)
                     "Action " + Quote(text!) + " is not declared in this page's actions: (or the action catalogue); it only"
                     + " runs if the view model bound to the page has an action of that name.",
                     path, value);
+        }
+
+        /// <summary>A step's <c>when:</c> (flows that wait): a call the browser's evaluator does not allow
+        /// makes the condition unknown, so the step never runs; in an app shell's flow (a menu) there is
+        /// no page, so <c>state</c> and <c>data</c> are empty. Both are warnings. Java's UidlValidator.condition.</summary>
+        private void Condition(string expr, string path, YNode at)
+        {
+            var unsupported = UnsupportedConditionCall(expr);
+            if (unsupported is not null)
+                Issue(_warnings, "unsupported_condition",
+                    "Condition " + Quote(expr) + " uses " + unsupported + ": a step's when: may call only "
+                    + string.Join(", ", ConditionMethods) + " and Math." + string.Join("/", ConditionMath)
+                    + ". Anything else makes the condition unknown, and the step is skipped.", path, at);
+            if (_shell && PageRead.IsMatch(StripStrings(expr)))
+                Issue(_warnings, "menu_condition_reads_page",
+                    "Condition " + Quote(expr) + " reads state or data, but a menu flow has no page: both are empty"
+                    + " here. Read appState, appData or route instead.", path, at);
         }
 
         /// <summary>A source template the SERVER cannot evaluate the way the browser does: on a
@@ -518,6 +543,35 @@ internal sealed class UidlValidator(JsonObject specsSchema)
         YScalar s => Quote(s.Value),
         _ => "a node",
     };
+
+    // ── a step's when: (the browser's evaluateCondition, libs/mateu expression.ts) ──
+
+    private static readonly HashSet<string> StepDefs =
+        new() { "Navigate", "Emit", "CloseOverlay", "RunAction", "MarkClean", "MarkDirty" };
+
+    internal static readonly string[] ConditionMethods = { "includes", "startsWith", "endsWith", "toLowerCase", "toUpperCase", "trim" };
+    internal static readonly string[] ConditionMath = { "abs", "min", "max", "round", "floor", "ceil" };
+
+    private static readonly Regex Call = new(@"(Math\s*\.\s*)?(\.\s*|\?\.\s*)?([A-Za-z_$][A-Za-z0-9_$]*)\s*\(");
+    private static readonly Regex PageRead = new(@"(?<![A-Za-z0-9_$.])(state|data)\s*(\?\.|\.|\[)");
+    private static readonly Regex StringLiteral = new(@"'(?:[^'\\]|\\.)*'|""(?:[^""\\]|\\.)*""|`(?:[^`\\]|\\.)*`");
+
+    private static string StripStrings(string expr) => StringLiteral.Replace(expr, "''");
+
+    /// <summary>The first call or arrow a condition may not use, in words; null when there is none.</summary>
+    internal static string? UnsupportedConditionCall(string expr)
+    {
+        var code = StripStrings(expr);
+        if (code.Contains("=>")) return "a function (=>)";
+        foreach (Match m in Call.Matches(code))
+        {
+            var name = m.Groups[3].Value;
+            if (m.Groups[1].Success) { if (Array.IndexOf(ConditionMath, name) < 0) return "Math." + name + "()"; }
+            else if (m.Groups[2].Success) { if (Array.IndexOf(ConditionMethods, name) < 0) return "." + name + "()"; }
+            else if (name != "Math") return name + "()";
+        }
+        return null;
+    }
 
     /// <summary>A value in a message: double-quoted, with <c>\</c> and <c>"</c> escaped.</summary>
     public static string Quote(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";

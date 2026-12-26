@@ -26,6 +26,7 @@ import { unconfirmedStepUpOf, UnconfirmedStepUpError } from './stepUp.ts';
 import { isFormRoute, mediatorMove, serverSideState } from './uxRules.ts';
 import { isDev } from '../api/MateuApiClient.ts';
 import { isClientRunnable, resolveAction, resolveFlowCommand, type ShellAction } from './shellFlows.ts';
+import { evaluateCondition, FLOW_COMMAND, flowOfCommands, runFlow, type FlowData, type FlowHost, type FlowOutcome, type FlowRun } from '../shared/mateuLib.ts';
 import { confirmationAskedOf, confirmationOf } from './actionConfirmation.ts';
 import { busyAnnouncement, busyPresentation, type BusyAction, type BusyPresentation } from './busyButton.ts';
 import { finishedAnnouncement, progressOf, type TaskAction, type TaskEvent } from './taskCenter.ts';
@@ -445,6 +446,9 @@ export class MateuViewController {
 
   /** The host unmounted this view: pending timed triggers must not fire. */
   dispose(): void {
+    // the actions this view's flows were waiting for: the flows end cancelled
+    for (const cancel of Array.from(this.flowWaits)) cancel();
+    this.disposed = true;
     this.session.noteDirty(this, false);
     this.offShortcuts?.();
     this.offShortcuts = undefined;
@@ -577,33 +581,104 @@ export class MateuViewController {
     return snapshots.keyOf(route, consumedRoute, serverSideType);
   }
 
+  /** How to cancel the actions this view's flows wait for (dispose). */
+  private readonly flowWaits = new Set<() => void>();
+  private disposed = false;
+
+  /**
+   * Runs a declared flow that WAITS (a `Flow` command, flowSteps.ts) on this view: each RunAction
+   * comes back through {@link runActionOutcome} with its checks (validation, confirmation, step-up,
+   * the double-submit guard); the pressed control stays busy for the whole flow (its own action id
+   * is pending meanwhile, so a second press is ignored).
+   */
+  private async runWaitingFlow(actionId: string, flow: FlowData, parameters: Json | undefined, within?: FlowRun): Promise<FlowOutcome> {
+    const generation = this.polling.currentGeneration;
+    const scope = () => ({
+      state: { ...this.currentComponentState, ...(parameters ?? {}) },
+      data: (this.view.data ?? {}) as Json,
+      appState: (this.session.appState ?? {}) as Json,
+      appData: {},
+      route: ((this.view.data as Json | undefined)?.['_routeParams'] ?? {}) as Json,
+    });
+    const host: FlowHost = {
+      owner: 'view:' + (this.currentComponentId || 'main') + ':' + (this.bubbleTo ? 'nested' : 'top'),
+      apply: async (command): Promise<'stay' | 'closed'> => {
+        const resolved = resolveFlowCommand(command as Json, scope());
+        // a Navigate the browser runs leaves like a menu click: unsaved changes ask first
+        if (flowNavigationLeavesApp(resolved) && this.session.anyUnsavedChanges()) {
+          if (!(await this.confirmDiscard())) return 'stay';
+          this.setDirty(false);
+        }
+        this.handleCommand(resolved);
+        return 'stay';
+      },
+      run: (id, actionParameters, run) => new Promise<FlowOutcome>((resolve) => {
+        let done = false;
+        const settle = (outcome: FlowOutcome) => {
+          if (done) return;
+          done = true;
+          this.flowWaits.delete(cancel);
+          resolve(outcome);
+        };
+        const cancel = () => settle('cancelled');
+        this.flowWaits.add(cancel);
+        this.runActionOutcome(id, actionParameters as Json | undefined, false, false, undefined, run)
+          .then(settle, () => settle('error'));
+      }),
+      flowOf: (id) => {
+        const action = resolveAction(id, this.currentActionDefs, this.session.actionCatalogue.get());
+        const commands = action?.commands as Json[] | undefined;
+        return waitingFlowOf(commands) ?? flowOfCommands(commands as never);
+      },
+      condition: (expr) => evaluateCondition(expr, scope()),
+      alive: () => !this.disposed && this.polling.currentGeneration === generation,
+      warn: (message) => devLog('[Mateu] flow:', message),
+      fail: (_code, message) => {
+        console.warn('[mateu] flow:', message);
+        this.session.notify(null, 'These steps stopped: the way they are defined has a mistake.', 'error');
+      },
+    };
+    return runFlow(flow, host, { id: actionId, within });
+  }
+
   /** Runs an action; resolves whether it went through (a kanban move puts its card back otherwise). */
   async runAction(actionId: string, parameters?: Json, silent = false, background = false,
                   origin?: ActionOrigin): Promise<boolean> {
+    return (await this.runActionOutcome(actionId, parameters, silent, background, origin)) === 'ok';
+  }
+
+  /**
+   * Runs an action and says how it ended, once its answer was applied: `ok`, `error` (refused by
+   * a check, a failed request, an answer carrying any error message) or `cancelled` (a declined
+   * question or step-up, a second press, a screen left, a queued request). A flow that waits
+   * (flowSteps.ts) goes on from it.
+   */
+  async runActionOutcome(actionId: string, parameters?: Json, silent = false, background = false,
+                         origin?: ActionOrigin, run?: FlowRun): Promise<FlowOutcome> {
     // where it came from: the caller's say, else a silent run is a trigger's and the rest a press
     const told = defaultOrigin(origin, silent);
     // a bound overlay's Apply / Cancel is the client's (core/recordEditing.ts): never sent
-    if (isBoundOverlayAction(actionId)) return this.session.boundOverlayAction(actionId);
+    if (isBoundOverlayAction(actionId)) return (await this.session.boundOverlayAction(actionId)) ? 'ok' : 'error';
     // No double submit: a second press of an action still in flight is dropped (a slow Save sent
     // twice saved twice). Triggers (silent) and reads (a type-ahead search) are never held back.
     const exclusive = !silent && !isIdempotentAction(actionId, this.actionIdempotent[actionId]);
-    if (exclusive && this.pending.has(actionId)) return false;
-    if (!exclusive) return this.runActionNow(actionId, parameters, silent, background, told);
+    if (exclusive && this.pending.has(actionId)) return 'cancelled';
+    if (!exclusive) return this.runActionNow(actionId, parameters, silent, background, told, run);
     this.setPending(actionId, true, { pressed: told.kind === 'click', background });
     try {
-      return await this.runActionNow(actionId, parameters, silent, background, told);
+      return await this.runActionNow(actionId, parameters, silent, background, told, run);
     } finally {
       this.setPending(actionId, false);
     }
   }
 
   private async runActionNow(actionId: string, parameters: Json | undefined, silent: boolean, background = false,
-                             actionOrigin?: ActionOrigin): Promise<boolean> {
+                             actionOrigin?: ActionOrigin, run?: FlowRun): Promise<FlowOutcome> {
     // Dirty guard on discarding actions (Cancel on an edit form).
     // The host may confirm asynchronously; a synchronous confirm hook keeps it simple here.
     if (this.trackDirty && this.dirty && isLeaveAction(actionId, this.currentComponentActions)) {
       const proceed = await this.confirmDiscard();
-      if (!proceed) return false;
+      if (!proceed) return 'cancelled';
       this.setDirty(false);
     }
 
@@ -613,7 +688,7 @@ export class MateuViewController {
       const selection = this.currentComponentState['crud_selected_items'];
       if (!Array.isArray(selection) || selection.length === 0) {
         this.session.notify(null, 'You first need to select some rows', 'warning');
-        return false;
+        return 'error';
       }
     }
 
@@ -648,27 +723,27 @@ export class MateuViewController {
         // A toast is a visual affordance: a screen-reader user gets no indication that the save
         // was refused. Speak it (each field's name carries its error, src/a11y).
         announce(`There are validation errors. ${summary}`);
-        return false;
+        return 'error';
       }
     }
 
     // an action this nested view does not own goes up to the view it is drawn in, carrying our state
     if (this.bubbleTo && !this.ownsAction(actionId)) {
-      return this.bubbleTo.runAction(actionId, { ...(parameters ?? {}), initiatorState: { ...this.currentComponentState } }, silent, background, actionOrigin);
+      return this.bubbleTo.runActionOutcome(actionId, { ...(parameters ?? {}), initiatorState: { ...this.currentComponentState } }, silent, background, actionOrigin, run);
     }
 
     // @Action(confirmationRequired): ask first, with the declared texts — same order as the web's
     // mateu-component (selection guard, validation, then the question).
     const asking = this.actionConfirmation[actionId];
     const confirmation = asking && confirmationOf(asking, confirmationAskedOf(asking, actionId, this.view.component, this.currentComponentState, parameters), uiLocale());
-    if (confirmation && !(await this.session.confirmAction(confirmation))) return false;
+    if (confirmation && !(await this.session.confirmAction(confirmation))) return 'cancelled';
 
     // @Action(js = …) runs in the CLIENT and never reaches the server method. The web runs it only
     // where the page opted in (RunJS is off by default); a native app has no page to run it in, so it
     // is always off here — said once on the console, as the web says it, and nothing is sent.
     if (this.actionJs[actionId] !== undefined) {
       console.warn(`[mateu] RunJS is off: the client-side script of "${actionId}" was not run (the mobile app runs no page scripts).`);
-      return false;
+      return 'error';
     }
 
     // an action declared with a customEvent dispatches it (heard by @SubscribeTo) instead of
@@ -676,7 +751,7 @@ export class MateuViewController {
     const customEvent = this.actionCustomEvent[actionId];
     if (customEvent) {
       this.session.dispatchEvent(customEvent.eventName, customEvent.detail);
-      return true;
+      return 'ok';
     }
 
     // @RestAction/@RestData: call the external REST endpoint CLIENT-SIDE instead of dispatching to
@@ -692,7 +767,11 @@ export class MateuViewController {
     // RunAction inside the flow comes back through this method and resolves the same way.
     const resolved = resolveAction(actionId, this.currentActionDefs, this.session.actionCatalogue.get());
     if (isClientRunnable(resolved) && this.flowDepth < 8) {
+      // a flow that WAITS (3.5): step by step (flowSteps.ts), each RunAction back through here
+      const waiting = waitingFlowOf(resolved!.commands as Json[] | undefined);
+      if (waiting) return this.runWaitingFlow(actionId, waiting, parameters, run);
       if (resolved!.commands && resolved!.commands.length) {
+        let left = false;
         this.flowDepth++;
         try {
           // a NavigateTo of the flow lands on the record it names (`orders/${state.id}`), like on the web
@@ -703,7 +782,7 @@ export class MateuViewController {
             // step of the same flow included) ask first — the web's leaveToRoute (W-3). A server's
             // NavigateTo never asks: the server decided to leave.
             if (flowNavigationLeavesApp(command) && this.session.anyUnsavedChanges()) {
-              if (!(await this.confirmDiscard())) break;
+              if (!(await this.confirmDiscard())) { left = true; break; }
               this.setDirty(false);
             }
             this.handleCommand(command);
@@ -711,7 +790,7 @@ export class MateuViewController {
         } finally {
           this.flowDepth--;
         }
-        return true;
+        return left ? 'cancelled' : 'ok';
       }
       if (resolved!.restAction) {
         return this.handleRestAction(resolved!.restAction as Json, actionId, parameters);
@@ -761,13 +840,13 @@ export class MateuViewController {
         }
         // OnSuccess, OnError, or neither when the user cancelled it
         const outcome = answers.outcome();
-        if (outcome === 'cancelled') return false;
+        if (outcome === 'cancelled') return 'cancelled';
         if (outcome === 'failed') {
           this.polling.actionFailed(generation, actionId);
-          return false;
+          return 'error';
         }
         this.polling.actionSucceeded(generation, actionId);
-        return true;
+        return 'ok';
       }
       const request: QueuedRequest = {
         route: this.currentRoute,
@@ -800,15 +879,15 @@ export class MateuViewController {
       // The user did not confirm who they are (a step-up): the action did not run either. A "no" is no
       // failure, so nothing follows it; when every attempt was refused, its OnError does.
       const unconfirmed = unconfirmedStepUpOf(increment);
-      if (unconfirmed === 'cancelled') return false;
+      if (unconfirmed === 'cancelled') return 'cancelled';
       if (unconfirmed || isErrorAnswer(increment)) {
         // …and its OnError followers run instead (the web's backend-failed-event)
         this.polling.actionFailed(generation, actionId);
-        return false;
+        return 'error';
       }
       // OnSuccess triggers (the polling loop) — only if we are still on the screen that dispatched it
       this.polling.actionSucceeded(generation, actionId);
-      return true;
+      return 'ok';
     } catch (e) {
       this.polling.actionFailed(generation, actionId);
       // a stale-screen refusal already showed its own notice (with Reload) — not a second toast
@@ -821,7 +900,8 @@ export class MateuViewController {
           const kept = await offline.enqueueAction(queueable.request as unknown as Json, queueable.key, label);
           this.session.notify(null, kept ? OUTBOX_TEXTS.queued : OUTBOX_TEXTS.notYours, kept ? 'warning' : 'error');
           if (kept) announce(OUTBOX_TEXTS.queued);
-          return false;
+          // queued for later: a flow waiting for it runs no branch
+          return 'cancelled';
         }
         const outbox = this.session.outbox!;
         // filed only in the queue of who is signed in NOW: after an in-session sign-in as somebody
@@ -834,6 +914,7 @@ export class MateuViewController {
           : (await outbox.isOwnedBy(currentOwner)) ? OUTBOX_TEXTS.full : OUTBOX_TEXTS.notYours;
         this.session.notify(null, kept ? OUTBOX_TEXTS.queued : notKept, kept ? 'warning' : 'error');
         if (kept) announce(OUTBOX_TEXTS.queued);
+        return kept ? 'cancelled' : 'error';
       } else {
         // in plain words, with a Retry when sending it again could work (the web's mateu-api-caller)
         const failure = classifyFailure(e, connectivity.isOnline);
@@ -842,7 +923,7 @@ export class MateuViewController {
           ? { actions: [{ label: 'Retry', onPress: () => void this.runAction(actionId, parameters) }] }
           : undefined);
       }
-      return false;
+      return 'error';
     }
   }
 
@@ -909,7 +990,7 @@ export class MateuViewController {
    * (so bound fields refresh) and show a success toast; an error shows a failure toast. No server
    * round-trip — the RN analogue of the web's mateu-component.handleRestAction.
    */
-  private async handleRestAction(rest: Json, actionId?: string, parameters?: Json): Promise<boolean> {
+  private async handleRestAction(rest: Json, actionId?: string, parameters?: Json): Promise<FlowOutcome> {
     // the call's own parameters (a kanban move's _cardId/_toColumnId and the moved card's item) sit
     // over the state its templates read — the proxied leg merges them the same way on the server
     const ctx = {
@@ -940,7 +1021,7 @@ export class MateuViewController {
         const rows = (this.currentComponentState['crud_selected_items'] as Json[] | undefined) ?? [];
         if (!rows.length) {
           this.session.notify(null, 'You first need to select some rows', 'warning');
-          return false;
+          return 'error';
         }
         if (this.session.sources.viaProxy(source)) {
           // the interceptor (offline YAML pages, protocol.md §7) sees one call per row, as the server
@@ -1021,19 +1102,19 @@ export class MateuViewController {
       // (the web's rule)
       const successRoute = interpolate(str(rest['successRoute']), after);
       if (successRoute && !successRoute.includes('${')) this.handleCommand({ type: 'NavigateTo', data: successRoute });
-      return true;
+      return 'ok';
     } catch (e) {
       // a step-up: after a "no" there is nothing to say; when every attempt was refused it failed
       if (e instanceof UnconfirmedStepUpError) {
         if (e.why === 'failed') this.session.notify(null, 'Request failed', 'error');
-        return false;
+        return e.why === 'cancelled' ? 'cancelled' : 'error';
       }
       // a validation answer naming the form's fields marks them, like a client-side validation
-      if (actionId !== '__restdata__' && e instanceof ExternalServiceError && this.showServiceFieldErrors(e.fieldErrors)) return false;
+      if (actionId !== '__restdata__' && e instanceof ExternalServiceError && this.showServiceFieldErrors(e.fieldErrors)) return 'error';
       // a screen-load fetch (@RestData) fails like a load: logged; a pressed action says so
       if (actionId === '__restdata__') devLog('[Mateu] rest data failed:', errorText(e));
       else this.session.notify(null, describeFailure(e, connectivity.isOnline), 'error');
-      return false;
+      return 'error';
     }
   }
 
@@ -1998,6 +2079,12 @@ async function serviceFailureOf(res: Response): Promise<ExternalServiceError> {
 }
 
 /** A flow command that navigates inside the app (an absolute http(s) url opens elsewhere, asking nothing). */
+/** The `Flow` command's data a declared action carries, if its flow waits. */
+function waitingFlowOf(commands: Json[] | undefined): FlowData | undefined {
+  return Array.isArray(commands) && commands.length === 1 && commands[0]?.type === FLOW_COMMAND
+    ? (commands[0].data as FlowData) : undefined;
+}
+
 function flowNavigationLeavesApp(command: Json): boolean {
   if (str(command['type']) !== 'NavigateTo') return false;
   const data = command['data'];

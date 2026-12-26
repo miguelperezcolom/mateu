@@ -80,6 +80,38 @@ public final class RequestOverride {
             HttpRequest.class.getClassLoader(), new Class<?>[] {HttpRequest.class}, handler);
   }
 
+  /**
+   * {@code httpRequest} for something done aside: what is said there of the request (its
+   * attributes) stays there.
+   */
+  public static HttpRequest apart(HttpRequest httpRequest) {
+    var own = new java.util.HashMap<String, Object>();
+    InvocationHandler handler =
+        (proxy, method, args) -> {
+          if ("setAttribute".equals(method.getName()) && args != null && args.length == 2) {
+            own.put((String) args[0], args[1]);
+            return null;
+          }
+          if ("getAttribute".equals(method.getName())
+              && args != null
+              && args.length == 1
+              && own.containsKey(args[0])) {
+            return own.get(args[0]);
+          }
+          if (method.isDefault() && !overriddenBy(httpRequest, method)) {
+            return InvocationHandler.invokeDefault(proxy, method, args);
+          }
+          try {
+            return method.invoke(httpRequest, args);
+          } catch (InvocationTargetException e) {
+            throw e.getCause();
+          }
+        };
+    return (HttpRequest)
+        Proxy.newProxyInstance(
+            HttpRequest.class.getClassLoader(), new Class<?>[] {HttpRequest.class}, handler);
+  }
+
   private static boolean overriddenBy(HttpRequest httpRequest, java.lang.reflect.Method method) {
     try {
       return httpRequest

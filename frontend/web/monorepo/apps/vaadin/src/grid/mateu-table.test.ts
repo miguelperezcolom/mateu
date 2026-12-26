@@ -446,3 +446,17 @@ describe('mateu-table: columns', () => {
         expect(t.shadowRoot!.querySelector('[slot="empty-state"]')!.textContent).toContain('No bookings yet')
     })
 })
+
+describe('a table with loaded cells attached again (small 11)', () => {
+    afterEach(() => { document.body.innerHTML = ''; vi.unstubAllGlobals() })
+    it('has its cells again at once, without waiting for its next update', async () => {
+        const fetched: string[] = []
+        vi.stubGlobal('fetch', vi.fn((url: string) => { fetched.push(String(url)); return new Promise(() => {}) }))
+        const { t } = await mount({ columns: [column({ id: 'name', dataType: 'string' }),
+            column({ id: 'city', dataType: 'string', load: { source: { url: 'http://svc/city/${row.id}' } } })] })
+        await new Promise((r) => setTimeout(r, 20))
+        expect(t.deferredCell(ROWS[0], 'city')).toBeDefined()
+        const box = document.createElement('div'); document.body.appendChild(box); box.appendChild(t)
+        expect(t.deferredCell(ROWS[0], 'city')).toBeDefined()
+    })
+})

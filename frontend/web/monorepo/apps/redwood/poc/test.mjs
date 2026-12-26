@@ -6577,13 +6577,13 @@ test('wireVersion: mismo major vale; otro major se avisa UNA vez, en claro; sin 
 
 import { rendererHeaderValue, rendererVersion, withRendererHeader, backendKeyOf, noteResponseBuild, setAppUpdatedListener, resetVersionSkew, RENDERER_WIRE_VERSION } from './versionSkew.mjs'
 
-test('versionSkew: X-Mateu-Renderer = redwood/<version> wire/3.0, only on Mateu endpoints', () => {
+test('versionSkew: X-Mateu-Renderer = redwood/<version> wire/3.0 flows/1, only on Mateu endpoints', () => {
   assert.equal(RENDERER_WIRE_VERSION, '3.0')
-  assert.equal(rendererHeaderValue('2604.1.0'), 'redwood/2604.1.0 wire/3.0')
+  assert.equal(rendererHeaderValue('2604.1.0'), 'redwood/2604.1.0 wire/3.0 flows/1')
   // unstamped sources (Node) → unknown; the bridge is stamped with package.json's version
   assert.equal(rendererVersion(), 'unknown')
   assert.equal(rendererVersion('1.2.3'), '1.2.3')
-  assert.equal(withRendererHeader('https://h/app/mateu/v3/sync/x', { headers: { A: '1' } }).headers['X-Mateu-Renderer'], 'redwood/unknown wire/3.0')
+  assert.equal(withRendererHeader('https://h/app/mateu/v3/sync/x', { headers: { A: '1' } }).headers['X-Mateu-Renderer'], 'redwood/unknown wire/3.0 flows/1')
   assert.equal(withRendererHeader('https://h/app/mateu/v3/sync/x', { headers: { A: '1' } }).headers.A, '1')
   // a third-party REST source is left alone
   const rest = { headers: { A: '1' } }
@@ -6637,7 +6637,7 @@ atest('versionSkew: fetchWithPolicy sends X-Mateu-Renderer and turns builds into
   try {
     answer = ok('b1')
     await fetchWithPolicy('https://k/mateu/v3/sync/x', { headers: { 'Content-Type': 'application/json' } }, { actionId: '' })
-    assert.equal(sent[0][1]['X-Mateu-Renderer'], 'redwood/unknown wire/3.0')
+    assert.equal(sent[0][1]['X-Mateu-Renderer'], 'redwood/unknown wire/3.0 flows/1')
     assert.equal(sent[0][1]['Content-Type'], 'application/json')
     // a refusal from the SAME build: the usual forbidden text
     answer = refused('b1')

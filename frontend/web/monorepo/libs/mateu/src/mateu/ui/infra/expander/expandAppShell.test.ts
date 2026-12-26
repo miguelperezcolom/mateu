@@ -103,3 +103,21 @@ describe('a page definition\'s flow is lowered too', () => {
         expect(page.actions[0].steps).toBeUndefined()
     })
 })
+
+describe('lowerAction — flows that wait (3.5)', () => {
+    it('lowers a flow with a branch or a condition to ONE Flow command, the steps as authored', () => {
+        const steps = [
+            { type: 'RunAction', actionId: 'save', onSuccess: [{ type: 'MarkClean' }], onError: [] },
+            { type: 'Navigate', route: 'orders', when: 'state.ok === true' },
+        ]
+        expect(lowerAction({ id: 'saveOrder', steps })).toEqual({
+            id: 'saveOrder',
+            commands: [{ targetComponentId: null, type: 'Flow', data: { v: 1, steps } }],
+        })
+    })
+
+    it('keeps a flow without them as plain commands, a blank when and null branches included', () => {
+        const lowered = lowerAction({ id: 'go', steps: [{ type: 'MarkClean', when: ' ' }, { type: 'Navigate', route: 'home', onSuccess: null }] })
+        expect((lowered.commands as { type: string }[]).map((c) => c.type)).toEqual(['MarkAsClean', 'NavigateTo'])
+    })
+})

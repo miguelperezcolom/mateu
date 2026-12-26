@@ -53,8 +53,8 @@ fun renderKanban(r: ComponentRenderer, metadata: JsonNode, componentId: String =
         shown = KanbanModel.moveCard(shown, move)
         paint()
         focusCard(move.cardId)
-        r.ctx.runAction(moveActionId, KanbanModel.moveParameters(r.ctx.mapper, card, move, metadata.text("orderField"), shown), onDone = { ok ->
-            if (!ok) {
+        r.ctx.runAction(moveActionId, KanbanModel.moveParameters(r.ctx.mapper, card, move, metadata.text("orderField"), shown), onDone = { outcome ->
+            if (outcome != io.mateu.ijp.state.ActionOutcome.OK) {
                 shown = before
                 paint()
                 focusCard(move.cardId)

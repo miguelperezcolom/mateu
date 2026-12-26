@@ -324,6 +324,30 @@ describe('a repeating request', () => {
     })
 })
 
+describe('the loads after the page are not a loop', () => {
+    const load = (client: AxiosMateuApiClient, initiator: HTMLElement, actionId: string, parameters: Record<string, unknown>) =>
+        client.runAction('/base', '/orders', '_empty', actionId, 'cmp-1', undefined, 'com.example.Orders', {}, parameters, initiator, true, {})
+
+    it("one cell per row (twelve rows: twelve different requests) all go out; the SAME cell asked again and again is still stopped", async () => {
+        const client = new AxiosMateuApiClient()
+        const sent = answering(client, [200])
+        const { initiator } = initiatorEvents()
+        loopGuard.configure({ threshold: 3 })
+        try {
+            for (let row = 1; row <= 6; row++) {
+                await load(client, initiator, '__restfetch__', { _sourceKind: 'cell', _sourceId: 'crud.customer', _row: { customerId: 'C-' + row } })
+            }
+            await load(client, initiator, 'loadStay', { _load: 'stay' })
+            await load(client, initiator, 'loadStay', { _load: 'other' })
+            expect(sent).toHaveLength(8)
+            for (let n = 0; n < 3; n++) await load(client, initiator, '__restfetch__', { _sourceKind: 'cell', _sourceId: 'crud.customer', _row: { customerId: 'C-1' } })
+            expect(sent).toHaveLength(9)
+        } finally {
+            loopGuard.configure({ threshold: 12 })
+        }
+    })
+})
+
 describe('the loop breaker', () => {
     it('aborts the repetitions of the looping request, not a Save in flight next to it', async () => {
         const client = new AxiosMateuApiClient()

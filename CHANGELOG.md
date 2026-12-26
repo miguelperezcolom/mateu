@@ -8,6 +8,83 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-26
+
+### Added
+
+- **Steps that wait.** A flow's `RunAction` step can wait for its action and go on with `onSuccess` or
+  `onError`. Any step can run only `when:` a condition holds; the condition is read when the step's
+  turn comes, so it sees the state the action left. A failed action runs `onError` and stops the flow;
+  a cancelled one (a declined confirmation or step-up, a second click, the page left) runs neither.
+  The button stays busy until the flow ends. Declared in YAML, and in code in Java
+  (`new Step.RunAction("save").withOnSuccess(...)`, `.when(...)`), Python (`on_success=`, `when=`), C#
+  (`OnSuccess`, `When`) and TypeScript. All renderers run them: Vaadin, Aura, Primer, SLDS, UI5,
+  Redwood, React Native, the IntelliJ plugin and the desktop app. See
+  [Steps that wait](https://mateu.io/concepts/steps-that-wait/).
+  - A condition that reads a value the page does not have is unknown, and the step is skipped. Only
+    `includes`, `startsWith`, `endsWith`, `toLowerCase`, `toUpperCase`, `trim` and `Math.abs/min/max/round/floor/ceil`
+    may be called. Rules, `visibleWhen:` and the other conditions keep their behaviour.
+  - A flow with these keys reaches the browser as one `Flow` command. A renderer older than 3.5 ignores
+    it, so that button does nothing; the server logs once per such renderer which version to upgrade to.
+    Flows without these keys work as before everywhere. Renderers that run them add `flows/1` to the
+    `X-Mateu-Renderer` header.
+  - A server method that returns waiting steps as its answer is refused with an error that says to
+    declare them on an action.
+  - **IntelliJ plugin and desktop app:** a menu flow can't wait for a server action yet. If a later step
+    depends on it, the flow stops before the action, nothing is sent, and the user is told.
+- **Parts and listing columns that load after the page** (experimental; Java on Spring MVC with the Vaadin
+  renderer, Lumo and Aura). `@Load` on a field, a section (`section = true`) or a field of a listing's row, and
+  `load:` on any component or column in YAML: the page is drawn at once and each part fills in when its REST
+  source, or an action of the page, answers. A part that fails shows its own error with **Retry**, and `reloadAfter`
+  loads one again after an action. A column loads with one call per row or one per page of rows
+  (`batchKey`). A save waits for the parts it needs, and is refused when one of them could not be loaded.
+  See [Parts that load after the page](https://mateu.io/ux-patterns/parts-that-load-later/).
+  - The other renderers, MCP clients and API callers get a notice in place of such a part (or of the form it
+    fills, whose save is refused), and an empty column with its notice. Vaadin and Aura add `loads/1` to the
+    `X-Mateu-Renderer` header.
+  - Columns that load later can't be sorted, filtered, grouped, totalled or exported. The validator reports it.
+- **The authoring validators check a step's `when:`** (Java, .NET, Python, TypeScript): a call the
+  browser does not allow (`unsupported_condition`), and a menu flow that reads `state` or `data`, which
+  are empty there (`menu_condition_reads_page`). The schemas carry `when`, `onSuccess` and `onError`.
+- **The visual editor edits flows that wait**: a step's `when:` and a `RunAction`'s `onSuccess` and `onError`,
+  at any depth, in a page, the app shell and the action catalogue. Steps are added, moved, taken in and out
+  of a branch and removed with the mouse or the keyboard. A condition that no renderer would run says so
+  while it is typed. What the editor does not know in a hand-written flow stays as written.
+
+### Changed
+
+- **IntelliJ plugin and desktop app: a null value counts as 0 in a numeric comparison or sum, as in the
+  browser.** A button with `visibleWhen: state.discount >= 0` and a null discount is now shown. A value
+  the screen does not have still counts as no number. This holds wherever the plugin evaluates an
+  expression: rules, `visibleWhen` / `enabledWhen`, validation conditions, tone rules, labels, REST
+  `url` / `body` templates and offline answers.
+- **Redwood:** a flow of steps declared inside an island now runs in the browser; before, its id was sent
+  to the server. An event trigger, or a `RunAction` in an answer, that names a declared flow now runs
+  that flow in the browser too. With a drawer open, an action id that both the drawer's form and the
+  page declare is the drawer's.
+- **IntelliJ plugin and desktop app:** closing a drawer or dialog with its window's close button now
+  really closes it (it was only hidden), and a `Navigate` that follows a `CloseOverlay` opens from the
+  page underneath.
+
+### Fixed
+
+- **Visual editor: editing a flow no longer strips the steps it does not know.** Changing any step of a flow
+  dropped `route`, `event` and `actionId` from a step of an unknown type and wrote `type: Navigate` into one
+  without a type. Both are now kept as written.
+- **Visual editor: an item that moves takes its comments along.** Moving a component, a step, a route or a
+  menu entry to another list wrote it without its comments and its `{…}` style, and a comment above a list's
+  first item stayed at the top, over whatever came first next. Every editor writes through the same code, so
+  all of them had it.
+- **A change to an object inside an existing row is saved (#1675).** The form of an existing row shows the fields of an
+  object inside the row, and what is typed in them is stored in that row, in a crud and on an ordinary page. They were
+  shown empty (Java, .NET and Python), and what was typed was lost without an error (Java and .NET).
+- **A page whose route starts with the mount's own letters opens by its address.** An app at `/shop`
+  with a page `/shopItems` asked the server for `/Items` when `/shop/shopItems` was opened or reloaded: the
+  client took the mount off letter by letter. Mounts, public bases and the route an app was reached at are now
+  taken off in whole segments only (#1661).
+- **IntelliJ plugin and desktop app: the IDE no longer freezes now and then while starting.** The plugin
+  built part of its window off the UI thread; it now builds it when first shown, on the UI thread.
+
 ## [3.4.0] - 2026-12-26
 
 **Before you upgrade:**

@@ -1,6 +1,6 @@
 import { stringify } from 'yaml'
 import { parseSpec } from './specYaml'
-import { actionIdsIn, stepsIn, withStepsIn, withFlowActionIn, withoutActionIn, type FlowStep, type RawAction } from './flowEditor'
+import { actionIdsIn, stepsIn, withStepsIn, withFlowActionIn, withoutActionIn, type RawStep, type RawAction } from './flowEditor'
 
 /**
  * The ACTION catalogue (`specs/ui/actions.yaml`, or any `type: Actions` file): named client-runnable
@@ -9,7 +9,7 @@ import { actionIdsIn, stepsIn, withStepsIn, withFlowActionIn, withoutActionIn, t
  *
  * Edited with the SAME flow model as a page's / the shell's `actions:` (flowEditor's list-level
  * helpers). Every key the editor does not show (restAction, confirmation texts, unknown keys) is kept
- * verbatim, and so is everything beside `actions:` in the file (the `type:` header, comments aside).
+ * verbatim, and so is everything beside `actions:` in the file (the `type:` header, the comments are the writer's concern, yamlPreserve).
  */
 export interface ActionsDoc {
     actions: RawAction[]
@@ -60,9 +60,9 @@ export function parseActionCatalogue(yaml: string): CatalogueAction[] {
 
 export const catalogueIds = (doc: ActionsDoc): string[] => actionIdsIn(doc.actions)
 
-export const catalogueSteps = (doc: ActionsDoc, id: string): FlowStep[] => stepsIn(doc.actions, id)
+export const catalogueSteps = (doc: ActionsDoc, id: string): RawStep[] => stepsIn(doc.actions, id)
 
-export function setCatalogueSteps(doc: ActionsDoc, id: string, steps: FlowStep[]): ActionsDoc {
+export function setCatalogueSteps(doc: ActionsDoc, id: string, steps: RawStep[]): ActionsDoc {
     return { ...doc, actions: withStepsIn(doc.actions, id, steps) }
 }
 

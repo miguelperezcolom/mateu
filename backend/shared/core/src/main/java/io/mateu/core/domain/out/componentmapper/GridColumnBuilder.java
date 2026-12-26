@@ -37,6 +37,10 @@ public class GridColumnBuilder {
                     && io.mateu.core.domain.FieldAccess.isShown(rowClass, columnField, httpRequest))
         .forEach(
             columnField -> {
+              if (MetaAnnotations.isPresent(columnField, io.mateu.uidl.annotations.Load.class)) {
+                io.mateu.core.domain.out.fragmentmapper.mappers.Loads.warnOfAGridField(
+                    getFieldId(field, prefix, readOnly), columnField.getName());
+              }
               var rawWidth = getColumnWidth(columnField);
               // @ColumnWidth("auto") → the column sizes to its content (header + widest cell) and
               // never truncates, adapting to the current density instead of a fixed width.

@@ -13,7 +13,7 @@ release are in [Known issues](/reference/known-issues/).
 | Line | Bug fixes | Security fixes |
 |---|---|---|
 | **Latest minor of 3.x** (`3.N`) | ✅ in patch releases `3.N.x` | ✅ |
-| Older 3.x minors (3.0, 3.1 and 3.2 today) | ❌ — upgrade to the latest minor | ❌ — upgrade to the latest minor |
+| Older 3.x minors (3.0 to 3.4 today) | ❌ — upgrade to the latest minor | ❌ — upgrade to the latest minor |
 | **3.0 pre-releases** (`-alpha.N`, `-beta.N`, `-rc.N`) | ❌ — upgrade to `3.0.0` | ❌ — upgrade to `3.0.0` |
 | 1.x / 2.x | ❌ | ❌ |
 
@@ -59,7 +59,7 @@ that only reproduces there is not treated as a bug.
 | **Java** | 21 or later (the artifacts are compiled for Java 21) | 21 |
 | Spring Boot (MVC and WebFlux) | 4.x — **Spring Boot 3 is not supported** | 4.1 |
 | Quarkus | 3.x | 3.40 |
-| Micronaut | 4.x | 4.10 |
+| Micronaut | 4.x, and 5.x on Java 25 | 4.10 (adapter tests and browser suites); 5.2 on Java 25 (adapter tests and the starter, not the browser suites) |
 | Helidon MP | 4.x | 4.5 |
 | Build tool | Maven 3.9+ or Gradle 8+ | Maven 3.9 |
 | **.NET** (`Mateu.*` packages, ASP.NET Core) | `net10.0` | net10.0 |

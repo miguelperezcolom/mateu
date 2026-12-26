@@ -99,22 +99,43 @@ public class InboxOnlyApp
     [MenuItem("Home")] public FreezeHome Home() => new();
 }
 
+/// <summary>What is finished is forgotten after <see cref="ProgressTasks.Grace"/>: here it is kept long enough, however
+/// long the host takes to run sixty tasks. That time is of the whole process, so this runs alone.</summary>
+[Collection(ProcessWideStateCollection.Name)]
+public class ProgressSnapshotCapTests
+{
+    [Fact]
+    public void At_most_fifty_ids_are_looked_at()
+    {
+        var grace = ProgressTasks.Grace;
+        ProgressTasks.Grace = TimeSpan.FromHours(1);
+        try
+        {
+            var ids = Enumerable.Range(0, 60).Select(_ => (object?)ProgressReattachTests.ProgressOf(
+                [ProgressReattachTests.Handler("bob").Handle(ProgressReattachTests.Rq("counted"))])[0].TaskId).ToList();
+            Assert.Equal(ProgressTasks.MaxSnapshotIds, ProgressReattachTests.Handler("bob")
+                .Handle(ProgressReattachTests.Rq(ProgressTasks.TasksAction, new() { ["taskIds"] = ids })).Commands.Count);
+        }
+        finally { ProgressTasks.Grace = grace; }
+    }
+}
+
 public class ProgressReattachTests
 {
-    private static SyncHandler Handler(string? principal = null, IInboxStore? store = null) =>
+    internal static SyncHandler Handler(string? principal = null, IInboxStore? store = null) =>
         new(new MateuRegistry(typeof(ProgressReattachTests).Assembly))
         {
             Principal = () => principal,
             InboxStore = store ?? new InMemoryInboxStore(),
         };
 
-    private static RunActionRqDto Rq(string actionId, Dictionary<string, object?>? parameters = null) => new()
+    internal static RunActionRqDto Rq(string actionId, Dictionary<string, object?>? parameters = null) => new()
     {
         ServerSideType = typeof(ReattachJobs).FullName, Route = "/reattach-jobs", ActionId = actionId,
         Parameters = parameters ?? [],
     };
 
-    private static List<ProgressDto> ProgressOf(IEnumerable<UIIncrementDto> increments) => increments
+    internal static List<ProgressDto> ProgressOf(IEnumerable<UIIncrementDto> increments) => increments
         .SelectMany(i => i.Commands).Where(c => c.Type == "Progress").Select(c => (ProgressDto)c.Data!).ToList();
 
     /// <summary>The SSE leg in process, HOT like the endpoint: the slot, then the multicast stream.</summary>
@@ -309,14 +330,6 @@ public class ProgressReattachTests
                 new() { ["taskIds"] = new List<object?> { taskId } }))])).State);
         Assert.Empty(Handler("alice").Handle(Rq(ProgressTasks.TasksAction,
             new() { ["taskIds"] = new List<object?> { taskId } })).Commands);
-    }
-
-    [Fact]
-    public void At_most_fifty_ids_are_looked_at()
-    {
-        var ids = Enumerable.Range(0, 60).Select(_ => (object?)ProgressOf([Handler("bob").Handle(Rq("counted"))])[0].TaskId).ToList();
-        Assert.Equal(ProgressTasks.MaxSnapshotIds,
-            Handler("bob").Handle(Rq(ProgressTasks.TasksAction, new() { ["taskIds"] = ids })).Commands.Count);
     }
 
     // ── ETA ──────────────────────────────────────────────────────────────────────────

@@ -2,15 +2,18 @@ package io.mateu.core.infra.declarative.orchestrators;
 
 import io.mateu.core.application.runaction.RunActionCommand;
 import io.mateu.core.domain.RequestOverride;
+import io.mateu.core.infra.declarative.orchestrators.editableview.AutoEditableView;
 import io.mateu.core.infra.declarative.orchestrators.editableview.EditableView;
 import io.mateu.core.infra.reflection.read.FieldByNameProvider;
 import io.mateu.dtos.RunActionRqDto;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.MateuInstanceFactory;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -35,6 +38,9 @@ public final class HostSaveIslands {
   /** The component-state key carrying the islands' states. */
   public static final String ISLANDS = "_islands";
 
+  /** The request attribute holding the islands as they were posted, the levels among them. */
+  private static final String POSTED = "_mateuPostedIslands";
+
   /** The marker an island wrapper carries in its initialData / route: the key it posts under. */
   public static final String HOST_SAVE_MARKER = "_hostSave";
 
@@ -50,6 +56,9 @@ public final class HostSaveIslands {
     var state = command.componentState();
     if (state == null || !(state.get(ISLANDS) instanceof Map<?, ?> islands) || islands.isEmpty()) {
       return command;
+    }
+    if (command.httpRequest() != null) {
+      command.httpRequest().setAttribute(POSTED, islands);
     }
     var hostType = typeOf(command.serverSideType());
     var merged = new LinkedHashMap<String, Object>(state);
@@ -110,6 +119,7 @@ public final class HostSaveIslands {
     if (state == null || !(state.get(ISLANDS) instanceof Map<?, ?> islands)) {
       return;
     }
+    var saves = new ArrayList<Runnable>();
     for (var entry : islands.entrySet()) {
       if (!(entry.getKey() instanceof String key)
           || !(entry.getValue() instanceof Map<?, ?> posted)) {
@@ -135,18 +145,89 @@ public final class HostSaveIslands {
       // what the host fixed for the island comes from its seal, as in the island's own requests
       var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
       guard = guard == null ? null : guard.forState(islandState);
-      var island =
-          (EditableView<?, ?>)
-              MateuInstanceFactory.newInstance(
-                  field.getType(),
-                  guard == null
-                      ? islandState
-                      : guard.stateFor(field.getType().getName(), islandState),
-                  islandRequest);
-      if (guard != null) {
-        guard.enforce(island, field.getType());
+      var itsGuard = guard;
+      // one that is refused, or whose page is too old, stops the others too: none is saved
+      var its =
+          guard == null ? islandState : guard.stateFor(field.getType().getName(), islandState);
+      saves.add(
+          () -> {
+            var island =
+                (EditableView<?, ?>)
+                    MateuInstanceFactory.newInstance(field.getType(), its, islandRequest);
+            if (itsGuard != null) {
+              itsGuard.enforce(island, field.getType());
+            }
+            island.handleAction("save", islandRequest);
+          });
+    }
+    saves.forEach(Runnable::run);
+  }
+
+  /**
+   * An island posted with this action: the field of {@code host} it is ({@code key}), and what its
+   * user edits, as {@code request} — the island's own — has it.
+   */
+  public record Posted(
+      String key, Class<?> type, Supplier<Object> edited, HttpRequest request, boolean level) {}
+
+  /** The islands whose values this action would keep, levels and orchestrators. */
+  @SuppressWarnings("unchecked")
+  public static List<Posted> postedWith(Object host, HttpRequest httpRequest) {
+    if (host == null
+        || httpRequest == null
+        || httpRequest.runActionRq() == null
+        || !(httpRequest.getAttribute(POSTED) instanceof Map<?, ?> islands)) {
+      return List.of();
+    }
+    return postedWith(host.getClass(), islands, httpRequest);
+  }
+
+  /** Those of {@code islands} a host of {@code hostType} holds. */
+  @SuppressWarnings("unchecked")
+  public static List<Posted> postedWith(
+      Class<?> hostType, Map<?, ?> islands, HttpRequest httpRequest) {
+    var out = new ArrayList<Posted>();
+    for (var entry : islands.entrySet()) {
+      if (!(entry.getKey() instanceof String key)
+          || !(entry.getValue() instanceof Map<?, ?> posted)) {
+        continue;
       }
-      island.handleAction("save", islandRequest);
+      var field = fieldAt(hostType, key);
+      if (field == null) {
+        continue;
+      }
+      var state = (Map<String, Object>) posted;
+      var request =
+          RequestOverride.withRunActionRq(
+              httpRequest,
+              RequestOverride.copy(
+                  httpRequest.runActionRq(), state, Map.of("initiatorState", state)));
+      Supplier<Object> made =
+          () -> MateuInstanceFactory.newInstance(field.getType(), state, request);
+      if (EditableView.class.isAssignableFrom(field.getType())) {
+        out.add(
+            new Posted(
+                key,
+                editorOf(field.getType()),
+                () -> ((EditableView<?, ?>) made.get()).editor(request),
+                request,
+                false));
+      } else if (!MultiView.class.isAssignableFrom(field.getType())) {
+        out.add(new Posted(key, field.getType(), made, request, true));
+      }
+    }
+    return out;
+  }
+
+  /** What an editable view edits, as it declares it. */
+  public static Class<?> editorOf(Class<?> view) {
+    if (AutoEditableView.class.isAssignableFrom(view)) {
+      return AutoEditableView.entityClassOf(view);
+    }
+    try {
+      return view.getMethod("editor", HttpRequest.class).getReturnType();
+    } catch (NoSuchMethodException e) {
+      return Object.class;
     }
   }
 

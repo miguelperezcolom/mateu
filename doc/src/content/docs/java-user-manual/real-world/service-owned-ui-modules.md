@@ -85,7 +85,7 @@ flowchart TD
 | Independent deployment | Each service's UI deploys with the service |
 | Clear boundaries | UI logic lives with domain logic |
 | No shared frontend | No coordination of a monolithic frontend repo |
-| Authorization | Each service enforces its own `@EyesOnly` rules |
+| Authorization | Each service checks in its own use cases, and declares its own `@EyesOnly` roles |
 | Testability | Each UI module can be tested in isolation |
 
 ---
@@ -112,7 +112,7 @@ public class ReportsPage {
 ```
 
 A role on a menu entry does not protect the page it opens, and one on the `@UI` class protects only that class: put it
-on every page ([Give permissions](/deploy/sign-in/#give-permissions)).
+on every page, and on the forms and lists inside it ([Give permissions](/deploy/sign-in/#give-permissions)).
 
 The `@UI` path acts as the namespace for all routes in that service.
 
@@ -276,5 +276,5 @@ See [Using external Mateu UIs](/java-user-manual/build/using-external-mateu-uis/
 ## Next
 
 - [Distributed control plane](/java-user-manual/real-world/distributed-control-plane/) — a full case study that uses this pattern across four services
-- [Security](/java-user-manual/advanced/security/) — how `@EyesOnly` is enforced independently in each service
+- [Security](/java-user-manual/advanced/security/) — roles with `@EyesOnly`, and what the server does with them
 - [Navigation and menus](/java-user-manual/build/navigation-and-menus/) — `RemoteMenu` reference

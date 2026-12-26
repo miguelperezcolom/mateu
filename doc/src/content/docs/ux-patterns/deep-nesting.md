@@ -137,8 +137,8 @@ public HotelOffersView offers = new HotelOffersView();   // extends AutoEditable
 ```
 
 The island shows its editor without a *Save* of its own. The record's *Save* posts the island's state
-with the record's (`_islands.<field path>`); the server saves the island first — as its own *Save*
-would, constraints included — and then runs the record's save. A refusal of either stops the save.
+with the record's (`_islands.<field path>`); the server saves the island first, constraints included, and then runs the record's save. As with any other save, your use case
+checks who may make the change. A refusal of either stops the save.
 Only islands the record declares may be saved this way.
 
 ### Tabs built when opened (`@Tab(load = ON_OPEN)`)

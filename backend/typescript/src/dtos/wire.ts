@@ -470,6 +470,7 @@ export interface ClientSideComponentDto {
   children?: Array<ComponentDto>;
   cssClasses?: string;
   id?: string;
+  load?: LoadDto;
   metadata?: ComponentMetadataDto;
   sizing?: string;
   slot?: string;
@@ -1027,6 +1028,7 @@ export interface GridColumnDto {
   labelPath?: string;
   leadingPath?: string;
   line?: number;
+  load?: LoadDto;
   priority?: number;
   resizable?: boolean;
   sortable?: boolean;
@@ -1207,6 +1209,27 @@ export interface ListingFilterDto {
   toParam?: string;
   type?: string;
   values?: Array<string>;
+}
+
+export interface LoadBatchDto {
+  itemsPath?: string;
+  key?: string;
+  rowKey?: string;
+  source?: RestDataSourceDto;
+  valuePath?: string;
+}
+
+export interface LoadDto {
+  action?: string;
+  batch?: LoadBatchDto;
+  into?: Array<string>;
+  on?: string;
+  placeholder?: string;
+  placeholderCount?: number;
+  reads?: Array<string>;
+  reloadAfter?: Array<string>;
+  resultPath?: string;
+  source?: RestDataSourceDto;
 }
 
 export interface MapDto {
@@ -2126,7 +2149,7 @@ export interface UICommandDto {
   type?: UICommandTypeDto;
 }
 
-export type UICommandTypeDto = "CloseModal" | "SetWindowTitle" | "SetFavicon" | "NavigateTo" | "RunAction" | "AddContentToHead" | "AddContentToBody" | "PushStateToHistory" | "DispatchEvent" | "MarkAsDirty" | "MarkAsClean" | "DownloadFile" | "Announce" | "Print" | "UpdateHeaderValue" | "AgentPush" | "Progress" | "NotificationsChanged" | "PresenceChanged" | "StepUpRequired" | "MatrixEditsAccepted";
+export type UICommandTypeDto = "CloseModal" | "SetWindowTitle" | "SetFavicon" | "NavigateTo" | "RunAction" | "AddContentToHead" | "AddContentToBody" | "PushStateToHistory" | "DispatchEvent" | "MarkAsDirty" | "MarkAsClean" | "DownloadFile" | "Announce" | "Print" | "UpdateHeaderValue" | "AgentPush" | "Progress" | "NotificationsChanged" | "PresenceChanged" | "StepUpRequired" | "MatrixEditsAccepted" | "Flow";
 
 export type UIFragmentActionDto = "Add" | "Replace" | "ReplaceKeepData";
 
@@ -2135,6 +2158,7 @@ export interface UIFragmentDto {
   component?: ComponentDto;
   containerId?: string;
   data?: unknown;
+  sameRecord?: boolean;
   state?: unknown;
   targetComponentId?: string;
 }

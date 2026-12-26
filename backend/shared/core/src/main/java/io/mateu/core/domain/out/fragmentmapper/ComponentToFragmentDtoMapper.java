@@ -259,6 +259,19 @@ public final class ComponentToFragmentDtoMapper {
                   initiatorComponentId,
                   httpRequest));
     }
+    if (component instanceof io.mateu.uidl.data.LoadedPart part) {
+      return io.mateu.core.domain.out.fragmentmapper.mappers.Loads.part(
+          part,
+          mapComponentToDto(
+              null,
+              part.content(),
+              baseUrl,
+              route,
+              consumedRoute,
+              initiatorComponentId,
+              httpRequest),
+          httpRequest);
+    }
     if (component instanceof io.mateu.uidl.data.ComponentRef ref) {
       return mapComponentRef(ref, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
     }

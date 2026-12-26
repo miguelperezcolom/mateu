@@ -28,6 +28,8 @@ object ShellFlows {
         data class Event(val eventName: String, val payload: JsonNode?) : Effect
         /** Close the top overlay, optionally emitting the event it carries. */
         data class CloseOverlay(val eventName: String?, val payload: JsonNode?) : Effect
+        /** Steps that wait for their actions, run one by one ([FlowSteps]). */
+        data class Flow(val actionId: String, val flow: JsonNode) : Effect
     }
 
     /** Whether the menu leaf RUNS rules instead of navigating (a RuleLink). */
@@ -104,27 +106,32 @@ object ShellFlows {
             out.add(if (rest != null && rest.isObject) Effect.RestAction(actionId, rest) else Effect.RunAction(actionId))
             return out
         }
+        FlowSteps.waitingFlowOf(commands)?.let { out.add(Effect.Flow(actionId, it)); return out }
         for (command in commands) {
-            val data = command.path("data")
-            when (command.text("type")) {
-                "NavigateTo" -> {
-                    val destination = if (data.isTextual) data.asText() else data.text("href")
-                    if (destination.isBlank()) continue
-                    val route = inAppRoute(destination)
-                    out.add(if (route != null) Effect.Navigate(route) else Effect.Url(destination))
-                }
-                "RunAction" -> data.text("actionId").takeIf { it.isNotBlank() }
+            if (command.text("type") == "RunAction") {
+                command.path("data").text("actionId").takeIf { it.isNotBlank() }
                     ?.let { actionEffects(it, owner, catalogue, out, depth + 1) }
-                "DispatchEvent" -> data.text("eventName").takeIf { it.isNotBlank() }
-                    ?.let { out.add(Effect.Event(it, payloadOf(data))) }
-                "CloseModal" -> out.add(
-                    Effect.CloseOverlay(data.text("eventName").ifBlank { null }, if (data.isObject) payloadOf(data) else null),
-                )
-                // MarkAsClean / MarkAsDirty: the dirty flag lives on each view's context; the
-                // shell opens a fresh view, so at app scope there is nothing to mark.
-                else -> {}
-            }
+            } else commandEffect(command)?.let { out.add(it) }
         }
         return out
+    }
+
+    /** What one command of a flow does at app scope; null: nothing. */
+    fun commandEffect(command: JsonNode): Effect? {
+        val data = command.path("data")
+        return when (command.text("type")) {
+            "NavigateTo" -> {
+                val destination = if (data.isTextual) data.asText() else data.text("href")
+                if (destination.isBlank()) return null
+                val route = inAppRoute(destination)
+                if (route != null) Effect.Navigate(route) else Effect.Url(destination)
+            }
+            "DispatchEvent" -> data.text("eventName").takeIf { it.isNotBlank() }?.let { Effect.Event(it, payloadOf(data)) }
+            "CloseModal" ->
+                Effect.CloseOverlay(data.text("eventName").ifBlank { null }, if (data.isObject) payloadOf(data) else null)
+            // MarkAsClean / MarkAsDirty: the dirty flag lives on each view's context; the
+            // shell opens a fresh view, so at app scope there is nothing to mark.
+            else -> null
+        }
     }
 }

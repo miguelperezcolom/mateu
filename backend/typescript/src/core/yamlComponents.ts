@@ -7,6 +7,7 @@
 // as components, a KPI as "KPI" instead of the `Stat` every renderer draws.
 import { client, meta, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import { camelcasize } from "./naming.js";
+import { flowCommands } from "./flowSteps.js";
 
 type MapNode = (node: unknown) => ComponentDto;
 
@@ -182,6 +183,12 @@ export function formFieldExtras(n: Json): Json {
     cssClasses: n["cssClasses"],
     attributes: formFieldAttributes(n),
   };
+}
+
+/** An authored action's steps on the wire: their commands, or one `Flow` command when the flow
+ *  waits (core/flowSteps.ts). */
+export function stepCommands(steps: Json[]): Json[] {
+  return flowCommands(steps, stepCommand);
 }
 
 /** A step of an authored action as its wire command (Java's Step.toCommand). */

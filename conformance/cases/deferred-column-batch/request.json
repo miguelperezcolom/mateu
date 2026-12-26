@@ -1,0 +1,47 @@
+{
+  "upstream": {
+    "/customers?ids=C-7,C-9": [
+      {
+        "id": "C-7",
+        "name": "Ann",
+        "taxId": "secret"
+      },
+      {
+        "id": "C-9",
+        "name": "Bob",
+        "taxId": "secret"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "page"
+    },
+    {
+      "name": "rows",
+      "actionId": "search"
+    },
+    {
+      "name": "batch",
+      "actionId": "__restfetch__",
+      "parameters": {
+        "_sourceKind": "cellBatch",
+        "_sourceId": "crud.customerName",
+        "_rows": [
+          {
+            "customer.id": "C-7",
+            "_seal": "<seal:0>"
+          },
+          {
+            "customer.id": "C-9",
+            "_seal": "<seal:1>"
+          },
+          {
+            "customer.id": "C-7",
+            "_seal": "<seal:2>"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -112,6 +112,24 @@ class ExpressionsTest : TestCase() {
         assertNull(eval("constructor"))
     }
 
+    fun testANullIsZeroInANumberAndAnAbsentValueIsNot() {
+        val nul = mapOf<String, Any?>("x" to null)
+        for (state in listOf(nul, mapOf("x" to com.fasterxml.jackson.databind.node.NullNode.instance))) {
+            assertEquals(true, eval("state.x >= 0", state))
+            assertEquals(true, eval("state.x + 1 > 0", state))
+            assertEquals(false, eval("!(state.x >= 0)", state))
+            assertEquals("null is not 0, only counts as it", false, eval("state.x == 0", state))
+        }
+        assertEquals(false, eval("state.x >= 0"))
+        assertEquals(false, eval("state.a.b < 1", mapOf("a" to null)))
+        assertEquals(false, eval("undefined < 1"))
+        assertEquals(true, eval("state.x == null && state.x === undefined"))
+        // an absent value never leaves the evaluator as anything but null
+        assertNull(eval("state.x"))
+        assertNull(eval("state.a?.b"))
+        assertEquals("d", eval("state.x ?? 'd'"))
+    }
+
     fun testInterpolation() {
         val ctx = mapOf("state" to mapOf("name" to "Ada", "n" to 3.0, "price" to 2.5))
         assertEquals("Hi Ada", Expressions.interpolate("Hi \${state.name}", ctx))

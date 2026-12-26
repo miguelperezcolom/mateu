@@ -1,6 +1,6 @@
 {
   "note" : "Ceiling per corpus screen = raw wire JSON bytes measured + 10%. Raise one only as a reviewed change, saying why in 'reason'. Regenerate with -Dresponse.size.write=true.",
-  "reason" : "baseline 2026-11; subresource-* raised 2026-12: an embedded crud's wrapper now claims its actions; dashboard: a third KPI (lowerIsBetter); the cases of 3.4 added 2026-12",
+  "reason" : "baseline 2026-11; subresource-* raised 2026-12: an embedded crud's wrapper now claims its actions; dashboard: a third KPI (lowerIsBetter); the cases of 3.4 added 2026-12; deferred-* added 2026-12 (parts that load after the page)",
   "ceilings" : {
     "access-annotations" : 6571,
     "action-effects" : 684,
@@ -202,7 +202,13 @@
     "matrix-layers-save" : 434,
     "matrix-layers-window" : 371,
     "matrix-selection-action-parameters" : 366,
-    "action-panel-inline" : 1741
+    "action-panel-inline" : 1741,
+    "deferred-card" : 3243,
+    "deferred-column" : 9132,
+    "deferred-column-batch" : 9911,
+    "deferred-column-stale" : 2303,
+    "deferred-hidden" : 9972,
+    "deferred-yaml-page" : 1957
   },
   "measured" : {
     "access-annotations" : 5544,
@@ -400,6 +406,12 @@
     "matrix-layers" : 4980,
     "matrix-layers-save" : 394,
     "matrix-layers-window" : 337,
-    "matrix-selection-action-parameters" : 333
+    "matrix-selection-action-parameters" : 333,
+    "deferred-card" : 2948,
+    "deferred-column" : 8301,
+    "deferred-column-batch" : 9010,
+    "deferred-column-stale" : 2093,
+    "deferred-hidden" : 9065,
+    "deferred-yaml-page" : 1779
   }
 }

@@ -4,6 +4,7 @@ import io.mateu.uidl.data.FieldStereotype;
 import io.mateu.uidl.data.FormField;
 import io.mateu.uidl.data.FormLayout;
 import io.mateu.uidl.data.FormRow;
+import io.mateu.uidl.data.LoadedPart;
 import io.mateu.uidl.data.TabLayout;
 import io.mateu.uidl.data.VerticalLayout;
 import io.mateu.uidl.fluent.Component;
@@ -37,6 +38,9 @@ final class RepeatedGridLabel {
 
   private static Component walk(Component component, String title, Result result) {
     if (result.done) return component;
+    if (component instanceof LoadedPart part) {
+      return part.around(walk(part.content(), title, result));
+    }
     if (component instanceof FormField field) {
       result.done = true;
       if (field.stereotype() == FieldStereotype.grid

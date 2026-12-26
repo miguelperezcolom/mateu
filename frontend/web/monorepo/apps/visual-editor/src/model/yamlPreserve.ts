@@ -1,4 +1,4 @@
-import { Document, isAlias, isMap, isScalar, isSeq, parseDocument, Scalar, stringify, type Node, type Pair } from 'yaml'
+import { Document, isAlias, isMap, isScalar, isSeq, parseDocument, Scalar, stringify, type Node, type Pair, type YAMLSeq } from 'yaml'
 import { parseSpec } from './specYaml'
 
 /**
@@ -33,6 +33,7 @@ export interface PreservedWrite {
  * hand-written spec (the demos explain themselves in comments) that turned a tiny edit into a
  * whole-file rewrite nobody wants to review. Instead, the new value is MERGED into the original
  * document's node tree: unchanged subtrees keep their nodes (and the comments attached to them),
+ * also when an item moves to another list,
  * changed scalars change in place, and only genuinely new content is created.
  *
  * Every result is READ BACK and compared with `value` before it is returned (a plain scalar such as
@@ -57,9 +58,13 @@ export function writePreservingReport(original: string | undefined, value: unkno
     const doc = parseDocument(original, { merge: true })
     if (doc.errors.length) throw new UnparseableYamlError(doc.errors[0].message)
     if (doc.contents == null) return { text: stringify(value), rewritten: false }
-    const track: Track = { structural: false, scalars: [] }
+    const track: Track = { structural: false, scalars: [], kept: new Set(), commented: new Set(), ...movable(doc, value) }
+    const lifted = liftFirstComments(doc)
     try {
         doc.contents = merge(doc.contents as Node, value, doc, track, false) as typeof doc.contents
+        // the first item is gone, not moved: what was said above it may be about the list
+        if (track.commented.size) openAround(doc.contents, track.commented)
+        for (const l of lifted) if (!track.kept.has(l.first)) l.list.commentBefore = l.comment
     } catch {
         return { text: stringify(value), rewritten: true }
     }
@@ -84,7 +89,130 @@ function reads(text: string, value: unknown): boolean {
     try { return deepEqual(parseSpec(text), value) } catch { return false }
 }
 
-type Track = { structural: boolean; scalars: { start: number; end: number; text: string }[] }
+type Track = {
+    structural: boolean
+    scalars: { start: number; end: number; text: string }[]
+    /** The original list items the new tree still holds, in place or moved. */
+    kept: Set<Node>
+    /** The list items an edit may have moved to another list, by their data ({@link movable}). */
+    moved: Map<string, Node[]>
+    /** Those whose data the new tree still has somewhere: what stands in their place is not them, edited. */
+    elsewhere: Set<Node>
+    /** Moved items with comments that went into a one-line `[…]`, which has to open up for them. */
+    commented: Set<Node>
+}
+
+/** Every list of a node tree, outermost first. */
+function listsIn(node: unknown, out: YAMLSeq[] = []): YAMLSeq[] {
+    if (isSeq(node)) { out.push(node as YAMLSeq); for (const i of node.items) listsIn(i, out) }
+    else if (isMap(node)) for (const p of node.items) listsIn(p.value, out)
+    return out
+}
+
+/**
+ * The parser hangs the comment above a list's FIRST item on the list, so it stayed at the top when
+ * that item moved, over a step it does not describe. Its last paragraph is the item's: hung there,
+ * it goes where the item goes. What comes before a blank line stays with the list.
+ */
+function liftFirstComments(doc: Document): { list: YAMLSeq; first: Node; comment: string }[] {
+    const out: { list: YAMLSeq; first: Node; comment: string }[] = []
+    for (const list of listsIn(doc.contents)) {
+        const first = list.items[0] as Node | undefined
+        const comment = list.commentBefore
+        if (!comment || list.flow || !(isMap(first) || isSeq(first) || isScalar(first)) || first.commentBefore) continue
+        const cut = comment.lastIndexOf('\n\n')
+        first.commentBefore = cut < 0 ? comment : comment.slice(cut + 2)
+        list.commentBefore = cut < 0 ? undefined : comment.slice(0, cut)
+        out.push({ list, first, comment })
+    }
+    return out
+}
+
+/** A value's data as a key: the same whatever the order of its keys. */
+function dataKey(v: unknown): string {
+    return JSON.stringify(v, (_, x) => (isPlainObject(x)
+        ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x)) ?? 'undefined'
+}
+
+/**
+ * The mappings of the original's lists that the new data holds no more often than the original did:
+ * one that turns up in a list it was not in has MOVED there and takes its text along. A copy (it
+ * turns up more often) is new content and does not repeat the comments. An item with an alias inside
+ * is left out: elsewhere in the file its anchor may come later.
+ */
+function movable(doc: Document, value: unknown): Pick<Track, 'moved' | 'elsewhere'> {
+    const wanted = new Map<string, number>()
+    const count = (v: unknown) => {
+        if (Array.isArray(v)) for (const i of v) {
+            if (isPlainObject(i)) { const k = dataKey(i); wanted.set(k, (wanted.get(k) ?? 0) + 1) }
+            count(i)
+        } else if (isPlainObject(v)) Object.values(v).forEach(count)
+    }
+    count(value)
+    const moved = new Map<string, Node[]>()
+    for (const list of listsIn(doc.contents)) for (const n of list.items as Node[]) {
+        if (!isMap(n)) continue
+        const k = dataKey(toJs(n, doc))
+        if (wanted.has(k)) moved.set(k, [...(moved.get(k) ?? []), n])
+    }
+    const elsewhere = new Set<Node>()
+    for (const [k, nodes] of moved) {
+        if (wanted.get(k)! > nodes.length || nodes.some(holdsAlias)) moved.delete(k)
+        else if (wanted.get(k) === nodes.length) for (const n of nodes) {
+            // (an anchor's data also lives on at its uses, which says nothing about the item itself)
+            if (!(n as { anchor?: string }).anchor) elsewhere.add(n)
+        }
+    }
+    return { moved, elsewhere }
+}
+
+function holdsAlias(node: unknown): boolean {
+    return isAlias(node) || (isSeq(node) && node.items.some(holdsAlias))
+        || (isMap(node) && node.items.some((p) => holdsAlias(p.value)))
+}
+
+/** Whether a node's text has a comment anywhere. */
+function holdsComment(node: unknown): boolean {
+    if (!node || typeof node !== 'object') return false
+    const n = node as { comment?: string | null; commentBefore?: string | null }
+    return !!n.comment || !!n.commentBefore || (isSeq(node) && node.items.some(holdsComment))
+        || (isMap(node) && node.items.some((p) => holdsComment(p.key) || holdsComment(p.value)))
+}
+
+/** Writes the one-line collections around those nodes as blocks: a comment ends its line. */
+function openAround(node: unknown, targets: Set<Node>): boolean {
+    if (targets.has(node as Node)) return true
+    const inside = isSeq(node) ? node.items.map((i) => openAround(i, targets))
+        : isMap(node) ? node.items.map((p) => openAround(p.value, targets)) : []
+    if (!inside.includes(true)) return false
+    ;(node as YAMLSeq).flow = false
+    return true
+}
+
+/** The original node of an item that moved here from another list, or undefined. */
+function movedNode(value: unknown, track: Track, inFlow: boolean): Node | undefined {
+    if (!isPlainObject(value)) return undefined
+    const node = track.moved.get(dataKey(value))?.find((n) => !track.kept.has(n))
+    if (!node) return undefined
+    if (inFlow && holdsComment(node)) track.commented.add(node)
+    track.kept.add(node)
+    return node
+}
+
+/** New content, except the items in it that moved there: those keep their text. */
+function create(value: unknown, doc: Document, track: Track, inFlow: boolean): Node {
+    const node = doc.createNode(value) as Node
+    const adopt = (n: unknown, v: unknown) => {
+        if (isSeq(n) && Array.isArray(v)) v.forEach((x, i) => {
+            const moved = movedNode(x, track, inFlow)
+            if (moved) n.items[i] = moved
+            else adopt(n.items[i], x)
+        })
+        else if (isMap(n) && isPlainObject(v)) for (const p of n.items) adopt(p.value, v[keyOf(p)])
+    }
+    adopt(node, value)
+    return node
+}
 
 /**
  * The author's layout conventions, read off the original text so new/re-emitted nodes follow them:
@@ -116,7 +244,7 @@ function merge(node: Node | null | undefined, value: unknown, doc: Document, tra
         // only): it becomes its own copy, and the anchor and its other uses stay as they were.
         if (deepEqual(toJs(node, doc), value)) return node
         track.structural = true
-        return doc.createNode(value) as Node
+        return create(value, doc, track, inFlow)
     }
     if (isPlainObject(value) && isMap(node)) {
         const wanted = Object.entries(value).filter(([, v]) => v !== undefined)
@@ -139,7 +267,12 @@ function merge(node: Node | null | undefined, value: unknown, doc: Document, tra
             if (fromMerge(k, v)) continue
             const pair = node.items.find((p) => !isMergePair(p) && keyOf(p) === k)
             if (pair) pair.value = merge(pair.value as Node, v, doc, track, inFlow || !!node.flow)
-            else { node.items.push(doc.createPair(k, v) as Pair); track.structural = true }
+            else {
+                const added = doc.createPair(k, v) as Pair
+                added.value = create(v, doc, track, inFlow || !!node.flow)
+                node.items.push(added)
+                track.structural = true
+            }
         }
         return node
     }
@@ -150,22 +283,30 @@ function merge(node: Node | null | undefined, value: unknown, doc: Document, tra
         const newIds = new Set<string | undefined>(value.map(identity).filter((id) => id !== undefined))
         const flowItems = old.length > 0 && old.every((n) => isMap(n) && n.flow)
         if (value.length !== old.length) track.structural = true
+        // what each new item was: settled for the whole list before anything is merged, the surest
+        // match first, so an inserted item cannot take the node of one that only shifted
+        const from = value.map(() => -1)
+        const claim = (match: (v: unknown, i: number) => number) => value.forEach((v, i) => {
+            if (from[i] >= 0) return
+            const j = match(v, i)
+            if (j >= 0) { from[i] = j; used.add(j); track.kept.add(old[j]) }
+        })
+        // 1. the same value, preferably at the same position — reuse the node untouched
+        claim((v, i) => sameIndexIf(i, old.length, used, (k) => deepEqual(oldJson[k], v)))
+        claim((v) => oldJson.findIndex((o, k) => !used.has(k) && deepEqual(o, v)))
+        // 2. the same item (same type + identity), edited — merge into it
+        const sameItem = (v: unknown, k: number) => identity(v) !== undefined && identity(oldJson[k]) === identity(v)
+        claim((v, i) => sameIndexIf(i, old.length, used, (k) => sameItem(v, k)))
+        claim((v) => oldJson.findIndex((_, k) => !used.has(k) && sameItem(v, k)))
         node.items = value.map((v, i) => {
-            // 1. the same value, preferably at the same position — reuse the node untouched
-            let j = sameIndexIf(i, old.length, used, (k) => deepEqual(oldJson[k], v))
-            if (j < 0) j = oldJson.findIndex((o, k) => !used.has(k) && deepEqual(o, v))
-            // 2. the same item (same type + identity), edited — merge into it
-            if (j < 0 && isPlainObject(v)) {
-                const id = identity(v)
-                if (id) {
-                    j = sameIndexIf(i, old.length, used, (k) => identity(oldJson[k]) === id)
-                    if (j < 0) j = oldJson.findIndex((o, k) => !used.has(k) && identity(o) === id)
-                }
-            }
+            let j = from[i]
+            // … or an item of another list, moved here
+            const moved = j < 0 ? movedNode(v, track, inFlow || !!node.flow) : undefined
+            if (moved) { track.structural = true; return moved }
             // 3. the same kind of thing at the same position, edited: an anonymous container, or an item
             //    whose name itself changed (a relabelled button) — when the old item's name is nowhere
             //    in the new list, it did not move elsewhere
-            if (j < 0 && isPlainObject(v) && i < old.length && !used.has(i) && (isMap(old[i]) || isAlias(old[i]))
+            if (j < 0 && isPlainObject(v) && i < old.length && !used.has(i) && !track.kept.has(old[i]) && !track.elsewhere.has(old[i]) && (isMap(old[i]) || isAlias(old[i]))
                 && (oldJson[i] as Plain)?.type === v.type
                 && (identity(oldJson[i]) === identity(v) || !newIds.has(identity(oldJson[i]))
                     || onlyItsAliasesKeepTheName(old, value, i, oldJson))) j = i
@@ -173,11 +314,12 @@ function merge(node: Node | null | undefined, value: unknown, doc: Document, tra
             if (j < 0 && i < old.length && !used.has(i) && isScalar(old[i]) && !isPlainObject(v) && !Array.isArray(v)) j = i
             if (j >= 0) {
                 used.add(j)
+                track.kept.add(old[j])
                 if (j !== i) track.structural = true
                 return merge(old[j], v, doc, track, inFlow || !!node.flow)
             }
             track.structural = true
-            const created = doc.createNode(v) as Node
+            const created = create(v, doc, track, inFlow || !!node.flow)
             if (flowItems && isMap(created)) created.flow = true
             return created
         })
@@ -194,7 +336,7 @@ function merge(node: Node | null | undefined, value: unknown, doc: Document, tra
     }
     if (node && deepEqual(toJs(node, doc), value)) return node
     track.structural = true
-    return doc.createNode(value) as Node
+    return create(value, doc, track, inFlow)
 }
 
 /**

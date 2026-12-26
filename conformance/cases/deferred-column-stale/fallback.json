@@ -1,0 +1,39 @@
+{
+  "rows" : {
+    "fragments" : [ {
+      "action" : "Replace",
+      "data" : {
+        "crud" : {
+          "page" : {
+            "content" : [ { }, {
+              "_rowNumber" : 1
+            } ],
+            "pageSize" : 2,
+            "totalElements" : 2
+          }
+        }
+      }
+    } ],
+    "wireVersion" : "3.0"
+  },
+  "tampered" : {
+    "appData" : {
+      "_restfetchError" : {
+        "message" : "Not available.",
+        "reason" : "refused",
+        "status" : 403
+      }
+    },
+    "wireVersion" : "3.0"
+  },
+  "missing" : {
+    "appData" : {
+      "_restfetchError" : {
+        "message" : "Not available.",
+        "reason" : "refused",
+        "status" : 403
+      }
+    },
+    "wireVersion" : "3.0"
+  }
+}

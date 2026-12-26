@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url'
 
 /** The job groups, each the `needs.changes.outputs.<group>` a job of run_tests.yml reads. */
 export const GROUPS = [
-  'java', // backend-tests (the Java reactor with its tests, and the .NET suite)
+  'java', // backend-tests (the Java reactor with its tests) and dotnet-tests (the .NET suite)
   'micronaut5', // micronaut-5
   'e2e', // e2e-legs (+ the `e2e` aggregator)
   'intellij', // intellij-plugin
@@ -62,7 +62,7 @@ export const RULES = [
   ['design/figma/', ALL],
   ['design/', []],
 
-  // the ports: each has its own suite (the .NET one rides backend-tests)
+  // the ports: each has its own suite (the .NET one is dotnet-tests, on the java scope)
   ['backend/python/', ['python']],
   ['backend/dotnet/', ['java']],
   ['backend/typescript/', ['typescript']],

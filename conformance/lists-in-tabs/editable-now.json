@@ -274,6 +274,7 @@
       "length",
       "line",
       "linkTo",
+      "load",
       "lookup",
       "mainFilter",
       "mappedValue",

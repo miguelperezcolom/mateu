@@ -715,8 +715,14 @@ const evaluateNode = (node: Node, scope: Scope): unknown => {
         case 'member': {
             const obj = evaluateNode(node.obj, scope)
             if (node.optional && (obj === null || obj === undefined)) throw SHORT_CIRCUIT
+            // in a step's `when:`, `?.` guards the whole rest of its chain: `state.a?.b.c` is the same
+            // for `a` missing and for `a = {}` (evaluate, for rules, keeps JavaScript's TypeError)
+            if (absentReads && (obj === null || obj === undefined) && absentReads.softened.has(node)) throw SHORT_CIRCUIT
             const key = typeof node.prop === 'string' ? node.prop : propertyKey(evaluateNode(node.prop, scope))
-            return getMember(obj, key, node)
+            const value = getMember(obj, key, node)
+            // a step's `when:` counts the reads of a value the browser does not have (evaluateCondition)
+            if (absentReads && value === undefined && !absentReads.guarded.has(node)) absentReads.count++
+            return value
         }
         case 'call': {
             let self: unknown
@@ -725,6 +731,7 @@ const evaluateNode = (node: Node, scope: Scope): unknown => {
                 const callee = node.callee
                 self = evaluateNode(callee.obj, scope)
                 if (callee.optional && (self === null || self === undefined)) throw SHORT_CIRCUIT
+                if (absentReads && (self === null || self === undefined) && absentReads.softened.has(callee)) throw SHORT_CIRCUIT
                 const key = typeof callee.prop === 'string' ? callee.prop : propertyKey(evaluateNode(callee.prop, scope))
                 fn = getMember(self, key, callee)
             } else {
@@ -780,6 +787,141 @@ const evaluateNode = (node: Node, scope: Scope): unknown => {
 }
 
 // ── public API ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * While {@link evaluateCondition} runs: how many reads gave a value the browser does not have
+ * (undefined: a key it was never sent) and were not guarded. Null when nothing is counting, so a
+ * rule's evaluation only pays one null check per member read.
+ */
+let absentReads: { count: number; guarded: Set<Node>; softened: Set<Node> } | null = null
+
+const guardedReadsByTree = new WeakMap<Node, Guards>()
+
+/**
+ * The member reads of a tree that the author guarded against a missing value: the left side of
+ * `??`, a read through `?.` (the object and the member), a side of `==` or `!=` compared with
+ * null or undefined, a side of `===` or `!==` compared with undefined. Not `=== null` (a missing
+ * value is not null) and not `typeof` (the native renderers do not have it).
+ */
+const guardedReads = (root: Node): Guards => {
+    const known = guardedReadsByTree.get(root)
+    if (known) return known
+    const guarded = new Set<Node>()
+    const softened = new Set<Node>()
+    let callbacks = false
+    // the links of an optional chain above its first `?.`: read through it, so guarded too
+    const soften = (chain: Node) => {
+        const links: Node[] = []
+        for (let n: Node | undefined = chain; n && (n.k === 'member' || n.k === 'call');) {
+            links.push(n)
+            n = n.k === 'member' ? n.obj : n.callee
+        }
+        let optionalAt = -1
+        links.forEach((l, i) => { if ((l.k === 'member' || l.k === 'call') && l.optional) optionalAt = i })
+        for (let i = 0; i < optionalAt; i++) {
+            const l = links[i]
+            if (l.k === 'member') { softened.add(l); guarded.add(l) }
+            // a method call on the way is guarded too: `state.a?.b.includes("x")`
+            if (l.k === 'call' && l.callee.k === 'member') { softened.add(l.callee); guarded.add(l.callee) }
+        }
+    }
+    const guard = (n: Node | undefined) => {
+        if (!n) return
+        if (n.k === 'chain') guard(n.expr)
+        else if (n.k === 'member') guarded.add(n)
+    }
+    const undef = (n: Node) => (n.k === 'lit' && n.v === undefined) || (n.k === 'unary' && n.op === 'void')
+    const nullish = (n: Node) => undef(n) || (n.k === 'lit' && n.v === null)
+    const visit = (n: unknown): void => {
+        if (!n || typeof n !== 'object') return
+        if (Array.isArray(n)) { n.forEach(visit); return }
+        const node = n as Node
+        if (typeof (node as { k?: unknown }).k === 'string') {
+            if (node.k === 'arrow') callbacks = true
+            if (node.k === 'call' && !conditionCallAllowed(node)) callbacks = true
+            if (node.k === 'chain') soften(node.expr)
+            if (node.k === 'logic' && node.op === '??') guard(node.left)
+            // `== null` / `!= null` (also `== undefined`) and `=== undefined` / `!== undefined`;
+            // `=== null` is no guard: a missing value is not null, so `state.x !== null` is true
+            if (node.k === 'bin' && (node.op === '==' || node.op === '!=')) {
+                if (nullish(node.right)) guard(node.left)
+                if (nullish(node.left)) guard(node.right)
+            }
+            if (node.k === 'bin' && (node.op === '===' || node.op === '!==')) {
+                if (undef(node.right)) guard(node.left)
+                if (undef(node.left)) guard(node.right)
+            }
+            // `?.` guards the whole read: `state.a?.b` is the same for `a` missing and for `a = {}`
+            if (node.k === 'member' && node.optional) { guard(node.obj); guarded.add(node) }
+            if (node.k === 'call' && node.optional) guard(node.callee)
+        }
+        for (const value of Object.values(node)) if (value && typeof value === 'object') visit(value)
+    }
+    visit(root)
+    const guards = { guarded, softened, callbacks }
+    guardedReadsByTree.set(root, guards)
+    return guards
+}
+
+/**
+ * The calls a step's `when:` may make, the same in the four evaluators: these string methods and
+ * these Math functions. Any other call (`lines.some(Boolean)`, a callback, a global function) makes
+ * the condition unknown — an allowed list is easier to keep equal than a forbidden one.
+ */
+export const CONDITION_METHODS: ReadonlySet<string> = new Set(['includes', 'startsWith', 'endsWith', 'toLowerCase', 'toUpperCase', 'trim'])
+export const CONDITION_MATH: ReadonlySet<string> = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil'])
+
+const conditionCallAllowed = (node: Node): boolean => {
+    if (node.k !== 'call' || node.callee.k !== 'member' || typeof node.callee.prop !== 'string') return false
+    const callee = node.callee
+    const name = callee.prop as string
+    if (callee.obj.k === 'id' && callee.obj.name === 'Math') return CONDITION_MATH.has(name)
+    return CONDITION_METHODS.has(name)
+}
+
+/** What guardedReads finds in a tree: the guarded reads, the softened chain links, and whether
+ *  it has a callback (`lines.some(l => l.error)`), which a step's `when:` does not support. */
+interface Guards { guarded: Set<Node>; softened: Set<Node>; callbacks: boolean }
+
+/** What a flow step's `when:` decides: a value, or why there is none. */
+export type ConditionResult =
+    | { ok: true; value: unknown }
+    | { ok: false; reason: 'absent' | 'error' | 'unsupported'; error?: unknown }
+
+/**
+ * Evaluates a flow step's `when:` — the rules' language, with ONE difference that is the safe side
+ * of a value the browser does not have (a field the user may not see is never sent): a read of a
+ * missing key that nothing guards makes the condition unknown, and the step is skipped. Without it
+ * `!(state.x > 0)` over a hidden `x` is true. A read counts only if it is evaluated: the side of
+ * `&&`, `||`, `??` or `? :` that is not taken reads nothing. An expression that does not parse or
+ * throws is unknown too, and so is one with a callback (`lines.some(l => l.error)`): only the web
+ * has them. `?.` guards the whole rest of its chain. Rules do not use this: they keep {@link evaluate} and its values.
+ * Pinned by conformance/client/flow-steps.json (`conditions`).
+ */
+export const evaluateCondition = (source: string, context: Record<string, unknown> = {}): ConditionResult => {
+    let node: Node
+    try {
+        node = compiled(source)
+    } catch (error) {
+        return { ok: false, reason: 'error', error }
+    }
+    const vars: Record<string, unknown> = Object.create(null)
+    for (const key of Object.keys(context)) vars[key] = context[key]
+    const outer = absentReads
+    try {
+        const guards = guardedReads(node)
+        // only CONDITION_METHODS and CONDITION_MATH may be called in a `when:` (callbacks over
+        // lists work only on the web); anything else is unsupported (rules keep them)
+        if (guards.callbacks) return { ok: false, reason: 'unsupported' }
+        absentReads = { count: 0, guarded: guards.guarded, softened: guards.softened }
+        const value = evaluateNode(node, { vars })
+        return absentReads!.count > 0 ? { ok: false, reason: 'absent' } : { ok: true, value }
+    } catch (error) {
+        return { ok: false, reason: 'error', error }
+    } finally {
+        absentReads = outer
+    }
+}
 
 const MAX_CACHED = 500
 const cache = new Map<string, Node>()

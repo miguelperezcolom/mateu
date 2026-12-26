@@ -314,7 +314,21 @@ const notify = (which, payload) => {
 export const viewGuard = { generation: 0 }
 
 /** Another screen starts: whatever of the previous one is still in flight will no longer be applied. */
-export function beginView() { return ++viewGuard.generation }
+export function beginView() {
+  const next = ++viewGuard.generation
+  for (const gone of [...viewLeft]) gone()
+  return next
+}
+const viewLeft = new Set()
+
+/** `wait`, or `gone` as soon as another screen starts: a wait nothing would settle any more (a question
+ *  the user left unanswered on the previous screen) must not hold what waits on it for ever. */
+export function unlessViewLeaves(wait, gone) {
+  let leave
+  const left = new Promise((resolve) => { leave = () => resolve(gone) })
+  viewLeft.add(leave)
+  return Promise.race([wait, left]).finally(() => viewLeft.delete(leave))
+}
 
 /** The current screen (to stamp a request on its way out). */
 export function currentView() { return viewGuard.generation }

@@ -1,7 +1,7 @@
 import { keyFigureText } from '../i18n.mjs'
 import { pageListingNodeOf } from './listing.mjs'
 import { autoTrail, parentCrumb, noteSeenTitle, serverTrail } from '../breadcrumbs.mjs'
-import { HOST_ID, actionsOf, dynFormMetadataOf, fieldListOf, formSectionsOf } from './tree.mjs'
+import { HOST_ID, actionsOf, dynFormMetadataOf, fieldListOf, formSectionsOf, noteOverlayDismissed } from './tree.mjs'
 import { buttonRouteOf, heldAppScope, interpolate } from './content.mjs'
 import { actionState, flatActionLeavesOf, selectionOf } from '../actionTree.mjs'
 import { findByType, listingOf, listingSearchStateOf } from './listing.mjs'
@@ -484,6 +484,7 @@ export function secondaryActionOf(detail, toolbar) {
 export function dismissOverlay(reg) {
   if (!reg.stack || !reg.stack.length) return reg
   const id = reg.stack[reg.stack.length - 1]
+  noteOverlayDismissed(id)
   const contexts = { ...reg.contexts }
   delete contexts[id]
   return { ...reg, contexts, stack: reg.stack.slice(0, -1) }

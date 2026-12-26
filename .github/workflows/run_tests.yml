@@ -1182,7 +1182,7 @@ jobs:
   # Until now the rest of run_tests.yml built the whole backend with -DskipTests and never invoked
   # pytest or dotnet test, so ~1000 core tests, the .NET/Python golden suites AND the conformance
   # corpus all ran only on whoever remembered — a port could drift from the wire with every check
-  # still green. This job runs the Java and .NET ones (the Python suite has its own `python` job
+  # still green. This job runs the Java one, `dotnet-tests` the .NET one (the Python suite has its own `python` job
   # above, on every supported interpreter); each suite includes its wire-conformance runner.
   backend-tests:
     needs: changes
@@ -1274,6 +1274,21 @@ jobs:
           name: japicmp-reports
           path: backend/shared/*/target/japicmp/
           if-no-files-found: ignore
+
+  # The .NET port's suite, coverage floors and packages. A job of its own: it ran after the Java build in
+  # backend-tests, which then took 70 of its 75 minutes, and a slower host cut the job (2026-12-26).
+  dotnet-tests:
+    needs: changes
+    if: needs.changes.outputs.java == 'true'
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 60 || 35 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # self-hosted only: a per-runner .NET directory (no-op on GitHub-hosted)
+      - uses: ./.github/actions/self-hosted-setup
 
       # The .NET port targets net10.0 (the current LTS).
       - name: Set up .NET
@@ -1377,6 +1392,7 @@ jobs:
       - renderer-vb
       - renderer-vaadin-aura
       - backend-tests
+      - dotnet-tests
       - micronaut-5
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 5

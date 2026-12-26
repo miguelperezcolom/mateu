@@ -8,8 +8,11 @@ import io.mateu.uidl.di.MateuBeanProvider;
 import io.mateu.uidl.interfaces.RoutedClassProvider;
 import java.util.Collection;
 import java.util.List;
+import org.springframework.beans.factory.support.AbstractBeanDefinition;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.ClassPathBeanDefinitionScanner;
 import reactor.core.publisher.Flux;
 
 /**
@@ -21,6 +24,37 @@ import reactor.core.publisher.Flux;
  * full server side of a {@code /mateu/v3/sync} request.
  */
 public final class TestMateu implements AutoCloseable {
+
+  /**
+   * What {@code ctx.scan("io.mateu.core")} finds, read once per JVM: the test class path does not
+   * change, and reading it again for every backend was most of the time of the suites that boot one
+   * per request. Only the definitions are shared, never a context or a bean: each backend gets its
+   * own copies, in the order the scan found them.
+   */
+  private static final class Core {
+    static final DefaultListableBeanFactory DEFINITIONS = scan();
+
+    private static DefaultListableBeanFactory scan() {
+      var found = new DefaultListableBeanFactory();
+      var scanner = new ClassPathBeanDefinitionScanner(found);
+      // the context registers those processors itself
+      scanner.setIncludeAnnotationConfig(false);
+      scanner.scan("io.mateu.core");
+      return found;
+    }
+  }
+
+  private static void registerCore(AnnotationConfigApplicationContext ctx) {
+    for (var name : Core.DEFINITIONS.getBeanDefinitionNames()) {
+      // as the scan does, what was registered by hand under the same name stays
+      if (!ctx.containsBeanDefinition(name)) {
+        ctx.registerBeanDefinition(
+            name,
+            ((AbstractBeanDefinition) Core.DEFINITIONS.getBeanDefinition(name))
+                .cloneBeanDefinition());
+      }
+    }
+  }
 
   // Not final: close() drops both. Most suites keep their TestMateu in a static field, and a test
   // class stays loaded for the whole surefire JVM, so a closed context still referenced from there
@@ -120,7 +154,7 @@ public final class TestMateu implements AutoCloseable {
         ctx.registerBean(name, RoutedClassProvider.class, () -> () -> uiClass);
       }
     }
-    ctx.scan("io.mateu.core");
+    registerCore(ctx);
     ctx.refresh();
     // Framework internals resolve beans through this static holder (MateuBeanProvider.get()).
     MateuBeanProvider.setBeanProvider(ctx.getBean(BeanProvider.class));
@@ -145,7 +179,7 @@ public final class TestMateu implements AutoCloseable {
       ctx.registerBean(
           name, io.mateu.uidl.interfaces.RouteResolver.class, () -> compiledRoutesOf(uiClass));
     }
-    ctx.scan("io.mateu.core");
+    registerCore(ctx);
     ctx.refresh();
     MateuBeanProvider.setBeanProvider(ctx.getBean(BeanProvider.class));
     return new TestMateu(ctx);
@@ -163,8 +197,20 @@ public final class TestMateu implements AutoCloseable {
     return this;
   }
 
+  /** What a renderer that loads parts after the page says of itself. */
+  public static final String LOADS_LATER = "test/1 loads/1";
+
+  private String renderer;
+
+  /** Requests from now on come from {@code renderer} (null: from one that does not say). */
+  public TestMateu renderer(String renderer) {
+    this.renderer = renderer;
+    return this;
+  }
+
   private FakeHttpRequest request(RunActionRqDto rq) {
-    return new FakeHttpRequest(rq).withSelfBaseUrl(selfBaseUrl);
+    var httpRequest = new FakeHttpRequest(rq).withSelfBaseUrl(selfBaseUrl);
+    return renderer == null ? httpRequest : httpRequest.withHeader("X-Mateu-Renderer", renderer);
   }
 
   /** Initial page load for a route — what the browser does when navigating to it. */

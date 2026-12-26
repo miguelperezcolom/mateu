@@ -1,0 +1,181 @@
+{
+  "page" : {
+    "commands" : [ {
+      "data" : "Team",
+      "type" : "SetWindowTitle"
+    } ],
+    "fragments" : [ {
+      "action" : "Replace",
+      "component" : {
+        "children" : [ {
+          "children" : [ {
+            "cssClasses" : "mateu-section",
+            "metadata" : {
+              "content" : {
+                "children" : [ {
+                  "children" : [ {
+                    "children" : [ {
+                      "children" : [ {
+                        "metadata" : {
+                          "colspan" : 1,
+                          "dataType" : "string",
+                          "fieldId" : "team",
+                          "label" : "Team",
+                          "optionsColumns" : 1,
+                          "sliderMax" : 100,
+                          "stereotype" : "regular",
+                          "type" : "FormField"
+                        },
+                        "type" : "ClientSide"
+                      } ],
+                      "metadata" : {
+                        "type" : "FormRow"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "autoResponsive" : true,
+                      "expandColumns" : true,
+                      "maxColumns" : 1,
+                      "type" : "FormLayout"
+                    },
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "type" : "VerticalLayout"
+                  },
+                  "style" : "width: 100%;",
+                  "type" : "ClientSide"
+                } ],
+                "metadata" : {
+                  "type" : "Div"
+                },
+                "style" : "flex: 1; min-width: 0; width:100%;",
+                "type" : "ClientSide"
+              },
+              "type" : "Card",
+              "variants" : [ "outlined" ]
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "pageTitle" : "Deferred hidden page",
+            "pageType" : "form",
+            "title" : "Team",
+            "type" : "Page"
+          },
+          "type" : "ClientSide"
+        } ],
+        "initialData" : {
+          "team" : "Eight"
+        },
+        "pageType" : "form",
+        "route" : "_empty",
+        "type" : "ServerSide"
+      },
+      "state" : {
+        "team" : "Eight"
+      }
+    } ],
+    "wireVersion" : "3.0"
+  },
+  "part" : {
+    "appData" : {
+      "_restfetchError" : {
+        "message" : "Not available.",
+        "reason" : "refused",
+        "status" : 403
+      }
+    },
+    "wireVersion" : "3.0"
+  },
+  "listing" : {
+    "commands" : [ {
+      "data" : "Employees",
+      "type" : "SetWindowTitle"
+    } ],
+    "fragments" : [ {
+      "action" : "Replace",
+      "component" : {
+        "actions" : [ {
+          "id" : "search"
+        }, {
+          "id" : "action-on-row-*"
+        }, {
+          "id" : "action-on-view-*"
+        } ],
+        "children" : [ {
+          "children" : [ {
+            "metadata" : {
+              "autoFocusOnSearchText" : true,
+              "columns" : [ {
+                "metadata" : {
+                  "autoWidth" : true,
+                  "dataType" : "string",
+                  "label" : "Id",
+                  "resizable" : true,
+                  "sortable" : true,
+                  "stereotype" : "regular",
+                  "type" : "GridColumn",
+                  "weight" : 3.0
+                },
+                "type" : "ClientSide"
+              } ],
+              "crudlType" : "table",
+              "filtersLayout" : "inline",
+              "gridLayout" : "auto",
+              "pageSize" : 10,
+              "searchOnEnter" : true,
+              "searchable" : false,
+              "type" : "Crud"
+            },
+            "sizing" : "fill",
+            "style" : "min-width: min(30rem, 100%); display: block;",
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "pageTitle" : "Employees listing",
+            "pageType" : "collection",
+            "title" : "Employees",
+            "type" : "Page"
+          },
+          "type" : "ClientSide"
+        } ],
+        "pageType" : "collection",
+        "route" : "_empty",
+        "triggers" : [ {
+          "actionId" : "search",
+          "times" : 1,
+          "type" : "OnLoad"
+        } ],
+        "type" : "ServerSide"
+      }
+    } ],
+    "wireVersion" : "3.0"
+  },
+  "rows" : {
+    "fragments" : [ {
+      "action" : "Replace",
+      "data" : {
+        "crud" : {
+          "page" : {
+            "content" : [ { } ],
+            "pageSize" : 1,
+            "totalElements" : 1
+          }
+        }
+      }
+    } ],
+    "wireVersion" : "3.0"
+  },
+  "cell" : {
+    "appData" : {
+      "_restfetchError" : {
+        "message" : "Not available.",
+        "reason" : "refused",
+        "status" : 403
+      }
+    },
+    "wireVersion" : "3.0"
+  }
+}
