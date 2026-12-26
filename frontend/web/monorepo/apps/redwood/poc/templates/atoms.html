@@ -426,7 +426,7 @@
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->

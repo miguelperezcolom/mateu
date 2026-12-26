@@ -1758,6 +1758,8 @@ body:not(.mateu-scrolled) .mateu-sticky-header ~ .oj-sp-public-primary-content-c
 .mateu-matrix .mateu-matrix-changed .mateu-matrix-text { font-style: italic; }
 .mateu-matrix .mateu-matrix-changed .mateu-matrix-text::after { content: " \2022"; color: rgb(0, 110, 200); }
 .mateu-matrix .mateu-matrix-icon { margin-inline-end: 0.25rem; }
+/* a phone's heading: the row's name over its layer, each on its line however long the name is */
+.mateu-matrix-stacked .oj-datagrid-row-header-cell .oj-datagrid-header-cell-content { display: block; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .mateu-matrix-box .mateu-matrix-topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; }
 .mateu-matrix-box .mateu-matrix-filter { max-width: 18rem; }
 .mateu-matrix-box .mateu-matrix-layerbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; margin-bottom: 0.5rem; }

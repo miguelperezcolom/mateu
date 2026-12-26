@@ -7410,6 +7410,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const m = view.grid
     const refs = view.refs
     const layered = Object.keys(refs).length > 0
+    const narrow = matrixOnPhone()
     const gridId = stateId.replace(/[^A-Za-z0-9_-]/g, '_')
     const columns = m.columns || []
     const attributeColumns = m.attributeColumns || []
@@ -7433,7 +7434,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const cellsOf = (row, key, depth) => {
       // a layer's sub-row names its row AND its layer, each of them: the grid scrolls inside its frame,
       // and «Sold» alone could not be told whose it is once the first one was out of sight
-      const out = { id: key, label: row.label || '', _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
+      // (a phone's narrow heading has the layer on a line of its own)
+      const out = { id: key, label: row.layerLabel && narrow ? `${row.rowLabel}\n${row.layerLabel}` : row.label || '', _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
       attributeColumns.forEach((col, i) => { out['a' + i] = (row.attributes || {})[col.id] == null ? '' : String(row.attributes[col.id]) })
       rows.push({ id: row.id, key, label: row.label || '', depth, editable: !!row.editable, editor: row.editor || null, cells: row.cells || [] })
       keyOfRow[row.id] = key
@@ -7578,6 +7580,33 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       lines: spacing.line > 1.3 ? Math.ceil(2 * 12 * spacing.line + 4) + 'px' : '' }
   }
 
+  const windowWidthNow = () => (typeof window !== 'undefined' && window.innerWidth) || 1440
+  /** Whether the window is a phone's, where the ordinary heading column (14rem) left one day in view. */
+  function matrixOnPhone(windowWidth = windowWidthNow()) { return windowWidth < 600 && appDensity() !== 'dense' }
+
+  /** What a phone's page and the grid's border take from the window, a 16px character and a cell's padding. */
+  const PHONE_GUTTERS = 34
+  const PHONE_CHAR = 9
+  const PHONE_CELL_PAD = 16
+
+  /**
+   * A matrix's widths on a phone, in px: the columns as narrow as their widest text allows (80–104px) and
+   * the row heading what is left beside three whole ones (two under 360px), its text on two lines.
+   */
+  function phoneMatrixWidths(spec, windowWidth = windowWidthNow(), spacing = readerTextSpacing()) {
+    const char = PHONE_CHAR + spacing.letter
+    const longest = (texts) => texts.reduce((n, t) => Math.max(n, String(t == null ? '' : t).length), 0)
+    const cells = spec.rows.flatMap((r) => r.cells || [])
+    const text = Math.max(longest(cells.map((c) => c && c.value)), longest(spec.columns.flatMap((c) => String(c.label || '').split(' '))))
+    const column = Math.min(104, Math.max(80, Math.ceil(text * char + PHONE_CELL_PAD + (cells.some((c) => c && c.icon) ? 20 : 0))))
+    const whole = windowWidth < 360 ? 2 : 3
+    const header = Math.min(224, Math.max(104, Math.floor((windowWidth - PHONE_GUTTERS - whole * column) / spec.rowHeaderKeys.length)))
+    // two lines: a layer's under its row's name, or a name that does not fit in one
+    const twoLines = spec.layers.length >= 2
+      || longest(spec.rows.map((r) => r.label).concat(spec.sectionLabels || [])) * char + PHONE_CELL_PAD > header
+    return { header: header + 'px', column: column + 'px', rowHeight: twoLines ? 3.5 : 2.375 }
+  }
+
   /** The data tree the row filter keeps (sections only while one of their rows is kept). */
   function matrixFilteredData(spec, text) {
     if (!String(text == null ? '' : text).trim()) return spec.data
@@ -7708,13 +7737,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const selectable = spec.selection !== 'none'
     // the frame ends where the columns end: at the page's whole width it kept a blank band after the last
     // one. (Its figures stay close enough to be read across; with many columns the page is the limit.)
-    const headerWidth = dense ? denseWidths.header : '14rem'
-    const cellWidth = dense ? denseWidths.column : '6.5rem'
+    const phone = matrixOnPhone() ? phoneMatrixWidths(spec) : null
+    const headerWidth = dense ? denseWidths.header : phone ? phone.header : '14rem'
+    const cellWidth = dense ? denseWidths.column : phone ? phone.column : '6.5rem'
+    const rowHeight = phone ? phone.rowHeight : 2.375
     const grouped = spec.columnHeaders.some((h) => h && h.children)
-    const tall = dense ? 2.5 + (grouped ? 1.5 : 0) + displayRows.length * 1.5 > 40 : 3 + (grouped ? 2.25 : 0) + displayRows.length * 2.375 > 36
+    const tall = dense ? 2.5 + (grouped ? 1.5 : 0) + displayRows.length * 1.5 > 40 : 3 + (grouped ? 2.25 : 0) + displayRows.length * rowHeight > 36
     const frameWidth = `(${spec.rowHeaderKeys.length} * ${headerWidth} + ${spec.columns.length} * ${cellWidth} + ${tall ? '1rem' : '2px'})`
     return {
       isMatrix: true,
+      boxClass: phone && spec.layers.length >= 2 ? 'mateu-matrix-stacked' : '',
       // the bars over the grid end with it, but keep room for their own controls
       boxStyle: { maxWidth: `max(40rem, calc${frameWidth})` },
       gridId: 'mateuMatrix-' + spec.gridId,
@@ -7774,9 +7806,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // (an OBJECT: JET's :style does not accept the CSS string)
       gridStyle: { width: '100%', maxWidth: `calc${frameWidth}`, height: dense
         ? Math.min(40, 2.5 + (spec.columnHeaders.some((h) => h && h.children) ? 1.5 : 0) + displayRows.length * 1.5) + 'rem'
-        : Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
-      rowHeaderWidth: 'width:' + (dense ? denseWidths.header : '14rem'),
-      columnWidth: 'width:' + (dense ? denseWidths.column + (denseWidths.lines ? ';height:' + denseWidths.lines : '') : '6.5rem'),
+        : Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * rowHeight) + 'rem' },
+      rowHeaderWidth: 'width:' + headerWidth + (rowHeight > 2.375 ? `;height:${rowHeight}rem` : ''),
+      columnWidth: 'width:' + cellWidth + (dense && denseWidths.lines ? ';height:' + denseWidths.lines : ''),
       provider: matrixProviderFactory ? matrixProviderFactory(spec) : null,
       // the tone goes on the grid CELL (not on the text): JET asks for the class per context
       cellClassName: (ctx) => {
