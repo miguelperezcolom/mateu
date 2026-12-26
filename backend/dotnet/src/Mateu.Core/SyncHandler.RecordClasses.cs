@@ -20,6 +20,27 @@ internal sealed partial class SyncHandler
     /// has to.</para></summary>
     private void EnsureRecordOfAnOpenList(RunActionRqDto rq)
     {
+        // it asks the same of the same classes for every page of the application: each is answered once
+        Asked.Value = new Answers();
+        try { JudgeByTheLists(rq); }
+        finally { Asked.Value = null; }
+    }
+
+    /// <summary>What was already answered for the caller of this request, while it is judged and no longer.</summary>
+    private sealed class Answers
+    {
+        public readonly Dictionary<string, (List<string> Every, List<string> Inline)> Bindings = [];
+        public readonly Dictionary<Type, bool> AtAnOpenAddress = [], OpensSomeRecord = [];
+        public List<RouteEntry>? Closed;
+    }
+
+    private static readonly AsyncLocal<Answers?> Asked = new();
+
+    private static TAnswer Once<TKey, TAnswer>(Dictionary<TKey, TAnswer>? answers, TKey of, Func<TAnswer> answer) where TKey : notnull =>
+        answers is null ? answer() : answers.TryGetValue(of, out var known) ? known : answers[of] = answer();
+
+    private void JudgeByTheLists(RunActionRqDto rq)
+    {
         if ((registry.TypeByName(rq.ServerSideType) ?? RoutedTabs.IslandCrud(registry, rq.Route, rq.ServerSideType)?.Type) is not { } form
             || EveryAddressOf(form).Any()) return;
         var known = KnownLists();
@@ -94,17 +115,20 @@ internal sealed partial class SyncHandler
 
     /// <summary>Whether one of the addresses of a class is open to the caller, or it has none. Where an app serves it is
     /// not one of them: it is closed there too.</summary>
-    private bool IsAtAnOpenAddress(Type type) => type.FullName is not { } name
-        || registry.RoutesOf(name).Take(1).Concat(BindingsOf(name).Every).ToList() is var own && (own.Count == 0 || own.Any(at => _routes.IsReachable(at, ActionGuard.Authorized)));
+    private bool IsAtAnOpenAddress(Type type) => Once(Asked.Value?.AtAnOpenAddress, type, () => type.FullName is not { } name
+        || registry.RoutesOf(name).Take(1).Any(IsOpen)
+        || (BindingsOf(name).Every is var every && (every.Count == 0 ? registry.RoutesOf(name).Count == 0 : every.Any(IsOpen))));
+
+    private bool IsOpen(string address) => _routes.IsReachable(address, ActionGuard.Authorized);
 
     /// <summary>Whether the caller may open one of its records: any other, or one with an address of its own.</summary>
-    private bool OpensSomeRecord(Type list)
+    private bool OpensSomeRecord(Type list) => Once(Asked.Value?.OpensSomeRecord, list, () =>
     {
         var closed = ClosedRoutes().ToList();
         return closed.Count == 0 || _routes.Authored().Routes.SelectMany(e => (e.Route ?? "").Trim('/').Split('/'))
             .Where(id => id.Length > 0 && id[0] != ':' && id is not ("new" or "edit")).Prepend("any-other").Distinct()
             .Any(OpenRecordsOf(list, "", closed));
-    }
+    });
 
     private List<Type> KnownLists()
     {

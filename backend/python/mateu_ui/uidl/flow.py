@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 
 # ── Flow steps (coherence-plan #3, Phase 2) ──────────────────────────────────
@@ -137,7 +138,7 @@ def flow_waits(steps) -> bool:
 def flow_step_data(step: FlowStep) -> dict:
     """A step in the authored shape the ``Flow`` command carries (Java's ActionDtoMapper.flowStep)."""
     if isinstance(step, Navigate):
-        out = {"type": "Navigate", "route": step.route}
+        out: dict[str, Any] = {"type": "Navigate", "route": step.route}
     elif isinstance(step, Emit):
         out = {"type": "Emit", "event": step.event}
         if step.payload is not None:

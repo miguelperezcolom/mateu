@@ -64,6 +64,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Redwood: a matrix's frame ends with its last column, and each layer's row names its row ("Double room · Sold").
 - Redwood: a dashboard's title, figures and panels share one left edge.
 - Redwood: on a phone a matrix shows three whole days beside its row names (two at 320), the layer under the name.
+### Fixed
+
+- .NET: an action of a record's page that names a class without an address of its own took longer the more
+  pages the application had: with some 800 pages, over a second. It takes a tenth of that.
 
 ## [3.5.0] - 2026-12-26
 

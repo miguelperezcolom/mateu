@@ -31,6 +31,12 @@ internal sealed record RouteTable(IReadOnlyList<RouteEntry> Routes)
 {
     public static readonly RouteTable Empty = new(new List<RouteEntry>());
 
+    /// <summary>The segments of each route, in order: they are the same for every path that is looked up.</summary>
+    private readonly Lazy<(RouteEntry Entry, string[] Segments)[]> _patterns =
+        new(() => [.. Routes.Select(entry => (entry, SegmentsOf(RouteRegistry.Normalize(entry.Route))))]);
+
+    private static string[] SegmentsOf(string normalized) => normalized.Length == 0 ? [] : normalized.Split('/');
+
     /// <summary>Authored entries replace derived ones outright rather than being combined field by
     /// field: a half-overridden route would be far harder to reason about than a replaced one.</summary>
     public RouteTable MergedOver(RouteTable derived)
@@ -53,24 +59,19 @@ internal sealed record RouteTable(IReadOnlyList<RouteEntry> Routes)
         if (query >= 0) bare = bare![..query];
         var fragment = bare?.IndexOf('#') ?? -1;
         if (fragment >= 0) bare = bare![..fragment];
-        var target = RouteRegistry.Normalize(bare);
-        var targetSegments = target.Length == 0 ? Array.Empty<string>() : target.Split('/');
+        var targetSegments = SegmentsOf(RouteRegistry.Normalize(bare));
+        static bool IsParam(string segment) => segment.StartsWith(':') && segment.Length > 1;
         RouteMatch? best = null;
-        foreach (var entry in Routes)
+        foreach (var (entry, patternSegments) in _patterns.Value)
         {
-            var pattern = RouteRegistry.Normalize(entry.Route);
-            var patternSegments = pattern.Length == 0 ? Array.Empty<string>() : pattern.Split('/');
             if (patternSegments.Length != targetSegments.Length) continue;
-            var pathParams = new Dictionary<string, object?>();
             var matched = true;
-            for (var i = 0; i < patternSegments.Length; i++)
-            {
-                var segment = patternSegments[i];
-                if (segment.StartsWith(':') && segment.Length > 1)
-                    pathParams[segment[1..]] = targetSegments[i];
-                else if (segment != targetSegments[i]) { matched = false; break; }
-            }
+            for (var i = 0; matched && i < patternSegments.Length; i++)
+                matched = IsParam(patternSegments[i]) || patternSegments[i] == targetSegments[i];
             if (!matched) continue;
+            var pathParams = new Dictionary<string, object?>();
+            for (var i = 0; i < patternSegments.Length; i++)
+                if (IsParam(patternSegments[i])) pathParams[patternSegments[i][1..]] = targetSegments[i];
             if (best is null || entry.PathParams().Count < best.Entry.PathParams().Count)
                 best = new RouteMatch(entry, pathParams);
         }
