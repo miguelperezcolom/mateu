@@ -7,6 +7,7 @@ import { ActionBar, useActionRunner } from '@mr/views/render/actions/ActionMenus
 import { type Dict, type Row } from '@mr/listing/rows'
 import { ColumnChooser, useColumnPrefs } from '@mr/views/render/listing/ColumnChooser'
 import { ImportDialog } from '@mr/views/render/listing/ImportDialog'
+import { t } from '@app/i18n/t'
 import { Model, Listing } from '@mr/views/render/CrudRenderer'
 import { ListingLayoutSwitcher, ListingSearch } from '@mr/views/render/ListingToolbar'
 /** Above the rows: the search box, Filter, saved views, View as, Columns and the listing's toolbar. */
@@ -37,8 +38,12 @@ export function ListingActions({ m, listing, scope, columnPrefs, state, selected
         <ListingSearch m={m} listing={listing} scope={scope} offersViews={offersViews} columnPrefs={columnPrefs} />
       </div>
       )}
+      {/* a list report's page title names the listing: its table only counts (Fiori's "Items (3)") */}
+      {part === 'table' && m.title && <span id={titleId} className="sr-only">{m.title}</span>}
       {part !== 'filters' && <Toolbar className="mateu-listing-toolbar" design="Transparent" accessibleNameRef={m.title ? titleId : undefined}>
-        {m.title && <Title level="H2" size="H5" id={titleId}>{m.title}{total > 0 ? ` (${total})` : ''}</Title>}
+        {part === 'table'
+          ? m.title && total > 0 && <Title level="H3" size="H5">{t('itemsCount', { n: total })}</Title>
+          : m.title && <Title level="H2" size="H5" id={titleId}>{m.title}{total > 0 ? ` (${total})` : ''}</Title>}
         <ToolbarSpacer />
         <div className="mateu-listing-actions">
         {m.toolbar.length > 0 && (

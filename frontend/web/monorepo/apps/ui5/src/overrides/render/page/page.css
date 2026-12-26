@@ -157,6 +157,9 @@
 
 /* the breadcrumbs, then a record crumb's level switcher (a ui5-breadcrumbs item holds text only) */
 .mateu-object-header__crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+/* the toolbar is the table's: nothing between them */
+.mateu-list-report .mateu-listing-toolbar:has(+ .mateu-listing-body) { margin-block-end: -1rem; }
+.mateu-listing-toolbar + .mateu-listing-body { margin-block-start: 0; }
 /* the table toolbar's actions, spaced as the toolbar spaces its own items */
 .mateu-listing-actions { display: flex; align-items: center; gap: 0.5rem; }
 /* on a phone the floorplan gives its content no side padding: right for a list report's table, edge
