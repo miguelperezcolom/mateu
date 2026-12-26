@@ -1,4 +1,4 @@
-import{qi as e,ui as t}from"./index-DlR9DRYY.js";var n=e`
+import{qi as e,ui as t}from"./index-Dk_7GdcG.js";var n=e`
     .nbtn {
         display: inline-flex;
         align-items: center;
