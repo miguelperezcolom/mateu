@@ -73,18 +73,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   menu entry to another list wrote it without its comments and its `{…}` style, and a comment above a list's
   first item stayed at the top, over whatever came first next. Every editor writes through the same code, so
   all of them had it.
-
-## [3.5.0] - unreleased
-
-### Fixed
-
 - **A change to an object inside an existing row is saved (#1675).** The form of an existing row shows the fields of an
   object inside the row, and what is typed in them is stored in that row, in a crud and on an ordinary page. They were
   shown empty (Java, .NET and Python), and what was typed was lost without an error (Java and .NET).
-## [3.5.0] - Unreleased
-
-### Fixed
-
 - **A page whose route starts with the mount's own letters opens by its address.** An app at `/shop`
   with a page `/shopItems` asked the server for `/Items` when `/shop/shopItems` was opened or reloaded: the
   client took the mount off letter by letter. Mounts, public bases and the route an app was reached at are now
