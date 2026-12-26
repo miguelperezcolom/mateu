@@ -101,6 +101,7 @@ function ToastHost({ visible = true }: { visible?: boolean }) {
       setToasts((t) => [...t.filter((x) => !(toast.key && x.key === toast.key)), toast]);
       if (duration > 0) setTimeout(() => setToasts((t) => t.filter((x) => x.id !== toast.id)), duration);
     };
+    session.withdrawNotice = (key) => setToasts((t) => (t.some((x) => x.key === key) ? t.filter((x) => x.key !== key) : t));
   }, [session]);
 
   const dismiss = (id: number) => setToasts((t) => t.filter((x) => x.id !== id));

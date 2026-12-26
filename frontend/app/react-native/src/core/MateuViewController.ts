@@ -449,6 +449,7 @@ export class MateuViewController {
     // the actions this view's flows were waiting for: the flows end cancelled
     for (const cancel of Array.from(this.flowWaits)) cancel();
     this.disposed = true;
+    this.session.withdrawNotice(this.invalidKey);
     this.session.noteDirty(this, false);
     this.offShortcuts?.();
     this.offShortcuts = undefined;
@@ -719,12 +720,13 @@ export class MateuViewController {
         // the message is under each field, by its label: a summary here could only name the fields
         // by their ids (`missionId: Cannot be empty`), which mean nothing to whoever is filling it in
         const summary = 'Check the marked fields.';
-        this.session.notify('There are validation errors', summary, 'warning');
+        this.notifyInvalid(summary);
         // A toast is a visual affordance: a screen-reader user gets no indication that the save
         // was refused. Speak it (each field's name carries its error, src/a11y).
         announce(`There are validation errors. ${summary}`);
         return 'error';
       }
+      this.withdrawInvalid();
     }
 
     // an action this nested view does not own goes up to the view it is drawn in, carrying our state
@@ -1351,16 +1353,30 @@ export class MateuViewController {
       else unplaced.push(`${name}: ${message}`);
     }
     if (Object.keys(errors).length === 0) {
-      this.session.notify('There are validation errors', unplaced.join('\n'), 'warning');
+      this.notifyInvalid(unplaced.join('\n'));
       return true;
     }
     this.fieldErrors = errors;
     this.requestFocus(Object.keys(errors)[0] ?? null);
     this.publish({ ...this.view, state: { ...this.currentComponentState }, version: this.view.version + 1 });
     const summary = ['Check the marked fields.', ...unplaced].join('\n');
-    this.session.notify('There are validation errors', summary, 'warning');
+    this.notifyInvalid(summary);
     announce(`There are validation errors. ${summary}`);
     return true;
+  }
+
+  /** This view's one validation notice: said again it replaces itself, put right it is withdrawn;
+   *  other views' (another process, another panel) stay. */
+  private readonly invalidKey = `validation:${++invalidKeys}`;
+
+  private notifyInvalid(summary: string): void {
+    this.session.notify(INVALID_TITLE, summary, 'warning', { key: this.invalidKey });
+  }
+
+  /** What was refused has been put right: here, and in the view this one's actions go up to. */
+  private withdrawInvalid(): void {
+    this.session.withdrawNotice(this.invalidKey);
+    this.bubbleTo?.withdrawInvalid();
   }
 
   private collectFieldErrors(): Record<string, string> {
@@ -1455,7 +1471,8 @@ export class MateuViewController {
         undo: undo ? { label: undo.label, onPress: () => void this.runAction(undo.actionId, undo.parameters) } : undefined,
         actions,
         sticky: toast.persistence === 'sticky' ? true : undefined,
-        key: toast.key,
+        // the server's own refusal of what was filled in: withdrawn like ours once it is put right
+        key: toast.key ?? (toast.title === INVALID_TITLE ? this.invalidKey : null),
       });
       // an inbox message is also an entry of this session's inbox (deduplicated by its key)
       if (toast.persistence === 'inbox') {
@@ -1737,6 +1754,8 @@ export class MateuViewController {
           viaMediator: !!this.navigationServerSideType && !!sst && sst !== this.navigationServerSideType
             && this.currentConsumedRoute !== '',
         };
+        // another step or screen: what the last one refused is over
+        this.withdrawInvalid();
         this.view = { ...this.view, component: children.length === 1 ? children[0] : { children }, data, envelope };
         this.applyRules(); // initial pass: conditional visibility/disabling on first render
         this.publish({
@@ -2038,6 +2057,9 @@ export class MateuViewController {
   private windowTitle = '';
 }
 
+/** The title of every validation notice, ours and the server's (ServerConstraintCheck.TITLE). */
+const INVALID_TITLE = 'There are validation errors';
+let invalidKeys = 0;
 
 /** Whether an edit changed a value (arrays/objects by content: a multi-select re-sends a new array). */
 function sameValue(a: unknown, b: unknown): boolean {

@@ -1157,3 +1157,36 @@ test('a fuzzed tree (a null child, non-list children) renders its siblings inste
   assert.deepEqual(kids.map((k) => k.metadata.type), ['Text', 'Stat']);
   assert.deepEqual(kids[1].children, []);
 });
+
+test('a validation notice goes once what it said is put right, another view\'s stays', async () => {
+  const form = () => fragment(ssc({ actions: [{ id: 'save', validationRequired: true }], validations: [{ fieldId: 'name', condition: "state['name']", message: 'Required' }] }));
+  const { c, session, notes } = harness([form(), {}]);
+  const withdrawn: string[] = [];
+  session.withdrawNotice = (key) => withdrawn.push(key);
+  await c.initialLoad('/orders');
+  await c.runAction('save');
+  const key = notes.at(-1)!.options?.key as string;
+  assert.ok(key);
+  withdrawn.length = 0;
+  c.putState('name', 'Ana');
+  await c.runAction('save');
+  assert.ok(withdrawn.includes(key));
+  const other = harness([form()]);
+  await other.c.initialLoad('/orders');
+  await other.c.runAction('save');
+  assert.notEqual(other.notes.at(-1)!.options?.key, key);
+});
+
+test('the server\'s refusal of a step is withdrawn by the step that follows it', async () => {
+  const refusal = { messages: [{ variant: 'warning', title: 'There are validation errors', text: 'name: Required' }] };
+  const { c, session, notes } = harness([fragment(ssc({ actions: [{ id: 'next' }] })), refusal, fragment(ssc({ actions: [{ id: 'next' }] }))]);
+  const withdrawn: string[] = [];
+  session.withdrawNotice = (key) => withdrawn.push(key);
+  await c.initialLoad('/orders');
+  await c.runAction('next');
+  const key = notes.at(-1)!.options?.key as string;
+  assert.ok(key);
+  withdrawn.length = 0;
+  await c.runAction('next');
+  assert.deepEqual(withdrawn, [key]);
+});

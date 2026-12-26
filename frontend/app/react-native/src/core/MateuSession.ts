@@ -145,6 +145,9 @@ export class MateuSession {
   /** Host hook: show a non-blocking message (toast/snackbar). */
   notify: (title: string | null, text: string, variant: MessageVariant, options?: NotifyOptions) => void = () => {};
 
+  /** Host hook: takes the message with this key off the screen (what it said has been resolved). */
+  withdrawNotice: (key: string) => void = () => {};
+
   /** Host hook: reload the app from scratch — the current screen re-runs its load (the Reload of
    *  the version-skew notices, core/buildSkew.ts). */
   reload: () => void = () => {};
@@ -404,6 +407,7 @@ export class MateuSession {
       // wire these hooks in effects, after the derived session may already exist. An overlay keeps
       // the session that opened it (its opener), so its actions still go to the island's backend.
       this.notify = (...a) => storesFrom.notify(...a);
+      this.withdrawNotice = (key) => storesFrom.withdrawNotice(key);
       this.confirmAction = (t) => storesFrom.confirmAction(t);
       this.confirmDiscard = () => storesFrom.confirmDiscard();
       this.openOverlay = (c, s, d, opener) => storesFrom.openOverlay(c, s, d, opener ? { ...opener, session: opener.session ?? this } : { route: '', consumedRoute: '', serverSideType: '', session: this });
