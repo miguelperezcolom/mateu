@@ -14,7 +14,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   limit; before, its frame always reached the bottom of the window. A listing that scrolls without end,
   or shows more than 60 rows at once, keeps the full height.
 - The parts of a `MasterDetailView` are tabs under the title, in every renderer; before, they were buttons
-  among the page's actions.
+  among the page's actions. IntelliJ, React Native and the web renderers each use their own tabs.
 - A record's fields are centred under its header. Every page type has the same side gutter and title size.
 - Lumo: fields and checkboxes have a visible edge, a required field shows an asterisk, and form rows are
   closer together.
