@@ -1996,6 +1996,17 @@ la columna que identifica la fila recibe su contenido primero; los demás textos
 enteras y el scroll sólo para donde empieza una (`mateu-col-snap`). Hace falta el ancho REAL de la tabla
 (márgenes, menú acoplado): lo mide `tableWidth.mjs` → `mateuTableWidth`. Los textos se miden con la fuente ya cargada (`textWidth.mjs`).
 
+## En el móvil las acciones de la página quedan a la vista, y la página no es una tarjeta (2026-12-26)
+
+- Spectra pone las acciones de una página en una barra al pie del móvil. `oj-sp-header-general-overview` siempre;
+  `oj-sp-header-create-edit` solo con `displayOptions.footerActions: 'on'`: en off, Guardar y Cancelar iban a su menú «…».
+- La navegación in-app (TABS, también el valor por defecto sin menú) solo se pinta si tiene pestañas
+  (`shellNavOf().tabs`). Una app de una página tras su url tenía una banda oscura vacía al pie, encima de esa barra.
+- Con pestañas de verdad la barra se apoya en ellas (`--oj-sp-shell-fixed-bottom`; la cabecera overview escribe
+  `bottom: 0` en línea).
+- Por debajo de 600px el contenido ocupa todo el ancho y su superficie llega hasta abajo: sin textura ni sombra.
+- El cuerpo de un registro más estrecho que la cabecera de su listado va centrado bajo ella (`recordBodyStyleOf`).
+
 ## Una edición en curso también es un cambio sin guardar (2026-12-26)
 
 Los inputs de JET anuncian su valor al perder el foco o con Intro. Los avisos de cambios sin guardar (`mateuDirty`,

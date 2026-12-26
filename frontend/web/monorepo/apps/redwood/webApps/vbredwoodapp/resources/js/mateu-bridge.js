@@ -9652,6 +9652,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     else if (hasGroups) mode = 'topbar'
     return {
       mode,
+      // the bottom tab bar is there for its tabs: an app with no menu (one page behind its url) had an empty
+      // dark band across the window, over the bar where a phone keeps the page's own actions
+      tabs: mode === 'tabs' && items.length > 0,
       title: shell.title || '',
       items,
       menuTree,

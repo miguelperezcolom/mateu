@@ -3057,6 +3057,22 @@ test('menú TABS: la barra de pestañas sale en todas las páginas, la home incl
   assert.equal(nav[1], '[[ $application.variables.mateuMenuTabs ]]', 'nada de ocultarla en la home')
 })
 
+test('an app with no menu has no tab bar: its empty band covered the page actions on a phone', () => {
+  assert.equal(shellNavOf({ shell: { variant: 'TABS', menu: [] } }).tabs, false)
+  assert.equal(shellNavOf({ shell: { variant: 'TABS', menu: [{ label: 'Hidden', route: '/h', visible: false }] } }).tabs, false)
+  assert.equal(shellNavOf({ shell: { variant: 'TABS', menu: [{ label: 'Today', route: '/today' }] } }).tabs, true)
+  assert.equal(shellNavOf({ shell: { variant: 'MENU_ON_TOP', menu: [{ label: 'Today', route: '/today' }] } }).tabs, false)
+  assert.match(webApp('pages/shell-page-chains/loadMateuShell.js'), /mateuMenuTabs = nav\.tabs;/)
+})
+
+test('on a phone a form keeps Save and Cancel in view: Spectra\'s bar at the bottom, not its «…» menu', () => {
+  const header = webApp('flows/main/pages/main-start-page.html').match(/<oj-sp-header-create-edit id="[\s\S]*?>/g)
+  assert.ok(header.length >= 1)
+  for (const h of header) assert.match(h, /display-options\.footer-actions="on"/)
+  assert.match(webApp('resources/css/app.css'),
+    /body:has\(\.oj-applayout-fixed-bottom\) \.oj-sp-header-general-overview-mobile-buttons-bottom \{\s*bottom: var\(--oj-sp-shell-fixed-bottom, 48px\) !important;/)
+})
+
 test('cabecera oscura: los estados del menú superior son un velo blanco, sin el fondo claro ni el borde de marca', () => {
   const css = webApp('resources/css/app.css')
   const block = css.match(/oj-sp-global-header \[slot="start"\] oj-button,\s*oj-sp-global-header \[slot="start"\] oj-menu-button \{([^}]*)\}/)

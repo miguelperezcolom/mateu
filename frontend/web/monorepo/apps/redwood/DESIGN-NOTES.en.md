@@ -2017,6 +2017,16 @@ the server list ∪ the session's entries; the bell popup's body is painted by t
 the content page through `application:mateuChatPreview`) or route; `NotificationsChanged` from the
 `_live-updates` stream upserts / removes / refetches. Tests: `test-progress.mjs` (27).
 
+## On a phone the page's actions stay in view, and the page is not a card (2026-12-26)
+
+- Spectra keeps a page's actions in a bar at the bottom of a phone. `oj-sp-header-general-overview` always does;
+  `oj-sp-header-create-edit` only with `displayOptions.footerActions: 'on'`: off, Save and Cancel went into its «…» menu.
+- The in-app navigation (TABS, also the default with no menu) is painted only when it has tabs (`shellNavOf().tabs`).
+  An app with one page behind its url had an empty dark band across every window, over that bar on a phone.
+- With real tabs the bar sits on them (`--oj-sp-shell-fixed-bottom`; the overview header writes `bottom: 0` inline).
+- Under 600px the content takes the whole width, so its surface goes on to the bottom: no texture, no card shadow.
+- A record's body narrower than its listing's header is centred under it (`recordBodyStyleOf`).
+
 ## An edit in progress is an unsaved change too (2026-12-26)
 
 JET inputs announce their value on blur or Enter. The unsaved-changes flags (`mateuDirty`, the overlay's `dirty`,

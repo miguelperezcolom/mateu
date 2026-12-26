@@ -22,6 +22,14 @@ body::after {
   background-position: left bottom, right bottom;
 }
 
+/* On a phone the page takes the whole width, so it is not a card on a canvas: a short one ended in a
+   shadow with half a screen of texture under it. Its surface goes on to the bottom instead. */
+@media (max-width: 599px) {
+  body { background-color: rgb(var(--oj-palette-neutral-rgb-10, 251, 249, 248)); }
+  body::after { content: none; }
+  body .oj-sp-public-primary-content-container { box-shadow: none; }
+}
+
 /* Redwood's COLOUR STRIP. Spectra draws it itself: its page headers (oj-sp-header-general-overview,
    oj-sp-header-create-edit) under the header, its templates (oj-sp-guided-process,
    oj-sp-hero-search-page, the item overview page) at their top — so nearly every page already has
@@ -73,6 +81,14 @@ oj-sp-global-header a[id$='_HOa1'] {
    bar exists (:has), so shells with a drawer are not affected. */
 body:has(.oj-applayout-fixed-bottom) .oj-sp-guided-process-step-details-footer {
   bottom: 64px;
+}
+
+/* …and so was, on a phone, the bar at the bottom where Spectra's page header keeps the page's actions
+   (oj-sp-header-create-edit already sits on the tab bar; the general overview header writes its `bottom: 0` inline) */
+@media (max-width: 599px) {
+  body:has(.oj-applayout-fixed-bottom) .oj-sp-header-general-overview-mobile-buttons-bottom {
+    bottom: var(--oj-sp-shell-fixed-bottom, 48px) !important;
+  }
 }
 
 /* Guided process overview (the cover of the RAIL wizard, one panel per step): the component
@@ -1067,6 +1083,10 @@ oj-sp-guided-process .oj-sp-guided-process-step-details-footer {
   }
   .mateu-content {
     padding-bottom: 4rem;
+  }
+  /* a form's bar holds two buttons, one over the other: the last field ends above it */
+  .mateu-content:has(.oj-sp-header-create-edit-mobile-buttons-container) {
+    padding-bottom: 7rem;
   }
 }
 

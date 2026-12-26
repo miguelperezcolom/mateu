@@ -372,7 +372,7 @@ define([
       const nav = bridge.shellNavOf(reg);
       const appState = $application.variables.mateuAppState || {};
       $application.variables.mateuNavItems = nav.items;
-      $application.variables.mateuMenuTabs = nav.mode === 'tabs';
+      $application.variables.mateuMenuTabs = nav.tabs;
       $application.variables.mateuMenuTopbar = nav.mode === 'topbar';
       // MENU_ON_TOP: band 2 under the header — the console's title and its menu
       // HAMBURGER_SECTIONS: the same band, with the second level of the section on screen
