@@ -830,7 +830,7 @@ export class MateuTable extends LitElement {
         }
         /* the value that opens a row: it starts where its heading and the other values start, and a
            long one takes a second line before it is cut */
-        .cell-link {
+        vaadin-button.cell-link[theme] { /* as specific as the themes' own rule for a tertiary button */
             max-width: 100%;
             height: auto;
             margin: 0;
