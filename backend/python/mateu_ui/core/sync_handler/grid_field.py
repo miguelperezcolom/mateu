@@ -29,7 +29,8 @@ from mateu_ui.dtos import (
     UIIncrement,
 )
 
-from .. import row_editing
+from .. import nested_forms, row_editing
+from ..action_guard import may_read
 from ..mapper import ReflectionMapper
 from ..mapper._common import ROW_CLASS
 from ..mapper.crud_modes import crud_form_mode
@@ -121,6 +122,7 @@ class GridFieldHandlerMixin(MixinBase):
             position = _position_of(rows, number)
             data = dict(rows[position]) if position is not None else {}
             data["_position"] = f"{(position or 0) + 1}/{len(rows)}"
+            data = {**self._inputs_of(row_type, data), **data}
             out = new_state()
             out[fid] = rows
             return self._state_and_editor(
@@ -156,6 +158,7 @@ class GridFieldHandlerMixin(MixinBase):
                 return self.error("No more items")
             data = dict(rows[target])
             data["_position"] = f"{target + 1}/{len(rows)}"
+            data = {**self._inputs_of(row_type, data), **data}
             return UIIncrement.of(
                 fragments=[
                     UIFragment(target_component_id=f"{fid}-container", state=data, action="Replace")
@@ -170,7 +173,10 @@ class GridFieldHandlerMixin(MixinBase):
             updated = []
             for row in rows:
                 if row.get("_rowNumber") is not None and row.get("_rowNumber") == edited.get("_rowNumber"):
-                    row = {**row, **edited}
+                    # an input that says what it was drawn with says nothing: an object nobody touched stays as it is
+                    drawn = {**self._inputs_of(row_type, row), **row}
+                    row = {**row, **{k: v for k, v in edited.items()
+                                     if "-" not in k or k not in drawn or _blank_as_none(v) != _blank_as_none(drawn[k])}}
                 updated.append(row)
             out[fid] = updated
             return self._state_only(out, rq)
@@ -201,6 +207,26 @@ class GridFieldHandlerMixin(MixinBase):
         if values:
             self.bind_state(row, values, record=True)
         return self.mapper.form_initial_data(row_type, row)
+
+    def _inputs_of(self, row_type, row: dict, prefix: str = "", within: tuple = ()) -> dict[str, Any]:
+        """What the inputs of the objects in a row are drawn with, each by its flattened name (``address-city``). One with
+        no value is said to have none, as the form may be showing another row's (Java's FlattenedNames.inputs)."""
+        out: dict[str, Any] = {}
+        for f in view_fields(row_type) if isinstance(row_type, type) else ():
+            value = row.get(camel_case(f.name)) if row else None
+            if not nested_forms.is_nested_form_field(f) or not (value is None or isinstance(value, dict)):
+                continue
+            if value is None and f.type in within:
+                continue  # a class that has itself inside has no end where there is no object
+            name = f"{prefix}{camel_case(f.name)}-"
+            for each in view_fields(f.type):
+                key = camel_case(each.name)
+                if value is not None and key in value:
+                    out[name + key] = value[key]
+                elif may_read(self.mapper, each):
+                    out[name + key] = None
+            out.update(self._inputs_of(f.type, value, name, (*within, row_type, f.type)))
+        return out
 
     def _state_only(self, state: dict[str, Any], rq: RunActionRq) -> UIIncrement:
         return UIIncrement.of(
@@ -247,6 +273,10 @@ class GridFieldHandlerMixin(MixinBase):
                 ),
             ]
         )
+
+
+def _blank_as_none(value):
+    return None if value == "" else value
 
 
 def _validations(mapper, row_type, row):

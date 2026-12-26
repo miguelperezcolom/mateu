@@ -110,6 +110,7 @@ internal sealed partial class SyncHandler
                 var position = rows.FindIndex(r => StateString(r.GetValueOrDefault("_rowNumber")) == rowNumber);
                 var data = position >= 0 ? new Dictionary<string, object?>(rows[position]) : NewRow(rowType);
                 data["_position"] = $"{position + 1}/{rows.Count}";
+                foreach (var (input, value) in InputsOf(rowType, data)) data.TryAdd(input, value);
                 return Stated(NewState(), DetailForm(property, fieldId, rowType, "Edit", data,
                     new Text("${state['_position']}"), RowEditorButtons(fieldId, "_save", another: false),
                     [new ButtonDto("Prev", fieldId + "_prev"), new ButtonDto("Next", fieldId + "_next")], rq));
@@ -139,6 +140,7 @@ internal sealed partial class SyncHandler
                 {
                     ["_position"] = $"{next + 1}/{rows.Count}",
                 };
+                foreach (var (input, value) in InputsOf(rowType, data)) data.TryAdd(input, value);
                 return UIIncrementDto.Of(fragments:
                     [new UIFragmentDto(fieldId + "-container", null, data, null, "Replace", null)]);
             }
@@ -149,7 +151,7 @@ internal sealed partial class SyncHandler
                 var edited = InitiatorState(rq);
                 var row = rows.FirstOrDefault(r => SameRowNumber(r, edited));
                 if (row is not null)
-                    foreach (var (key, value) in edited) row[key] = value;
+                    foreach (var (key, value) in FromInputs(rowType, edited, row)) row[key] = value;
                 var state = NewState();
                 state[fieldId] = rows;
                 return Stated(state);
@@ -271,6 +273,107 @@ internal sealed partial class SyncHandler
                 row[name] = JsonSerializer.SerializeToNode(seen, RowJson);
         }
         return row;
+    }
+
+    /// <summary>What the inputs of the objects in a row are drawn with, each by its flattened name (<c>address-city</c>).
+    /// One with no value is said to have none, as the form may be showing another row's
+    /// (Java: FlattenedNames.inputs).</summary>
+    private static Dictionary<string, object?> InputsOf(Type rowType, IReadOnlyDictionary<string, object?> row)
+    {
+        var inputs = new Dictionary<string, object?>();
+        void Add(Type type, Func<string, object?> valueOf, string prefix, Type[] within)
+        {
+            foreach (var p in ObjectsIn(type))
+            {
+                var value = valueOf(Naming.CamelCase(p.Name));
+                if (value is not null and not JsonObject) continue;
+                var one = value as JsonObject;
+                // a class that has itself inside has no end where there is no object
+                if (one is null && within.Contains(p.PropertyType)) continue;
+                var name = prefix + Naming.CamelCase(p.Name) + "-";
+                foreach (var each in ReflectionMapper.EditableProperties(p.PropertyType))
+                {
+                    var key = Naming.CamelCase(each.Name);
+                    if (one is not null && one.TryGetPropertyValue(key, out var said))
+                        inputs[name + key] = EnumName(each.PropertyType, said) ?? said?.DeepClone();
+                    else if (ReadableValues.MayRead(each) && ReflectionMapper.ForCurrentAudience(each))
+                        inputs[name + key] = null;
+                }
+                Add(p.PropertyType, key => one?[key], name, [.. within, p.PropertyType]);
+            }
+        }
+        Add(rowType, key => row.GetValueOrDefault(key), "", [rowType]);
+        return inputs;
+    }
+
+    private static IEnumerable<PropertyInfo> ObjectsIn(Type type) =>
+        type == typeof(string) || type.IsPrimitive ? [] : ReflectionMapper.EditableProperties(type).Where(ReflectionMapper.IsNestedFormPropertyType);
+
+    /// <summary>An enum that travelled by its number, by the name its input knows it by.</summary>
+    private static string? EnumName(Type type, JsonNode? value) =>
+        (Nullable.GetUnderlyingType(type) ?? type) is { IsEnum: true } of && value is JsonValue one && one.TryGetValue(out long number)
+            ? Enum.ToObject(of, number).ToString() : null;
+
+    /// <summary>What was edited of a row, each value in the object whose input it was. An input that says what it was drawn
+    /// with says nothing, so an object nobody touched stays as it is (Java: FlattenedNames.edited).</summary>
+    private static Dictionary<string, object?> FromInputs(Type rowType, Dictionary<string, object?> edited, Dictionary<string, object?> row)
+    {
+        var drawn = InputsOf(rowType, row);
+        var result = new Dictionary<string, object?>(edited);
+        foreach (var p in ObjectsIn(rowType))
+        {
+            var key = Naming.CamelCase(p.Name);
+            var typed = edited.Where(e => e.Key.StartsWith(key + "-", StringComparison.Ordinal))
+                .ToDictionary(e => e.Key[(key.Length + 1)..], e => e.Value);
+            foreach (var name in typed.Keys) result.Remove($"{key}-{name}");
+            var changed = typed.Where(e => PageScope.Canonical(e.Value) != PageScope.Canonical(drawn.GetValueOrDefault($"{key}-{e.Key}"))).ToDictionary();
+            var had = row.GetValueOrDefault(key) as JsonObject;
+            var sent = edited.TryGetValue(key, out var came) ? came as JsonObject : had;
+            // taken away: what was typed of it went with it
+            if (changed.Count == 0 || (sent is null && had is not null)) continue;
+            result[key] = WithTyped(p, sent, had, changed);
+        }
+        return result;
+    }
+
+    /// <summary>A value that was typed, as an object of the class writes it: a page reads its rows whole, and one that is not
+    /// of its property's type (an enum's name, a number that was cleared) would keep all of them from being read.</summary>
+    private static JsonNode? AsItTravels(Type? type, object? value)
+    {
+        var node = value is null ? null : JsonSerializer.SerializeToNode(value);
+        if (type is null || type == typeof(string) || !IsPlain(type)) return node;
+        if (PageScope.Canonical(value) == "")
+            return type.IsValueType && Nullable.GetUnderlyingType(type) is null ? JsonSerializer.SerializeToNode(Activator.CreateInstance(type), type, RowJson) : null;
+        return ConvertValue(JsonSerializer.SerializeToElement(node), type) is { } read ? JsonSerializer.SerializeToNode(read, read.GetType(), RowJson) : node;
+    }
+
+    /// <summary>The object of <paramref name="p"/> with what was <paramref name="typed"/> in its inputs, at any depth.</summary>
+    private static JsonObject WithTyped(PropertyInfo p, JsonObject? sent, JsonObject? had, Dictionary<string, object?> typed)
+    {
+        var one = sent?.DeepClone().AsObject() ?? [];
+        if (EntityIds.PropertyOf(p.PropertyType) is { } id && Naming.CamelCase(id.Name) is var its && typed.TryGetValue(its, out var said)
+            && !Blank(IdText(id, had?[its])))
+        {
+            // the same rules as in the form of a record (Another, BindNested)
+            var kept = Holds(p.PropertyType, [], FromThem);
+            if (Blank(IdText(id, said)) || IdText(id, said) == IdText(id, had?[its]))
+            {
+                if (kept || IsARecord(p, id) || !Blank(IdText(id, said))) typed.Remove(its);
+            }
+            else if (IsARecord(p, id))
+                throw new UserFacingException($"{ReflectionMapper.NameFor(p)} can't be changed by its id alone: what the form shows of it is of another one.");
+            else if (kept) throw Half(p);
+        }
+        // the whole of an inner object first, then what is inside it
+        foreach (var (name, value) in typed.Where(e => !e.Key.Contains('-')))
+            one[name] = AsItTravels(ReflectionMapper.EditableProperties(p.PropertyType).FirstOrDefault(x => Naming.CamelCase(x.Name) == name)?.PropertyType, value);
+        foreach (var inner in ObjectsIn(p.PropertyType))
+        {
+            var key = Naming.CamelCase(inner.Name);
+            var within = typed.Where(e => e.Key.StartsWith(key + "-", StringComparison.Ordinal)).ToDictionary(e => e.Key[(key.Length + 1)..], e => e.Value);
+            if (within.Count > 0) one[key] = WithTyped(inner, one[key] as JsonObject, had?[key] as JsonObject, within);
+        }
+        return one;
     }
 
     private static void EnsureRowNumbers(List<Dictionary<string, object?>> rows)
