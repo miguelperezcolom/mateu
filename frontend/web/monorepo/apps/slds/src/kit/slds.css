@@ -50,7 +50,7 @@
   --bgColor-sponsors-emphasis: var(--slds-g-color-palette-pink-50, #e3066a);
   /* borders */
   --borderColor-default: var(--slds-g-color-border-1, #c9c9c9);
-  --borderColor-muted: var(--slds-g-color-border-2, #e5e5e5);
+  --borderColor-muted: var(--slds-g-color-border-1, #c9c9c9); /* border-2 is the DARKER one, a control's */
   --borderColor-emphasis: var(--slds-g-color-palette-neutral-50, #747474);
   --borderColor-translucent: var(--slds-g-color-neutral-10-opacity-10, rgba(0, 0, 0, .1));
   --borderColor-accent-emphasis: var(--slds-g-color-border-accent-1, #0176d3);
@@ -66,7 +66,7 @@
   --borderColor-neutral-emphasis: var(--slds-g-color-palette-neutral-50, #747474);
   --borderColor-sponsors-emphasis: var(--slds-g-color-palette-pink-50, #e3066a);
   --focus-outlineColor: var(--slds-g-color-border-accent-1, #0176d3);
-  --avatar-borderColor: var(--slds-g-color-border-2, #e5e5e5);
+  --avatar-borderColor: var(--slds-g-color-border-1, #c9c9c9);
   --underlineNav-borderColor-active: var(--slds-g-color-border-accent-1, #0176d3);
   --control-transparent-bgColor-hover: var(--slds-g-color-surface-container-2, #f3f3f3);
   --overlay-bgColor: var(--slds-g-color-surface-container-1, #fff);
