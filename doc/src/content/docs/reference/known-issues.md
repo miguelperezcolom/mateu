@@ -68,15 +68,6 @@ verified by component tests, not with assistive technology. The full list, per r
 **Workaround:** most have an author-side mitigation listed there (an action beside a drag-only
 board, no auto-dismissing banners for content users must read).
 
-### Vaadin: opening a menu route by its address fails when it starts like the UI's path
-
-With the Vaadin renderer, if a menu route starts with the same word as the UI's own path, such as `/shopItems` in a UI at `/shop`, opening it by its
-address leaves the page empty. The same happens when you reload it or open it from a bookmark. Getting there from the
-menu works, and so do routes that start with something else. A fix is planned for a later version.
-[#1661](https://github.com/miguelperezcolom/mateu/issues/1661)
-
-**Workaround:** give that menu entry a route that doesn't start with the UI's path, such as `/items`.
-
 ### A listing whose first load fails shows an empty table
 
 When the source behind a listing answers its first load with an error (a 401, a 404), the table
@@ -116,27 +107,27 @@ Vaadin and Aura. A fix is planned for a later version.
 On Primer, UI5, SLDS, Redwood, React Native and the desktop app, a cell you saved stays pending: the next save sends it
 again, and can write over what somebody else changed since. `MatrixEdits.accepted` doesn't help there. With a .NET,
 Python or TypeScript server, Vaadin and Aura do the same when the save returns only a message or the grid pages its
-dates, because `MatrixEdits.accepted` is only in the Java server. A fix is planned for 3.5.
+dates, because `MatrixEdits.accepted` is only in the Java server. A fix is planned for a later version.
 
 **Workaround:** leave the page and open it again after saving, or have the grid save cell by cell instead of in batch.
 
 ### React Native: an amount with a thousands separator is read as another amount
 
 In a money field of the React Native app, `1.234,56` and `1,234.56` are read as `1.234`. Text that is not a number
-leaves the field empty, or `0` in an `Amount` field. There is no message. A fix is planned for 3.5.
+leaves the field empty, or `0` in an `Amount` field. There is no message. A fix is planned for a later version.
 
 **Workaround:** type amounts without thousands separators (`1234.56` or `1234,56`) and check the figure before saving.
 
 ### Desktop app: a comma in a number is always the decimal one
 
-In a field that takes decimals, the desktop app reads `1,234` as 1.234, also in English. A fix is planned for 3.5.
+In a field that takes decimals, the desktop app reads `1,234` as 1.234, also in English. A fix is planned for a later version.
 
 **Workaround:** type numbers without thousands separators.
 
 ### Desktop app: offline, a value set back to what it was is still sent
 
 Working offline in the desktop app: change a field, save, put the old value back and save again before the first change
-has been sent. The synchronisation still sends the value you undid. A fix is planned for 3.5.
+has been sent. The synchronisation still sends the value you undid. A fix is planned for a later version.
 
 **Workaround:** wait until the first change has been sent before you undo it. If you undid it earlier, check the record
 after synchronising and correct it again.
@@ -514,7 +505,7 @@ Listing filters (ranges, multi-select) are applied in memory in both ports by de
 ### .NET: a number that doesn't fit a whole-number field isn't saved, without a message
 
 A decimal (`3.75`) or a number too big for an `int` or `long` field leaves the field with the value it had, and nobody
-is told. In a list, it can leave the whole list as it was. A fix is planned for 3.5.
+is told. In a list, it can leave the whole list as it was. A fix is planned for a later version.
 
 **Workaround:** check the value yourself before it reaches the field, for example by limiting it with a range, and
 open the record again after saving large figures.
@@ -522,7 +513,7 @@ open the record again after saving large figures.
 ### Python and TypeScript: a whole-number field can lose a decimal without a message
 
 With TypeScript, `3.75` sent to a whole-number field is saved as `3`. With Python, a decimal sent as a number is cut in
-the same way, and one sent as text leaves the field with the value it had. A fix is planned for 3.5.
+the same way, and one sent as text leaves the field with the value it had. A fix is planned for a later version.
 
 **Workaround:** declare the field as a decimal if decimals can be typed, and check there that it is a whole number.
 
@@ -530,7 +521,7 @@ the same way, and one sent as text leaves the field with the value it had. A fix
 
 In an import wizard, two columns with the same header both take the values of the first one, and two columns set to the same
 field leave only the last one, without a message. In a row with more values than headers the extra ones are left out, and a
-quote that is never closed takes the rows after it into one value. The Java server reports these files. A fix is planned for 3.5.
+quote that is never closed takes the rows after it into one value. The Java server reports these files. A fix is planned for a later version.
 
 **Workaround:** give every column its own header and its own field, export the file with a spreadsheet instead of writing it
 by hand, and compare the number of rows in the preview with the file's.
@@ -538,7 +529,7 @@ by hand, and compare the number of rows in the preview with the file's.
 ### .NET, Python and TypeScript: calendar events without an id
 
 In a calendar page, two events with the same title on the same day are drawn as one if they have no id. Clicking an
-event without an id can open another one (.NET and Python) or do nothing (TypeScript). A fix is planned for 3.5.
+event without an id can open another one (.NET and Python) or do nothing (TypeScript). A fix is planned for a later version.
 
 **Workaround:** give every event an id of its own.
 
@@ -546,7 +537,7 @@ event without an id can open another one (.NET and Python) or do nothing (TypeSc
 
 Lists handled in memory compare numbers as floating point. Numbers with more than about 15 digits can be sorted
 wrongly; with Python and TypeScript a filter can also match them wrongly, and with .NET a column total can be rounded.
-A fix is planned for 3.5.
+A fix is planned for a later version.
 
 **Workaround:** filter and sort such lists in your database, by overriding `find`.
 

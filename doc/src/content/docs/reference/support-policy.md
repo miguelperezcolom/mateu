@@ -13,7 +13,7 @@ release are in [Known issues](/reference/known-issues/).
 | Line | Bug fixes | Security fixes |
 |---|---|---|
 | **Latest minor of 3.x** (`3.N`) | ✅ in patch releases `3.N.x` | ✅ |
-| Older 3.x minors (3.0, 3.1 and 3.2 today) | ❌ — upgrade to the latest minor | ❌ — upgrade to the latest minor |
+| Older 3.x minors (3.0 to 3.4 today) | ❌ — upgrade to the latest minor | ❌ — upgrade to the latest minor |
 | **3.0 pre-releases** (`-alpha.N`, `-beta.N`, `-rc.N`) | ❌ — upgrade to `3.0.0` | ❌ — upgrade to `3.0.0` |
 | 1.x / 2.x | ❌ | ❌ |
 

@@ -6,7 +6,9 @@ git tag `vX.Y-…` and a GitHub release whose artifacts are on Maven Central und
 
 This file starts at `v3.0-alpha.400`. For older releases, see the GitHub releases page.
 
-## [Unreleased] - 3.5.0
+## [Unreleased]
+
+## [3.5.0] - 2026-12-26
 
 ### Added
 

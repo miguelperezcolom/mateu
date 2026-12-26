@@ -27,7 +27,7 @@ scope.
 ## Supported versions and patches
 
 Security fixes go to the **latest minor** of the current major, in its next patch release. Older minors,
-3.0 and 3.1 included since 2026-12-23, get none: upgrade to the latest 3.3
+3.0 and 3.1 included since 2026-12-23, get none: upgrade to the latest 3.5
 ([Upgrading to 3.3](/reference/upgrading-to-3-3/)). This replaces the 6 months for the previous minor,
 and the June 2027 date for 3.0 and 3.1, that we had published. The current table is in
 [`SECURITY.md`](https://github.com/miguelperezcolom/mateu/blob/master/SECURITY.md#supported-versions)
