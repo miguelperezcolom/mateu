@@ -811,7 +811,7 @@ export class MateuUx extends ConnectedElement {
             : resolvePageWidth(component, { top: this.top, appDefault: appPageWidthAround(this) })
         // A record opened from a listing (a crud's view / editor / creation form): the view — and so
         // the header — is as wide as the listing (or as the body, when that is wider), and the body
-        // keeps the width it resolved to, left-aligned under the title (mateu-page reads the cap).
+        // keeps the width it resolved to, centred under the header (mateu-page reads the cap).
         const record = !nestedShell && isRecordPageType(pageTypeOf(component)) && insideMediatorApp(this)
         const frame = record ? recordPageFrame(body, listingWidthAround(this)) : { header: body, body }
         this.dataset.pageWidth = frame.header

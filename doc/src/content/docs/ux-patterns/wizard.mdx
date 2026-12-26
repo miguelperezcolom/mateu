@@ -146,8 +146,9 @@ The wizard **title** is derived in order: `TitleSupplier.title()` → `@Title` a
 ![Registration wizard — step 1 with progress bar and Next button](/images/docs/ux-patterns/wizard.png)
 
 The bar says where the user is — «Step 1 of 3 · Guest»: the current step, how many apply, and the
-step's name. The step being filled in counts, so the bar is never empty; it is full on the result
-screen, which is none of the steps and shows its name alone. The words go through your `Translator`
+step's name. The step being filled in counts, and the bar counts the steps its text counts: half
+full on step 1 of 2, full on the last one and on the result screen, which is none of the steps and
+shows its name alone. Moving to a step takes the focus to its first field. The words go through your `Translator`
 (`Step {0} of {1}`); the Java backend carries them in the six languages of the built-in texts.
 
 ## Branching — conditional steps

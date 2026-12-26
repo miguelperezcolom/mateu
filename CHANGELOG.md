@@ -8,6 +8,28 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Changed
+
+- **Vaadin (Lumo and Aura).** A listing's table ends where its rows end, with the window's height as its
+  limit; before, its frame always reached the bottom of the window. A listing that scrolls without end,
+  or shows more than 60 rows at once, keeps the full height.
+- A record's fields are centred under its header. Every page type has the same side gutter and title size.
+- Lumo: fields and checkboxes have a visible edge, a required field shows an asterisk, and form rows are
+  closer together.
+- A `ResponsiveGrid` with a set number of columns and no `stackBelow` stacks in one column when it is
+  narrower than 30rem (Vaadin).
+- A wizard's progress bar counts the steps its text counts ("Step 1 of 2" is half of it), in the four
+  backends. The built-in *Back* and *Next* are translated like the other built-in buttons (Java).
+
+### Fixed
+
+- Vaadin: in a matrix on a narrow screen, a fixed column could cover part of a figure (a 12 read as a 2).
+- Vaadin: after *Next* in a wizard the focus stayed on *Back*, and a second Enter went back a step.
+- Lumo: long titles in a listing were cut with no sign of it; the primary button's text in dark mode had
+  too little contrast.
+- Vaadin: an error already corrected stayed readable to screen readers beside the later success.
+- Aura: the button that closes a notification was drawn under its text.
+
 ## [3.5.0] - 2026-12-26
 
 ### Added
