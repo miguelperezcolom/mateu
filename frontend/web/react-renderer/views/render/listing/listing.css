@@ -9,7 +9,15 @@
 .mateu-cell-text { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mateu-cell-text .mateu-cell-link { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .mateu-wrap-cells .mateu-cell-text, .mateu-wrap-cells .mateu-cell-text .mateu-cell-link { white-space: normal; overflow-wrap: anywhere; }
-.mateu-cell-centered { display: block; text-align: center; }
+.mateu-cell-centered { display: block; width: 100%; text-align: center; }
+/* a table that goes on to the right (moreColumns.ts): a shadow on that edge until its end */
+.mateu-table-frame { position: relative; min-width: 0; }
+.mateu-table-frame::after {
+  content: ''; position: absolute; inset-block: 0; inset-inline-end: 0; width: 1.5rem; pointer-events: none; opacity: 0; transition: opacity .15s;
+  background: linear-gradient(to left, color-mix(in srgb, var(--fgColor-default, CanvasText) 28%, transparent), transparent);
+}
+[dir=rtl] .mateu-table-frame::after { background: linear-gradient(to right, color-mix(in srgb, var(--fgColor-default, CanvasText) 28%, transparent), transparent); }
+.mateu-table-frame[data-more]::after { opacity: 1; }
 /* @Frozen (3.4): a listing with frozen columns scrolls sideways inside itself, and its frozen cells
    (position: sticky, set by listing/frozen.ts) keep an opaque background over what scrolls under
    them; a rule marks where the scrolling part starts. Row stripes keep their own tint (more specific). */

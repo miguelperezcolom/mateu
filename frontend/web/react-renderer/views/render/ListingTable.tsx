@@ -1,4 +1,5 @@
 import React from 'react'
+import { useMoreColumns } from './listing/moreColumns'
 import { Text } from '@kit'
 import { DataTable } from '@kit'
 import { buildAggregateFooters, groupLabelColumnId, interleaveGroupRows, isGroupRow, type ListingData } from '@rn/core/listingGroups'
@@ -62,8 +63,11 @@ function SingleLineTable({ m, defs, rows, live, cellOf, linkColumn, titleId, sor
   const footerText = footers
     ? defs.filter((c) => footers[c.fieldId] !== undefined).map((c, i) => (i === 0 && !c.aggregate ? footers[c.fieldId] : `${c.label}: ${footers[c.fieldId]}`)).join(' · ')
     : ''
+  const frameRef = React.useRef<HTMLDivElement>(null)
+  useMoreColumns(frameRef)
   return (
-    <div ref={tableRef} style={{ gridArea: 'table', ...(m.contentHeight ? { maxHeight: m.contentHeight } : {}) }} className={['mateu-listing-table', m.looks, m.contentHeight ? 'mateu-listing-scroll' : '', frozen.start + frozen.end > 0 ? 'mateu-listing-frozen' : ''].filter(Boolean).join(' ')}>
+    <div ref={frameRef} className="mateu-table-frame" style={{ gridArea: 'table' }}>
+    <div ref={tableRef} style={{ ...(m.contentHeight ? { maxHeight: m.contentHeight } : {}) }} className={['mateu-listing-table', m.looks, m.contentHeight ? 'mateu-listing-scroll' : '', frozen.start + frozen.end > 0 ? 'mateu-listing-frozen' : ''].filter(Boolean).join(' ')}>
       <DataTable
         aria-labelledby={m.title ? titleId : undefined}
         data={displayRows as never[]}
@@ -82,6 +86,7 @@ function SingleLineTable({ m, defs, rows, live, cellOf, linkColumn, titleId, sor
       />
       {/* the totals of the whole filtered set (Crud aggregates), under the rows */}
       {footerText && <Text as="p" weight="semibold" style={{ margin: 'var(--base-size-8) var(--base-size-16) 0', textAlign: 'end' }}>{footerText}</Text>}
+    </div>
     </div>
   )
 }
