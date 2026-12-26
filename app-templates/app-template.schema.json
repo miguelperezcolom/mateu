@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/miguelperezcolom/mateu/master/app-templates/app-template.schema.json",
+  "title": "Mateu app template contract",
+  "description": "The backend contract of a Mateu app template (app-template.yaml) or of one of its fragments (common/modules/*.yaml). See design/app-templates.md and app-templates/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "id"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "apiVersion": {"const": "mateu.io/app-template/v1alpha1"},
+    "kind": {
+      "enum": ["AppTemplate", "AppTemplateModule"],
+      "description": "AppTemplate = a whole template; AppTemplateModule = a fragment another contract includes."
+    },
+    "id": {"$ref": "#/$defs/name"},
+    "title": {"type": "string"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-+].*)?$"},
+    "summary": {"type": "string"},
+    "include": {
+      "type": "array",
+      "description": "Contract fragments (kind: AppTemplateModule), resolved relative to this file. Their resources and views join this contract's.",
+      "items": {"type": "string"}
+    },
+    "pageTemplates": {
+      "type": "array",
+      "description": "The page templates the screens are built from (informative).",
+      "items": {"type": "string"}
+    },
+    "shell": {"$ref": "#/$defs/shell"},
+    "backend": {"$ref": "#/$defs/backend"}
+  },
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"},
+    "fieldName": {"type": "string", "pattern": "^[a-z][A-Za-z0-9]*$"},
+    "access": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "roles": {"type": "array", "items": {"type": "string"}, "minItems": 1}
+      }
+    },
+    "shell": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "variant": {"enum": ["AUTO", "MENU_ON_TOP", "MENU_ON_LEFT", "HAMBURGER_MENU", "HAMBURGER_SECTIONS", "RAIL", "TABS", "TILES"]},
+        "header": {
+          "type": "array",
+          "items": {"enum": ["notifications", "globalSearch", "userMenu", "themeToggle", "contextSelector", "commandCenter"]}
+        },
+        "home": {"type": "string"},
+        "menu": {"type": "array", "items": {"$ref": "#/$defs/menuItem"}}
+      }
+    },
+    "menuItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "label": {"type": "string"},
+        "route": {"type": "string"},
+        "icon": {"type": "string"},
+        "pageTemplate": {"type": "string"},
+        "resource": {"$ref": "#/$defs/name"},
+        "view": {"$ref": "#/$defs/name"},
+        "access": {"$ref": "#/$defs/access"},
+        "items": {"type": "array", "items": {"$ref": "#/$defs/menuItem"}}
+      }
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "basePath": {"type": "string", "pattern": "^/"},
+        "binding": {"const": "v1", "description": "The HTTP binding (design/app-templates.md §4.3). Only v1 exists."},
+        "roles": {"type": "array", "items": {"type": "string"}},
+        "resources": {"type": "array", "items": {"$ref": "#/$defs/resource"}},
+        "views": {"type": "array", "items": {"$ref": "#/$defs/view"}}
+      }
+    },
+    "fields": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/fieldName"},
+      "additionalProperties": {"$ref": "#/$defs/field"}
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {"enum": ["string", "text", "email", "url", "integer", "number", "money", "boolean", "date", "datetime", "duration", "enum", "ref", "array", "object", "json"]},
+        "values": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "ref": {"$ref": "#/$defs/name"},
+        "items": {"$ref": "#/$defs/field"},
+        "fields": {"$ref": "#/$defs/fields"},
+        "required": {"type": "boolean"},
+        "readOnly": {"type": "boolean"},
+        "search": {"type": "boolean"},
+        "filter": {"type": "boolean"},
+        "sort": {"type": "boolean"},
+        "secret": {"type": "boolean"},
+        "default": {},
+        "label": {"type": "string"},
+        "description": {"type": "string"}
+      },
+      "allOf": [
+        {"if": {"properties": {"type": {"const": "enum"}}}, "then": {"required": ["values"]}},
+        {"if": {"properties": {"type": {"const": "ref"}}}, "then": {"required": ["ref"]}},
+        {"if": {"properties": {"type": {"const": "array"}}}, "then": {"required": ["items"]}}
+      ]
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "entity", "key", "fields", "operations"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "entity": {"type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$"},
+        "title": {"type": "string"},
+        "description": {"type": "string"},
+        "key": {"$ref": "#/$defs/fieldName"},
+        "fields": {"$ref": "#/$defs/fields"},
+        "params": {"$ref": "#/$defs/fields"},
+        "operations": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["list", "get", "create", "update", "delete"]}
+        },
+        "access": {"$ref": "#/$defs/access"},
+        "operationAccess": {
+          "type": "object",
+          "propertyNames": {"enum": ["list", "get", "create", "update", "delete"]},
+          "additionalProperties": {"$ref": "#/$defs/access"}
+        },
+        "scopedToCaller": {
+          "type": "boolean",
+          "description": "The backend answers only the caller's records (notifications, my tasks) — never by a parameter."
+        },
+        "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}},
+        "children": {"type": "array", "items": {"$ref": "#/$defs/child"}}
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "targets"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "targets": {
+          "description": "item = one record, selection = the checked rows (a per-id report), collection = no rows. (Not `on`: YAML 1.1 reads it as a boolean.)",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"enum": ["item", "selection", "collection"]}
+        },
+        "label": {"type": "string"},
+        "description": {"type": "string"},
+        "confirm": {"type": "boolean"},
+        "audited": {"type": "boolean"},
+        "input": {"$ref": "#/$defs/fields"},
+        "result": {"$ref": "#/$defs/fields"},
+        "access": {"$ref": "#/$defs/access"}
+      }
+    },
+    "child": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "entity", "fields"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "entity": {"type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$"},
+        "title": {"type": "string"},
+        "fields": {"$ref": "#/$defs/fields"}
+      }
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "shape"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "title": {"type": "string"},
+        "description": {"type": "string"},
+        "params": {"$ref": "#/$defs/fields"},
+        "shape": {"$ref": "#/$defs/fields"},
+        "access": {"$ref": "#/$defs/access"}
+      }
+    }
+  }
+}

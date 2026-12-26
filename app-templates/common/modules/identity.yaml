@@ -1,0 +1,79 @@
+# Users, roles and teams — the identity module every app template includes.
+$schema: ../../app-template.schema.json
+apiVersion: mateu.io/app-template/v1alpha1
+kind: AppTemplateModule
+id: identity
+title: Users and roles
+backend:
+  resources:
+    - name: users
+      entity: User
+      title: Users
+      description: >-
+        People who sign in. Creating a user invites them: the backend answers the new user with
+        status INVITED and sends the invitation; it becomes ACTIVE on their first sign-in.
+      key: id
+      fields:
+        id: {type: string, readOnly: true}
+        name: {type: string, required: true, search: true, sort: true}
+        email: {type: email, required: true, search: true, sort: true}
+        status: {type: enum, values: [ACTIVE, INVITED, SUSPENDED], filter: true, sort: true}
+        roles: {type: array, items: {type: ref, ref: roles}, filter: true}
+        team: {type: ref, ref: teams, filter: true}
+        lastSignInAt: {type: datetime, readOnly: true, sort: true}
+        createdAt: {type: datetime, readOnly: true, sort: true}
+      operations: [list, get, create, update, delete]
+      operationAccess:
+        create: {roles: [admin]}
+        update: {roles: [admin]}
+        delete: {roles: [admin]}
+      actions:
+        - name: suspend
+          targets: [item, selection]
+          label: Suspend
+          confirm: true
+          audited: true
+          access: {roles: [admin]}
+        - name: reactivate
+          targets: [item, selection]
+          label: Reactivate
+          audited: true
+          access: {roles: [admin]}
+        - name: send-password-reset
+          targets: [item]
+          label: Send password reset
+          audited: true
+          access: {roles: [admin]}
+
+    - name: roles
+      entity: Role
+      title: Roles
+      key: id
+      fields:
+        id: {type: string, readOnly: true}
+        name: {type: string, required: true, search: true, sort: true}
+        description: {type: text}
+        permissions: {type: array, items: {type: string}}
+        builtIn: {type: boolean, readOnly: true}
+        members: {type: integer, readOnly: true}
+      operations: [list, get, create, update, delete]
+      operationAccess:
+        create: {roles: [admin]}
+        update: {roles: [admin]}
+        delete: {roles: [admin]}
+
+    - name: teams
+      entity: Team
+      title: Teams
+      key: id
+      fields:
+        id: {type: string, readOnly: true}
+        name: {type: string, required: true, search: true, sort: true}
+        description: {type: text}
+        lead: {type: ref, ref: users}
+        members: {type: integer, readOnly: true}
+      operations: [list, get, create, update, delete]
+      operationAccess:
+        create: {roles: [admin]}
+        update: {roles: [admin]}
+        delete: {roles: [admin]}
