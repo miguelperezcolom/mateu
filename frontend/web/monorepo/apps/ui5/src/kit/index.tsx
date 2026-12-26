@@ -240,8 +240,9 @@ export function ProgressBar({ progress, barSize: _b, animated, bg, 'aria-label':
 }) {
   if (animated && progress === undefined) return <BusyIndicator active size="S" />
   const value = Math.max(0, Math.min(100, Number(progress ?? 0)))
+  // whoever gives the value a text writes it beside the bar
   // UI5 writes the value beside the bar: 1 of 3 read "33.33333333333333%"
-  return <ProgressIndicator value={value} valueState={bgValueState(bg)} accessibleName={label} displayValue={valueText ?? `${Math.round(value)}%`} className={className} style={style} />
+  return <ProgressIndicator value={value} valueState={bgValueState(bg)} accessibleName={label} displayValue={`${Math.round(value)}%`} hideValue={valueText !== undefined || undefined} className={className} style={style} />
 }
 
 export function Avatar({ src, alt, size: sizeProp = 32, square, className, style }: AnyProps & { src?: string; alt?: string; square?: boolean }) {

@@ -324,7 +324,9 @@ const progressBar: Draw = ({ m, state }) => {
   return (
     <div>
       {text ? <Text as="div" size="small" style={{ marginBottom: 'var(--base-size-4)' }}>{text}</Text> : null}
-      <ProgressBar progress={Math.min(100, Math.max(0, progress))} bg={progressBg(m['theme'])} aria-label={label} />
+      <ProgressBar progress={Math.min(100, Math.max(0, progress))} bg={progressBg(m['theme'])} aria-label={label}
+        // said in words above: a design system that writes the value beside its bar does not say it again
+        aria-valuetext={text ? `${progress}%` : undefined} />
     </div>
   )
 }
