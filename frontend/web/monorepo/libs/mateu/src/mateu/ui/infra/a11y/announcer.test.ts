@@ -89,4 +89,19 @@ describe('announcer', () => {
         expect(document.querySelectorAll('[data-mateu-live-region="polite"]').length).toBe(1)
         expect(region('polite')?.textContent).toBe('two')
     })
+
+    it('forgets a message once said: an old error is not read beside a later success', () => {
+        vi.useFakeTimers()
+        try {
+            announce('Email: Cannot be empty', { politeness: 'assertive' })
+            vi.advanceTimersByTime(4000)
+            expect(region('assertive')?.textContent).toBe('Email: Cannot be empty')
+            // said again: it stays its whole time from now
+            announce('Email: Cannot be empty', { politeness: 'assertive' })
+            vi.advanceTimersByTime(4000)
+            expect(region('assertive')?.textContent).toBe('Email: Cannot be empty')
+            vi.advanceTimersByTime(1100)
+            expect(region('assertive')?.textContent).toBe('')
+        } finally { vi.useRealTimers() }
+    })
 })
