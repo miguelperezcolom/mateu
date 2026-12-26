@@ -89,6 +89,10 @@ write `start – end / scale` (`2593 – 6310 / 6300`). A block that runs past t
 edges, and a zero-length span is still drawn as a thin line. Bar columns are not sortable. Vaadin,
 Aura, Redwood, Primer, SLDS, UI5, React Native and the IntelliJ plugin draw it.
 
+`Bar` is for listings. On a page or in a record's form, the Java backend doesn't draw the block: the field comes out as
+the inputs of its five values, like any nested object. Mark it `@ReadOnly` so that nobody can type in them, or leave it out
+of that class.
+
 ![A run's trace on Vaadin: each span's bar starts at its offset on the run's time axis, red when it failed](/images/docs/listing-cells/bar-cells-vaadin.png)
 
 ![The same trace on Redwood](/images/docs/listing-cells/bar-cells-redwood.png)

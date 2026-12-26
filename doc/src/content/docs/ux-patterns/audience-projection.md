@@ -76,7 +76,7 @@ When **no audience is selected** (the selector is empty), **everything is visibl
 ## Not access control
 
 :::caution[This is a UX projection, not security]
-`@Audience` decides what is **rendered**, driven by a client-side selector any user can change (or clear — which reveals everything). Sensitive data must be protected with the identity annotations — [`@EyesOnly`](/reference/key-annotations/), `@ReadOnlyUnless`, `@DisabledUnless` — which resolve against the JWT Bearer token. The two compose naturally: `@EyesOnly(roles = "staff") @Audience("Staff")` keeps the element out of the guest *projection* **and** out of reach of non-staff *callers*.
+`@Audience` decides what is **rendered**, driven by a client-side selector any user can change (or clear — which reveals everything). To choose what is shown by who the user is, use the identity annotations: [`@EyesOnly`](/reference/key-annotations/), `@ReadOnlyUnless`, `@DisabledUnless`. The two compose: `@EyesOnly(roles = "staff") @Audience("Staff")` shows the element only to staff, in the staff projection. Sensitive data is protected in your use case, which decides what each person may do and see: [What Mateu secures and what your application secures](/deploy/who-secures-what/).
 :::
 
 ## Where it applies
