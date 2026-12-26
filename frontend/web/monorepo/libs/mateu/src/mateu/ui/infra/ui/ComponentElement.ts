@@ -441,7 +441,7 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
      * on, like a state answer of its own server — a parent re-binding `.state` from its older copy
      * must not drop them (until the server speaks about them, or another view takes over).
      */
-    protected adoptLoadedState(keys: readonly string[], next: Record<string, any>) {
+    protected adoptLoadedState(keys: readonly string[], next: Record<string, unknown>) {
         // what the user typed (or a dialog bound) before the answer came stays: an edit wins
         let merged = next
         keys.forEach(key => {
@@ -460,7 +460,7 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
     }
 
     /** A state this element itself decided (an answer read against its request): its own against a parent re-bind. */
-    protected adoptOwnState(next: Record<string, any>) {
+    protected adoptOwnState(next: Record<string, unknown>) {
         this.state = next
         this._lastOwnState = next
     }

@@ -194,6 +194,9 @@ export const isListEditorField = (fieldId: string, state: Record<string, unknown
     return false
 }
 
+/** How the transport tells a run it ended: with what its answer closed, or the status it was refused with. */
+type SettleAction = (outcome: FlowOutcome, answer?: { closesOverlay?: boolean, status?: number }) => void
+
 @customElement('mateu-component')
 export class MateuComponent extends ComponentElement implements DeferredPartsHostElement {
 
@@ -1064,14 +1067,14 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
      * a run that never settles cannot hold reruns forever.
      */
     private _settleOf(detail: { actionId?: string, _load?: string, _loadSettle?: (outcome: string, answer?: { status?: number }) => void },
-        settle: ((outcome: any, answer?: any) => void) | undefined) {
+        settle: FlowToken['settle'] | undefined): SettleAction | undefined {
         if (detail._load) {
-            return (outcome: any, answer?: any) => { settle?.(outcome, answer); detail._loadSettle?.(outcome, answer) }
+            return (outcome, answer) => { settle?.(outcome, answer); detail._loadSettle?.(outcome, answer) }
         }
         if (!this._deferredParts || detail.actionId === '__restfetch__') return settle
         const seq = ++this._actionSeq
         this._actionsInFlight.set(seq, Date.now() + FETCH_TIMEOUT_MS)
-        return (outcome: any, answer?: any) => {
+        return (outcome, answer) => {
             settle?.(outcome, answer)
             if (this._actionsInFlight.delete(seq)) this._deferredParts?.actionsSettled()
         }

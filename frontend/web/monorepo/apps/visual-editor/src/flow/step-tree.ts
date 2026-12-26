@@ -26,21 +26,21 @@ export class StepTree extends LitElement {
         :host { display: block; font: 13px var(--ve-font, system-ui); color: inherit; }
         .list { display: flex; flex-direction: column; gap: 0.25rem; padding-left: 0.5rem; border-left: 2px solid var(--ve-border, #e9ebef); }
         .branch { margin: 0.25rem 0 0.25rem 1.6rem; }
-        .branch-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.2rem; font-size: 11px; font-weight: 600; color: var(--ve-secondary, #6b7280); }
+        .branch-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.2rem; font-size: var(--lumo-font-size-xxs, 11px); font-weight: 600; color: var(--ve-secondary, #6b7280); }
         .step { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; border-radius: 6px; padding: 0.1rem 0.2rem; }
         .step:focus-visible { outline: 2px solid var(--ve-primary, #2563eb); outline-offset: 1px; }
-        .num { min-width: 1.4rem; text-align: right; font-size: 11px; color: var(--ve-tertiary, #8b93a1); }
+        .num { min-width: 1.4rem; text-align: right; font-size: var(--lumo-font-size-xxs, 11px); color: var(--ve-tertiary, #8b93a1); }
         .fold { width: 1.4rem; padding: 0; border-color: transparent; background: none; }
         ve-select { width: 9rem; flex: none; font: 13px var(--ve-font, system-ui); }
         .param { flex: 2 1 9rem; min-width: 7rem; }
-        .when { flex: 2 1 11rem; min-width: 9rem; display: flex; align-items: center; gap: 0.3rem; font-size: 11px; color: var(--ve-secondary, #6b7280); }
+        .when { flex: 2 1 11rem; min-width: 9rem; display: flex; align-items: center; gap: 0.3rem; font-size: var(--lumo-font-size-xxs, 11px); color: var(--ve-secondary, #6b7280); }
         input { box-sizing: border-box; width: 100%; height: 30px; padding: 0.35rem 0.45rem; font: 13px var(--ve-font, system-ui); background: var(--ve-base, #fff);
                 color: var(--ve-text, #111827); border: 1px solid var(--ve-input-border, #d7dade); border-radius: 6px; }
-        .when input { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+        .when input { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--lumo-font-size-xs, 12px); }
         input[aria-invalid="true"] { border-color: var(--ve-error, #b00020); }
-        .problem { flex: 1 0 100%; padding-left: 1.8rem; font-size: 12px; color: var(--ve-error, #b00020); }
+        .problem { flex: 1 0 100%; padding-left: 1.8rem; font-size: var(--lumo-font-size-xs, 12px); color: var(--ve-error, #b00020); }
         .tools { display: flex; gap: 0.25rem; margin-left: auto; }
-        .note { font-size: 11px; color: var(--ve-tertiary, #8b93a1); }
+        .note { font-size: var(--lumo-font-size-xxs, 11px); color: var(--ve-tertiary, #8b93a1); }
         .kept { flex: 1; }
         button { padding: 0.2rem 0.45rem; min-height: 26px; font: 12px var(--ve-font, system-ui); color: inherit; background: var(--ve-base, #fff);
                  border: 1px solid var(--ve-input-border, #d7dade); border-radius: 6px; cursor: pointer; }
