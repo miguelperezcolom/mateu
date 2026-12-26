@@ -2419,6 +2419,16 @@ oj-bind-if:has(> .mateu-header-overline) + oj-sp-header-general-overview .oj-sp-
   margin-inline-end: calc(var(--mateu-anchor-nav-width) + var(--mateu-anchor-nav-gap)); }
 /* a group of the generic form with no @Section of its own: oj-sp-section without its header */
 .mateu-sp-section-untitled .oj-sp-section-header { display: none; }
+/* Spectra measures each section by itself: of two side by side the narrower one took the phone's smaller
+   heading, and their titles and fields sat at different heights. The size follows the window instead. */
+@media (min-width: 600px) {
+  .mateu-sp-section oj-sp-section .oj-sp-section-header .oj-sp-section-title-sm {
+    font-size: var(--oj-sp-section-sm-up-font-size);
+    line-height: var(--oj-sp-section-sm-up-line-height);
+  }
+  /* !important: Spectra spells this margin with a JET spacing class, which is */
+  .mateu-sp-section .oj-sp-section-header .oj-sp-section-title-and-edit-wrapper-sm-margin { margin-top: .625rem !important; }
+}
 /* the page toast is display:inline: in block flow it would leave an empty 21px line above the header */
 .mateu-has-toc > oj-sp-messages-toast { display: block; }
 .mateu-anchor-nav { position: absolute; top: var(--mateu-anchor-nav-start, 0px); bottom: 0; inset-inline-end: var(--mateu-anchor-nav-gap); width: var(--mateu-anchor-nav-width); }

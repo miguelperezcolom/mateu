@@ -3057,6 +3057,10 @@ test('menú TABS: la barra de pestañas sale en todas las páginas, la home incl
   assert.equal(nav[1], '[[ $application.variables.mateuMenuTabs ]]', 'nada de ocultarla en la home')
 })
 
+test('sections side by side share the size of their headings, whatever the width of each', () => {
+  assert.match(webApp('resources/css/app.css'), /@media \(min-width: 600px\) \{\s*\.mateu-sp-section oj-sp-section \.oj-sp-section-header \.oj-sp-section-title-sm \{\s*font-size: var\(--oj-sp-section-sm-up-font-size\)/)
+})
+
 test('the only card of a wizard step is not a box inside the page: its fields share the edges of the progress bar', () => {
   const cs = (metadata, children = []) => ({ type: 'ClientSide', metadata, children })
   const field = cs({ type: 'FormField', fieldId: 'name', dataType: 'string', label: 'Name' })
