@@ -68,6 +68,15 @@ verified by component tests, not with assistive technology. The full list, per r
 **Workaround:** most have an author-side mitigation listed there (an action beside a drag-only
 board, no auto-dismissing banners for content users must read).
 
+### Vaadin: opening a menu route by its address fails when it starts like the UI's path
+
+With the Vaadin renderer, if a menu route starts with the same word as the UI's own path, such as `/shopItems` in a UI at `/shop`, opening it by its
+address leaves the page empty. The same happens when you reload it or open it from a bookmark. Getting there from the
+menu works, and so do routes that start with something else. A fix is planned for a later version.
+[#1661](https://github.com/miguelperezcolom/mateu/issues/1661)
+
+**Workaround:** give that menu entry a route that doesn't start with the UI's path, such as `/items`.
+
 ### A listing whose first load fails shows an empty table
 
 When the source behind a listing answers its first load with an error (a 401, a 404), the table

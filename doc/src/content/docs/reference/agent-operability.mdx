@@ -93,8 +93,8 @@ so an agent gets the contract of the version it talks to, without network access
 ## Permissions (RBAC)
 
 The roles declared in Mateu (`@EyesOnly`, `@ReadOnlyUnless`, `@DisabledUnless`) are applied by the **backend**, not by the MCP layer,
-with the caller's identity. The MCP makes the same calls as the UI, so they go through the same checks. An action that the caller
-may not run isn't offered to the agent. Those checks are one more barrier: your use cases have to check, whoever calls them. The sidecar simply relays a `MATEU_TOKEN` bearer to the backend.
+with the caller's identity. The MCP makes the same calls as the UI, so they go through the same checks. An action that a role
+(`@EyesOnly`) hides from the caller isn't offered to the agent. Those checks are one more barrier: your use cases have to check, whoever calls them. The sidecar simply relays a `MATEU_TOKEN` bearer to the backend.
 
 The authoring tools go through the same path: validation and preview run as reserved actions of the
 app (`__validate__`, `__preview__`), so the caller's identity and the route's `access:` rules apply,
