@@ -1,7 +1,7 @@
 import {
   wizardForwardOf, welcomeOf, welcomeKeyOf, welcomeLookOf, generalOverviewOf, itemOverviewOf, dashboardOf, todoListOf, fieldListOf,
   formSectionsOf, actionsOf, islandContentOf, mergeNestedContent, entityHeaderOf, hostContentOf,
-  primaryToolbarButton, backToolbarButton, pageSubtitleOf, pageKpisOf, pageStyleOf, recordFrameOf, recordBodyStyleOf, resolvedPageWidthOf, findByType, ojIconOrGenericOf,
+  primaryToolbarButton, backToolbarButton, isSectionButton, sectionTabsOf, pageSubtitleOf, pageKpisOf, pageStyleOf, recordFrameOf, recordBodyStyleOf, resolvedPageWidthOf, findByType, ojIconOrGenericOf,
   pageSwitcherOf, pageHeaderNodeOf, pageHeaderExtrasOf, headerTimestampOf, contextualInfoOf, factActionsJsonOf,
   drawerOverlayOf, dialogOverlayOf, dataManagementPageOf, collectionDetailPageOf, itemOverviewPageHeaderOf,
   templatedCollectionDetailOf, templatedMultimediaOf, templatedGuidedProcessOf, templatedHeroSearchOf, withFormActions,
@@ -422,8 +422,10 @@ export function pagePeerNavOf(host, extras, { listing, route } = {}) {
 export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing, route }) {
   const showBand = showHeader && pageWidth !== 'edgeToEdge'
   const showListBand = !!listing && pageWidth !== 'edgeToEdge'
-  const primaryBtn = primaryToolbarButton(hostToolbar)
-  const backBtn = backToolbarButton(hostToolbar)
+  // a MasterDetailView's sections are tabs under the header (sectionTabs), none of its actions
+  const headerActions = hostToolbar.filter((b) => !isSectionButton(b))
+  const primaryBtn = primaryToolbarButton(headerActions)
+  const backBtn = backToolbarButton(headerActions)
   const parentCrumbNav = backBtn ? undefined : parentCrumb(summary.trail)
   const switcher = pageSwitcherOf(host)
   const baseFacts = hostEntity ? hostEntity.facts : pageKpisOf(host)
@@ -518,7 +520,8 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
     // a primary / back that NAVIGATES (RouteLink button): headerPrimary / headerGoToParent go there
     primaryRoute: primaryBtn && primaryBtn.route ? primaryBtn.route : '',
     backRoute: backBtn && backBtn.route ? backBtn.route : '',
-    secondary: hostToolbar.filter((b) => b !== primaryBtn && b !== backBtn)
+    sectionTabs: sectionTabsOf(hostToolbar),
+    secondary: headerActions.filter((b) => b !== primaryBtn && b !== backBtn)
       .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled' } : {}) })),
     // oj-sp-item-overview has no primary action of its own: its EDIT action (spEdit) is the page's
     // primary when that primary edits; the other actions are buttons in its body (itemOverviewActionsOf)

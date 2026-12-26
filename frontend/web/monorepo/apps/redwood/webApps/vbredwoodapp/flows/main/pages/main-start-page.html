@@ -4321,6 +4321,27 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
   </oj-bind-if>
 </oj-bind-if>
 
+<!-- the SECTIONS of a MasterDetailView (mateuPageHeader.sectionTabs): Redwood's tab strip between the
+     header and the content, on the content's edges; the ones that do not fit go to its overflow menu -->
+<oj-bind-for-each data="[[ ($application.variables.mateuPageHeader.sectionTabs || {}).bars || [] ]]">
+  <template>
+    <div class="mateu-section-tabs oj-sm-padding-12x-horizontal oj-sm-padding-4x-top">
+      <oj-tab-bar id="mateuSectionTabs" class="oj-divider-bottom" edge="top" layout="condense" overflow="popup"
+        :aria-label="[[ $application.translations.appBundle.sections ]]"
+        selection="[[ $current.data.selected ]]"
+        on-selection-changed="[[ $listeners.mateuSectionTabChanged ]]">
+        <ul>
+          <oj-bind-for-each data="[[ $current.data.tabs ]]">
+            <template>
+              <li :id="[[ $current.data.id ]]" :class="[[ $current.data.cls ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
+            </template>
+          </oj-bind-for-each>
+        </ul>
+      </oj-tab-bar>
+    </div>
+  </template>
+</oj-bind-for-each>
+
 <!-- only when there is real text: otherwise the div (with its padding) paints an empty
      band above the header of pages without a form -->
 <oj-bind-if test="[[ !!$application.variables.mateuHostText ]]">

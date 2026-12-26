@@ -293,7 +293,13 @@ export function routeFlipOf(previousState, nextCtx, increment, fallbackRoute = '
   const previous = previousState ? previousState._route : undefined
   if (flip == null || flip === previous) return null
   const outbound = nextCtx.outbound || {}
-  return composeInnerRoute(mediatorBaseOf(outbound, fallbackRoute), flip)
+  // a page whose `_route` is the WHOLE route (a MasterDetailView: /order → /order/__md/items) answers it
+  // whole again: put after the base it was /order/order/__md/items, one level more with every pick
+  const base = mediatorBaseOf(outbound, fallbackRoute)
+  const root = base.split('?')[0]
+  const within = (r) => root.length > 1 && root.startsWith('/') && (r === root || String(r || '').startsWith(root + '/'))
+  if (within(previous) && within(flip)) return flip
+  return composeInnerRoute(base, flip)
 }
 
 // ── a mount whose @UI is not an App ───────────────────────────────────────────────────────────

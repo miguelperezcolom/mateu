@@ -813,6 +813,27 @@ test('runMateuAction: an action answering RunAction search re-runs the listing\'
   assert.deepEqual(q.sort, [{ field: 'code', direction: 'descending' }], 'and its sort')
 })
 
+test('runMateuAction: a section of a MasterDetailView only emits its event; the reload that follows answers the new route, and it is loaded', async () => {
+  const button = (key, primary) => ({ type: 'Button', label: key, actionId: '__md_pick:' + key, buttonStyle: primary ? 'primary' : 'tertiary' })
+  const order = (key) => {
+    const p = page('md', 'x.Order', 'Order', [], { triggers: [{ type: 'OnCustomEvent', eventName: 'mateu-md:part-selected', actionId: '__md_reload' }], actions: [{ id: '__md_reload' }, { id: '__md_pick:customer' }, { id: '__md_pick:items' }] })
+    p.children[0].metadata.toolbar = [button('customer', key === 'customer'), button('items', key === 'items')]
+    return p
+  }
+  answer(byRoute('/md-order'), replace(order('customer'), { _route: '/md-order' }))
+  answer((b) => b.route === '/md-order' && b.actionId === '__md_pick:items', { commands: [{ targetComponentId: 'md', type: 'DispatchEvent', data: { eventName: 'mateu-md:part-selected', detail: { key: 'items' } } }], messages: [], fragments: [] })
+  answer((b) => b.route === '/md-order' && b.actionId === '__md_reload', { commands: [], messages: [], fragments: [{ targetComponentId: 'md', component: null, state: { _route: '/md-order/__md/items' }, data: null, action: 'Replace' }] })
+  let loads = 0
+  answer((b) => b.route === '/md-order/__md/items', () => { loads += 1; return replace(order('items')) })
+  const ctx = newContext()
+  await navigate(ctx, '/md-order')
+  const labelOn = () => { const s = ctx.$application.variables.mateuPageHeader.sectionTabs; return s.tabs.find((t) => t.id === s.selected).label }
+  assert.equal(labelOn(), 'customer')
+  await act(ctx, '__md_pick:items')
+  assert.equal(loads, 1, 'the section is loaded, once')
+  assert.equal(labelOn(), 'items')
+})
+
 test('runMateuAction: a delete answered with the rows left ticks nobody else (Python, .NET, TypeScript)', async () => {
   const crud = page('rl', 'x.Notes', 'Notes', [{ type: 'ClientSide', metadata: {
     type: 'Crud', id: 'crud', title: 'Notes', pageSize: 10, toolbar: [], rowsSelectionEnabled: true,
