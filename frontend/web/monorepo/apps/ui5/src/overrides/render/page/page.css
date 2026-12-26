@@ -99,6 +99,9 @@
 .mateu-view:has(.mateu-fiori-page:not(.mateu-fiori-page .mateu-fiori-page)) { max-width: none !important; margin-inline: 0 !important; }
 .mateu-fiori-page { display: block; overflow: hidden; }
 .mateu-dynamic-page { height: 100%; }
+/* what is slotted into the floorplan inherits from ITS shadow tree (content-box), not from <html>: a
+   full-width bar with padding (the table toolbar) came out wider than the page */
+.mateu-dynamic-page > * { box-sizing: border-box; }
 .mateu-fiori-heading { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
 .mateu-fiori-heading__text { display: flex; flex-direction: column; min-width: 0; }
 .mateu-fiori-status { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
