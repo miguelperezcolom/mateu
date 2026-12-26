@@ -328,6 +328,9 @@ jobs:
       - name: MCP server tests
         run: cd frontend/mcp-server && node --test
 
+      - name: Reference renderer tests
+        run: cd frontend/reference-renderer && node --test
+
       - name: prompt-to-app tests
         run: cd frontend/prompt-to-app && npm ci --ignore-scripts && node --test
 
