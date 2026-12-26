@@ -23,7 +23,7 @@ internal static class EditableNow
         || p.Find<HiddenAttribute>() is { Value: "" }
         // drawn as a value, or not at all
         || p.Find<BulletedListAttribute>() is not null || p.Find<NoticeAttribute>() is not null
-        || p.Find<StatusAttribute>() is not null || p.Find<TextAttribute>() is not null || p.Find<VersionAttribute>() is not null
+        || p.Find<TextAttribute>() is not null || p.Find<VersionAttribute>() is not null
         || IsShown(p.Find<StereotypeAttribute>()?.Value?.ToString())
         || !ReadableValues.MayRead(p) || !ReflectionMapper.IsField(p);
 

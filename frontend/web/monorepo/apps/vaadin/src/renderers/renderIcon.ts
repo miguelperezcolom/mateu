@@ -12,7 +12,16 @@ const VAADIN_ICON_ALIASES: Record<string, string> = {
     'vaadin:wifi': 'vaadin:connect',       // tarjeta wifi (no wifi glyph in the vaadin set)
     'vaadin:pen': 'vaadin:pencil',         // firma (pen → pencil)
     'vaadin:automation': 'vaadin:cogs',    // procesos automatizados
+    // names IconKey carries with a slip (public API, so they stay): the glyph they mean
+    'vaadin:buss': 'vaadin:bus',
+    'vaadin:funcion': 'vaadin:function',
+    'vaadin:megafone': 'vaadin:megaphone',
+    'vaadin:palete': 'vaadin:palette',
+    'vaadin:trendind-down': 'vaadin:trending-down',
 }
 
+/** The Vaadin icon that draws a wire name (tested over every IconKey). */
+export const vaadinIconOf = (icon: string): string => VAADIN_ICON_ALIASES[icon] ?? icon
+
 export const renderVaadinIcon = (icon: string, style?: string, cssClasses?: string) =>
-    html`<vaadin-icon icon="${VAADIN_ICON_ALIASES[icon] ?? icon}" style="${style ?? nothing}" class="${cssClasses ?? nothing}"></vaadin-icon>`
+    html`<vaadin-icon icon="${vaadinIconOf(icon)}" style="${style ?? nothing}" class="${cssClasses ?? nothing}"></vaadin-icon>`

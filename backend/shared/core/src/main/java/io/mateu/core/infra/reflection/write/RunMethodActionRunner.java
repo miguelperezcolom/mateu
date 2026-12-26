@@ -350,6 +350,8 @@ public class RunMethodActionRunner implements ActionRunner {
       } else {
         try {
           params.add(command.httpRequest().getClickedRow(p.getType()));
+        } catch (io.mateu.core.infra.declarative.orchestrators.crud.NumbersDoNotFit refused) {
+          throw refused; // the row the user is told about, not no row
         } catch (Exception ignored) {
           params.add(null); // tipo no reconocido → null para no desalinear el array
         }

@@ -87,20 +87,26 @@ class MateuApiClient(
         idempotencyKey: String? = null,
         /** The step-up proof the server issued for this very request ([StepUp]). */
         stepUpProof: String? = null,
+        /** Whether the request may go with a token ([runActionWithHeaders]). */
+        mayGoWith: ((token: String?) -> Boolean)? = null,
     ): JsonNode {
+        // before offline operation too: it would keep the change in the copy of whoever is signed in now
+        tokenProvider.requireSamePerson()
         val answer = runActionOnce(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState,
-            parameters, embeddedChrome, origin, idempotencyKey, stepUpProof)
+            parameters, embeddedChrome, origin, idempotencyKey, stepUpProof, mayGoWith)
         // a @StepUp action the server held: the user confirms who they are and the SAME request is
         // repeated with the proof the server issued ([StepUp])
         val challenge = StepUp.challengeOf(answer) ?: return answer
         val ask = StepUp.asker ?: return answer
         if (stepUpProof != null) return answer
-        val proof = StepUp.confirm(challenge, ask, { response ->
+        // no proof means two things: the user closed the question, or no attempt was accepted
+        var cancelled = false
+        val proof = StepUp.confirm(challenge, { c, error -> ask(c, error).also { if (it == null) cancelled = true } }, { response ->
             StepUp.verdictOf(post(route, consumedRoute, StepUp.VERIFY_ACTION, serverSideType, initiatorComponentId, componentState,
                 appState, mapOf("challenge" to challenge.challenge, "response" to response), embeddedChrome, origin = origin))
-        }, StepUp.texts(io.mateu.ijp.ui.MoneyValues.uiLocale()).failed) ?: return StepUp.withoutNotice(answer)
+        }, StepUp.texts(io.mateu.ijp.ui.MoneyValues.uiLocale()).failed) ?: return StepUp.unconfirmed(answer, cancelled)
         return runAction(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters,
-            embeddedChrome, origin, idempotencyKey, proof)
+            embeddedChrome, origin, idempotencyKey, proof, mayGoWith)
     }
 
     private fun runActionOnce(
@@ -116,6 +122,7 @@ class MateuApiClient(
         origin: ActionOrigin?,
         idempotencyKey: String?,
         stepUpProof: String?,
+        mayGoWith: ((token: String?) -> Boolean)?,
     ): JsonNode {
         val headers = buildMap {
             idempotencyKey?.let { put("Idempotency-Key", it) }
@@ -127,7 +134,7 @@ class MateuApiClient(
         if (local != null) {
             if (actionId.isNullOrEmpty()) local.answer(route, consumedRoute)?.let { return it }
             try {
-                return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin)
+                return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin, mayGoWith = mayGoWith)
             } catch (e: NoServerException) {
                 throw RuntimeException(
                     if (actionId.isNullOrEmpty()) "Not found: ${route?.ifEmpty { "/" } ?: "/"}"
@@ -135,14 +142,14 @@ class MateuApiClient(
                 )
             }
         }
-        val gate = offline ?: return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin)
+        val gate = offline ?: return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin, mayGoWith = mayGoWith)
         // offline operation (io.mateu.ijp.offline): the server first; a route a pack covers is answered
         // on this computer when the connection is down or the request fails as offline / timeout
         val rq = io.mateu.ijp.offline.OfflineSession.Request(
             route ?: "", consumedRoute ?: "", actionId ?: "", serverSideType, initiatorComponentId ?: "", componentState, parameters,
             queueable = idempotencyKey != null,
         )
-        return gate.via(rq) { post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin) }
+        return gate.via(rq) { post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin, mayGoWith = mayGoWith) }
     }
 
     /**
@@ -153,6 +160,7 @@ class MateuApiClient(
     @Volatile var restInterceptor: ((io.mateu.ijp.offline.RestSources.Call, () -> JsonNode) -> JsonNode)? = null
 
     fun interceptRest(call: io.mateu.ijp.offline.RestSources.Call?, online: () -> JsonNode): JsonNode {
+        tokenProvider.requireSamePerson()
         val hook = restInterceptor
         return if (call == null || call.ref.isBlank() || hook == null) online() else hook(call, online)
     }
@@ -163,6 +171,10 @@ class MateuApiClient(
     /**
      * A Mateu action with extra request headers (the offline sync's `Idempotency-Key`), straight to the
      * server: never answered on this computer, never through the static bundle.
+     *
+     * [mayGoWith] decides by the token the request would carry (null = none), each time it is sent, the
+     * repeat after a 401 included: false = it isn't sent, and fails as a 401. That is how a change made
+     * offline goes out only as whoever made it.
      */
     fun runActionWithHeaders(
         route: String?,
@@ -174,7 +186,8 @@ class MateuApiClient(
         appState: Map<String, Any?>,
         parameters: Map<String, Any?>,
         headers: Map<String, String>,
-    ): JsonNode = post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, null, headers)
+        mayGoWith: ((token: String?) -> Boolean)? = null,
+    ): JsonNode = post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, null, headers, mayGoWith = mayGoWith)
 
     /** The UI's static bundle, when it ships one ([StaticBundle]): route loads are answered from it. */
     @Volatile var bundle: StaticBundle? = null
@@ -196,6 +209,7 @@ class MateuApiClient(
         embeddedChrome: String?,
         extraHeaders: Map<String, String> = emptyMap(),
         origin: ActionOrigin? = null,
+        mayGoWith: ((token: String?) -> Boolean)? = null,
     ): JsonNode {
         val routeStripped = when {
             route == null -> ""
@@ -238,6 +252,7 @@ class MateuApiClient(
 
         val trusted = carriesCredentials(url)
         val token = if (trusted) tokenProvider.accessToken() else null
+        if (mayGoWith?.invoke(token) == false) throw UnauthorizedException.at(url)
         // no answer at all (offline, the server down) is a connection failure as it is — a hybrid
         // site (bundle + /mateu proxied to a backend) HAS a server; only a host that answers with
         // nothing at /mateu is "no server" (GA-5.9)
@@ -249,9 +264,12 @@ class MateuApiClient(
         if (response.statusCode() == 401 && trusted &&
             (tokenProvider.onUnauthorized(token) || SessionGuard.handleSessionExpired())
         ) {
-            response = ServerActivity.track(ServerActivity.labelOf(url)) { http.send(request(tokenProvider.accessToken()), HttpResponse.BodyHandlers.ofString()) }
+            val renewed = tokenProvider.accessToken()
+            // somebody else may have signed in meanwhile
+            if (mayGoWith?.invoke(renewed) == false) throw UnauthorizedException.at(url)
+            response = ServerActivity.track(ServerActivity.labelOf(url)) { http.send(request(renewed), HttpResponse.BodyHandlers.ofString()) }
         }
-        if (response.statusCode() == 401) throw UnauthorizedException(url)
+        if (response.statusCode() == 401) throw UnauthorizedException.at(url)
         val responseBody = response.body()
         log("[Mateu] <-- ${response.statusCode()}")
         observeBuild(url, response.statusCode(), response.headers().firstValue(BuildSkew.BUILD_HEADER).orElse(null), responseBody)
@@ -324,7 +342,7 @@ class MateuApiClient(
         }
         if (response.statusCode() == 401) {
             response.body().close()
-            throw UnauthorizedException(url)
+            throw UnauthorizedException.at(url)
         }
         val build = response.headers().firstValue(BuildSkew.BUILD_HEADER).orElse(null)
         if (response.statusCode() >= 400) {
@@ -334,10 +352,13 @@ class MateuApiClient(
         }
         observeBuild(url, response.statusCode(), build, null)
         response.body().use { lines ->
-            for (raw in lines.iterator()) {
+            val iterator = lines.iterator()
+            for (raw in iterator) {
                 val line = raw.trim()
                 if (!line.startsWith("data:")) continue
-                val increment = runCatching { mapper.readTree(line.removePrefix("data:").trim()) }.getOrNull() ?: continue
+                val increment = runCatching { mapper.readTree(line.removePrefix("data:").trim()) }.getOrNull()
+                    // the last line, and not a whole answer: the connection was cut in the middle of it
+                    ?: if (iterator.hasNext()) continue else throw java.io.IOException("The connection was cut")
                 observeWireVersion(increment)
                 onIncrement(increment)
             }
@@ -374,6 +395,7 @@ class MateuApiClient(
      * No Mateu session headers; returns the parsed JSON body. Throws on a non-2xx response.
      */
     fun fetchExternal(url: String, method: String, headers: Map<String, String>, body: String?): JsonNode {
+        tokenProvider.requireSamePerson()
         val builder = HttpRequest.newBuilder()
             // a root-relative source (`/explorer-api/…`) is the app backend's, as in the browser
             .uri(URI.create(Urls.resolve(baseUrl, url)))
@@ -413,5 +435,11 @@ class MateuApiClient(
 }
 
 /** The backend kept answering 401 after the one re-authentication attempt. */
-class UnauthorizedException(url: String) :
-    RuntimeException("Not authorized by the Mateu backend ($url): sign in to continue.")
+open class UnauthorizedException(message: String) : RuntimeException(message) {
+    companion object {
+        fun at(url: String) = UnauthorizedException("Not authorized by the Mateu backend ($url): sign in to continue.")
+    }
+}
+
+/** Not sent: whoever is signed in now isn't the person who has been using this UI ([TokenProvider.requireSamePerson]). */
+class PersonChangedException(message: String) : UnauthorizedException(message)

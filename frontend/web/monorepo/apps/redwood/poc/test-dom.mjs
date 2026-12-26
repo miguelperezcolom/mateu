@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 import { makeDom, dataTransfer, sleep, waitFor, FakeEvent } from './test-harness-dom.mjs'
 import { installFieldActions, applyFieldActions, setFieldActionContexts, setFieldActionSink, fieldActionsOfField, fieldActionRequestOf, currentFieldActions, refreshFieldActionsSoon } from './fieldActions.mjs'
 import { installKeys, setShortcutContext, setKeysActionSink, setAccessKeysEnabled } from './keys.mjs'
-import { shortcutMatches, installActionPanels } from './actionPanels.mjs'
+import { shortcutMatches, installActionPanels, installLinkClouds } from './actionPanels.mjs'
 import { installDragAndDrop, setDropSink, setDragSelectionReader, refreshDropSelection, dragSelectionIdsOf, installTileReorder, setTileReorderSink, paintedTileOrder, installKanbans, setKanbanMoveSink } from './dnd.mjs'
 import { installMatrixGrids, setMatrixActionSink, setMatrixStateSink, syncMatrixDisclosures, matrixRefreshWhenLaidOut } from './matrix.mjs'
 import { panelExpanded, matrixSectionKey, matrixSpecOf, matrixFetchMeasured, matrixProviderInUse } from './reduceContexts.mjs'
@@ -26,7 +26,7 @@ import {
   applyInputPurpose, silenceNavCollapseIcons, applyActionReasons, installActionReasons, installInputPurpose,
 } from './a11y.mjs'
 import { setRulesContext, setRulesContexts, applyRulesNow, installRules, setRuleActionSink, rulesDebug } from './rules.mjs'
-import { installCalendars, setCalendarActionSink } from './calendar.mjs'
+import { installCalendars, setCalendarActionSink, calendarAtomOf } from './calendar.mjs'
 import { installToc, tocActiveIndex, tocSectionsOf } from './toc.mjs'
 import { defineCaptureField, defineColorField, captureTexts } from './inputs.mjs'
 import {
@@ -150,6 +150,24 @@ test('action panel: el disparador (o su atajo) abre el diálogo; «mostrar más�
   const ev = fire(doc.body, 'keydown', { key: 'i', code: 'KeyI', ctrlKey: true })
   assert.equal(open, true)
   assert.ok(ev.defaultPrevented)
+})
+
+// ── link cloud (inline action panel) ────────────────────────────────────────────────────────
+test('link cloud: «show more» opens its block and «hide empty» marks the cloud — DOM state', () => {
+  const { doc, el, fire } = makeDom()
+  const more = el('oj-button', { 'data-lc-more': true }, el('span', { text: 'Show more (1)' }))
+  const block = el('section', { class: 'mateu-lc-block' }, more)
+  const sw = el('oj-switch', { 'data-lc-hide': true })
+  const cloud = el('nav', { class: 'mateu-link-cloud' }, sw, block)
+  doc.body.appendChild(cloud)
+  installLinkClouds(doc)
+  installLinkClouds(doc) // once
+  fire(more.querySelector('span'), 'click')
+  assert.ok(block.classList.contains('mateu-lc-showall'))
+  fire(sw, 'valueChanged', { bubbles: false, detail: { value: true } })
+  assert.ok(cloud.classList.contains('mateu-lc-hide-empty'))
+  fire(sw, 'valueChanged', { bubbles: false, detail: { value: false } })
+  assert.ok(!cloud.classList.contains('mateu-lc-hide-empty'))
 })
 
 // ── arrastrar ────────────────────────────────────────────────────────────────────────────────
@@ -548,6 +566,104 @@ test('matrix wave 2: the row filter re-feeds the grid, tone rules follow typing,
     setMatrixProviderFactory(null)
     setMatrixActionSink(null)
     setMatrixStateSink(null)
+  }
+})
+
+test('matrix layers: a toggle re-feeds the grid for the layers shown (remembered), edits go to their layer, « / » page the window', () => {
+  const { doc, el, fire } = makeDom()
+  const wire = {
+    type: 'MatrixGrid', editMode: 'batch', selection: 'range', windowActionId: 'moveWindow', windowStart: '2026-05-11',
+    layers: [{ id: 'allotment', label: 'Allotment', editable: true }, { id: 'sold', label: 'Sold' }, { id: 'rate', label: 'Rate', editable: true, hidden: true }],
+    columns: [{ id: 'd1', label: '1' }],
+    sections: [{ id: 's', title: null, rows: [{ id: 'a', label: 'A', editable: true, cells: [{ values: { allotment: '5', sold: '2', rate: '80' } }] }] }],
+  }
+  const ls = globalThis.localStorage
+  ls.setItem('mateu-matrix-layers', '{}')
+  const spec = matrixSpecOf(wire, 'lg')
+  const box = el('div', { class: 'mateu-matrix-box' })
+  const bar = el('div', { 'data-mx-window-start': '2026-05-11' })
+  const toggles = ['allotment', 'sold', 'rate'].map((id) => el('button', { 'data-mx-layer': id, 'aria-pressed': id === 'rate' ? 'false' : 'true' }))
+  toggles.forEach((t) => bar.appendChild(t))
+  const prev = el('button', { 'data-mx-window': 'previous', 'data-mx-window-action': 'moveWindow' })
+  const next = el('button', { 'data-mx-window': 'next', 'data-mx-window-action': 'moveWindow' })
+  bar.appendChild(prev); bar.appendChild(next)
+  const grid = el('oj-data-grid', { class: 'mateu-matrix', 'data-matrix-id': 'lg', 'data-edit-action': '' })
+  grid.data = { __mateu: { spec, expanded: { add: () => {}, delete: () => {} }, flat: { setExpanded: () => {} } } }
+  box.appendChild(bar); box.appendChild(grid)
+  doc.body.appendChild(box)
+  installMatrixGrids(doc)
+  const sink = sinkLog()
+  setMatrixActionSink(sink)
+  const writes = []
+  setMatrixStateSink((surfaceId, key, value, dirty) => writes.push([key, value, dirty]))
+  const fed = []
+  const keySet = { add: () => keySet, delete: () => keySet }
+  setMatrixProviderFactory((s) => { fed.push(s); return { __mateu: { spec: s, expanded: keySet, flat: { setExpanded: () => {} } } } })
+  try {
+    // a batch edit of the Sold-free allotment sub-row lands in lg_edits_allotment
+    const allotRow = spec.data[0]._rowId
+    const input = el('oj-input-text', { 'data-mx-edit': 'true', 'data-mx-numeric': 'false', 'data-mx-row': allotRow, 'data-mx-col': 'd1' })
+    grid.appendChild(input)
+    input.value = '7'
+    fire(grid, 'ojBeforeEditEnd', { detail: {} })
+    assert.deepEqual(writes[0], ['lg_edits_allotment', { a: { d1: '7' } }, true])
+    input.remove()
+    // unticking Allotment: the grid is drawn again for Sold alone, the edit kept in the state
+    fire(toggles[0], 'click')
+    assert.equal(fed.length, 1)
+    assert.deepEqual(fed[0].visibleLayers, ['sold'])
+    assert.deepEqual(fed[0].data.map((n) => [n.label, n.c0.v]), [['A', '2']])
+    assert.deepEqual(JSON.parse(ls.getItem('mateu-matrix-layers')), { lg: ['sold'] }, 'the choice is remembered per grid')
+    assert.equal(toggles[0].getAttribute('aria-pressed'), 'false')
+    assert.equal(toggles[1].getAttribute('aria-disabled'), 'true', 'the last one shown cannot be unticked')
+    fire(toggles[1], 'click')
+    assert.equal(fed.length, 1, 'unticking the last one shown changes nothing')
+    // ticking Allotment again shows the edit made before
+    fire(toggles[0], 'click')
+    assert.equal(fed[1].data[0].c0.v, '7')
+    assert.match(fed[1].data[0].c0.cls, /mateu-matrix-changed/)
+    // « / »: the window action with the direction and the window start
+    fire(next, 'click')
+    assert.deepEqual(sink.calls.at(-1), ['moveWindow', { _direction: 'next', _windowStart: '2026-05-11' }, {}])
+    fire(prev, 'click')
+    assert.deepEqual(sink.calls.at(-1), ['moveWindow', { _direction: 'previous', _windowStart: '2026-05-11' }, {}])
+  } finally {
+    ls.setItem('mateu-matrix-layers', '{}')
+    setMatrixProviderFactory(null)
+    setMatrixActionSink(null)
+    setMatrixStateSink(null)
+  }
+})
+
+test('matrix layers: an immediate edit and a linking cell name their real row and the layer', () => {
+  const { doc, el, fire } = makeDom()
+  const wire = {
+    type: 'MatrixGrid', editActionId: 'editCell', cellActionId: 'openCell',
+    layers: [{ id: 'allotment', label: 'Allotment', editable: true }, { id: 'rate', label: 'Rate', editable: true }],
+    columns: [{ id: 'd1', label: '1' }],
+    sections: [{ id: 's', title: null, rows: [{ id: 'a', label: 'A', editable: true, cells: [{ link: true, values: { allotment: '5', rate: '80' } }] }] }],
+  }
+  const spec = matrixSpecOf(wire, 'li', {}, { visible: ['allotment', 'rate'] })
+  const grid = el('oj-data-grid', { class: 'mateu-matrix', 'data-matrix-id': 'li', 'data-edit-action': 'editCell', 'data-cell-action': 'openCell' })
+  grid.data = { __mateu: { spec, expanded: { add: () => {}, delete: () => {} }, flat: { setExpanded: () => {} } } }
+  doc.body.appendChild(grid)
+  installMatrixGrids(doc)
+  const sink = sinkLog()
+  setMatrixActionSink(sink)
+  try {
+    const rateRow = spec.data[1]._rowId
+    const input = el('oj-input-text', { 'data-mx-edit': 'true', 'data-mx-numeric': 'false', 'data-mx-row': rateRow, 'data-mx-col': 'd1' })
+    grid.appendChild(input)
+    input.value = '95'
+    fire(grid, 'ojBeforeEditEnd', { detail: {} })
+    assert.deepEqual(sink.calls[0], ['editCell', { _rowId: 'a', _columnId: 'd1', _value: '95', _layer: 'rate' }, {}])
+    input.remove()
+    const link = el('a', { 'data-mx-link': 'true', 'data-mx-row': rateRow, 'data-mx-col': 'd1', text: '80' })
+    grid.appendChild(link)
+    fire(link, 'click')
+    assert.deepEqual(sink.calls[1], ['openCell', { _rowId: 'a', _columnId: 'd1', _value: '80', _layer: 'rate' }, {}])
+  } finally {
+    setMatrixActionSink(null)
   }
 })
 
@@ -1028,6 +1144,94 @@ test('calendar: cambiar de vista es del DOM; un evento clicable o un día (clic 
   assert.ok(ev.defaultPrevented)
 })
 
+test('calendar 3.4: with a viewActionId a drill-down (year day, month name, "+N more") asks the server with _view/_date — never dayActionId', () => {
+  const { doc, el, fire } = makeDom()
+  const yearDay = el('div', { class: 'mateu-cal-ymd', 'data-cal-drill': 'day', 'data-cal-drill-date': '2026-03-20', text: '20' })
+  const monthName = el('div', { 'data-cal-drill': 'month', 'data-cal-drill-date': '2026-04-01', text: 'April' })
+  const more = el('span', { 'data-cal-drill': 'day', 'data-cal-drill-date': '2026-03-21', text: '+2 more' })
+  const deadMore = el('span', { 'data-cal-drill': '', 'data-cal-drill-date': '2026-03-22', text: '+1 more' })
+  const cell = el('div', { 'data-cal-date': '2026-03-21' }, more)
+  const otherCell = el('div', { 'data-cal-date': '2026-03-22' }, deadMore)
+  const cal = el('div', { class: 'mateu-cal', 'data-day-action': 'openCalendarDay', 'data-cal-view-action': 'switchCalendarView', 'data-cal-shown': 'year' },
+    yearDay, monthName, cell, otherCell)
+  doc.body.appendChild(cal)
+  installCalendars(doc)
+  const sink = sinkLog()
+  setCalendarActionSink(sink)
+  try {
+    assert.ok(fire(yearDay, 'click').defaultPrevented)
+    fire(monthName, 'keydown', { key: 'Enter' })
+    fire(more, 'click')
+    assert.deepEqual(sink.calls, [
+      ['switchCalendarView', { _view: 'day', _date: '2026-03-20' }, {}],
+      ['switchCalendarView', { _view: 'month', _date: '2026-04-01' }, {}],
+      ['switchCalendarView', { _view: 'day', _date: '2026-03-21' }, {}],
+    ], 'the "+N more" wins over the cell it sits in')
+    assert.equal(cal.getAttribute('data-cal-shown'), 'year', 'the server re-renders: no local switch')
+    fire(deadMore, 'click')
+    assert.deepEqual(sink.calls[3], ['openCalendarDay', { _date: '2026-03-22' }, {}], 'no drill: the click reaches the cell')
+  } finally {
+    setCalendarActionSink(null)
+  }
+})
+
+test('calendar 3.4: without a viewActionId a drill-down switches locally AND re-anchors the views at that date', () => {
+  const { doc, el, fire } = makeDom()
+  const wire = {
+    month: '2026-03-18', view: 'year', views: ['month', 'day', 'year', 'rolling'], dayActionId: 'openCalendarDay',
+    events: [{ id: 'o1', title: 'Order 1', date: '2026-07-09', startTime: '10:00' }],
+  }
+  const atom = calendarAtomOf(wire, 'cal', '2026-03-18', null, 'en-US')
+  const switcher = el('oj-buttonset-one', { 'data-cal-switch': true })
+  const head = el('div', { class: 'mateu-cal-head' }, el('span', { class: 'mateu-cal-title', 'data-for': 'year', text: atom.titles.year }), switcher)
+  const july9 = atom.yearMonths[6].cells.find((c) => c.date === '2026-07-09')
+  assert.equal(july9.drill, 'day')
+  const yearDay = el('div', { 'data-cal-drill': july9.drill, 'data-cal-drill-date': july9.date, text: july9.num })
+  const yearView = el('div', { class: 'mateu-cal-view', 'data-for': 'year' }, yearDay)
+  const cal = el('div', { class: 'mateu-cal', 'data-cal-shown': 'year', 'data-day-action': 'openCalendarDay', 'data-cal-model': atom.localModel }, head, yearView)
+  doc.body.appendChild(cal)
+  installCalendars(doc)
+  setCalendarActionSink(null) // a local drill needs no sink
+  assert.ok(fire(yearDay, 'click').defaultPrevented)
+  assert.equal(cal.getAttribute('data-cal-shown'), 'day')
+  assert.equal(switcher.value, 'day', 'the switcher follows')
+  assert.ok(cal.classList.contains('mateu-cal-local-on'), 'the bound views step aside')
+  const local = cal.querySelector('.mateu-cal-local')
+  const day = local.querySelector('.mateu-cal-view[data-for="day"]')
+  assert.equal(day.querySelector('[data-cal-date]').getAttribute('data-cal-date'), '2026-07-09', 'the day view is at the new anchor')
+  assert.equal(day.querySelector('.mateu-cal-chip').textContent, '10:00 Order 1')
+  assert.equal(head.querySelector('.mateu-cal-local-title[data-for="day"]').textContent, 'Thursday, July 9, 2026')
+  assert.equal(head.querySelector('.mateu-cal-local-title[data-for="rolling"]').textContent, 'Jul 9 – Aug 7, 2026', 'every view moved with the anchor')
+  assert.equal(local.querySelectorAll('.mateu-cal-view[data-for="rolling"] .mateu-cal-cell').length, 30)
+  // from the re-anchored year view, a month name drills to that month (painted again, once)
+  const sept = local.querySelectorAll('.mateu-cal-ymonth-name')[8]
+  assert.equal(sept.getAttribute('data-cal-drill-date'), '2026-09-01')
+  fire(sept, 'click')
+  assert.equal(cal.getAttribute('data-cal-shown'), 'month')
+  assert.equal(cal.querySelectorAll('.mateu-cal-local').length, 1, 'the previous local paint is replaced')
+  assert.equal(head.querySelectorAll('.mateu-cal-local-title[data-for="month"]').length, 1)
+  assert.equal(head.querySelector('.mateu-cal-local-title[data-for="month"]').textContent, 'September 2026')
+  // the month grid painted for September
+  assert.ok(cal.querySelector('.mateu-cal-local .mateu-cal-view[data-for="month"] [data-cal-date="2026-09-30"]'))
+})
+
+test('calendar 3.4: a local day drill without a day view falls back to month; garbled or missing model → nothing', () => {
+  const { doc, el, fire } = makeDom()
+  const atom = calendarAtomOf({ month: '2026-03-18', view: 'year', views: ['month', 'year'], events: [] }, 'cal', '2026-03-18', null, 'en-US')
+  const yearDay = el('div', { 'data-cal-drill': 'day', 'data-cal-drill-date': '2026-05-05' })
+  const cal = el('div', { class: 'mateu-cal', 'data-cal-shown': 'year', 'data-cal-model': atom.localModel }, yearDay)
+  const broken = el('div', { 'data-cal-drill': 'day', 'data-cal-drill-date': '2026-05-05' })
+  const cal2 = el('div', { class: 'mateu-cal', 'data-cal-shown': 'year', 'data-cal-model': '{oops' }, broken)
+  doc.body.appendChild(cal)
+  doc.body.appendChild(cal2)
+  installCalendars(doc)
+  fire(yearDay, 'click')
+  assert.equal(cal.getAttribute('data-cal-shown'), 'month')
+  assert.ok(cal.querySelector('.mateu-cal-local [data-for="month"] [data-cal-date="2026-05-05"]'), 'May at the new anchor')
+  assert.equal(fire(broken, 'click').defaultPrevented, false)
+  assert.equal(cal2.getAttribute('data-cal-shown'), 'year')
+})
+
 test('calendar: a nav button runs its action (garbled params read as none); nothing runs without a sink', () => {
   const { doc, el, fire } = makeDom()
   const next = el('button', { 'data-cal-nav-action': 'nextCalendarMonth', 'data-cal-nav-params': '{"_view":"week"}' })
@@ -1339,6 +1543,13 @@ test('capture: el estereotipo image editable es la URL con una vista previa cont
   assert.ok(input, 'editable: hay un input para cambiar la URL')
   assert.equal(input.value, 'https://x.test/a.jpg')
   assert.equal(field.querySelector('img.mateu-capture-preview').src, 'https://x.test/a.jpg')
+  // never a nameless input (WCAG 4.1.2): the field's label, else what the box is for
+  assert.ok(input.getAttribute('aria-label'), 'sin etiqueta del campo, dice para qué es')
+  const named = doc.createElement('mateu-capture-field')
+  named.setAttribute('mode', 'url')
+  named.setAttribute('aria-label', 'Photo')
+  doc.body.appendChild(named)
+  assert.equal(named.querySelector('input.mateu-capture-url').getAttribute('aria-label'), 'Photo')
   assert.equal(field.querySelectorAll('oj-button').length, 0, 'no es el de subir fichero')
   input.value = 'https://x.test/b.jpg'
   fire(input, 'input')

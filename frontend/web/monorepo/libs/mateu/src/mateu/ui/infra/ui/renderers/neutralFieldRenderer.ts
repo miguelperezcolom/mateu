@@ -5,6 +5,7 @@ import { rendersAsTextarea } from '@infra/ui/textarea.ts'
 import FormField from "@mateu/shared/apiClients/dtos/componentmetadata/FormField";
 import Option from "@mateu/shared/apiClients/dtos/componentmetadata/Option";
 import { html, nothing } from "lit";
+import { live } from "lit/directives/live.js";
 import { ComponentState } from "@infra/ui/renderers/types.ts";
 
 /*
@@ -65,7 +66,7 @@ export const renderNeutralField = (component: ClientSideComponent, state: Compon
             : stereotype === 'password' ? 'password'
             : dataType === 'email' ? 'email'
             : 'text'
-        control = html`<input type="${inputType}" style="${inputStyle}" .value="${String(value ?? '')}"
+        control = html`<input type="${inputType}" style="${inputStyle}" .value="${live(String(value ?? ''))}"
                               placeholder="${anyField.placeholder ?? nothing}" ?disabled="${disabled}" @input="${onInput(field)}">`
     }
 

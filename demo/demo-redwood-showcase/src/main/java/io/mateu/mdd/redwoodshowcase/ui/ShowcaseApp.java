@@ -1,5 +1,7 @@
 package io.mateu.mdd.redwoodshowcase.ui;
 
+import io.mateu.mdd.redwoodshowcase.ui.adminarea.WorkspaceAdmin;
+import io.mateu.mdd.redwoodshowcase.ui.availability.UnitAvailability;
 import io.mateu.mdd.redwoodshowcase.ui.booking.BookingWizard;
 import io.mateu.mdd.redwoodshowcase.ui.calendar.HousekeepingCalendar;
 import io.mateu.mdd.redwoodshowcase.ui.catalog.Catalog;
@@ -14,6 +16,11 @@ import io.mateu.mdd.redwoodshowcase.ui.forms.GuestProfile;
 import io.mateu.mdd.redwoodshowcase.ui.generaloverview.RequisitionOverview;
 import io.mateu.mdd.redwoodshowcase.ui.herosearch.HotelSearch;
 import io.mateu.mdd.redwoodshowcase.ui.itemoverview.ProductOverview;
+import io.mateu.mdd.redwoodshowcase.ui.recordpage.SalesOrderRecord;
+import io.mateu.mdd.redwoodshowcase.ui.reports.ReportCatalogue;
+import io.mateu.mdd.redwoodshowcase.ui.searchresults.ShipmentSearch;
+import io.mateu.mdd.redwoodshowcase.ui.settings.LayeredSettings;
+import io.mateu.mdd.redwoodshowcase.ui.worklist.TaskInbox;
 import io.mateu.mdd.redwoodshowcase.ui.smartsearch.AssetSearch;
 import io.mateu.mdd.redwoodshowcase.ui.todolist.FrontDeskTasks;
 import io.mateu.mdd.redwoodshowcase.ui.welcome.WelcomeDemo;
@@ -23,6 +30,8 @@ import io.mateu.mdd.redwoodshowcase.ui.drawer.BottomDrawerDemo;
 import io.mateu.mdd.redwoodshowcase.ui.drawer.GeneralDrawerDemo;
 import io.mateu.mdd.redwoodshowcase.ui.datamanagement.DataManagementDemo;
 import io.mateu.mdd.redwoodshowcase.ui.ganttpage.GanttPageDemo;
+import io.mateu.mdd.redwoodshowcase.ui.multiunit.MultiUnitSearch;
+import io.mateu.mdd.redwoodshowcase.ui.planningboard.FleetPlanning;
 import io.mateu.uidl.annotations.App;
 import io.mateu.uidl.annotations.Menu;
 import io.mateu.uidl.annotations.Title;
@@ -87,4 +96,23 @@ public class ShowcaseApp {
   @Menu GuestProfile zonesForm;
 
   @Menu ContactAndMoneyFields typedInputs;
+
+  // the catalogue's composed templates (ux-patterns/page-templates.md, «Composed templates»)
+  @Menu SalesOrderRecord recordPage;
+
+  @Menu ShipmentSearch searchResults;
+
+  @Menu FleetPlanning planningBoard;
+
+  @Menu UnitAvailability availabilityCalendar;
+
+  @Menu LayeredSettings inheritedSettings;
+
+  @Menu WorkspaceAdmin adminArea;
+
+  @Menu TaskInbox worklist;
+
+  @Menu ReportCatalogue reportCatalogue;
+
+  @Menu MultiUnitSearch multiUnitSearch;
 }

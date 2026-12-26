@@ -24,6 +24,7 @@ from mateu_ui.uidl import (  # noqa: E402
     Wizard,
     button,
     fab,
+    list_toolbar_button,
     shortcut,
     title,
     ui,
@@ -235,3 +236,24 @@ def test_a_button_shortcut_rides_on_its_advertised_action():
     # nothing
     actions = {a.id: a for a in _component("adv-fab", FabPage).actions}
     assert actions["save"].shortcut == "ctrl+s"
+
+
+@ui("adv-own-items")
+class OwnButtonItems(Items):
+    @list_toolbar_button("Archive")
+    def archive(self, selection):
+        return Message("archived")
+
+
+@ui("adv-own-books")
+class OwnButtonBooks(Books):
+    @list_toolbar_button("Archive")
+    def archive(self, selection):
+        return Message("archived")
+
+
+def test_a_lists_own_buttons_run_in_the_list_itself():
+    # advertised to bubble, the press went past the list to nobody and nothing was sent
+    for route, view in (("adv-own-items", OwnButtonItems), ("adv-own-books", OwnButtonBooks)):
+        own = [a for a in _component(route, view).actions if a.id == "action-on-row-archive"]
+        assert [(a.bubble, a.rows_selected_required) for a in own] == [(False, True)], route

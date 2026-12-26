@@ -4,10 +4,11 @@
  * so the two never disagree. `baseVersion` is the server version the record was edited from.
  * Portable: relative imports only.
  */
-import { appendChange, type LogIds } from './changeLog.ts'
+import { appendChange, hasPendingFor, type LogIds } from './changeLog.ts'
 import { changedFieldsBetween } from './merge.ts'
 import type { OfflineStore } from './offlineStore.ts'
 import type { Row } from './offlineSearch.ts'
+import { versionFieldKey } from './syncEngine.ts'
 import type { ChangeOp, LogEntry, OfflineDataset } from './types.ts'
 import { uuidv7 } from './uuidv7.ts'
 
@@ -61,9 +62,20 @@ export const recordLocalChange = async (ports: LocalChangePorts, dataset: Offlin
         }
         const record = { ...(change.record ?? { ...existing.record, ...(change.changedFields ?? {}) }), [dataset.key]: existing.record[dataset.key] ?? key }
         const changedFields = change.changedFields ?? changedFieldsBetween(existing.base ?? existing.record, record, [dataset.key])
-        await store.putRecord({ ...existing, record, localStatus: 'pending' })
-        const next = appendChange(log, { dataset: dataset.name, key, op: 'update', record, changedFields, baseVersion: existing.version }, ids)
+        const versionField = (await store.getMeta(versionFieldKey(dataset.name))) as string | null | undefined
+        const ignore = versionField ? [dataset.key, versionField] : [dataset.key]
+        const next = appendChange(log, { dataset: dataset.name, key, op: 'update', record, changedFields, baseVersion: existing.version, base: existing.base, ignore }, ids)
         await store.writeLog(next)
+        if (existing.base === null || hasPendingFor(next, dataset.name, key)) {
+            await store.putRecord({ ...existing, record, localStatus: 'pending' })
+        } else if (existing.serverChanged && !existing.serverRecord) {
+            await store.deleteRecord(dataset.name, key) // nothing of ours left, and the server deleted it
+        } else {
+            // everything is back as the server has it: its newer value, when one was pulled meanwhile
+            const server = existing.serverChanged && existing.serverRecord ? existing.serverRecord : existing.base
+            const version = existing.serverChanged && versionField ? server[versionField] : existing.version
+            await store.putRecord({ ...existing, record: server, base: server, version, localStatus: 'clean', serverChanged: false, serverRecord: null })
+        }
         return { key, entry: [...next].reverse().find((e) => e.dataset === dataset.name && e.key === key) }
     })
 }

@@ -15,7 +15,7 @@ describe('extension manifest', () => {
     })
 
     it('contributes the bundled specs schema for specs/ui/**', () => {
-        const validations: { fileMatch: string; url: string }[] = pkg.contributes.yamlValidation
+        const validations: { fileMatch: string | string[]; url: string }[] = pkg.contributes.yamlValidation
         expect(validations.map((v) => v.fileMatch)).toEqual(
             expect.arrayContaining(['**/specs/ui/**/*.yaml', '**/specs/ui/**/*.yml']),
         )
@@ -28,6 +28,14 @@ describe('extension manifest', () => {
         expect(ignored.some((l) => l.startsWith('schema'))).toBe(false)
         // The packaging script stages it from the generated schema — the source must exist.
         expect(existsSync(join(root, '../../../backend/shared/uidl/specs-schema.json'))).toBe(true)
+    })
+
+    it('opens and validates *.ui.yaml wherever it is', () => {
+        const editor = pkg.contributes.customEditors.find((e: { viewType: string }) => e.viewType === 'mateu.visualEditor')
+        const patterns = editor.selector.map((s: { filenamePattern: string }) => s.filenamePattern)
+        expect(patterns).toEqual(expect.arrayContaining(['*.ui.yaml', '*.ui.yml']))
+        const validated = pkg.contributes.yamlValidation.flatMap((v: { fileMatch: string | string[] }) => v.fileMatch)
+        expect(validated).toEqual(expect.arrayContaining(['*.ui.yaml', '*.ui.yml']))
     })
 
     it('carries the metadata vsce needs to package non-interactively', () => {

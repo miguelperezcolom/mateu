@@ -682,7 +682,13 @@ class AppSession(
     /** The idle-session watcher (Swing side), installed by renderApp; stopped on dispose. */
     var idleWatcher: AutoCloseable? = null
 
-    /** Fired when the idle warning signs out — the host resets the app to its root. */
+    /** Asks before signing out when something would be left unsent or lost; false = the user stays. */
+    var maySignOut: (() -> Boolean)? = null
+
+    /** A sign-out begins: the host closes what shows this person's data. */
+    var onSigningOut: (() -> Unit)? = null
+
+    /** Signed out — the host starts the app again. */
     var onSignedOut: (() -> Unit)? = null
 
     /** The signed-in user the app shell names (AppDto.user), published by renderApp; null = anonymous. */
@@ -695,11 +701,19 @@ class AppSession(
     var signOutHandler: (() -> Unit)? = null
 
     /** The user menu's Sign out: the host forgets the session, then the app restarts from its root. */
-    fun requestSignOut() {
+    fun requestSignOut(ask: Boolean = true) {
+        if (ask && maySignOut?.invoke() == false) return
         // the offline data is locked (closed, kept on disk) before the session goes
-        offline?.signOut()
-        signOutHandler?.invoke()
-        onSignedOut?.invoke()
+        val end = { signOutHandler?.invoke(); Unit }
+        val copy = offline
+        // whatever goes wrong closing the screens, the sign-in ends
+        runCatching { onSigningOut?.invoke() }.onFailure { println("[Mateu] closing the screens: ${it.javaClass.simpleName}") }
+        // off the EDT: closing the copy waits for a sync that is running
+        Thread({
+            runCatching { if (copy != null) copy.signOut(end) else end() }
+                .onFailure { println("[Mateu] sign-out: ${it.javaClass.simpleName}") }
+            SwingUtilities.invokeLater { onSignedOut?.invoke() }
+        }, "mateu-sign-out").apply { isDaemon = true }.start()
     }
 
     /** Opens an app route (an app shortcut, quick launch) through the host's normal navigation. */
@@ -754,7 +768,17 @@ class AppSession(
         set(value) { field = value; apiClient.offline = value }
 
     /** The session ends (project closed): the stream, the idle watcher, its islands and the pool stop. */
+    /** The UI was closed: an answer still on its way opens nothing any more. */
+    @Volatile var isDisposed = false
+        private set
+
+    /** What else ends with this session. */
+    val onDispose = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+
     fun dispose() {
+        isDisposed = true
+        onDispose.forEach { runCatching(it) }
+        onDispose.clear()
         offline?.dispose()
         offline = null
         synchronized(this) { islands.toList() }.forEach { it.dispose() }

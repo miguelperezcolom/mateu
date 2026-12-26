@@ -3,6 +3,7 @@ import { css, html, LitElement, nothing, PropertyValues, TemplateResult } from "
 import Table from "@mateu/shared/apiClients/dtos/componentmetadata/Table";
 import { badge } from "@infra/ui/badgeStyles.ts";
 import { renderClientSideComponent } from "@infra/ui/renderers/renderClientSideComponent.ts";
+import { stamped } from "@infra/ui/renderers/renderComponent.ts";
 import { getThemeForBadgetType } from "@infra/ui/renderers/columnRenderers/statusColumnRenderer.ts";
 import { onActivate } from '@infra/a11y/activate.ts';
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts';
@@ -96,7 +97,7 @@ export class MateuCardList extends LitElement {
 
     renderItem = (item: any) => {
         if (item.card) {
-            return renderClientSideComponent(this, item.card, this.baseUrl, this.state, this.data, this.appState, this.appData, false)
+            return stamped(item.card, renderClientSideComponent(this, item.card, this.baseUrl, this.state, this.data, this.appState, this.appData, false))
         }
         if (item.title) {
             return html`<div class="neutral-card">

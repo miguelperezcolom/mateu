@@ -129,7 +129,8 @@ internal sealed partial class SyncHandler
                 continue;
             }
             if (!state.TryGetValue(key, out var raw) || raw is null) continue;
-            if ((Keeps(p, instance) || p.CanRead && OfOtherClass(p.PropertyType, p.GetValue(instance))) && raw is JsonElement { ValueKind: JsonValueKind.Array or JsonValueKind.Object } whole)
+            if ((Keeps(p, instance) || p.CanRead && OfOtherClass(p.PropertyType, p.GetValue(instance)) || RowsOfNoClass(p.PropertyType, raw))
+                && raw is JsonElement { ValueKind: JsonValueKind.Array or JsonValueKind.Object } whole)
             {
                 if (Laid(whole, p.PropertyType, p.GetValue(instance), p, inner) is { } laid) p.SetValue(instance, laid);
                 continue;

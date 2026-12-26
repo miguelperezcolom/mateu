@@ -2,15 +2,15 @@
   "chapter": "C22",
   "family": "components",
   "slug": "horizontal-layout",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/stacks",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/layout/stacks",
   "title": {
     "en": "Horizontal layout"
   },
   "youtube": {
     "title": "Mateu components · Horizontal layout (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "HorizontalLayout in Mateu puts components side by side: spacing sets the gap, verticalAlignment lines them up, wrap lets them drop to the next line on a narrow screen, and flexGrows shares the width between them.\n\nFilmed on the Mateu Explorer (entry \"Stacks & boxes\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nHorizontalLayout: https://mateu.io/java-ui-definition/components/horizontal-layout/\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Stacks & boxes (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/stacks, light colour scheme. No button is pressed.",
+    "description": "HorizontalLayout in Mateu puts components side by side: spacing sets the gap, verticalAlignment lines them up, wrap lets them drop to the next line on a narrow screen, and flexGrows shares the width between them.\n\nFilmed on the Mateu Explorer (entry \"Stacks & boxes\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nHorizontalLayout: https://mateu.io/java-ui-definition/components/horizontal-layout/\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Stacks & boxes (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/layout/stacks, light colour scheme. No button is pressed.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -21,14 +21,6 @@
     {
       "at": "row",
       "en": "On the page"
-    },
-    {
-      "at": "growcode",
-      "en": "Sharing the width"
-    },
-    {
-      "at": "grow",
-      "en": "Two to one"
     },
     {
       "at": "where",
@@ -246,8 +238,8 @@
       },
       "narration": {
         "en": [
-          "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same rows are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "The same declaration works with every renderer.",
+          "Change the renderer dependency, and the same rows are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

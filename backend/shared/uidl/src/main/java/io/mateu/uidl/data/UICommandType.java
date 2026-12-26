@@ -30,5 +30,10 @@ public enum UICommandType {
    * Changes a live header value ({@link HeaderValue}) on the app shell — in this tab and in the
    * other tabs of the same browser; data must be a {@link HeaderValue} (id + value).
    */
-  UpdateHeaderValue
+  UpdateHeaderValue,
+  /**
+   * The cells of a {@link MatrixGrid}'s batch edits a save stored, so the page stops sending them;
+   * built by {@link MatrixEdits#accepted(io.mateu.uidl.interfaces.HttpRequest, String)}.
+   */
+  MatrixEditsAccepted
 }

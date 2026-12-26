@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Text } from '@kit'
+import { CUSTOM_COMPONENT_REGISTRY, customComponentType, unsupportedText } from '@infra/ui/renderers/unsupportedText.ts'
 import { elementAttributeValue } from '@infra/ui/renderers/elementAttributes.ts'
 import { ComponentRenderer } from '../ComponentRenderer'
 import type { CatalogueProps, Dict } from './types'
@@ -22,7 +22,7 @@ import type { CatalogueProps, Dict } from './types'
  *     Element rules (no handler attribute, no srcdoc, no unsafe url), any other prop is set as a
  *     PROPERTY (data, never code), and the children are drawn inside it;
  *
- *  3. otherwise a visible placeholder that still draws the children — never a broken screen.
+ *  3. otherwise the <mateu-unsupported> notice, over the children — never a broken screen.
  */
 export function CustomComponent({ component, metadata: m, state, data }: CatalogueProps) {
   const name = typeof m['name'] === 'string' ? m['name'] : ''
@@ -34,9 +34,17 @@ export function CustomComponent({ component, metadata: m, state, data }: Catalog
   if (custom) return <>{custom(props, kids)}</>
   if (CUSTOM_TAG.test(name)) return <CustomElement name={name} props={props}>{kids}</CustomElement>
   return (
-    <div className="mv-box" data-mateu-custom-component={name} style={{ padding: 'var(--base-size-12)', borderStyle: 'dashed', display: 'grid', gap: 'var(--base-size-8)' }}>
-      <Text size="small" className="mv-muted">Custom component “{name}” is not registered on this renderer</Text>
-      {kids}
+    <NotRegistered name={name}>{kids}</NotRegistered>
+  )
+}
+
+/** The web renderers' own notice for a component nobody draws (<mateu-unsupported>, the same words), over its children. */
+function NotRegistered({ name, children }: { name: string; children: React.ReactNode }) {
+  const type = customComponentType(name)
+  return (
+    <div data-mateu-custom-component={name} style={{ display: 'grid', gap: 'var(--base-size-8)' }}>
+      {React.createElement('mateu-unsupported', { 'data-type': type, role: 'note' }, unsupportedText(type, CUSTOM_COMPONENT_REGISTRY))}
+      {children}
     </div>
   )
 }
@@ -72,13 +80,8 @@ function CustomElement({ name, props, children }: { name: string; props: Dict; c
   })
 
   if (!defined) {
-    // not defined (yet): the placeholder, the children still drawn
-    return (
-      <div className="mv-box" data-mateu-custom-component={name} style={{ padding: 'var(--base-size-12)', borderStyle: 'dashed', display: 'grid', gap: 'var(--base-size-8)' }}>
-        <Text size="small" className="mv-muted">Custom component “{name}” is not registered on this renderer</Text>
-        {children}
-      </div>
-    )
+    // not defined (yet): the notice, the children still drawn
+    return <NotRegistered name={name}>{children}</NotRegistered>
   }
   return React.createElement(name, { ...attributes, ref }, children)
 }

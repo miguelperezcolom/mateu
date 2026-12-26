@@ -1,4 +1,5 @@
-import { chromeText } from '../i18n.mjs'
+import { chromeText, isoText } from '../i18n.mjs'
+import { trendLook } from './trendLook.mjs'
 import { declineTextOf } from '../confirmation.mjs'
 import { elementModuleUrl } from '../elements.mjs'
 import { sanitizeHtml, markdownToHtml, styleObjectOf } from '../richtext.mjs'
@@ -133,7 +134,8 @@ export function timelineAtomOf(m, interp = (x) => x) {
     items: keyed((m.items || []).map((it) => ({
       title: interp(str(it.title)),
       description: interp(str(it.description)),
-      timestamp: interp(str(it.timestamp)),
+      // an ISO temporal the server handed over is written in the UI's locale (one locale everywhere)
+      timestamp: String(isoText(interp(str(it.timestamp)))),
       iconClass: iconOf(it.icon),
       glyph: glyphOf(it.icon),
       dotClass: 'mateu-timeline-dot' + (toneOf(it.color) ? ' mateu-tone-' + toneOf(it.color) : ''),
@@ -503,9 +505,12 @@ export function checklistAtomOf(m, interp = (x) => x) {
 }
 
 // ── ComparisonCard: two values side by side and the delta with its trend ────────────────────────
-const TREND = { up: ['oj-ux-ico-arrow-up', 'oj-text-color-success'], down: ['oj-ux-ico-arrow-down', 'oj-text-color-danger'] }
+const TREND_ICON = { up: 'oj-ux-ico-arrow-up', down: 'oj-ux-ico-arrow-down', none: '' }
+const TONE_TEXT_CLASS = { good: 'oj-text-color-success', bad: 'oj-text-color-danger', neutral: 'oj-text-color-secondary' }
 export function comparisonAtomOf(m, interp = (x) => x) {
-  const trend = TREND[str(m.trend).toLowerCase()] || ['', 'oj-text-color-secondary']
+  // the delta's look (trendLook: a real trend only, lowerIsBetter applied; the delta is a change)
+  const look = trendLook(m.trend, interp(str(m.delta)), m.lowerIsBetter, true)
+  const trend = [TREND_ICON[look.direction], TONE_TEXT_CLASS[look.tone]]
   return {
     isComparison: true,
     title: interp(str(m.title)),
@@ -1260,19 +1265,20 @@ const STAT_TREND = {
   flat: { glyph: '→', cls: 'oj-text-color-secondary', stroke: 'var(--oj-core-neutral-3, #8a8582)' },
 }
 /** Stat → a KPI tile: label, value + unit, the delta coloured by its trend and a sparkline (only the
- *  label and the value were drawn). Like the web's mateu-stat: an absent trend reads as up. */
+ *  label and the value were drawn). Like the web's mateu-stat (trendLook): a real trend only — an
+ *  absent trend no longer reads as up —, and better when it falls: the arrow stays, the colours swap. */
 export function statAtomOf(m, interp = (x) => x) {
-  const trend = STAT_TREND[str(m.trend).toLowerCase()] || STAT_TREND[m.trend === 'neutral' ? 'flat' : 'up']
-  // better when it falls: the arrow stays, the colours swap
-  const tone = m.lowerIsBetter ? { up: STAT_TREND.down, down: STAT_TREND.up }[trend === STAT_TREND.up ? 'up' : trend === STAT_TREND.down ? 'down' : ''] || trend : trend
-  const points = sparkPointsOf(m.spark)
   const delta = interp(str(m.delta))
+  const look = trendLook(m.trend, delta, m.lowerIsBetter, true)
+  const trend = look.direction === 'up' ? STAT_TREND.up : look.direction === 'down' ? STAT_TREND.down : { ...STAT_TREND.flat, glyph: '' }
+  const tone = look.tone === 'good' ? STAT_TREND.up : look.tone === 'bad' ? STAT_TREND.down : STAT_TREND.flat
+  const points = sparkPointsOf(m.spark)
   return {
     isStat: true,
     label: interp(str(m.label)),
     value: (m.value == null ? '' : String(interp(String(m.value)))) + (m.unit ? ' ' + interp(m.unit) : ''),
     hasDelta: !!delta,
-    deltaText: delta ? trend.glyph + ' ' + delta : '',
+    deltaText: delta ? (trend.glyph ? trend.glyph + ' ' : '') + delta : '',
     deltaClass: 'oj-typography-body-sm ' + tone.cls,
     hasSpark: !!points,
     sparkPoints: points,

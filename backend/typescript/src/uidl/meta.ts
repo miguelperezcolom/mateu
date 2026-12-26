@@ -32,7 +32,7 @@ function own(metadata: DecoratorMetadataObject | undefined): ClassMeta {
   if (!metadata) {
     throw new Error(
       "Mateu decorators need TypeScript >= 5.2 standard decorators (no experimentalDecorators) " +
-        "and Symbol.metadata: import from '@mateu/server' before declaring your classes",
+        "and Symbol.metadata: import from '@mateu-io/server' before declaring your classes",
     );
   }
   const m = metadata as Record<symbol, unknown>;

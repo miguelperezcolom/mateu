@@ -776,6 +776,9 @@ the host configures (JWT bearer, cookies, Windows) applies as is:
 | scopes | `scope`, `scp` (space-separated) |
 | permissions | `permissions`, `permission` |
 
+A `[ReadOnlyUnless]` or `[DisabledUnless]` on a whole class, or on the property that holds a form or a list, isn't
+checked everywhere on the server: your use case has to refuse the change. See [Locks](/deploy/who-secures-what/#locks-read-only-for-some-people).
+
 The gates hold on every path a request can take, not only on what is drawn:
 
 - an `[EyesOnly]` property of a **listing row** is neither a column nor a value in the rows (nor a

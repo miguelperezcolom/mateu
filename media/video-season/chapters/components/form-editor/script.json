@@ -2,15 +2,15 @@
   "chapter": "C107",
   "family": "components",
   "slug": "form-editor",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/interactive-widgets/form-editor",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/interactive-widgets/form-editor",
   "title": {
     "en": "Form editor"
   },
   "youtube": {
     "title": "Mateu components · Form editor (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "FormEditor in Mateu is an editor you can put in your own app: your users add, move and set up the fields of a form, and get it back as data.\n\nFilmed on the Mateu Explorer (entry \"FormEditor & Workflow (visual editors)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nComponent catalogue: https://mateu.io/java-ui-definition/component-catalogue/\nTry it: the Mateu Explorer, Components → Interactive widgets → FormEditor & Workflow (visual editors) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/interactive-widgets/form-editor, light colour scheme. The edits stay in the browser.",
+    "description": "FormEditor in Mateu is an editor you can put in your own app: your users add, move and set up the fields of a form, and get it back as data.\n\nFilmed on the Mateu Explorer (entry \"FormEditor & Workflow (visual editors)\"), running Mateu 3.3.0 on the %RENDERER% renderer. Oracle Redwood shows this editor read-only for now.\n\nComponent catalogue: https://mateu.io/java-ui-definition/component-catalogue/\nTry it: the Mateu Explorer, Components → Interactive widgets → FormEditor & Workflow (visual editors) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/interactive-widgets/form-editor, light colour scheme. The edits stay in the browser.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -21,10 +21,6 @@
     {
       "at": "fields",
       "en": "On the page"
-    },
-    {
-      "at": "add",
-      "en": "A new field"
     },
     {
       "at": "where",
@@ -166,7 +162,8 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same editors are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same editors are drawn by %OTHER_RENDERERS%.",
+          "Oracle Redwood shows them read-only, for now."
         ]
       }
     },
@@ -190,5 +187,8 @@
         ]
       }
     }
-  ]
+  ],
+  "notOn": {
+    "redwood": "Oracle Redwood draws this editor read-only (Mateu 3.3): the video is not filmed on it"
+  }
 }

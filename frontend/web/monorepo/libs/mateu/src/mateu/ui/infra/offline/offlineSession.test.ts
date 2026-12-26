@@ -687,3 +687,42 @@ test('periodicSyncMs 0 switches the periodic sync off', async () => {
   assert.equal(server.calls.filter((c) => c.actionId === '_offline-pull').length, 1);
   await session.close();
 });
+
+test('offline, the address after each of the crud\'s own actions is one that can be loaded again', async () => {
+  const { session, server } = await setup();
+  await session.activate(app, false);
+  await session.sync();
+  server.down = true;
+  const state = { id: 'a', title: 'Fix pump', customer: 'Foo' };
+  const address = async (route: string, action: string, extra = {}) =>
+    ((await session.answer(rq(route, action, { componentState: state, ...extra }))) as { commands: Json[] }).commands.find((c) => c['type'] === 'PushStateToHistory')?.['data'];
+  assert.equal(await address('/workOrders/a', 'edit'), '/workOrders/a/edit');
+  assert.equal(await address('/workOrders/a/edit', 'cancel-edit'), '/workOrders/a');
+  assert.equal(await address('/workOrders/a/edit', 'save'), '/workOrders/a'); // was '/a': reloaded, an empty page
+  assert.equal(await address('/workOrders/new', 'cancel-new'), '/workOrders');
+});
+
+test('offline, Save again in a New form that stayed open changes the record it created; another form creates another', async () => {
+  const { session, server } = await setup();
+  await session.activate(app, false);
+  await session.sync();
+  server.down = true;
+  const create = async (componentState: Json) =>
+    ((((await session.answer(rq('/workOrders/new', 'create', { componentState }))) as Json)['fragments'] as Json[])[0]['state'] as Json);
+  // the form of a crud with a page per screen (.NET, Python) stays, and keeps what the answer said: its _route
+  const first = await create({ id: '', title: 'New job', customer: 'Bar' });
+  const second = await create({ id: '', title: 'New job, corrected', customer: 'Bar', ...first });
+  assert.equal(second['_route'], first['_route']);
+  assert.equal(session.status.pending, 1);
+  const other = await create({ id: '', title: 'New job, corrected', customer: 'Bar' }); // the same words in another form
+  assert.notEqual(other['_route'], first['_route']);
+  assert.equal(session.status.pending, 2);
+  // a _route that names no record of the device is not that
+  await create({ id: '', title: 'A third', customer: 'Bar', _route: '/new' });
+  assert.equal(session.status.pending, 3);
+
+  server.down = false;
+  await session.sync();
+  assert.equal(session.status.pending, 0);
+  assert.deepEqual([...server.workOrders.values()].map((w) => w['title']).filter((t) => /New job|third/.test(String(t))).sort(), ['A third', 'New job, corrected', 'New job, corrected']);
+});

@@ -168,6 +168,7 @@ in the same change.
 | [Untrusted screens](/reference/agent-operability/) (a screen an agent authored renders through `__preview__` with `_untrusted: true`, every script-capable construct stripped; Java `UntrustedDefinition`, .NET `UntrustedDefinition`, Python `core/untrusted.py`; shared cases `conformance/untrusted/cases.json`) | ✅ | ✅ | ✅ |
 | CRUD write gates: a forced write, New/Edit or `/new`·`/{id}/edit` the crud does not offer is refused (403) — `canCreate/canEdit/canDelete` (.NET `CanX`, Python `can_x()`), read-only, display toggles incl. a disabled Save and next | ✅ | ✅ | ✅ |
 | Reflected listing columns: `@Priority`, `@ColumnWidth`, `@Line`, a column's `@Style` and its tooltip (case `listing-column-options`); `@Status(mappings)` and `@MappedValue` on listing rows (case `listing-mapped-values`) | ✅ | ✅ | ✅ |
+| Frozen listing columns `@Frozen` / `@Frozen(FrozenEdge.END)`, moved to their edge (.NET `[Frozen]`, Python `Frozen()`; case `listing-frozen-columns`) | ✅ | ✅ | ✅ |
 | CRUD fields `@GeneratedValue` (with a `ValueGenerator`: .NET `IValueGenerator`, Python the `GeneratedValue` generator argument) and `@EditableOnlyWhenCreating`; a generated id is not client-writable (cases `crud-generated-new`, `crud-generated-edit`) | ✅ | ✅ | ✅ |
 | `@WizardLabels(back, next)` (case `wizard-labels`) | ✅ | ✅ | ✅ |
 | An embedded island's own `data` (`ServerSideComponentDto.data`: its lookup labels and selector options; case `island-data`) | ✅ | ✅ | ✅ |
@@ -415,7 +416,7 @@ last column says where the review (3.0-alpha.412) did converge, and why.
 
 ### TypeScript (preview)
 
-A fourth server, [TypeScript / Node](/typescript-user-manual/) (`@mateu/server`, `backend/typescript`),
+A fourth server, [TypeScript / Node](/typescript-user-manual/) (`@mateu-io/server`, `backend/typescript`),
 emits the same wire and runs the same conformance corpus. It is a **preview**: it is not a column of
 the table above yet. What it supports today: forms (sections, tabs, zones, field types, stereotypes,
 validation on both legs, client rules, nested and inline forms, grid fields); actions with their
@@ -453,7 +454,7 @@ their keys checked at registration, embedded chrome). The mobile UI manifest
 (the same manifest bytes, worker, registration script and icons as the other servers), the sign-in
 providers (the manifest's `auth` and `<meta name="mateu-auth">`, all of `conformance/client/sign-in.json`
 byte for byte), the public base path (`MATEU_PUBLIC_BASE_PATH`, a trusted `X-Forwarded-Prefix`) and
-the public test harness (`@mateu/server/testing`). It matches the whole conformance corpus. Not yet: the
+the public test harness (`@mateu-io/server/testing`). It matches the whole conformance corpus. Not yet: the
 offline sync protocol (the bundle exporter is Java-only).
 
 Port idiom (TypeScript): a supplier is a METHOD the view declares, found on the instance (the
@@ -558,7 +559,7 @@ renderers, and its children still render.
 | Component | Redwood | How |
 |---|---|---|
 | `AccordionLayout` | ✅ | oj-collapsible per panel |
-| `ActionPanel` | ✅ | oj-dialog + oj-switch ("I want to…") |
+| `ActionPanel` | ✅ | oj-dialog + oj-switch ("I want to…"); inline: a nav link cloud of borderless oj-buttons |
 | `AddOnPicker` | ✅ |  |
 | `Anchor` | ✅ | link / file download |
 | `App` | ✅ | oj-sp shell: navigation drawer / top tabs / card menus |
@@ -691,7 +692,7 @@ native renderer — 92 rendered, 11 layout containers, 6 parts of another compon
 | Component | React Native | How |
 |---|---|---|
 | `AccordionLayout` | ✅ |  |
-| `ActionPanel` | ✅ | modal; its `shortcut` opens it from a hardware keyboard on the web build |
+| `ActionPanel` | ✅ | modal; its `shortcut` opens it from a hardware keyboard on the web build; inline: a link cloud in the page (LinkCloudRenderer) |
 | `AddOnPicker` | ✅ |  |
 | `Anchor` | ✅ | in-app route or OS browser |
 | `App` | ✅ | drawer / tabs shell (AppRenderer); nested App = own island at its home route |

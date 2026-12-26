@@ -51,6 +51,12 @@
     }, {
       "name" : "hideUnpopulatedToggle",
       "type" : "boolean"
+    }, {
+      "name" : "inline",
+      "type" : "boolean"
+    }, {
+      "name" : "columns",
+      "type" : "integer"
     } ]
   }, {
     "type" : "AddOnPicker",
@@ -216,7 +222,7 @@
       "type" : "FIXED | FULL_WIDTH | EDGE_TO_EDGE | AUTO"
     }, {
       "name" : "density",
-      "type" : "DEFAULT | COMPACT"
+      "type" : "DEFAULT | COMPACT | DENSE"
     }, {
       "name" : "densityToggle",
       "type" : "boolean"
@@ -463,15 +469,24 @@
       "type" : "list of CalendarEvent"
     }, {
       "name" : "view",
-      "type" : "month | week | day | list"
+      "type" : "month | week | day | list | year | rolling | past"
     }, {
       "name" : "views",
-      "type" : "list of month | week | day | list"
+      "type" : "list of month | week | day | list | year | rolling | past"
     }, {
       "name" : "days",
       "type" : "list of CalendarDay"
     }, {
       "name" : "dayActionId",
+      "type" : "string"
+    }, {
+      "name" : "rollingDays",
+      "type" : "integer"
+    }, {
+      "name" : "pastDays",
+      "type" : "integer"
+    }, {
+      "name" : "viewActionId",
       "type" : "string"
     } ]
   }, {
@@ -658,6 +673,9 @@
     }, {
       "name" : "trend",
       "type" : "string"
+    }, {
+      "name" : "lowerIsBetter",
+      "type" : "boolean"
     } ]
   }, {
     "type" : "ComponentRef",
@@ -1381,6 +1399,9 @@
       "name" : "foldsToChip",
       "type" : "boolean"
     }, {
+      "name" : "tones",
+      "type" : "object"
+    }, {
       "name" : "fieldType",
       "type" : "string",
       "description" : "The id of a field type of the app's catalogue (specs/ui/types.yaml): its attributes are this field's defaults, and what the field declares itself wins."
@@ -1647,6 +1668,9 @@
     }, {
       "name" : "toneWhen",
       "type" : "list of ToneRule"
+    }, {
+      "name" : "labelPath",
+      "type" : "string"
     }, {
       "name" : "fieldType",
       "type" : "string",
@@ -1982,6 +2006,9 @@
     }, {
       "name" : "summaryPosition",
       "type" : "TOP | BOTTOM"
+    }, {
+      "name" : "gridLayouts",
+      "type" : "list of auto | table | list | cards | masterDetail | tree"
     } ]
   }, {
     "type" : "Map",
@@ -2084,6 +2111,18 @@
       "type" : "string"
     }, {
       "name" : "addColumnLabel",
+      "type" : "string"
+    }, {
+      "name" : "layers",
+      "type" : "list of MatrixLayer"
+    }, {
+      "name" : "windowActionId",
+      "type" : "string"
+    }, {
+      "name" : "windowStart",
+      "type" : "string"
+    }, {
+      "name" : "windowLabel",
       "type" : "string"
     } ]
   }, {

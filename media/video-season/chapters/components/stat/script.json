@@ -2,15 +2,15 @@
   "chapter": "C59",
   "family": "components",
   "slug": "stat",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/kpis",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/status-and-kpis/kpis",
   "title": {
     "en": "Stat"
   },
   "youtube": {
     "title": "Mateu components · Stat (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Stat in Mateu is a figure with its change and a small curve of its recent history: label, value, unit, delta, trend and spark, and an action to open the detail.\n\nFilmed on the Mateu Explorer (entry \"KPIs, stats & meters\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nStat: https://mateu.io/ux-patterns/stat/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → KPIs, stats & meters (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/kpis, light colour scheme. Pressing the stat only returns a message.",
+    "description": "Stat in Mateu is a figure with its change and a small curve of its recent history: label, value, unit, delta, trend and spark, and an action to open the detail.\n\nFilmed on the Mateu Explorer (entry \"KPIs, stats & meters\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nStat: https://mateu.io/ux-patterns/stat/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → KPIs, stats & meters (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/status-and-kpis/kpis, light colour scheme. Pressing the stat only returns a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -84,6 +84,16 @@
             "match": [],
             "lines": [
               [
+                18,
+                18
+              ]
+            ]
+          },
+          {
+            "at": "c4",
+            "match": [],
+            "lines": [
+              [
                 17,
                 18
               ]
@@ -111,6 +121,7 @@
           "Three stats, in the Explorer's YAML.",
           "A label, a value and its unit.",
           "Delta is the change, and trend its direction: up, down or flat.",
+          "Lower is better says that going down is good news, as for cancellations.",
           "And spark, the last values, to draw a small curve."
         ]
       }
@@ -131,7 +142,7 @@
       },
       "narration": {
         "en": [
-          "On %RENDERER%, up is green, down is red, and flat is grey.",
+          "On %RENDERER%, revenue went up, in green. Cancellations went down, and that is green too. Flat is grey.",
           "And the curve is drawn from the numbers you gave."
         ]
       },
@@ -225,7 +236,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same stats are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same stats are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

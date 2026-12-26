@@ -16,6 +16,7 @@ import { useViewController } from './MateuViewHost';
 import { SavedView, conditionsOf, layoutOf, layoutValuesOf, reconcileView, staleViewText } from './savedViews';
 import { moveColumn, orderColumns } from './columnPrefs';
 import { listingScopeOf } from './persistedScopes';
+import { GRID_LAYOUT_ICONS, activeGridLayoutOf, gridLayoutChoicesOf, gridLayoutForView, gridLayoutName, gridLayoutOfView, gridLayoutTexts } from './gridLayouts';
 import { interpolate, interpolateUrl } from '../core/expressions';
 import { fetchExternalJson, getByPath, mapItemsToRows, restSourceCallOf } from '../core/restFetch';
 import { FIT_CONTENT, useBarTitle, useFitsContent, useInsideVerticalScroll, usePageShowsToolbar } from './ScrollContext';
@@ -42,7 +43,7 @@ import { buttonA11y } from '../a11y/a11y';
 import { cellTooltipText } from './hoverDetails';
 import { ComponentRenderer } from './ComponentRenderer';
 import { showsPreSearch } from './patternGaps';
-import { cellText } from './cellText';
+import { cellText, rowCellText } from './cellText';
 import { useButtonPress } from './useButtonPress';
 import { ActionToolbar } from './ToolbarButton';
 import { RowActionsButton } from './RowActionsButton';
@@ -241,7 +242,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // leading picture, a tooltip): not columns, so a row mapped to the columns alone dropped them
   const columnIds = [...new Set([
     ...columns.map((c) => c.metadata?.id ?? c.id ?? c.fieldId),
-    ...columns.flatMap((c) => ['captionPath', 'leadingPath', 'tooltipPath'].map((k) => (c.metadata as Record<string, unknown> | undefined)?.[k])),
+    ...columns.flatMap((c) => ['captionPath', 'leadingPath', 'tooltipPath', 'labelPath'].map((k) => (c.metadata as Record<string, unknown> | undefined)?.[k])),
     // …and the fields the rowRoute needs (its record id): also what a bulk action on the selected
     // rows reads (`${state.id}` per row)
     ...rowRouteFields(metadata['rowRoute']),
@@ -544,7 +545,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     if (!rowOpen) return buttonA11y();
     const cellActions = colDefs.filter((c) => c.display && cellPress(c, row));
     return {
-      ...buttonA11y({ label: [rowOpenLabel(cellText(row[colDefs[0]?.fieldId ?? ''], colDefs[0]?.valueLabels)), notSyncedOf(row, uiLocale()),
+      ...buttonA11y({ label: [rowOpenLabel(rowCellText(row, colDefs[0])), notSyncedOf(row, uiLocale()),
         ...extraLinesOf(row).flat().map(linePairTitle)].filter(Boolean).join(', ') }),
       ...(cellActions.length ? {
         accessibilityActions: [{ name: 'activate' }, ...cellActions.map((c) => ({ name: c.fieldId, label: c.label }))],
@@ -600,7 +601,22 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // RN-14: an undeclared (`auto`) listing is a list on a phone — a sideways-scrolling table cuts
   // the columns at the screen edge. A declared layout is always honoured.
   const { width: windowWidth } = useWindowDimensions();
-  const gridLayout = effectiveListingLayout(metadata['gridLayout'] as string | undefined, windowWidth);
+  // gridLayouts: the result views the user may switch between (the ones this renderer draws; fewer
+  // than two: no switcher) — the remembered choice per route + listing, else the wire's default.
+  // Switching re-draws the rows already here: no request.
+  const layoutChoices = gridLayoutChoicesOf(metadata);
+  const layoutScope = listingScopeOf(controller.currentRoute, listingId);
+  const gridLayoutStore = controller.session.gridLayouts;
+  const [rememberedLayout, setRememberedLayout] = useState<string | undefined>(() => gridLayoutStore.get(layoutScope));
+  // what an earlier run stored lands after the first paint: take it up when it does
+  useEffect(() => gridLayoutStore.subscribe(() => setRememberedLayout(gridLayoutStore.get(layoutScope))), [gridLayoutStore, layoutScope]);
+  const chosenLayout = layoutChoices.offered.length ? activeGridLayoutOf(layoutChoices, rememberedLayout) : (metadata['gridLayout'] as string | undefined);
+  const chooseLayout = (layout: string) => {
+    if (!layoutChoices.offered.includes(layout)) return;
+    gridLayoutStore.set(layoutScope, layout, layoutChoices.wireDefault);
+    setRememberedLayout(layout);
+  };
+  const gridLayout = effectiveListingLayout(chosenLayout, windowWidth);
   // masterDetail on a phone: a list whose pressed row shows its detail under it
   const masterDetail = gridLayout === 'masterDetail';
   const [detailRow, setDetailRow] = useState<Record<string, unknown> | null>(null);
@@ -684,6 +700,9 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     columnPrefs.set(columnScope, layout.hiddenColumns ?? []);
     setColumnOrder(layout.columnOrder ?? []);
     columnPrefs.setOrder(columnScope, layout.columnOrder ?? []);
+    // and the result view, when this listing offers it (none = the default; one not offered is dropped)
+    const viewLayout = gridLayoutOfView(layoutChoices, layout.gridLayout);
+    if (viewLayout) chooseLayout(viewLayout);
     const { searchText: st, ...fv } = conditionsOf(reconciled);
     const stStr = st != null ? String(st) : '';
     setSearchText(stStr);
@@ -694,12 +713,13 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   const saveCurrentView = () => {
     const values: Record<string, unknown> = { ...filterValues };
     if (searchText.trim()) values.searchText = searchText.trim();
-    // and the layout: sort, columns (order + hidden), page size
+    // and the layout: sort, columns (order + hidden), page size, result view
     Object.assign(values, layoutValuesOf({
       sort: sortState ? [{ fieldId: sortState.field, direction: sortState.direction }] : [],
       columnOrder, hiddenColumns: hiddenCols,
       pageSize: Number(controller.currentComponentState['size']) || undefined,
-    }, Number(metadata['pageSize']) || undefined));
+      gridLayout: chosenLayout ? gridLayoutForView(layoutChoices, chosenLayout) : undefined,
+    }, Number(metadata['pageSize']) || undefined, layoutChoices.wireDefault));
     controller.session.savedViews.save(columnScope, { name: newViewName, values });
     setNewViewName('');
     setViewsVersion((v) => v + 1);
@@ -781,7 +801,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     dragType: dropZones.length > 0 ? dragType : null,
     registry: controller.session.dropZones,
     selectedRows,
-    titleOf: (row) => cellText(row[colDefs[0]?.fieldId ?? ''], colDefs[0]?.valueLabels, colDefs[0]),
+    titleOf: (row) => rowCellText(row, colDefs[0]),
     onDropped: (rows) => { if (rows === selectedRows) syncSelection([]); },
     onStillPress: (rows) => { syncSelection(rows); setMoveOpen(true); },
   });
@@ -898,6 +918,10 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         </View>
       )}
 
+      {layoutChoices.offered.length > 1 && (
+        <GridLayoutSwitcher offered={layoutChoices.offered} active={chosenLayout ?? layoutChoices.wireDefault} onChoose={chooseLayout} />
+      )}
+
       {quickFilters.length > 0 && (
         <QuickFilters
           filters={quickFilters}
@@ -984,7 +1008,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                           <CellValue col={col} row={shownOf(item)} textStyle={styles.cardValue} />
                         ) : (
                           <Text style={styles.cardPrimary} numberOfLines={2}>
-                            {cellText(shownOf(item)[col.fieldId], col.valueLabels, col)}
+                            {rowCellText(shownOf(item), col)}
                           </Text>
                         )}
                       </>
@@ -1110,7 +1134,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                     {colDefs.map((c) => (
                       <View key={c.fieldId} style={styles.mdDetailRow}>
                         <Text style={styles.cardLabel}>{c.label}</Text>
-                        <Text style={styles.cardValue}>{cellText(item[c.fieldId], c.valueLabels, c) || '—'}</Text>
+                        <Text style={styles.cardValue}>{rowCellText(item, c) || '—'}</Text>
                       </View>
                     ))}
                     {!!rowOpen && <MateuButton label="Open" icon="open-in-new" onPress={() => handleRowPress(item)} style={styles.mdOpen} />}
@@ -1410,8 +1434,8 @@ function TreeRows({ rows, colDefs, depth, onPress, expandAll, opens, selected, r
         // @Line: the node's line-1 columns are its name and supporting text; the other lines are
         // drawn under them as «Label: value» pairs, as the table and list layouts do
         const lineOne = splitLines(colDefs).first;
-        const name = cellText(row[lineOne[0]?.fieldId ?? ''], lineOne[0]?.valueLabels);
-        const supporting = lineOne.slice(1).map((c) => cellText(row[c.fieldId], c.valueLabels, c as never)).filter(Boolean).join(' · ');
+        const name = rowCellText(row, lineOne[0]);
+        const supporting = lineOne.slice(1).map((c) => rowCellText(row, c)).filter(Boolean).join(' · ');
         const lines = isMultiLine(colDefs) ? rowLines(colDefs, row, lineColumnOf as never) : [];
         const toggle = () => setOpenRows(openRows.includes(i) ? openRows.filter((n) => n !== i) : [...openRows, i]);
         const isSelected = !!selected?.(row);
@@ -1624,6 +1648,8 @@ const styles = themed(() => StyleSheet.create({
   tableHeader: { flexDirection: 'row', backgroundColor: theme.background, borderBottomWidth: 1, borderBottomColor: theme.border },
   headerCell: { width: CELL_WIDTH, padding: dense(10) },
   columnsBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 8 },
+  layoutBar: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 8 },
+  layoutToggle: { margin: 0 },
   columnsBtn: { paddingHorizontal: 10, paddingVertical: 4, minHeight: 36, justifyContent: 'center' },
   columnsBtnText: { color: theme.info, fontSize: 14, fontWeight: '600' },
   columnsBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', padding: 24 },
@@ -1731,3 +1757,32 @@ const styles = themed(() => StyleSheet.create({
   totalsBand: { backgroundColor: theme.background, borderTopWidth: 1, borderTopColor: theme.border, paddingHorizontal: 12, paddingVertical: 8 },
   totalsBandText: { fontSize: 14, fontWeight: '700', color: theme.ink },
 }));
+
+/**
+ * "View as" (gridLayouts): a compact segmented toggle — a named group of icon toggle buttons, each
+ * with its layout's name (its accessible name) and its pressed state (accessibilityState.checked).
+ */
+function GridLayoutSwitcher({ offered, active, onChoose }: { offered: string[]; active: string; onChoose: (layout: string) => void }) {
+  const locale = uiLocale();
+  return (
+    <View style={styles.layoutBar} role="group" accessibilityLabel={gridLayoutTexts(locale).viewAs}>
+      {offered.map((layout) => {
+        const pressed = layout === active;
+        return (
+          <IconButton
+            key={layout}
+            icon={GRID_LAYOUT_ICONS[layout] ?? 'table'}
+            size={20}
+            mode={pressed ? 'contained-tonal' : undefined}
+            selected={pressed}
+            accessibilityLabel={gridLayoutName(layout, locale)}
+            accessibilityRole="togglebutton"
+            accessibilityState={{ checked: pressed }}
+            style={styles.layoutToggle}
+            onPress={() => { if (!pressed) onChoose(layout); }}
+          />
+        );
+      })}
+    </View>
+  );
+}

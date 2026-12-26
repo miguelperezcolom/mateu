@@ -2,15 +2,15 @@
   "chapter": "C12",
   "family": "components",
   "slug": "editable-grid-field",
-  "source": "Mateu 3.2.0; demo/demo-explorer /behaviour/forms/editable-grid-field",
+  "source": "Mateu 3.3.0; demo/demo-explorer /behaviour/forms/editable-grid-field",
   "title": {
     "en": "Editable grid field"
   },
   "youtube": {
     "title": "Mateu components · Editable grid field (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Editable grid fields in Mateu: a List of rows in a form, with @InlineEditing, is a grid whose cells are edited in place; Add row appends a line, rows move up and down or are removed, and the edited rows come back to the server with the rest of the form.\n\nFilmed on the Mateu Explorer (entry \"Editable grid fields\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nEditable table: https://mateu.io/ux-patterns/editable-table/\nGrids: https://mateu.io/java-ui-definition/grids/\nTry it: the Mateu Explorer, Behaviour → Forms → Editable grid fields (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/editable-grid-field, light colour scheme. Recalculate is not pressed.",
+    "description": "Editable grid fields in Mateu: a List of rows in a form, with @InlineEditing, is a grid whose cells are edited in place; Add row appends a line, rows move up and down or are removed, and the edited rows come back to the server with the rest of the form.\n\nFilmed on the Mateu Explorer (entry \"Editable grid fields\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nEditable table: https://mateu.io/ux-patterns/editable-table/\nGrids: https://mateu.io/java-ui-definition/grids/\nTry it: the Mateu Explorer, Behaviour → Forms → Editable grid fields (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/behaviour/forms/editable-grid-field, light colour scheme. Recalculate is not pressed.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -147,7 +147,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same grid fields are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same grid fields are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

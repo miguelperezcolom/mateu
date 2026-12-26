@@ -2,6 +2,7 @@
 // severity themes (callout, notice), trends (stat, comparison), meter thresholds, process health
 // and the stepper's states. Pure TypeScript over the theme tokens, tested by node's runner.
 import { theme, themed } from '../theme.ts';
+import { trendArrow, trendLook } from '../shared/mateuLib.ts';
 
 /** Icons arrive as web icon tokens ("vaadin:chart") or emoji — only emoji/plain text render natively. */
 export const displayIcon = (icon?: string): string => (icon && !icon.includes(':') ? icon : '');
@@ -15,22 +16,23 @@ export const PALETTE: Record<string, string> = themed(() => ({
 /** A chip/note color by its palette name; unknown → muted. */
 export const paletteColor = (c?: string): string => PALETTE[c ?? 'normal'] ?? theme.muted;
 
-/** A Stat's trend: its color and the glyph before the delta. Absent trend reads as "up". */
-export function statTrend(trend?: string, lowerIsBetter = false): { color: string; glyph: string } {
-  const t = trend ?? 'up';
-  const bad = lowerIsBetter ? 'up' : 'down';
-  const color = t === bad ? theme.danger : t === 'flat' ? theme.faint : theme.success;
-  const glyph = t === 'up' ? '▲' : t === 'down' ? '▼' : '→';
-  return { color, glyph };
+/**
+ * A Stat's trend: its color and the glyph before the delta (libs/mateu trendLook: a real trend only —
+ * a missing trend no longer reads as "up" —, lowerIsBetter applied; the delta is a change).
+ */
+export function statTrend(trend?: string, lowerIsBetter = false, delta?: string): { color: string; glyph: string } {
+  const look = trendLook(trend, delta, lowerIsBetter, true);
+  const color = look.tone === 'good' ? theme.success : look.tone === 'bad' ? theme.danger : theme.faint;
+  return { color, glyph: trendArrow(look.direction) };
 }
 
-/** A ComparisonCard's delta chip: ink, tinted background and mark. Absent trend reads as "flat". */
-export function comparisonDelta(trend?: string): { color: string; background: string; mark: string } {
-  const t = trend ?? 'flat';
+/** A ComparisonCard's delta chip: ink, tinted background and mark (trendLook, lowerIsBetter applied). */
+export function comparisonDelta(trend?: string, lowerIsBetter = false, delta?: string): { color: string; background: string; mark: string } {
+  const look = trendLook(trend, delta, lowerIsBetter, true);
   return {
-    color: t === 'up' ? theme.success : t === 'down' ? theme.danger : theme.faint,
-    background: t === 'up' ? 'rgba(18,183,106,.12)' : t === 'down' ? 'rgba(225,29,72,.12)' : 'rgba(0,0,0,.06)',
-    mark: t === 'up' ? '▲' : t === 'down' ? '▼' : '',
+    color: look.tone === 'good' ? theme.success : look.tone === 'bad' ? theme.danger : theme.faint,
+    background: look.tone === 'good' ? 'rgba(18,183,106,.12)' : look.tone === 'bad' ? 'rgba(225,29,72,.12)' : 'rgba(0,0,0,.06)',
+    mark: trendArrow(look.direction),
   };
 }
 

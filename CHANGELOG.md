@@ -8,6 +8,361 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-26
+
+**Before you upgrade:**
+
+- **Wizards:** a list or an object that the user emptied can now reach later steps as `null` or empty, where it used to
+  get its initial value back. A step's code must not assume it is there.
+
+### Added
+
+- **Every component carries its wire type in the page: `data-mateu-type` (and `data-mateu-id`).** The
+  root element a renderer paints for a component says what it is — `[data-mateu-type="Stat"]`,
+  `[data-mateu-type="Gantt"][data-mateu-id="plan"]` — the same on Vaadin, Aura, Redwood, Primer, UI5
+  and SLDS, whose markup otherwise differs (Lit and Vaadin elements, Oracle JET, React). One browser
+  test or recording script now finds a component on every renderer. When a component's root is
+  another component's root, the innermost one carries it. Redwood: a component it folds into another
+  (MetricCards into a Spectra scoreboard band) is found as the one it is drawn as; the page-level
+  ones (App, Page, Crud, Form, Dialog, Drawer), pages drawn by its form or list templates (buttons
+  and form layouts among fields, virtual lists), folded containers (BoardLayout, Container, FullWidth)
+  and micro-frontend islands are not stamped yet, nor the embedded `<mateu-ui>` component. Held by a conformance test per renderer family and by the conformance matrix (each
+  gallery page's component must be found by its type on every renderer).
+- **`ComparisonCard.lowerIsBetter` (experimental).** "Higher is worse" now works on every trend-bearing
+  KPI: `MetricCard` and `Stat` already had it. The delta keeps its arrow and swaps its colour. Java,
+  .NET and Python.
+- **`*.ui.yaml` opens in the visual editor anywhere.** The VS Code extension and the IntelliJ plugin opened, and
+  validated, only the YAML under `specs/ui`; a page kept next to another tool's files (`approval.ui.yaml` beside
+  EventConductor's `approval.form.yaml`) is now recognised by its name.
+- **Bar cells: a block on a track, for waterfalls, shares and progress (experimental).** A row field
+  typed `Bar` (`new Bar(start, length, scale, tone, label)`, `Bar.percent(p)`) is drawn as a block from
+  `start` to `start + length` on a scale from 0 to `scale`, in its tone, with its label as tooltip and
+  accessible name. A trace's spans line up on one time axis, where they used to be drawn with block
+  characters that were cut off with "…". Java, .NET, Python and TypeScript backends; Vaadin, Aura,
+  Redwood, Primer, SLDS, UI5, React Native and IntelliJ. Wire: `GridColumn.dataType: "bar"`
+  (conformance cases `bar-cells`, `bar-cells-search`; client corpus `conformance/client/bar-cells.json`).
+- **Frozen columns in declarative listings: `@Frozen` on a row field** keeps its column in view while
+  a wide table scrolls sideways — the customer of an order, the room of a booking; `@Frozen(FrozenEdge.END)`
+  keeps a total or a status at the end edge. A frozen column is moved to its edge (start-frozen first,
+  then the rest, then end-frozen, each in declaration order; a row's trailing action columns stay
+  last), so the first start-frozen column is also the row's link. Wire `GridColumn.frozen` /
+  `frozenToEnd`. Vaadin and Aura (`vaadin-grid` frozen columns; the selection and detail columns before
+  them freeze too), Redwood (`oj-table` frozen edges), Primer and SLDS (sticky cells), Fiori (the
+  responsive table pops columns in instead of scrolling: a frozen column is the last to go); not
+  applicable on React Native (no horizontal-scroll table on a phone). .NET `[Frozen]` /
+  `[Frozen(FrozenEdge.End)]`, Python `Frozen()` / `Frozen(FrozenEdge.END)`, TypeScript `@frozen()` /
+  `@frozen("end")`; conformance case `listing-frozen-columns`; e2e SUT page `/frozen-orders`.
+- **Listings let the user switch between table, list, cards and master/detail, and remember the
+  choice.** A listing or crud declares the layouts the user may choose from with `gridLayouts()`
+  (fluent `Listing.gridLayouts`, YAML `gridLayouts: [table, list, cards]`; .NET `GridLayouts()`,
+  Python `grid_layouts()`, TypeScript `gridLayouts()`); `gridLayout()` — or the first one listed —
+  is the default. The renderers draw a compact, accessible view switcher in the listing's toolbar;
+  switching re-draws the rows already fetched, with no request, and the choice is remembered per
+  listing (route + listing id) and kept in a saved view (`_gridLayout`). Vaadin, Aura, Redwood (where
+  `list` now draws list items), Primer, SLDS, UI5 and the phone app. Wire: `CrudlDto.gridLayouts`; conformance case `grid-layouts`.
+- **Matrix grid layers and a paged date window** (experimental). A `MatrixGrid` can declare `layers`
+  (`MatrixLayer`: id, label, `editable`, `hidden`, `editor`), and each cell carries its `values` by
+  layer id (`MatrixCell.ofLayers`). A cell's plain `value` is still the first layer's. The user picks the
+  layers shown from toggles in the grid's toolbar, in the browser and without a round trip, and the
+  choice is remembered per grid. One layer: the cells show it. Several: each row becomes one sub-row
+  per layer. Edits say which layer changed: `_layer` on an immediate edit, and in batch mode each layer
+  under `<gridId>_edits_<layerId>`, read with `MatrixEdits.from(rq, gridId, layerId)`.
+  `windowActionId` (with `windowStart` and `windowLabel`) draws « / ». They run the action with
+  `_direction` and `_windowStart`, read with `MatrixWindow.step` / `start`, and the action answers with
+  the page for the new window. Vaadin, Aura, Primer, SLDS, UI5, Redwood and React Native. Java, .NET,
+  Python and TypeScript, with the conformance cases `matrix-layers`, `matrix-layers-save` and
+  `matrix-layers-window` and the client corpus `conformance/client/matrix-layers.json`. The IntelliJ
+  plugin shows the first layer only. Docs: [Matrix grid](https://mateu.io/ux-patterns/matrix-grid/).
+- **Matrix grid selection actions take parameters, a group and a confirmation.** A
+  `MatrixSelectionAction` can carry fixed `parameters`, so one method serves several entries ("Move to
+  season" → High, Low) and reads them with `MatrixSelection.parameter`. Actions that share a `group`
+  are one menu in the Selection bar. A `confirmation` asks before running, with `{count}` as the number
+  of cells selected. This works in Java, .NET, Python and TypeScript, on every renderer; on React
+  Native a group's actions are buttons that name the group. Conformance case
+  `matrix-selection-action-parameters`.
+- **A link cloud on record pages: `ActionPanel` drawn inline.** `ActionPanel.builder().inline(true)`
+  draws the panel's categories IN the page instead of behind a trigger — a record's related records
+  ("Notes 3 · Payments 12 · Documents…") in up to `columns` columns (default 3, fewer on narrow
+  screens down to one), populated links first and in bold with their count, empty ones dimmed, and
+  with `hideUnpopulatedToggle` a **Hide empty** toggle. It is a navigation landmark with a heading per
+  category; each link dispatches its action like the overlay's items, so it can open a `Dialog` or a
+  `Drawer`. Experimental. Vaadin, Aura, Redwood, Primer, SLDS, UI5 and React Native; Java, .NET
+  (`Inline`/`Columns`), Python (`inline`/`columns`) and TypeScript (the `ActionPanel` fluent component,
+  new in that port); conformance case `action-panel-inline`.
+- **A listing row opens an action panel, built for that row when it is opened.** A row action
+  (`ColumnAction`) whose method returns an `ActionPanel` opens it at once over the listing (no
+  trigger): everything you can do with the record in columns by category, each with its count of
+  related records, populated ones first and a "hide empty" toggle. The method runs only on click, so
+  the counts cost queries for that row alone, never for every row of the search. Each action of the
+  panel runs as a row action of the same row (`action-on-row-<actionId>` with the row). Keyboard: the
+  row's button opens it, the focus stays in the layer, Escape closes it and the focus goes back to the
+  row's button. Any other action may return an `ActionPanel` too (wire: `ActionPanel.overlay`, an
+  `Add` fragment). Vaadin, Aura, Redwood, Primer, SLDS, UI5 and React Native; Java, .NET, Python and
+  TypeScript (the ports, which have no per-row actions, open a panel any action returns); new
+  conformance case `action-panel-overlay`.
+- **Row actions show counts.** `ColumnAction` gains `count` and `populated` (`withCount(3)`): the row's
+  button or menu shows "Notes (3)" (capped at "25+") and emphasises populated entries, on every web
+  renderer and React Native.
+- **A dense mode, opt-in** (experimental): `@App(density = Density.DENSE)`, YAML `density: dense`. For staff who
+  work all day on one screen: labels above short fields, smaller text, rows of about 26px, and a month of
+  days in a `MatrixGrid` or a `PlanningBoard` without scrolling on a laptop. Every backend: Java, Python
+  `@app(density=Density.DENSE)`, .NET `[App(Density = Density.Dense)]`, TypeScript `@app({ density: "dense" })`.
+  Redwood draws it; the other renderers, a phone, a touch screen and a narrow window draw it as `COMPACT`.
+- **Calendar: a year view and rolling windows.** `CalendarView.year` shows the year as twelve
+  mini-months — dates with entries are marked, dates with a tone tinted — and a click on a day or a
+  month drills into it. `CalendarView.rolling` shows the next `rollingDays` days from the anchor and
+  `CalendarView.past` the `pastDays` days up to it (30 by default), as a strip of day cells that list
+  up to three entries each and a "+N more". The switcher offers them (*Year*, *Next 30 days*, *Past 14
+  days*, in the UI's language), and `Calendar.viewActionId` lets the server handle a drill-down.
+  `CalendarPage` gains `rollingDays()` / `pastDays()`; its ‹ / › step by a year or by the window.
+  Vaadin, Aura, Redwood, Primer, SLDS, UI5 and React Native; Java, .NET, Python and TypeScript
+  backends; conformance case `calendar-views`.
+- **Nine page templates composed from existing components**: record page, search with row actions, planning board page,
+  availability and restrictions calendar, settings with inherited levels, admin area, worklist, report catalogue with
+  scheduling, and multi-unit search with alternatives. Each has a guide, a Java demo and the same page in YAML. See
+  [Page templates](https://mateu.io/ux-patterns/page-templates/).
+- **npm:** the Vaadin renderer is on npm again, as `@mateu-io/vaadin`, and the TypeScript server for the first time, as
+  `@mateu-io/server`. In a TypeScript project that takes the server from a clone, change `@mateu/server` to
+  `@mateu-io/server` in `package.json` and in the imports. The old `mateu-vaadin` package on npm stays at `0.0.15` and
+  doesn't work with 3.x.
+
+### Changed
+
+- **Vaadin and Aura: the left-menu shell (`MENU_ON_LEFT`) has a header over the content.** The bell,
+  the theme toggle and the other header widgets used to trail the last menu entry, and the shell had
+  no user menu and nothing on screen for the ⌘K palette. The header now holds a search box that opens
+  the palette (⌘K, or Ctrl K outside Apple platforms) and the same widgets as the other shells,
+  including the signed-in user's menu, as Redwood's global header does. On a phone it is the bar of
+  the overlay menu too (☰, title, search icon, widgets), so there is still one bar.
+
+### Fixed
+
+- **Vaadin, money fields, text that is not an amount:** "12.3.4" was saved as 1,234.00, and pasting "12.50x" kept the previous
+  amount without a word. Such a text now stays on screen, marked as wrong, and the form is not saved until it is corrected.
+  Amounts are read as before in both notations ("1,234.56" and "1.234,56"), with spaces or apostrophes between groups, and
+  an amount can now be pasted with its currency ("1.234,56 €") when it is the field's. Some amounts that used to be guessed
+  are now asked for again: "1234,567" or "12,3456" in English, "12 3 4", and more digits than a number can hold.
+- **Working offline, a value set back to what it was:** the synchronisation saved the value that had been undone. Changing a
+  field, saving, putting the original back and saving again now leaves nothing to send (or only the other fields that did
+  change), and the record is no longer marked as pending. If the first change was already on its way, the original is sent
+  after it. Saving a form without changing anything no longer queues an empty change. In the browser and on the phone, with
+  every backend.
+- **Working offline, after discarding a change in conflict:** the next change to that record was still compared with the old
+  values and sent with the old version, so it was reported as a conflict again, or lost. It now starts from what the
+  server has. In the browser and on the phone.
+- **Matrix grid: typing `-3` in a cell that takes numbers left 3**, and 3 is what was saved: the minus sign was wiped as soon as it was
+  typed. The same happened in the plain number field a renderer without one of its own uses. A number left half typed (`-`,
+  `1e`) is now refused with a message; before, it emptied the cell. A letter no longer opens the editor of a cell that takes
+  numbers. Vaadin and Aura.
+- **Matrix grid edited in batch: a value outside the limits was dropped on pressing Save, and the save said it went well.** Now the
+  cell keeps it with a message saying what it takes ("Enter a value from 0 to 50"), and the save waits, with the focus back in the
+  cell and a notice naming it, until the value is corrected or discarded with Escape. Cancel and going back work as before, and so does a grid that
+  saves cell by cell. Vaadin and Aura.
+- **Matrix grid edited in batch: a save wrote again cells that were already saved.** They stayed pending on the page, went with
+  every later save and could write over what somebody else had changed since. Now a cell stops being pending when the page comes
+  back showing the value that was sent. **If your save returns only a message, or your grid pages its dates, add one line:** return
+  `MatrixEdits.accepted(rq, "stock")` with the answer (or `MatrixEdits.accepted("stock", layer, stored)` when only some cells were
+  stored); without it those cells are still sent again. What is edited again while the save is on its way stays pending, and what is
+  being typed when the answer comes is no longer lost. `accepted` is in the Java backend; both parts work in Vaadin and Aura.
+- **Matrix grid, keyboard:** in a grid without selection, Enter after an edit lost the focus when the cell below could not be edited
+  (a layer that is only read), and the arrows did not reach those cells. Enter now goes to the next cell of the column that can be
+  edited, or stays in the same one when there is none, and the arrows reach every cell. Vaadin and Aura.
+- **Matrix grid, large grids edited in batch:** the more rows a grid had, the slower each change was, because every cell went over
+  the pending edits of the whole grid again. They are now read once per drawing. Vaadin and Aura.
+- **CSV import, files that aren't well written.** A row with more values than columns (`B,9,25`) is reported instead of being
+  imported without the last ones, and a quote that is never closed stops the import with its line instead of taking the rest of
+  the file into one cell. A quote inside a value (`24"`) is part of it, and problems name the line of the file, empty lines
+  included. Rows that leave out their last empty cells are still valid.
+- **CSV import, yes and no.** `yes`, `1` or a typo such as `tru` were imported as false, with no warning. The usual ways of
+  writing them are read now (`true`/`false`, `yes`/`no`, `1`/`0`, `on`/`off`, and what a spreadsheet writes in Spanish, French,
+  German, Portuguese or Italian), and any other word is reported with its line and column.
+- **CSV import, decimals just outside the limits.** With `@Min(0)` and `@Max(10)`, 10.01 and -0.01 were imported: the check cut
+  the decimals off. They are reported now, and 10.00 is still valid.
+- **CSV import, two columns with the same header.** Each one keeps its own values: with `name,name` sent to two different
+  fields, both got the values of the first column. "Columns left out" counts the second one too.
+- **CSV import, two columns for one field.** With the headers `name,surname` both went to `name`, and every row kept the
+  surname. A column with the name of a field now has it for itself, two that only look like the same field are left for the
+  user to choose, and two columns set to the same field are refused, naming them, before anything is imported.
+- **A number that a whole-number field can't hold is refused, never saved as another one.** 2147483648 in an `int` was saved as
+  0 with "Item saved successfully"; 3.75 lost its fraction, a `short` could get another number, and the row of a list could be
+  left out. Now nothing is saved and the message names the field, or the list and the row: "Lines 2 · Quantity: Must be a whole
+  number between -2147483648 and 2147483647" (in Spanish, French, German, Portuguese and Italian too). It holds for `int`,
+  `long`, `short`, `byte` and `BigInteger`, in forms, rows, actions, wizards and changes made offline. An address (`?units=…`)
+  with such a number opens the page without it. Vaadin's own whole-number field never sends a decimal:
+  typing 3.75 puts back, on leaving the field, the number it had.
+- **Wizards, a field the user empties stays empty.** A field with an initial value got it back as soon as the wizard moved
+  to another step, and the completion action received the value that the user had removed. A number, a date, an optional
+  value or a field inside a nested object, going forward or back. A step not visited yet still has its initial values.
+- **TypeScript:** a crud declared `@inlineEditing()` no longer announces that its rows can be saved from the list. The
+  TypeScript server does not have that yet: the list never drew the cells as editable, and the save was always refused.
+  Edit the record in its form. `@inlineEditing()` on a list field of a form works as before.
+- **Working offline, changes that stayed pending:** the network could come back and nothing was sent until the user went back
+  to the tab or opened the app again. It happened with a single tab, when a page was left while it was still loading and the
+  network came back in the next seconds, and when the tab that sends was killed. Now they are sent on their own, within about
+  15 seconds. Nothing was lost: they stayed on the device. With every backend.
+- **Redwood, the row buttons of a list:** they work on an ordinary page, and in a crud with .NET, Python and TypeScript too.
+  Removing a row left it there, and editing one opened an empty dialog. In a crud with Java they already worked.
+- **Primer, SLDS and UI5, a list whose rows open in a form:** ticking a row that was added and not saved yet ticks that one
+  alone. It ticked all the added ones, and removing or moving it took them all.
+- **Python, .NET and TypeScript, an app's own buttons on a list** (`@list_toolbar_button`, `[ListToolbarButton]`,
+  `@listToolbarButton`): pressing one in the browser runs its method. Nothing was sent. In TypeScript the list also comes back as
+  it is now when the method answers nothing or only messages, as in the other backends.
+- **UI5, SLDS, Primer and React Native:** what the user types while an answer is on its way stays, on the screen and in the
+  next save, unless the server changed that field; and the field keeps the focus. The answer put back the value from before.
+  Tried in a browser with UI5, SLDS and Primer; in React Native with unit tests only.
+- **Redwood, the ticks of a list:** after a delete, a sort or a search, a row that takes the place of a ticked one is no longer
+  ticked, so the next Delete or list button acts only on the rows the user chose. After a delete it happened with .NET, Python
+  and TypeScript; after a sort or a search, with Java too. A cancelled or refused delete keeps the ticks.
+- **Redwood, lists with Undo** (`Restorable`): every delete shows its own Undo. Only the first one after loading the page did.
+- **Working offline with Java:** after Save, Edit or Cancel in a record, the address is the one of the record (`/rooms/2`, not
+  `/2`). Loading the page again there showed it empty, with a notice that the changes had not been sent.
+- **Working offline with .NET and Python:** Save pressed again in a New form that stayed open after "Saved on this device"
+  changes the record it created. It created another one, and both were sent.
+- **Python, .NET and TypeScript, a select in a crud's form whose options the server fetches** (`RestOptions` with
+  `proxy`): it gets its options. It was empty for every user. With Java it already worked.
+- **Desktop app: changes made offline go out only in the name of the person who made them.** With several people on the same
+  computer account, they could go out in the name of the next one to sign in. This is what changes:
+  - Signing out closes every open screen of the UI in that window. It asks first when there are changes not sent yet.
+  - A window left open while somebody else signs in from another one sends nothing more, and says so.
+  - Changes that were blocked because the session was over are sent when their owner signs in again.
+  - The person is read from the access token or, if it doesn't say, from the id token. **If neither names the person, as with
+    a provider that only does OAuth (GitHub), the UI no longer works offline**, and the app says so.
+  - **Before you update, let the app send what is pending if your access tokens aren't JWTs with a `sub`, or if sign-in was
+    set up after the app had been used without it.** The changes left in that shared copy belong to nobody: they are never
+    sent, and the Mateu Sync window only lets you discard them.
+
+  See [Offline on the desktop](https://mateu.io/native/offline-desktop/).
+- **.NET: saving a record no longer drops a change to a `Queue<T>`, a `ReadOnlyDictionary<K,V>` or another collection that
+  takes its rows in its constructor**, when its rows hold a value the user may not see. The change is saved and the hidden
+  value is kept. A collection Mateu can't rebuild is refused with a message, and nothing of the record is saved.
+- **.NET: a new row in a list declared as an interface or an abstract class is no longer dropped without a word** when
+  the rows already there are of different classes or there are none. Mateu can't tell which class to create, so the save
+  is refused with a message and nothing of the record is saved. Declare the list with a class that can be created, or
+  keep rows of one class in it. The known issue is removed.
+- **Python: in a save, a field cleared in an object the user has just picked from a list, or typed as the object there
+  before had it, is saved.** It used to keep the picked object's value, with no message. A save now reads the fields of
+  the form as a page's action already did.
+- **Redwood, the built-in sign-in:** signing in with an `oidc` provider never finished: with one provider the
+  browser went back to it for ever, with several the chooser came up again. A `bff` sign-in that the provider
+  refused went round in the same way. The user now lands on the page they asked for, with its filters.
+- **Helidon starter: Mateu's log lines were lost.** The starter had no SLF4J provider, so nothing Mateu logs came
+  out, the warnings about refused requests included. It now brings `slf4j-jdk14`, which writes to Helidon's own log.
+  **If you created a Helidon project from the starter, or followed the Helidon guide, add it yourself:**
+  `org.slf4j:slf4j-jdk14`, scope `runtime`; Helidon's parent sets the version. The other Java starters
+  already logged, and every Java starter is now tested for it.
+- **Micronaut starter: saving from a drawer failed.** Run from its single jar, an app with a CRUD that edits in a
+  drawer (`editInDrawer()`) answered "An unexpected error occurred" to every save: the jar's manifest had lost
+  `Multi-Release: true`, so the validator did not find its classes for the newer Java versions. **If you created a
+  Micronaut project from the starter, add it yourself:** the `maven-jar-plugin` block of the
+  [Micronaut guide](https://mateu.io/java-create-your-project/micronaut/). The other Java starters were not
+  affected, and all of them are now tested for it.
+- **Step-up authentication: when the user does not confirm who they are, nothing that waits for the action runs any
+  more.** If you chain actions, this is what changes:
+  - The user closes the question, at once or after a wrong answer: the action does not run, and now neither do its
+    `OnSuccess` nor its `OnError` triggers. Until now its `OnSuccess` ran.
+  - Every attempt is refused: the action does not run and counts as failed. Its `OnError` triggers run, not its
+    `OnSuccess` ones. The IntelliJ plugin has no `OnError` triggers: there, nothing follows.
+  - A REST action whose source declares `stepUp:` no longer shows its success message or goes to its `successRoute`.
+  - A card moved on a kanban board goes back to its column.
+  - A streamed action (`sse`) that asks for step-up never runs, because a stream cannot ask the user. It now counts as
+    failed: its `OnSuccess` triggers no longer run and its `OnError` ones do, except in Redwood and the IntelliJ plugin,
+    which do not run `OnError` triggers after a streamed action.
+
+  The server held the action before and holds it now; a confirmed action works as before.
+- **A streamed action (`sse`, a `LongTask`) runs its `OnSuccess` triggers only when it ends well.** If you chain
+  something after one, this is what changes:
+  - Any error message in the stream, or a task that ends failed: `OnError` runs once, at the end, and `OnSuccess` does
+    not. Until now `OnSuccess` ran as well.
+  - The user cancels the task: neither runs. Until now `OnSuccess` ran.
+  - The connection is cut in the middle of an answer: it counts as a broken connection, so `OnError` runs.
+
+  In the IntelliJ plugin nothing follows in these cases, and Redwood runs no triggers after a streamed action.
+
+  Not changed: the connection drops between two answers while the task is still running on the server. The task is
+  resumed as before, but the triggers do not wait for its end: `OnError` runs at the drop if the connection broke, and
+  `OnSuccess` if it was closed cleanly. See the
+  [known issues](https://mateu.io/reference/known-issues/#what-follows-a-long-task-doesnt-wait-for-its-end-if-the-connection-drops).
+- **Going back from a record leaves the list's address in the browser.** With some ways of mounting a list
+  (seen on WebFlux, with the list in the app's menu), the arrow beside the record's title showed the list and
+  left the record's address: a reload opened the record again. Java.
+- **Primer and UI5: the buttons of a dialog's footer are drawn when there is room.** They all went under
+  "More": the row shrinks to its content, and it measured itself instead of the footer that holds it.
+  UI5's footer buttons are at the end of the bar, as in Fiori, and no longer in its middle; a row of
+  buttons without `spacing` keeps a small gap on Primer, SLDS and UI5.
+- **Primer, UI5 and SLDS: a listing row with `@DragRows` is dragged from anywhere in it**, as on Vaadin;
+  only the text of its naming cell did. Links, buttons, text fields and double-click selection inside the
+  row keep working. A drop zone's "Move the selected rows here" button is in the page's language.
+- **Primer, UI5 and SLDS: a planning board block dropped straight down on another resource is moved.** Only
+  the horizontal distance counted, so keeping the same days was taken for a click. Blocks can also be moved
+  and resized without dragging, as on Vaadin: arrow keys, or the buttons under the board.
+- **An accordion keeps one panel open, or none, on every web renderer.** On Primer, UI5, SLDS and Redwood
+  opening a panel left the other one open; the documentation and Vaadin close it. On the first three a
+  `disabled` panel no longer opens, the open panel follows an answer that changes the active one, and a
+  rejected save opens the panel with the first invalid field. On Redwood, two accordions without an id on
+  one page no longer open and close together.
+- **Every icon of `IconKey` draws on every web renderer.** Primer, UI5 and SLDS drew nothing for 421 of the
+  641 names (Bed, Car and Coffee among them): 369 now have an icon that says the same and the other 52 a
+  generic one. Vaadin and Aura drew nothing for five misspelt names (`Buss`, `Funcion`, `Megafone`,
+  `Palete`, `TrendindDown`). On Redwood a name with no glyph left a badge empty and showed as text in a
+  matrix cell. A test per renderer goes over the whole list.
+  On Primer, UI5 and SLDS an avatar without a name is announced in the page's language.
+- **Primer, UI5 and SLDS: the action panel's switch reads "Hide unpopulated"**, as documented; it read "Hide
+  empty". On Vaadin and Aura it is now in the page's language.
+- **Primer, UI5 and SLDS: a custom component with no registered renderer shows the `<mateu-unsupported>`
+  notice**, with the same words as Vaadin; its children are still drawn under it.
+- **Primer, UI5 and SLDS: an indeterminate progress bar shows its text**; only a screen reader got it. A
+  bar's `theme` (success, warning, error, contrast) colours it, as on Vaadin, and so do a meter's
+  thresholds on UI5 and SLDS.
+- **A record route under a menu entry opens the record, not the menu entry's list.** A route an author
+  registered for a record (`runtime/runs/:id` in routes.yaml or a `RouteEntrySupplier`), under a menu
+  entry's route (`runtime/runs`, the runs list), opened the list on Redwood. Redwood's content load names
+  the app by type, and the app's menu matched the route by prefix. The authored record route answers
+  now. The rule is narrow: only an authored entry with a path parameter and a view model other than the
+  app, longer than the app's route. A crud's own sub-routes, embedded levels and the menu entries
+  themselves resolve as before. Java and .NET had the bug; Python and TypeScript already resolved the
+  route. Every backend has a test.
+- **One date locale on a screen: the user's.** A timeline's or a notification's time could read
+  "22 dic, 21:50" (formatted on the server in the JVM's locale) beside a listing's "12/21/2026 11:01 PM"
+  (formatted in the UI's locale), and a few client widgets (chat, planning board, Gantt, inbox, offline
+  outbox) used the browser's default instead of the UI locale. Every client date now goes through the
+  UI locale, and an ISO date, date-time or time handed over as text (a `TimelineItem.timestamp`, a
+  notification's `when`) is written in it like a date column (`conformance/client/iso-text.json`).
+  Vaadin, Aura, Redwood, Primer, SLDS, UI5, React Native and IntelliJ.
+- **KPI trends: an arrow and a colour only for a real change.** A `MetricCard` with `trend: up`
+  beside a count drew "▲ of 5" in green. The trend label must now read as a change (a signed number
+  or a percentage) for its arrow and colour to show; context such as "of 5" is drawn plain. With no
+  trend, a signed label gives the direction. A `Stat` no longer treats a missing trend as up (any
+  delta used to be a green ▲). Every renderer follows one rule, held to
+  `conformance/client/kpi-trend.json`: Vaadin, Aura, Redwood, Primer, SLDS, UI5, React Native and
+  IntelliJ (which now also draws MetricCard's arrow).
+- **A `@Status` field in a read-only form is a badge, as in its listing.** A read-only form showed the
+  raw constant as plain text ("Failed") beside a listing that drew the same value as a red badge.
+  The read-only field is now `dataType: status` and carries its `tones`, so every renderer paints the
+  badge in the tone `@Status` maps the value to. Before this, the renderers guessed the tone from the
+  word, so `QUEUED` had none and `CANCELLED` was red even when mapped to neutral. Editable `@Status`
+  fields do not change. Java, .NET, Python and TypeScript backends; Vaadin, Aura, Redwood, Primer,
+  SLDS, UI5, React Native and IntelliJ (conformance case `status-field`).
+- **A `@Lookup` column in a listing shows the label, not the id.** "t-2" now reads "Billing". Each row
+  carries the field's label beside its id, resolved by the field's label supplier as on a form
+  (`@Lookup(label = …)`, or the listing when it is a `LookupLabelSupplier`), and the column draws it
+  (`GridColumn.labelPath`, experimental). The id stays the row's value for sorting, selection, actions
+  and editing. Java, .NET, Python and TypeScript backends; Vaadin, Aura, Redwood, Primer, SLDS, UI5,
+  React Native and IntelliJ (conformance cases `lookup-column`, `lookup-column-search`).
+- **Redwood: a listing's columns make room for the reader's own text spacing** (WCAG 1.4.12). A user style
+  sheet with wider letter or word spacing cut one-word column headers ("Units", "Active", "Total") that
+  cannot wrap. The columns are measured with that spacing, and measured again when it changes.
+- **Redwood: the URL box of an image field has a name.** It is the field's label (it had none, WCAG 4.1.2).
+- **Working offline with a JPA or Spring Data store** (`CrudStoreSyncSource`, a record with their `@Version`): an
+  edit sent from the device failed with a locking error although nobody else had changed the record. It is saved now,
+  and the device is told the version the store gave it, also for a new record. A real conflict is still reported.
+- **A calendar page whose events have no id:** clicking one could open another, and events with the same title on
+  the same day were drawn only once. Each one is drawn and opens itself (Java).
+- **Lists filtered in memory (the default `CrudStore.find`):** a filter on a number could leave rows out by their
+  decimals alone (9.0 did not find 9.00), and very large integers could be filtered and sorted wrongly. Exact match,
+  ranges and sorting now compare numbers by value.
+- **Building Mateu from source:** two tests failed when the repository was under a folder called `src` or
+  `target`.
+
 ## [3.3.3] - 2026-12-25
 
 **Roles declared in Mateu now cover more cases.** In 3.3.2 and earlier, a role on the address of a record or on the

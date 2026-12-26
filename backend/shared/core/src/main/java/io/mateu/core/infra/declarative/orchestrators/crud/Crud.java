@@ -436,6 +436,14 @@ public abstract class Crud<View, Editor, CreationForm, Filters, Row, IdType> ext
     return GridLayout.auto;
   }
 
+  /**
+   * The layouts the user may switch the results between (see {@link
+   * io.mateu.uidl.interfaces.Listing#gridLayouts()}); none by default.
+   */
+  public java.util.List<GridLayout> gridLayouts() {
+    return java.util.List.of();
+  }
+
   public Class<?> entityClass() {
     return getGenericClass(this.getClass(), Crud.class, "EntityType");
   }

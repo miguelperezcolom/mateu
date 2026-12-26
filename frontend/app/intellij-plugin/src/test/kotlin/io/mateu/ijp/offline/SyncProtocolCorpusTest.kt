@@ -36,12 +36,12 @@ class SyncProtocolCorpusTest : TestCase() {
             val params = step["parameters"] as Row? ?: emptyMap()
             val expect = step["expect"] as Row
             if (step["keysOnly"] == true || step["member"] != null) continue
+            val refused = (expect["status"] as Number?)?.toInt()?.takeIf { it == 401 || it == 403 }
             val script = Script()
             val key = action.replace('-', '_')
             script.answer = {
                 when {
-                    expect["status"] == 401 -> throw TransportException(401, "HTTP 401")
-                    expect["status"] == 403 -> throw TransportException(403, "HTTP 403")
+                    refused != null -> throw TransportException(refused, "HTTP $refused")
                     expect.containsKey("error") -> refusal(expect["error"].toString())
                     else -> increment(key, expect)
                 }
@@ -69,8 +69,7 @@ class SyncProtocolCorpusTest : TestCase() {
             if (action == "_offline-push" && sent.headers[WireTransport.IDEMPOTENCY_HEADER] != step["idempotencyKey"]) failures += "$name: Idempotency-Key ${sent.headers}"
             // how it was read
             val problem: String? = when {
-                expect["status"] == 401 -> if (outcome is TransportException && Failures.classify(outcome).kind == "unauthorized") null else "401 read as $outcome"
-                expect["status"] == 403 -> if (outcome is TransportException && Failures.classify(outcome).kind == "forbidden") null else "403 read as $outcome"
+                refused != null -> if (outcome is TransportException && Failures.classify(outcome).kind == (if (refused == 401) "unauthorized" else "forbidden")) null else "$refused read as $outcome"
                 expect.containsKey("error") -> when {
                     action == "_offline-upload-ticket" -> if (outcome is TransportException && outcome.fileRefusal == expect["error"]) null else "file refusal read as $outcome"
                     action == "_offline-push" -> if (outcome is PushResult.Rejected && outcome.message == expect["error"]) null else "refusal read as $outcome"

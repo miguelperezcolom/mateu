@@ -9,12 +9,13 @@ import { afterDensityToggle, applyDensity, effectiveDensity } from './density'
  */
 const corpus = JSON.parse(readFileSync(
     fileURLToPath(new URL('../../../../../../../../../../conformance/client/density.json', import.meta.url)), 'utf8',
-)) as { cases: { name: string, appDensity: string | null, densityToggle: boolean, stored: string | null, expected: string }[] }
+)) as { cases: { name: string, appDensity: string | null, densityToggle: boolean, stored: string | null, expected: string, expectedWithoutDense?: string }[] }
 
 describe('density corpus', () => {
     for (const c of corpus.cases) {
         it(c.name, () => {
-            expect(effectiveDensity(c.appDensity, c.densityToggle, c.stored)).toBe(c.expected)
+            // no dense level on these renderers yet: a dense app is drawn compact
+            expect(effectiveDensity(c.appDensity, c.densityToggle, c.stored)).toBe(c.expectedWithoutDense ?? c.expected)
         })
     }
 })

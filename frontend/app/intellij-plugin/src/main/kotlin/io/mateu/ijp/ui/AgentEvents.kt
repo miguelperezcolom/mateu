@@ -95,7 +95,7 @@ internal object AgentEvents {
             ?: java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow
             ?: session.frame
         val modality = if (effect.target == "dialog") java.awt.Dialog.ModalityType.DOCUMENT_MODAL else java.awt.Dialog.ModalityType.MODELESS
-        val dialog = javax.swing.JDialog(window, title, modality)
+        val dialog = javax.swing.JDialog(window, title, modality).also { io.mateu.ijp.ui.UiWindows.mark(it, session) }
         dialog.contentPane.add(JBScrollPane(panel).apply { border = null })
         val ideFrame = window?.owner ?: window
         if (effect.target == "drawer" && ideFrame != null) {

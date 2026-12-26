@@ -9,4 +9,8 @@ public class NotSaved extends UserFacingException {
   public NotSaved(String message) {
     super(message);
   }
+
+  public NotSaved(String title, String message) {
+    super(title, message);
+  }
 }

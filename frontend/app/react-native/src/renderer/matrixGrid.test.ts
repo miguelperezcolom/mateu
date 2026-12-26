@@ -5,8 +5,10 @@ import {
   shouldCommit, toggleSection, type MatrixGridMeta,
   addColumnLabelOf, attributeValue, editableShape, editsOf, effectiveTone, glyphOf, isCellEditable, isEdited, isGreyed,
   legendItems, markTone, rowLines, rowToggleKey, selectionShapeOf, shownValue, cellAtPoint, nextEditableBelow,
+  layerToggles, rowHeading, type MatrixRowMeta,
 } from './matrixGrid.ts';
 import { cellKey, pasteEdits } from './matrixModel.ts';
+import { layeredGrid } from './matrixLayers.ts';
 
 const meta: MatrixGridMeta = {
   rowHeaderLabel: 'Type',
@@ -180,4 +182,46 @@ test('a point of the cells pane names its cell; headers and section lines name n
   assert.equal(cellAtPoint(allotment, lines, 72 * 3 + 1, 36 * 3 + 5, g), null);
   assert.equal(nextEditableBelow(allotment, lines, 1, 0), 2);
   assert.equal(nextEditableBelow(allotment, lines, 2, 0), -1);
+});
+
+// ── layers (3.4) ───────────────────────────────────────────────────────────────────────────────
+
+test('a layer sub-row names its row once and its layer on each; other rows are their label', () => {
+  const grid = {
+    layers: [{ id: 'a', label: 'Allotment' }, { id: 's', label: 'Sold' }],
+    sections: [{ rows: [{ id: 'dbl', label: 'Double', cells: [{ values: { a: '10', s: '6' } }] }] }],
+  };
+  const drawnRows = layeredGrid(grid, ['a', 's']).grid.sections[0].rows as MatrixRowMeta[];
+  assert.deepEqual(drawnRows.map(rowHeading), [{ name: 'Double', layer: 'Allotment' }, { name: '', layer: 'Sold' }]);
+  assert.deepEqual(rowHeading({ id: 'x', label: 'Plain' }), { name: 'Plain' });
+  // one layer: drawn as an ordinary row
+  const one = layeredGrid(grid, ['s']).grid.sections[0].rows as MatrixRowMeta[];
+  assert.deepEqual(one.map(rowHeading), [{ name: 'Double' }]);
+  assert.equal(one[0].cells?.[0]?.value, '6');
+});
+
+test('the layer toggles: labels, state, and the last one shown is locked', () => {
+  const layers = [{ id: 'a', label: 'Allotment' }, { id: 's', label: ' ' }];
+  assert.deepEqual(layerToggles(layers, ['a']), [
+    { id: 'a', label: 'Allotment', on: true, locked: true },
+    { id: 's', label: 's', on: false, locked: false },
+  ]);
+  assert.deepEqual(layerToggles(layers, ['a', 's']).map((t) => t.locked), [false, false]);
+});
+
+test('selection bar: a group is one menu where its first action was declared; parameters travel with the selection', async () => {
+  const { selectionBarItems, selectionActionParameters, selectionConfirmationMessage } = await import('./matrixGrid.ts');
+  const items = selectionBarItems([
+    { actionId: 'close', label: 'Close' },
+    { actionId: 'season', label: 'High', group: 'Season', parameters: { season: 'high' } },
+    { actionId: '', label: 'no id' },
+    { actionId: 'open', label: 'Open' },
+    { actionId: 'season', label: 'Low', group: 'Season', parameters: { season: 'low' } },
+  ]);
+  assert.deepEqual(items.map((i) => i.kind === 'action' ? i.action.actionId : `${i.label}:${i.actions.map((a) => a.label).join('+')}`),
+    ['close', 'Season:High+Low', 'open']);
+  const entries = [{ rowId: 'r', columnIds: ['c'] }];
+  assert.deepEqual(selectionActionParameters({ actionId: 'a', parameters: { season: 'low', _selection: 'x' } }, entries), { season: 'low', _selection: entries });
+  assert.equal(selectionConfirmationMessage('Close {count} days? {count}', 3), 'Close 3 days? 3');
+  assert.equal(selectionConfirmationMessage(null, 3), undefined);
 });

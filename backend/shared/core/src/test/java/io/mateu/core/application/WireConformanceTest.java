@@ -2077,6 +2077,63 @@ class WireConformanceTest {
   }
 
   /**
+   * The calendar's year and rolling views (3.4): a calendar on the {@code rolling} view (seven days
+   * from a fixed anchor, a 14-day {@code past} window, the views it may switch to and the action a
+   * drill-down dispatches) and a bare one on the {@code year} view. Dates are fixed: nothing here
+   * depends on today.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/calendar-views")
+  @Title("Restrictions")
+  public static class CalendarViewsPage implements ComponentTreeSupplier {
+
+    @Override
+    public String style() {
+      return null;
+    }
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      var rolling =
+          io.mateu.uidl.data.Calendar.builder()
+              .month(java.time.LocalDate.of(2027, 3, 10))
+              .view(io.mateu.uidl.data.CalendarView.rolling)
+              .views(
+                  List.of(
+                      io.mateu.uidl.data.CalendarView.rolling,
+                      io.mateu.uidl.data.CalendarView.past,
+                      io.mateu.uidl.data.CalendarView.year,
+                      io.mateu.uidl.data.CalendarView.month))
+              .events(
+                  List.of(
+                      io.mateu.uidl.data.CalendarEvent.builder()
+                          .id("min-stay")
+                          .title("Min stay 2")
+                          .date(java.time.LocalDate.of(2027, 3, 12))
+                          .actionId("openRestriction")
+                          .build()))
+              .days(
+                  List.of(
+                      new io.mateu.uidl.data.CalendarDay(
+                          java.time.LocalDate.of(2027, 3, 12), "Min 2", "warning")))
+              .dayActionId("openDay")
+              .rollingDays(7)
+              .pastDays(14)
+              .viewActionId("switchCalendarView")
+              .build();
+      var year =
+          io.mateu.uidl.data.Calendar.builder()
+              .month(java.time.LocalDate.of(2027, 1, 1))
+              .view(io.mateu.uidl.data.CalendarView.year)
+              .build();
+      return io.mateu.uidl.fluent.Form.builder()
+          .title("Restrictions")
+          .content(List.of(rolling, year))
+          .build();
+    }
+  }
+
+  /**
    * The last wire component types the ports lacked (3.0 GA parity): layouts (BoardLayout,
    * CarouselLayout, Container, FullWidth, Scroller, FormItem, FormSubSection, MasterDetailLayout),
    * navigation (ContextMenu, Directory, MenuBar), the fluent Grid with a column group, the chat and
@@ -2556,6 +2613,53 @@ class WireConformanceTest {
           .rowStatusField("status")
           .dragType("order")
           .rowsSelectionEnabled(true)
+          .build();
+    }
+  }
+
+  /**
+   * The action panel drawn IN a record page: an inline link cloud — four columns, an optional
+   * heading, the show-all toggle, a count (which implies populated), a populated item, an empty one
+   * and a disabled one with parameters. The shortcut is dropped: inline, nothing opens.
+   */
+  @UI("/conformance/action-panel-inline")
+  @Title("Customer")
+  public static class LinkCloudPage implements ComponentTreeSupplier {
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return io.mateu.uidl.data.ActionPanel.builder()
+          .id("related")
+          .label("Related")
+          .shortcut("ctrl+i")
+          .inline(true)
+          .columns(4)
+          .hideUnpopulatedToggle(true)
+          .categories(
+              List.of(
+                  new io.mateu.uidl.data.ActionPanelCategory(
+                      "Activity",
+                      List.of(
+                          io.mateu.uidl.data.ActionPanelItem.builder()
+                              .label("Notes")
+                              .actionId("notes")
+                              .count(3)
+                              .build(),
+                          new io.mateu.uidl.data.ActionPanelItem("Changes", "changes"))),
+                  new io.mateu.uidl.data.ActionPanelCategory(
+                      "Billing",
+                      List.of(
+                          io.mateu.uidl.data.ActionPanelItem.builder()
+                              .label("Payments")
+                              .actionId("payments")
+                              .populated(true)
+                              .build(),
+                          io.mateu.uidl.data.ActionPanelItem.builder()
+                              .label("Refunds")
+                              .actionId("open")
+                              .parameters(java.util.Map.of("what", "refunds"))
+                              .disabled(true)
+                              .build()))))
           .build();
     }
   }
@@ -3300,6 +3404,40 @@ class WireConformanceTest {
   }
 
   /**
+   * An action answered with an ActionPanel (a record's "Actions…"): an ADD fragment carrying the
+   * panel with {@code overlay} set, its defaults filled and a count implying populated.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/action-panel-overlay")
+  @Title("Order")
+  public static class ActionPanelOverlayPage {
+    public String code = "O-1001";
+
+    @io.mateu.uidl.annotations.Action
+    public Object actions() {
+      return io.mateu.uidl.data.ActionPanel.builder()
+          .label("Order O-1001")
+          .hideUnpopulatedToggle(true)
+          .categories(
+              java.util.List.of(
+                  new io.mateu.uidl.data.ActionPanelCategory(
+                      "View",
+                      java.util.List.of(
+                          io.mateu.uidl.data.ActionPanelItem.builder()
+                              .label("Notes")
+                              .actionId("notes")
+                              .count(3)
+                              .build(),
+                          new io.mateu.uidl.data.ActionPanelItem("Payments", "payments"))),
+                  new io.mateu.uidl.data.ActionPanelCategory(
+                      "Go to",
+                      java.util.List.of(
+                          new io.mateu.uidl.data.ActionPanelItem("Customer", "customer")))))
+          .build();
+    }
+  }
+
+  /**
    * A save the server refuses: the button is advertised validationRequired, the state leaves the
    * required field empty, and the server re-checks it instead of trusting the client.
    */
@@ -3477,9 +3615,17 @@ class WireConformanceTest {
           java.util.Map.entry("dense-header-bulk-bar-refused", DenseHeaderOrder.class),
           java.util.Map.entry("collection-detail-tree-view", CatalogueTree.class),
           java.util.Map.entry("drawer", DrawerPage.class),
+          java.util.Map.entry("action-panel-overlay", ActionPanelOverlayPage.class),
           java.util.Map.entry(
               "matrix-selection-action", MatrixConformanceFixtures.InventoryStripPage.class),
+          java.util.Map.entry(
+              "matrix-selection-action-parameters",
+              MatrixConformanceFixtures.InventoryStripPage.class),
           java.util.Map.entry("matrix-editor-save", MatrixConformanceFixtures.AllotmentPage.class),
+          java.util.Map.entry(
+              "matrix-layers-save", MatrixConformanceFixtures.StockLayersPage.class),
+          java.util.Map.entry(
+              "matrix-layers-window", MatrixConformanceFixtures.StockLayersPage.class),
           java.util.Map.entry("dialog-placement", DialogPlacementPage.class),
           java.util.Map.entry("crud-hidden-in-edit", EmployeesCrud.class),
           java.util.Map.entry("crud-hidden-in-new", EmployeesCrud.class),
@@ -3540,7 +3686,18 @@ class WireConformanceTest {
           java.util.Map.entry(
               "cell-icons-tones", BackofficeConformanceFixtures.ShipmentsListing.class),
           java.util.Map.entry("group-span", BackofficeConformanceFixtures.OrderItemsListing.class),
-          java.util.Map.entry("summary-band", BackofficeConformanceFixtures.PaymentsListing.class));
+          java.util.Map.entry("summary-band", BackofficeConformanceFixtures.PaymentsListing.class),
+          java.util.Map.entry(
+              "status-field", BackofficeConformanceFixtures.ShipmentStatusForm.class),
+          java.util.Map.entry("lookup-column", BackofficeConformanceFixtures.MembersListing.class),
+          java.util.Map.entry(
+              "lookup-column-search", BackofficeConformanceFixtures.MembersListing.class),
+          java.util.Map.entry("bar-cells", BackofficeConformanceFixtures.TraceListing.class),
+          java.util.Map.entry("bar-cells-search", BackofficeConformanceFixtures.TraceListing.class),
+          java.util.Map.entry(
+              "listing-frozen-columns", BackofficeConformanceFixtures.WideOrdersListing.class),
+          java.util.Map.entry(
+              "grid-layouts", BackofficeConformanceFixtures.SwitchableProductsListing.class));
 
   private static final List<String> CASES =
       List.of(
@@ -3582,6 +3739,7 @@ class WireConformanceTest {
           "toc",
           "grid-field",
           "status-list",
+          "action-panel-inline",
           "compact",
           "page-suppliers",
           "page-title",
@@ -3602,6 +3760,7 @@ class WireConformanceTest {
           "rest-source",
           "action-effects",
           "drawer",
+          "action-panel-overlay",
           "rejected-save",
           "error-boundary",
           "wizard-step-2",
@@ -3614,9 +3773,13 @@ class WireConformanceTest {
           "button-groups",
           "matrix-selection",
           "matrix-selection-action",
+          "matrix-selection-action-parameters",
           "matrix-editor",
           "matrix-editor-save",
           "matrix-spreadsheet",
+          "matrix-layers",
+          "matrix-layers-save",
+          "matrix-layers-window",
           "action-tree",
           "action-tree-refused",
           "dense-header-bulk-bar",
@@ -3629,6 +3792,7 @@ class WireConformanceTest {
           "page-toolbar",
           "form-columns",
           "more-components",
+          "calendar-views",
           "auto-save",
           "dialog-placement",
           "action-extras",
@@ -3661,6 +3825,13 @@ class WireConformanceTest {
           "cell-icons-tones",
           "group-span",
           "summary-band",
+          "status-field",
+          "lookup-column",
+          "lookup-column-search",
+          "bar-cells",
+          "bar-cells-search",
+          "listing-frozen-columns",
+          "grid-layouts",
           "definition-path-params",
           "definition-path-params-seeded",
           "inline-form",
@@ -3790,6 +3961,7 @@ class WireConformanceTest {
             TocPage.class,
             GridField.class,
             StatusListPage.class,
+            LinkCloudPage.class,
             CompactPage.class,
             PageSuppliersPage.class,
             PageTitlePage.class,
@@ -3817,6 +3989,7 @@ class WireConformanceTest {
             MatrixConformanceFixtures.InventoryStripPage.class,
             MatrixConformanceFixtures.AllotmentPage.class,
             MatrixConformanceFixtures.RatesSheetPage.class,
+            MatrixConformanceFixtures.StockLayersPage.class,
             ActionTreePage.class,
             DenseHeaderOrder.class,
             BulkBarBooks.class,
@@ -3828,6 +4001,7 @@ class WireConformanceTest {
             PageToolbarForm.class,
             FormColumnsForm.class,
             MoreComponentsPage.class,
+            CalendarViewsPage.class,
             AutoSaveForm.class,
             DialogPlacementPage.class,
             ActionExtrasPage.class,
@@ -3871,7 +4045,12 @@ class WireConformanceTest {
             ParityConformanceFixtures.AuditedPrices.class,
             BackofficeConformanceFixtures.ShipmentsListing.class,
             BackofficeConformanceFixtures.OrderItemsListing.class,
-            BackofficeConformanceFixtures.PaymentsListing.class);
+            BackofficeConformanceFixtures.PaymentsListing.class,
+            BackofficeConformanceFixtures.ShipmentStatusForm.class,
+            BackofficeConformanceFixtures.MembersListing.class,
+            BackofficeConformanceFixtures.TraceListing.class,
+            BackofficeConformanceFixtures.WideOrdersListing.class,
+            BackofficeConformanceFixtures.SwitchableProductsListing.class);
     // Like the other backends' runners, no view of the local socket: a relative proxied url fails
     // before any call, whatever listens on this machine's port 8080 (definition-proxied-bulk).
     mateu.withoutSelfBaseUrl();

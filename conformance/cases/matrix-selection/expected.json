@@ -10,6 +10,8 @@
         "id" : "stopSell"
       }, {
         "id" : "openSell"
+      }, {
+        "id" : "moveToSeason"
       } ],
       "children" : [ {
         "children" : [ {
@@ -162,11 +164,29 @@
             "selection" : "rowRange",
             "selectionActions" : [ {
               "actionId" : "stopSell",
+              "confirmation" : {
+                "confirmationText" : "Stop sell",
+                "message" : "Close sales on {count} days?"
+              },
               "icon" : "lock",
               "label" : "Stop sell"
             }, {
               "actionId" : "openSell",
               "label" : "Open sell"
+            }, {
+              "actionId" : "moveToSeason",
+              "group" : "Season",
+              "label" : "High season",
+              "parameters" : {
+                "season" : "high"
+              }
+            }, {
+              "actionId" : "moveToSeason",
+              "group" : "Season",
+              "label" : "Low season",
+              "parameters" : {
+                "season" : "low"
+              }
             } ],
             "type" : "MatrixGrid"
           },

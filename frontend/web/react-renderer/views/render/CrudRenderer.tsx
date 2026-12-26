@@ -78,7 +78,8 @@ function listingModel(component: Dict, metadata: Dict, state: Dict, data?: unkno
     span: spanGroupingOf(metadata),
     rowToneWhen: (Array.isArray(metadata['rowToneWhen']) ? metadata['rowToneWhen'] : []) as ToneRule[],
     groupActions: ((metadata['groupActions'] as Dict[] | undefined) ?? []).filter(Boolean),
-    // gridLayout auto means a table (a listing that wants another layout says so)
+    // gridLayout auto means a table (a listing that wants another layout says so); a listing that
+    // offers several (gridLayouts) draws the one the user picked — CrudRenderer sets it
     layout: layout === 'card' ? 'cards' : layout,
     // @DragRows: rows travel to a DropZone (dragged, or — keyboard — the selection a zone offers to move)
     dragType: strOf(metadata['dragType']),
@@ -120,6 +121,8 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
   const controller = useController()
   const m = listingModel(component, metadata, state, data)
   const listing = useListing({ id: m.id, metadata, state, data, filters: m.filters, columnMetas: m.columnMetas })
+  // the result view the user switched to (gridLayouts): the same rows, drawn another way
+  if (listing.gridLayout.offered.length) m.layout = listing.gridLayout.active
   // the web renderer's scope (the pathname) for the screen's own listing; a listing embedded in an
   // island or an overlay also names itself, so two on one page keep their own choices
   const scope = controller.windowless ? `${window.location.pathname}#${controller.currentServerSideType || controller.currentRoute}#${m.id}` : window.location.pathname

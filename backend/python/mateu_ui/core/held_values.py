@@ -649,12 +649,10 @@ def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) 
     same_as = _unnamed(mapper, f, of, state.get(key))
     if same_as is not None and not (held is not None and same_as(held)):
         if len(found := _found(mapper, f.type, same_as)) == 1:
-            changed = {k: v for k, v in beside.items() if text_of(v) != "" and not _says(v, _inside(shown, k))}
-            if creating.get() is None:
-                # a page draws the object and its inputs with the same: what differs was typed, but when they all are still
-                # those of the one there was
-                left = all(_says(v, _inside(shown, k)) for k, v in beside.items())
-                changed = {} if left else {k: v for k, v in beside.items() if not _says(v, _inside(state[key], k))}
+            # the form draws the object and its inputs with the same, in a page as in a save: what differs from the one picked
+            # was typed, a field cleared included; but when they all are still those of the one there was, it wasn't drawn again
+            left = all(_says(v, _inside(shown, k)) for k, v in beside.items())
+            changed = {} if left else {k: v for k, v in beside.items() if not _says(v, _inside(state[key], k))}
             return (found[0], changed), "picked"
         # the state of a page may say of none that it was edited, and drawn again
         if (found or creating.get() is not None) and held is not None and _has_something(held) and keeps_from_them(mapper, f.type, held):

@@ -1,5 +1,5 @@
 {
-  "about": "App-wide density (`@App(density)`, YAML `AppShell.density` → `AppDto.density`, `@App(densityToggle)` → `AppDto.densityToggle`). The density a renderer applies = the user's stored choice when the app offers the switch (`densityToggle: true`) and the stored value is `compact` or `default`; otherwise the app's (`compact` when `AppDto.density` is \"compact\", else `default`). Without the switch a stored choice is IGNORED (it may be left from another app on the same origin). The stored choice lives in `localStorage['mateu-density']` on the web (Vaadin, Aura, Primer, UI5, SLDS, Redwood), the device's preferences on React Native, the IDE's settings in IntelliJ. `compact` puts `data-mateu-density=\"compact\"` on the document root (web) and each design system maps it to its own density. Run by libs/mateu (density.conformance.test.ts, the reference), Redwood (poc/test-conformance.mjs), React Native and IntelliJ.",
+  "about": "App-wide density (`@App(density)`, YAML `AppShell.density` → `AppDto.density`, `@App(densityToggle)` → `AppDto.densityToggle`). The density a renderer applies = the user's stored choice when the app offers the switch (`densityToggle: true`) and the stored value is `compact` or `default`; otherwise the app's (`compact` when `AppDto.density` is \"compact\", else `default`). Without the switch a stored choice is IGNORED (it may be left from another app on the same origin). The stored choice lives in `localStorage['mateu-density']` on the web (Vaadin, Aura, Primer, UI5, SLDS, Redwood), the device's preferences on React Native, the IDE's settings in IntelliJ. `compact` puts `data-mateu-density=\"compact\"` on the document root (web) and each design system maps it to its own density. `dense` (`@App(density = DENSE)`, experimental) is drawn by Redwood (`data-mateu-density=\"dense\"`, `expected`); a client without a dense level draws it `compact` (`expectedWithoutDense`, when the case has it). The switch has two states: on a dense app its `compact` is the app's own level. Run by libs/mateu (density.conformance.test.ts, the reference), Redwood (poc/test-conformance.mjs), React Native and IntelliJ.",
   "cases": [
     { "name": "no density declared", "appDensity": null, "densityToggle": false, "stored": null, "expected": "default" },
     { "name": "compact app", "appDensity": "compact", "densityToggle": false, "stored": null, "expected": "compact" },
@@ -7,7 +7,13 @@
     { "name": "the switch on, nothing stored: the app's density", "appDensity": "compact", "densityToggle": true, "stored": null, "expected": "compact" },
     { "name": "the user's choice wins over a compact app", "appDensity": "compact", "densityToggle": true, "stored": "default", "expected": "default" },
     { "name": "the user's choice wins over a default app", "appDensity": null, "densityToggle": true, "stored": "compact", "expected": "compact" },
-    { "name": "an unknown stored value is ignored", "appDensity": null, "densityToggle": true, "stored": "dense", "expected": "default" },
-    { "name": "an unknown app density is the default", "appDensity": "dense", "densityToggle": false, "stored": null, "expected": "default" }
+    { "name": "an unknown stored value is ignored", "appDensity": null, "densityToggle": true, "stored": "airy", "expected": "default" },
+    { "name": "an unknown app density is the default", "appDensity": "airy", "densityToggle": false, "stored": null, "expected": "default" },
+    { "name": "dense app", "appDensity": "dense", "densityToggle": false, "stored": null, "expected": "dense", "expectedWithoutDense": "compact" },
+    { "name": "dense app, the switch on, nothing stored", "appDensity": "dense", "densityToggle": true, "stored": null, "expected": "dense", "expectedWithoutDense": "compact" },
+    { "name": "dense app, the user chose the ordinary density", "appDensity": "dense", "densityToggle": true, "stored": "default", "expected": "default" },
+    { "name": "dense app, the switch back on", "appDensity": "dense", "densityToggle": true, "stored": "compact", "expected": "dense", "expectedWithoutDense": "compact" },
+    { "name": "a stored dense is no choice (the switch stores compact or default)", "appDensity": null, "densityToggle": true, "stored": "dense", "expected": "default" },
+    { "name": "dense app, a stored choice without the switch is ignored", "appDensity": "dense", "densityToggle": false, "stored": "default", "expected": "dense", "expectedWithoutDense": "compact" }
   ]
 }

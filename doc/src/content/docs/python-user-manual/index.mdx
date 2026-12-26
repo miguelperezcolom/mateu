@@ -214,6 +214,8 @@ add_mateu(
 
   No identity → every gate denies. `identity_provider=` replaces the default with your own
   parameterless provider.
+  A `read_only_unless` or `ReadOnlyUnless` on a whole class, or on the field that holds a form or a list, isn't
+  checked everywhere on the server: your use case has to refuse the change. See [Locks](/deploy/who-secures-what/#locks-read-only-for-some-people).
 - **Secrets.** `secrets_provider(key)` resolves `${secret.KEY}`; unset → the env var `MATEU_SECRET_<KEY>` (only that prefix, never an arbitrary variable). Only
   proxied fetches (`__restfetch__`) see them.
 - **CORS (breaking change).** `add_mateu` used to allow every origin. Now CORS is off unless

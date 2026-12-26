@@ -20,6 +20,10 @@
             "value" : "SHIPPED"
           } ],
           "stereotype" : "regular",
+          "tones" : {
+            "OPEN" : "warning",
+            "SHIPPED" : "success"
+          },
           "type" : "FormField"
         },
         "type" : "ClientSide"

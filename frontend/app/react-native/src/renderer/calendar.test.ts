@@ -4,6 +4,8 @@ import {
   agenda, anchorOf, dayA11yLabel, dayInfo, dayParameters, eventA11yLabel, eventsOn, initialView, initialViewFor, isDayActionable,
   switcherViewsFor,
   monthWeeks, parseIso, periodDates, periodTitle, switcherViews, timeRange, todayIso, type CalendarMeta,
+  CALENDAR_WORD_LANGUAGES, calendarWords, drillOf, monthName, moreLabel, pastDaysOf, rollingDaysOf, stripCellHeading,
+  stripEntries, viewLabel, yearMonths, STRIP_ENTRIES, WEEKDAY_INITIALS,
 } from './calendar.ts';
 
 const meta: CalendarMeta = {
@@ -126,4 +128,108 @@ test('RN-27: a phone opens a month calendar on its agenda, the grid one tap away
   assert.equal(initialViewFor({ view: 'week' }, true), 'week');
   assert.deepEqual(switcherViewsFor({ views: ['month', 'list'] }, true), ['month', 'list']);
   assert.deepEqual(switcherViewsFor({ view: 'day', views: ['day', 'week'] }, true), ['day', 'week']);
+});
+
+// ── year, rolling and past views (3.4) ──────────────────────────────────────────────────────────
+
+test('new views are accepted on the wire and in the switcher', () => {
+  assert.equal(initialView({ view: 'year' }), 'year');
+  assert.equal(initialView({ view: 'ROLLING' }), 'rolling');
+  assert.deepEqual(switcherViews({ views: ['month', 'year', 'rolling', 'past', 'past'] }), ['month', 'year', 'rolling', 'past']);
+});
+
+test('rolling/past spans: default 30, invalid values fall back', () => {
+  assert.equal(rollingDaysOf({}), 30);
+  assert.equal(pastDaysOf({ pastDays: null }), 30);
+  assert.equal(rollingDaysOf({ rollingDays: 14 }), 14);
+  assert.equal(rollingDaysOf({ rollingDays: 0 }), 30);
+  assert.equal(pastDaysOf({ pastDays: -3 }), 30);
+});
+
+test('periods: rolling starts at the anchor, past ends at it, year = Jan 1..Dec 31', () => {
+  const a = parseIso('2026-03-18')!;
+  const rolling = periodDates('rolling', a);
+  assert.equal(rolling.length, 30);
+  assert.equal(rolling[0], '2026-03-18');
+  assert.equal(rolling[29], '2026-04-16');
+  assert.deepEqual(periodDates('rolling', a, { rollingDays: 3 }), ['2026-03-18', '2026-03-19', '2026-03-20']);
+  const past = periodDates('past', a, { pastDays: 14 });
+  assert.equal(past.length, 14);
+  assert.equal(past[0], '2026-03-05');
+  assert.equal(past[13], '2026-03-18');
+  const year = periodDates('year', a);
+  assert.equal(year.length, 365);
+  assert.equal(year[0], '2026-01-01');
+  assert.equal(year[364], '2026-12-31');
+  assert.equal(periodDates('year', parseIso('2028-07-01')!).length, 366);
+});
+
+test('year months: the 1st of each month, Monday-first mini grids', () => {
+  const months = yearMonths(parseIso('2026-10-29')!);
+  assert.equal(months.length, 12);
+  assert.equal(months[0], '2026-01-01');
+  assert.equal(months[11], '2026-12-01');
+  assert.equal(monthName(months[2]), 'March');
+  assert.deepEqual(WEEKDAY_INITIALS, ['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+  // 1 Jan 2026 is a Thursday
+  assert.deepEqual(monthWeeks(parseIso(months[0])!)[0], [null, null, null, '2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04']);
+});
+
+test('titles: the year, and rolling/past ranges like the week', () => {
+  const a = parseIso('2026-03-18')!;
+  assert.equal(periodTitle('year', a), '2026');
+  assert.equal(periodTitle('rolling', a), '18 Mar – 16 Apr 2026');
+  assert.equal(periodTitle('past', a, { pastDays: 14 }), '5 Mar – 18 Mar 2026');
+  assert.equal(periodTitle('rolling', parseIso('2026-12-20')!), '20 Dec – 18 Jan 2027');
+  assert.equal(periodTitle('week', parseIso('2026-12-31')!), '28 Dec – 3 Jan 2027');
+});
+
+test('strip cells: short month on the first cell and on the 1st, up to 3 entries then the rest hidden', () => {
+  assert.equal(stripCellHeading('2026-03-18', true), 'Wed 18 Mar');
+  assert.equal(stripCellHeading('2026-03-19', false), 'Thu 19');
+  assert.equal(stripCellHeading('2026-04-01', false), 'Wed 1 Apr');
+  assert.equal(STRIP_ENTRIES, 3);
+  const busy: CalendarMeta = {
+    events: ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, title: id.toUpperCase(), date: '2026-03-18', startTime: `0${i}:00` })),
+  };
+  const { shown, hidden } = stripEntries(busy, '2026-03-18');
+  assert.deepEqual(shown.map((e) => e.id), ['a', 'b', 'c']);
+  assert.deepEqual(hidden.map((e) => e.id), ['d', 'e']);
+  assert.deepEqual(stripEntries(meta, '2026-10-29').hidden, []);
+});
+
+test('drill rule: viewActionId asks the server, else a declared view, else month for a day, else nothing', () => {
+  assert.deepEqual(drillOf({ viewActionId: 'switchCalendarView', views: ['year'] }, 'day', '2026-03-18'),
+    { kind: 'action', actionId: 'switchCalendarView', parameters: { _view: 'day', _date: '2026-03-18' } });
+  assert.deepEqual(drillOf({ views: ['year', 'day', 'month'] }, 'day', '2026-03-18'), { kind: 'local', view: 'day', date: '2026-03-18' });
+  assert.deepEqual(drillOf({ views: ['year', 'month'] }, 'day', '2026-03-18'), { kind: 'local', view: 'month', date: '2026-03-18' });
+  assert.deepEqual(drillOf({ views: ['year', 'month'] }, 'month', '2026-03-01'), { kind: 'local', view: 'month', date: '2026-03-01' });
+  assert.equal(drillOf({ views: ['year', 'rolling'] }, 'day', '2026-03-18'), null);
+  assert.equal(drillOf({ view: 'year' }, 'month', '2026-03-01'), null);
+  assert.equal(drillOf({ viewActionId: '  ', views: ['year'] }, 'month', '2026-03-01'), null);
+});
+
+test('switcher labels in the chrome languages, with the span count', () => {
+  assert.equal(viewLabel('month'), 'Month');
+  assert.equal(viewLabel('year'), 'Year');
+  assert.equal(viewLabel('rolling'), 'Next 30 days');
+  assert.equal(viewLabel('past', { pastDays: 14 }), 'Past 14 days');
+  assert.equal(viewLabel('rolling', { rollingDays: 7 }, 'es-ES'), 'Próximos 7 días');
+  assert.equal(viewLabel('past', {}, 'fr'), '30 derniers jours');
+  assert.equal(viewLabel('year', {}, 'de'), 'Jahr');
+  assert.equal(viewLabel('past', { pastDays: 5 }, 'pt-BR'), 'Últimos 5 dias');
+  assert.equal(viewLabel('rolling', {}, 'it'), 'Prossimi 30 giorni');
+  assert.equal(viewLabel('year', {}, 'ja'), 'Year');
+  assert.equal(moreLabel(2), '+2 more');
+  assert.equal(moreLabel(4, 'de'), '+4 weitere');
+  const keys = Object.keys(calendarWords('en')).sort();
+  for (const lang of CALENDAR_WORD_LANGUAGES) assert.deepEqual(Object.keys(calendarWords(lang)).sort(), keys, lang);
+});
+
+test('the year view does not fire dayActionId: its day cells only drill down', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('./CalendarRenderer.tsx', import.meta.url), 'utf8');
+  const year = source.slice(source.indexOf('const yearView'), source.indexOf('const stripCell'));
+  assert.ok(year.length > 0);
+  assert.ok(!year.includes('pressDay') && !year.includes('dayBox('), 'no day action in the year view');
 });

@@ -1,16 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, ButtonGroup, Text, TextInput } from '@kit'
+import { ActionList, ActionMenu, Button, ButtonGroup, Text, TextInput } from '@kit'
+import { confirmationOf } from '@rn/core/actionConfirmation'
 import { ChevronDownIcon, ChevronRightIcon } from '@kit/icons'
 import {
   addColumnLabelOf, attributeValue, cellA11yLabel, cellEditor, cellParameters, cellTone, editableShape, editsOf, editsStateKey,
   effectiveTone, glyphOf, groupHeaders, initialCollapsed, isActionableLink, isBatch, isCellEditable, isEdited, isGreyed,
-  isNumericEditor, legendItems, markTone, matrixLines, rowLines, selectionShapeOf, selectionStateKey, selects, shouldCommit,
-  shownValue, toggleSection, type MatrixColumnMeta, type MatrixGridMeta, type MatrixRowMeta,
+  isNumericEditor, layerToggles, legendItems, markTone, matrixLines, rowHeading, rowLines, selectionShapeOf, selectionStateKey,
+  selects, shouldCommit, shownValue, toggleSection, selectionActionParameters, selectionBarItems, selectionConfirmationMessage,
+  type MatrixColumnMeta, type MatrixGridMeta, type MatrixRowMeta, type MatrixSelectionActionMeta,
 } from '@rn/renderer/matrixGrid'
 import {
   acceptValue, cellKey, emptySelection, normalisedMode, pasteEdits, selectClick, selectDrag, selectedCount, selectExtend,
   selectionEntries, selectionFromEntries, selectToggle, withEdit, type CellRef, type MatrixEdits, type MatrixSelection,
 } from '@rn/renderer/matrixModel'
+import {
+  browserStorage, cellActionParameters, drawnEdits, hasWindow, layeredGrid, layerEditWrites, layersOf, readLayerChoice,
+  selectionOfRows, selectionOnDrawnRows, toggleLayer, visibleLayers, windowParameters, writeLayerChoice, type LayerRef,
+  type WindowDirection,
+} from '@rn/renderer/matrixLayers'
 import { useController } from '@mr/render/ViewHost'
 import { BOX_STYLE, styleOf } from '@mr/render/styleOf'
 import { tx } from '@mr/i18n/texts'
@@ -37,7 +44,11 @@ interface Editing { r: number; c: number; text: string; invalid: boolean }
  *    aria-invalid; immediate mode runs editActionId, batch mode writes `<gridId>_edits` (an ordinary
  *    edit: dirty when the page tracks it) and Ctrl/⌘+V pastes TSV from the selection's top-left;
  *  - row filter "Filter rows", attribute columns (frozen after the row header), legend "Legend",
- *    the add-column header button.
+ *    the add-column header button;
+ *  - layers (3.4): a "Layers" group of toggle buttons (aria-pressed; the last one shown stays on),
+ *    remembered per grid in localStorage `mateu-matrix-layers` (the web lib's entry); the grid drawn
+ *    is `layeredGrid`'s, each layer's batch edits under `<gridId>_edits_<layerId>`, `_layer` with an
+ *    edit or a cell action; « / » run `windowActionId` with `_direction` and `_windowStart`.
  * Selection, editing, paste, tone rules and the filter are the React Native core's rules
  * (`@rn/renderer/matrixModel`), held to the client corpora with libs/mateu, Redwood and IntelliJ.
  */
@@ -52,10 +63,32 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
   const selecting = selects(m)
   const hostState = (): Dict => ({ ...(state ?? {}), ...controller.currentComponentState })
 
-  const [collapsed, setCollapsed] = useState(() => initialCollapsed(m))
+  // layers: the user's choice (remembered per grid), the grid as drawn for it
+  const layers = layersOf(m)
+  const [visible, setVisible] = useState<string[]>(() => visibleLayers(layers, readLayerChoice(browserStorage(), gridId)))
+  const view = useMemo(() => layeredGrid(m, visible), [metadata, visible]) // eslint-disable-line react-hooks/exhaustive-deps
+  const drawn = view.grid
+  const refs: Record<string, LayerRef> = view.refs
+  const layered = Object.keys(refs).length > 0
+  const readEdits = (r: Record<string, LayerRef> = refs): MatrixEdits =>
+    Object.keys(r).length ? drawnEdits(r, (k) => hostState()[k], gridId) : editsOf(hostState(), gridId)
+  const readSelection = (r: Record<string, LayerRef> = refs): MatrixSelection => {
+    const stored = hostState()[selectionStateKey(gridId)]
+    return selectionFromEntries(Object.keys(r).length ? selectionOnDrawnRows(r, stored) : stored)
+  }
+  const writeEdits = (next: MatrixEdits) => {
+    if (!gridId) return
+    // each layer's edits travel under a key of their own: <gridId>_edits_<layerId>
+    if (layered) for (const w of layerEditWrites(refs, (k) => hostState()[k], gridId, next)) controller.putState(w.key, w.value)
+    else controller.putState(editsStateKey(gridId), next)
+  }
+  const paramsOf = (row: MatrixRowMeta, column: MatrixColumnMeta, value: string) =>
+    layered ? cellActionParameters(refs, row.id ?? '', column.id ?? '', value) : { ...cellParameters(row, column, value) }
+
+  const [collapsed, setCollapsed] = useState(() => initialCollapsed(drawn))
   const [filter, setFilter] = useState('')
-  const [selection, setSelection] = useState<MatrixSelection>(() => selectionFromEntries(hostState()[selectionStateKey(gridId)]))
-  const [edits, setEdits] = useState<MatrixEdits>(() => editsOf(hostState(), gridId))
+  const [selection, setSelection] = useState<MatrixSelection>(() => readSelection())
+  const [edits, setEdits] = useState<MatrixEdits>(() => readEdits())
   const [overrides, setOverrides] = useState<Record<string, string>>({})
   const [focus, setFocus] = useState<Focus>({ r: 0, c: 0 })
   const [editing, setEditing] = useState<Editing | null>(null)
@@ -64,13 +97,32 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
   const drag = useRef<{ from: CellRef; base: MatrixSelection } | null>(null)
 
   // a new grid from the server is the truth again: selection and edits read back from the host state
+  const firstRun = useRef(true)
   useEffect(() => {
-    setCollapsed(initialCollapsed(m))
-    setSelection(selectionFromEntries(hostState()[selectionStateKey(gridId)]))
-    setEdits(editsOf(hostState(), gridId))
+    if (firstRun.current) { firstRun.current = false; return }
+    // a new grid (a paged window) keeps the user's layers, only those it still declares
+    const nextVisible = visibleLayers(layersOf(m), visible)
+    const next = layeredGrid(m, nextVisible)
+    if (nextVisible.join('\u0000') !== visible.join('\u0000')) setVisible(nextVisible)
+    setCollapsed(initialCollapsed(next.grid))
+    setSelection(readSelection(next.refs))
+    setEdits(readEdits(next.refs))
     setOverrides({})
     setEditing(null)
   }, [metadata]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const showLayers = (next: string[]) => {
+    if (next === visible) return
+    const nextRefs = layeredGrid(m, next).refs
+    setVisible(next)
+    setEditing(null)
+    setEdits(readEdits(nextRefs))
+    setSelection(readSelection(nextRefs))
+    writeLayerChoice(browserStorage(), gridId, next)
+  }
+  const page = (direction: WindowDirection) => {
+    if ((m.windowActionId ?? '').trim()) void controller.runAction(String(m.windowActionId), windowParameters(m, direction))
+  }
 
   useEffect(() => {
     const end = () => { drag.current = null }
@@ -80,11 +132,24 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
 
   const groups = groupHeaders(columns)
   const hasGroups = groups.some((g) => g.label)
-  const lines = useMemo(() => matrixLines(m, collapsed, m.rowFilter ? filter : ''), [m, collapsed, filter])
+  const lines = useMemo(() => matrixLines(drawn, collapsed, m.rowFilter ? filter : ''), [drawn, collapsed, filter, m.rowFilter])
   const rowsOnScreen = rowLines(lines)
   const shape = useMemo(() => selectionShapeOf(m, lines), [m, lines])
-  const entries = selectionEntries(shape, selection)
+  /** The selection as it travels: real row ids (a layered grid's sub-rows merge into their row). */
+  const travelling = (drawnEntries: ReturnType<typeof selectionEntries>) => layered ? selectionOfRows(refs, drawnEntries) : drawnEntries
+  const drawnEntries = selectionEntries(shape, selection)
+  const entries = travelling(drawnEntries)
   const count = selectedCount(entries)
+  /** A selection action: its parameters with the selection, after its question if it asks one. */
+  const runSelectionAction = async (a: MatrixSelectionActionMeta) => {
+    if (a.confirmation) {
+      const texts = confirmationOf(
+        { id: a.actionId, confirmationRequired: true, confirmationTexts: { ...a.confirmation, message: selectionConfirmationMessage(a.confirmation.message, count) } },
+        { label: a.label ?? undefined, count })
+      if (texts && !(await controller.session.confirmAction(texts))) return
+    }
+    await controller.runAction(String(a.actionId), selectionActionParameters(a, entries))
+  }
 
   useEffect(() => {
     if (!wantFocus.current || editing) return
@@ -95,7 +160,7 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
   // ── selection ───────────────────────────────────────────────────────────────────────────────
   const applySelection = (next: MatrixSelection) => {
     setSelection(next)
-    const nextEntries = selectionEntries(shape, next)
+    const nextEntries = travelling(selectionEntries(shape, next))
     // a SEED: sent with every action of the host, never makes the page dirty
     if (gridId) controller.currentComponentState[selectionStateKey(gridId)] = nextEntries
     if ((m.selectionActionId ?? '').trim()) void controller.runAction(String(m.selectionActionId), { _selection: nextEntries }, true)
@@ -130,12 +195,12 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
     if (batch) {
       const next = withEdit(edits, row.id ?? '', column.id ?? '', accepted.value, cell?.value ?? '')
       setEdits(next)
-      if (gridId) controller.putState(editsStateKey(gridId), next)
+      writeEdits(next)
     } else {
       const previous = overrides[localKey(row, column)] ?? cell?.value ?? ''
       if (shouldCommit(m, previous, accepted.value)) {
         setOverrides((o) => ({ ...o, [localKey(row, column)]: accepted.value }))
-        void controller.runAction(String(m.editActionId), { ...cellParameters(row, column, accepted.value) })
+        void controller.runAction(String(m.editActionId), paramsOf(row, column, accepted.value))
       }
     }
     setEditing(null)
@@ -148,12 +213,12 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
     const text = e.clipboardData.getData('text/plain')
     if (!text) return
     e.preventDefault()
-    const anchor = entries.length ? { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] } : refAt(focus.r, focus.c)
+    const anchor = drawnEntries.length ? { rowId: drawnEntries[0].rowId, columnId: drawnEntries[0].columnIds[0] } : refAt(focus.r, focus.c)
     const { rows, columns: cols } = editableShape(m, lines)
     const next = pasteEdits(rows, cols, anchor, text, edits, (r, c) => rowsOnScreen[r]?.row.cells?.[c]?.value ?? '')
     if (next === edits) return
     setEdits(next)
-    if (gridId) controller.putState(editsStateKey(gridId), next)
+    writeEdits(next)
   }
 
   const onCellKeyDown = (e: React.KeyboardEvent, r: number, c: number) => {
@@ -177,7 +242,7 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
       case 'edit': {
         if (startEdit(r, c)) { e.preventDefault(); return }
         const row = rowsOnScreen[r]?.row
-        if (row && isActionableLink(m, row.cells?.[c])) { e.preventDefault(); void controller.runAction(String(m.cellActionId), { ...cellParameters(row, columns[c], valueAt(r, c)) }) }
+        if (row && isActionableLink(m, row.cells?.[c])) { e.preventDefault(); void controller.runAction(String(m.cellActionId), paramsOf(row, columns[c], valueAt(r, c))) }
         return
       }
       case 'type': if (startEdit(r, c, intent.char)) e.preventDefault(); return
@@ -203,8 +268,43 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
   const frozen = 1 + attributeColumns.length
   const attrLeft = (i: number) => `calc(var(--mv-matrix-rowhead-w) + ${i} * var(--mv-matrix-attr-w))`
 
+  const toggles = layerToggles(layers, visible)
+  const paging = hasWindow(m)
+  /** A row's heading: a layer sub-row names its row on the first sub-row and its layer on each. */
+  const heading = (row: MatrixRowMeta) => {
+    const h = rowHeading(row)
+    return h.layer
+      ? <>{h.name ? <>{h.name} </> : null}<span className="mv-matrix-layer-label">{h.layer}</span></>
+      : h.name
+  }
+
   return (
     <div className="mv-matrix-wrap" style={styleOf(component, BOX_STYLE)}>
+      {(toggles.length > 1 || paging) && (
+        <div className="mv-matrix-toolbar">
+          {toggles.length > 1 && (
+            <div role="group" aria-label={tx('matrixLayers')} className="mv-matrix-layers">
+              <span className="mv-matrix-toolbar-label" aria-hidden>{tx('matrixLayers')}</span>
+              {toggles.map((t) => (
+                <button key={t.id} type="button" className={t.on ? 'mv-matrix-layer mv-matrix-layer-on' : 'mv-matrix-layer'}
+                  aria-pressed={t.on} aria-disabled={t.locked || undefined} data-layer={t.id}
+                  onClick={() => showLayers(toggleLayer(layers, visible, t.id))}>
+                  <span aria-hidden className="mv-matrix-layer-check">{t.on ? '✓' : ''}</span>{t.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {paging && (
+            <div role="group" aria-label={m.windowLabel || undefined} className="mv-matrix-window">
+              <button type="button" className="mv-matrix-window-button" aria-label={tx('matrixPreviousWindow')} title={tx('matrixPreviousWindow')}
+                onClick={() => page('previous')}>«</button>
+              {m.windowLabel ? <span className="mv-matrix-window-label" aria-live="polite">{m.windowLabel}</span> : null}
+              <button type="button" className="mv-matrix-window-button" aria-label={tx('matrixNextWindow')} title={tx('matrixNextWindow')}
+                onClick={() => page('next')}>»</button>
+            </div>
+          )}
+        </div>
+      )}
       {m.rowFilter && (
         <div className="mv-matrix-filter">
           <TextInput aria-label={tx('matrixFilterRows')} placeholder={tx('matrixFilterRows')} value={filter}
@@ -255,13 +355,13 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
               const depth = line.depth ?? 0
               return (
                 <tr key={line.key} className={depth ? 'mv-matrix-child' : undefined}>
-                  <th scope="row" className="mv-rowhead" style={{ fontWeight: row.emphasis ? 600 : 400, paddingLeft: `calc(var(--base-size-8) + ${depth} * var(--base-size-16))` }}>
+                  <th scope="row" className="mv-rowhead" aria-label={row.layerLabel ? row.label ?? undefined : undefined} style={{ fontWeight: row.emphasis ? 600 : 400, paddingLeft: `calc(var(--base-size-8) + ${depth} * var(--base-size-16))` }}>
                     {line.toggleKey ? (
                       <button type="button" className="mv-matrix-toggle" aria-expanded={!!line.expanded} aria-label={row.label ?? ''}
                         onClick={() => setCollapsed((s) => toggleSection(s, line.toggleKey!))}>
-                        <span aria-hidden>{line.expanded ? '▾' : '▸'}</span> {row.label}
+                        <span aria-hidden>{line.expanded ? '▾' : '▸'}</span> {heading(row)}
                       </button>
-                    ) : row.label}
+                    ) : heading(row)}
                   </th>
                   {attributeColumns.map((c, i) => <td key={c.id ?? i} className="mv-matrix-attr" style={{ left: attrLeft(i) }}>{attributeValue(row, c)}</td>)}
                   {columns.map((column, c) => {
@@ -321,7 +421,7 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
                             {cell?.icon ? <span className="mv-matrix-icon" aria-hidden>{glyphOf(cell.icon)}</span> : null}
                             {link ? (
                               <button type="button" tabIndex={-1} className="mv-link mv-matrix-link"
-                                onClick={(e) => { if (e.shiftKey || e.ctrlKey || e.metaKey) return; void controller.runAction(String(m.cellActionId), { ...cellParameters(row, column, value) }) }}>{value}</button>
+                                onClick={(e) => { if (e.shiftKey || e.ctrlKey || e.metaKey) return; void controller.runAction(String(m.cellActionId), paramsOf(row, column, value)) }}>{value}</button>
                             ) : value}
                           </>
                         )}
@@ -339,10 +439,21 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
         <div role="toolbar" aria-label={tx('matrixSelection')} className="mv-matrix-selection">
           <Text weight="semibold" size="small" aria-live="polite">{tx('matrixSelected', { n: count })}</Text>
           <ButtonGroup>
-            {(m.selectionActions ?? []).filter((a) => (a.actionId ?? '').trim()).map((a) => (
-              <Button key={a.actionId!} size="small" onClick={() => void controller.runAction(String(a.actionId), { _selection: entries })}>
-                {a.label || a.actionId}
+            {selectionBarItems(m.selectionActions).map((item, i) => item.kind === 'action' ? (
+              <Button key={`a${i}`} size="small" onClick={() => void runSelectionAction(item.action)}>
+                {item.action.label || item.action.actionId}
               </Button>
+            ) : (
+              <ActionMenu key={`g${i}`}>
+                <ActionMenu.Button size="small">{item.label}</ActionMenu.Button>
+                <ActionMenu.Overlay>
+                  <ActionList>
+                    {item.actions.map((a, j) => (
+                      <ActionList.Item key={j} onSelect={() => void runSelectionAction(a)}>{a.label || a.actionId}</ActionList.Item>
+                    ))}
+                  </ActionList>
+                </ActionMenu.Overlay>
+              </ActionMenu>
             ))}
           </ButtonGroup>
           <Button size="small" variant="invisible" onClick={() => applySelection(emptySelection())}>{tx('matrixClearSelection')}</Button>

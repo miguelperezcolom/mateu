@@ -157,8 +157,8 @@ internal sealed partial class ReflectionMapper
         var smartSearch = instance as ISmartSearchPage;
         // A self-referential children list makes rows hierarchical (GridLayout "tree"); it rides
         // inside the row dicts, never as a column.
-        var columns = EditableProperties(row)
-            .Where(p => GridRowType(p) is null && Visible(p) && !HiddenInList(p))
+        var columns = FrozenAtTheirEdges(EditableProperties(row)
+            .Where(p => GridRowType(p) is null && Visible(p) && !HiddenInList(p)))
             .Select(p => new GridColumnDto(new GridColumnMetaDto(
                 Naming.CamelCase(p.Name),
                 p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name))
@@ -173,6 +173,8 @@ internal sealed partial class ReflectionMapper
                 // [IconFor] / [ToneWhen]: icons by value, cell tones by rule (Java's ListingColumnBuilder)
                 Icons = IconsOf(p),
                 ToneWhen = ToneRulesOf(p),
+                // a [Lookup] column draws its label (the row's <field>-label), the id stays the value
+                LabelPath = p.Find<LookupAttribute>() != null ? Naming.CamelCase(p.Name) + "-label" : null,
             }))
             .Select(c => AsListingColumn(WithFieldType(c, row), row))
             .ToList();
@@ -208,6 +210,7 @@ internal sealed partial class ReflectionMapper
             actions.Add(new ActionDto("action-on-row-" + button.ActionId, ValidationRequired: false));
         var gridLayout = viewType.GetMethod("GridLayout")!
             .Invoke(instance, []) as string ?? "auto";
+        var gridLayouts = GridLayoutsOf(viewType, instance);
         var crud = Client(new CrudMetadataDto(hero is null ? RoutedTabs.DedupeTitle(title) : null, columns, toolbar)
         {
             CanEdit = false,
@@ -215,7 +218,8 @@ internal sealed partial class ReflectionMapper
             PageSize = PageSizeOf(viewType, instance),
             FiltersLayout = hero is null ? "auto" : "inline",
             Filters = MapListingFilters(filters),
-            GridLayout = gridLayout,
+            GridLayout = GridLayouts.DefaultOf(gridLayout, gridLayouts),
+            GridLayouts = GridLayouts.Offered(gridLayout, gridLayouts),
             GroupBy = GroupByOf(row),
             // [ToneWhen] on the row class, [GroupBy(Display = Span)], [Summary(Position)] (3.0.23)
             RowToneWhen = ToneRulesOf(row),
@@ -312,6 +316,21 @@ internal sealed partial class ReflectionMapper
     /// DECLARED one (<c>[Id]</c>, else <c>Id</c>), whatever its type; a <c>[Label]</c> on it keeps it
     /// (a business code the developer named), and the only column always stays. The row data keeps
     /// the id. Same rule as Java's <c>TechnicalIdColumn</c> and Python's <c>without_technical_id</c>.</summary>
+    /// <summary>Each [Frozen] column moved to its edge (Java's ListingColumnBuilder.frozenAtTheirEdges):
+    /// the start-frozen columns first, then the rest, then the end-frozen ones — each group in
+    /// declaration order. A grid only freezes from its edges: a frozen column left in the middle of
+    /// the row would overlap its neighbours.</summary>
+    internal static List<PropertyInfo> FrozenAtTheirEdges(IEnumerable<PropertyInfo> properties)
+    {
+        var all = properties.ToList();
+        if (all.All(p => p.Find<FrozenAttribute>() is null)) return all;
+        FrozenEdge? EdgeOf(PropertyInfo p) => p.Find<FrozenAttribute>()?.Edge;
+        return all.Where(p => EdgeOf(p) == FrozenEdge.Start)
+            .Concat(all.Where(p => EdgeOf(p) is null))
+            .Concat(all.Where(p => EdgeOf(p) == FrozenEdge.End))
+            .ToList();
+    }
+
     internal static List<PropertyInfo> WithoutTechnicalId(
         IEnumerable<PropertyInfo> properties, Type rowType, bool rowsClickable)
     {
@@ -349,7 +368,7 @@ internal sealed partial class ReflectionMapper
         // edit never takes from the client (EditableInARow); each committed cell dispatches the
         // crud's update-row action (Java parity).
         var inlineEditing = viewType.Find<InlineEditingAttribute>() != null;
-        var columns = WithoutTechnicalId(EditableProperties(element).Where(p => Visible(p) && !HiddenInList(p)), element, rowsClickable)
+        var columns = FrozenAtTheirEdges(WithoutTechnicalId(EditableProperties(element).Where(p => Visible(p) && !HiddenInList(p)), element, rowsClickable))
             .Select((p, index) =>
             {
                 var editable = inlineEditing && EditableInARow(p, element);
@@ -372,6 +391,8 @@ internal sealed partial class ReflectionMapper
                     // [IconFor] / [ToneWhen]: icons by value, cell tones by rule (Java's ListingColumnBuilder)
                     Icons = IconsOf(p),
                     ToneWhen = ToneRulesOf(p),
+                // a [Lookup] column draws its label (the row's <field>-label), the id stays the value
+                LabelPath = p.Find<LookupAttribute>() != null ? Naming.CamelCase(p.Name) + "-label" : null,
                     // The first column is the row-open affordance (mirrors the Java crud wire).
                     ActionId = rowsClickable && index == 0 ? "view" : null,
                 });
@@ -423,9 +444,11 @@ internal sealed partial class ReflectionMapper
         // [ListToolbarButton] methods: BULK list actions — listing toolbar buttons dispatching
         // action-on-row-<method> over the grid's selected rows, LEADING the toolbar (Java's
         // Crud.addButtonsToList + CrudActionsBuilder, run before the built-in buttons).
-        var (bulkButtons, bulkActions) = BulkToolbar(viewType, "action-on-row-", bubble: true);
+        var (bulkButtons, bulkActions) = BulkToolbar(viewType, "action-on-row-");
         toolbar.InsertRange(0, bulkButtons);
         actions.AddRange(bulkActions);
+        var crudGridLayout = viewType.GetMethod("GridLayout", Type.EmptyTypes)?.Invoke(crud, []) as string ?? "auto";
+        var crudGridLayouts = GridLayoutsOf(viewType, crud);
         // a sub-resource island's listing draws no title: the host draws it above the island
         var crudComponent = Client(new CrudMetadataDto(RoutedTabs.HidesListingTitle() ? null : RoutedTabs.DedupeTitle(title),
             columns, toolbar)
@@ -446,6 +469,9 @@ internal sealed partial class ReflectionMapper
             BulkBar = viewType.Find<BulkBarAttribute>() != null,
             // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
             PageSize = PageSizeOf(viewType, crud),
+            // Crud.GridLayouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
+            GridLayout = GridLayouts.DefaultOf(crudGridLayout, crudGridLayouts),
+            GridLayouts = GridLayouts.Offered(crudGridLayout, crudGridLayouts),
         }, "crud", []) with { Sizing = "fill", Style = ListingBoxStyle };
         var pageChildren = new List<ComponentDto>();
         if (hero is not null)
@@ -483,9 +509,9 @@ internal sealed partial class ReflectionMapper
         // declaring none stays a plain listing page: the title is the PAGE's, the filters lay out
         // inline and it is not routed through a crud (route "_empty").
         var bridged = profile.CanView || profile.CanEdit || profile.CanCreate || profile.CanDelete;
-        var columns = WithoutTechnicalId(
+        var columns = FrozenAtTheirEdges(WithoutTechnicalId(
                 EditableProperties(profile.RowType).Where(p => GridRowType(p) is null && Visible(p) && !HiddenInList(p)),
-                profile.RowType, rowsClickable)
+                profile.RowType, rowsClickable))
             .Select((p, index) => new GridColumnDto(new GridColumnMetaDto(
                 Naming.CamelCase(p.Name),
                 p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name))
@@ -500,6 +526,8 @@ internal sealed partial class ReflectionMapper
                 // [IconFor] / [ToneWhen]: icons by value, cell tones by rule (Java's ListingColumnBuilder)
                 Icons = IconsOf(p),
                 ToneWhen = ToneRulesOf(p),
+                // a [Lookup] column draws its label (the row's <field>-label), the id stays the value
+                LabelPath = p.Find<LookupAttribute>() != null ? Naming.CamelCase(p.Name) + "-label" : null,
                 // Rows open through their first column: the read-only detail when navigable, the
                 // edit drawer when editable-without-navigable (both dispatch "view").
                 ActionId = rowsClickable && index == 0 ? "view" : null,
@@ -540,9 +568,9 @@ internal sealed partial class ReflectionMapper
         if (profile.CanView) actions.Add(new ActionDto("cancel-view", ValidationRequired: false));
         // [ListToolbarButton] bulk methods declared on the listing itself (the behaviour source),
         // LEADING the toolbar. A bridged listing (a CRUD) reaches them as action-on-row-<method>
-        // and lets them bubble (Java's CapabilityCrud → Crud.addButtonsToList); a plain one by
+        // (Java's CapabilityCrud → Crud.addButtonsToList); a plain one by
         // the method's own name, right after search (Java's Listing.actions + PageListingBuilder).
-        var (bulkButtons, bulkActions) = BulkToolbar(viewType, bridged ? "action-on-row-" : "", bubble: bridged, plain: !bridged);
+        var (bulkButtons, bulkActions) = BulkToolbar(viewType, bridged ? "action-on-row-" : "", plain: !bridged);
         toolbar.InsertRange(0, bulkButtons);
         actions.InsertRange(1, bulkActions);
         // IAuditable: the History button (Java's PageListingBuilder / CrudActionsBuilder) — on the
@@ -556,12 +584,14 @@ internal sealed partial class ReflectionMapper
         }
         List<FormFieldMetadataDto> listingFilters = profile.FiltersType is { } filtersType ? MapListingFilters(filtersType) : [];
         var gridLayout = viewType.GetMethod("GridLayout", Type.EmptyTypes)?.Invoke(instance, []) as string ?? "auto";
+        var gridLayouts = GridLayoutsOf(viewType, instance);
         var crud = Client(new CrudMetadataDto(bridged ? RoutedTabs.DedupeTitle(title) : null, columns, toolbar)
         {
             Searchable = profile.Searchable,
             FiltersLayout = bridged ? "auto" : FiltersLayoutOf(listingFilters),
             Filters = listingFilters,
-            GridLayout = gridLayout,
+            GridLayout = GridLayouts.DefaultOf(gridLayout, gridLayouts),
+            GridLayouts = GridLayouts.Offered(gridLayout, gridLayouts),
             GroupBy = GroupByOf(profile.RowType),
             // [ToneWhen] on the row class, [GroupBy(Display = Span)], [Summary(Position)] (3.0.23)
             RowToneWhen = ToneRulesOf(profile.RowType),
@@ -726,6 +756,13 @@ internal sealed partial class ReflectionMapper
     }
 
     /// <summary>"bottom" when the row class's [Summary] band goes under the rows, else null.</summary>
+    /// <summary>The layouts a listing (or crud) lets the user switch between: its
+    /// <c>GridLayouts()</c> (Listing / Crud bases, or any view declaring one), empty when none.</summary>
+    internal static IReadOnlyList<string> GridLayoutsOf(Type viewType, object? instance) =>
+        viewType.GetMethod("GridLayouts", Type.EmptyTypes)?.Invoke(instance, []) is IEnumerable<string> layouts
+            ? layouts.ToList()
+            : [];
+
     internal static string? SummaryPositionOf(Type row) =>
         row.Find<SummaryAttribute>()?.Position == SummaryPosition.Bottom ? "bottom" : null;
 
@@ -1063,6 +1100,8 @@ internal sealed partial class ReflectionMapper
         if (t == typeof(DateOnly)) return "date";
         if (t == typeof(DateTime) || t == typeof(DateTimeOffset)) return "dateTime";
         if (t == typeof(TimeOnly)) return "time";
+        // a Bar is drawn as a block on its scale (Java's ColumnTypeMapper)
+        if (t == typeof(Bar)) return "bar";
         return ListingDataType(c) ?? "string";
     }
 
@@ -1105,10 +1144,12 @@ internal sealed partial class ReflectionMapper
         }
         // the reflected column options (Java's ListingColumnBuilder.getColumn): [Priority],
         // [ColumnWidth] (a fixed width that does not grow, its own text read on hover, its weight
-        // parsed from a px width), [Line], [Style]
+        // parsed from a px width), [Line], [Style], [Frozen]
         var priority = p?.Find<PriorityAttribute>();
         var columnWidth = p?.Find<ColumnWidthAttribute>()?.Value;
         var style = p?.Find<Mateu.Uidl.StyleAttribute>()?.Value;
+        // [Frozen]: the column stays in view at its edge while the table scrolls sideways (3.4)
+        var frozen = p?.Find<FrozenAttribute>()?.Edge;
         return column with
         {
             Style = style ?? column.Style,
@@ -1128,6 +1169,8 @@ internal sealed partial class ReflectionMapper
                 Line = p?.Find<LineAttribute>()?.Value ?? m.Line,
                 Style = style ?? m.Style,
                 Align = align,
+                Frozen = m.Frozen || frozen == FrozenEdge.Start,
+                FrozenToEnd = m.FrozenToEnd || frozen == FrozenEdge.End,
                 Weight = m.Weight ?? (columnWidth is not null ? ParsePx(columnWidth)
                     : p is null ? 3.0 : WeightOf(p, stereotype)),
             },

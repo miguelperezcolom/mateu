@@ -11,6 +11,7 @@ import type { ResolvedPageWidth } from '@infra/ui/layout/pageWidth.ts'
 import './page/page.css'
 import { tx } from '@mr/i18n/texts'
 import { useOwnIndicator } from '@mr/resilience/useResilience'
+import { useTypingSpot } from '@mr/render/useTypingSpot'
 
 /** What a view shows: a skeleton while its first answer is on its way, a failure with Retry, or the tree. */
 export function ViewBody({ controller, view, retry, embedded }: {
@@ -22,6 +23,8 @@ export function ViewBody({ controller, view, retry, embedded }: {
   // a re-load keeps the content with its own small spinner: that is the wait's indicator, so the
   // busy bar stays away (one indicator per request — resilience/waitIndicators.ts)
   useOwnIndicator(!!view.loading && !!view.component)
+  // the version draws the view anew: whoever was typing goes on in the same input
+  const drawn = useTypingSpot(view.version, controller.currentRoute, () => controller.focusAsked)
   if (view.loading && !view.component) return <LoadingSkeleton embedded={embedded} />
   if (view.error && !view.component) {
     const message = loadFailureMessage(view.error)
@@ -53,6 +56,7 @@ export function ViewBody({ controller, view, retry, embedded }: {
           ...(frame?.bodyCap ? { ['--mateu-record-body-cap' as string]: frame.bodyCap } : null),
         }}
         key={view.version}
+        ref={drawn}
         className={width ? 'mateu-view' : undefined}
         data-page-width={frame?.header}
         data-record-body={frame?.bodyCap ? frame.body : undefined}

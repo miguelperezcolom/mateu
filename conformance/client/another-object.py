@@ -125,11 +125,10 @@ SEEN = ("name", "city", "code")
 
 def picked(there, sent, beside, saves):
     held = OFFERED[0] if there else {**NEW, "code": "new", "credit": "none"}
-    if saves:
-        changed = {k: v for k, v in beside.items() if v and v != held[k]}
-    else:  # on a page, they are those of the object they come with, and what differs was typed; or all those of the one before
-        left = all((v or "") == held[k] for k, v in beside.items())
-        changed = {} if left else {k: v for k, v in beside.items() if (v or "") != sent.get(k, "")}
+    # in a save as on a page, they are those of the object they come with, and what differs was typed (a field cleared
+    # too); or all those of the one before
+    left = all((v or "") == held[k] for k, v in beside.items())
+    changed = {} if left else {k: v for k, v in beside.items() if (v or "") != sent.get(k, "")}
 
     def write(one):
         return "/".join(one[k] for k in ("id", "name", "city", "code", "credit")) if one["id"] or one["name"] or one["city"] else "none"

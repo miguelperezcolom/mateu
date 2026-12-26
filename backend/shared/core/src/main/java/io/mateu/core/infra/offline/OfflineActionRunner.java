@@ -387,8 +387,15 @@ public class OfflineActionRunner implements ActionRunner {
       // the user's to solve, as a value that is not valid: sending it again would not help
       var answer = new LinkedHashMap<String, Object>();
       answer.put("result", "rejected");
-      answer.put("message", refusal.getMessage());
-      answer.put("fieldErrors", new TreeMap<String, Object>());
+      var numbers =
+          refusal
+                  instanceof
+                  io.mateu.core.infra.declarative.orchestrators.crud.NumbersDoNotFit misfits
+              ? misfits.fieldErrors()
+              : Map.<String, String>of();
+      // with its fields, the title: as an answer of the bean validation below
+      answer.put("message", numbers.isEmpty() ? refusal.getMessage() : ServerConstraintCheck.TITLE);
+      answer.put("fieldErrors", new TreeMap<String, Object>(numbers));
       return answer;
     }
   }

@@ -2,15 +2,15 @@
   "chapter": "C109",
   "family": "components",
   "slug": "partial",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/composition/partial",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/composition/partial",
   "title": {
     "en": "Partial"
   },
   "youtube": {
     "title": "Mateu components · Partial (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Partial in Mateu puts a piece of a page in a file of its own, and any other page can use it, from YAML or from Java. Change the file, and it changes everywhere.\n\nFilmed on the Mateu Explorer (entry \"Partial & ComponentRef (reuse by name)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nPartials: https://mateu.io/define/yaml/partials/\nTry it: the Mateu Explorer, Components → Composition & plumbing → Partial & ComponentRef (reuse by name) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/composition/partial, light colour scheme.",
+    "description": "Partial in Mateu puts a piece of a page in a file of its own, and any other page can use it, from YAML or from Java. Change the file, and it changes everywhere.\n\nFilmed on the Mateu Explorer (entry \"Partial & ComponentRef (reuse by name)\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nPartials: https://mateu.io/define/yaml/partials/\nTry it: the Mateu Explorer, Components → Composition & plumbing → Partial & ComponentRef (reuse by name) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/composition/partial, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -21,14 +21,6 @@
     {
       "at": "usecode",
       "en": "Where it goes"
-    },
-    {
-      "at": "twice",
-      "en": "On the page"
-    },
-    {
-      "at": "javacode",
-      "en": "From Java"
     },
     {
       "at": "where",
@@ -258,7 +250,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same pieces are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same pieces are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

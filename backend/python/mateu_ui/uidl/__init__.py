@@ -39,6 +39,8 @@ from .markers import (  # noqa: F401
     PanelWidth,
     ColumnWidth,
     DivStyle,
+    Frozen,
+    FrozenEdge,
     EditableOnlyWhenCreating,
     Footer,
     GeneratedValue,
@@ -318,6 +320,7 @@ from .audit_history import (  # noqa: F401
     Auditable,
 )
 from .listing import (  # noqa: F401
+    Bar,
     C,
     Creatable,
     Crud,
@@ -576,7 +579,7 @@ __all__ = [
     "auto_save", "confirm_on_navigation_if_dirty", "inline_editing", "toc", "zones", "folded_layout", "form_layout", "LabelsAsideMode", "wizard_progress", "wizard_layout", "page_width", "page_template", "level", "LevelKind",
     "plain_text", "emits", "subscribe_to", "SubscriptionSource", "TriggerType", "TriggerSpec", "trigger", "welcome_banner", "rest_listing", "drag_rows", "rest_action", "rest_data",
     "button", "toolbar", "action", "menu_item", "kpi", "fab", "banner", "shortcut", "list_toolbar_button", "view_toolbar_button",
-    "Crud", "HeroSearch", "HeroSearchListing", "Listing", "SearchRequest", "ListingData", "Filterable", "Navigable", "Editable", "Creatable", "Deletable", "Restorable", "Auditable", "AuditEntry", "AuditFilters", "SmartSearchPage", "DateRange", "NumberRange", "Pageable", "PageResult", "SortSpec", "Searchable", "SelectedItem", "Selector", "Wizard", "Translator",
+    "Crud", "HeroSearch", "HeroSearchListing", "Listing", "SearchRequest", "ListingData", "Filterable", "Navigable", "Editable", "Creatable", "Deletable", "Restorable", "Auditable", "AuditEntry", "AuditFilters", "SmartSearchPage", "Bar", "DateRange", "NumberRange", "Pageable", "PageResult", "SortSpec", "Searchable", "SelectedItem", "Selector", "Wizard", "Translator",
     "ComponentTreeSupplier", "Dashboard", "DataManagement", "Foldout", "GanttPage", "ItemOverview", "Welcome", "TodoList",
     "CalendarPage",
     "AppShell", "AppSupplier", "MenuSupplier", "HomeRouteSupplier",
@@ -629,6 +632,8 @@ __all__ = [
     # presentation, class rules and wizard labels)
     "Avatar", "Header", "Footer", "AvatarSupplier", "HeaderSupplier", "FooterSupplier",
     "ColumnWidth", "Priority", "Line", "Style", "DivStyle", "OptionsLayout", "Notice",
+    # 3.4: a listing column kept in view while the table scrolls sideways (Java's @Frozen)
+    "Frozen", "FrozenEdge",
     "Status", "MappedValue", "GeneratedValue", "EditableOnlyWhenCreating",
     "wizard_labels", "style", "css_classes", "rule",
     "OverlineSupplier", "TitlePlaceholderSupplier", "VisibilitySupplier", "ReadOnlySupplier",

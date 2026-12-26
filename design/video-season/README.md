@@ -24,9 +24,24 @@ Still waiting: **3** videos need the **live / server-pushed component (3.3)**. T
 videos of their own (F, `busy-button` now, and `live-component` once 3.3 is out).
 
 Renderer order (one playlist per renderer, the same scripts): **Vaadin Lumo** (reference) → Vaadin Aura →
-Oracle Redwood → GitHub Primer → SAP UI5 → Salesforce SLDS → Oracle Visual Builder → React Native →
+**Oracle Redwood / Visual Builder** → GitHub Primer → SAP UI5 → Salesforce SLDS → React Native →
 desktop → IntelliJ. A renderer that cannot draw something gets the gap named in its video and an issue,
 never a painted-over shot.
+
+**Redwood and Visual Builder are ONE series** (decided 2026-12-22): the Redwood renderer IS the Visual Builder
+application (the same artifact, `mateu-redwood`), so there is one playlist and one set of videos; the VB-specific
+ones (F159 `oracle-vb`, T30 `redwood-page-templates`) belong to it. Redwood is published: every Redwood video's
+YouTube description ends with *"Oracle, Redwood and Oracle JET are trademarks of Oracle; Mateu is not affiliated
+with or endorsed by Oracle."* (`scenes/renderers.json` `disclaimer`, appended by `scripts/youtube.mjs`), and the
+videos show only our own demo app, never Oracle's docs or screenshots.
+
+**Versions (decided 2026-12-22):** the 107 Lumo videos filmed on 3.3.0 are published as they are (the version is
+only in the YouTube description, never in the picture or the narration, and "running Mateu 3.3.0" stays true). Lumo
+films only what is missing — dialog, notification, virtual-list, drop-zone, embedded-view, plus the gantt re-film —
+on 3.3.1; no other Lumo component visibly changes in 3.3.1 (its list date-time and `@Toolbar` order fixes touch no
+filmed screen) or in 3.4 (`data-mateu-type` is invisible). **Aura, Redwood / VB, Primer, UI5 and SLDS film every
+chapter on 3.4**, the first release whose components carry `data-mateu-type`, which the scripts find them by on
+every renderer. The description says the release each video was filmed on (`MATEU_VERSION`).
 
 Order of production on each renderer: C (in table order) → T → F. Within a family, a video whose
 "Needs" release is not out yet moves to the end until it is (today: only the 3.3 live component).
@@ -250,6 +265,24 @@ integration of 2026-12-21 (`fd0597758c`).
 25. **An `EmbeddedView` of a reflected form shows the host page's breadcrumb inside the island after one of its actions**
     (*Arrive* on `/components/composition/embedded-view`).
 
+## The season on Mateu 3.3.0 — Vaadin Lumo (2026-12-22)
+
+Every component video filmed so far was filmed again on **Mateu 3.3.0**, the release on Maven Central: 107 videos,
+batches 1 to 6. The Explorer was built from the tag `v3.3.0` with `-Dmateu.version=3.3.0` (its pom still says 3.2.0).
+The code scenes read the Explorer's sources from this branch after merging master; every file they show is the same as
+at `v3.3.0`. What changed in the scripts:
+
+- version 3.3.0 in every description and note; the notes of the first batches no longer mention the busy button, the
+  list box that scrolled the page or the tree's "Label" header (all fixed);
+- the landing blocks' cookie is now `explorer-cookie-demo` (`cookieName` works since 3.3.0);
+- `stat` and `metric-card` say that fewer cancellations and complaints are good news (`lowerIsBetter`);
+- `number-fields`: the editable money field is formatted now, and the narration says so;
+- `bulleted-list` and `hero-section` link to their own pages; `file-list` mentions the type icons.
+
+Left for 3.3.1, because what they show was fixed after 3.3.0 (findings 20–25): C092 `dialog`, C095 `notification`,
+C099 `virtual-list`, C102 `drop-zone`, C113 `embedded-view`. The review sheets and the index are in
+`mateu-videos-OUT/review/` (the 3.2.0 renders are kept in `mateu-videos-OUT/old-3.2.0/`). Nothing is uploaded.
+
 ## Existing videos (33 published Mateu videos)
 
 The 16 "Mateu in N minutes" episodes, the 17 deep dives and the framework clips
@@ -416,7 +449,7 @@ One video per component (sub-parts such as `GridColumn`, `Tab` or `FormRow` are 
 | T27 | `command-center-page` | Command center (chromeless apps) | `/ux-patterns/command-center/` | `/behaviour/navigation/chromeless` | — |  |
 | T28 | `app-shells` | App shells: menu on top / left, hamburger, sections, tiles, tabs, rail | `/concepts/app-shell-and-menus/` | `/behaviour/navigation/shell-variants` | — |  |
 | T29 | `message-and-not-found` | Not-found and error pages | `/ux-patterns/not-found/` | `/behaviour/navigation/not-found + /behaviour/resilience-a11y/error-boundary` | — |  |
-| T30 | `redwood-page-templates` | Redwood page templates (Redwood series only) | `/ux-patterns/redwood-page-templates/` | `demo/demo-redwood-showcase` | — | renderer-specific: only in the Redwood series |
+| T30 | `redwood-page-templates` | Redwood page templates (Redwood / VB series only) | `/ux-patterns/redwood-page-templates/` | `demo/demo-redwood-showcase` | — | renderer-specific: only in the Redwood / VB series |
 
 ## Family F — features (167 videos)
 
@@ -582,7 +615,7 @@ Explorer-backed features first (in the Explorer's menu order), then the features
 | F156 | Native | `desktop-app` | The Mateu desktop app | `/native/desktop-app/` | `-` | — | N-min 16 |
 | F157 | Native | `react-native` | React Native renderer | `/native/react-native/` | `demo/demo-explorer` | — |  |
 | F158 | Native | `offline-forms` | Offline forms and the sync protocol | `/native/offline-forms/` | `native/offline-walkthrough` | — | Offline videos (partly) |
-| F159 | Architecture | `oracle-vb` | Inside Oracle Visual Builder | `/design-systems/oracle-redwood/` | `demo/demo-vb` | — | N-min 13 |
+| F159 | Architecture | `oracle-vb` | Inside Oracle Visual Builder | `/design-systems/oracle-redwood/` | `demo/demo-vb` | — | N-min 13; in the Redwood / VB series |
 | F160 | Architecture | `versions-across-teams` | Versions across teams | `/deploy/versions-across-teams/` | `/distributed/operations/version-skew` | — | N-min 14 |
 | F161 | Architecture | `escape-hatch` | Escaping the framework: custom web components, Element, RunJS | `/java-user-manual/advanced/escaping-the-framework/` | `/components/composition/element` | — |  |
 | F162 | Architecture | `audit` | Audit trail | `/java-user-manual/advanced/audit/` | `/behaviour/listings/audit-history` | — |  |
@@ -606,6 +639,7 @@ publishes after the video is public). Render without the Explorer: `node scripts
 |---|---|
 | F165, F166, F167 | rendered EN, frame-checked, NOT uploaded (see each FACTS.md for what is deliberately not shown) |
 
-Owner actions found while recording F167 (in its FACTS.md): the release GPG key is not retrievable from public keyservers with
-a user ID, so the guide's `gpg --verify` fails; and a Trivy scan of the 3.3.0 Maven SBOM reports 1 critical and 5 high
+Found while recording F167 (in its FACTS.md): the guide's `gpg --verify` failed from an empty keyring, because it never fetched the
+key. It is fixed by #1644, which fetches the key by fingerprint from keyserver.ubuntu.com (keys.openpgp.org serves it without a user
+id). A signature scene can be added in a later take. Also, a Trivy scan of the 3.3.0 Maven SBOM reports 1 critical and 5 high
 (tomcat-embed-core, jackson) with fixed versions available.

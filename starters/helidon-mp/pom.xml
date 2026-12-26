@@ -46,6 +46,13 @@
             <artifactId>helidon-logging-jul</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- REQUIRED: Mateu logs through SLF4J. Without a provider every line is dropped, the
+             warnings that say why a request was refused included; this one writes to Helidon's log. -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-jdk14</artifactId>
+            <scope>runtime</scope>
+        </dependency>
         <dependency>
             <groupId>io.smallrye</groupId>
             <artifactId>jandex</artifactId>

@@ -203,7 +203,8 @@ export function buildOverlay(fr, opener) {
     tree: fr.component, // the whole tree — md.content carries the content (Card pattern)
     surface,
     state: withInitialValues(surface || fr.component, filled(md.initialData) || filled(fr.state) || (surface && filled(surface.initialData)) || {}),
-    title: md.headerTitle || md.title || (surfacePage && surfacePage.metadata.title) || '',
+    title: md.headerTitle || md.title || (surfacePage && surfacePage.metadata.title)
+      || (md.type === 'ActionPanel' && md.overlay ? md.label : '') || '',
     subtitle: md.subtitle,
     position: md.position || 'end',
     width: md.width,

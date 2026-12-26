@@ -1,0 +1,77 @@
+{
+  "about": "One locale for every date a component shows (3.4): a text the server hands over as it is — a timeline item's timestamp, a notification's time — is written in the UI's locale when it is an ISO date (`2026-12-22`), date-time (`2026-12-22T21:50`, seconds, fraction and zone allowed) or time (`21:50`), exactly as a listing cell of that type is (dateFormat.ts formatTemporalCell: numeric day/month/year in the locale's order, four-digit year, 2-digit hour and minute in the locale's 12/24-hour style, seconds when given, the zone as its suffix). Anything else — free text, a date the server already wrote — comes back as it is. `formatIsoText(value, locale)`; libs/mateu dateFormat.ts is the reference, Redwood and React Native run the same file.",
+  "cases": [
+    {
+      "name": "a date-time in en-US",
+      "value": "2026-12-22T21:50",
+      "locale": "en-US",
+      "expected": "12/22/2026 09:50 PM"
+    },
+    {
+      "name": "the same date-time in es-ES",
+      "value": "2026-12-22T21:50",
+      "locale": "es-ES",
+      "expected": "22/12/2026 21:50"
+    },
+    {
+      "name": "the inbox's spaced date-time",
+      "value": "2026-12-22 21:50",
+      "locale": "en-US",
+      "expected": "12/22/2026 09:50 PM"
+    },
+    {
+      "name": "a date-time with seconds in de-DE",
+      "value": "2026-12-22T21:50:07",
+      "locale": "de-DE",
+      "expected": "22.12.2026 21:50:07"
+    },
+    {
+      "name": "a date in en-GB",
+      "value": "2026-12-22",
+      "locale": "en-GB",
+      "expected": "22/12/2026"
+    },
+    {
+      "name": "a date in es-ES",
+      "value": "2026-01-05",
+      "locale": "es-ES",
+      "expected": "5/1/2026"
+    },
+    {
+      "name": "a time in en-US",
+      "value": "09:05",
+      "locale": "en-US",
+      "expected": "09:05 AM"
+    },
+    {
+      "name": "a time in es-ES",
+      "value": "21:50:07",
+      "locale": "es-ES",
+      "expected": "21:50:07"
+    },
+    {
+      "name": "a date-time with a zone",
+      "value": "2026-12-22T21:50:00Z",
+      "locale": "en-US",
+      "expected": "12/22/2026 09:50 PM UTC"
+    },
+    {
+      "name": "plain text stays",
+      "value": "Due tomorrow",
+      "locale": "en-US",
+      "expected": "Due tomorrow"
+    },
+    {
+      "name": "a server-formatted text stays",
+      "value": "22 dic, 21:50",
+      "locale": "en-US",
+      "expected": "22 dic, 21:50"
+    },
+    {
+      "name": "a number stays",
+      "value": 42,
+      "locale": "en-US",
+      "expected": 42
+    }
+  ]
+}

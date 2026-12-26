@@ -57,7 +57,8 @@ public abstract class Wizard
           this,
           io.mateu.core.infra.reflection.ReflectionInstanceFactory.part(
               currentStepField(), this, httpRequest));
-    } catch (io.mateu.core.application.security.MateuForbiddenException refused) {
+    } catch (io.mateu.core.application.security.MateuForbiddenException
+        | io.mateu.core.infra.declarative.orchestrators.crud.NumbersDoNotFit refused) {
       throw refused;
     } catch (Exception e) {
       log.error("Failed to hydrate wizard step", e);

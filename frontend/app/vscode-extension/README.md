@@ -8,7 +8,7 @@ app can reach the backend.
 
 ## Architecture
 
-- **Custom Text Editor** (`mateu.visualEditor`) for `specs/ui/*.yaml`. The webview loads the shared
+- **Custom Text Editor** (`mateu.visualEditor`) for `specs/ui/*.yaml`, and for `*.ui.yaml` anywhere (a page another tool keeps next to its own files). The webview loads the shared
   bundle from `media/` (copied from the web app's `dist/`).
 - **Bridge**: the web app's `HostBridge` speaks `acquireVsCodeApi()`, so no VSCode-specific code lives
   in the web side. The extension answers `ready`→`init{yaml,baseUrl}` and applies `save{yaml}` to the

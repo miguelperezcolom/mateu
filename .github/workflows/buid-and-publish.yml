@@ -638,7 +638,7 @@ jobs:
           dotnet nuget push "$RUNNER_TEMP/nupkgs/*.nupkg" --api-key "$NUGET_API_KEY" \
             --source https://api.nuget.org/v3/index.json --skip-duplicate --timeout 900
 
-  # The Vaadin renderer as the `mateu-vaadin` npm package (a self-contained ES module bundle, the same
+  # The Vaadin renderer as the `@mateu-io/vaadin` npm package (a self-contained ES module bundle, the same
   # file every Mateu app serves at /assets/mateu-vaadin.js), at the release's number spelled as
   # SemVer (scripts/npm-version.sh: v3.0-beta.N → 3.0.0-beta.N; a pre-release of a later line goes
   # out as `next`). Built and published in TWO jobs, like PyPI and NuGet: `npm-build` installs and
@@ -678,6 +678,8 @@ jobs:
           # manifest declares no dependency (the workspace's `mateu` is not an npm package) and no
           # build scripts
           npm pkg delete dependencies devDependencies scripts
+          # the workspace is `mateu-vaadin`; on npm the package has our scope
+          npm pkg set name=@mateu-io/vaadin
           test -f dist/assets/mateu-vaadin.js
           # the licence and the notices travel with the package (Apache-2.0 §4; the bundled
           # packages' own notices are dist/assets/THIRD-PARTY-LICENSES.txt, written by the build)
@@ -698,13 +700,10 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # After Maven Central too, like pypi.
-  # OFF until 3.4: the unscoped name `mateu-vaadin` can no longer be published by us, so this job never
-  # runs, whatever NPM_TOKEN or NPM_TRUSTED_PUBLISHING say. npm-build still builds, checks and packs the
-  # bundle (provenance attests it). It comes back in 3.4 as `@mateu-io/vaadin`. Nothing needs this job.
+  # After Maven Central too, like pypi. Nothing needs this job.
   npm:
     needs: [npm-build, all]
-    if: false
+    if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -713,7 +712,7 @@ jobs:
       # Whether to publish, decided without putting the token in any environment: the step sees only
       # whether the secret is set (a boolean), never its value.
       #   - npm trusted publishing (OIDC) — set the repository variable NPM_TRUSTED_PUBLISHING=true
-      #     once the `mateu-vaadin` package on npmjs.com trusts this workflow (Settings › Trusted
+      #     once the `@mateu-io/vaadin` package on npmjs.com trusts this workflow (Settings › Trusted
       #     publisher: GitHub Actions, workflow buid-and-publish.yml). PREFERRED, like PyPI: when it is
       #     set the token (if any) is never used.
       #   - else the NPM_TOKEN secret (an automation token of the package's owner).
@@ -729,7 +728,7 @@ jobs:
           elif [ "$HAS_TOKEN" = "true" ]; then echo "mode=token" >> "$GITHUB_OUTPUT"
           else
             echo "mode=none" >> "$GITHUB_OUTPUT"
-            echo "::warning::npm publish skipped — no NPM_TOKEN secret and NPM_TRUSTED_PUBLISHING is not 'true': mateu-vaadin was built and packed but NOT published."
+            echo "::warning::npm publish skipped — no NPM_TOKEN secret and NPM_TRUSTED_PUBLISHING is not 'true': @mateu-io/vaadin was built and packed but NOT published."
           fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.auth.outputs.mode != 'none'
@@ -763,12 +762,12 @@ jobs:
           name_version="$(tar -xzOf npm/*.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s);console.log(p.name+"@"+p.version)})')"
           for _ in 1 2 3 4 5 6; do npm view "$name_version" version >/dev/null 2>&1 && exit 0; sleep 20; done
           echo "::error::$name_version is not on npm after publishing"; exit 1
-  # The TypeScript/Node server as the `@mateu/server` npm package (backend/typescript), in lockstep
+  # The TypeScript/Node server as the `@mateu-io/server` npm package (backend/typescript), in lockstep
   # with Maven: the same release, the number spelled as SemVer by scripts/npm-version.sh (the
   # mateu-vaadin mapping, dist-tag included). Two jobs like every other registry: `npm-server-build`
   # installs, tests and builds (third-party code) with no secret and no OIDC permission and packs the
   # tarball; `npm-server` only downloads it and publishes. With neither NPM_TOKEN nor
-  # NPM_TRUSTED_PUBLISHING (the `@mateu` scope must trust this workflow), it builds and stops.
+  # NPM_TRUSTED_PUBLISHING (the package must trust this workflow), it builds and stops.
   npm-server-build:
     needs: [e2e, line]
     if: startsWith(github.event.release.tag_name, 'v')
@@ -811,14 +810,10 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # After Maven Central too, like pypi and npm.
-  # OFF until 3.4: the `@mateu` scope is not ours, so nothing may be published under `@mateu/server`;
-  # this job never runs, whatever NPM_TOKEN or NPM_TRUSTED_PUBLISHING say. npm-server-build still tests,
-  # builds and packs the package (provenance attests it). It comes back in 3.4 as `@mateu-io/server`.
-  # Nothing needs this job.
+  # After Maven Central too, like pypi and npm. Nothing needs this job.
   npm-server:
     needs: [npm-server-build, all]
-    if: false
+    if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -834,7 +829,7 @@ jobs:
           elif [ "$HAS_TOKEN" = "true" ]; then echo "mode=token" >> "$GITHUB_OUTPUT"
           else
             echo "mode=none" >> "$GITHUB_OUTPUT"
-            echo "::warning::npm publish skipped — no NPM_TOKEN secret and NPM_TRUSTED_PUBLISHING is not 'true': @mateu/server was built and packed but NOT published."
+            echo "::warning::npm publish skipped — no NPM_TOKEN secret and NPM_TRUSTED_PUBLISHING is not 'true': @mateu-io/server was built and packed but NOT published."
           fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.auth.outputs.mode != 'none'

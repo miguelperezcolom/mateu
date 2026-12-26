@@ -61,6 +61,7 @@ import {
   label,
   onRowSelected,
   StatusList,
+  ActionPanel,
   compact,
   eyesOnly,
   button,
@@ -606,6 +607,31 @@ class GridField {
   onSel(): void {}
 }
 
+@ui("/conformance/action-panel-inline")
+@title("Customer")
+class LinkCloudPage implements ComponentTreeSupplier {
+  component() {
+    return new ActionPanel({
+      id: "related",
+      label: "Related",
+      shortcut: "ctrl+i",
+      inline: true,
+      columns: 4,
+      hideUnpopulatedToggle: true,
+      categories: [
+        { title: "Activity", actions: [{ label: "Notes", actionId: "notes", count: 3 }, { label: "Changes", actionId: "changes" }] },
+        {
+          title: "Billing",
+          actions: [
+            { label: "Payments", actionId: "payments", populated: true },
+            { label: "Refunds", actionId: "open", parameters: { what: "refunds" }, disabled: true },
+          ],
+        },
+      ],
+    });
+  }
+}
+
 @ui("/conformance/status-list")
 @title("Status list")
 class StatusListPage implements ComponentTreeSupplier {
@@ -917,6 +943,24 @@ class DrawerPage {
   @action()
   openDetails(): unknown {
     return new Drawer({ headerTitle: "Details", subtitle: "Read only", content: new Text({ text: "Nothing to edit here" }), position: "end" });
+  }
+}
+
+@ui("/conformance/action-panel-overlay")
+@title("Order")
+class ActionPanelOverlayPage {
+  code = "O-1001";
+
+  @action()
+  actions(): unknown {
+    return new ActionPanel({
+      label: "Order O-1001",
+      hideUnpopulatedToggle: true,
+      categories: [
+        { title: "View", actions: [{ label: "Notes", actionId: "notes", count: 3 }, { label: "Payments", actionId: "payments" }] },
+        { title: "Go to", actions: [{ label: "Customer", actionId: "customer" }] },
+      ],
+    });
   }
 }
 
@@ -1776,6 +1820,7 @@ const cases: Record<string, Function> = {
   toc: TocPage,
   "grid-field": GridField,
   "status-list": StatusListPage,
+  "action-panel-inline": LinkCloudPage,
   compact: CompactPage,
   "access-annotations": AccessAnnotations,
   crud: ProductsCrud,
@@ -1797,6 +1842,7 @@ const cases: Record<string, Function> = {
   "crud-grouped": SalesCrud,
   "action-effects": ActionEffectsPage,
   drawer: DrawerPage,
+  "action-panel-overlay": ActionPanelOverlayPage,
   "dialog-placement": DialogPlacementPage,
   "action-extras": ActionExtrasPage,
   "rejected-save": RejectedSaveForm,

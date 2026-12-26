@@ -393,10 +393,10 @@ define([
       }
 
       const hostAfter = reg.contexts[bridge.HOST_ID];
-      const listingSummary = bridge.listingOf(hostAfter);
-      changed.mateuListing = listingSummary;
+      const listingSummary = changed.mateuListing = bridge.listingOf(hostAfter);
+      const rowsMoved = !bridge.sameRowsInPlace(listingSummary ? listingSummary.rows : [], $application.variables.mateuListingRows);
       changed.mateuListingRows = listingSummary ? listingSummary.rows : [];
-      if (listingRefreshedInPlace) { // nothing stays checked: the table's keys are positions
+      if (listingRefreshedInPlace || rowsMoved) { // nothing stays checked: the table's keys are positions
         bridge.clearTableSelection(document.getElementById('mateuTable'));
         changed.mateuListingSelection = bridge.selectionOfKeySet(null);
       }

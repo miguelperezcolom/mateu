@@ -251,7 +251,7 @@ internal static class FieldTypeResolver
         ["FormField"] =
         [
             "label", "dataType", "stereotype", "placeholder", "description", "required", "readOnly",
-            "options", "optionsSource", "min", "max", "step", "colspan", "style", "cssClasses",
+            "options", "optionsSource", "min", "max", "step", "colspan", "style", "cssClasses", "tones",
         ],
     };
 

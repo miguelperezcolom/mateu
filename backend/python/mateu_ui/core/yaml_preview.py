@@ -299,6 +299,8 @@ def _build(node: Any, partials: PartialRegistry, chain: list[str]) -> fluent.Com
             property_row=bool(node.get("propertyRow", False)),
             style=node.get("style"),
             css_classes=node.get("cssClasses"),
+            # a status field's tones (its field type's; Java's FormField.tones)
+            tones={str(k): str(v) for k, v in node["tones"].items()} if isinstance(node.get("tones"), dict) else None,
             # Java's FormField record read from YAML: an absent number is 0 (the code builder's
             # defaults — 100, 1 — do not apply)
             slider_min=_int(node.get("sliderMin")),
@@ -825,6 +827,7 @@ def _listing(node: dict, partials: PartialRegistry, chain: list[str]) -> fluent.
         filters=tuple(f for f in filters if isinstance(f, fluent.FormField)),
         rows_source=_rest_source_of(node, "rowsSource"),
         grid_layout=_str(node.get("gridLayout")),
+        grid_layouts=tuple(str(layout) for layout in (node.get("gridLayouts") or ()) if layout is not None),
         compact=bool(node.get("compact", False)),
         empty_state_message=_str(node.get("emptyStateMessage")),
         row_route=_str(node.get("rowRoute")),

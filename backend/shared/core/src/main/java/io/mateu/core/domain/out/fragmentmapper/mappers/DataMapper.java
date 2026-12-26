@@ -54,7 +54,12 @@ public class DataMapper {
         var newContent = new ArrayList();
         for (int i = 0; i < page.content().size(); i++) {
           var item = page.content().get(i);
-          newContent.add(mapItem(item, (page.pageNumber() * page.pageSize()) + i, httpRequest));
+          newContent.add(
+              withLookupLabels(
+                  mapItem(item, (page.pageNumber() * page.pageSize()) + i, httpRequest),
+                  item,
+                  componentSupplier,
+                  httpRequest));
         }
         var newPage = page.withContent(newContent);
         newData.put(
@@ -202,6 +207,62 @@ public class DataMapper {
     var map = mapPojo(item, httpRequest);
     map.put("_rowNumber", position);
     return map;
+  }
+
+  /** The request attribute holding the listing a search ran on (SearchActionHandler). */
+  public static final String SEARCHED_LISTING = "_mateuSearchedListing";
+
+  /**
+   * A row of a listing with its {@code @Lookup} fields' LABELS beside their ids ({@code
+   * <field>-label}): the column reads it (GridColumn.labelPath), so "t-3" is drawn "Platform", and
+   * the id stays the row's value (selection, actions, editing). The label is the field's
+   * LookupLabelSupplier's — {@code @Lookup(label=…)}, else the listing when it is one — as on a
+   * form; with none, nothing is added and the cell shows the id as before. A field the row does not
+   * carry (the caller may not read it) has no label either.
+   */
+  @SuppressWarnings("unchecked")
+  static Object withLookupLabels(
+      Object row, Object item, Object componentSupplier, HttpRequest httpRequest) {
+    if (!(row instanceof Map<?, ?> map) || item == null || isBasic(item) || item instanceof Map) {
+      return row;
+    }
+    // a search answers Data with no supplier: the listing that ran it is on the request
+    var host =
+        componentSupplier != null
+            ? componentSupplier
+            : httpRequest == null ? null : httpRequest.getAttribute(SEARCHED_LISTING);
+    Map<String, Object> out = null;
+    for (Field field : getAllFields(item.getClass())) {
+      if (!MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class)
+          || !map.containsKey(field.getName())) {
+        continue;
+      }
+      var supplier =
+          io.mateu.core.infra.declarative.orchestrators.crud.DataLayer.getLookupLabelSupplier(
+              host, field);
+      var id = getValue(field, item);
+      if (supplier == null || id == null) {
+        continue;
+      }
+      String label;
+      if (id instanceof java.util.Collection<?> ids) {
+        label =
+            ids.stream()
+                .map(each -> supplier.label(field.getName(), each, httpRequest))
+                .filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.joining(", "));
+      } else {
+        label = supplier.label(field.getName(), id, httpRequest);
+      }
+      if (label == null) {
+        continue;
+      }
+      if (out == null) {
+        out = new HashMap<>((Map<String, Object>) map);
+      }
+      out.put(field.getName() + "-label", label);
+    }
+    return out != null ? out : row;
   }
 
   public static Map<String, Object> mapPojo(Object item) {

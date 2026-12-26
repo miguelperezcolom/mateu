@@ -95,11 +95,21 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
      */
     fun reconnect() {
         if (booting) return
+        // somebody else may be signed in now: what the one before had open is not theirs to see or save
+        if (session?.offline?.stillTheirs?.invoke() == false) closeUiViews()
         session?.dispose()
         session = null
         project.putUserData(MATEU_SESSION, null)
         homeOpened = false
         ensureBooted()
+    }
+
+    /** The project signs in another way now: the open UI starts again with it. */
+    fun signInChanged() { if (session != null) reconnect() }
+
+    /** Signs out of the open UI, its offline copy included; with none open, only the tokens go. */
+    fun signOut() {
+        session?.requestSignOut() ?: io.mateu.ijp.auth.MateuAuthService.getInstance(project).signOut()
     }
 
     /** Boot the session + app shell (idempotent; call on the EDT). */
@@ -152,7 +162,13 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
         if (session != null) return
         // the running tasks remembered by the previous IDE run, before any session asks for its ledger
         io.mateu.ijp.state.TaskLedgers.attach(MateuTaskStore.getInstance())
-        val s = AppSession(baseUrl, config, io.mateu.ijp.auth.MateuAuthService.getInstance(project).forCurrentUi())
+        val tokens = io.mateu.ijp.auth.MateuAuthService.getInstance(project).forCurrentUi(onPersonChanged = ::tellPersonChanged)
+        val s = AppSession(baseUrl, config, tokens)
+        openTokens = tokens
+        s.onDispose += {
+            rootView?.takeIf { it.session === s }?.dispose()
+            MateuMenuActions.unregister(s)
+        }
         s.contextSelectorsInToolbar = loadMateuConfig(project).focused
         if (s.contextSelectorsInToolbar) s.onAssistant = { assistant -> MateuAssistantToolWindow.show(project, s, assistant) }
         // route loads from the UI's static bundle, when it ships one (hub entries only)
@@ -178,7 +194,8 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
             s.frame = WindowManager.getInstance().getFrame(project)
             MateuFrameTitle.set(project, loadMateuConfig(project).productName)
         }
-        s.onAppMenuChanged = {
+        s.onAppMenuChanged = menu@{
+            if (session !== s) return@menu // the answer came after the UI was closed
             MateuMenuActions.sync(s)
             if (standalone) s.appTitle?.let { MateuFrameTitle.set(project, it) }
             // Standalone landing: open the first menu entry once, so the app lands on content
@@ -244,6 +261,7 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
         reopenHome = { if (shellLess) openRootView() else openHomeView(s) }
         loadRoot = {
             ctx.initialLoad(route) { increment ->
+                if (session !== s) return@initialLoad true
                 if (!standalone || io.mateu.ijp.state.ScreenShapes.hasAppShell(increment)) return@initialLoad false
                 shellLess = true
                 if (!homeOpened) {
@@ -271,13 +289,15 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
             loadRoot()
             viewManager.reloadAll()
         }
-        // The idle warning signed out: back to the app's root, as a fresh start.
-        s.onSignedOut = { loadRoot() }
+        // Signed out (the user menu, the settings, the idle warning): nothing of that person stays, a fresh start.
+        s.maySignOut = { maySignOut(s) }
+        s.onSigningOut = { if (session === s) closeUiViews() }
+        s.onSignedOut = { if (session === s) { closeUiViews(); reconnect() } }
         // The user menu's Sign out (AppDto.user): this UI's session only — the other UIs keep theirs.
         val auth = io.mateu.ijp.auth.MateuAuthService.getInstance(project)
 
         s.signOutAvailable = { auth.isSignedIn() }
-        s.signOutHandler = { auth.signOut() }
+        s.signOutHandler = auth.signOutOfCurrentUi(tokens)
         // Development mode ("Run Mateu App (Live)"): the backend's manifest names its live-reload
         // events — a YAML edit, a HotSwap's reload or a restart re-renders the shell and every open
         // view, like the browser. A production backend names none: nothing is followed.
@@ -494,6 +514,53 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
     fun handleHubLink(link: String) {
         if (!loadMateuConfig(project).hub) return
         io.mateu.ijp.hub.HubAdd.fromLink(project, link, io.mateu.ijp.hub.HubStore.getInstance(), ::openHubEntry)
+    }
+
+    /** Changes not sent yet stay on this computer, unsaved forms don't survive: the user decides, once. */
+    private fun maySignOut(s: AppSession): Boolean {
+        // a copy that can't be read must not keep anybody signed in
+        val unsent = runCatching { s.offline?.current?.session?.pendingCount() }.getOrNull() ?: 0
+        val unsaved = com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project).openFiles
+            .count { it is MateuVirtualFile && it.ctx?.dirty == true }
+        if (unsent == 0 && unsaved == 0) return true
+        val t = SyncIndicator.texts()
+        val why = listOfNotNull(t.count("leaveUnsent", unsent).takeIf { unsent > 0 }, t.count("leaveUnsaved", unsaved).takeIf { unsaved > 0 })
+        return com.intellij.openapi.ui.Messages.showYesNoDialog(project, why.joinToString("\n"), t["leaveTitle"], t["leaveYes"], t["leaveNo"],
+            com.intellij.openapi.ui.Messages.getWarningIcon()) == com.intellij.openapi.ui.Messages.YES
+    }
+
+    /** The credentials of the open UI. */
+    private var openTokens: io.mateu.ijp.auth.SessionBoundTokens? = null
+
+    /**
+     * Somebody else signed in, or this person signed out, from another window: this one sends nothing more,
+     * and says so once. Not at once: when it happened in THIS window, its UI starts again by itself.
+     */
+    private fun tellPersonChanged() = SwingUtilities.invokeLater {
+        val s = session
+        val tokens = openTokens
+        javax.swing.Timer(1000) {
+            if (project.isDisposed || s == null || session !== s || tokens?.personChanged != true) return@Timer
+            val texts = SyncIndicator.texts()
+            NotificationGroupManager.getInstance().getNotificationGroup(MessageGroups.ERRORS)
+                .createNotification("Mateu", io.mateu.ijp.ui.SafeHtml.escape(texts["personChanged"]), NotificationType.WARNING)
+                .addAction(com.intellij.notification.NotificationAction.createSimpleExpiring(texts["startAgain"]) {
+                    if (session === s) {
+                        if (tokens.personChanged) closeUiViews()
+                        reconnect()
+                    }
+                })
+                .notify(project)
+        }.apply { isRepeats = false }.start()
+    }
+
+    /** Closes what the open UI shows of whoever is signed in; the user's own files stay open. */
+    private fun closeUiViews() {
+        val step = io.mateu.ijp.ui.UiWindows::step
+        step { closeMateuTabs(project) }
+        step { io.mateu.ijp.ui.UiWindows.close(session, WindowManager.getInstance().getFrame(project)) }
+        step { MateuAssistantToolWindow.show(project, null, null) }
+        step { navigatorRoot.removeAll(); navigatorRoot.repaint() }
     }
 
     /** Closes the previous UI's screens: its editor tabs and its assistant. */

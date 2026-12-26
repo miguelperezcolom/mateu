@@ -261,6 +261,9 @@ export function showUndoToasts(toasts, doc = typeof document !== 'undefined' ? d
       }
     }
     const msg = doc.createElement('oj-message')
+    // on itself, not only on the wrapper: JET draws the messages in a popup outside it, and one that came after the first
+    // waited for bindings for ever, unseen — a second delete had no Undo
+    msg.setAttribute('data-oj-binding-provider', 'none')
     if (toast.key) msg.setAttribute('data-key', toast.key)
     msg.message = undoMessageOf(toast)
     const actions = toastActionsOf(toast)

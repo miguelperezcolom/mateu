@@ -48,6 +48,22 @@ object StepUp {
         return copy
     }
 
+    /** Set by this client (never by a server) on the answer of an action the user did not confirm. */
+    private const val UNCONFIRMED = "_stepUpUnconfirmed"
+
+    /** [withoutNotice], saying why the action did not run: the user [cancelled], or no attempt was accepted. */
+    fun unconfirmed(answer: JsonNode, cancelled: Boolean): JsonNode =
+        withoutNotice(answer).also { (it as? ObjectNode)?.put(UNCONFIRMED, if (cancelled) "cancelled" else "failed") }
+
+    /** A REST action's call that was not made: its source asked for a step-up nobody confirmed. */
+    class NotConfirmed(val cancelled: Boolean) : IllegalStateException("step-up not confirmed")
+
+    /** The user closed the question: nothing ran and nobody has to hear about it. */
+    fun wasCancelled(answer: JsonNode?): Boolean = answer?.path(UNCONFIRMED)?.asText() == "cancelled"
+
+    /** The action never ran: the user said no, or no attempt was accepted. */
+    fun didNotRun(answer: JsonNode?): Boolean = answer?.path(UNCONFIRMED)?.isTextual == true
+
     fun verdictOf(answer: JsonNode?): Verdict {
         for (fragment in answer?.path("fragments") ?: return Verdict()) {
             val value = fragment.path("data").path("_stepUp")

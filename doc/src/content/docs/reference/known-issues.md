@@ -24,27 +24,6 @@ limitation. The adapter warns about it once at startup.
 **Workaround:** run on JDK 24 or later, or set `micronaut.executors.blocking.virtual=false`. See
 [Micronaut](/java-create-your-project/micronaut/).
 
-### Micronaut starter: saving from a drawer fails
-
-In an app made from the Micronaut starter and run from its single jar, creating or editing a record in a drawer
-(`editInDrawer()`) ends in "An unexpected error occurred". Saving from the record's own page works.
-
-**Workaround:** add this to the `<plugins>` of your `pom.xml` and build again:
-
-```xml
-<plugin>
-  <groupId>org.apache.maven.plugins</groupId>
-  <artifactId>maven-jar-plugin</artifactId>
-  <configuration>
-    <archive>
-      <manifestEntries><Multi-Release>true</Multi-Release></manifestEntries>
-    </archive>
-  </configuration>
-</plugin>
-```
-
-A later version of the starter will have it. A project you already have needs it added.
-
 ### Long-running actions and proxy read timeouts
 
 Streamed actions (server-sent events) send `X-Accel-Buffering: no` and
@@ -77,23 +56,6 @@ quarkus.jackson.fail-on-empty-beans=false
 ```
 
 Or give the class a public field, or a private one with a getter.
-
-### Helidon: Mateu's log lines don't appear
-
-Projects created from the Helidon starter have no SLF4J provider, so nothing Mateu logs is shown, its warnings about refused requests
-included. The application starts with `SLF4J(W): No SLF4J providers were found`. A fix of the starter is planned for a later version; existing
-projects need the workaround.
-
-**Workaround:** add this to the `<dependencies>` of your `pom.xml`. The version comes from Helidon's parent
-(`io.helidon.applications:helidon-mp`), and the lines go to Helidon's own log.
-
-```xml
-<dependency>
-    <groupId>org.slf4j</groupId>
-    <artifactId>slf4j-jdk14</artifactId>
-    <scope>runtime</scope>
-</dependency>
-```
 
 ## Renderers
 
@@ -134,6 +96,51 @@ labels and YAML texts are translated.
 
 **Workaround:** give the app class a literal title, or translate it with a `TitleSupplier`.
 
+### Vaadin: a comma typed in a number cell of the matrix grid is lost in Chromium
+
+In a numeric cell of a `MatrixGrid`, Chromium browsers drop a typed comma, so `1,5` shows `15`, and `15` is what is saved.
+Vaadin and Aura. A fix is planned for a later version.
+
+**Workaround:** type the decimals with a point: `1.5`.
+
+### Matrix grid edited in batch: saved cells are sent again
+
+On Primer, UI5, SLDS, Redwood, React Native and the desktop app, a cell you saved stays pending: the next save sends it
+again, and can write over what somebody else changed since. `MatrixEdits.accepted` doesn't help there. With a .NET,
+Python or TypeScript server, Vaadin and Aura do the same when the save returns only a message or the grid pages its
+dates, because `MatrixEdits.accepted` is only in the Java server. A fix is planned for 3.5.
+
+**Workaround:** leave the page and open it again after saving, or have the grid save cell by cell instead of in batch.
+
+### React Native: an amount with a thousands separator is read as another amount
+
+In a money field of the React Native app, `1.234,56` and `1,234.56` are read as `1.234`. Text that is not a number
+leaves the field empty, or `0` in an `Amount` field. There is no message. A fix is planned for 3.5.
+
+**Workaround:** type amounts without thousands separators (`1234.56` or `1234,56`) and check the figure before saving.
+
+### Desktop app: a comma in a number is always the decimal one
+
+In a field that takes decimals, the desktop app reads `1,234` as 1.234, also in English. A fix is planned for 3.5.
+
+**Workaround:** type numbers without thousands separators.
+
+### Desktop app: offline, a value set back to what it was is still sent
+
+Working offline in the desktop app: change a field, save, put the old value back and save again before the first change
+has been sent. The synchronisation still sends the value you undid. A fix is planned for 3.5.
+
+**Workaround:** wait until the first change has been sent before you undo it. If you undid it earlier, check the record
+after synchronising and correct it again.
+
+### A very large whole number comes back rounded
+
+A browser holds whole numbers exactly only up to 9,007,199,254,740,991. A larger one, such as `Long.MAX_VALUE` used to
+mean "no limit", comes back rounded. If the rounded number no longer fits its type, the save is refused, even when the
+field isn't shown.
+
+**Workaround:** use `null` to mean "no limit", or a smaller number.
+
 ### A leaf of a YAML-only remote menu is refused (403)
 
 A `RemoteMenu` pointing at a remote served only from YAML (no Java view class behind its routes)
@@ -165,41 +172,6 @@ mixes its own sections with an island's, or embeds two islands, indexes only its
 **Workaround:** give the host page the sections, or open the island's screen on its own route when
 it needs its index.
 
-### Redwood: the row buttons of a list on an ordinary page don't work
-
-With the Redwood renderer, the row buttons of a list on an ordinary page don't work: removing leaves the row, and
-editing opens an empty dialog. Lists in a crud work. A fix is planned for a later version.
-
-**Workaround:** edit those rows in a crud, or use the Vaadin renderer for that page.
-
-### Redwood: signing in with an `oidc` provider never finishes
-
-With the Redwood renderer, the built-in sign-in doesn't complete with an `oidc` provider. With one provider the browser keeps going
-back to it; with several, the list of providers comes up again. The other web renderers are not affected. A fix is planned for a
-later version.
-
-**Workaround:** declare a [`bff` provider](/deploy/sign-in/) instead, which is also the recommended one. It signs in as expected; only
-if the provider refuses the user does the browser keep going back to it.
-
-### Redwood: after sorting, searching or deleting, another row can appear ticked
-
-With the Redwood renderer, the tick stays in its place in the list and not with its record. If you sort or search a list with ticked
-rows, the row that takes a ticked row's place appears ticked instead, and Delete deletes that one. With Python, .NET and TypeScript it
-also happens after you delete a ticked row: if you then tick another one and press Delete, both are deleted. The confirmation gives the
-record's name, or how many there are, but a list with Undo (`Restorable`) deletes without asking, and Undo may not bring the record
-back (see the next entry). A fix is planned for a later version.
-
-**Workaround:** sort and search first, and tick the rows afterwards. Before you press Delete, look at which rows are ticked. After a
-delete, untick the row that appears ticked, or reload the page.
-
-### Redwood, lists with Undo: only the first delete after loading the page can be undone
-
-In a list with Undo (`Restorable`), Redwood shows the Undo message only for the first delete after the page loads. Later deletes show
-no Undo of their own. If the first message is still on screen, its Undo brings back only the first delete. We have seen this with
-Java, .NET and Python backends; TypeScript may be affected too. A fix is planned.
-
-**Workaround:** reload the page before you delete again, if you may need to undo it.
-
 ### Redwood: after working offline, the menu can stop responding
 
 With no connection, a menu option whose screen isn't on the device shows "You're offline". After the connection comes back,
@@ -213,14 +185,6 @@ When an ordinary page has two lists as plain fields, the Redwood renderer draws 
 this with Python and .NET backends; the others may be affected too. Lists in the tabs of a crud's record are drawn correctly.
 
 **Workaround:** put each list on a page of its own, or use the Vaadin renderer for that page.
-
-### Primer, SLDS and UI5: ticking one added row ticks all the added ones
-
-With the Primer, SLDS and UI5 renderers, in an editable list whose rows open in a form, ticking a row that was added and not
-saved yet ticks all the added ones. Removing or moving it then removes or moves them all. It was the same in 3.3.1. A fix is
-planned for a later version.
-
-**Workaround:** save after adding the rows, and remove or move them afterwards.
 
 ### .NET with Redwood: a list row's form has no Save button
 
@@ -251,20 +215,6 @@ button opens. We have seen both work in a crud with Java.
 With a .NET or Python backend, the web client doesn't work offline: the data is downloaded, but with no network lists are
 empty and records don't open. It works with a Java backend.
 
-If the network drops while a New form is open, Save stores the record on the device but the form stays open, and saving again
-creates a second record. The same happens if the form is still open when the network comes back.
-
-**Workaround:** save once and then leave the form from the menu.
-
-### Offline in the browser: changes that stay pending, and an empty page after reloading
-
-- After the network comes back, the changes can stay as pending on the device until you go back to the app's tab, or open the
-  app again at least half a minute after closing it. Nothing is lost.
-- With Java, reloading the page after saving a record offline can show it empty, with a notice that the changes haven't been
-  sent. Open the record again from the list.
-
-A fix for both is planned for a later version.
-
 ### Offline in the browser: changes aren't sent if the app gets the token only after a 401
 
 With the Vaadin renderer, if your application gives Mateu the token only after a 401, from its own `mateu-session-expired`
@@ -288,43 +238,16 @@ device, and they aren't sent in the other person's name.
 
 **Workaround:** sign in again and reload the page, and they are sent. A fix is planned for a later version.
 
-### Desktop app: changes made offline, when somebody else signs in or the session is over
+### Python, .NET and TypeScript: a select in the forms of a `Listing` stays empty when the server fetches its options
 
-Offline changes can go out in another person's name:
+In the view, edit and new forms of a `Listing` with `Navigable`, `Editable` or `Creatable`, a select whose options come from
+`RestOptions` with `proxy` has nothing in it, for every user. It works in a crud's form, and with Java. A fix is planned for a
+later version.
 
-- If somebody else signs in while the changes are being sent, or just before.
-- If your provider's access tokens aren't JWTs with a `sub`. Everybody who signs in to the UI under the same computer account then
-  shares [one offline copy](/native/offline-desktop/). The next person sees the pending changes and the downloaded records, whenever
-  they sign in, and the changes are sent in their name.
-- If sign-in was set up while the UI was already open in the app. The next person then sees the pending changes, and they are sent in
-  their name.
-- If a screen was left open, in this window or another. Tabs stay open after signing out: the next person can see what is in them, also what was typed and never
-  saved, and if they save there, it can go out in their name. This happens with a connection too.
+### Python, .NET and TypeScript: a list that can't delete rows draws no tick boxes
 
-If the session is over when the app synchronizes, changes that aren't sent yet can be blocked, and then they can only be discarded.
-
-**Workaround:**
-
-- Before anybody else signs in, let the person who made the changes sign in and wait until nothing is pending. Then, in every window of the IDE,
-  close the open tabs, and any drawer or dialog.
-- If sign-in was set up while the app was open, wait until nothing is pending and restart the app before anybody else signs in.
-  Changes still pending when it restarts stay on the device, but they are no longer shown or sent.
-- If your access tokens aren't JWTs with a `sub`, waiting isn't enough, because the downloaded records stay in the shared copy. Don't
-  work offline on a computer account that several people use: give each person their own.
-
-A fix is planned for a later version.
-
-### Python, .NET and TypeScript: a select in a record's form stays empty when the server fetches its options
-
-In a crud's form, and in the view, edit and new forms of a `Listing` with `Navigable`, `Editable` or `Creatable`, a select
-whose options come from `RestOptions` with `proxy` has nothing in it, for every user. It works with Java. A fix is planned
-for a later version.
-
-### Python, .NET and TypeScript: a list's own buttons on ticked rows do nothing
-
-With the Vaadin renderer, pressing a button that your application adds to a list, to act on the ticked rows, does nothing: no
-request is sent and there is no message. It works with Java. A fix is planned for a later version. In these three backends, a list that
-isn't a crud and can't delete rows draws no tick boxes either, so its own buttons stay disabled. That part is planned for a later version.
+In these three backends, a list that isn't a crud and can't delete rows draws no tick boxes, so the buttons that your application
+adds to it stay disabled. A fix is planned for a later version.
 
 **Workaround:** put the button on the record instead of the list (`@view_toolbar_button` in Python, `[ViewToolbarButton]` in
 .NET, `@viewToolbarButton` in TypeScript). The user opens the record and presses it there, one record at a time.
@@ -482,9 +405,6 @@ user can't see goes back to the class's default. An action that stores that obje
   accepted; adding, removing, moving or editing several at once is refused. On an ordinary page nothing is refused: a list
   declared as `Object` gives the action the rows as they were sent, and one declared as an interface arrives empty. In 3.3.1
   it was the same on a page.
-- **.NET, a list declared as an interface or an abstract class:** a new row that a user adds isn't stored, and there is no
-  message, if the rows already there are of different classes or there are none: Mateu can't tell which class to create.
-  Moving, editing and removing rows works. In 3.3.1 those changes weren't stored either.
 - **.NET and TypeScript, a list declared as `object` (`Object` in TypeScript):** the browser doesn't get the fields of the
   rows, so Mateu can't know which one was removed. This happens with rows of one class too.
   - Saving the record after removing or moving a row is refused with "The rows of … can't be told apart", and nothing is
@@ -542,13 +462,6 @@ It was the same in Java in 3.3.1.
 **Workaround:** send all the fields of the related record. In Java, an option supplier on the field that offers that record
 is enough too. In .NET, Python and TypeScript, you can also store only the `id` of the related object.
 
-### React Native: what is typed while an answer is on its way can be lost
-
-If the user types in a field while the server is still answering an earlier action, the answer can put back the
-value that was there. The Vaadin and Redwood renderers keep what was typed. It will be looked at in a later version.
-
-**Workaround:** none in the application; the user has to type it again once the answer is there.
-
 ### React Native: push to a closed phone needs your FCM and APNs credentials
 
 A suspended or closed Mateu app is reached by a remote push
@@ -599,6 +512,45 @@ the port idioms (the same screen reached another way) are in
 
 Listing filters (ranges, multi-select) are applied in memory in both ports by default; override
 `find` (it receives the typed criteria) to push them to your database.
+
+### .NET: a number that doesn't fit a whole-number field isn't saved, without a message
+
+A decimal (`3.75`) or a number too big for an `int` or `long` field leaves the field with the value it had, and nobody
+is told. In a list, it can leave the whole list as it was. A fix is planned for 3.5.
+
+**Workaround:** check the value yourself before it reaches the field, for example by limiting it with a range, and
+open the record again after saving large figures.
+
+### Python and TypeScript: a whole-number field can lose a decimal without a message
+
+With TypeScript, `3.75` sent to a whole-number field is saved as `3`. With Python, a decimal sent as a number is cut in
+the same way, and one sent as text leaves the field with the value it had. A fix is planned for 3.5.
+
+**Workaround:** declare the field as a decimal if decimals can be typed, and check there that it is a whole number.
+
+### .NET, Python and TypeScript: a CSV import can read some files wrongly
+
+In an import wizard, two columns with the same header both take the values of the first one, and two columns set to the same
+field leave only the last one, without a message. In a row with more values than headers the extra ones are left out, and a
+quote that is never closed takes the rows after it into one value. The Java server reports these files. A fix is planned for 3.5.
+
+**Workaround:** give every column its own header and its own field, export the file with a spreadsheet instead of writing it
+by hand, and compare the number of rows in the preview with the file's.
+
+### .NET, Python and TypeScript: calendar events without an id
+
+In a calendar page, two events with the same title on the same day are drawn as one if they have no id. Clicking an
+event without an id can open another one (.NET and Python) or do nothing (TypeScript). A fix is planned for 3.5.
+
+**Workaround:** give every event an id of its own.
+
+### .NET, Python and TypeScript: very large or very precise numbers in lists
+
+Lists handled in memory compare numbers as floating point. Numbers with more than about 15 digits can be sorted
+wrongly; with Python and TypeScript a filter can also match them wrongly, and with .NET a column total can be rounded.
+A fix is planned for 3.5.
+
+**Workaround:** filter and sort such lists in your database, by overriding `find`.
 
 ## Tooling
 

@@ -130,7 +130,7 @@ interface Props {
 export function FormFieldRenderer(props: Props) {
   const controller = useViewController();
   const fieldId = props.metadata.fieldId;
-  const register = React.useCallback((focus: () => void) => controller.registerFieldFocus(fieldId, focus), [controller, fieldId]);
+  const register = React.useCallback((focus: () => void, isFocused?: () => boolean) => controller.registerFieldFocus(fieldId, focus, isFocused), [controller, fieldId]);
   return (
     <FieldFocusRegistrar.Provider value={register}>
       <FormFieldBody {...props} />

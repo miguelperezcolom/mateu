@@ -12,13 +12,13 @@ import { EMBEDDED_MARKER, fieldClass, isOrchestrator, isSubresource } from "./su
 import { isEditableView } from "../uidl/editableViews.js";
 import { inferredTree } from "./pageInference.js";
 import { builtInActionIds } from "./mapper/view.js";
-import { stripUndefined, type Json } from "../dtos/build.js";
+import { stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import { WIRE_VERSION } from "../dtos/wire.js";
 import type { AccessGate, MenuItemOptions } from "../uidl/decorators.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, Message, PageBanner, PageBanners, UICommand, UserFacingException } from "../uidl/messages.js";
-import { Component } from "../uidl/components.js";
+import { ActionPanel, Component } from "../uidl/components.js";
 import { ensureEnabled } from "./actionEnablement.js";
 import { consoleLogger, type Logger } from "./errors.js";
 import { isNestedFormField, Mapper, NESTED_ACTION_PREFIX, triggeredActionIds, type Translator } from "./mapper/mapper.js";
@@ -1272,6 +1272,12 @@ export class SyncHandler {
     }
     if (result instanceof UICommand) return increment({ commands: [result.toWire(target)] });
     if (result instanceof Component) {
+      // an ActionPanel opens at once as an overlay, bound to the clicked row when a row action asked for it
+      if (result.wireType === "ActionPanel") {
+        // one that an action opens is a layer, however it is declared
+        const wire = overlayActionPanel(this.mapper.mapComponent(new ActionPanel({ ...result, inline: false })), rq?.actionId, rq?.parameters);
+        return increment({ fragments: [{ targetComponentId: target, component: wire, action: "Add" }] });
+      }
       const wire = this.mapper.mapComponent(result);
       const overlay = result.wireType === "Drawer" || result.wireType === "Dialog";
       return increment({ fragments: [{ targetComponentId: target, component: wire, action: overlay ? "Add" : "Replace" }] });
@@ -1349,3 +1355,29 @@ function walkIds(node: unknown, ids: Set<string>, depth = 0): void {
 }
 
 export { normalizeRoute };
+
+const ROW_ACTION_PREFIX = "action-on-row-";
+
+/**
+ * An ActionPanel an ACTION answered with: it opens at once as a layer (`overlay`, no trigger).
+ * Answered by a row action (`action-on-row-<method>` with a `_clickedRow`), each of its actions runs
+ * as a row action of that row: `action-on-row-<actionId>` with the row as `_clickedRow` besides the
+ * item's own parameters (mirrors Java's ActionPanelMapper.mapOpenedActionPanelToDto).
+ */
+export function overlayActionPanel(wire: ComponentDto, actionId: string | null | undefined, parameters: Record<string, unknown> | null | undefined): ComponentDto {
+  const w = wire as unknown as { metadata: Record<string, unknown> };
+  const row = actionId?.startsWith(ROW_ACTION_PREFIX) ? parameters?.["_clickedRow"] : undefined;
+  const categories = ((w.metadata["categories"] as Record<string, unknown>[]) ?? []).map((c) => ({
+    ...c,
+    actions: ((c["actions"] as Record<string, unknown>[]) ?? []).map((i) => {
+      const id = i["actionId"];
+      if (row == null || typeof id !== "string" || !id.trim()) return i;
+      return {
+        ...i,
+        actionId: id.startsWith(ROW_ACTION_PREFIX) ? id : ROW_ACTION_PREFIX + id,
+        parameters: { ...((i["parameters"] as Record<string, unknown>) ?? {}), _clickedRow: row },
+      };
+    }),
+  }));
+  return { ...w, metadata: { ...w.metadata, categories, overlay: true } } as unknown as ComponentDto;
+}

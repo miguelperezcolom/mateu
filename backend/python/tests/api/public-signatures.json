@@ -870,6 +870,44 @@
     "WARNING"
    ]
   },
+  "Bar": {
+   "class": [
+    [
+     "start",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "length",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "scale",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "percent": [
+     [
+      "percent",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "BreadcrumbsSupplier": {
    "class": [],
    "members": {
@@ -977,7 +1015,9 @@
       false
      ]
     ],
+    "past_days": [],
     "previous_calendar_month": [],
+    "rolling_days": [],
     "show_create": [],
     "style": [],
     "switch_calendar_view": [
@@ -985,6 +1025,11 @@
       "requested",
       "POSITIONAL_OR_KEYWORD",
       false
+     ],
+     [
+      "requested_date",
+      "POSITIONAL_OR_KEYWORD",
+      true
      ]
     ],
     "views": []
@@ -1380,6 +1425,7 @@
       false
      ]
     ],
+    "grid_layouts": [],
     "id_of": [
      [
       "entity",
@@ -1544,7 +1590,8 @@
   "Density": {
    "enum": [
     "COMPACT",
-    "DEFAULT"
+    "DEFAULT",
+    "DENSE"
    ]
   },
   "DescriptionSupplier": {
@@ -2385,6 +2432,21 @@
     ]
    }
   },
+  "Frozen": {
+   "class": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "FrozenEdge": {
+   "enum": [
+    "END",
+    "START"
+   ]
+  },
   "GanttPage": {
    "class": [],
    "members": {
@@ -2754,6 +2816,7 @@
       false
      ]
     ],
+    "grid_layouts": [],
     "hero_image": [],
     "hero_subtitle": [],
     "hero_title": [],
@@ -2801,6 +2864,7 @@
      ]
     ],
     "grid_layout": [],
+    "grid_layouts": [],
     "hero_image": [],
     "hero_subtitle": [],
     "hero_title": [],
@@ -3343,6 +3407,7 @@
    "members": {
     "bulk_bar": [],
     "grid_layout": [],
+    "grid_layouts": [],
     "search": [
      [
       "request",
@@ -6029,6 +6094,7 @@
      ]
     ],
     "grid_layout": [],
+    "grid_layouts": [],
     "page_subtitle": [],
     "pre_search_content": [],
     "search": [
@@ -8759,6 +8825,16 @@
      "css_classes",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "inline",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "columns",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -9412,6 +9488,21 @@
      "day_action_id",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "rolling_days",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "past_days",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "view_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -9483,7 +9574,10 @@
     "day",
     "list",
     "month",
-    "week"
+    "past",
+    "rolling",
+    "week",
+    "year"
    ]
   },
   "CalloutCard": {
@@ -9955,6 +10049,11 @@
      "css_classes",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "lower_is_better",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -10034,6 +10133,30 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "ConfirmationTexts": {
+   "class": [
+    [
+     "title",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "message",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "confirmation_text",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "denial_text",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -11416,6 +11539,11 @@
      "columns",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "tones",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -12721,6 +12849,11 @@
      "summary_position",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "grid_layouts",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -12911,6 +13044,11 @@
      "past",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "values",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -12918,6 +13056,13 @@
     "of": [
      [
       "value",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "of_layers": [
+     [
+      "values",
       "POSITIONAL_OR_KEYWORD",
       false
      ]
@@ -13024,6 +13169,11 @@
       "grid_id",
       "POSITIONAL_OR_KEYWORD",
       false
+     ],
+     [
+      "layer_id",
+      "POSITIONAL_OR_KEYWORD",
+      true
      ]
     ],
     "state_key": [
@@ -13031,6 +13181,11 @@
       "grid_id",
       "POSITIONAL_OR_KEYWORD",
       false
+     ],
+     [
+      "layer_id",
+      "POSITIONAL_OR_KEYWORD",
+      true
      ]
     ]
    }
@@ -13126,6 +13281,26 @@
      "add_column_label",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "layers",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "window_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "window_start",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "window_label",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -13176,6 +13351,35 @@
      ]
     ]
    }
+  },
+  "MatrixLayer": {
+   "class": [
+    [
+     "id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "editable",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "hidden",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "editor",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "MatrixLegendItem": {
    "class": [
@@ -13340,6 +13544,18 @@
       false
      ]
     ],
+    "parameter": [
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
     "state_key": [
      [
       "grid_id",
@@ -13363,6 +13579,21 @@
     ],
     [
      "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "parameters",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "group",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "confirmation",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -13389,6 +13620,25 @@
      true
     ]
    ]
+  },
+  "MatrixWindow": {
+   "class": [],
+   "members": {
+    "start": [
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "step": [
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "MenuBar": {
    "class": [
@@ -14812,6 +15062,16 @@
     ],
     [
      "selected",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action_label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action_id",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

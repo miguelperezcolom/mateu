@@ -11,6 +11,7 @@ import { ORACLE_CDN, oracleCdnBase, oracleCdnUrl } from './oracleCdn.mjs'
 import { autoTrail, parentCrumb } from './breadcrumbs.mjs'
 import { createClientErrorReporter, endpointIsMissing, clientLogSender, clientLogEndpointOf, clientErrors, redactUrl, routeOfRequestUrl } from './clientLog.mjs'
 import { foldoutElementAtomsOf } from './elements.mjs'
+import { reprojectedContentOf } from './reproject.mjs'
 import { foldoutHeaderOf, foldoutIconClassOf, foldoutPageHeaderOf, foldoutToolbarHeaderOf } from './core/archetypes.mjs'
 import { styledTextOf } from './core/content.mjs'
 import { styleObjectOf } from './richtext.mjs'
@@ -339,6 +340,22 @@ test('summarizeHost proyecta form y cae al caption del menú en un listado', () 
   const summary = summarizeHost(reg, '/products')
   assert.equal(summary.title, 'Products') // Page without a title → menu caption
   assert.equal(summary.formMetadata, null) // pageType collection: its FormFields are columns
+})
+
+// a page that is a listing: a re-projection (the reader's text spacing changed) measures its columns
+// again and swaps in only the widths; the same widths → nothing to assign
+test('re-projection: a page listing gets its columns measured again, its rows and filters kept', () => {
+  const content = fx('load-listing-content')
+  content.fragments[0].targetComponentId = ''
+  const reg = reduceContexts(empty(), content)
+  const fresh = listingOf(reg.contexts[HOST_ID])
+  assert.ok(fresh.columnFit, 'the listing is fitted by its content')
+  const shown = { ...fresh, columnFit: { stale: true }, rows: [{ id: 'kept' }], filters: ['kept'] }
+  const next = reprojectedContentOf({ mateuRegistry: reg, mateuListing: shown })
+  assert.deepEqual(next.listing.columnFit, fresh.columnFit)
+  assert.deepEqual([next.listing.rows, next.listing.filters], [[{ id: 'kept' }], ['kept']])
+  assert.equal(reprojectedContentOf({ mateuRegistry: reg, mateuListing: fresh }).listing, null)
+  assert.equal(reprojectedContentOf({ mateuRegistry: reg }).listing, null, 'no listing on screen')
 })
 
 // 14) Listing (Phase 4): the OnLoad trigger asks for 'search'; the response is a
@@ -3874,6 +3891,21 @@ test('rowedit (edición): Quitar una fila la manda en <campo>_selected_items, ta
   const rq = listActionRequestOf(reg, 'rooms_remove', { parameters: { _rowNumber: '0' } })
   assert.deepEqual(rq.componentState.rooms_selected_items, [reg.contexts[HOST_ID].state.rooms[0]])
   assert.equal(rq.parameters._rowNumber, undefined)
+})
+
+test('rowedit: the row buttons work on rows the page brought without a number (an ordinary page, not a crud)', () => {
+  const crud = editForm()
+  const host = crud.contexts[HOST_ID]
+  const bare = [{ product: 'nut' }, { product: 'nail' }, { product: 'bolt' }]
+  const reg = { ...crud, contexts: { ...crud.contexts, [HOST_ID]: { ...host, state: { ...host.state, rooms: bare } } } }
+  const numbered = bare.map((row, i) => ({ ...row, _rowNumber: i }))
+  const removed = listActionRequestOf(reg, 'rooms_remove', { parameters: { _rowNumber: '1' } })
+  assert.deepEqual(removed.componentState.rooms_selected_items, [numbered[1]], 'the row of the button, not none')
+  assert.deepEqual(removed.componentState.rooms, numbered, 'the server finds it among rows numbered the same')
+  const selected = listActionRequestOf(reg, 'rooms_select', { parameters: { _rowNumber: '1' } })
+  assert.strictEqual(selected.parameters._rowNumber, 1)
+  assert.deepEqual(selected.componentState.rooms, numbered)
+  assert.deepEqual(reg.contexts[HOST_ID].state.rooms, bare, 'what the page holds is not touched')
 })
 
 test('rowedit (edición): los otros editores — New guest (select de opciones, fecha) y New payment (lookup)', () => {

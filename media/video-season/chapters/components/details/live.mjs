@@ -1,9 +1,9 @@
 // C48 Details — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Display → Card, Details, Tooltip & Popover,
 // its YAML panel, opening and closing the cancellation policy.
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/card';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 // a text block is as wide as its panel: the box of its first `width` px, from `a` to the bottom of `b`
 const near = async (a, b, width) => { const p = await a.boundingBox(), q = await b.boundingBox(); return { x: p.x, y: p.y, width, height: q.y + q.height - p.y }; };
 

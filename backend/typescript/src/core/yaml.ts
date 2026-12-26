@@ -490,10 +490,10 @@ const TRIGGER_TYPES: Record<string, string> = {
   AutoSaveTrigger: "AutoSave",
 };
 
-/** What a field type may supply to each target (a GridColumn has no options, a FormField no tones). */
+/** What a field type may supply to each target (a GridColumn has no options; a FormField takes the tones of a status badge since 3.4). */
 const FIELD_TYPE_ATTRIBUTES: Record<string, string[]> = {
   GridColumn: ["label", "dataType", "stereotype", "style", "cssClasses", "align", "width", "autoWidth", "tones"],
-  FormField: ["label", "dataType", "stereotype", "placeholder", "description", "required", "readOnly", "options", "optionsSource", "min", "max", "step", "colspan", "style", "cssClasses"],
+  FormField: ["label", "dataType", "stereotype", "placeholder", "description", "required", "readOnly", "options", "optionsSource", "min", "max", "step", "colspan", "style", "cssClasses", "tones"],
 };
 const ALL_FIELD_TYPE_ATTRIBUTES = [...new Set(Object.values(FIELD_TYPE_ATTRIBUTES).flat())];
 
@@ -981,7 +981,9 @@ const CHILDREN_KEY: Record<string, string> = {
 const YAML_DEFAULTS = new Set(["FormField", "Crud", "FormLayout", "Popover", "Skeleton"]);
 
 /** Members that hold a MAP, never a component — even when the map happens to carry a `type` key (an Element's `attributes: {type: button}`). */
-const MAP_KEYS = new Set(["attributes", "on", "data", "parameters", "itemData", "state", "appState", "initialValue", "payload"]);
+const MAP_KEYS = new Set(["attributes", "on", "data", "parameters", "itemData", "state", "appState", "initialValue", "payload",
+  // a Form header's switcher: its `type` (object | context) is the switcher's, not a component type
+  "recordSwitcher"]);
 
 /** The leave actions a toolbar draws as tertiary (FormMapper.resolveStyle). */
 function isLeaveAction(id: unknown): boolean {

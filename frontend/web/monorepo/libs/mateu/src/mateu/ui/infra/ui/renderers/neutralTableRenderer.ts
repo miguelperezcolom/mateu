@@ -1,3 +1,4 @@
+import { lookupCellValue } from '@infra/ui/lookupLabel.ts'
 import { noMatchesTemplate } from '@infra/ui/renderers/emptyStateRenderer.ts'
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn";
@@ -13,7 +14,7 @@ import { chromeText } from '@infra/ui/chromeTexts.ts'
  * sorting, editing, virtual scrolling, etc. Cells are plain text.
  */
 
-interface Col { id: string; label: string; autoWidth?: boolean; width?: string; look?: Pick<GridColumn, 'dataType' | 'stereotype' | 'valueLabels'> }
+interface Col { id: string; label: string; autoWidth?: boolean; width?: string; look?: Pick<GridColumn, 'labelPath' | 'dataType' | 'stereotype' | 'valueLabels'> }
 
 const extractColumns = (component: ClientSideComponent): Col[] => {
     const md = component.metadata as any
@@ -28,7 +29,7 @@ const extractColumns = (component: ClientSideComponent): Col[] => {
 }
 
 export const cellText = (row: any, colId: string, look?: Col['look']): string => {
-    const v = row?.[colId]
+    const v = lookupCellValue(row, look, row?.[colId])
     if (v == null) return ''
     const text = plainCellText(v, look)
     if (typeof text === 'object' && text !== null) return v.text ?? v.label ?? v.value ?? ''

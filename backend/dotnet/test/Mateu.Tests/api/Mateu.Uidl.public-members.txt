@@ -142,7 +142,9 @@ Mateu.Uidl.ActionOutcome enum Ok
 Mateu.Uidl.ActionOutcome enum UserError
 Mateu.Uidl.ActionPanel ctor()
 Mateu.Uidl.ActionPanel property System.Boolean HideUnpopulatedToggle { get;init; }
+Mateu.Uidl.ActionPanel property System.Boolean Inline { get;init; }
 Mateu.Uidl.ActionPanel property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ActionPanelCategory> Categories { get;init; }
+Mateu.Uidl.ActionPanel property System.Int32 Columns { get;init; }
 Mateu.Uidl.ActionPanel property System.Int32 MaxPerCategory { get;init; }
 Mateu.Uidl.ActionPanel property System.String Label { get;init; }
 Mateu.Uidl.ActionPanel property System.String Shortcut { get;init; }
@@ -355,6 +357,13 @@ Mateu.Uidl.BannerTheme enum Danger
 Mateu.Uidl.BannerTheme enum Info
 Mateu.Uidl.BannerTheme enum Success
 Mateu.Uidl.BannerTheme enum Warning
+Mateu.Uidl.Bar ctor(System.Double, System.Double, System.Double, System.String = null, System.String = null)
+Mateu.Uidl.Bar property System.Double Length { get;init; }
+Mateu.Uidl.Bar property System.Double Scale { get;init; }
+Mateu.Uidl.Bar property System.Double Start { get;init; }
+Mateu.Uidl.Bar property System.String Label { get;init; }
+Mateu.Uidl.Bar property System.String Tone { get;init; }
+Mateu.Uidl.Bar static method Mateu.Uidl.Bar Percent(System.Double)
 Mateu.Uidl.BoardLayout ctor()
 Mateu.Uidl.BoardLayout property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.BoardLayoutRow> Rows { get;init; }
 Mateu.Uidl.BoardLayoutItem ctor()
@@ -422,7 +431,10 @@ Mateu.Uidl.Calendar property System.Collections.Generic.IReadOnlyList<Mateu.Uidl
 Mateu.Uidl.Calendar property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CalendarEvent> Events { get;init; }
 Mateu.Uidl.Calendar property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CalendarView> Views { get;init; }
 Mateu.Uidl.Calendar property System.DateOnly? Month { get;init; }
+Mateu.Uidl.Calendar property System.Int32? PastDays { get;init; }
+Mateu.Uidl.Calendar property System.Int32? RollingDays { get;init; }
 Mateu.Uidl.Calendar property System.String DayActionId { get;init; }
+Mateu.Uidl.Calendar property System.String ViewActionId { get;init; }
 Mateu.Uidl.CalendarDay ctor(System.DateOnly?, System.String, System.String = null)
 Mateu.Uidl.CalendarDay property System.DateOnly? Date { get;init; }
 Mateu.Uidl.CalendarDay property System.String Label { get;init; }
@@ -448,6 +460,7 @@ Mateu.Uidl.CalendarPage method System.Void GoToday()
 Mateu.Uidl.CalendarPage method System.Void NextMonth()
 Mateu.Uidl.CalendarPage method System.Void PreviousMonth()
 Mateu.Uidl.CalendarPage method System.Void SwitchView(System.String)
+Mateu.Uidl.CalendarPage method System.Void SwitchView(System.String, System.String)
 Mateu.Uidl.CalendarPage property System.Boolean DaysClickable { get; }
 Mateu.Uidl.CalendarPage property System.Boolean ShowCreate { get; }
 Mateu.Uidl.CalendarPage property System.String EventId { get;set; }
@@ -456,12 +469,17 @@ Mateu.Uidl.CalendarPage property System.String View { get;set; }
 Mateu.Uidl.CalendarPage virtual method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CalendarDay> Days(System.DateOnly, System.DateOnly)
 Mateu.Uidl.CalendarPage virtual method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CalendarView> Views()
 Mateu.Uidl.CalendarPage virtual method System.DateOnly InitialMonth()
+Mateu.Uidl.CalendarPage virtual method System.Int32 PastDays()
+Mateu.Uidl.CalendarPage virtual method System.Int32 RollingDays()
 Mateu.Uidl.CalendarPage virtual method System.Object ActionOnDay(System.DateOnly)
 Mateu.Uidl.CalendarPage virtual method System.Object CreateAction()
 Mateu.Uidl.CalendarView enum Day
 Mateu.Uidl.CalendarView enum List
 Mateu.Uidl.CalendarView enum Month
+Mateu.Uidl.CalendarView enum Past
+Mateu.Uidl.CalendarView enum Rolling
 Mateu.Uidl.CalendarView enum Week
+Mateu.Uidl.CalendarView enum Year
 Mateu.Uidl.CalloutCard ctor()
 Mateu.Uidl.CalloutCard property System.String ActionId { get;init; }
 Mateu.Uidl.CalloutCard property System.String CtaLabel { get;init; }
@@ -590,6 +608,7 @@ Mateu.Uidl.CommentThread ctor()
 Mateu.Uidl.CommentThread property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Comment> Comments { get;init; }
 Mateu.Uidl.CompactAttribute ctor()
 Mateu.Uidl.ComparisonCard ctor()
+Mateu.Uidl.ComparisonCard property System.Boolean LowerIsBetter { get;init; }
 Mateu.Uidl.ComparisonCard property System.String Delta { get;init; }
 Mateu.Uidl.ComparisonCard property System.String LeftLabel { get;init; }
 Mateu.Uidl.ComparisonCard property System.String LeftValue { get;init; }
@@ -629,6 +648,11 @@ Mateu.Uidl.ConfirmDialog property System.String OpenedCondition { get;init; }
 Mateu.Uidl.ConfirmDialog property System.String RejectActionId { get;init; }
 Mateu.Uidl.ConfirmDialog property System.String RejectText { get;init; }
 Mateu.Uidl.ConfirmOnNavigationIfDirtyAttribute ctor()
+Mateu.Uidl.ConfirmationTexts ctor(System.String = null, System.String = null, System.String = null, System.String = null)
+Mateu.Uidl.ConfirmationTexts property System.String ConfirmationText { get;init; }
+Mateu.Uidl.ConfirmationTexts property System.String DenialText { get;init; }
+Mateu.Uidl.ConfirmationTexts property System.String Message { get;init; }
+Mateu.Uidl.ConfirmationTexts property System.String Title { get;init; }
 Mateu.Uidl.ConflictPolicy enum Ask
 Mateu.Uidl.ConflictPolicy enum ClientWins
 Mateu.Uidl.ConflictPolicy enum MergeFields
@@ -684,6 +708,7 @@ Mateu.Uidl.Crud<T> static method System.String IdOf(T)
 Mateu.Uidl.Crud<T> virtual method Mateu.Uidl.ListingData<T> Search(Mateu.Uidl.SearchRequest)
 Mateu.Uidl.Crud<T> virtual method Mateu.Uidl.PageResult<T> Find(System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, Mateu.Uidl.Pageable)
 Mateu.Uidl.Crud<T> virtual method Mateu.Uidl.PageResult<T> Find(System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FilterCriterion>, Mateu.Uidl.Pageable)
+Mateu.Uidl.Crud<T> virtual method System.Collections.Generic.IReadOnlyList<System.String> GridLayouts()
 Mateu.Uidl.Crud<T> virtual method System.String NextIdAfter(System.String)
 Mateu.Uidl.Crud<T> virtual method System.Void Delete(System.String)
 Mateu.Uidl.Crud<T> virtual method System.Void DeleteAllById(System.Collections.Generic.IReadOnlyList<System.String>)
@@ -759,6 +784,7 @@ Mateu.Uidl.DeclaredRestSource property Mateu.Uidl.RestSourceKind Kind { get;init
 Mateu.Uidl.DeclaredRestSource property System.String Id { get;init; }
 Mateu.Uidl.Density enum Compact
 Mateu.Uidl.Density enum Default
+Mateu.Uidl.Density enum Dense
 Mateu.Uidl.DetailFormAttribute ctor()
 Mateu.Uidl.DetailFormAttribute property System.Int32 Columns { get;set; }
 Mateu.Uidl.DetailFormAttribute property System.String MinHeightWhenDetailVisible { get;set; }
@@ -1086,6 +1112,7 @@ Mateu.Uidl.FormField property System.Boolean ReadOnly { get;init; }
 Mateu.Uidl.FormField property System.Boolean Required { get;init; }
 Mateu.Uidl.FormField property System.Boolean StepButtonsVisible { get;init; }
 Mateu.Uidl.FormField property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Attributes { get;init; }
+Mateu.Uidl.FormField property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Tones { get;init; }
 Mateu.Uidl.FormField property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FieldButton> FieldActions { get;init; }
 Mateu.Uidl.FormField property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.GridColumn> Columns { get;init; }
 Mateu.Uidl.FormField property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> Options { get;init; }
@@ -1141,6 +1168,10 @@ Mateu.Uidl.FragmentVary const field System.String Key
 Mateu.Uidl.FragmentVary const field System.String None
 Mateu.Uidl.FragmentVary const field System.String Shared
 Mateu.Uidl.FragmentVary const field System.String User
+Mateu.Uidl.FrozenAttribute ctor(Mateu.Uidl.FrozenEdge = Start)
+Mateu.Uidl.FrozenAttribute property Mateu.Uidl.FrozenEdge Edge { get; }
+Mateu.Uidl.FrozenEdge enum End
+Mateu.Uidl.FrozenEdge enum Start
 Mateu.Uidl.FullWidth ctor()
 Mateu.Uidl.FullWidth property Mateu.Uidl.IComponent Content { get;init; }
 Mateu.Uidl.Funnel ctor()
@@ -1368,6 +1399,7 @@ Mateu.Uidl.ICalendarPage abstract method System.Void NextMonth()
 Mateu.Uidl.ICalendarPage abstract method System.Void PreviousMonth()
 Mateu.Uidl.ICalendarPage abstract method System.Void SwitchView(System.String)
 Mateu.Uidl.ICalendarPage virtual method System.Void GoToDate(System.String)
+Mateu.Uidl.ICalendarPage virtual method System.Void SwitchView(System.String, System.String)
 Mateu.Uidl.ICollectionDetail abstract method System.Object CollectionPage()
 Mateu.Uidl.ICollectionDetail abstract method System.Void Select(System.String)
 Mateu.Uidl.ICollectionDetail const field System.String CollectionId
@@ -1668,6 +1700,7 @@ Mateu.Uidl.Listing<TFilters,TRow> ctor()
 Mateu.Uidl.Listing<TFilters,TRow> property System.Boolean CsvExportable { get; }
 Mateu.Uidl.Listing<TFilters,TRow> property System.Boolean ExcelExportable { get; }
 Mateu.Uidl.Listing<TFilters,TRow> property System.Boolean PdfExportable { get; }
+Mateu.Uidl.Listing<TFilters,TRow> virtual method System.Collections.Generic.IReadOnlyList<System.String> GridLayouts()
 Mateu.Uidl.Listing<TFilters,TRow> virtual method System.String GridLayout()
 Mateu.Uidl.ListingColumn ctor(System.String, System.String)
 Mateu.Uidl.ListingColumn property System.Boolean Frozen { get;init; }
@@ -1715,6 +1748,7 @@ Mateu.Uidl.ListingComponent property System.Collections.Generic.IReadOnlyList<Ma
 Mateu.Uidl.ListingComponent property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> PreSearch { get;init; }
 Mateu.Uidl.ListingComponent property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ListingColumn> Columns { get;init; }
 Mateu.Uidl.ListingComponent property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ToneRule> RowToneWhen { get;init; }
+Mateu.Uidl.ListingComponent property System.Collections.Generic.IReadOnlyList<System.String> GridLayouts { get;init; }
 Mateu.Uidl.ListingComponent property System.Collections.Generic.IReadOnlyList<System.String> GroupColumns { get;init; }
 Mateu.Uidl.ListingComponent property System.Int32 InitialPage { get;init; }
 Mateu.Uidl.ListingComponent property System.Int32 PageSize { get;init; }
@@ -1829,6 +1863,7 @@ Mateu.Uidl.MatrixCell ctor(System.String)
 Mateu.Uidl.MatrixCell property System.Boolean Disabled { get;init; }
 Mateu.Uidl.MatrixCell property System.Boolean Link { get;init; }
 Mateu.Uidl.MatrixCell property System.Boolean Past { get;init; }
+Mateu.Uidl.MatrixCell property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Values { get;init; }
 Mateu.Uidl.MatrixCell property System.String Icon { get;init; }
 Mateu.Uidl.MatrixCell property System.String Mark { get;init; }
 Mateu.Uidl.MatrixCell property System.String Tone { get;init; }
@@ -1836,6 +1871,7 @@ Mateu.Uidl.MatrixCell property System.String Tooltip { get;init; }
 Mateu.Uidl.MatrixCell property System.String Value { get;init; }
 Mateu.Uidl.MatrixCell static method Mateu.Uidl.MatrixCell None()
 Mateu.Uidl.MatrixCell static method Mateu.Uidl.MatrixCell Of(System.Object)
+Mateu.Uidl.MatrixCell static method Mateu.Uidl.MatrixCell OfLayers(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<System.String,System.Object>>)
 Mateu.Uidl.MatrixColumn ctor(System.String, System.String)
 Mateu.Uidl.MatrixColumn property Mateu.Uidl.MatrixEditor Editor { get;init; }
 Mateu.Uidl.MatrixColumn property System.Boolean Past { get;init; }
@@ -1856,7 +1892,9 @@ Mateu.Uidl.MatrixEditor static method Mateu.Uidl.MatrixEditor Number()
 Mateu.Uidl.MatrixEditor static method Mateu.Uidl.MatrixEditor Text()
 Mateu.Uidl.MatrixEdits static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixEdits+Edit> EditsOf(System.Object)
 Mateu.Uidl.MatrixEdits static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixEdits+Edit> From(Mateu.Dtos.RunActionRqDto, System.String)
+Mateu.Uidl.MatrixEdits static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixEdits+Edit> From(Mateu.Dtos.RunActionRqDto, System.String, System.String)
 Mateu.Uidl.MatrixEdits static method System.String StateKey(System.String)
+Mateu.Uidl.MatrixEdits static method System.String StateKey(System.String, System.String)
 Mateu.Uidl.MatrixEdits+Edit ctor(System.String, System.String, System.String)
 Mateu.Uidl.MatrixEdits+Edit property System.String ColumnId { get;init; }
 Mateu.Uidl.MatrixEdits+Edit property System.String RowId { get;init; }
@@ -1867,6 +1905,7 @@ Mateu.Uidl.MatrixGrid property Mateu.Uidl.MatrixSelectionMode Selection { get;in
 Mateu.Uidl.MatrixGrid property System.Boolean RowFilter { get;init; }
 Mateu.Uidl.MatrixGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixColumn> AttributeColumns { get;init; }
 Mateu.Uidl.MatrixGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixColumn> Columns { get;init; }
+Mateu.Uidl.MatrixGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixLayer> Layers { get;init; }
 Mateu.Uidl.MatrixGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixLegendItem> Legend { get;init; }
 Mateu.Uidl.MatrixGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixSection> Sections { get;init; }
 Mateu.Uidl.MatrixGrid property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixSelectionAction> SelectionActions { get;init; }
@@ -1877,9 +1916,18 @@ Mateu.Uidl.MatrixGrid property System.String CellActionId { get;init; }
 Mateu.Uidl.MatrixGrid property System.String EditActionId { get;init; }
 Mateu.Uidl.MatrixGrid property System.String RowHeaderLabel { get;init; }
 Mateu.Uidl.MatrixGrid property System.String SelectionActionId { get;init; }
+Mateu.Uidl.MatrixGrid property System.String WindowActionId { get;init; }
+Mateu.Uidl.MatrixGrid property System.String WindowLabel { get;init; }
+Mateu.Uidl.MatrixGrid property System.String WindowStart { get;init; }
 Mateu.Uidl.MatrixGrid static method Mateu.Uidl.MatrixGrid MonthDayStrip(System.String, System.DateOnly, System.DateOnly, System.Func<System.DateOnly,Mateu.Uidl.MatrixCell>, System.Globalization.CultureInfo = null)
 Mateu.Uidl.MatrixGrid static method System.String DayColumnId(System.Int32)
 Mateu.Uidl.MatrixGrid static method System.String MonthRowId(System.Int32, System.Int32)
+Mateu.Uidl.MatrixLayer ctor(System.String, System.String = null)
+Mateu.Uidl.MatrixLayer property Mateu.Uidl.MatrixEditor Editor { get;init; }
+Mateu.Uidl.MatrixLayer property System.Boolean Editable { get;init; }
+Mateu.Uidl.MatrixLayer property System.Boolean Hidden { get;init; }
+Mateu.Uidl.MatrixLayer property System.String Id { get;init; }
+Mateu.Uidl.MatrixLayer property System.String Label { get;init; }
 Mateu.Uidl.MatrixLegendItem ctor(System.String, System.String, Mateu.Uidl.MatrixLegendKind = Fill)
 Mateu.Uidl.MatrixLegendItem property Mateu.Uidl.MatrixLegendKind Kind { get;init; }
 Mateu.Uidl.MatrixLegendItem property System.String Label { get;init; }
@@ -1907,12 +1955,16 @@ Mateu.Uidl.MatrixSection property System.String Title { get;init; }
 Mateu.Uidl.MatrixSelection static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixSelection+Cell> CellsOf(System.Object)
 Mateu.Uidl.MatrixSelection static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixSelection+Cell> From(Mateu.Dtos.RunActionRqDto, System.String)
 Mateu.Uidl.MatrixSelection static method System.Collections.Generic.IReadOnlyList<System.DateOnly> Dates(Mateu.Dtos.RunActionRqDto, System.String)
+Mateu.Uidl.MatrixSelection static method System.String Parameter(Mateu.Dtos.RunActionRqDto, System.String)
 Mateu.Uidl.MatrixSelection static method System.String StateKey(System.String)
 Mateu.Uidl.MatrixSelection+Cell ctor(System.String, System.String)
 Mateu.Uidl.MatrixSelection+Cell property System.String ColumnId { get;init; }
 Mateu.Uidl.MatrixSelection+Cell property System.String RowId { get;init; }
 Mateu.Uidl.MatrixSelectionAction ctor(System.String, System.String)
+Mateu.Uidl.MatrixSelectionAction property Mateu.Uidl.ConfirmationTexts Confirmation { get;init; }
+Mateu.Uidl.MatrixSelectionAction property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> Parameters { get;init; }
 Mateu.Uidl.MatrixSelectionAction property System.String ActionId { get;init; }
+Mateu.Uidl.MatrixSelectionAction property System.String Group { get;init; }
 Mateu.Uidl.MatrixSelectionAction property System.String Icon { get;init; }
 Mateu.Uidl.MatrixSelectionAction property System.String Label { get;init; }
 Mateu.Uidl.MatrixSelectionMode enum Cell
@@ -1922,6 +1974,10 @@ Mateu.Uidl.MatrixSelectionMode enum RowRange
 Mateu.Uidl.MatrixToneRule ctor(System.String, System.String)
 Mateu.Uidl.MatrixToneRule property System.String Tone { get;init; }
 Mateu.Uidl.MatrixToneRule property System.String When { get;init; }
+Mateu.Uidl.MatrixWindow const field System.String DirectionParameter
+Mateu.Uidl.MatrixWindow const field System.String StartParameter
+Mateu.Uidl.MatrixWindow static method System.Int32 Step(Mateu.Dtos.RunActionRqDto)
+Mateu.Uidl.MatrixWindow static method System.String Start(Mateu.Dtos.RunActionRqDto)
 Mateu.Uidl.MenuBar ctor()
 Mateu.Uidl.MenuBar property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MenuOption> Options { get;init; }
 Mateu.Uidl.MenuDisplay const field System.String Cards
@@ -2439,6 +2495,8 @@ Mateu.Uidl.QueueGroup property System.String Label { get;init; }
 Mateu.Uidl.QueueItem ctor()
 Mateu.Uidl.QueueItem property System.Boolean Selected { get;init; }
 Mateu.Uidl.QueueItem property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Chip> Badges { get;init; }
+Mateu.Uidl.QueueItem property System.String ActionId { get;init; }
+Mateu.Uidl.QueueItem property System.String ActionLabel { get;init; }
 Mateu.Uidl.QueueItem property System.String Caption { get;init; }
 Mateu.Uidl.QueueItem property System.String Id { get;init; }
 Mateu.Uidl.QueueItem property System.String Title { get;init; }

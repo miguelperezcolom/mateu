@@ -5,4 +5,4 @@ import { createContext } from 'react';
  * the FIRST field a rejected save marked invalid (the web's focusFirstInvalidField) — the fields were
  * marked, but the focus stayed where it was and a screen-reader user did not know where to go.
  */
-export const FieldFocusRegistrar = createContext<((focus: () => void) => void) | null>(null);
+export const FieldFocusRegistrar = createContext<((focus: () => void, isFocused?: () => boolean) => void) | null>(null);

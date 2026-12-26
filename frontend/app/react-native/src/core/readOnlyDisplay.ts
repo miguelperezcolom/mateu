@@ -13,6 +13,19 @@ export interface ReadOnlyFieldLike {
   dataType?: string;
   stereotype?: string;
   options?: { value?: unknown; label?: string }[];
+  /** A status field's tones (value → success | warning | danger | info | neutral), from @Status. */
+  tones?: Record<string, string> | null;
+}
+
+const DECLARED_TONES: Record<string, string> = {
+  success: 'success', warning: 'warning', danger: 'danger', error: 'danger', info: 'info', neutral: 'neutral', none: 'neutral',
+};
+
+/** The tone a status field DECLARES for a raw value (its `tones`, by the value or its upper case), else null. */
+export function declaredStatusTone(tones: Record<string, string> | null | undefined, raw: string): string | null {
+  if (!tones) return null;
+  const declared = tones[raw] ?? tones[raw.trim().toUpperCase()];
+  return declared ? DECLARED_TONES[String(declared).trim().toLowerCase()] ?? null : null;
 }
 
 /** Whether the field is an amount of money (either channel of the wire's money contract). */
@@ -69,7 +82,8 @@ export function readOnlyStatus(f: ReadOnlyFieldLike, value: unknown): { label: s
     return { label: String(v['message'] ?? v['value'] ?? ''), tone: String(v['type'] ?? 'neutral').toLowerCase() };
   }
   const raw = String(value);
-  return { label: optionLabelOf(f, raw) ?? humanizeConstant(raw), tone: toneOfStatusWord(raw) };
+  // the tone the field declares for the value (@Status's mappings) wins over the word's
+  return { label: optionLabelOf(f, raw) ?? humanizeConstant(raw), tone: declaredStatusTone(f.tones, raw) ?? toneOfStatusWord(raw) };
 }
 
 /** The text of a read-only (non-status) field: money formatted, an option's label, else as is. */

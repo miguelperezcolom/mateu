@@ -32,8 +32,8 @@ test('on a phone a table listing is drawn as list items, unless it needs its col
   assert.equal(listItemsOnPhone({ columns: cols }, { totals: { size: '3' } }), false)
   assert.equal(listItemsOnPhone({}), false)
   // the table and the items never at once
-  assert.match(body, /mateuListing\.showCards \|\| \(\$application\.variables\.mateuListing\.phoneItems && \$application\.variables\.mateuNarrow\)/)
-  assert.match(body, /!\$application\.variables\.mateuListing\.cardLayout && !\(\$application\.variables\.mateuListing\.phoneItems && \$application\.variables\.mateuNarrow\)/)
+  assert.match(body, /mateuListing\.showCards \|\| \$application\.variables\.mateuListing\.listLayout \|\| \(\$application\.variables\.mateuListing\.phoneItems && \$application\.variables\.mateuNarrow\)/)
+  assert.match(body, /!\$application\.variables\.mateuListing\.cardLayout && !\(\$application\.variables\.mateuListing\.phoneItems && \$application\.variables\.mateuNarrow\) && !\$application\.variables\.mateuListing\.listLayout/)
 })
 
 test('a card\'s row actions follow the table\'s rule', () => {
@@ -198,4 +198,32 @@ test('texts are measured with the font that paints them, once it is there', () =
     globalThis.document.fonts.check = () => { throw new Error('no fonts') }
     assert.equal(textPx('Created', 'header'), estimated[0])
   } finally { delete globalThis.document }
+})
+
+test('the reader\'s text spacing (WCAG 1.4.12) widens a column\'s texts, and a change projects the screen again', async () => {
+  const { currentTextSpacing, setDenseListener } = await import('./density.mjs')
+  const plain = textPx('Room type', 'header')
+  let css = { letterSpacing: '2px', wordSpacing: '3px', lineHeight: '15px' }
+  let probe = null
+  let resized = null
+  let projected = 0
+  globalThis.document = {
+    body: { appendChild: (e) => { probe = e } },
+    createElement: () => ({ style: {}, setAttribute() {}, offsetWidth: 18, offsetHeight: 11 }),
+    getElementById: (id) => (probe && id === probe.id ? probe : null),
+    defaultView: { getComputedStyle: () => css, ResizeObserver: class { constructor(fn) { resized = fn } observe() {} } },
+  }
+  setDenseListener(() => { projected++ })
+  try {
+    // 9 characters and one space, read on 10px text: a 16px header takes 1.6 times as much
+    assert.equal(textPx('Room type', 'header'), plain + (9 * 2 + 3) * 1.6)
+    resized()
+    css = { letterSpacing: '0px', wordSpacing: '0px', lineHeight: '15px' }
+    assert.equal(textPx('Room type', 'header'), plain + 21 * 1.6, 'read once, until it changes')
+    probe.offsetWidth = 12
+    resized()
+    assert.equal(projected, 1, 'in the ordinary density too')
+    assert.deepEqual(currentTextSpacing(), { letter: 0, word: 0, line: 1.5 })
+    assert.equal(textPx('Room type', 'header'), plain)
+  } finally { setDenseListener(null); delete globalThis.document }
 })

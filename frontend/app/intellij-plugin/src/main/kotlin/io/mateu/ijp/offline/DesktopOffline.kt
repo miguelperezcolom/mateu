@@ -69,18 +69,21 @@ class DesktopOffline(
     filesDir: File,
     val connectivity: Connectivity = Connectivity(api.baseUrl),
 ) : OfflineGate {
+    /** Only ever with a token of the person this copy belongs to (see [MateuApiClient.runActionWithHeaders]). */
+    val asOwner: (String?) -> Boolean = { token -> ownerOf(token, api.tokenProvider.sessionScope(), api.tokenProvider::personOf) == owner }
+
     private val local = LocalFileBytes(File(filesDir, "files"))
 
     val session = OfflineSession(OfflineSession.Ports(
         uiId = uiKey, owner = owner,
         openStore = { create -> databases.open(uiKey, owner, create) },
-        call = { app, actionId, parameters, headers -> toMap(api.runActionWithHeaders(app.route, "", actionId, app.serverSideType, "mateu-offline", emptyMap(), emptyMap(), parameters, headers)) },
+        call = { app, actionId, parameters, headers -> toMap(api.runActionWithHeaders(app.route, "", actionId, app.serverSideType, "mateu-offline", emptyMap(), emptyMap(), parameters, headers, asOwner)) },
         sendAction = { action, headers -> sendQueued(action, headers) },
         currentOwner = currentOwner,
         online = { connectivity.online },
         locale = locale,
         notify = notify,
-        files = DesktopFilesPort(api, local),
+        files = DesktopFilesPort(api, local, asOwner),
         keepFilesLocally = local::keep,
     ))
 
@@ -95,7 +98,7 @@ class DesktopOffline(
 
     private fun sendQueued(action: Row, headers: Map<String, String>): Row = toMap(api.runActionWithHeaders(
         action.str("route"), action.str("consumedRoute") ?: "", action.str("actionId"), action.str("serverSideType"),
-        action.str("initiatorComponentId"), action["componentState"].asRow().orEmpty(), emptyMap(), action["parameters"].asRow().orEmpty(), headers,
+        action.str("initiatorComponentId"), action["componentState"].asRow().orEmpty(), emptyMap(), action["parameters"].asRow().orEmpty(), headers, asOwner,
     ))
 
     /** A catalogue REST source call (a YAML page): answered here when a dataset binds it and the connection is down. */
@@ -110,10 +113,6 @@ class DesktopOffline(
 
     /** Picks an earlier activation up (its database exists): this UI opens offline from its first screen. */
     fun resume(): Boolean = session.resume()
-
-    /** Is the answer an App that declares offline data? (cheap: no conversion of other answers) */
-    private fun declaresOffline(increment: JsonNode): Boolean =
-        increment.path("fragments").any { f -> f.path("component").path("metadata").let { it.path("type").asText() == "App" && it.path("offline").asBoolean(false) } }
 
     /** Where a request meets offline operation (MateuApiClient.runAction calls it). */
     override fun via(rq: OfflineSession.Request, send: () -> JsonNode): JsonNode {
@@ -137,6 +136,8 @@ class DesktopOffline(
         }
         if (!session.active && !declaresOffline(increment)) return increment
         if (session.active && !covered) return increment
+        // somebody else signed in while it was on its way: their answer isn't for this person's copy
+        if (runCatching(currentOwner).getOrNull() != session.owner) return increment
         return runCatching { toNode(session.observe(rq, toMap(increment))) }
             .onFailure { println("[Mateu] offline: an answer could not be observed (${it.javaClass.simpleName}: ${it.message?.take(200)})") }
             .getOrDefault(increment)
@@ -175,26 +176,156 @@ class DesktopOffline(
     companion object {
         private val JSON = ObjectMapper()
 
-        /**
-         * The owner a database belongs to: a digest of iss + sub + tenant of the signed-in person, read
-         * off a JWT access token (never verified here — the server verifies it; this only partitions the
-         * device's data). No sign-in configured → "anonymous". An opaque token → the session scope
-         * (issuer + client): one person per IdP and OS account on this computer — a documented gap.
-         */
-        fun ownerOf(token: String?, scope: String?): String? {
-            if (scope == null) return "anonymous"
+        /** Is the answer an App that declares offline data? (cheap: no conversion of other answers) */
+        fun declaresOffline(increment: JsonNode): Boolean =
+            increment.path("fragments").any { f -> f.path("component").path("metadata").let { it.path("type").asText() == "App" && it.path("offline").asBoolean(false) } }
+
+        /** The person a JWT names — a digest of its iss + sub + tenant; null for any other token. Never verified
+         *  here: the server verifies it, this only partitions the device's data. */
+        fun personOfJwt(token: String?): String? {
             val claims = token?.split('.')?.takeIf { it.size == 3 }?.let {
                 runCatching { JSON.readValue(Base64.getUrlDecoder().decode(it[1].trimEnd('=')), Map::class.java) }.getOrNull()
-            }
-            val sub = claims?.get("sub")?.toString()
-            if (sub != null) {
-                val tenant = (claims["tid"] ?: claims["tenant"] ?: claims["tenant_id"] ?: "").toString()
-                return OfflineDatabases.digest("${claims["iss"] ?: ""}|$sub|$tenant")
-            }
-            if (token != null) return OfflineDatabases.digest("scope|$scope")
-            return null
+            } ?: return null
+            val sub = claims["sub"]?.toString() ?: return null
+            val tenant = (claims["tid"] ?: claims["tenant"] ?: claims["tenant_id"] ?: "").toString()
+            return OfflineDatabases.digest("${claims["iss"] ?: ""}|$sub|$tenant")
         }
+
+        /**
+         * The owner a database belongs to: the person the access token names, else the one its sign-in's id
+         * token named ([personOf]). A token that names nobody → null: online only, as on the web (webOwner.ts),
+         * since a copy that can't be matched to a person could be shown or sent as somebody else. No sign-in
+         * configured and no token → "anonymous"; a token all the same (sign-in was configured with the UI
+         * open) → null, nobody this copy knows.
+         */
+        fun ownerOf(token: String?, scope: String?, personOf: (String) -> String? = { null }): String? {
+            if (scope == null) return if (token.isNullOrBlank()) ANONYMOUS else null
+            if (token.isNullOrBlank()) return null
+            return personOfJwt(token) ?: personOf(token)
+        }
+
+        /** A token typed in by hand that names nobody: it is a sign-in of its own, the same one when typed again. */
+        fun ownerOfTypedToken(token: String) = OfflineDatabases.digest("token|$token")
+
+        const val ANONYMOUS = "anonymous"
+
+        /** The copy everybody whose token names nobody shared up to 3.3.3: nobody's now ([NobodysChanges]). */
+        fun sharedOwner(scope: String) = OfflineDatabases.digest("scope|$scope")
     }
+}
+
+/**
+ * Who is signed in to a UI with sign-in, by its token; and the last one seen, for when there is no token
+ * (offline it can't be renewed).
+ */
+class SignedInOwner(
+    private val tokens: io.mateu.ijp.api.TokenProvider,
+    private val scope: String,
+    private val isSignedIn: () -> Boolean,
+    private val read: () -> String?,
+    private val write: (String?) -> Unit,
+) {
+    /** everybody whose token this open UI has seen ("?" = a token that names nobody) */
+    private val seen = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    private fun ownerOf(token: String?): String? {
+        val owner = DesktopOffline.ownerOf(token, scope, tokens::personOf)
+        if (owner != null || token != null) seen += owner ?: "?"
+        // a token that names nobody: whoever was here before is not the one signed in now
+        if ((owner != null || token != null) && read() != owner) write(owner)
+        return owner
+    }
+
+    fun held(): String? = ownerOf(tokens.heldToken())
+
+    /** Whether the UI has only ever been [person]'s (null = somebody no token names): what it shows may stay. */
+    fun onlyOf(person: String?): Boolean = seen.all { it == person }
+
+    /** Nobody signed in has used it yet. */
+    val unused: Boolean get() = seen.isEmpty()
+
+    /** Whoever was seen last. */
+    fun last(): String? = read()
+
+    fun find(): String? {
+        // signed out: nobody — the database stays locked until the same person signs in
+        if (!isSignedIn()) return null
+        val token = try { tokens.accessToken() } catch (e: io.mateu.ijp.api.PersonChangedException) { return null } catch (e: Exception) { null }
+        if (token != null) return ownerOf(token)
+        // with no connection: their copy opens all the same, so the UI has been theirs
+        return read()?.takeIf { it != DesktopOffline.sharedOwner(scope) }?.also { seen += it }
+    }
+}
+
+/**
+ * The changes on this computer that can't be tied to anybody: made with no sign-in, before it was set up, or
+ * in the copy everybody whose token names nobody shared up to 3.3.3. Whoever signs in is told only how many
+ * there are and may discard them: nobody can check whose they are, so they are not shown, given or sent.
+ */
+class NobodysChanges(private val databases: OfflineDatabases, private val uiKey: String, scopes: Collection<String>, private val filesDirOf: (owner: String) -> File) {
+    private val owners = listOf(DesktopOffline.ANONYMOUS) + scopes.map(DesktopOffline::sharedOwner)
+    private var found: Map<String, List<String>>? = null
+
+    private fun <T> open(owner: String, use: (OfflineSession) -> T): T? {
+        if (!databases.fileOf(uiKey, owner).exists()) return null
+        val files = LocalFileBytes(File(filesDirOf(owner), "files"))
+        val session = OfflineSession(OfflineSession.Ports(
+            uiId = uiKey, owner = owner,
+            openStore = { databases.open(uiKey, owner, create = false) },
+            call = { _, _, _, _ -> throw TransportException(401, "HTTP 401: not the owner") },
+            currentOwner = { null }, online = { false },
+            files = object : OfflineFiles.Port {
+                override fun upload(localRef: String, ticket: UploadTicket): String = throw TransportException(401, "HTTP 401: not the owner")
+                override fun release(localRef: String) = files.remove(OfflineFiles.parseLocalFileRef(localRef)?.id)
+            },
+        ))
+        return try { session.resume(); use(session) } finally { session.close() }
+    }
+
+    /** How many, counted once: nobody adds to them while a UI with sign-in is open. Off the EDT. */
+    @Synchronized
+    fun count(): Int = (found ?: owners.associateWith { owner -> open(owner) { s -> s.entries().map { it.changeId } }.orEmpty() }
+        .also { found = it }).values.sumOf { it.size }
+
+    /** Discards the ones [count] told about, and only those. */
+    @Synchronized
+    fun discard() {
+        found.orEmpty().forEach { (owner, ids) -> if (ids.isNotEmpty()) open(owner) { s -> ids.forEach(s::discard) } }
+        found = null
+    }
+}
+
+/**
+ * Who is signed in, read on every request. A token at hand says it at once, so another person's sign-in
+ * and a sign-out count from the next request. Only the answer without a token is kept for a few seconds:
+ * finding it asks the provider for a new one.
+ */
+class OwnerCache(
+    private val held: () -> String?,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val compute: () -> String?,
+) {
+    private class Answer(val value: String?, val at: Long)
+
+    @Volatile private var answer: Answer? = null
+    @Volatile private var signOuts = 0
+
+    fun get(): String? {
+        runCatching(held).getOrNull()?.let { answer = null; return it }
+        val time = now()
+        answer?.takeIf { time - it.at <= 5_000 }?.let { return it.value }
+        val before = signOuts
+        val value = runCatching(compute).getOrNull()
+        synchronized(this) {
+            // somebody signed out while it was being found: it is of the session before
+            if (signOuts != before) return null
+            answer = Answer(value, time)
+        }
+        return value
+    }
+
+    /** Signing out. */
+    fun clear() = synchronized(this) { signOuts++; answer = null }
 }
 
 /** Where a Mateu request meets offline operation ([MateuApiClient.offline]). */
@@ -212,11 +343,26 @@ class OwnerBoundOffline(
     private val owner: () -> String?,
     private val make: (owner: String, connectivity: Connectivity) -> DesktopOffline,
     val connectivity: Connectivity,
+    /** Signing out: whoever [owner] remembers without a token is forgotten. */
+    private val forgetOwner: () -> Unit = {},
+    /** Signed out, but the data to delete at sign-out could not be deleted. */
+    private val onNotWiped: () -> Unit = {},
+    /** What nobody can be tied to, told to whoever is signed in; null for a UI with no sign-in. */
+    val nobodys: NobodysChanges? = null,
+    /** Whether whoever is signed in now is the only one this open UI has been used by. */
+    val stillTheirs: () -> Boolean = { true },
+    /** Whether somebody is signed in whom no token names. */
+    private val namesNobody: () -> Boolean = { false },
+    private val onNameless: () -> Unit = {},
 ) : OfflineGate {
     @Volatile var current: DesktopOffline? = null
         private set
     private val listeners = CopyOnWriteArrayList<(DesktopOffline?) -> Unit>()
     @Volatile private var disposed = false
+
+    /** The UI has offline data and there is no copy, because the sign-in doesn't say who it is of. */
+    @Volatile var nameless = false
+        private set
 
     fun subscribe(listener: (DesktopOffline?) -> Unit): () -> Unit {
         listeners += listener
@@ -238,8 +384,9 @@ class OwnerBoundOffline(
     }
 
     override fun via(rq: OfflineSession.Request, send: () -> JsonNode): JsonNode {
-        val offline = refresh() ?: return send()
-        return offline.via(rq, send)
+        val offline = refresh()
+        if (offline != null) { nameless = false; return offline.via(rq, send) }
+        return send().also { if (DesktopOffline.declaresOffline(it) && namesNobody()) { nameless = true; onNameless() } }
     }
 
     /** Whether whoever is signed in now works offline (an `offline = QUEUE` action can be kept). */
@@ -253,11 +400,19 @@ class OwnerBoundOffline(
     fun interceptRest(call: RestSources.Call, online: () -> JsonNode): JsonNode =
         refresh()?.interceptRest(call, online) ?: online()
 
-    /** Sign-out: the `wipeOnSignOut` datasets go, the database is closed (locked until the same person is back). */
+    /**
+     * Sign-out: the `wipeOnSignOut` datasets go, the database is closed (locked until the same person is
+     * back) and [endSession] drops the tokens. One step for [refresh]: in between it would open the copy again.
+     */
     @Synchronized
-    fun signOut() {
-        current?.session?.signOut()
+    fun signOut(endSession: () -> Unit = {}) {
+        // whatever happens to the copy, the session ends
+        val wiped = current?.let { copy -> runCatching { copy.session.signOut() }.getOrDefault(false) } ?: true
         current = null
+        try { endSession() } finally {
+            forgetOwner()
+            if (!wiped) onNotWiped()
+        }
         listeners.forEach { runCatching { it(null) } }
     }
 
@@ -297,19 +452,29 @@ class LocalFileBytes(private val dir: File) {
 }
 
 /** The engine's upload port on the desktop: the plugin's own [io.mateu.ijp.ui.FileUploader]. */
-class DesktopFilesPort(private val api: MateuApiClient, private val bytes: LocalFileBytes) : OfflineFiles.Port {
+class DesktopFilesPort(
+    private val api: MateuApiClient,
+    private val bytes: LocalFileBytes,
+    private val mayGoWith: (token: String?) -> Boolean = { true },
+) : OfflineFiles.Port {
     override fun upload(localRef: String, ticket: UploadTicket): String {
         val ref = OfflineFiles.parseLocalFileRef(localRef) ?: throw TransportException(400, OfflineFiles.FILE_NOT_UPLOADED, OfflineFiles.FILE_NOT_UPLOADED)
         val file = bytes.file(ref.id) ?: throw TransportException(400, OfflineFiles.FILE_NOT_UPLOADED, OfflineFiles.FILE_NOT_UPLOADED)
         val config = io.mateu.ijp.ui.FileUploads.Config(uploadUrl = ticket.uploadUrl, uploadTicket = ticket.ticket, uploadDirect = ticket.direct, maxBytes = ticket.maxBytes)
         try {
-            return io.mateu.ijp.ui.FileUploader(api.baseUrl, { api.credentialHeaders(it) })
+            return io.mateu.ijp.ui.FileUploader(api.baseUrl, ::credentials)
                 .upload(config, file.toPath(), ref.name ?: ref.id, ref.type, ref.size ?: file.length())
         } catch (e: io.mateu.ijp.ui.UploadException) {
             // never reached the server: a connection failure (the run waits), else the server's refusal
             if (e.status == 0) throw java.io.IOException("upload: no answer", e)
             throw TransportException(e.status, e.message ?: OfflineFiles.FILE_NOT_UPLOADED, e.message)
         }
+    }
+
+    private fun credentials(url: String): Map<String, String> {
+        val token = api.tokenProvider.accessToken()
+        if (!mayGoWith(token)) throw TransportException(401, "HTTP 401: not the owner")
+        return api.credentialHeaders(url, token)
     }
 
     override fun release(localRef: String) = bytes.remove(OfflineFiles.parseLocalFileRef(localRef)?.id)

@@ -5,6 +5,7 @@ import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.util.ui.JBUI
+import io.mateu.ijp.api.bool
 import io.mateu.ijp.api.text
 import io.mateu.ijp.state.AppContext
 import java.awt.BorderLayout
@@ -34,6 +35,7 @@ import javax.swing.SwingUtilities
  * the IDE the keymap is dispatched first, so an IDE action bound to the same keys wins.
  */
 fun renderActionPanel(ctx: AppContext, metadata: JsonNode): JComponent {
+    if (metadata.bool("inline")) return renderInlineActionPanel(ctx, metadata)
     val label = ActionPanels.labelOf(metadata)
     val shortcut = metadata.text("shortcut")
     val keyStroke = ActionPanels.keyStrokeSpec(shortcut)?.let { KeyStroke.getKeyStroke(it) }
@@ -61,7 +63,7 @@ fun renderActionPanel(ctx: AppContext, metadata: JsonNode): JComponent {
 
 private fun openActionPanelDialog(ctx: AppContext, metadata: JsonNode, anchor: JComponent, label: String) {
     val owner = SwingUtilities.getWindowAncestor(anchor)
-    val dialog = JDialog(owner, label, java.awt.Dialog.ModalityType.APPLICATION_MODAL)
+    val dialog = JDialog(owner, label, java.awt.Dialog.ModalityType.APPLICATION_MODAL).also { io.mateu.ijp.ui.UiWindows.mark(it, ctx.session) }
     dialog.accessibleContext.accessibleName = label
     dialog.defaultCloseOperation = JDialog.DISPOSE_ON_CLOSE
     dialog.contentPane.add(actionPanelContent(ctx, metadata, onChosen = { dialog.dispose() }, onRelayout = { dialog.pack() }))
@@ -162,4 +164,28 @@ internal fun actionPanelContent(ctx: AppContext, metadata: JsonNode, onChosen: (
     content.add(scroll, BorderLayout.CENTER)
     rebuild()
     return content
+}
+
+/**
+ * The INLINE action panel (`inline: true`): the link cloud of a record page, drawn in the page
+ * instead of behind a trigger — the same columns, "Show more" and hide-unpopulated toggle as the
+ * dialog's content ([actionPanelContent]), under the panel's label as a heading when it has one.
+ * Choosing a link dispatches it like the dialog's items (nothing to close).
+ */
+internal fun renderInlineActionPanel(ctx: AppContext, metadata: JsonNode): JComponent {
+    val heading = metadata.text("label").trim()
+    val panel = JPanel(BorderLayout())
+    panel.isOpaque = false
+    panel.accessibleName(heading.ifBlank { "Related" })
+    if (heading.isNotBlank()) {
+        panel.add(
+            JBLabel(plain(heading)).apply {
+                font = font.deriveFont(Font.BOLD)
+                border = JBUI.Borders.empty(4, 12, 0, 12)
+            },
+            BorderLayout.NORTH,
+        )
+    }
+    panel.add(actionPanelContent(ctx, metadata, onChosen = {}, onRelayout = { panel.revalidate() }), BorderLayout.CENTER)
+    return panel
 }

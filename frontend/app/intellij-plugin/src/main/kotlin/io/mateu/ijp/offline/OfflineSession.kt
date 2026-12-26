@@ -156,21 +156,23 @@ class OfflineSession(private val ports: Ports) {
         retry?.cancel(false)
         periodic?.cancel(false)
         runCatching { running?.get(30, TimeUnit.SECONDS) }
-        synchronized(this) { store?.close(); store = null }
+        synchronized(this) { runCatching { store?.close() }; store = null }
         if (ports.scheduler == null) scheduler.shutdownNow()
         set { it.copy(active = false) }
     }
 
-    /** Signing out: the `wipeOnSignOut` datasets lose their records (their pending changes stay), then [close]. */
-    fun signOut() {
+    /** Signing out: the `wipeOnSignOut` datasets lose their records (their pending changes stay), then [close].
+     *  False = they could not be deleted; it is closed all the same. */
+    fun signOut(): Boolean {
         val s = store
-        val m = manifest
-        if (s != null && m != null) s.transaction {
-            for (d in m.datasets.filter { it.wipeOnSignOut }) {
+        val toWipe = manifest?.datasets.orEmpty().filter { it.wipeOnSignOut }
+        val wiped = runCatching { if (s != null && toWipe.isNotEmpty()) s.transaction {
+            for (d in toWipe) {
                 s.clearDataset(d.name); s.setCursor(d.name, null); s.setMeta(SyncEngine.lastSyncedAtKey(d.name), null)
             }
-        }
+        } }.onFailure { println("[Mateu] offline: the data was not deleted at sign-out (${it.javaClass.simpleName})") }.isSuccess
         close()
+        return wiped
     }
 
     /**
@@ -282,15 +284,28 @@ class OfflineSession(private val ports: Ports) {
     }
 
     private fun refreshManifest(s: OfflineStore) {
-        val fresh = transport.manifest()
+        val answered = transport.manifest()
         val before = manifest
+        val listed = answered.datasets.map { it.name }.toSet()
+        val waiting = if (answered.signedOut) before?.datasets.orEmpty().filter { it.name !in listed } else emptyList()
+        val waitingNames = waiting.map { it.name }.toSet()
+        val waitingRoutes = before?.routes.orEmpty().filter { it.second in waitingNames }
+        val fresh = OfflineManifest(answered.datasets + waiting, answered.routes + waitingRoutes)
         val names = fresh.datasets.map { it.name }.toSet()
         for (old in before?.datasets.orEmpty()) {
             if (old.name in names) continue
             s.transaction {
                 s.clearDataset(old.name); s.setCursor(old.name, null); s.setMeta(SyncEngine.lastSyncedAtKey(old.name), null)
                 s.writeLog(ChangeLog.blockDataset(s.readLog(), old.name))
+                s.setMeta(unblockedKey(old.name), null)
             }
+        }
+        // A session that was over could also take a dataset off the list (before "signedOut" said so), and its
+        // changes were blocked: once each time it is back on the list they wait again. Only once: what the
+        // server refuses after that (403) stays blocked until the user tries again.
+        if (!answered.signedOut) for (name in listed) {
+            if (s.getMeta(unblockedKey(name)) == true) continue
+            s.transaction { s.writeLog(ChangeLog.unblockDataset(s.readLog(), name)); s.setMeta(unblockedKey(name), true) }
         }
         manifest = fresh
         s.setMeta(MANIFEST_META, linkedMapOf(
@@ -299,7 +314,7 @@ class OfflineSession(private val ports: Ports) {
         ))
         // the version field comes with the manifest (the pull says it again)
         for (d in fresh.datasets) if (d.versionField != null) s.setMeta(SyncEngine.versionFieldKey(d.name), d.versionField)
-        for ((route, _) in fresh.routes) {
+        for ((route, _) in answered.routes) {
             try {
                 val pack = transport.pack(route)
                 packs[route] = pack
@@ -343,7 +358,11 @@ class OfflineSession(private val ports: Ports) {
 
     fun entries(): List<LogEntry> = store?.readLog()?.filter { it.status != "done" }.orEmpty()
 
+    /** A blocked change of a dataset the user can't hold has nothing that would send it: it stays blocked. */
+    fun canRetry(e: LogEntry) = e.status == "rejected" || (e.status == "blocked" && (e.kind == "action" || datasetOf(e.dataset) != null))
+
     fun retry(changeId: String) {
+        if (entries().any { it.changeId == changeId && it.status == "blocked" && !canRetry(it) }) return
         editLog { ChangeLog.retryEntry(it, changeId) }
         syncLater()
     }
@@ -569,6 +588,7 @@ class OfflineSession(private val ports: Ports) {
         private const val APP_META = "offline.app"
         private const val MANIFEST_META = "offline.manifest"
         private fun packMeta(route: String) = "offline.pack.$route"
+        private fun unblockedKey(dataset: String) = "offline.unblocked.$dataset"
         private fun shellMeta(route: String) = "offline.shell.$route"
 
         /** The app of an answer whose App shell declares offline data (`AppDto.offline: true`), else null. */

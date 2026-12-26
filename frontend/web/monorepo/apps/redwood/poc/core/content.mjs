@@ -1,3 +1,4 @@
+import { appDensity } from '../density.mjs'
 import { calendarAtomOf, calendarPageToolbarOf } from '../calendar.mjs'
 import { evaluateExpression } from '../rules.mjs'
 import { actionMenuItemsOf, actionState, bulkBarOf, hasVisibleAction, menuEntries, selectionOf } from '../actionTree.mjs'
@@ -5,10 +6,11 @@ import { recordMergeAtomOf } from '../recordMerge.mjs'
 import { readTileOrder, orderedTileIndices, tileKeyOf, tileScopeOf } from '../prefs.mjs'
 import { elementModuleUrl, elementAttributeValue } from '../elements.mjs'
 import { findPageLevel, findPageLevelType, collectTexts, isSectionNode, sectionHeadOf, sectionAffordancesOf, withoutSectionAffordances } from './tree.mjs'
-import { CELL_ATOM_FLAGS, RICH_TEXT_STEREOTYPES, actionPanelAtomOf, avatarOf, chartAtomOf, dragMimeOf, gridColClasses, gridTrackWeights, isRichAtom, mapAtomOf, matrixAtomOf, metricOf, panelColClass, scoreboardAtomOf, richHtmlOf } from './atoms.mjs'
+import { CELL_ATOM_FLAGS, RICH_TEXT_STEREOTYPES, actionPanelAtomOf, linkCloudAtomOf, avatarOf, chartAtomOf, dragMimeOf, gridColClasses, gridTrackWeights, isRichAtom, mapAtomOf, matrixAtomOf, metricOf, panelColClass, scoreboardAtomOf, richHtmlOf } from './atoms.mjs'
 import { findAllByType, tabIdOf, tabStripKeyOf } from './overviews.mjs'
 import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
 import { findOutsidePanes, factProjectionOf, pageHeaderExtrasOf, pageKpisOf, pageSubtitleOf } from './pageHeader.mjs'
+import { BAR_CELL_SUFFIX, barCellRows } from './barCell.mjs'
 import { nestedListingAtomOf, templateNestsListings, pageListingNodeOf, findByType, findFirst, statusBadgeRows, labelCellRows, labelColumn, isFreeMap, leafColumnsOf, LABEL_CELL_SUFFIX, alignOf, columnWidthOf, nestedListingKeyOf, valueLabelOf, listingToolbarOf, hasNestedSelection } from './listing.mjs'
 import { editedInRows, rowsInPlaceAtomOf } from './gridRows.mjs'
 import { EMPTY_VALUE, isModalRowEditor, layoutFieldOf, plainValueOf, propertyRowBoolOf, readOnlyDisplayOf } from './rowEditor.mjs'
@@ -355,9 +357,9 @@ export function styledTextOf(cls, wireStyle) {
   return { cls: out.trim(), style }
 }
 
-/** A Badge's icons as Redwood icon classes ('' = none, or a name with no Redwood glyph). */
+/** A Badge's icons as Redwood icon classes ('' = none; the generic one for a name with no Redwood glyph). */
 export function badgeIconsOf(m) {
-  const cls = (name) => (ojIconOf(name) ? ojIconOf(name) + ' mateu-badge-icon' : '')
+  const cls = (name) => (name ? ojIconOrGenericOf(name) + ' mateu-badge-icon' : '')
   return { iconLeftClass: cls(m && m.iconOnLeft), iconRightClass: cls(m && m.iconOnRight) }
 }
 
@@ -573,12 +575,45 @@ export function setColumnPrefsReader(fn) { columnPrefsReader = typeof fn === 'fu
 /** Collapsible panels opened/closed by the user (key → bool); anything untouched follows
  *  the wire (AccordionPanel.active, Details.opened). Client state, like the active tab. */
 export const panelState = {}
-export function setPanelExpanded(key, expanded) { panelState[key] = !!expanded }
+export function setPanelExpanded(key, expanded) {
+  const panel = accordionPanelOf(key)
+  if (!panel) { panelState[key] = !!expanded; return }
+  // an ACCORDION keeps one panel open, or none: opening one closes the other, whoever opened it
+  const now = accordions[panel.accordion] || {}
+  if (expanded) accordions[panel.accordion] = { ...now, open: panel.index }
+  else if (now.open === undefined || now.open === panel.index) accordions[panel.accordion] = { ...now, open: null }
+}
+
+// accordion key → { wire: the panel the answer marks active, open: the one the user left open
+// (null: none; undefined: untouched, it follows the wire) }
+const accordions = {}
+const accordionPanelOf = (key) => {
+  const m = /^((?:.*\|)?acc:.*):(\d+)$/s.exec(String(key))
+  return m ? { accordion: m[1], index: Number(m[2]) } : null
+}
+/** An accordion's own key: its id, else its panels' labels — two without an id on one page are two. */
+export function accordionKeyOf(node) {
+  const labels = ((node && node.children) || []).map((p) => ((p && p.metadata) || {}).label || '')
+  return 'acc:' + (node && node.id && node.id !== 'fieldId' ? node.id : 'accordion/' + labels.join('/'))
+}
+/** The panel the answer opens (the first one marked active; -1: none). When an answer moves it (an
+ *  accordion wizard's next step), what the user had open before gives way to it. */
+export function wireAccordion(key, node) {
+  const wire = ((node && node.children) || []).findIndex((p) => !!((p && p.metadata) || {}).active)
+  const now = accordions[key]
+  if (!now || now.wire !== wire) accordions[key] = now && now.wire === undefined ? { ...now, wire } : { wire }
+  return wire
+}
 // the island banners dismissed this session (their ✕ or their timeout): not painted again
 const dismissedBanners = new Set()
 export function dismissBanner(key) { if (key) dismissedBanners.add(String(key)) }
 export function isBannerDismissed(key) { return dismissedBanners.has(String(key)) }
-export function panelExpanded(key, fallback) { return key in panelState ? panelState[key] : !!fallback }
+export function panelExpanded(key, fallback) {
+  const panel = accordionPanelOf(key)
+  const touched = panel && accordions[panel.accordion] ? accordions[panel.accordion].open : undefined
+  if (touched !== undefined) return touched === panel.index
+  return key in panelState ? panelState[key] : !!fallback
+}
 // Other CLIENT-side view state of the content (the slide a carousel shows, the page a Grid shows,
 // the open rows of a tree Grid): a value per key; changing it re-projects (uiValueChanged chain).
 export const uiState = {}
@@ -594,6 +629,15 @@ export function clearUiValues(prefix) { for (const key of Object.keys(uiState)) 
 // element as data-node-id. OFF by default: a production page never carries editor ids.
 export let editorNodeIds = false
 export function setEditorNodeIds(on) { editorNodeIds = !!on }
+
+// ── wire types on every painted component (the app turns it on at boot: loadMateuShell) ──
+// Every projected object carries the type and id of the wire node it came from as mateuType /
+// mateuId; typeStamp.mjs copies them onto the painted element as data-mateu-type / data-mateu-id,
+// the renderer-neutral hook tests and recordings find a component by (`[data-mateu-type="Stat"]`
+// reads the same on Lumo, Aura, Primer, UI5, SLDS and here). Off unless set, so the suites' exact
+// projections stay as they are; test-type-stamp.mjs checks it on.
+export let wireTypeTags = false
+export function setWireTypeTags(on) { wireTypeTags = !!on }
 /** Editor mode only: `o` tagged with the id of the wire node it was projected from. */
 export function withNodeId(o, node) {
   if (editorNodeIds && o && typeof o === 'object' && node && node.id) o.nodeId = String(node.id)
@@ -806,10 +850,24 @@ export function islandContentOf(ctx, opts = {}) {
   let embeddedPageSeen = false
   // the wire node being projected (editor mode only): what an atom or a block made now came from
   let editorNode = ''
+  // the wire node being projected (EVERY page): its type and id ride on what is made from it as
+  // mateuType / mateuId, which typeStamp.mjs copies onto the painted element as data-mateu-type /
+  // data-mateu-id — the renderer-neutral hook tests and recordings find a component by
+  let wireType = ''
+  let wireId = ''
+  // only the FIRST object made from a node carries its type: a node projected as several atoms (a
+  // meter's label and bar) is ONE component, found once — `nth(k)` counts components, as elsewhere
+  let wireTagged = false
   const stampNode = (o) => {
-    if (editorNode && o && typeof o === 'object' && o.nodeId === undefined) o.nodeId = editorNode
+    if (!o || typeof o !== 'object') return
+    if (editorNode && o.nodeId === undefined) o.nodeId = editorNode
+    if (wireTypeTags && wireType && !wireTagged && o.mateuType === undefined) {
+      o.mateuType = wireType
+      if (wireId) o.mateuId = wireId
+      wireTagged = true
+    }
   }
-  if (editorNodeIds) {
+  {
     // a card, a column, a panel made while visiting a node is that node's — but not the implicit
     // run of loose atoms (isPlain), which belongs to nobody
     const push = blocks.push.bind(blocks)
@@ -951,13 +1009,10 @@ export function islandContentOf(ctx, opts = {}) {
   // a DashboardPanel = a card-block (title + subtitle + its content) with its width
   const visitDashboardPanel = (panel, colClass) => {
     // editor mode: the card (and its title atoms) is the PANEL's node, not the layout's
-    if (editorNodeIds && panel && panel.id) {
-      const outer = editorNode
-      editorNode = String(panel.id)
-      try { projectDashboardPanel(panel, colClass) } finally { editorNode = outer }
-      return
-    }
-    projectDashboardPanel(panel, colClass)
+    const outer = editorNode, outerType = wireType, outerId = wireId, outerTagged = wireTagged
+    if (editorNodeIds && panel && panel.id) editorNode = String(panel.id)
+    if (panel && panel.metadata && panel.metadata.type) { wireType = String(panel.metadata.type); wireId = panel.id && panel.id !== 'fieldId' ? String(panel.id) : ''; wireTagged = false }
+    try { projectDashboardPanel(panel, colClass) } finally { editorNode = outer; wireType = outerType; wireId = outerId; wireTagged = outerTagged }
   }
   const projectDashboardPanel = (panel, colClass) => {
     const pm = panel.metadata || {}
@@ -1164,10 +1219,11 @@ export function islandContentOf(ctx, opts = {}) {
     return { isButtons: true, fromRow: true, buttons, barClass: BAR_JUSTIFY[j] || BAR_JUSTIFY.START }
   }
   const visit = (node, container) => {
-    if (!editorNodeIds || !node || typeof node !== 'object' || !node.id) { visitNode(node, container); return }
-    const outer = editorNode
-    editorNode = String(node.id)
-    try { visitNode(node, container) } finally { editorNode = outer }
+    const type = node && typeof node === 'object' && node.type === 'ClientSide' && node.metadata ? node.metadata.type : ''
+    const outerType = wireType, outerId = wireId, outerTagged = wireTagged, outer = editorNode
+    if (type) { wireType = String(type); wireId = node.id && node.id !== 'fieldId' ? String(node.id) : ''; wireTagged = false }   // 'fieldId': the backends' "no id" placeholder
+    if (editorNodeIds && node && typeof node === 'object' && node.id) editorNode = String(node.id)
+    try { visitNode(node, container) } finally { editorNode = outer; wireType = outerType; wireId = outerId; wireTagged = outerTagged }
   }
   // the root is the surface itself, never another surface. By POSITION, not by identity: in the VB
   // app the registry is read through proxies and `node !== ctx.tree` was true for the root too — the
@@ -1375,6 +1431,10 @@ export function islandContentOf(ctx, opts = {}) {
       // labelsAside (a declared single column of short labels, LabelsAsideInference): the labels go
       // to the START of each field, in a 10rem column — Redwood's own label-edge="start"
       for (const l of layouts) { l.labelEdge = m.labelsAside ? 'start' : 'inside'; l.labelWidth = m.labelsAside ? '10rem' : '33%' }
+      // a DENSE app: the label above a short field, and a help line only where it says something
+      if (appDensity() === 'dense') {
+        for (const l of layouts) { if (l.labelEdge === 'inside') l.labelEdge = 'top'; l.assistance = 'reflow' }
+      }
       // a dense header (@Section(dense = true)): property CELLS, the label above each value
       for (const l of layouts) if (l.fields.length && l.fields.every((f) => f.propertyCell)) { l.labelEdge = 'top'; l.denseCells = true }
       // @Compact on an ISLAND (the page's own density class is the host container's: an embedded
@@ -1407,6 +1467,8 @@ export function islandContentOf(ctx, opts = {}) {
           .map((c) => {
             const def = { headerText: c.label || c.id, field: c.id }
             if (c.dataType === 'status') def.template = 'cellStatusBadge'
+            // a Bar (a trace's waterfall, a share): the block on its track (barCellRows)
+            if (c.dataType === 'bar') { def.field = c.id + BAR_CELL_SUFFIX; def.template = 'cellBar'; def.sortable = 'disabled' }
             // an enum is read by its label («In house»): the cell reads <id>__labelCell
             if (!def.template && labelColumn(c, rows)) def.field = c.id + LABEL_CELL_SUFFIX
             return def
@@ -1427,7 +1489,7 @@ export function islandContentOf(ctx, opts = {}) {
         // a BULK BAR (FormFieldDto.bulkActions): the rows are checked (multiple selection, read-only
         // too) and the bar over the table acts on them — each row keyed by its position
         const bulkActions = Array.isArray(m.bulkActions) ? m.bulkActions.filter(Boolean) : []
-        const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
+        const shown = barCellRows(labelCellRows(statusBadgeRows(rows, leafCols), leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
           ? { ...row, _rowNumber: row._rowNumber == null ? i : row._rowNumber }
           : rowEditable
           ? {
@@ -2025,11 +2087,14 @@ export function islandContentOf(ctx, opts = {}) {
     // FLATTENED — the header is an isCollapsible atom (a JET oj-collapsible) and the panel's
     // content goes after it, as normal atoms, only if it is open. Open/closed is CLIENT
     // state (panelExpanded, by key): collapsing re-projects without asking the server.
+    // An accordion keeps ONE open (setPanelExpanded).
     if (t === 'AccordionLayout') {
+      const accordion = scoped(accordionKeyOf(node))
+      const active = wireAccordion(accordion, node)
       kidsOf(node).forEach((panel, i) => {
         const pm = panel.metadata || {}
-        const key = scoped('acc:' + (node.id || 'accordion') + ':' + i)
-        const expanded = panelExpanded(key, !!pm.active)
+        const key = accordion + ':' + i
+        const expanded = panelExpanded(key, i === active)
         atom({ isCollapsible: true, collapsibleKey: key, title: interp(pm.label || ''), expanded, disabled: !!pm.disabled,
           // its variant (filled / bordered…): app.css .mateu-collapsible-<variant>
           variantClass: m.variant ? 'mateu-collapsible-' + String(m.variant).toLowerCase().replace(/[^a-z-]/g, '') : '' }, container)
@@ -2184,6 +2249,7 @@ export function islandContentOf(ctx, opts = {}) {
         const width = columnWidthOf(c)
         Object.assign(def, width)
         if (c.frozen) def.frozenEdge = 'start'
+        else if (c.frozenToEnd) def.frozenEdge = 'end'
         return def
       })
       atom({
@@ -2260,7 +2326,7 @@ export function islandContentOf(ctx, opts = {}) {
       return
     }
     if (t === 'ActionPanel') {
-      atom(actionPanelAtomOf(m, node.id, interp), container)
+      atom(m.inline ? linkCloudAtomOf(m, node.id, interp) : actionPanelAtomOf(m, node.id, interp), container)
       return
     }
     if (t === 'RecordMerge') {
@@ -2452,7 +2518,7 @@ export function islandContentOf(ctx, opts = {}) {
             avatar: it.avatar || '',
             // an emoji/text icon is printed; a token (vaadin:…) becomes its Redwood icon class
             icon: it.icon && !String(it.icon).includes(':') ? it.icon : '',
-            iconClass: it.icon && String(it.icon).includes(':') ? (ojIconOf(it.icon) || '') : '',
+            iconClass: it.icon && String(it.icon).includes(':') ? ojIconOrGenericOf(it.icon) : '',
             title: interp(it.title),
             description: interp(it.description || ''),
             status: interp(it.status || ''),
@@ -3025,7 +3091,7 @@ export function withSubresources(blocks, contexts, opts = {}) {
       // the per-row actions have no place in the query-only table
       .filter((c) => c.dataType !== 'actionGroup' && !(c.id === '_select' && c.stereotype === 'button'))
     const page = (((ctx.data || {}).crud || {}).page) || {}
-    const named = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+    const named = barCellRows(labelCellRows(statusBadgeRows(page.content || [], wire), wire), wire)
     // the column that opens the record (or runs an action on its row): the cell is a link
     const links = wire.filter((c) => c.actionId && c.dataType !== 'status')
     const rows = !links.length ? named : named.map((r, i) => {
@@ -3052,6 +3118,8 @@ export function withSubresources(blocks, contexts, opts = {}) {
       columns: wire.map((c) => {
         const def = c.dataType === 'status'
           ? { headerText: c.label || c.id, field: c.id, template: 'cellStatusBadge' }
+          : c.dataType === 'bar'
+          ? { headerText: c.label || c.id, field: c.id + BAR_CELL_SUFFIX, template: 'cellBar', sortable: 'disabled' }
           : links.includes(c)
             ? { headerText: c.label || c.id, field: c.id + GRID_ACTION_CELL_SUFFIX, template: 'cellGridAction', sortable: 'disabled' }
             : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }

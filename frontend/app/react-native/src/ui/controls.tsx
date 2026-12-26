@@ -155,9 +155,9 @@ export function OutlinedInput({ label, required, error, a11y, style, ...rest }: 
 }) {
   // the field around it may be asked to take the focus (the first invalid field of a rejected save)
   const register = useContext(FieldFocusRegistrar);
-  const input = useRef<{ focus?: () => void } | null>(null);
+  const input = useRef<{ focus?: () => void; isFocused?: () => boolean } | null>(null);
   useEffect(() => {
-    register?.(() => input.current?.focus?.());
+    register?.(() => input.current?.focus?.(), () => input.current?.isFocused?.() === true);
   }, [register]);
   const dense = React.useContext(DenseFields);
   return (

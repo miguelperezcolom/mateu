@@ -303,7 +303,8 @@ public record StatMetadataDto(string? Label, string? Value, string? Unit, string
 /// month|week|day|list (default month), Views the switchable ones, Days the per-date cells and
 /// DayActionId makes those cells clickable.</summary>
 public record CalendarMetadataDto(string? Month, IReadOnlyList<CalendarEventDto> Events,
-    string View, IReadOnlyList<string> Views, IReadOnlyList<CalendarDayDto> Days, string? DayActionId)
+    string View, IReadOnlyList<string> Views, IReadOnlyList<CalendarDayDto> Days, string? DayActionId,
+    int? RollingDays = null, int? PastDays = null, string? ViewActionId = null)
     : ComponentMetadataDto;
 
 /// <summary>One calendar event; Date/EndDate are ISO-8601, Start/EndTime "HH:mm"; ActionId makes
@@ -383,7 +384,12 @@ public record ChecklistItemDto(string? Id, string? Label, bool Done, string? Act
 
 /// <summary>Two-value comparison metadata (mirrors io.mateu.dtos.ComparisonCardDto).</summary>
 public record ComparisonCardMetadataDto(string? Title, string? LeftLabel, string? LeftValue,
-    string? RightLabel, string? RightValue, string? Delta, string? Trend) : ComponentMetadataDto;
+    string? RightLabel, string? RightValue, string? Delta, string? Trend) : ComponentMetadataDto
+{
+    /// <summary>Good when it falls: the delta keeps its arrow and swaps its colour. Omitted when false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LowerIsBetter { get; init; }
+}
 
 // ── Front-office UX components (mirror io.mateu.dtos.EntityHeaderDto & friends) ─
 
@@ -442,13 +448,21 @@ public record StatusListMetadataDto(
 
 public record BulletedListMetadataDto(IReadOnlyList<string> Items) : ComponentMetadataDto;
 
-/// <summary>Categorised action panel ("I want to…"): categories in order, each with its actions.</summary>
+/// <summary>Categorised action panel: categories in order, each with its actions.
+/// Overlay: an action answered with it (a listing row's "Actions…"), so it opens at once, without
+/// its trigger, and closing it removes it.</summary>
 public record ActionPanelMetadataDto(
-    string Label,
+    string? Label,
     string? Shortcut,
     IReadOnlyList<ActionPanelCategoryDto> Categories,
     int MaxPerCategory,
-    bool HideUnpopulatedToggle) : ComponentMetadataDto;
+    bool HideUnpopulatedToggle,
+    // drawn in the page as a link cloud (omitted when false) and its columns (omitted when 0)
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool Inline = false,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    int Columns = 0,
+    bool Overlay = false) : ComponentMetadataDto;
 
 /// <summary>Compare and merge: records side by side, a pick per field, a merge action. (Mirrors
 /// io.mateu.dtos.RecordMergeDto.)</summary>
@@ -515,7 +529,17 @@ public record MatrixGridMetadataDto(
     public IReadOnlyList<MatrixColumnDto> AttributeColumns { get; init; } = [];
     public string? AddColumnActionId { get; init; }
     public string? AddColumnLabel { get; init; }
+    /// <summary>The layers a cell's values are in (3.4); empty: one value per cell.</summary>
+    public IReadOnlyList<MatrixLayerDto> Layers { get; init; } = [];
+    /// <summary>The action « / » run to page the date window (3.4); null: no paging.</summary>
+    public string? WindowActionId { get; init; }
+    public string? WindowStart { get; init; }
+    public string? WindowLabel { get; init; }
 }
+
+/// <summary>A layer of a matrix grid: one of the values each cell holds (<c>MatrixCellDto.Values</c>,
+/// by Id); the user picks the layers shown. Hidden starts it unticked (mirrors Java's MatrixLayerDto).</summary>
+public record MatrixLayerDto(string Id, string? Label, bool Editable, bool Hidden, MatrixEditorDto? Editor);
 
 public record MatrixColumnDto(string? Id, string? Label, string? Group, string? Tone)
 {
@@ -543,6 +567,8 @@ public record MatrixCellDto(string Value, string? Tone, bool Link)
     public string? Tooltip { get; init; }
     public bool Disabled { get; init; }
     public bool Past { get; init; }
+    /// <summary>The value in each layer, by layer id (3.4); null for a grid without layers.</summary>
+    public IReadOnlyDictionary<string, string>? Values { get; init; }
 }
 
 /// <summary>How a matrix cell is edited: <c>integer</c> | <c>number</c> | <c>text</c>, bounds and
@@ -550,7 +576,15 @@ public record MatrixCellDto(string Value, string? Tone, bool Link)
 public record MatrixEditorDto(string Type, double? Min, double? Max, double? Step);
 
 /// <summary>A bulk action over a matrix's selected cells.</summary>
-public record MatrixSelectionActionDto(string? ActionId, string? Label, string? Icon);
+public record MatrixSelectionActionDto(string? ActionId, string? Label, string? Icon)
+{
+    /// <summary>Fixed parameters sent with the selection; absent when none.</summary>
+    public IReadOnlyDictionary<string, object?>? Parameters { get; init; }
+    /// <summary>The menu it is an item of; absent for a button of its own.</summary>
+    public string? Group { get; init; }
+    /// <summary>The question asked before it runs; absent to run at once.</summary>
+    public ConfirmationTextsDto? Confirmation { get; init; }
+}
 
 /// <summary>A client-evaluated tone rule of a matrix: the first matching <c>when</c> wins.</summary>
 public record MatrixToneRuleDto(string When, string? Tone);
@@ -592,7 +626,8 @@ public record TaskQueueMetadataDto(string? ActionId, IReadOnlyList<QueueGroupDto
 public record QueueGroupDto(string? Label, IReadOnlyList<QueueItemDto> Items);
 
 /// <summary>One task-queue card.</summary>
-public record QueueItemDto(string? Id, string? Title, string? Caption, IReadOnlyList<ChipDto> Badges, bool Selected);
+public record QueueItemDto(string? Id, string? Title, string? Caption, IReadOnlyList<ChipDto> Badges, bool Selected,
+    string? ActionLabel = null, string? ActionId = null);
 
 /// <summary>Resource-grid metadata: availability/selection grid (Columns 0 = auto-fill).</summary>
 public record ResourceGridMetadataDto(

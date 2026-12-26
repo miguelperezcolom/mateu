@@ -1,3 +1,5 @@
+import { applyAcceptedEdits } from "@infra/ui/matrixAccepted";
+import { streamOutcomeReader } from "@infra/progress/streamOutcome.ts";
 import { carrying, sentStates, type SentStates } from "@infra/ui/echo";
 import { Service } from "@application/service.ts";
 import { addReferencedRestSources } from "@infra/http/restSourceCatalogue.ts";
@@ -28,6 +30,13 @@ import { notify } from '@application/Notifier.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { isStreamCutByProxy } from '@infra/http/streamCut.ts'
 import { isFinished } from '@infra/progress/taskStore.ts'
+
+/** What is left of a stream once it closed is the beginning of an answer, not a whole one. */
+const isCutAnswer = (rest: string): boolean => {
+    const line = rest.trim()
+    if (!line.startsWith('data:')) return false
+    try { JSON.parse(line.substring('data:'.length)); return false } catch { return true }
+}
 
 export class SSEService implements Service {
 
@@ -118,6 +127,7 @@ export class SSEService implements Service {
             // (progress, inbox changes, messages) still apply.
             let reportsTask = false
             let screenGone = false
+            const answers = streamOutcomeReader()
             const dropIfStale = (outcome: 'answered' | 'failed') => {
                 if (options.isStale?.()) {
                     if (reportsTask) {
@@ -177,6 +187,7 @@ export class SSEService implements Service {
                             // an origin the app does not trust answers through the untrusted strip (R1)
                             const uiIncrement = asAnsweredBy(baseUrl + '/mateu/v3/sse/' + route, parsed)
 
+                            answers.note(uiIncrement)
                             taskIdsOf(uiIncrement).forEach(id => streamTasks.add(id))
                             if (!reportsTask && streamTasks.size > 0) {
                                 reportsTask = true
@@ -204,17 +215,6 @@ export class SSEService implements Service {
                                 (uiIncrement as UIIncrement | undefined)?.commands?.forEach((command: UICommand) => applyGlobalCommand(command, origin))
                             }
 
-                            if (uiIncrement.messages && uiIncrement.messages.length == 1) {
-                                if (uiIncrement.messages[0].variant == 'error') {
-                                    initiator.shadowRoot?.dispatchEvent(new CustomEvent('backend-call-failed', {
-                                        detail: {
-                                            actionId
-                                        },
-                                        bubbles: true,
-                                        composed: true
-                                    }))
-                                }
-                            }
                         } else {
                             let message = line;
                             try {
@@ -234,6 +234,11 @@ export class SSEService implements Service {
                         }
                     }
                 }
+                // cut in the middle of an answer: the connection broke, even if it closed politely
+                if (isCutAnswer(buffer)) {
+                    dropIfStale('failed')
+                    throw new TypeError('network error')
+                }
             }
             // ended with no event at all, and its screen is gone: not news
             dropIfStale('answered')
@@ -248,7 +253,10 @@ export class SSEService implements Service {
                     }
                 }))
             }
-            initiator.shadowRoot?.dispatchEvent(new CustomEvent('backend-call-succeeded', {
+            // told once, at the end: OnSuccess, OnError, or neither when the user cancelled it
+            const outcome = answers.outcome()
+            initiator.shadowRoot?.dispatchEvent(new CustomEvent(outcome === 'ok' ? 'backend-call-succeeded'
+                : outcome === 'cancelled' ? 'backend-call-cancelled' : 'backend-call-failed', {
                 detail: {
                     actionId
                 },
@@ -363,6 +371,7 @@ export class SSEService implements Service {
                 initiator
             })
         })
+        applyAcceptedEdits(uiIncrement, sent)
         if (uiIncrement?.appState) {
             appState.value = {...uiIncrement.appState}
             const litElement = initiator as LitElement

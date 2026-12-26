@@ -1,4 +1,4 @@
-// @mateu/server — the Mateu server side for TypeScript/Node.
+// @mateu-io/server — the Mateu server side for TypeScript/Node.
 export * from "./uidl/meta.js";
 export * from "./uidl/decorators.js";
 export * from "./uidl/components.js";

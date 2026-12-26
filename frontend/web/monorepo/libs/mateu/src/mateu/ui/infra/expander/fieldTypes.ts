@@ -41,7 +41,7 @@ export const FIELD_TYPE_ATTRIBUTES = [
 const ONLY_FOR: Record<string, readonly string[]> = {
     GridColumn: ['label', 'dataType', 'stereotype', 'style', 'cssClasses', 'align', 'width', 'autoWidth', 'tones'],
     FormField: ['label', 'dataType', 'stereotype', 'placeholder', 'description', 'required', 'readOnly',
-        'options', 'optionsSource', 'min', 'max', 'step', 'colspan', 'style', 'cssClasses'],
+        'options', 'optionsSource', 'min', 'max', 'step', 'colspan', 'style', 'cssClasses', 'tones'],
 }
 
 /** Empty values supply nothing (the server serialises a type NON_EMPTY). */

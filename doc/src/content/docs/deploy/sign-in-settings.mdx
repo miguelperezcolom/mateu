@@ -252,7 +252,7 @@ load balancer sends to another instance finds nothing and the user signs in agai
 of `io.mateu.core.infra.security.bff.BffSessionStore` backed by Redis or a database table (five
 methods: save and take a pending login, save a session, find it by any handle it has had, delete
 it), or keep sessions sticky. The other servers take the same five methods: TypeScript
-`createMateu(classes, { bffSessionStore })` (`BffSessionStore` from `@mateu/server`), Python
+`createMateu(classes, { bffSessionStore })` (`BffSessionStore` from `@mateu-io/server`), Python
 `add_mateu(app, …, bff_session_store=…)` (`mateu_ui.core.bff_auth.BffSessionStore`), .NET a
 singleton `IBffSessionStore` in the services.
 

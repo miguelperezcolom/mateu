@@ -3,6 +3,38 @@
 import * as fl from "../../src/index.js";
 import { title, ui, type ComponentTreeSupplier } from "../../src/index.js";
 
+/**
+ * The calendar's year and rolling views (calendar-views, 3.4): a calendar on the rolling view (seven
+ * days from a fixed anchor, a 14-day past window, its views and the drill-down action) and a bare one
+ * on the year view. Fixed dates: nothing depends on today.
+ */
+@ui("/conformance/calendar-views")
+@title("Restrictions")
+class CalendarViewsPage implements ComponentTreeSupplier {
+  style(): string | null {
+    return null;
+  }
+  component() {
+    return new fl.Form({
+      title: "Restrictions",
+      content: [
+        new fl.Calendar({
+          month: "2027-03-10",
+          view: fl.CalendarView.rolling,
+          views: [fl.CalendarView.rolling, fl.CalendarView.past, fl.CalendarView.year, fl.CalendarView.month],
+          events: [{ id: "min-stay", title: "Min stay 2", date: "2027-03-12", actionId: "openRestriction" }],
+          days: [{ date: "2027-03-12", label: "Min 2", tone: "warning" }],
+          dayActionId: "openDay",
+          rollingDays: 7,
+          pastDays: 14,
+          viewActionId: "switchCalendarView",
+        }),
+        new fl.Calendar({ month: "2027-01-01", view: fl.CalendarView.year }),
+      ],
+    });
+  }
+}
+
 @ui("/conformance/more-components")
 @title("More components")
 class MoreComponentsPage implements ComponentTreeSupplier {
@@ -125,6 +157,7 @@ class CatalogueTree extends fl.CollectionDetail<Node> {
 
 export const moreCases: Record<string, Function> = {
   "more-components": MoreComponentsPage,
+  "calendar-views": CalendarViewsPage,
   "collection-detail": HotelCollection,
   "collection-detail-tree": CatalogueTree,
   "collection-detail-tree-view": CatalogueTree,

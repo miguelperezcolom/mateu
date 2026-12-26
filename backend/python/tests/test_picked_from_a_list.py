@@ -200,3 +200,10 @@ def test_whoever_sees_the_id_says_it_and_an_object_of_no_list_is_the_one_there_w
 def test_each_of_several_that_were_picked_is_the_one_the_list_offered(sent, stored):
     order = act(PkOrders, "pk-orders/1/edit", "save", {"several": sent})
     assert (order and [said(one) for one in order.several]) == stored
+
+
+@pytest.mark.parametrize("city,stored", [("", "2/Bea//c2/of 2"), ("Palma", "2/Bea/Palma/c2/of 2")])
+def test_a_field_of_the_one_picked_cleared_or_typed_as_the_old_one_had_it_is_saved(city, stored):
+    # Ana is there; Bea is picked, her form drawn with her, and its city cleared, or typed as Ana's
+    sent = {"name": "Bea", "city": "Inca"}
+    assert said(act(PkOrders, "pk-orders/1/edit", "save", state_of("chosen", sent, {"name": "Bea", "city": city})).chosen) == stored

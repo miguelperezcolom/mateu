@@ -334,7 +334,6 @@ fun renderStatusList(r: ComponentRenderer, metadata: JsonNode): JComponent {
 /** ComparisonCard: two labelled values side by side with a delta chip between them. */
 fun renderComparisonCard(metadata: JsonNode): JComponent {
     val title = metadata.text("title")
-    val trend = metadata.text("trend", "flat")
     val delta = metadata.text("delta")
     val panel = verticalPanel(6)
     if (title.isNotBlank()) {
@@ -357,13 +356,15 @@ fun renderComparisonCard(metadata: JsonNode): JComponent {
     row.add(side(metadata.text("leftLabel"), metadata.text("leftValue")), BorderLayout.WEST)
     row.add(side(metadata.text("rightLabel"), metadata.text("rightValue")), BorderLayout.EAST)
     if (delta.isNotBlank()) {
-        val mark = when (trend) { "up" -> "▲"; "down" -> "▼"; else -> "" }
-        val color = when (trend) {
-            "up" -> Color(0x12, 0xB7, 0x6A)
-            "down" -> Color(0xE1, 0x1D, 0x48)
+        // the delta's look (TrendLook: a real trend only, lowerIsBetter applied; the delta is a change)
+        val look = TrendLook.of(metadata.text("trend").ifBlank { null }, delta, metadata.path("lowerIsBetter").asBoolean(false), delta = true)
+        val mark = TrendLook.arrow(look.direction)
+        val color = when (look.tone) {
+            "good" -> Color(0x12, 0xB7, 0x6A)
+            "bad" -> Color(0xE1, 0x1D, 0x48)
             else -> ToneColors.secondaryText()
         }
-        row.add(JBLabel(plain("$mark $delta")).apply { foreground = color; horizontalAlignment = javax.swing.SwingConstants.CENTER }, BorderLayout.CENTER)
+        row.add(JBLabel(plain(if (mark.isEmpty()) delta else "$mark $delta")).apply { foreground = color; horizontalAlignment = javax.swing.SwingConstants.CENTER }, BorderLayout.CENTER)
     }
     panel.addStacked(row, 3)
     return panel

@@ -18,8 +18,19 @@ export interface MatrixCell {
   disabled?: boolean;
   /** Greyed (a day already gone): shown, never edited. */
   past?: boolean;
+  /**
+   * The cell's value in each of the grid's {@link MatrixLayer}s, by layer id (3.4); `value` stays the
+   * FIRST layer's when `values` does not name it.
+   */
+  values?: Record<string, string>;
 }
 export const MatrixCell = {
+  /** A cell with one value per layer (`layerId → value`); values are written as text, nulls left out. */
+  ofLayers(values: Record<string, unknown> | null | undefined): MatrixCell {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(values ?? {})) if (v !== null && v !== undefined) out[k] = String(v);
+    return { value: "", values: out };
+  },
   of(value: unknown): MatrixCell {
     return { value: value === null || value === undefined ? "" : String(value) };
   },
@@ -84,15 +95,47 @@ export interface MatrixSection {
   header?: string;
 }
 
+/**
+ * A layer of a {@link MatrixGrid} (3.4): one of several values every cell can hold (allotment, sold,
+ * available, rate), read from the cell's `values` by `id`. The user picks which layers are shown, in
+ * the browser: one shows in the cells, several expand each row into one sub-row per layer.
+ * `editable` lets an editable row's cells be edited in this layer, typed by `editor` (over the
+ * row's); `hidden` starts it unticked.
+ */
+export interface MatrixLayer {
+  id: string;
+  label?: string;
+  editable?: boolean;
+  hidden?: boolean;
+  editor?: MatrixEditor;
+}
+
 export type MatrixSelectionMode = "none" | "cell" | "range" | "rowRange";
 export type MatrixEditMode = "immediate" | "batch";
 export type MatrixLegendKind = "fill" | "mark";
 
 /** A bulk action over the selected cells (runs with `parameters._selection`). */
+/** The texts of a confirmation question; what is left out takes the client's default. */
+export interface ConfirmationTexts {
+  title?: string;
+  message?: string;
+  confirmationText?: string;
+  denialText?: string;
+}
+
+/**
+ * A bulk action over the selected cells. `parameters` travel with `_selection` (read them with
+ * {@link MatrixSelection.parameter}), so one method serves several entries; actions with the same
+ * `group` are one menu named by it; a `confirmation` asks first (`{count}` in its message is the
+ * number of cells selected).
+ */
 export interface MatrixSelectionAction {
   actionId: string;
   label?: string;
   icon?: string;
+  parameters?: Record<string, unknown>;
+  group?: string;
+  confirmation?: ConfirmationTexts;
 }
 
 /** Client-evaluated per cell (`value`, `row`, `column`); the first match wins over the cell's tone. */
@@ -131,6 +174,20 @@ export interface MatrixGridProps extends ComponentProps {
   attributeColumns?: MatrixColumn[];
   addColumnActionId?: string;
   addColumnLabel?: string;
+  /**
+   * The layers every cell holds a value in (3.4): the user picks the layers shown; an edit says
+   * which layer changed (`_layer`, or `<gridId>_edits_<layerId>` in batch mode —
+   * {@link MatrixEdits.from} with a layer id).
+   */
+  layers?: MatrixLayer[];
+  /**
+   * Draws « / » to page the date window: the action runs with `_direction` and `_windowStart`
+   * (`windowStart`) — read them with {@link MatrixWindow} — and answers with the page for the new
+   * window; `windowLabel` is shown between the arrows (3.4).
+   */
+  windowActionId?: string;
+  windowStart?: string;
+  windowLabel?: string;
 }
 
 /** A "yyyy-MM" month. */
@@ -235,6 +292,12 @@ export const MatrixSelection = {
     return MatrixSelection.cellsOf(raw);
   },
 
+  /** A parameter the selection action declared ({@link MatrixSelectionAction.parameters}), as text. */
+  parameter(request: MatrixRequest | null | undefined, name: string): string | undefined {
+    const value = request?.parameters?.[name];
+    return value === undefined || value === null ? undefined : String(value);
+  },
+
   /** Reads a selection value (`[{rowId, columnIds: [...]}]`) into cells. */
   cellsOf(raw: unknown): MatrixSelectedCell[] {
     const out: MatrixSelectedCell[] = [];
@@ -283,14 +346,18 @@ export interface MatrixEdit {
  * browser is not trusted.
  */
 export const MatrixEdits = {
-  /** The state key the edits of grid `gridId` travel under. */
-  stateKey(gridId: string): string {
-    return gridId + "_edits";
+  /**
+   * The state key the edits of grid `gridId` travel under; with `layerId` (a layered grid)
+   * `<gridId>_edits_<layerId>`.
+   */
+  stateKey(gridId: string, layerId?: string | null): string {
+    return layerId === undefined || layerId === null || layerId.trim() === "" ? gridId + "_edits" : `${gridId}_edits_${layerId}`;
   },
 
-  from(request: MatrixRequest | null | undefined, gridId: string): MatrixEdit[] {
+  /** The batch edits of the grid, or of one of its layers when `layerId` is given. */
+  from(request: MatrixRequest | null | undefined, gridId: string, layerId?: string | null): MatrixEdit[] {
     if (!request) return [];
-    const key = MatrixEdits.stateKey(gridId);
+    const key = MatrixEdits.stateKey(gridId, layerId);
     let raw: unknown = request.componentState?.[key];
     if (raw === undefined || raw === null) raw = initiatorState(request)?.[key];
     return MatrixEdits.editsOf(raw);
@@ -309,3 +376,27 @@ export const MatrixEdits = {
     return out;
   },
 };
+
+/**
+ * The paging of a {@link MatrixGrid}'s date window (3.4): its `windowActionId` runs when the user
+ * clicks « or », with `_direction` (`previous` / `next`) and the grid's `windowStart` as
+ * `_windowStart`. The action answers with the page for the new window.
+ */
+export const MatrixWindow = {
+  /** The parameter that says which way the user paged. */
+  DIRECTION: "_direction",
+  /** The parameter carrying the grid's `windowStart`. */
+  START: "_windowStart",
+
+  /** -1 for « (previous), +1 for » (next), 0 when the request is not a window action. */
+  step(request: MatrixRequest | null | undefined): number {
+    const direction = request?.parameters?.[MatrixWindow.DIRECTION];
+    return direction === "previous" ? -1 : direction === "next" ? 1 : 0;
+  },
+
+  /** The window start the grid was drawn with; undefined when it had none. */
+  start(request: MatrixRequest | null | undefined): string | undefined {
+    const value = request?.parameters?.[MatrixWindow.START];
+    return value === undefined || value === null ? undefined : String(value);
+  },
+} as const;

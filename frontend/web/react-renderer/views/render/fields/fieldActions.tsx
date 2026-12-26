@@ -1,7 +1,7 @@
 import React from 'react'
 import { Button } from '@kit'
 import { fieldActionAccessibleName, fieldActionLabel, fieldActionRun, fieldActionsOf } from '@rn/core/fieldActions'
-import { octiconOf } from '../catalogue/display/shared'
+import { octiconOrGenericOf } from '../catalogue/display/shared'
 import type { useController } from '@mr/render/ViewHost'
 
 /**
@@ -27,7 +27,7 @@ export function FieldActions({ metadata, fieldId, label, value, disabled, contro
     <div className="mateu-field-actions" role="group" aria-label={label}
       style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--base-size-4)', marginTop: 'var(--base-size-4)' }}>
       {actions.map((action) => {
-        const Icon = octiconOf(action.icon)
+        const Icon = octiconOrGenericOf(action.icon)
         return (
           <Button
             key={action.actionId}

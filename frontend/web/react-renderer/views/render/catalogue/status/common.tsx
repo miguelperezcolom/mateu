@@ -1,4 +1,5 @@
 import React from 'react'
+import { trendArrow, trendLook as sharedTrendLook } from '@infra/ui/trendLook.ts'
 import { interpolate } from '@rn/core/expressions'
 import { useController } from '@mr/render/ViewHost'
 import { childrenOf, glyph, list, metaOf, slotOf, str, type CatalogueProps, type Dict } from '@mr/render/wire'
@@ -28,14 +29,15 @@ export function labelVariant(color?: unknown): 'default' | 'primary' | 'secondar
   }
 }
 
-/** A trend → the Primer foreground token and its mark. `lowerIsBetter`: falling is the good news. */
-export function trendLook(trend?: unknown, lowerIsBetter?: unknown): { color: string; mark: string } {
-  const t = str(trend).toLowerCase()
-  const good = 'var(--fgColor-success)'
-  const bad = 'var(--fgColor-danger)'
-  if (t === 'up') return { color: lowerIsBetter ? bad : good, mark: '▲' }
-  if (t === 'down') return { color: lowerIsBetter ? good : bad, mark: '▼' }
-  return { color: 'var(--fgColor-muted)', mark: t === 'flat' || t === 'neutral' ? '→' : '' }
+/**
+ * A trend → the Primer foreground token, its mark and its meaning (libs/mateu trendLook: an arrow and
+ * a colour only for a REAL trend — "▲ of 5" was a count drawn as growth —, `lowerIsBetter` applied).
+ * `label` is the text beside it; `delta`: that text is a change by definition (Stat, ComparisonCard).
+ */
+export function trendLook(trend?: unknown, lowerIsBetter?: unknown, label?: unknown, delta = false): { color: string; mark: string; tone: 'good' | 'bad' | 'neutral' } {
+  const look = sharedTrendLook(trend, label, lowerIsBetter, delta)
+  const color = look.tone === 'good' ? 'var(--fgColor-success)' : look.tone === 'bad' ? 'var(--fgColor-danger)' : 'var(--fgColor-muted)'
+  return { color, mark: trendArrow(look.direction), tone: look.tone }
 }
 
 

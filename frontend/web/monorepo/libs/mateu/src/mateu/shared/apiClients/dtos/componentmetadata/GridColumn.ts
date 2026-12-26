@@ -16,6 +16,8 @@ export default interface GridColumn extends ComponentMetadata {
     dataType: string
     stereotype: string
     tooltipPath: string
+    /** A @Lookup column: the row key with the text to draw (its label, "<field>-label"); the id stays the value. */
+    labelPath?: string | null
     actionId: string
     text: string
     /** Rich `primary` column (coherence-plan #6): the row field for the secondary caption line,

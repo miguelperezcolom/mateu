@@ -1,7 +1,7 @@
 # A denser mode, opt-in
 
-Status: proposal, nothing implemented. Decision needed: the name of the level and whether it is offered
-to end users (see *Open questions*).
+Status: approved with the recommendations of *Open questions*, for 3.4. Steps 1 (Redwood forms, tables, matrix
+grid and planning board) and 2 (the rest of Redwood, the client cases and every backend) are done; step 3 is not.
 
 ## The need
 
@@ -69,8 +69,8 @@ Left as they are: welcome and hero pages, wizards, dashboards' cards, dialogs' t
 | Vaadin (Lumo, Aura) | labels are already above, and Lumo's compact preset already goes to about 22px, below the 24px floor: dense adds the smaller text and must keep the floor | low |
 | UI5 | its own compact class is about this dense; dense adds the text size | low |
 | Primer, SLDS | their small control sizes, condensed tables and the smaller text | medium |
-| React Native | compact: it is a touch screen | none |
-| IntelliJ | the IDE's own compact mode decides; dense is read as compact | none |
+| React Native | compact: it is a touch screen (done in step 2) | none |
+| IntelliJ | the IDE's own compact mode decides; dense is read as compact (done in step 2) | none |
 
 ## Order of work
 
@@ -81,6 +81,71 @@ Left as they are: welcome and hero pages, wizards, dashboards' cards, dialogs' t
 
 Every step needs the accessibility suite and the text at 200% zoom in dense, because fixed heights are
 what usually cuts text.
+
+## What step 1 measured
+
+Redwood, 1440 × 900, the first screen without scrolling:
+
+| Screen | Ordinary | Dense |
+|---|---|---|
+| Invoice form, 7 fields: height | 320px | 193px (40% less) |
+| Invoice form: editable lines that fit under it | 3 | 7 |
+| Create form with 14 fields: fields in sight | 8 | 11 |
+| Listing: rows in sight | 11 | 20 |
+| Planning board, 28 days: rooms and days in sight | 11 and 21 | 20 and 28 |
+| Rate grid, 31 days: rows and days in sight | 8 and 10 | 16 and 31 |
+
+What it taught:
+
+- Most of a form's gain is not the field's height but the help line reserved under each one: dense
+  keeps none, so a field moves what is below it when it shows an error.
+- A month of days leaves 37px a column at 1440px. Cells there are 11.5px, not 13px: "Closed" and "129 €"
+  still fit, a four-figure price with its currency makes the grid scroll.
+- The level is decided again when the window crosses 768px. Where a label goes and how wide a day is are
+  projected, not CSS, so the content on screen is projected again, with what was typed in it.
+
+## Accessibility of step 1
+
+Checked on Redwood in dense: axe (WCAG 2.2 A and AA), the renderer's accessibility probe, the browser
+tasks and the screen catalogue. What it found, now fixed:
+
+- Text spacing (WCAG 1.4.12). A dense day column has no room to spare, so with the reader's own spacing the
+  prices and the day headers were cut in half. Columns and header now measure that spacing, and the grid
+  scrolls instead.
+- Target size (WCAG 2.5.8). Checkboxes and radios were 21 and 23px high; they are 24px.
+- The row's menu was taller than its row and the cell cut its dots.
+
+## What step 2 did
+
+- Redwood: section forms put the labels on top too; menu entries, tabs, the record's anchor menu, the page
+  header, section headers, filter chips and to-do cards are smaller. Left as they are, besides the list
+  above: the calendar toolbar and the bottom navigation bar on a phone (it is touch-sized).
+- `density.json` has the dense cases. A client without dense reads `expectedWithoutDense`: the other web
+  renderers, React Native and IntelliJ draw dense as compact, not as the ordinary density.
+- Python, .NET and TypeScript accept `DENSE` in code and `dense` in any case in YAML, and send
+  `"density": "dense"`.
+
+Redwood, 1440 × 900: the height of one element, or of the whole page for a screen:
+
+| Screen | Ordinary | Dense |
+|---|---|---|
+| Menu entry | 48px | 28px |
+| Record's anchor menu entry | 53px | 31px |
+| Page header | 88px | 68px |
+| Record with tasks | 1556px | 1009px |
+| Form with sections | 1901px | 1498px |
+| Simple listing | 1671px | 1013px |
+| To-do list | 1285px | 1088px |
+
+Accessibility, on Redwood and on the gallery served by Python and TypeScript. What it found, now fixed:
+
+- A date range's two ends are not the form layout's own children, so with labels on top they had no
+  name. They keep their label inside.
+- A field's own buttons were pulled up into the help line dense does not keep, so they covered the
+  field's edge and were under 24px high (WCAG 2.5.8).
+- Sections one under another are pulled up in ordinary density to take back Spectra's closing gap and
+  a form's help line. Dense has neither, so a section was drawn over the end of the one before. Not
+  in dense now. axe does not see this: each screen was also checked for blocks drawn over others.
 
 ## Open questions
 

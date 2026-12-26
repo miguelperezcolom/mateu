@@ -162,11 +162,13 @@ public class ReflectionFormFieldMapper {
     }
     if (Component.class.isAssignableFrom(fieldType)) {
       var component = (Component) getValue(field, instance);
+      // A Component is not data: when the view is rebuilt from the client's state the field is
+      // null. Draw an empty field instead of failing.
       return CustomField.builder()
           .label(getLabel(field))
-          .content(component)
+          .content(component != null ? component : new Div(""))
           .colspan(getColspan(field, instance, httpRequest))
-          .style(component.style())
+          .style(component != null ? component.style() : null)
           .build();
     }
     if (MetaAnnotations.isPresent(field, Composition.class)) {

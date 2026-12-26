@@ -5,6 +5,7 @@ import { ComponentMetadataType } from "@mateu/shared/apiClients/dtos/ComponentMe
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import { resolveCustomComponent } from "@infra/ui/renderers/customComponentRegistry.ts";
+import { CUSTOM_COMPONENT_REGISTRY, customComponentType } from "@infra/ui/renderers/unsupportedText.ts";
 import { renderUnsupported } from "@infra/ui/renderers/unsupportedRenderer.ts";
 
 /**
@@ -34,7 +35,7 @@ export const renderCustomComponent = (
     // No renderer registered for this custom type — show the gap rather than break the screen.
     return renderUnsupported(
         component,
-        `${ComponentMetadataType.CustomComponent}:${metadata.name}` as ComponentMetadataType,
-        "custom-component-registry"
+        customComponentType(metadata.name) as ComponentMetadataType,
+        CUSTOM_COMPONENT_REGISTRY
     );
 };

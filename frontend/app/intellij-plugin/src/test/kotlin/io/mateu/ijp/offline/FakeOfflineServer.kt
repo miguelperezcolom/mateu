@@ -14,6 +14,8 @@ class FakeOfflineServer {
     var offline = false
     var busy = false
     var forbidden = HashSet<String>()
+    /** every push is answered 403 */
+    var refusePush = false
     var datasets: List<Row> = listOf(
         linkedMapOf("name" to "jobs", "direction" to "both", "key" to "id", "conflicts" to "ask", "versionField" to "version", "canCreateOffline" to true),
     )
@@ -38,6 +40,7 @@ class FakeOfflineServer {
         if (busy) return error("", WireTransport.SERVER_BUSY_TITLE)
         val dataset = parameters["dataset"]?.toString()
         if (dataset != null && dataset in forbidden) throw TransportException(403, "HTTP 403")
+        if (refusePush && actionId == "_offline-push") throw TransportException(403, "HTTP 403")
         return when (actionId) {
             "_offline-manifest" -> answer("_offline_manifest", linkedMapOf("datasets" to datasets, "routes" to routes))
             "_offline-pack" -> answer("_offline_pack", pack)

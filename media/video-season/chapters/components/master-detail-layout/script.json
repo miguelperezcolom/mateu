@@ -2,25 +2,21 @@
   "chapter": "C24",
   "family": "components",
   "slug": "master-detail-layout",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/split-and-master-detail",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/layout/split-and-master-detail",
   "title": {
     "en": "Master-detail layout"
   },
   "youtube": {
     "title": "Mateu components · Master-detail layout (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "MasterDetailLayout in Mateu places two panes: the master, usually a list, and the detail. Both hold any component, and orientation puts them side by side or one above the other.\n\nFilmed on the Mateu Explorer (entry \"Split & master-detail\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nMasterDetailLayout: https://mateu.io/java-ui-definition/components/master-detail-layout/\nSplitLayout: https://mateu.io/java-ui-definition/components/split-layout/\nTry it: the Mateu Explorer, Components → Layout → Split & master-detail (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/split-and-master-detail, light colour scheme.",
+    "description": "MasterDetailLayout in Mateu places two panes: the master, usually a list, and the detail. Both hold any component, and orientation puts them side by side or one above the other.\n\nFilmed on the Mateu Explorer (entry \"Split & master-detail\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nMasterDetailLayout: https://mateu.io/java-ui-definition/components/master-detail-layout/\nSplitLayout: https://mateu.io/java-ui-definition/components/split-layout/\nTry it: the Mateu Explorer, Components → Layout → Split & master-detail (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/layout/split-and-master-detail, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
     {
       "at": "open",
       "en": "Master-detail layout: in YAML"
-    },
-    {
-      "at": "panes",
-      "en": "On the page"
     },
     {
       "at": "where",
@@ -149,7 +145,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same panes are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same panes are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

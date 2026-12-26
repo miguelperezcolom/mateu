@@ -2,15 +2,15 @@
   "chapter": "C70",
   "family": "components",
   "slug": "status-list",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/status-lists",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/status-and-kpis/status-lists",
   "title": {
     "en": "Status list"
   },
   "youtube": {
     "title": "Mateu components · Status list (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "StatusList in Mateu shows things with their state: an icon or an avatar, a title, a description and a status with a colour, in one column or several, and a button on a row when there is something to do.\n\nFilmed on the Mateu Explorer (entry \"Status lists, ledger & process monitor\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nStatus list: https://mateu.io/ux-patterns/status-list/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Status lists, ledger & process monitor (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/status-lists, light colour scheme. Assign only returns a message.",
+    "description": "StatusList in Mateu shows things with their state: an icon or an avatar, a title, a description and a status with a colour, in one column or several, and a button on a row when there is something to do.\n\nFilmed on the Mateu Explorer (entry \"Status lists, ledger & process monitor\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nStatus list: https://mateu.io/ux-patterns/status-list/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Status lists, ledger & process monitor (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/status-and-kpis/status-lists, light colour scheme. Assign only returns a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -21,10 +21,6 @@
     {
       "at": "list",
       "en": "On the page"
-    },
-    {
-      "at": "compactcode",
-      "en": "Compact"
     },
     {
       "at": "javacode",
@@ -297,7 +293,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same lists are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same lists are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

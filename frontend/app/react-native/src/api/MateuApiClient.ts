@@ -1,11 +1,11 @@
 import { authHeaders, authHeadersFrom, type TokenProvider } from '../core/auth.ts';
 import {
   confirmStepUp, STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, stepUpAsker, stepUpChallengeOf, stepUpTexts, stepUpVerdictOf,
-  withoutStepUpNotice,
+  unconfirmedStepUpAnswer,
 } from '../core/stepUp.ts';
 import { handleSessionExpired } from '../core/sessionGuard.ts';
 import { checkWireVersion } from '../core/wireVersion.ts';
-import { parseSseChunk } from '../core/appShellExtras.ts';
+import { isCutAnswer, parseSseChunk } from '../core/appShellExtras.ts';
 import { CredentialScope, withoutCredentials } from '../core/credentialScope.ts';
 import {
   BUILD_HEADER,
@@ -186,12 +186,15 @@ export class MateuApiClient {
     devLog('[Mateu] --> POST (stream)', url);
     let buffer = '';
     const deliver = (final: boolean) => {
+      // closed in the middle of an answer: the connection broke, even if it closed politely
+      const cut = final && isCutAnswer(buffer);
       const { increments, rest } = parseSseChunk(final ? buffer + '\n\n' : buffer);
       buffer = final ? '' : rest;
       for (const increment of increments) {
         this.checkWire(increment);
         onIncrement(increment);
       }
+      if (cut) throw new TypeError('network error');
     };
     await this.postStream(
       url,
@@ -308,11 +311,18 @@ export class MateuApiClient {
     const challenge = stepUpChallengeOf(answer);
     const ask = stepUpAsker();
     if (!challenge || !ask || params.stepUpProof || params.silentReauth) return answer;
-    const proof = await confirmStepUp(challenge, ask, async (response) => stepUpVerdictOf(await this.runActionOnce({
+    // no proof means two things: the user closed the question, or no attempt was accepted
+    let cancelled = false;
+    const asking: typeof ask = async (asked, error) => {
+      const typed = await ask(asked, error);
+      if (typed == null) cancelled = true;
+      return typed;
+    };
+    const proof = await confirmStepUp(challenge, asking, async (response) => stepUpVerdictOf(await this.runActionOnce({
       ...params, actionId: STEP_UP_VERIFY_ACTION, idempotencyKey: undefined,
       parameters: { challenge: challenge.challenge, response },
     })), stepUpTexts(uiLocale()).failed);
-    if (!proof) return withoutStepUpNotice(answer);
+    if (!proof) return unconfirmedStepUpAnswer(answer, cancelled ? 'cancelled' : 'failed');
     return this.runAction({ ...params, stepUpProof: proof });
   }
 

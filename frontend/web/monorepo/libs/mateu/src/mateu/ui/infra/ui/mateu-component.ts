@@ -1,4 +1,5 @@
 import { heldBy } from "@infra/ui/echo";
+import { unconfirmedStepUpOf, UnconfirmedStepUpError, type UnconfirmedStepUp } from '@infra/http/stepUp.ts'
 import {customElement, property} from "lit/decorators.js";
 import { readsRouteScope } from '@infra/http/routeScope.ts'
 import { standInForOnLoad } from "@infra/ui/onLoadTimes.ts";
@@ -25,7 +26,7 @@ import ComponentElement from "@infra/ui/ComponentElement";
 import ServerSideComponent from "@mateu/shared/apiClients/dtos/ServerSideComponent";
 import {TriggerType} from "@mateu/shared/apiClients/dtos/componentmetadata/TriggerType";
 import Action from "@mateu/shared/apiClients/dtos/componentmetadata/Action";
-import {renderComponent} from "@infra/ui/renderers/renderComponent.ts";
+import {renderComponent, stamped} from "@infra/ui/renderers/renderComponent.ts";
 import {ComponentType} from "@mateu/shared/apiClients/dtos/ComponentType";
 import {ComponentMetadataType} from "@mateu/shared/apiClients/dtos/ComponentMetadataType";
 import {renderPage} from "@infra/ui/renderers/pageRenderer.ts";
@@ -85,7 +86,10 @@ import { safeNavigate } from '@infra/ui/safeNavigate.ts'
 import { runJs } from '@infra/ui/runJs.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { rowColumnsOf, rowErrors, rowGridsOf, rowValidationsOf, type RowErrors } from '@infra/ui/gridRows.ts'
+import { unreadableInputsOf } from '@infra/ui/unreadableInputs.ts'
 import { dirtyGuard, enclosingOverlay } from '@infra/ui/dirtyGuard.ts'
+import { refusedValueIn } from '@infra/ui/matrixRefused.ts'
+import { showAcceptedValues, withoutAccepted } from '@infra/ui/matrixAccepted.ts'
 import { isConflictDialogAnswer, isLeaveAction } from '@infra/ui/leaveActions.ts'
 import { hasSelection, SELECTION_CHANGED_EVENT } from '@infra/ui/selectionGate.ts'
 import { humanizeFieldId } from '@infra/ui/humanize.ts'
@@ -362,10 +366,17 @@ export class MateuComponent extends ComponentElement {
             valid = false
             newData['errors'][field].push(chromeText('fieldRequired'))
         }
+        // A field whose text is not a value (an amount "12.3.4"): the state still holds the previous one.
+        const unreadable = Object.entries(unreadableInputsOf(this)).filter(([field]) => fieldsToValidate
+            ? fieldsToValidate.includes(field) : !isListEditorField(field, this.state))
+        for (const [field, message] of unreadable) {
+            valid = false
+            newData['errors'][field] = [message]
+        }
         // (a field the rule USED to require is compared too, so its message goes once the rule lets go)
         const ruleRequiredBefore = this._ruleRequiredFields
         this._ruleRequiredFields = ruleRequired
-        if (validatons || ruleRequired.length > 0 || ruleRequiredBefore.length > 0) {
+        if (validatons || ruleRequired.length > 0 || ruleRequiredBefore.length > 0 || unreadable.length > 0) {
             // The data is replaced (and the form re-rendered) only when the errors CHANGED: per
             // field, by their joined messages, plus any field whose errors are no longer computed
             // (they are dropped). Written as `a?[b]?.join(','):''` this used to parse as a ternary,
@@ -575,6 +586,23 @@ export class MateuComponent extends ComponentElement {
     }
 
     /**
+     * The server accepted these edits of a matrix grid, which this component's state carried: they are pending no more,
+     * nor an unsaved change. An answer without the page leaves the grid as it was: it shows them as its own.
+     */
+    matrixEditsAccepted = (accepted: Record<string, unknown>, redrawn: boolean) => {
+        for (const [key, edits] of Object.entries(accepted)) {
+            const left = withoutAccepted(this.state?.[key], edits)
+            if (left === this.state?.[key]) continue
+            this.adoptEditedState(key, { ...this.state, [key]: left })
+            this.formerState = { ...this.formerState, [key]: left }
+        }
+        if (!redrawn) {
+            showAcceptedValues(this.component, accepted)
+            this.requestUpdate()
+        }
+    }
+
+    /**
      * A bound dialog/drawer this component owns was applied (boundOverlay.ts): its values land in
      * this state as if the user had typed them into the fields bound to those keys — kept through a
      * parent re-bind, carried by the next request — and the page holds unsaved changes until its
@@ -593,6 +621,20 @@ export class MateuComponent extends ComponentElement {
             bubbles: true,
             composed: true
         }))
+    }
+
+    /** An input's text can be read again, maybe as the value the state already had: its error goes. */
+    inputReadableListener = (e: Event) => {
+        e.stopPropagation()
+        if (this.data?._valid === false) {
+            this.checkValidations()
+            return
+        }
+        const errors = { ...((this.data?.errors ?? {}) as Record<string, string[]>) }
+        const fieldId = (e as CustomEvent<{ fieldId: string }>).detail.fieldId
+        if (!errors[fieldId]) return
+        delete errors[fieldId]
+        this.data = { ...this.data, errors }
     }
 
     actionRequestedListener: EventListenerOrEventListenerObject = (e: Event) => {
@@ -636,6 +678,8 @@ export class MateuComponent extends ComponentElement {
             // A trigger (OnLoad/OnSuccess) can force the call to run as a silent background refresh
             // even when the action itself is not declared background — a status poll wants no veil.
             background?: boolean,
+            /** set by what is not the user asking: a trigger, a subscribed event, the server */
+            _origin?: { kind: string },
             _originElement?: Element,
             // set by the shell for an id IT declares: the catalogue must not answer it (owner first)
             skipCatalogue?: boolean
@@ -704,9 +748,32 @@ export class MateuComponent extends ComponentElement {
                     detail._leaveChecked = true
                 }
 
+                // What the user asks for waits while a matrix grid of this page holds a value it refuses: a save
+                // would go without it and say it went well. Leaving, and what the page does by itself, go on.
+                if (!detail._origin && !(detail.background ?? action.background) && !isLocalRequest(detail.actionId)
+                    && !isLeaveAction(detail.actionId, serverSideComponent.actions?.map(a => a.id) ?? [])) {
+                    const refused = refusedValueIn(this)
+                    if (refused) {
+                        // the grid says it in its place too, but it may be in a tab that is not shown
+                        this.notify(refused)
+                        return
+                    }
+                }
+
                 if (action && action.rowsSelectedRequired) {
                     if (!this.state['crud_selected_items'] || this.state['crud_selected_items'].length == 0) {
                         this.notify(chromeText('selectRowsFirst'))
+                        return
+                    }
+                }
+
+                // a save that skips the validations (a wizard's "save draft") still cannot save an
+                // amount other than the one on screen; only that is checked
+                if (action && !action.validationRequired && /^save/.test(detail.actionId)
+                    && detail._origin?.kind !== 'trigger') {
+                    const initiatorComponent = _pendingInitiatorComponent ?? this
+                    if (initiatorComponent.showServiceFieldErrors(unreadableInputsOf(initiatorComponent))) {
+                        _pendingInitiatorComponent = null
                         return
                     }
                 }
@@ -888,7 +955,14 @@ export class MateuComponent extends ComponentElement {
             announce()
             call.settled?.(true)
         }
+        // Its source asked for a step-up nobody confirmed: the call was not made. After a "no" there is
+        // nothing to say; when every attempt was refused it failed, and says so.
+        const notConfirmed = (why: UnconfirmedStepUp) => {
+            call.settled?.(false)
+            if (why === 'failed') showToast({ text: chromeTextf('requestFailed', { status: '' }), variant: 'error', position: 'bottomEnd', duration: 3000 }, this)
+        }
         const onError = (e: unknown) => {
+            if (e instanceof UnconfirmedStepUpError) { notConfirmed(e.why); return }
             call.settled?.(false)
             console.warn('mateu: rest action failed', e)
             // a validation answer naming fields marks them on the form (and says so) instead
@@ -908,6 +982,8 @@ export class MateuComponent extends ComponentElement {
         // as success. So a failed write surfaces an error toast and never merges or navigates; onOk
         // runs only when the call actually succeeded.
         const handleProxyResult = (uiIncrement: any, onOk: (json: unknown) => void) => {
+            const unconfirmed = unconfirmedStepUpOf(uiIncrement)
+            if (unconfirmed) { notConfirmed(unconfirmed); return }
             const err = uiIncrement?.appData?.['_restfetchError']
             if (err) {
                 call.settled?.(false)
@@ -945,6 +1021,8 @@ export class MateuComponent extends ComponentElement {
                     actionId: '__restfetch__',
                     parameters: { ...(call.parameters ?? {}), ...extra, _sourceKind: kind, _sourceId: actionId },
                     callback: (uiIncrement: any) => {
+                        const unconfirmed = unconfirmedStepUpOf(uiIncrement)
+                        if (unconfirmed) { reject(new UnconfirmedStepUpError(unconfirmed)); return }
                         const err = uiIncrement?.appData?.['_restfetchError']
                         if (err) {
                             const detail = typeof err?.detail === 'string' && err.detail.trim() ? err.detail : undefined
@@ -1606,17 +1684,18 @@ export class MateuComponent extends ComponentElement {
         if (this.component?.type == ComponentType.ClientSide) {
             const comp = this.component as ClientSideComponent
             if (comp.metadata?.type == ComponentMetadataType.Page) {
-                return renderPage(this, comp, this.baseUrl, this.state, this.data, this.appState, this.appData, true) as TemplateResult
+                return stamped(comp, renderPage(this, comp, this.baseUrl, this.state, this.data, this.appState, this.appData, true) as TemplateResult)
             }
             if (comp.metadata?.type == ComponentMetadataType.Crud) {
-                return renderCrud(this, comp, this.baseUrl, this.state, this.data, this.appState, this.appData, true) as TemplateResult
+                return stamped(comp, renderCrud(this, comp, this.baseUrl, this.state, this.data, this.appState, this.appData, true) as TemplateResult)
             }
-            return componentRenderer.get()?.renderClientSideComponent(this, comp, this.baseUrl, this.state, this.data, this.appState, this.appData, false) as TemplateResult
+            return stamped(comp, componentRenderer.get()?.renderClientSideComponent(this, comp, this.baseUrl, this.state, this.data, this.appState, this.appData, false) as TemplateResult)
         }
         return html`
             <mateu-api-caller 
                     @value-changed="${this.valueChangedListener}"
                     @data-changed="${this.dataChangedListener}"
+                    @input-readable="${this.inputReadableListener}"
                     @close-modal-requested="${this.closeModalRequestedListener}"
                     @filter-reset-requested="${this.resetFilters}"
                     @action-requested="${this.actionRequestedListener}">

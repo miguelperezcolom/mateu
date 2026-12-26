@@ -9,6 +9,7 @@ import io.mateu.uidl.data.MatrixEditMode;
 import io.mateu.uidl.data.MatrixEditor;
 import io.mateu.uidl.data.MatrixEdits;
 import io.mateu.uidl.data.MatrixGrid;
+import io.mateu.uidl.data.MatrixLayer;
 import io.mateu.uidl.data.MatrixLegendItem;
 import io.mateu.uidl.data.MatrixRow;
 import io.mateu.uidl.data.MatrixSection;
@@ -16,8 +17,10 @@ import io.mateu.uidl.data.MatrixSelection;
 import io.mateu.uidl.data.MatrixSelectionAction;
 import io.mateu.uidl.data.MatrixSelectionMode;
 import io.mateu.uidl.data.MatrixToneRule;
+import io.mateu.uidl.data.MatrixWindow;
 import io.mateu.uidl.data.Message;
 import io.mateu.uidl.fluent.Component;
+import io.mateu.uidl.fluent.ConfirmationTexts;
 import io.mateu.uidl.fluent.Form;
 import io.mateu.uidl.interfaces.ComponentTreeSupplier;
 import io.mateu.uidl.interfaces.HttpRequest;
@@ -25,6 +28,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -42,7 +46,8 @@ public final class MatrixConformanceFixtures {
    * A cell of the strip: past before 4 May, closed 10–14 May, on request 20 May, an event 1 June.
    */
   static MatrixCell stripCell(LocalDate day) {
-    var builder = MatrixCell.builder().value("");
+    // the strip declares no layers: these values must not travel
+    var builder = MatrixCell.builder().value("").values(java.util.Map.of("cost", "LEAK"));
     if (day.isBefore(LocalDate.of(2026, 5, 4))) {
       return builder.past(true).build();
     }
@@ -89,8 +94,29 @@ public final class MatrixConformanceFixtures {
                       MatrixLegendItem.mark("On request", "warning")))
               .selectionActions(
                   List.of(
-                      new MatrixSelectionAction("stopSell", "Stop sell", "lock"),
-                      new MatrixSelectionAction("openSell", "Open sell")))
+                      MatrixSelectionAction.builder()
+                          .actionId("stopSell")
+                          .label("Stop sell")
+                          .icon("lock")
+                          .confirmation(
+                              ConfirmationTexts.builder()
+                                  .message("Close sales on {count} days?")
+                                  .confirmationText("Stop sell")
+                                  .build())
+                          .build(),
+                      new MatrixSelectionAction("openSell", "Open sell"),
+                      MatrixSelectionAction.builder()
+                          .actionId("moveToSeason")
+                          .label("High season")
+                          .parameters(Map.of("season", "high"))
+                          .group("Season")
+                          .build(),
+                      MatrixSelectionAction.builder()
+                          .actionId("moveToSeason")
+                          .label("Low season")
+                          .parameters(Map.of("season", "low"))
+                          .group("Season")
+                          .build()))
               .build();
       return Form.builder().title("Inventory").content(List.of(strip)).build();
     }
@@ -108,6 +134,16 @@ public final class MatrixConformanceFixtures {
     @io.mateu.uidl.annotations.Action
     public Message openSell(HttpRequest httpRequest) {
       return new Message("Open sell: " + MatrixSelection.from(httpRequest, "inventory").size());
+    }
+
+    @io.mateu.uidl.annotations.Action
+    public Message moveToSeason(HttpRequest httpRequest) {
+      return new Message(
+          "Season "
+              + MatrixSelection.parameter(httpRequest, "season")
+              + ": "
+              + MatrixSelection.dates(httpRequest, "inventory").size()
+              + " days");
     }
   }
 
@@ -323,6 +359,128 @@ public final class MatrixConformanceFixtures {
     @io.mateu.uidl.annotations.Action
     public Message addRatePlan(HttpRequest httpRequest) {
       return new Message("Add rate plan");
+    }
+  }
+
+  /** A cell with its value in each layer: allotment, sold, available, rate (in that order). */
+  static MatrixCell stockCell(int allotment, int sold, String rate) {
+    var values = new java.util.LinkedHashMap<String, Object>();
+    values.put("allotment", allotment);
+    values.put("sold", sold);
+    values.put("available", allotment - sold);
+    values.put("rate", rate);
+    // no layer declares it: it must not travel
+    values.put("cost", "LEAK");
+    return MatrixCell.ofLayers(values);
+  }
+
+  /**
+   * Layers and window paging (3.4): every cell holds four values; the user picks the layers shown.
+   * Allotment and Rate are editable, Available and Rate start hidden; « / » page the date window.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/matrix-layers")
+  @Title("Stock")
+  public static class StockLayersPage implements ComponentTreeSupplier {
+
+    @Override
+    public String style() {
+      return null;
+    }
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      var single = new java.util.LinkedHashMap<String, String>();
+      single.put("sold", "2");
+      single.put("available", "2");
+      single.put("rate", "80.00");
+      var grid =
+          MatrixGrid.builder()
+              .id("stock")
+              .rowHeaderLabel("Room type")
+              .editMode(MatrixEditMode.batch)
+              .layers(
+                  List.of(
+                      MatrixLayer.builder()
+                          .id("allotment")
+                          .label("Allotment")
+                          .editable(true)
+                          .editor(MatrixEditor.integer(0, null))
+                          .build(),
+                      new MatrixLayer("sold", "Sold"),
+                      MatrixLayer.builder().id("available").label("Available").hidden(true).build(),
+                      MatrixLayer.builder()
+                          .id("rate")
+                          .label("Rate")
+                          .editable(true)
+                          .hidden(true)
+                          .editor(MatrixEditor.builder().type("number").min(0d).build())
+                          .build()))
+              .windowActionId("moveWindow")
+              .windowStart("2026-05-11")
+              .windowLabel("11–13 May 2026")
+              .columns(
+                  List.of(
+                      new MatrixColumn("2026-05-11", "Mon 11", "May 2026", null),
+                      new MatrixColumn("2026-05-12", "Tue 12", "May 2026", null),
+                      new MatrixColumn("2026-05-13", "Wed 13", "May 2026", null)))
+              .sections(
+                  List.of(
+                      MatrixSection.builder()
+                          .rows(
+                              List.of(
+                                  MatrixRow.builder()
+                                      .id("dbl")
+                                      .label("Double room")
+                                      .editable(true)
+                                      .cells(
+                                          List.of(
+                                              stockCell(10, 6, "120.00"),
+                                              stockCell(10, 8, "120.00"),
+                                              stockCell(8, 8, "135.00")))
+                                      .build(),
+                                  MatrixRow.builder()
+                                      .id("sgl")
+                                      .label("Single room")
+                                      .editable(true)
+                                      .cells(
+                                          List.of(
+                                              // the plain value is the first layer's (allotment)
+                                              MatrixCell.builder()
+                                                  .value("4")
+                                                  .values(single)
+                                                  .build(),
+                                              stockCell(4, 1, "80.00"),
+                                              stockCell(4, 0, "80.00")))
+                                      .build()))
+                          .build()))
+              .build();
+      return Form.builder()
+          .title("Stock")
+          .toolbar(List.of(new Button("Save", "save")))
+          .content(List.of(grid))
+          .build();
+    }
+
+    @io.mateu.uidl.annotations.Action
+    public Message save(HttpRequest httpRequest) {
+      return new Message(
+          "Saved allotment: "
+              + edits(MatrixEdits.from(httpRequest, "stock", "allotment"))
+              + "; rate: "
+              + edits(MatrixEdits.from(httpRequest, "stock", "rate")));
+    }
+
+    @io.mateu.uidl.annotations.Action
+    public Message moveWindow(HttpRequest httpRequest) {
+      return new Message(
+          "Window " + MatrixWindow.step(httpRequest) + " from " + MatrixWindow.start(httpRequest));
+    }
+
+    private static String edits(List<MatrixEdits.Edit> edits) {
+      return edits.stream()
+          .map(e -> e.rowId() + "@" + e.columnId() + "=" + e.value())
+          .collect(Collectors.joining(", "));
     }
   }
 }

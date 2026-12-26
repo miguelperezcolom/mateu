@@ -209,8 +209,9 @@ describe('MENU_ON_LEFT on a narrow viewport (NARROW_LEFT_MENU)', () => {
 
     it('Escape closes it and gives the focus back to the toggle', async () => {
         const el = await mount(left())
-        // jsdom applies the stylesheet's wide-viewport rule (the bar is display: none there)
+        // jsdom applies the stylesheet's wide-viewport rules (the ☰ is display: none there)
         el.shadowRoot!.querySelector<HTMLElement>('.mateu-left-menu-bar')!.style.display = 'flex'
+        toggle(el).style.display = 'inline-flex'
         await el.openLeftMenu()
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
         await el.updateComplete
@@ -232,6 +233,43 @@ describe('MENU_ON_LEFT on a narrow viewport (NARROW_LEFT_MENU)', () => {
         const css = (customElements.get('mateu-app') as unknown as { styles: { cssText: string } | { cssText: string }[] }).styles
         const text = (Array.isArray(css) ? css : [css]).map(s => s.cssText).join('\n')
         expect(text).toMatch(/@media \(max-width: 800px\), \(max-height: 600px\)[\s\S]*\.mateu-left-shell > \.mateu-app-left-menu \{ display: none;/)
+    })
+})
+
+describe('MENU_ON_LEFT header (search, widgets and the user menu over the content)', () => {
+    const left = (extra: Record<string, unknown> = {}) => app({
+        variant: AppVariant.MENU_ON_LEFT,
+        title: 'Lumen Ops',
+        menu: [{ label: 'Orders', path: '/orders', destination: { route: '/orders' }, route: '/orders' }],
+        ...extra,
+    })
+    const header = (el: MateuApp) => el.shadowRoot!.querySelector<HTMLElement>('.mateu-left-header')!
+
+    it('is drawn over the content, not inside the menu, with the widgets in it', async () => {
+        const el = await mount(left({ themeToggle: true, user: { name: 'Ana Ruiz', email: 'ana@example.com' } }))
+        expect(header(el)).not.toBeNull()
+        expect(header(el).closest('#mateu-left-menu')).toBeNull()
+        expect(header(el).parentElement!.classList.contains('mateu-left-main')).toBe(true)
+        expect(header(el).querySelector('.mateu-theme-toggle')).not.toBeNull()
+        expect(header(el).querySelector('mateu-user-menu')).not.toBeNull()
+        // nothing trails the last menu entry any more
+        expect(el.shadowRoot!.querySelector('#mateu-left-menu .mateu-theme-toggle')).toBeNull()
+    })
+
+    it('its search opens the ⌘K palette', async () => {
+        const el = await mount(left())
+        const search = header(el).querySelector<HTMLButtonElement>('.mateu-palette-button')!
+        expect(search).not.toBeNull()
+        expect(search.getAttribute('aria-keyshortcuts')).toMatch(/^(Meta|Control)\+K$/)
+        search.click()
+        await el.updateComplete
+        expect(el.commandPaletteOpen).toBe(true)
+        expect(el.shadowRoot!.querySelector('.cmd-palette')).not.toBeNull()
+    })
+
+    it('has no search when the command center owns ⌘K', async () => {
+        const el = await mount(left({ commandCenterEnabled: true }))
+        expect(header(el).querySelector('.mateu-palette-button')).toBeNull()
     })
 })
 

@@ -2,15 +2,15 @@
   "chapter": "C71",
   "family": "components",
   "slug": "ledger",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/status-lists",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/status-and-kpis/status-lists",
   "title": {
     "en": "Ledger"
   },
   "youtube": {
     "title": "Mateu components · Ledger (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Ledger in Mateu shows a bill: concepts on the left, amounts on the right, lines that are included, negative amounts in red, and a total that is added up when you don't give one.\n\nFilmed on the Mateu Explorer (entry \"Status lists, ledger & process monitor\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nLedger: https://mateu.io/ux-patterns/ledger/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Status lists, ledger & process monitor (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/status-lists, light colour scheme.",
+    "description": "Ledger in Mateu shows a bill: concepts on the left, amounts on the right, lines that are included, negative amounts in red, and a total that is added up when you don't give one.\n\nFilmed on the Mateu Explorer (entry \"Status lists, ledger & process monitor\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nLedger: https://mateu.io/ux-patterns/ledger/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Status lists, ledger & process monitor (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/status-and-kpis/status-lists, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -235,7 +235,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same bills are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same bills are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

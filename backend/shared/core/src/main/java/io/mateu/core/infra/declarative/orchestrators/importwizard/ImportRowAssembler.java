@@ -22,6 +22,9 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.IntStream;
 
 /**
  * Builds typed rows from parsed CSV records per the {@link ColumnMapping}s: coerces each cell into
@@ -58,15 +61,16 @@ final class ImportRowAssembler {
     if (records.isEmpty()) {
       return 0;
     }
+    var header = records.get(0);
     return (int)
-        records.get(0).stream()
+        IntStream.range(0, header.size())
             .filter(
                 column ->
                     mappings == null
                         || mappings.stream()
                             .noneMatch(
                                 mapping ->
-                                    column.equals(mapping.csvColumn)
+                                    mapping.positionIn(header) == column
                                         && fieldByName(httpRequest, rowClass, mapping.targetField)
                                             != null))
             .count();
@@ -99,8 +103,9 @@ final class ImportRowAssembler {
   static <Row> Preview<Row> assemble(
       HttpRequest httpRequest,
       Class<Row> rowClass,
-      List<List<String>> records,
+      CsvParser.Csv csv,
       List<ColumnMapping> mappings) {
+    var records = csv.rows();
     var validRows = new ArrayList<Row>();
     var issues = new ArrayList<RowIssue>();
     int invalidRowCount = 0;
@@ -109,7 +114,7 @@ final class ImportRowAssembler {
     }
     var header = records.get(0);
     for (int r = 1; r < records.size(); r++) {
-      int line = r + 1; // 1-based, counting the header line
+      int line = csv.lines().get(r);
       var record = records.get(r);
       var rowIssues = new ArrayList<RowIssue>();
       Row row;
@@ -127,11 +132,26 @@ final class ImportRowAssembler {
       } catch (ReflectiveOperationException e) {
         throw new RuntimeException("Cannot instantiate " + rowClass.getName(), e);
       }
+      // fewer values than columns are its last ones empty, as spreadsheets write them; one too many
+      // is a value cut in two, and the ones after it are in the wrong column
+      if (record.size() > header.size()) {
+        var spare = record.subList(header.size(), record.size());
+        if (!spare.stream().allMatch(String::isBlank)) {
+          invalidRowCount++;
+          issues.add(
+              new RowIssue(
+                  line,
+                  "",
+                  String.join(" ", spare).trim(),
+                  "More values than columns: check the separators and the quotes"));
+          continue;
+        }
+      }
       for (var mapping : mappings) {
         if (mapping.targetField == null || mapping.targetField.isBlank()) {
           continue;
         }
-        int index = header.indexOf(mapping.csvColumn);
+        int index = mapping.positionIn(header);
         if (index < 0 || index >= record.size()) {
           continue;
         }
@@ -149,7 +169,9 @@ final class ImportRowAssembler {
           setValue(
               field,
               row,
-              TypeCoercionHelper.getActualValue(field.getType(), raw.trim(), null, null));
+              isBoolean(field.getType())
+                  ? yesOrNo(raw)
+                  : TypeCoercionHelper.getActualValue(field.getType(), raw.trim(), null, null));
         } catch (Exception e) {
           rowIssues.add(
               new RowIssue(
@@ -168,6 +190,49 @@ final class ImportRowAssembler {
       }
     }
     return new Preview<>(validRows, issues, invalidRowCount);
+  }
+
+  /** Yes and no as spreadsheets and other systems write them, in the languages Mateu speaks. */
+  private static final Set<String> YES =
+      Set.of(
+          "true",
+          "t",
+          "yes",
+          "y",
+          "1",
+          "on",
+          "verdadero",
+          "sí",
+          "si",
+          "s",
+          "vrai",
+          "oui",
+          "wahr",
+          "ja",
+          "verdadeiro",
+          "sim",
+          "vero",
+          "sì");
+
+  private static final Set<String> NO =
+      Set.of(
+          "false", "f", "no", "n", "0", "off", "falso", "faux", "non", "falsch", "nein", "não",
+          "nao");
+
+  private static boolean isBoolean(Class<?> type) {
+    return boolean.class.equals(type) || Boolean.class.equals(type);
+  }
+
+  /** Anything else is a problem of its row, never a no. */
+  private static boolean yesOrNo(String raw) {
+    var said = raw.trim().toLowerCase(Locale.ROOT);
+    if (YES.contains(said)) {
+      return true;
+    }
+    if (NO.contains(said)) {
+      return false;
+    }
+    throw new IllegalArgumentException("neither yes nor no");
   }
 
   /** The field of that name, or null: one the user may not write is as one that does not exist. */
@@ -217,9 +282,12 @@ final class ImportRowAssembler {
         && (value == null || String.valueOf(value).isBlank())) {
       issues.add(new RowIssue(line, column, "", "Must not be blank"));
     }
-    if (value instanceof Number number) {
+    if (value instanceof Number number && decimal(number) != null) {
+      // with its decimals: 10.01 is over a maximum of 10
+      var decimal = decimal(number);
       if (MetaAnnotations.isPresent(field, Min.class)
-          && number.longValue() < MetaAnnotations.find(field, Min.class).value()) {
+          && decimal.compareTo(BigDecimal.valueOf(MetaAnnotations.find(field, Min.class).value()))
+              < 0) {
         issues.add(
             new RowIssue(
                 line,
@@ -228,7 +296,8 @@ final class ImportRowAssembler {
                 "Must be at least " + MetaAnnotations.find(field, Min.class).value()));
       }
       if (MetaAnnotations.isPresent(field, Max.class)
-          && number.longValue() > MetaAnnotations.find(field, Max.class).value()) {
+          && decimal.compareTo(BigDecimal.valueOf(MetaAnnotations.find(field, Max.class).value()))
+              > 0) {
         issues.add(
             new RowIssue(
                 line,
@@ -238,6 +307,14 @@ final class ImportRowAssembler {
       }
     }
     return issues;
+  }
+
+  private static BigDecimal decimal(Number number) {
+    try {
+      return new BigDecimal(number.toString());
+    } catch (NumberFormatException notFinite) {
+      return null;
+    }
   }
 
   /** The CSV column mapped onto the field (for issue reporting), or the field name itself. */

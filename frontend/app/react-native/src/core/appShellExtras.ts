@@ -140,6 +140,18 @@ export const parseSseChunk = (buffer: string): { increments: unknown[]; rest: st
   return { increments, rest };
 };
 
+/** What is left of a stream once it closed is the beginning of an answer, not a whole one. */
+export const isCutAnswer = (rest: string): boolean => {
+  const line = rest.trim();
+  if (!line.startsWith('data:')) return false;
+  try {
+    JSON.parse(line.substring(5));
+    return false;
+  } catch {
+    return true;
+  }
+};
+
 // ---- idle session ------------------------------------------------------------------------------
 
 export type IdlePhase = 'active' | 'warning' | 'expired';

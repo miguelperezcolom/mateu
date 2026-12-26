@@ -9,6 +9,9 @@ import { tabBadgeOf } from './core/display.mjs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { evaluateExpression } from './rules.mjs'
+import { isoText } from './i18n.mjs'
+import { trendLook } from './core/trendLook.mjs'
+import { barGeometry } from './core/barCell.mjs'
 import { __setBundleForTests, applyQueryParams, applyRouteParams, matchBundledTemplate, toSyncPath } from './bundle.mjs'
 import { interpolateRestUrl, serviceFieldErrorsOf, serviceMessageOf } from './restSources.mjs'
 import { rowRouteOf, isExternalRoute } from './core/content.mjs'
@@ -29,6 +32,10 @@ import {
   matrixCellKey, matrixEmptySelection, matrixSelectClick, matrixSelectToggle, matrixSelectExtend, matrixSelectDrag,
   matrixSelectionEntries, matrixAcceptValue, matrixPasteEdits, matrixWithEdit, matrixToneByRules, matrixRowsMatchingFilter,
 } from './matrixModel.mjs'
+import {
+  matrixLayersOf, matrixVisibleLayers, matrixToggleLayer, matrixLayeredGrid, matrixDrawnEdits, matrixEditsByLayer,
+  matrixCellActionParameters, matrixSelectionOfRows, matrixSelectionOnDrawnRows, matrixWindowParameters,
+} from './matrixLayers.mjs'
 import { cellIconOf, cellToneOf, groupSpanMarksOf, rowToneByRulesOf } from './core/cellRules.mjs'
 import { effectiveDensity } from './density.mjs'
 import { busyPresentation } from './busy.mjs'
@@ -361,6 +368,39 @@ for (const c of densityCorpus.cases) {
   }
 }
 
+// ── ISO texts in the UI's locale (conformance/client/iso-text.json) ─────────────────────────────
+const isoTexts = JSON.parse(readFileSync(corpusFile('iso-text.json'), 'utf8'))
+for (const c of isoTexts.cases) {
+  try {
+    assert.deepEqual(isoText(c.value, c.locale), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`iso text: ${c.name}: ${e.message}`)
+  }
+}
+
+// ── KPI trends (conformance/client/kpi-trend.json) ──────────────────────────────────────────────
+const kpiTrend = JSON.parse(readFileSync(corpusFile('kpi-trend.json'), 'utf8'))
+for (const c of kpiTrend.cases) {
+  try {
+    assert.deepEqual(trendLook(c.trend, c.label, c.lowerIsBetter, c.delta), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`kpi trend: ${c.name}: ${e.message}`)
+  }
+}
+
+// ── bar cells (conformance/client/bar-cells.json) ───────────────────────────────────────────────
+const barCells = JSON.parse(readFileSync(corpusFile('bar-cells.json'), 'utf8'))
+for (const c of barCells.cases) {
+  try {
+    assert.deepEqual(barGeometry(c.value), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`bar cells: ${c.name}: ${e.message}`)
+  }
+}
+
 // ── cell tone, row tone, cell icon (conformance/client/tone-rules.json) ─────────────────────────
 const toneRules = JSON.parse(readFileSync(corpusFile('tone-rules.json'), 'utf8'))
 for (const c of toneRules.cells) {
@@ -433,6 +473,57 @@ let matrixCount = 0
   }
 }
 
+// matrix layers + window paging (3.4): the file libs/mateu's matrixLayers runs
+const matrixLayersCorpus = JSON.parse(readFileSync(corpusFile('matrix-layers.json'), 'utf8'))
+{
+  const L = matrixLayersCorpus
+  const check = (name, fn) => {
+    matrixCount++
+    try { fn(); passed++ } catch (e) { failures.push(`matrix layers ${name}: ${e.message}`) }
+  }
+  const flatten = (rows) => rows.flatMap((r) => [r, ...flatten(r.children || [])])
+  for (const c of L.visible) check(`visible: ${c.name}`, () => assert.deepEqual(matrixVisibleLayers(L.layers, c.stored), c.expected))
+  check('visible: all hidden shows the first', () => assert.deepEqual(matrixVisibleLayers(L.allHidden.layers, null), L.allHidden.expected))
+  for (const c of L.toggle) check(`toggle: ${c.name}`, () => assert.deepEqual(matrixToggleLayer(L.layers, c.visible, c.layer), c.expected))
+  for (const c of L.layered) {
+    check(`layered: ${c.name}`, () => {
+      const view = matrixLayeredGrid(L.grid, c.visible)
+      const rows = flatten(view.grid.sections[0].rows).map((r) => {
+        const out = { id: r.id, label: r.label, editable: !!r.editable, editor: (r.editor && r.editor.type) || null,
+          values: (r.cells || []).map((cell) => (cell && cell.value != null ? cell.value : null)) }
+        if (r.layerId !== undefined) out.layerId = r.layerId
+        if (r.layerLabel !== undefined) { out.layerLabel = r.layerLabel; out.layerFirst = r.layerFirst; out.children = (r.children || []).map((ch) => ch.id) }
+        return out
+      })
+      assert.deepEqual(rows, c.rows)
+      assert.deepEqual(view.refs, c.refs)
+    })
+  }
+  check('edits: drawn from each shown layer', () => {
+    const view = matrixLayeredGrid(L.grid, L.edits.visible)
+    assert.deepEqual(matrixDrawnEdits(view.refs, (k) => L.edits.state[k], L.edits.gridId), L.edits.drawn)
+  })
+  for (const c of L.edits.byLayer) {
+    check(`edits: ${c.name}`, () => assert.deepEqual(matrixEditsByLayer(matrixLayeredGrid(L.grid, L.edits.visible).refs, c.edits), c.expected))
+  }
+  for (const c of L.parameters) {
+    check(`parameters: ${c.name}`, () => {
+      const grid = c.visible ? L.grid : { ...L.grid, layers: [] }
+      const view = matrixLayeredGrid(grid, c.visible || [])
+      assert.deepEqual(matrixCellActionParameters(view.refs, c.row, c.column, c.value), c.expected)
+    })
+  }
+  for (const c of L.selection.travels) {
+    check(`selection: ${c.name}`, () => assert.deepEqual(matrixSelectionOfRows(matrixLayeredGrid(L.grid, L.selection.visible).refs, c.entries), c.expected))
+  }
+  for (const c of L.selection.restores) {
+    check(`selection: ${c.name}`, () => assert.deepEqual(matrixSelectionOnDrawnRows(matrixLayeredGrid(L.grid, L.selection.visible).refs, c.entries), c.expected))
+  }
+  for (const c of L.window) check(`window: ${c.name}`, () => assert.deepEqual(matrixWindowParameters(c.grid, c.direction), c.expected))
+  check('layers: ids repeated or blank are ignored', () => assert.deepEqual(
+    matrixLayersOf({ layers: [{ id: 'a' }, { id: '' }, { id: 'a' }, { id: 'b' }] }).map((l) => l.id), ['a', 'b']))
+}
+
 // ── tab strips whose tabs are URLs, at any depth (conformance/client/tab-paths.json) ────────────
 const tabPaths = JSON.parse(readFileSync(corpusFile('tab-paths.json'), 'utf8'))
 for (const c of tabPaths.selected) {
@@ -462,7 +553,7 @@ if (failures.length) {
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, action enablement, confirmations, tab paths, density, tone rules, group span, matrix selection/editing)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, action enablement, confirmations, tab paths, density, tone rules, iso texts, kpi trends, group span, matrix selection/editing, bar cells, matrix selection/editing/layers)`)
 
 // ── the rows of a grid edited in its cells (grid-rows.json) ─────────────────────────────────────
 {

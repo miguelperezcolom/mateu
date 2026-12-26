@@ -16,6 +16,7 @@ from mateu_ui.uidl.messages import UserFacingException
 
 from .. import page_scope, sample_sources
 from ..action_guard import MateuForbiddenException
+from ..registry import type_name
 from ..url_template import interpolate_url, resolve_expression, secret_env_name, template_text
 from ..yaml_access import yaml_locked
 from ._base import MixinBase
@@ -252,6 +253,7 @@ class ProxyHandlerMixin(MixinBase):
         (an empty object when the view declares no such source). A failed call (>=400 upstream, or
         a transport error) answers app_data._restfetchError ``{status, message}`` instead."""
         cls = self.registry.resolve(rq.server_side_type, rq.route)
+        asked = rq
         if cls is None:
             # a definition-only page (no class): the source is the one its OWN `actions:` — or its
             # layout's listings / selects — declare for that kind and id, resolved against the
@@ -294,6 +296,11 @@ class ProxyHandlerMixin(MixinBase):
             if source is not None:
                 self._check_rest_source_access(cls, kind, source_id)
                 return self._proxied_answer(source, rq, pinned)
+        if rq.parameters.get("_sourceKind") == "options":
+            crud = self.resolve_crud(asked)
+            if crud is not None and (crud[0] is cls or type_name(crud[0]) == rq.server_side_type):
+                # a field of its record's form, which names the list's class
+                return self.handle_crud(*crud, asked)
         route_data = self._route_data_source(rq)
         if route_data is not None:
             return self._proxied_answer(route_data, rq)

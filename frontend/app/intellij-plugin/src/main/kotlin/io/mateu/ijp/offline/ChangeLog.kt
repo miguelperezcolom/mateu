@@ -98,6 +98,10 @@ object ChangeLog {
     fun blockDataset(log: List<LogEntry>, dataset: String) =
         log.map { if (it.kind == "change" && it.dataset == dataset && it.status != "done") it.copy(status = "blocked") else it }
 
+    /** The user may hold the dataset again: its blocked changes wait to be sent, as they were made. */
+    fun unblockDataset(log: List<LogEntry>, dataset: String) =
+        log.map { if (it.dataset == dataset && it.status == "blocked") it.copy(status = "pending") else it }
+
     /** A NEW change (new changeId) at the same place: a merged / forced re-send, or a resolution. */
     fun replaceEntry(log: List<LogEntry>, changeId: String, ids: Ids, patch: (LogEntry) -> LogEntry): List<LogEntry> =
         update(log, changeId) { patch(it).copy(changeId = ids.newId(), status = "pending", attempts = 0, error = null, conflict = null) }

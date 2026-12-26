@@ -109,6 +109,9 @@ public interface Listing<Row> extends ActionHandler, ActionSupplier {
     }
     var request = SearchRequestBuilder.build(this, httpRequest);
     var found = search(request, httpRequest);
+    // the rows' @Lookup labels come from this listing when it is their label supplier (the
+    // renderer draws them in the column): the mapper finds the listing here (DataMapper)
+    httpRequest.setAttribute("_mateuSearchedListing", this);
     var data = found != null ? found : new ListingData<Row>(new Page<>("", 0, 0, 0, List.of()));
     // ?ids=… works on every listing: a search that did not narrow to them itself is narrowed here
     data = IdSetFilter.narrow(data, request.ids());
@@ -196,6 +199,19 @@ public interface Listing<Row> extends ActionHandler, ActionSupplier {
    */
   default GridLayout gridLayout() {
     return GridLayout.auto;
+  }
+
+  /**
+   * The layouts the USER may switch the results between — {@code table}, {@code list}, {@code
+   * cards}, {@code masterDetail}. The renderer draws a compact view switcher in the listing's
+   * toolbar, re-draws the rows already fetched in the chosen layout, and remembers the choice per
+   * listing (it also travels with a saved view). The default is {@link #gridLayout()} when it is
+   * declared, else the first one listed. Empty (the default), a single layout, or a {@code tree}
+   * listing = no switcher.
+   */
+  @io.mateu.uidl.annotations.Experimental("user-switchable grid layouts (3.4)")
+  default List<GridLayout> gridLayouts() {
+    return List.of();
   }
 
   /**

@@ -233,7 +233,12 @@ internal sealed partial class SyncHandler
                     continue;
                 }
                 var row = over[i] is { } mine ? Copy(mine) : Made(rowType);
-                if (row is null) continue;
+                if (row is null)
+                {
+                    // a new row of a class nobody can make (an interface, an abstract class): refused, not dropped
+                    if (over[i] is null && BindsPage.Value != true) throw new UserFacingException(RowNotMade(ReflectionMapper.NameFor(of)));
+                    continue;
+                }
                 BindInner(row, rows[i], (over[i] is null ? also : shut).Concat(FixedIn(row.GetType(), over[i] is null)).ToHashSet());
                 bound.Add(row);
             }
@@ -251,9 +256,48 @@ internal sealed partial class SyncHandler
             foreach (var row in bound) list.Add(row);
             return list;
         }
-        // a collection nobody here knows how to build: nothing written, the server's stays
+        // a collection that takes its rows in its constructor (a queue, a stack, a read-only list)
+        if (FromRows(declared, bound) is { } made) return made;
+        return NotBuilt(declared, of);
+    }
+
+    /// <summary>Whether, in a save, <paramref name="raw"/> brings rows to a list that says of no class that can be made
+    /// (an interface or an abstract class): those go row by row, so that one nobody can make is refused (<see cref="Laid"/>)
+    /// and not dropped with the rest of the list.</summary>
+    private static bool RowsOfNoClass(Type declared, object? raw) => BindsPage.Value != true
+        && raw is JsonElement { ValueKind: JsonValueKind.Array } rows && rows.EnumerateArray().Any(r => r.ValueKind == JsonValueKind.Object)
+        && ReadableValues.ElementTypes(declared).FirstOrDefault() is { } element && element != typeof(object)
+        && (element.IsInterface || element.IsAbstract) && !typeof(IEnumerable).IsAssignableFrom(element);
+
+    /// <summary>The refusal when a new row can't be made: the list says of no class that can be created.</summary>
+    internal static string RowNotMade(string list) =>
+        $"A new row can't be added to {list}: it doesn't say which kind of row to create. Nothing was saved.";
+
+    /// <summary>The refusal when a collection that holds something kept from the caller can't be built here.</summary>
+    internal static string CannotSave(string field) =>
+        $"{field} can't be saved from this page: its kind of collection can't be rebuilt here. Nothing was saved.";
+
+    /// <summary>A collection nobody here knows how to build: refused, so that nothing is said to be saved while
+    /// this one is not. In a page's own state (no save), the server's stays, as before.</summary>
+    private static object? NotBuilt(Type declared, PropertyInfo of)
+    {
+        if (BindsPage.Value != true) throw new UserFacingException(CannotSave(ReflectionMapper.NameFor(of)));
         MateuLogging.For("Mateu.State").LogWarning(
-            "{Property} not bound: {Type} holds what the caller may not change, and is no list, array or map", of.Name, declared.Name);
+            "{Property} not bound: {Type} holds what the caller may not change, and can't be rebuilt", of.Name, declared.Name);
+        return null;
+    }
+
+    /// <summary>An instance of <paramref name="declared"/> made by the constructor that takes its rows (or, for a map,
+    /// its entries), from <paramref name="rows"/>. Null when it has none.</summary>
+    private static object? FromRows(Type declared, object rows)
+    {
+        if (declared.IsAbstract || declared.IsInterface) return null;
+        foreach (var c in declared.GetConstructors())
+        {
+            if (c.GetParameters() is not [{ } only] || !only.ParameterType.IsInstanceOfType(rows)) continue;
+            try { return c.Invoke([rows]); }
+            catch (Exception) { /* the next one */ }
+        }
         return null;
     }
 
@@ -263,10 +307,17 @@ internal sealed partial class SyncHandler
         IDictionary? built;
         try { built = JsonSerializer.SerializeToElement(new Dictionary<string, object?>()).Deserialize(declared, WebJson) as IDictionary; }
         catch (Exception) { built = null; }
-        if (built is null) return null;
-        var values = ReadableValues.ElementTypes(built.GetType()).FirstOrDefault() ?? typeof(object);
-        var keys = declared.GetInterfaces().Append(declared).FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDictionary<,>))
-            ?.GetGenericArguments()[0] ?? typeof(string);
+        var generic = declared.GetInterfaces().Append(declared).FirstOrDefault(i => i.IsGenericType
+            && (i.GetGenericTypeDefinition() == typeof(IDictionary<,>) || i.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>)))?.GetGenericArguments();
+        // one that can't be written to (a read-only map): its entries are gathered in a plain one, and it is made from them
+        var readOnly = built is null || built.IsReadOnly;
+        if (readOnly)
+        {
+            if (generic is null) return NotBuilt(declared, of);
+            built = (IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(generic))!;
+        }
+        var values = generic?[1] ?? ReadableValues.ElementTypes(built!.GetType()).FirstOrDefault() ?? typeof(object);
+        var keys = generic?[0] ?? typeof(string);
         var before = held as IDictionary;
         // a map that says of no class what it holds says it with what is there, when it is all of one: as a list does
         var single = (values == typeof(object) || values.IsAbstract) && before?.Values.OfType<object>().Select(ClassOf).Distinct().ToList() is [var only]
@@ -280,9 +331,10 @@ internal sealed partial class SyncHandler
                     .Select(p => Naming.CamelCase(p.Name))).ToHashSet())
                 : entry.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array ? Laid(entry.Value, values, there, of, shut) ?? there
                 : ConvertValue(entry.Value, values) ?? there;
-            if (value is not null || !values.IsValueType || Nullable.GetUnderlyingType(values) is not null) built[key] = value;
+            if (value is not null || !values.IsValueType || Nullable.GetUnderlyingType(values) is not null) built![key] = value;
         }
-        return built;
+        if (!readOnly) return built;
+        return FromRows(declared, built!) ?? NotBuilt(declared, of);
     }
 
     /// <summary>An object of the class as the server makes it. A C# <c>record</c> whose constructor asks for its values

@@ -1,8 +1,8 @@
-// The Products screens tested like a user uses them — no browser, no server: @mateu/server/testing
+// The Products screens tested like a user uses them — no browser, no server: @mateu-io/server/testing
 // opens routes the way a renderer would, and every check reads what the renderer would draw.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MateuTest } from "@mateu/server/testing";
+import { MateuTest } from "@mateu-io/server/testing";
 import { Home, Products, Shell } from "./views.js";
 
 const mateu = MateuTest.start([Shell, Home, Products]);

@@ -237,6 +237,7 @@ public class ListRouteResolver implements CrudOrchestratorRouteResolver {
                             .LISTING_BOX_STYLE)
                     .initialPage(parseInitialPage(httpRequest.runActionRq().route()))
                     .gridLayout(orchestrator.gridLayout())
+                    .gridLayouts(orchestrator.gridLayouts())
                     .build()))
         .build();
   }

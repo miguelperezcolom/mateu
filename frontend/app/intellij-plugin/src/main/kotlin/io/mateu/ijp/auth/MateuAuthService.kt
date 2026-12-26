@@ -11,6 +11,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
 import io.mateu.ijp.api.TokenProvider
+import io.mateu.ijp.offline.DesktopOffline
 import io.mateu.ijp.plugin.MateuConfigurable
 import io.mateu.ijp.plugin.MateuSettings
 import io.mateu.ijp.plugin.MateuSettings.AuthMode
@@ -42,6 +43,14 @@ class MateuAuthService(private val project: Project) : TokenProvider {
 
     override fun accessToken(): String? = tokenOf(backend)
 
+    override fun heldToken(): String? = heldTokenOf(backend)
+
+    override fun personOf(token: String): String? = personOf(backend, token)
+
+    private fun personOf(backend: String, token: String): String? =
+        if (sessionScope() == MANUAL_TOKEN_SCOPE) DesktopOffline.ownerOfTypedToken(token)
+        else if (settings.authMode == AuthMode.OIDC) sessions.personOf(keyOf(backend), token) else null
+
     override fun onUnauthorized(rejected: String?): Boolean = reauthenticate(backend, rejected)
 
     override fun sessionScope(): String? {
@@ -59,8 +68,15 @@ class MateuAuthService(private val project: Project) : TokenProvider {
      * of the previous UI still running (an island's timer, a 401 retry, the chat) would pick up the next
      * UI's token. This one stays with its UI and answers nothing once the project has moved on.
      */
-    fun forCurrentUi(): TokenProvider =
-        SessionBoundTokens(backend, { backend }, sessionScope(), ::tokenOf, ::reauthenticate)
+    internal fun forCurrentUi(onPersonChanged: () -> Unit = {}): SessionBoundTokens =
+        SessionBoundTokens(backend, { backend }, sessionScope(), ::tokenOf, ::reauthenticate, ::heldTokenOf, ::personOf, ::signInOf,
+            { io.mateu.ijp.plugin.SyncIndicator.texts()["personChanged"] }, onPersonChanged)
+
+    private fun signInOf(backend: String): OidcSessions.SignIn = when {
+        sessionScope() == MANUAL_TOKEN_SCOPE -> TYPED_TOKEN
+        settings.authMode == AuthMode.OIDC -> sessions.signInOf(keyOf(backend))
+        else -> NO_SIGN_IN
+    }
 
     private fun tokenOf(backend: String): String? {
         System.getProperty("mateu.token")?.ifBlank { null }?.let { return it }
@@ -70,6 +86,11 @@ class MateuAuthService(private val project: Project) : TokenProvider {
             AuthMode.OIDC -> keyOf(backend).let { key -> sessions.accessToken(key) ?: refreshSilently(key) }
         }
     }
+
+    /** [tokenOf] without the refresh. */
+    private fun heldTokenOf(backend: String): String? =
+        if (settings.authMode == AuthMode.OIDC && System.getProperty("mateu.token").isNullOrBlank()) sessions.accessToken(keyOf(backend))
+        else tokenOf(backend)
 
     private fun reauthenticate(backend: String, rejected: String?): Boolean {
         if (settings.authMode == AuthMode.OIDC) {
@@ -88,26 +109,11 @@ class MateuAuthService(private val project: Project) : TokenProvider {
     fun sessionKey(): OidcSessions.SessionKey = keyOf(backend)
 
     /** OIDC: exchange the stored refresh token for a new access token (null when there is none / refused). */
-    private fun refreshSilently(key: OidcSessions.SessionKey): String? =
-        sessions.refreshing(key) { refreshLocked(key) }
-
-    private fun refreshLocked(key: OidcSessions.SessionKey): String? {
-        sessions.accessToken(key)?.let { return it }
-        val refresh = sessions.refreshToken(key) ?: return null
+    private fun refreshSilently(key: OidcSessions.SessionKey): String? = sessions.renew(key) { refresh ->
         val config = oidcConfig()
         // the settings moved between reading the key and the config: this token is not for that provider
-        if (OidcSessions.SessionKey.of(key.backend, config.issuer.orEmpty(), config.clientId) != key) return null
-        val tokens = try {
-            OidcDeviceFlow(config).refresh(refresh)
-        } catch (revoked: OidcDeviceFlow.RefreshTokenRevoked) {
-            sessions.storeRefreshToken(key, null)
-            null
-        } catch (e: Exception) {
-            null
-        } ?: return null
-        sessions.rememberAccessToken(key, tokens.accessToken)
-        tokens.refreshToken?.let { sessions.storeRefreshToken(key, it) }
-        return tokens.accessToken
+        if (OidcSessions.SessionKey.of(key.backend, config.issuer.orEmpty(), config.clientId) != key) null
+        else OidcDeviceFlow(config).refresh(refresh)
     }
 
     fun oidcConfig(): OidcConfig = settings.let {
@@ -131,11 +137,20 @@ class MateuAuthService(private val project: Project) : TokenProvider {
     fun setManualToken(token: String?) = MateuCredentials.set(MateuCredentials.Kind.TOKEN, backend, token)
 
     /** Sign out of the UI the project points at now — the other UIs keep their sessions. */
-    fun signOut() {
-        when (settings.authMode) {
-            AuthMode.OIDC -> sessions.signOut(sessionKey())
-            else -> MateuCredentials.clear(backend)
-        }
+    fun signOut() = signOutOfCurrentUi()()
+
+    /**
+     * [signOut] of the UI the project points at NOW, for later: by then it may point at another one. With
+     * [tokens] (that UI's), only if whoever is signed in is still who has been using it.
+     */
+    internal fun signOutOfCurrentUi(tokens: SessionBoundTokens? = null): () -> Unit {
+        val backend = backend
+        val key = sessionKey()
+        return if (settings.authMode == AuthMode.OIDC) ({
+            if (tokens?.isTheirs(sessions.signInOf(key), sessions.accessToken(key)) != false) sessions.signOut(key)
+        }) else ({
+            if (tokens?.isTheirs(TYPED_TOKEN, MateuCredentials.get(MateuCredentials.Kind.TOKEN, backend)) != false) MateuCredentials.clear(backend)
+        })
     }
 
     /**
@@ -178,8 +193,7 @@ class MateuAuthService(private val project: Project) : TokenProvider {
                     if (discovery.device == null) {
                         indicator.text = "Continue the sign-in in your browser"
                         val tokens = flow.loopback(discovery, browse = { io.mateu.ijp.ui.SafeHtml.browse(it) }, cancelled = { indicator.isCanceled })
-                        sessions.rememberAccessToken(target, tokens.accessToken)
-                        sessions.storeRefreshToken(target, tokens.refreshToken)
+                        sessions.signedIn(target, tokens)
                         ok = true
                         return
                     }
@@ -196,8 +210,7 @@ class MateuAuthService(private val project: Project) : TokenProvider {
                     )
                     io.mateu.ijp.ui.SafeHtml.browse(code.browseUri)
                     val tokens = flow.poll(endpoints, code) { indicator.isCanceled }
-                    sessions.rememberAccessToken(target, tokens.accessToken)
-                    sessions.storeRefreshToken(target, tokens.refreshToken)
+                    sessions.signedIn(target, tokens)
                     ok = true
                 } catch (e: Exception) {
                     error = e.message ?: e.toString()
@@ -252,6 +265,8 @@ class MateuAuthService(private val project: Project) : TokenProvider {
 
     companion object {
         private const val MANUAL_TOKEN_SCOPE = "manual-token"
+        private val TYPED_TOKEN = SessionBoundTokens.TYPED
+        private val NO_SIGN_IN = OidcSessions.SignIn()
 
         fun getInstance(project: Project): MateuAuthService = project.getService(MateuAuthService::class.java)
     }
@@ -261,6 +276,10 @@ class MateuAuthService(private val project: Project) : TokenProvider {
  * Credentials tied to one backend: always asked for THAT backend, and nothing at all once the project
  * points at another one (finding: an island or a pending retry of a UI the hub left, sending the next
  * UI's token to wherever the old UI pointed). Pure, so it is unit-tested without the IDE.
+ *
+ * And tied to one PERSON, the first the UI is used by: every window of the IDE shares the sign-ins, so
+ * somebody else may sign in from another one while this UI shows, and would send, what its person did.
+ * From then on it fails with [io.mateu.ijp.api.PersonChangedException], until that person is back.
  */
 internal class SessionBoundTokens(
     private val boundBackend: String,
@@ -268,13 +287,75 @@ internal class SessionBoundTokens(
     private val scope: String?,
     private val tokenFor: (String) -> String?,
     private val reauthenticateFor: (String, String?) -> Boolean,
+    private val heldTokenFor: (String) -> String? = tokenFor,
+    private val personFor: (String, String) -> String? = { _, _ -> null },
+    /** The sign-in there is now; null = people aren't told apart. */
+    private val signInFor: ((String) -> OidcSessions.SignIn)? = null,
+    private val changedText: () -> String = { "Somebody else has signed in, or you've signed out. Nothing was sent from this window." },
+    /** Told once each time the person changes. */
+    private val onPersonChanged: () -> Unit = {},
 ) : TokenProvider {
+    private class User(val person: String?, val signIn: OidcSessions.SignIn)
+
+    private val started = signInFor?.invoke(boundBackend)
+    /** Whoever has been using this UI; null = nobody signed in yet. */
+    private var user: User? = null
+
+    /** The last request was refused because the person had changed. */
+    @Volatile var personChanged = false
+        private set
+
     private fun stillCurrent() = currentBackend() == boundBackend
 
-    override fun accessToken(): String? = if (stillCurrent()) tokenFor(boundBackend) else null
+    private fun personOfToken(token: String) = DesktopOffline.personOfJwt(token) ?: personFor(boundBackend, token)
 
-    override fun onUnauthorized(rejected: String?): Boolean =
-        stillCurrent() && reauthenticateFor(boundBackend, rejected)
+    /** Whether [token] (null = none), of the sign-in [now], is of whoever has been using this UI. */
+    @Synchronized
+    fun isTheirs(now: OidcSessions.SignIn, token: String?): Boolean {
+        val user = user
+        val person = if (token == null) now.person else personOfToken(token)
+        return when {
+            // not used yet: the first to sign in takes it, unless somebody already was (offline, say)
+            user == null -> started == null || now === started || !started.somebody || (person != null && person == started.person)
+            token == null && now === TYPED -> false // a typed token doesn't expire: it was removed
+            person != null && user.person != null -> person == user.person
+            else -> now === user.signIn
+        }
+    }
+
+    /** [token] as it is, or a failure: read BEFORE the sign-in it is of ([OidcSessions]). */
+    private fun theirs(token: String?): String? {
+        val now = signInFor?.invoke(boundBackend) ?: return token
+        val tell = synchronized(this) {
+            if (isTheirs(now, token)) {
+                if (token != null) user = User(personOfToken(token) ?: user?.person, now)
+                personChanged = false
+                return token
+            }
+            !personChanged.also { personChanged = true }
+        }
+        if (tell) onPersonChanged()
+        throw io.mateu.ijp.api.PersonChangedException(changedText())
+    }
+
+    override fun requireSamePerson() { heldToken() }
+
+    override fun accessToken(): String? = if (stillCurrent()) theirs(tokenFor(boundBackend)) else null
+
+    override fun heldToken(): String? = if (stillCurrent()) theirs(heldTokenFor(boundBackend)) else null
+
+    override fun onUnauthorized(rejected: String?): Boolean {
+        if (!stillCurrent()) return false
+        requireSamePerson()
+        return reauthenticateFor(boundBackend, rejected)
+    }
 
     override fun sessionScope(): String? = scope
+
+    override fun personOf(token: String): String? = if (stillCurrent()) personFor(boundBackend, token) else null
+
+    companion object {
+        /** The "sign-in" of a token typed in by hand: the token itself says whose it is. */
+        val TYPED = OidcSessions.SignIn()
+    }
 }

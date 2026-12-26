@@ -16,12 +16,23 @@ import io.mateu.ijp.state.AppSession
 object MateuMenuActions {
 
     private val registered = ArrayList<String>()
+    private var registeredFor: AppSession? = null
     private val icon by lazy { IconLoader.getIcon("/icons/mateu.svg", MateuMenuActions::class.java) }
 
-    fun sync(session: AppSession) {
+    /** The session ended: its menu isn't offered any more (another window's stays). */
+    fun unregister(session: AppSession) { if (registeredFor === session) clear() }
+
+    private fun clear() {
         val am = ActionManager.getInstance()
         for (id in registered) runCatching { am.unregisterAction(id) }
         registered.clear()
+        registeredFor = null
+    }
+
+    fun sync(session: AppSession) {
+        val am = ActionManager.getInstance()
+        clear()
+        registeredFor = session
         val menu = session.appMenu ?: return
         val appTitle = session.appTitle?.takeIf { it.isNotBlank() } ?: "Mateu"
         var seq = 0

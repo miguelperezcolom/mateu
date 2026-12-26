@@ -225,7 +225,7 @@ internal fun openConnectAiDialog(session: AppSession, owner: java.awt.Component?
     openDialogs[session]?.takeIf { it.isDisplayable }?.let { it.toFront(); it.requestFocus(); return }
     val window = owner?.let { SwingUtilities.getWindowAncestor(it) }
         ?: java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow
-    val dialog = javax.swing.JDialog(window, "Connect AI", java.awt.Dialog.ModalityType.MODELESS)
+    val dialog = javax.swing.JDialog(window, "Connect AI", java.awt.Dialog.ModalityType.MODELESS).also { io.mateu.ijp.ui.UiWindows.mark(it, session) }
     val panel = ConnectAiPanel(session)
     dialog.contentPane = panel.component
     dialog.pack()

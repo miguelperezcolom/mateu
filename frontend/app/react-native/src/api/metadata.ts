@@ -194,10 +194,13 @@ export interface Calendar {
   type?: 'Calendar';
   month?: string; // the anchor date, ISO
   events?: CalendarEvent[];
-  view?: 'month' | 'week' | 'day' | 'list';
+  view?: 'month' | 'week' | 'day' | 'list' | 'year' | 'rolling' | 'past';
   views?: string[];
   days?: CalendarDay[];
   dayActionId?: string;
+  rollingDays?: number; // length of the rolling view (days from the anchor), default 30
+  pastDays?: number; // length of the past view (days up to the anchor), default 30
+  viewActionId?: string; // drill-downs dispatch it with { _view, _date } instead of switching locally
 }
 
 export interface PricingPlan {

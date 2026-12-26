@@ -46,7 +46,7 @@ const heading = (label: string): HTMLElement => {
  * becomes its accessible description (`aria-description`, read after the name by screen readers)
  * besides the tooltip — the tooltip alone links by id, which does not cross into the menu's overlay.
  */
-const itemElement = (label: string, reason: string | null, iconName?: string): HTMLElement => {
+const itemElement = (label: string, reason: string | null, iconName?: string, populated = false): HTMLElement => {
     const el = document.createElement('vaadin-menu-bar-item')
     if (iconName) {
         const icon = document.createElement('vaadin-icon')
@@ -55,7 +55,16 @@ const itemElement = (label: string, reason: string | null, iconName?: string): H
         icon.setAttribute('style', 'color: var(--lumo-secondary-text-color); margin-inline-end: var(--lumo-space-s); padding: var(--lumo-space-xs);')
         el.append(icon)
     }
-    el.append(document.createTextNode(label))
+    if (populated) {
+        // a row action with records behind it ("Notes (3)"): emphasised, like the action panel's
+        const strong = document.createElement('span')
+        strong.className = 'mateu-action-populated'
+        strong.setAttribute('style', 'font-weight: 600;')
+        strong.textContent = label
+        el.append(strong)
+    } else {
+        el.append(document.createTextNode(label))
+    }
     if (reason) el.setAttribute('aria-description', reason)
     return el
 }
@@ -72,8 +81,9 @@ export const menuBarItemsOf = (entries: MenuEntry[]): VaadinMenuItem[] => entrie
     const reason = entry.enabled ? null : entry.reason
     const iconName = (entry.node as { icon?: string; iconOnLeft?: string }).icon
         ?? (entry.node as { iconOnLeft?: string }).iconOnLeft
-    if (reason || iconName) {
-        item.component = itemElement(entry.label, reason, iconName)
+    const populated = !!entry.node?.populated
+    if (reason || iconName || populated) {
+        item.component = itemElement(entry.label, reason, iconName, populated)
         if (reason) item.tooltip = reason
     } else {
         item.text = entry.label

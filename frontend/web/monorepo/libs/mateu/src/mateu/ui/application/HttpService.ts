@@ -1,4 +1,6 @@
+import { unconfirmedStepUpOf } from "@infra/http/stepUp.ts";
 import { carrying, sentStates, type SentStates } from "@infra/ui/echo";
+import { applyAcceptedEdits } from "@infra/ui/matrixAccepted";
 import {AxiosMateuApiClient} from "@infra/http/AxiosMateuApiClient";
 import { addReferencedRestSources } from "@infra/http/restSourceCatalogue.ts";
 import {appData, appState, upstream} from "@domain/state";
@@ -31,6 +33,7 @@ export class HttpService implements Service {
                 initiator
             })
         })
+        applyAcceptedEdits(uiIncrement, sent)
         if (uiIncrement?.appState) {
             appState.value = {...uiIncrement.appState}
             const litElement = initiator as LitElement
@@ -128,10 +131,25 @@ export class HttpService implements Service {
                 this.handleUIIncrement(uiIncrement, initiator, callbackToken, sent)
             }
 
+            // The user did not confirm who they are: the action did not run. A "no" is neither a
+            // success nor a failure — no trigger follows it, and whoever painted the result ahead
+            // (a moved card) takes it back.
+            const unconfirmed = unconfirmedStepUpOf(uiIncrement)
+            if (unconfirmed === 'cancelled') {
+                initiator.shadowRoot?.dispatchEvent(new CustomEvent('backend-call-cancelled', {
+                    detail: {
+                        actionId
+                    },
+                    bubbles: true,
+                    composed: true
+                }))
+                return
+            }
+
             // The server answers an exception with an error message (the error boundary), not an
             // HTTP error: that answer FAILED — its OnError triggers run, and its OnSuccess ones
             // must not (they used to as well, so a failing poll kept rescheduling itself)
-            if (uiIncrement.messages?.length == 1 && uiIncrement.messages[0].variant == 'error') {
+            if (unconfirmed || (uiIncrement.messages?.length == 1 && uiIncrement.messages[0].variant == 'error')) {
                 initiator.shadowRoot?.dispatchEvent(new CustomEvent('backend-call-failed', {
                     detail: {
                         actionId

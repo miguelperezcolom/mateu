@@ -2,15 +2,15 @@
   "chapter": "C5",
   "family": "components",
   "slug": "select-and-choices",
-  "source": "Mateu 3.1.2; demo/demo-explorer entry behaviour/forms/stereotype-choices (RoomPreferences.java); doc java-ui-definition/field-types.md, ux-patterns/layout-inference.md (rule 3)",
+  "source": "Mateu 3.3.0; demo/demo-explorer entry behaviour/forms/stereotype-choices (RoomPreferences.java); doc java-ui-definition/field-types.md, ux-patterns/layout-inference.md (rule 3)",
   "title": {
     "en": "Select, radio buttons and multi-choice"
   },
   "youtube": {
     "title": "Mateu components · Select, radio buttons and multi-choice (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Choices in Mateu come from the field's type. An enum is a select; with @AutoLayout (layout inference) an enum of up to four constants becomes radio buttons, and @UseRadioButtons forces them at any size. A List of an enum is a multi-choice (drawn as a group of checkboxes on %RENDERER%), and @Stereotype picks another widget, such as a list box. Enum constants are humanised for display (TWIN_BEDS reads \"Twin beds\"), and a @Label on a constant wins.\n\nFilmed on the Mateu Explorer (entry \"Choices & enum labels\"), running Mateu 3.1.2 on the %RENDERER% renderer. The same form is also in the Explorer's C# and Python ports.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nLayout inference: https://mateu.io/ux-patterns/layout-inference/\nTry it: the Mateu Explorer, Behaviour → Forms → Choices & enum labels (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu master 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/behaviour/forms/stereotype-choices, light colour scheme. Choices are made, Save is NOT pressed (the busy button shipped in 3.2.0, after this was filmed).\n- Product bug seen while filming (recorded around, see the season README): on Vaadin the page opens scrolled down to the pre-selected list box.",
+    "description": "Choices in Mateu come from the field's type. An enum is a select; with @AutoLayout (layout inference) an enum of up to four constants becomes radio buttons, and @UseRadioButtons forces them at any size. A List of an enum is a multi-choice (drawn as a group of checkboxes on %RENDERER%), and @Stereotype picks another widget, such as a list box. Enum constants are humanised for display (TWIN_BEDS reads \"Twin beds\"), and a @Label on a constant wins.\n\nFilmed on the Mateu Explorer (entry \"Choices & enum labels\"), running Mateu 3.3.0 on the %RENDERER% renderer. The same form is also in the Explorer's C# and Python ports.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nLayout inference: https://mateu.io/ux-patterns/layout-inference/\nTry it: the Mateu Explorer, Behaviour → Forms → Choices & enum labels (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/behaviour/forms/stereotype-choices, light colour scheme. Choices are made, Save is NOT pressed.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source file that draws it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

@@ -1,3 +1,4 @@
+import { echoed, sameText, sentState, type SentState } from './echo.ts';
 import { defaultOrigin, type ActionOrigin } from './actionOrigin.ts';
 import { saneWireTree } from './wireTree.ts';
 import { recordTiming, timed } from './timing.ts';
@@ -20,6 +21,8 @@ import { announce, announceLive } from '../a11y/a11y.ts';
 import { presentDocument } from './documentEffects.ts';
 import type { FileDownloadData } from './documents.ts';
 import { isTimedOnLoad, PollingScheduler } from './polling.ts';
+import { streamOutcomeReader } from './streamOutcome.ts';
+import { unconfirmedStepUpOf, UnconfirmedStepUpError } from './stepUp.ts';
 import { isFormRoute, mediatorMove, serverSideState } from './uxRules.ts';
 import { isDev } from '../api/MateuApiClient.ts';
 import { isClientRunnable, resolveAction, resolveFlowCommand, type ShellAction } from './shellFlows.ts';
@@ -147,6 +150,12 @@ export class MateuViewController {
   private onLoadFired = new Map<string, number>();
   private onLoadScreen = '';
   private userWroteSinceRender = false;
+  /** The fields the user wrote, until the server says another value for them. */
+  private editedKeys = new Set<string>();
+  /** What the request whose answer is being applied left with (core/echo.ts). */
+  private answering: SentState | null = null;
+  /** That answer found something typed since: the screen isn't clean, whatever it says. */
+  private typedSince = false;
   /** The actions in flight on this view (a second press of the same one is ignored until it answers). */
   private pending = new Set<string>();
   private pendingListeners = new Set<() => void>();
@@ -335,6 +344,8 @@ export class MateuViewController {
   /** How each field on screen takes the focus (its input registers it), and the field a rejected
    *  save asked to focus — the first invalid one — once it is drawn. */
   private fieldFocus: Record<string, () => void> = {};
+  /** Whether each field on screen has the focus now (the inputs that can say it). */
+  private fieldFocused: Record<string, () => boolean> = {};
   private focusRequest: string | null = null;
   /** The field a rejected save asked to REVEAL (A3): every tab strip holding it selects the tab it
    *  sits in as it draws (outermost first), so the field is drawn and can take the focus. `seq`
@@ -346,9 +357,15 @@ export class MateuViewController {
     this.revealRequest = fieldId ? { fieldId, seq: (this.revealRequest?.seq ?? 0) + 1 } : null;
   }
 
-  registerFieldFocus(fieldId: string, focus: () => void): void {
+  /** Whether a rejected save asked for the focus of a field that is still to be drawn. */
+  get focusAsked(): boolean {
+    return this.focusRequest !== null;
+  }
+
+  registerFieldFocus(fieldId: string, focus: () => void, isFocused?: () => boolean): void {
     if (!fieldId) return;
     this.fieldFocus[fieldId] = focus;
+    if (isFocused) this.fieldFocused[fieldId] = isFocused;
     if (this.focusRequest === fieldId) {
       this.focusRequest = null;
       setTimeout(focus, 50);
@@ -707,12 +724,14 @@ export class MateuViewController {
     background = this.noteRunStarts(actionId, background);
 
     const generation = this.polling.currentGeneration;
+    const sent = sentState(this.screenKey(), this.currentComponentState);
     let queueable: { request: QueuedRequest; key: string } | null = null;
     try {
       if (this.actionSse[actionId]) {
         // a LongTask: each progress increment is applied as it arrives — its Progress commands feed
         // the session's task center, which outlives this screen
         const origin: IncrementOrigin = { actionId, parameters: parameters ?? {}, taskIds: new Set() };
+        const answers = streamOutcomeReader();
         try {
           await this.session.api.runActionStream(
           {
@@ -727,7 +746,10 @@ export class MateuViewController {
             appState: this.session.appState,
             parameters: parameters ?? {},
           },
-          (increment) => this.applyIncrement(increment as Json, origin),
+          (increment) => {
+            answers.note(increment);
+            this.applyAnswer(increment as Json, sent, origin);
+          },
           );
         } finally {
           // a stream that ended without saying how its tasks ended (the connection dropped): the
@@ -736,6 +758,13 @@ export class MateuViewController {
           if ([...origin.taskIds!].some((id) => this.session.tasks.get(id)?.state === 'running')) {
             await this.session.reattach.reattach(this.session.reattachHost());
           }
+        }
+        // OnSuccess, OnError, or neither when the user cancelled it
+        const outcome = answers.outcome();
+        if (outcome === 'cancelled') return false;
+        if (outcome === 'failed') {
+          this.polling.actionFailed(generation, actionId);
+          return false;
         }
         this.polling.actionSucceeded(generation, actionId);
         return true;
@@ -764,11 +793,15 @@ export class MateuViewController {
         idempotencyKey: queueable?.key,
         background,
       }), this.actionOffline[actionId] === true);
-      this.applyIncrement(increment as Json);
+      this.applyAnswer(increment as Json, sent);
       // The server answers a handler that threw with an error message (its error boundary), not an
       // HTTP error: that action FAILED, like on the web — its caller (a Kanban move puts the card
       // back) hears false, and no OnSuccess runs.
-      if (isErrorAnswer(increment)) {
+      // The user did not confirm who they are (a step-up): the action did not run either. A "no" is no
+      // failure, so nothing follows it; when every attempt was refused, its OnError does.
+      const unconfirmed = unconfirmedStepUpOf(increment);
+      if (unconfirmed === 'cancelled') return false;
+      if (unconfirmed || isErrorAnswer(increment)) {
         // …and its OnError followers run instead (the web's backend-failed-event)
         this.polling.actionFailed(generation, actionId);
         return false;
@@ -990,6 +1023,11 @@ export class MateuViewController {
       if (successRoute && !successRoute.includes('${')) this.handleCommand({ type: 'NavigateTo', data: successRoute });
       return true;
     } catch (e) {
+      // a step-up: after a "no" there is nothing to say; when every attempt was refused it failed
+      if (e instanceof UnconfirmedStepUpError) {
+        if (e.why === 'failed') this.session.notify(null, 'Request failed', 'error');
+        return false;
+      }
       // a validation answer naming the form's fields marks them, like a client-side validation
       if (actionId !== '__restdata__' && e instanceof ExternalServiceError && this.showServiceFieldErrors(e.fieldErrors)) return false;
       // a screen-load fetch (@RestData) fails like a load: logged; a pressed action says so
@@ -1025,6 +1063,9 @@ export class MateuViewController {
       appState: this.session.appState,
       parameters: { _sourceKind: sourceKind, _sourceId: sourceId, ...extra },
     })) as Json;
+    // its source asked for a step-up nobody confirmed: the write was not made
+    const unconfirmed = unconfirmedStepUpOf(increment);
+    if (unconfirmed && sourceKind === 'action') throw new UnconfirmedStepUpError(unconfirmed);
     const appData = (increment?.['appData'] as Json) ?? {};
     const failure = appData['_restfetchError'] as Json | undefined;
     if (failure) {
@@ -1045,6 +1086,7 @@ export class MateuViewController {
     const changed = !sameValue(this.currentComponentState[fieldId], value);
     this.currentComponentState[fieldId] = value;
     this.userWroteSinceRender = true;
+    this.editedKeys.add(fieldId);
     this.markUserEdit();
     // Rules react to edits (observed fields, conditional visibility/disabling); without a rule change
     // the tree still re-renders against the edited state — a `${state.x}` title, label or button
@@ -1279,6 +1321,37 @@ export class MateuViewController {
 
   // ── increment application ───────────────────────────────────────────────────────────
 
+  private screenKey(): string {
+    return `${this.currentServerSideType}|${this.currentConsumedRoute}|${this.currentRoute}`;
+  }
+
+  /** The answer of an action: what the user typed while it was on its way stays, and so does the focus. */
+  private applyAnswer(increment: Json, sent: SentState | null, origin?: IncrementOrigin): void {
+    const version = this.view.version;
+    const typingIn = sent?.screen === this.screenKey() && !this.focusRequest
+      ? Object.keys(this.fieldFocused).find((fieldId) => this.fieldFocused[fieldId]()) : undefined;
+    if (typingIn) this.focusRequest = typingIn;
+    this.answering = sent;
+    this.typedSince = false;
+    try {
+      this.applyIncrement(increment, origin);
+    } finally {
+      this.answering = null;
+      this.typedSince = false;
+      if (typingIn && this.view.version === version && this.focusRequest === typingIn) this.focusRequest = null;
+    }
+  }
+
+  /** The state an answer brings, without what it only says back of its request while the user went on typing. */
+  private saidBy(state: Json): Json {
+    const newer = echoed(state, this.answering, this.screenKey(), this.currentComponentState, this.editedKeys);
+    this.typedSince ||= newer.length > 0;
+    for (const key of Object.keys(state)) {
+      if (!newer.includes(key) && !sameText(state[key], this.currentComponentState[key])) this.editedKeys.delete(key);
+    }
+    return newer.length ? Object.fromEntries(Object.entries(state).filter(([key]) => !newer.includes(key))) : state;
+  }
+
   applyIncrement(increment: Json, origin?: IncrementOrigin): void {
     // first: the components about to render may fetch from the sources they name
     this.session.sources.addReferenced(increment['restSources']);
@@ -1425,9 +1498,10 @@ export class MateuViewController {
           // Same inner route (the listing answers to "" and "list"): stay put — a RunAction command
           // in the same increment refreshes the data. A value the answer changed (a row the server
           // added to a grid edited in its rows) is drawn.
-          const changed = Object.keys(state).some((k) => !k.startsWith('_')
-            && JSON.stringify(this.currentComponentState[k]) !== JSON.stringify(state[k]));
-          Object.assign(this.currentComponentState, state);
+          const said = this.saidBy(state);
+          const changed = Object.keys(said).some((k) => !k.startsWith('_')
+            && JSON.stringify(this.currentComponentState[k]) !== JSON.stringify(said[k]));
+          Object.assign(this.currentComponentState, said);
           if (changed && this.view.component) {
             this.publish({ ...this.view, state: { ...this.currentComponentState }, loading: false, version: this.view.version + 1 });
           }
@@ -1458,10 +1532,11 @@ export class MateuViewController {
       // State-only update with NO navigation route: merge + re-render (a @Toolbar method that
       // mutated its model).
       if (Object.keys(state).length > 0) {
-        Object.assign(this.currentComponentState, state);
+        const said = this.saidBy(state);
+        Object.assign(this.currentComponentState, said);
         this.publish({
           ...this.view,
-          state: { ...this.view.state, ...state },
+          state: { ...this.view.state, ...said },
           loading: false,
           version: this.view.version + 1,
         });
@@ -1566,7 +1641,11 @@ export class MateuViewController {
         this.captureComponentContext(component);
         // initialData overlaid with the FRAGMENT state — a reflected view's field values travel in
         // UIFragmentDto.state, and reading initialData alone rendered those fields empty (RN-02).
-        this.currentComponentState = serverSideState(component, state);
+        const answered = serverSideState(component, state);
+        const said = this.saidBy(answered);
+        const typed = Object.keys(answered).filter((key) => !(key in said));
+        this.currentComponentState = { ...said, ...Object.fromEntries(typed.map((key) => [key, this.currentComponentState[key]])) };
+        if (typed.length) this.markUserEdit();
         this.fieldErrors = {};
         const envelope = {
           pageType: str(component['pageType']) || undefined,
@@ -1784,7 +1863,7 @@ export class MateuViewController {
         this.setDirty(true, true);
         break;
       case 'MarkAsClean':
-        this.setDirty(false);
+        this.setDirty(this.typedSince && this.dirty);
         break;
       case 'DispatchEvent':
         if (this.applyBubblingEvent(cmdData as Json)) break;

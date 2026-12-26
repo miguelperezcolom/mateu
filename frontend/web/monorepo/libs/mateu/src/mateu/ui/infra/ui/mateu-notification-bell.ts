@@ -15,6 +15,8 @@ import {
     filtered, groupedByCategory, inboxStore, unreadCount, type InboxEntry, type InboxFilter,
 } from '@infra/notify/inboxStore.ts'
 import { canOfferOsNotifications, onOsNotificationsChange, requestOsNotifications } from '@infra/notify/osNotifications.ts'
+import { formatIsoText } from '@infra/ui/dateFormat.ts'
+import { uiLocale } from '@infra/ui/uiLocale.ts'
 
 /** The reserved app-level actions of the inbox (NotificationsSupplier on the app class). */
 export const NOTIFICATIONS_LIST = '_notifications-list'
@@ -278,7 +280,7 @@ export class MateuNotificationBell extends LitElement {
                     <div class="entry-body">
                         <div class="entry-top">
                             <span class="entry-title">${notification.title}</span>
-                            ${notification.when ? html`<span class="entry-when">${notification.when}</span>` : nothing}
+                            ${notification.when ? html`<span class="entry-when">${formatIsoText(notification.when, uiLocale())}</span>` : nothing}
                         </div>
                         ${notification.text ? html`<div class="entry-text">${notification.text}</div>` : nothing}
                         ${notification.resolved ? html`<div class="entry-resolved">${chromeText('notificationResolved')}</div>` : nothing}

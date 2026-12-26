@@ -15,13 +15,13 @@
     [
       "SHA256SUMS",
       "checksums",
-      "every file on the **GitHub release**",
+      "covers **the files named inside it**",
       "c0"
     ],
     [
       "Provenance",
       "SLSA",
-      "which workflow, commit and tag **built it**",
+      "every file except SHA256SUMS: which workflow, commit and tag **built it**",
       "c1"
     ],
     [

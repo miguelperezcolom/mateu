@@ -59,6 +59,9 @@ public class BackofficeWave1Tests
         var compact = AppOf(Handler().Handle(new RunActionRqDto { ServerSideType = typeof(DensityCompactApp).FullName }));
         Assert.Equal("compact", compact.Density);
         Assert.True(compact.DensityToggle);
+        var dense = AppOf(Handler().Handle(new RunActionRqDto { ServerSideType = typeof(DensityDenseApp).FullName }));
+        Assert.Equal("dense", dense.Density);
+        Assert.False(dense.DensityToggle);
         var plain = AppOf(Handler().Handle(new RunActionRqDto { ServerSideType = typeof(DensityPlainApp).FullName }));
         Assert.Null(plain.Density);
         Assert.False(plain.DensityToggle);
@@ -78,7 +81,7 @@ public class BackofficeWave1Tests
     [Fact]
     public void A_yaml_shell_reads_density_in_any_case_and_its_switch()
     {
-        foreach (var (written, expected) in new[] { ("COMPACT", "compact"), ("compact", "compact"), ("DEFAULT", (string?)null) })
+        foreach (var (written, expected) in new[] { ("COMPACT", "compact"), ("compact", "compact"), ("DENSE", "dense"), ("Dense", "dense"), ("DEFAULT", (string?)null) })
         {
             var dir = Path.Combine(Path.GetTempPath(), "mateu-density-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
@@ -175,6 +178,12 @@ public class BackofficeWave1Tests
 
 [UI("density-tests/compact"), App("Compact", Density = Density.Compact, DensityToggle = true)]
 public class DensityCompactApp
+{
+    [MenuItem("Overview")] public void Overview() { }
+}
+
+[UI("density-tests/dense"), App("Dense", Density = Density.Dense)]
+public class DensityDenseApp
 {
     [MenuItem("Overview")] public void Overview() { }
 }

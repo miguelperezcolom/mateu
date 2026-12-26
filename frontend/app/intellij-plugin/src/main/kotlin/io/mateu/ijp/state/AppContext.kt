@@ -513,7 +513,7 @@ class AppContext(val session: AppSession) {
                 applyIncrement(increment)
             },
             // a 401 already asked the user to sign in (MateuAuthService): a second balloon says less
-            onErr = { if (it !is io.mateu.ijp.api.UnauthorizedException) showError("Load failed: ${it.message}") },
+            onErr = { if (it !is io.mateu.ijp.api.UnauthorizedException || it is io.mateu.ijp.api.PersonChangedException) showError("Load failed: ${it.message}") },
         )
     }
 
@@ -731,6 +731,9 @@ class AppContext(val session: AppSession) {
             val taskIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
             val streamRoute = currentRoute
             val retry: () -> Unit = { runAction(actionId, parameters, silent, origin) }
+            // any error, a task that failed or that the user cancelled, or an answer held for a step-up (a
+            // stream cannot ask, so the action did not run): not a success, whatever came after it
+            val wentWrong = java.util.concurrent.atomic.AtomicBoolean()
             background(
                 work = {
                     apiClient.runActionStream(
@@ -738,6 +741,10 @@ class AppContext(val session: AppSession) {
                         currentComponentId, currentComponentState, appState, parameters ?: emptyMap(), embeddedChrome, told,
                     ) { increment ->
                         val reported = ProgressTasks.commandsOf(increment)
+                        if (io.mateu.ijp.api.StepUp.challengeOf(increment) != null ||
+                            increment.path("messages").any { it.path("variant").asText("") == "error" } ||
+                            reported.any { it.state == TaskState.FAILED || it.state == TaskState.CANCELLED }
+                        ) wentWrong.set(true)
                         reported.forEach { taskIds.add(it.taskId) }
                         // remembered for the IDE session: a reload or a broken stream picks it up again
                         session.observeTasks(reported, streamRoute, serverSideType)
@@ -753,8 +760,10 @@ class AppContext(val session: AppSession) {
                         // a task the stream left running is resumed (the server keeps it for a grace period)
                         session.streamEnded(taskIds)
                         releaseView(taskIds)
-                        polling.actionSucceeded(generation, actionId)
-                        onDone?.invoke(true)
+                        if (!wentWrong.get()) {
+                            polling.actionSucceeded(generation, actionId)
+                            onDone?.invoke(true)
+                        }
                     } finally {
                         onDone?.invoke(false)
                     }
@@ -781,6 +790,8 @@ class AppContext(val session: AppSession) {
         // @Action(offline = QUEUE) on a UI that works offline: the first attempt already carries the
         // key a queued retry sends, and a failure to reach the server keeps it in the offline log
         val queue = (apiClient.offline as? io.mateu.ijp.offline.OwnerBoundOffline)?.takeIf { screen.isQueued(actionId) && it.canQueue() }
+        // kept in the copy of whoever ran it, or nowhere: somebody else may be signed in by then
+        val copy = queue?.current
         val idempotencyKey = queue?.let { java.util.UUID.randomUUID().toString() }
         val rqAppState = HashMap(appState)
         background(
@@ -789,6 +800,8 @@ class AppContext(val session: AppSession) {
                     rqRoute, rqConsumedRoute, actionId, serverSideType,
                     rqComponentId, rqState, rqAppState, parameters ?: emptyMap(), embeddedChrome, told,
                     idempotencyKey = idempotencyKey,
+                    // repeated after a 401 only as whoever pressed it; with no token the server decides
+                    mayGoWith = copy?.let { mine -> { token -> token.isNullOrBlank() || mine.asOwner(token) } },
                 )
             },
             onOk = { increment ->
@@ -799,8 +812,9 @@ class AppContext(val session: AppSession) {
                     // A handler that threw is answered with an error message (the server's error
                     // boundary), not an HTTP error: the action FAILED, as on the web — a Kanban move
                     // puts its card back, and no OnSuccess runs (final review M10).
+                    // One the user did not confirm (a step-up) did not run: nothing that waits for it goes on.
                     val failed = increment.path("messages").any { it.path("variant").asText("") == "error" }
-                    if (failed) {
+                    if (failed || io.mateu.ijp.api.StepUp.didNotRun(increment)) {
                         onDone?.invoke(false)
                     } else {
                         // OnSuccess triggers (the polling loop) — only if still on the screen that dispatched it
@@ -820,7 +834,7 @@ class AppContext(val session: AppSession) {
                         "componentState" to rqState, "appState" to rqAppState, "parameters" to (parameters ?: emptyMap<String, Any?>()),
                     )
                     val label = listOfNotNull(lastWindowTitle?.takeIf { t -> t.isNotBlank() }, screen.labelOf(actionId)).joinToString(" · ").ifBlank { actionId }
-                    val kept = runCatching { queue.enqueueAction(request, idempotencyKey, label) }.getOrDefault(false)
+                    val kept = runCatching { queue.refresh() === copy && copy?.enqueueAction(request, idempotencyKey, label) == true }.getOrDefault(false)
                     val texts = queue.current?.session?.texts ?: io.mateu.ijp.offline.OfflineTexts(io.mateu.ijp.ui.MoneyValues.uiLocale())
                     if (kept) showMessage(texts["actionQueued"], "warning") else showError(texts["actionNotKept"])
                     contentPane?.let { pane -> if (kept) io.mateu.ijp.ui.announce(pane, texts["actionQueued"]) }
@@ -917,6 +931,7 @@ class AppContext(val session: AppSession) {
                 val refused = it as? io.mateu.ijp.api.ServiceRestException
                 when {
                     silentErrors -> println("[Mateu] rest action failed: ${it.message}")
+                    it is io.mateu.ijp.api.StepUp.NotConfirmed && it.cancelled -> {} // the user said no
                     // a validation answer naming the form's fields marks them, like a client-side one
                     actionId != "__restdata__" && refused != null && showServiceFieldErrors(refused.fieldErrors) -> {}
                     refused != null -> showMessage(refused.message ?: "Request failed", "error")
@@ -975,6 +990,10 @@ class AppContext(val session: AppSession) {
             currentComponentId, currentComponentState, appState,
             extra + mapOf("_sourceKind" to sourceKind, "_sourceId" to sourceId), embeddedChrome,
         )
+        // its source asked for a step-up nobody confirmed: the write was not made
+        if (sourceKind == "action" && io.mateu.ijp.api.StepUp.didNotRun(increment)) {
+            throw io.mateu.ijp.api.StepUp.NotConfirmed(io.mateu.ijp.api.StepUp.wasCancelled(increment))
+        }
         // The endpoint's failure the server reports in appData._restfetchError THROWS, like the web's
         // and RN's: read as success it showed "Deleted" for a delete that failed and left a refused
         // Kanban move where it was dropped (final review M11). Every caller already catches.
@@ -1414,9 +1433,10 @@ class AppContext(val session: AppSession) {
             }
             return
         }
+        if (disposed || session.isDisposed) return // closed while this answer was on its way
         val owner = contentPane?.let { javax.swing.SwingUtilities.getWindowAncestor(it) }
         var shown: JsonNode = component
-        val dialog = javax.swing.JDialog(owner, OverlayState.title(meta, overlayState), java.awt.Dialog.ModalityType.MODELESS)
+        val dialog = javax.swing.JDialog(owner, OverlayState.title(meta, overlayState), java.awt.Dialog.ModalityType.MODELESS).also { io.mateu.ijp.ui.UiWindows.mark(it, session) }
         // the drawer's size (s/m/l/xl, or its width), stepped up by ⤢ (local, no round trip)
         var size = meta.text("size")
         fun drawerWidth(m: JsonNode): Int = com.intellij.util.ui.JBUI.scale(io.mateu.ijp.ui.DrawerChrome.widthPx(m.text("width"), size, owner?.width ?: 1200))

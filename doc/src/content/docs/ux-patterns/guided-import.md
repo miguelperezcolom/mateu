@@ -54,15 +54,27 @@ The four steps:
 2. **Mapping** — one grid row per CSV column showing a sample value from the first data row. The
    *target field* cell is an inline select over the row class's assignable fields, pre-filled by
    name similarity (exact case-insensitive match, then containment). Leave it blank to skip a
-   column.
+   column. A field takes one column: two columns that look equally like one are left blank for the
+   user to choose, and two that go to the same field can't be imported until one of them changes.
 3. **Validation** — the report: valid/invalid row counts plus one issue line per problem, with the
    CSV line number, column, offending value and reason — conversion failures (`"abc"` into an
    `int`, a non-ISO date) and constraint violations (`@NotNull`, `@NotEmpty`, `@NotBlank`,
    `@Min`, `@Max`). This step carries the **Import** button.
+
+   A row with fewer values than the header is fine: a spreadsheet leaves out the last empty cells,
+   and those fields keep their class's default. So are spare separators at the end of a row. A row
+   with **more** values than columns is a problem and isn't imported: it usually has a separator
+   inside a value that isn't in quotes (`9,25`). Quotes that are never closed stop the wizard at
+   the first step, with their line, since the rest of the file can't be told apart.
 4. **Result** — how many rows were imported and how many skipped.
 
 Only the valid rows reach `importRows`, already **typed** (`List<Product>`, coerced basics:
 strings, numbers, booleans, enums, ISO `LocalDate`/`LocalDateTime`/`LocalTime`).
+
+A boolean is read in the ways that spreadsheets and other systems write it, in capitals or not: `true`, `t`, `yes`, `y`, `1`
+and `on` are true; `false`, `f`, `no`, `n`, `0` and `off` are false; and so are their Spanish, French, German, Portuguese and
+Italian words (`VERDADERO`, `sí`, `FAUX`, `nein`…). Any other word is a problem of its row, never a false. An empty cell leaves
+the field with its class's default.
 
 ### Who may import
 

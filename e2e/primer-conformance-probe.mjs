@@ -29,6 +29,9 @@ for (const f of fixtures) {
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)) })
   await page.goto(BASE + f.route)
   await page.waitForSelector('#mateu-main', { timeout: 15000 }).catch(() => {})
+  // the first screen can take seconds on a loaded runner (cold backend, renderer bundle): wait for its content
+  await page.waitForFunction(() => (document.querySelector('#mateu-main')?.innerText ?? '').trim().length >= 5,
+    null, { timeout: 15000 }).catch(() => {})
   await page.waitForTimeout(2500)
   const unsupported = await page.$$eval('mateu-unsupported', (els) => [...new Set(els.map((e) => e.getAttribute('data-type')))])
   const blank = (await page.locator('#mateu-main').innerText().catch(() => '')).trim().length < 5

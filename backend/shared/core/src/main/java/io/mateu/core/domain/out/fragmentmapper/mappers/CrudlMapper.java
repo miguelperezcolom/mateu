@@ -195,7 +195,8 @@ public class CrudlMapper {
             .contentHeight(crudl.contentHeight())
             .initialPage(crudl.initialPage())
             .filtersLayout(crudl.filtersLayout().name())
-            .gridLayout(crudl.gridLayout().name())
+            .gridLayout(GridLayouts.defaultOf(crudl.gridLayout(), crudl.gridLayouts()))
+            .gridLayouts(GridLayouts.offered(crudl.gridLayout(), crudl.gridLayouts()))
             .groupBy(crudl.groupBy())
             .groupActions(
                 crudl.groupActions() != null

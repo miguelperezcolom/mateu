@@ -267,9 +267,12 @@ export class MateuKanban extends LitElement {
                     .catch(() => { /* load() reports its own failure */ })
             }
             host.addEventListener('backend-call-failed', failed)
+            // the user did not confirm it (a step-up): it did not happen
+            host.addEventListener('backend-call-cancelled', failed)
             host.addEventListener('backend-call-succeeded', succeeded)
             this.releaseHost = () => {
                 host.removeEventListener('backend-call-failed', failed)
+                host.removeEventListener('backend-call-cancelled', failed)
                 host.removeEventListener('backend-call-succeeded', succeeded)
             }
         }

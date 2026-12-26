@@ -54,6 +54,12 @@ public record CrudMetadataDto(
     /// never auto-selected).</summary>
     public string GridLayout { get; init; } = "auto";
 
+    /// <summary>The layouts the USER may switch the results between (table | list | cards |
+    /// masterDetail), <see cref="GridLayout"/> being the default; null — and omitted — = no view
+    /// switcher (mirrors CrudlDto.gridLayouts).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? GridLayouts { get; init; }
+
     /// <summary>Rows per page. LOAD-BEARING: the renderer does not default it — without it the
     /// Vaadin grid painted every row EMPTY (the right count, no cells) and no pager. Java's
     /// CrudlDto always sends it (10 unless the listing says otherwise).</summary>
@@ -203,6 +209,11 @@ public record GridColumnMetaDto(string Id, string Label)
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Frozen { get; init; }
 
+    /// <summary>The column stays in view at the END edge while scrolling sideways ([Frozen(FrozenEdge.End)]
+    /// on the row property, since 3.4); omitted when false (mirrors GridColumnDto.frozenToEnd).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FrozenToEnd { get; init; }
+
 
     /// <summary>A fixed CSS width (e.g. the "3rem" of a grid field's Edit column).</summary>
     public string? Width { get; init; }
@@ -272,6 +283,11 @@ public record GridColumnMetaDto(string Id, string Label)
     /// GridColumnDto.toneWhen, 3.0.23). Omitted when none.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<ToneRuleDto>? ToneWhen { get; init; }
+
+    /// <summary>A [Lookup] column: the row key with the text to draw (its label, "&lt;field&gt;-label");
+    /// the id stays the value (mirrors GridColumnDto.labelPath, 3.4). Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? LabelPath { get; init; }
 }
 
 /// <summary>The icon a listing cell value is drawn as: the icon, its tone and its accessible

@@ -208,6 +208,7 @@ ASKED = {
     "nested button": ("WaySheet", "nested-form-action-extra-accept", RECORD, {}),
     "options": _source_of("options", "country"),
     "options by record": _source_of("options", "room"),
+    "options by the list": ("WaySheets", *_source_of("options", "room")[1:]),
     "data": _source_of("data", ""),
     "rows": ("WaySheets", "search", {}, {}),
     "delete": ("WaySheets", "delete", {"crud_selected_items": [RECORD]}, {}),

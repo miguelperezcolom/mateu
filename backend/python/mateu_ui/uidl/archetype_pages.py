@@ -125,7 +125,10 @@ class CalendarPage(ComponentTreeSupplier):
     :meth:`show_create`/:meth:`create_action` enable the create flow, :meth:`views` enables the
     week/day/list views (the chevrons then step by the view's period), :meth:`days` puts a label
     and a tone in each date's cell and :meth:`days_clickable` + :meth:`action_on_day` make the
-    cells themselves act."""
+    cells themselves act. Since 3.4 :meth:`views` may also list ``year`` (the chevrons step by a
+    year; a click on a day or a month drills into it) and the rolling windows ``rolling`` and
+    ``past``, sized by :meth:`rolling_days` and :meth:`past_days` (the chevrons step by the
+    window)."""
 
     #: The displayed anchor date (ISO-8601; bound from componentState).
     month: str | None = None
@@ -181,6 +184,20 @@ class CalendarPage(ComponentTreeSupplier):
         """What clicking a date's cell does — e.g. open that day's availability."""
         return None
 
+    def rolling_days(self) -> int:
+        """How many days the ``rolling`` view shows, starting at the anchor date. Default: 30.
+        Experimental (since 3.4)."""
+        return 30
+
+    def past_days(self) -> int:
+        """How many days the ``past`` view shows, ending at the anchor date. Default: 30.
+        Experimental (since 3.4)."""
+        return 30
+
+    @staticmethod
+    def _window_of(days) -> int:
+        return max(1, int(days))
+
     # ── Wiring ────────────────────────────────────────────────────────────────
 
     def current_month(self) -> date:
@@ -197,15 +214,19 @@ class CalendarPage(ComponentTreeSupplier):
         """The bound ``view`` when it is one of :meth:`views`, else the first of them."""
         from mateu_ui.uidl.components import CalendarView
 
-        allowed = list(self.views()) or [CalendarView.month]
+        allowed = self._allowed_views()
         if self.view is not None:
             for option in allowed:
                 if option.value == self.view:
                     return option
         return allowed[0]
 
-    @staticmethod
-    def _period(view, anchor: date) -> tuple[date, date]:
+    def _allowed_views(self) -> list:
+        from mateu_ui.uidl.components import CalendarView
+
+        return list(self.views()) or [CalendarView.month]
+
+    def _period(self, view, anchor: date) -> tuple[date, date]:
         """The first and last date of the period ``view`` shows around ``anchor``."""
         from datetime import timedelta
 
@@ -216,6 +237,12 @@ class CalendarPage(ComponentTreeSupplier):
         if view == CalendarView.week:
             monday = anchor - timedelta(days=anchor.weekday())
             return monday, monday + timedelta(days=6)
+        if view == CalendarView.year:
+            return date(anchor.year, 1, 1), date(anchor.year, 12, 31)
+        if view == CalendarView.rolling:
+            return anchor, anchor + timedelta(days=self._window_of(self.rolling_days()) - 1)
+        if view == CalendarView.past:
+            return anchor - timedelta(days=self._window_of(self.past_days()) - 1), anchor
         first = anchor.replace(day=1)
         return first, CalendarPage._add_months(first, 1) - timedelta(days=1)
 
@@ -232,8 +259,8 @@ class CalendarPage(ComponentTreeSupplier):
         return list(by_key.values())
 
     def _step(self, anchor: date, direction: int) -> date:
-        """One step of the current view: a month, a week or a day (the list view steps by
-        month)."""
+        """One step of the current view: a month, a week, a day, a year, or the rolling window's
+        length (the list view steps by month)."""
         from datetime import timedelta
 
         from mateu_ui.uidl.components import CalendarView
@@ -243,6 +270,12 @@ class CalendarPage(ComponentTreeSupplier):
             return anchor + timedelta(weeks=direction)
         if view == CalendarView.day:
             return anchor + timedelta(days=direction)
+        if view == CalendarView.year:
+            return self._add_months(anchor, 12 * direction)
+        if view == CalendarView.rolling:
+            return anchor + timedelta(days=direction * self._window_of(self.rolling_days()))
+        if view == CalendarView.past:
+            return anchor + timedelta(days=direction * self._window_of(self.past_days()))
         return self._add_months(anchor, direction)
 
     def previous_calendar_month(self):
@@ -265,10 +298,23 @@ class CalendarPage(ComponentTreeSupplier):
         except (TypeError, ValueError):
             pass
 
-    def switch_calendar_view(self, requested):
-        """``switchCalendarView``: switches to the requested view (re-render); None is ignored."""
+    def switch_calendar_view(self, requested, requested_date=None):
+        """``switchCalendarView``: switches to the requested view when it is one of :meth:`views`
+        (re-render) — a requested ``day`` the page lacks shows the month instead (a drill-down from
+        the year view), any other unknown view and None are ignored — and moves to
+        ``requested_date`` (an ISO date, what a drill-down sends as ``_date``) when it parses."""
         if requested is not None:
-            self.view = str(requested)
+            allowed = [v.value for v in self._allowed_views()]
+            name = str(requested)
+            if name not in allowed and name == "day":
+                name = "month"
+            if name in allowed:
+                self.view = name
+        if requested_date is not None:
+            try:
+                self.month = date.fromisoformat(str(requested_date)).isoformat()
+            except ValueError:
+                pass  # a garbled date: stay where we are
 
     def open_calendar_event(self, event_id):
         """``openCalendarEvent``: finds the clicked event by id among the displayed period's and
@@ -303,9 +349,13 @@ class CalendarPage(ComponentTreeSupplier):
         year, month = day.year + m // 12, m % 12 + 1
         return date(year, month, min(day.day, _calendar.monthrange(year, month)[1]))
 
-    @staticmethod
-    def _view_label(view) -> str:
-        return {"month": "Month", "week": "Week", "day": "Day", "list": "List"}[view.value]
+    def _view_label(self, view) -> str:
+        if view.value == "rolling":
+            return f"Next {self._window_of(self.rolling_days())} days"
+        if view.value == "past":
+            return f"Past {self._window_of(self.past_days())} days"
+        return {"month": "Month", "week": "Week", "day": "Day", "list": "List",
+                "year": "Year"}[view.value]
 
     def component(self):
         from mateu_ui.uidl import components as fluent
@@ -344,7 +394,7 @@ class CalendarPage(ComponentTreeSupplier):
             spacing=True,
             content=(
                 fluent.HorizontalLayout(
-                    spacing=True, style="align-items: center;", content=tuple(buttons)
+                    spacing=True, wrap=True, style="align-items: center;", content=tuple(buttons)
                 ),
                 fluent.Calendar(
                     month=anchor,
@@ -352,6 +402,9 @@ class CalendarPage(ComponentTreeSupplier):
                     view=view,
                     days=tuple(self.days(date_from, date_to, self.http_request)),
                     day_action_id="openCalendarDay" if self.days_clickable() else None,
+                    rolling_days=self._window_of(self.rolling_days()),
+                    past_days=self._window_of(self.past_days()),
+                    view_action_id="switchCalendarView" if len(views) > 1 else None,
                 ),
             ),
         )

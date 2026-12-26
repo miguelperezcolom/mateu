@@ -1305,9 +1305,9 @@
       "contains": {
         "package.json": [
           "\"name\": \"my-shop\"",
-          "\"@mateu/server\": \"file:../mateu/backend/typescript\"",
+          "\"@mateu-io/server\": \"file:../mateu/backend/typescript\"",
           "\"preinstall\": ",
-          "is not on npm: clone Mateu next to this project"
+          "comes from a clone: clone Mateu next to this project"
         ],
         "src/views.ts": [
           "@app(\"My shop\")",
@@ -1317,12 +1317,12 @@
           "{ title: \"My shop\" }"
         ],
         "AGENTS.md": [
-          "**Before `npm install`:** this project takes `@mateu/server` from a clone of Mateu 3.0-alpha.999 next to it",
+          "**Before `npm install`:** this project takes `@mateu-io/server` from a clone of Mateu 3.0-alpha.999 next to it",
           "--branch v3.0-alpha.999"
         ],
         "README.md": [
           "**Before `npm install`:**",
-          "don't install a package with this name from npm"
+          "From 3.4 you can take it from npm instead"
         ],
         ".gitignore": [
           "node_modules/",

@@ -225,22 +225,27 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
               httpRequest,
               typed,
               message));
+      var errors = new LinkedHashMap<String, List<String>>();
       if (failure instanceof jakarta.validation.ConstraintViolationException violations) {
-        // the refused fields are marked invalid on the form, as the browser's own check does
-        var errors =
+        errors.putAll(
             DrawerFormValidator.fieldErrors(
                 creation ? orchestrator.creationFormClass() : orchestrator.editorClass(),
-                violations);
-        if (!errors.isEmpty()) {
-          responses.add(
-              new io.mateu.dtos.UIFragmentDto(
-                  CrudDrawerBuilder.FORM_ID,
-                  null,
-                  null,
-                  Map.of("errors", errors, "_valid", false),
-                  io.mateu.dtos.UIFragmentActionDto.Replace,
-                  null));
-        }
+                violations));
+      }
+      if (failure
+          instanceof io.mateu.core.infra.declarative.orchestrators.crud.NumbersDoNotFit misfits) {
+        misfits.fieldErrors().forEach((id, why) -> errors.put(id, List.of(why)));
+      }
+      if (!errors.isEmpty()) {
+        // the refused fields are marked invalid on the form, as the browser's own check does
+        responses.add(
+            new io.mateu.dtos.UIFragmentDto(
+                CrudDrawerBuilder.FORM_ID,
+                null,
+                null,
+                Map.of("errors", errors, "_valid", false),
+                io.mateu.dtos.UIFragmentActionDto.Replace,
+                null));
       }
       // nothing takes focus: tell a screen-reader user too
       responses.add(UICommand.announceAssertive(message));

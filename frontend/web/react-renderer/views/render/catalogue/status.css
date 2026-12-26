@@ -96,3 +96,18 @@
 .mateu-st-splitter { flex: 0 0 5px; cursor: col-resize; background: var(--borderColor-default); touch-action: none; }
 .mateu-st-vertical > .mateu-st-splitter { cursor: row-resize; }
 .mateu-st-splitter:hover, .mateu-st-splitter:focus-visible { background: var(--borderColor-accent-emphasis); outline: none; }
+
+/* the inline ActionPanel: a link cloud of category blocks in up to --mateu-link-cloud-columns columns,
+   fewer when a column would be narrower than 11rem (LinkCloud.tsx) */
+.mateu-lc-head { display: flex; align-items: center; justify-content: space-between; gap: var(--base-size-16); margin-bottom: var(--base-size-8); }
+.mateu-lc-blocks {
+  display: grid; gap: var(--base-size-12) var(--base-size-24);
+  grid-template-columns: repeat(auto-fill, minmax(max(11rem, calc((100% - (var(--mateu-link-cloud-columns, 3) - 1) * var(--base-size-24, 1.5rem)) / var(--mateu-link-cloud-columns, 3))), 1fr));
+}
+.mateu-lc-title { font-size: var(--text-body-size-small, 0.875rem) !important; text-transform: uppercase; margin: 0 0 var(--base-size-4); opacity: 0.75; }
+.mateu-lc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--base-size-2, 2px); }
+.mateu-lc-populated { font-weight: 600; }
+.mateu-lc-empty { opacity: 0.7; }
+.mateu-lc-disabled { opacity: 0.5; cursor: default; }
+.mateu-lc-count { display: inline-block; min-width: 1.25em; padding: 0 0.35em; margin-inline-start: 0.35em; border-radius: 999px; font-size: 0.8em; text-align: center; background: rgba(127, 127, 127, 0.15); }
+.mateu-lc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -44,7 +44,7 @@ KEY = "fieldType"
 #: Every attribute a type may supply, as authored keys.
 ALL_ATTRIBUTES: tuple[str, ...] = tuple(ATTRIBUTE_KEYS.values())
 
-#: What each target can carry (a GridColumn has no options, a FormField no tones).
+#: What each target can carry (a GridColumn has no options; a FormField takes the tones of a status badge since 3.4).
 ONLY_FOR: dict[str, tuple[str, ...]] = {
     "GridColumn": (
         "label", "dataType", "stereotype", "style", "cssClasses", "align", "width", "autoWidth",
@@ -52,7 +52,7 @@ ONLY_FOR: dict[str, tuple[str, ...]] = {
     ),
     "FormField": (
         "label", "dataType", "stereotype", "placeholder", "description", "required", "readOnly",
-        "options", "optionsSource", "min", "max", "step", "colspan", "style", "cssClasses",
+        "options", "optionsSource", "min", "max", "step", "colspan", "style", "cssClasses", "tones",
     ),
 }
 

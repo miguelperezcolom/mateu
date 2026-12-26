@@ -21,6 +21,7 @@
  *    queue that cannot be read (damaged) is NEVER emptied — left where it is for the user to see.
  */
 import { trimSlashes } from './localAnswers.ts';
+import { versionFieldKey } from './syncEngine.ts';
 import {
   answerLoad, answerLookupSearch, lookupKeysOf, lookupLabelOf, recordTitleOf, withLookupData, answerSearch, answersOffline, appendAction, changeForCreate, changeForSave,
   changesForDelete, conflictRecordMerge, createSyncEngine, createWireTransport, discardEntry, discardRecord,
@@ -605,7 +606,13 @@ export class OfflineSession {
         const record = await store.getRecord(entry.dataset, entry.key);
         if (rest.length === 0 && record) {
           if (record.base === null) await store.deleteRecord(entry.dataset, entry.key);
-          else await store.putRecord({ ...record, record: record.serverRecord ?? record.base, deleted: false, localStatus: 'clean', serverChanged: false, serverRecord: null });
+          else {
+            // the next change is made on what the server has: compared with it and sent with its version
+            const server = record.serverRecord ?? record.base;
+            const vf = (await store.getMeta(versionFieldKey(entry.dataset))) as string | null | undefined;
+            const version = record.serverRecord && vf ? record.serverRecord[vf] : record.version;
+            await store.putRecord({ ...record, record: server, base: server, version, deleted: false, localStatus: 'clean', serverChanged: false, serverRecord: null });
+          }
         }
         if (rest.length > 0 && entry.op === 'create') {
           // the later changes of a record that never reached the server go with it
@@ -909,11 +916,11 @@ export class OfflineSession {
       case 'new':
         return pack.create ? flip(initiator, crudRoute, '/new', `/${base}/new`) : messageAnswer(t.needsConnection, t.needsConnectionText, 'warning');
       case 'edit':
-        return at.key && pack.edit ? flip(initiator, crudRoute, `/${at.key}/edit`, `/${at.key}/edit`) : null;
+        return at.key && pack.edit ? flip(initiator, crudRoute, `/${at.key}/edit`, `/${base}/${at.key}/edit`) : null;
       case 'cancel-edit':
-        return at.key ? flip(initiator, crudRoute, `/${at.key}`, `/${at.key}`, true) : null;
+        return at.key ? flip(initiator, crudRoute, `/${at.key}`, `/${base}/${at.key}`, true) : null;
       case 'cancel-new':
-        return flip(initiator, crudRoute, '/list', '', true);
+        return flip(initiator, crudRoute, '/list', `/${base}`, true);
       case 'save': {
         if (!at.key) return null;
         const stored = await store.getRecord(pack.dataset, at.key);
@@ -922,12 +929,18 @@ export class OfflineSession {
         if (!write.ok) return validationAnswer(t.validation, write.fieldErrors);
         await recordLocalChange({ store, newId: this.ports.newId, clock: this.ports.clock }, def, await this.withLocalFiles(def, write.change));
         await this.refreshStatus();
-        return flip(initiator, crudRoute, `/${at.key}`, `/${at.key}`, true, t.savedOffline);
+        return flip(initiator, crudRoute, `/${at.key}`, `/${base}/${at.key}`, true, t.savedOffline);
       }
       case 'create': {
         const write = changeForCreate(pack, request.componentState, this.ports.locale() ?? undefined);
         if (!write.ok) return validationAnswer(t.validation, write.fieldErrors);
-        const { key } = await recordLocalChange({ store, newId: this.ports.newId, clock: this.ports.clock }, def, await this.withLocalFiles(def, write.change));
+        // Saved again: a New form that stays open (.NET, Python) carries the _route of the record it created
+        const made = String(request.componentState[ROUTE_FIELD] ?? '').replace(/^\//, '');
+        const again = made ? await store.getRecord(pack.dataset, made) : null;
+        const change = again
+          ? { op: 'update' as const, key: made, record: { ...again.record, ...write.change.record, [keyField]: again.record[keyField] ?? made } }
+          : write.change;
+        const { key } = await recordLocalChange({ store, newId: this.ports.newId, clock: this.ports.clock }, def, await this.withLocalFiles(def, change));
         await this.refreshStatus();
         return flip(initiator, crudRoute, `/${key}`, `/${base}/${key}`, true, t.savedOffline);
       }

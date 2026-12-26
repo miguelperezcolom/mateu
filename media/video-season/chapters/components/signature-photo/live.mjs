@@ -1,17 +1,17 @@
 // C11 Signature and photo capture — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Behaviour →
 // Forms → Signatures, photos, images & files (first example). Confirm is not pressed; Take photo is not pressed
 // (the recording browser has no camera).
-import { VIEW, waitOn, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, waitOn, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/behaviour/forms/capture-and-images';
 
 export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Signatures, photos, images & files'), async (s, page) => {
     const sigField = page.getByRole('group', { name: 'Signature' }).first();
-    const pad = page.locator('mateu-signature-pad canvas').first();
+    const pad = page.locator('mateu-signature-pad canvas, canvas[aria-label^="Signature"]').first();
     const accept = page.getByRole('button', { name: 'Accept' }).first();
     const photo = page.getByRole('group', { name: 'Photo' }).first();
-    await scrollNow(page, page.getByText('Capture — signature and photo', { exact: true }), 110);
+    await scrollNow(page, page.locator(word('Capture — signature and photo')), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 0.2);
@@ -43,7 +43,7 @@ export async function run(c) {
     await s.moveTo(page.getByRole('button', { name: 'Sign again' }).first(), 0.8);
     await s.untilCue(3, -0.6);
     await s.camera(photo, { dur: 0.9, pad: 110, zmax: 1.6 });
-    await s.moveTo(page.getByRole('button', { name: 'Take photo' }).first(), 0.9);
+    await s.moveTo(page.getByRole('button', { name: /Take (a )?photo/ }).first(), 0.9);
     await s.hold(1.2);
     await s.camera('full', { dur: 1.0 });
     await s.park(0.8);

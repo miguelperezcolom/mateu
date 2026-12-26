@@ -65,6 +65,49 @@ describe('moneyFormat — an amount being edited', () => {
         for (const none of ['', '  ', '-', '.', 'abc', '1-2']) expect(parseMoneyText(none, 'en'), none).toBeNull()
     })
 
+    it('refuses what is not one amount, instead of making another of it', () => {
+        for (const [text, locale] of [
+            ['12.3.4', 'en'], ['12,3,4', 'es-ES'], ['1,23,4', 'en'], ['1,2345,678', 'en'], ['1.23.456', 'es-ES'], ['1,234,56', 'en'],
+            ['12,34,567', 'en'], ['1,234.5.6', 'en'], ['1.234,56,7', 'es-ES'], ['1,234.56,7', 'en'], ['1,234 567', 'en'],
+            ['12.50x', 'en'], ['x12', 'en'], ['1e5', 'en'], ['12 3 4', 'fr-FR'], ["1'2", 'de-CH'], ['12.5 0', 'en'], ['12€50', 'en'],
+            ['1234,567', 'en'], ['12,3456', 'en'], ['1234.567', 'es-ES'], ['0,123,456', 'en'], ['12-', 'en'], ['--12', 'en'], ['-$-5', 'en'],
+            ['9007199254740993', 'en'], ['€', 'en'], ['$ 5 €', 'en'],
+        ]) expect(parseMoneyText(text, locale), `${text} in ${locale}`).toBeNull()
+    })
+
+    it('reads the amounts of each locale as they are written', () => {
+        for (const locale of ['en', 'en-IN', 'es-ES', 'de-DE', 'de-AT', 'de-CH', 'fr-FR', 'fr-CH', 'it-IT', 'pt-PT', 'pt-BR', 'pl-PL', 'sv-SE', 'nb-NO']) {
+            for (const n of [0, 0.05, 1.5, 999.99, 1234.5, 12345.67, 1234567.89, 123456789.01, -1234.5]) {
+                expect(parseMoneyText(formatMoneyNumber(n, locale), locale), `${formatMoneyNumber(n, locale)} in ${locale}`).toBe(n)
+                for (const currency of ['EUR', 'USD', 'CHF', 'PLN', 'SEK']) {
+                    const text = formatMoneyValue({ value: n, currency, locale })
+                    expect(parseMoneyText(text, locale, currency), `${text} in ${locale}`).toBe(n)
+                }
+            }
+        }
+        expect(parseMoneyText('12,34,567.50', 'en-IN')).toBe(1234567.5)
+        expect(parseMoneyText('0,125', 'en')).toBe(0.125)
+        expect(parseMoneyText('1.2345', 'en')).toBe(1.2345)
+    })
+
+    it('a pasted currency is read when it is the field\'s own', () => {
+        for (const text of ['€12.50', '12.50 €', 'EUR 12.50', '12.50 eur', ' € 12.50 ']) expect(parseMoneyText(text, 'en', 'EUR'), text).toBe(12.5)
+        expect(parseMoneyText('-€12.50', 'en', 'EUR')).toBe(-12.5)
+        expect(parseMoneyText('1.234,56 €', 'es-ES', 'EUR')).toBe(1234.56)
+        // dollars are not euros
+        for (const text of ['$12.50', '12.50 USD']) expect(parseMoneyText(text, 'en', 'EUR'), text).toBeNull()
+        // a number with no currency of its own takes any
+        for (const text of ['$12.50', '12.50 USD', 'US$12.50']) expect(parseMoneyText(text, 'en'), text).toBe(12.5)
+    })
+
+    it('what a user types on the way to an amount is that amount or nothing', () => {
+        const typing = (text: string, locale: string) => [...text].map((_, i) => parseMoneyText(text.slice(0, i + 1), locale))
+        expect(typing('1,234.5', 'en')).toEqual([1, 1, 1.2, 1.23, 1234, 1234, 1234.5])
+        expect(typing('1.234,5', 'es-ES')).toEqual([1, 1, 1.2, 1.23, 1234, 1234, 1234.5])
+        expect(typing('1,234,567', 'en')).toEqual([1, 1, 1.2, 1.23, 1234, null, null, null, 1234567])
+        expect(typing('-.5', 'en')).toEqual([null, null, -0.5])
+    })
+
     it('what it shows for editing reads back as the same number', () => {
         for (const locale of ['en', 'es-ES', 'fr-FR', 'de-CH']) {
             for (const n of [0, 1.234, 1234, 12450.5, -0.05]) expect(parseMoneyText(moneyEditText(n, locale), locale)).toBe(n)

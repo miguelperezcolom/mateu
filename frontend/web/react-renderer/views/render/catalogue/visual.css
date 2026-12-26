@@ -32,6 +32,25 @@
    the next day at phone width */
 .mv-cal-label { font-size: 10px; padding: 0 var(--base-size-4); border-radius: var(--borderRadius-small); align-self: flex-start; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
 .mv-agenda { display: grid; gap: var(--base-size-12); }
+/* year: 12 mini-months (4 across wide, 3 / 2 narrower) */
+.mv-cal-year { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--base-size-16); }
+@media (max-width: 900px) { .mv-cal-year { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .mv-cal-year { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mv-cal-mini-name { font: var(--text-body-shorthand-small); font-weight: var(--base-text-weight-semibold); padding: 0 0 var(--base-size-4); background: none; border: 0; color: var(--fgColor-default); text-align: left; font-family: inherit; }
+button.mv-cal-mini-name { color: var(--fgColor-accent); }
+.mv-cal-mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
+.mv-cal-mini-wd { font-size: 10px; text-align: center; color: var(--fgColor-muted); }
+.mv-cal-mini-day { font-size: 11px; text-align: center; padding: 2px 0; border: 0; border-radius: var(--borderRadius-small); background: none; color: var(--fgColor-default); font-family: inherit; position: relative; }
+.mv-cal-mini-day.mv-busy { font-weight: var(--base-text-weight-semibold); }
+.mv-cal-mini-day.mv-busy::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--bgColor-accent-emphasis); }
+.mv-cal-mini-day.mv-today { background: var(--bgColor-accent-emphasis); color: var(--fgColor-onEmphasis); }
+.mv-cal-mini-day.mv-today.mv-busy::after { background: var(--fgColor-onEmphasis); }
+/* rolling / past: 7 columns from the first date, up to 3 entries then "+N more" */
+.mv-cal-strip-day { min-height: 7rem; }
+.mv-cal-strip-head { font: var(--text-body-shorthand-small); font-weight: var(--base-text-weight-semibold); align-self: flex-start; padding: 0 var(--base-size-4); border-radius: 999px; }
+.mv-cal-strip-head.mv-today { background: var(--bgColor-accent-emphasis); color: var(--fgColor-onEmphasis); }
+.mv-cal-more { font-size: 11px; color: var(--fgColor-muted); background: none; border: 0; padding: 0 var(--base-size-4); text-align: left; font-family: inherit; align-self: flex-start; }
+button.mv-cal-more { color: var(--fgColor-accent); }
 
 /* gantt / planning */
 .mv-tl { display: grid; grid-template-columns: max-content 1fr; overflow: hidden; }
@@ -96,6 +115,18 @@
 .mv-matrix .mv-matrix-section-header { margin-inline-start: var(--base-size-8); color: var(--fgColor-default); font-weight: var(--base-text-weight-normal); }
 .mv-matrix .mv-matrix-add { text-align: center; }
 .mv-matrix-filter { max-width: 20rem; }
+/* layers (3.4): toggle buttons over the grid; the « / » of the date window */
+.mv-matrix-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--base-size-8, 0.5rem) var(--base-size-16, 1rem); }
+.mv-matrix-layers, .mv-matrix-window { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-4, 0.25rem); }
+.mv-matrix-toolbar-label { font-weight: 600; margin-inline-end: var(--base-size-4, 0.25rem); }
+.mv-matrix-layer, .mv-matrix-window-button { font: inherit; cursor: pointer; min-height: 24px; padding: 0.15rem 0.6rem; border-radius: 999px;
+  border: 1px solid var(--borderColor-default, rgba(0,0,0,.3)); background: var(--bgColor-default, Canvas); color: inherit; }
+.mv-matrix-layer-on { border-color: var(--borderColor-accent-emphasis, currentColor); background: var(--bgColor-accent-muted, rgba(11,107,203,.12)); font-weight: 600; }
+.mv-matrix-layer[aria-disabled="true"] { cursor: default; }
+.mv-matrix-layer-check { display: inline-block; width: 1em; }
+.mv-matrix-window-button { border-radius: var(--borderRadius-medium, 6px); min-width: 2rem; }
+.mv-matrix-window-label { font-weight: 600; padding-inline: var(--base-size-4, 0.25rem); }
+.mv-matrix-layer-label { color: var(--fgColor-muted, inherit); font-weight: 400; }
 /* always in view: it sticks to the bottom of the window while any of the grid is on screen */
 .mv-matrix-selection { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8); padding: var(--base-size-4) var(--base-size-8); background: linear-gradient(var(--bgColor-accent-muted), var(--bgColor-accent-muted)), var(--bgColor-default); border-radius: var(--borderRadius-medium); }
 .mv-matrix-legend { display: flex; flex-wrap: wrap; gap: var(--base-size-16); margin: 0; padding: 0; list-style: none; font: var(--text-body-shorthand-small); }

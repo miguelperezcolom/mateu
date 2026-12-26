@@ -83,6 +83,20 @@
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifestEntries>
+                            <!-- REQUIRED in a single jar: some libraries have classes per Java
+                                 version, and without this line Java ignores them (the validator
+                                 then fails when a record is saved from a drawer). -->
+                            <Multi-Release>true</Multi-Release>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
                     <!-- REQUIRED: the Mateu annotation processor generates one Micronaut controller

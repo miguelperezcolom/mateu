@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { ActionList, Avatar, Label, Stack, Text, TreeView } from '@kit'
-import { cellText } from '@rn/renderer/cellText'
+import { cellText, rowCellText } from '@rn/renderer/cellText'
 import { cardLayoutOf, listColumns, listRowModel, pictureUrlOf, type ColDef } from '@rn/renderer/crudListing'
 import { labelVariantOf } from '../looks'
 import { ComponentRenderer } from '../ComponentRenderer'
@@ -88,10 +88,10 @@ export function MasterDetail({ rows, defs, cellOf }: { rows: Row[]; defs: ColDef
             const key = String(row['__mateuRowKey'])
             return (
               <ActionList.Item key={key} role="option" selected={key === selectedKey} aria-selected={key === selectedKey} onSelect={() => setSelectedKey(key)}>
-                {head ? cellText(row[head.fieldId], head.valueLabels, head as never) : key}
+                {head ? rowCellText(row, head) : key}
                 {rest.length > 0 && (
                   <ActionList.Description variant="block">
-                    {rest.map((c) => cellText(row[c.fieldId], c.valueLabels, c as never)).filter(Boolean).join(' · ')}
+                    {rest.map((c) => rowCellText(row, c)).filter(Boolean).join(' · ')}
                   </ActionList.Description>
                 )}
               </ActionList.Item>
@@ -129,8 +129,8 @@ export function TreeListing({ rows, defs, label, onOpen, opens, selected, select
   const [head, ...rest] = listColumns(defs)
   const node = (row: Row, path: string): React.ReactNode => {
     const kids = childrenOf(row)
-    const name = head ? cellText(row[head.fieldId], head.valueLabels, head as never) : path
-    const secondary = rest.map((c) => cellText(row[c.fieldId], c.valueLabels, c as never)).filter(Boolean).join(' · ')
+    const name = head ? rowCellText(row, head) : path
+    const secondary = rest.map((c) => rowCellText(row, c)).filter(Boolean).join(' · ')
     const canOpen = opens(row)
     // a selector's tree (a lookup's dialog): pressing the item — click, Enter — picks the row; the
     // trailing visual is decorative (aria-hidden), so no control may live there

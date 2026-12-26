@@ -214,11 +214,16 @@ export const runSync = async (ports: SyncPorts): Promise<SyncResult> => {
                 await store.deleteRecord(entry.dataset, newKey)
                 return
             }
-            const base = stored ?? local?.record ?? entry.record ?? {}
+            // with later changes waiting, the local record already holds them: it is not what the server has
+            const sent = stillPending ? { ...(local?.base ?? {}), ...(entry.record ?? {}), ...(entry.changedFields ?? {}) } : local?.record
+            const base = stored ?? sent ?? entry.record ?? {}
+            const later = log.filter((e) => e.kind === 'change' && e.dataset === entry.dataset && e.key === newKey && e.status !== 'done')
+            const record = later.some((e) => e.op !== 'update') ? (local?.record ?? base)
+                : later.reduce<Row>((r, e) => ({ ...r, ...(e.changedFields ?? e.record ?? {}) }), base)
             await store.putRecord({
                 dataset: entry.dataset,
                 key: newKey,
-                record: stillPending && local ? local.record : base,
+                record,
                 base,
                 version: res.newVersion,
                 localStatus: stillPending ? 'pending' : 'clean',
@@ -286,9 +291,10 @@ export const runSync = async (ports: SyncPorts): Promise<SyncResult> => {
                     return { fieldErrors: { [field]: fileFailure(e) } }
                 }
             }
-            const next = entryWithUploads(current, fileFields, { [ref]: value })
+            const uploaded = { [ref]: value }
+            const next = entryWithUploads(current, fileFields, uploaded)
             await store.transaction(async () => {
-                await store.writeLog((await store.readLog()).map((e) => (e.changeId === entry.changeId ? next : e)))
+                await store.writeLog((await store.readLog()).map((e) => (e.changeId === entry.changeId ? entryWithUploads(e, fileFields, uploaded) : e)))
                 const local = await store.getRecord(entry.dataset, entry.key)
                 if (local) await store.putRecord({ ...local, record: withStoredFiles(local.record, fileFields, next.uploaded ?? {}) ?? local.record })
             })
@@ -333,7 +339,10 @@ export const runSync = async (ports: SyncPorts): Promise<SyncResult> => {
                         baseVersion: res.currentVersion,
                         forced: true,
                     }, ids))
-                    await setRecord(entry, { record: outcome.merged, base: current, version: res.currentVersion })
+                    // what the user changed after this entry stays on screen
+                    const newest = log.filter((e) => e.kind === 'change' && e.op === 'update' && e.dataset === entry.dataset && e.key === entry.key && e.seq > entry.seq).pop()?.record
+                    const record = newest ? { ...outcome.merged, ...changedFieldsBetween(mine, newest, ignore) } : outcome.merged
+                    await setRecord(entry, { record, base: current, version: res.currentVersion })
                 })
                 result.notices.push({ kind: 'merged', dataset: entry.dataset, key: entry.key })
                 return true
@@ -371,7 +380,11 @@ export const runSync = async (ports: SyncPorts): Promise<SyncResult> => {
                 entry = prepared.entry
             }
             progress({ phase: 'push', dataset: entry.dataset, done: result.pushed, remaining: log.filter((e) => e.status === 'pending' || e.status === 'sending').length })
-            await store.writeLog(markSending(await store.readLog(), entry.changeId))
+            // edited or undone while its files went up: what is sent is what the log says now
+            const live = await store.readLog()
+            const latest = live.find((e) => e.changeId === entry.changeId)
+            if (!latest || latest.op !== entry.op || !sameValue(latest.record, entry.record) || !sameValue(latest.changedFields, entry.changedFields)) continue
+            await store.writeLog(markSending(live, entry.changeId))
             if (entry.kind === 'action') {
                 let outcome: ActionOutcome
                 try {

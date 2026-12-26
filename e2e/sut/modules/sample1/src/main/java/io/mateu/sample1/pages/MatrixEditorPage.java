@@ -158,7 +158,7 @@ public class MatrixEditorPage implements ComponentTreeSupplier {
   public Object save(HttpRequest httpRequest) {
     var edits = MatrixEdits.from(httpRequest, "allotment");
     edits.forEach(e -> SAVED.put(e.rowId() + "|" + e.columnId(), e.value()));
-    return List.of(this, new Message(
+    return List.of(this, MatrixEdits.accepted(httpRequest, "allotment"), new Message(
         "Saved "
             + edits.size()
             + ": "

@@ -194,6 +194,119 @@ class CrudHistoryPathSyncTest {
         .isEqualTo("/shop/products/p1");
   }
 
+  /** The state of the page {@code actionId} leaves on screen: what the browser sends next. */
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> stateAfter(String actionId, String route, String id) {
+    return runAction(actionId, route, id).fragments().stream()
+        .map(f -> f.state())
+        .filter(state -> state instanceof Map<?, ?> map && map.get("_route") != null)
+        .map(state -> (Map<String, Object>) state)
+        .findFirst()
+        .orElseThrow();
+  }
+
+  private String pushedFrom(
+      String route, String actionId, Class<?> crud, Map<String, Object> state) {
+    return pushedPath(
+        mateu.run(
+            RunActionRqDto.builder()
+                .route(route)
+                .consumedRoute("")
+                .serverSideType(crud.getName())
+                .actionId(actionId)
+                .initiatorComponentId("c1_app")
+                .componentState(state)
+                .parameters(Map.of())
+                .build()));
+  }
+
+  /**
+   * The arrow beside a record's title: the list shows again, and the address has to be the list's.
+   * It stayed at the record, and a reload opened the record again.
+   */
+  @Test
+  void goingBackFromARecordLeavesTheListsAddress() {
+    var record = stateAfter("view", "/shop/products", "p1");
+    assertThat(pushedFrom("/shop/products/p1", "cancel-view", ProductsCrud.class, record))
+        .isEqualTo("/shop/products");
+    assertThat(pushedFrom("/shop/products/p1?tab=notes", "cancel-view", ProductsCrud.class, record))
+        .isEqualTo("/shop/products");
+  }
+
+  @Test
+  void goingBackFromAnEditorOrANewRecordLeavesTheListsAddress() {
+    var editor = stateAfter("edit", "/shop/products/p1", "p1");
+    assertThat(pushedFrom("/shop/products/p1/edit", "cancel-view", ProductsCrud.class, editor))
+        .isEqualTo("/shop/products");
+    assertThat(
+            pushedFrom(
+                "/shop/products/new", "cancel-new", ProductsCrud.class, Map.of("_route", "/new")))
+        .isEqualTo("/shop/products");
+  }
+
+  @Test
+  void goingBackTakesAnIdWithSlashesOffWhole() {
+    PRODUCTS.add(new Product("a/b/c", "Composite"));
+    var record = stateAfter("view", "/shop/products", "a/b/c");
+    assertThat(pushedFrom("/shop/products/a/b/c", "cancel-view", ProductsCrud.class, record))
+        .isEqualTo("/shop/products");
+  }
+
+  /** A form that sends its record's own fields and not where the view is. */
+  @Test
+  void goingBackFindsTheRecordByItsIdFieldToo() {
+    assertThat(
+            pushedFrom(
+                "/shop/products/p1/edit",
+                "cancel-view",
+                ProductsCrud.class,
+                Map.of("idFieldForRow", "id", "id", "p1", "name", "Anchovies")))
+        .isEqualTo("/shop/products");
+  }
+
+  /** Nothing to take off: what ends the address is the list, whatever it is called. */
+  @Test
+  void aListAlreadyAtItsAddressStaysThere() {
+    assertThat(
+            pushedFrom(
+                "/shop/products",
+                "cancel-view",
+                ProductsCrud.class,
+                Map.of("_route", "/list", "idFieldForRow", "id", "id", "products")))
+        .isEqualTo("/shop/products");
+  }
+
+  /** A record with the list's own name, and one called "list". */
+  @Test
+  void onlyTheRecordIsTakenOff() {
+    PRODUCTS.add(new Product("products", "Same name"));
+    PRODUCTS.add(new Product("list", "List"));
+    for (var id : List.of("products", "list")) {
+      var record = stateAfter("view", "/shop/products", id);
+      assertThat(pushedFrom("/shop/products/" + id, "cancel-view", ProductsCrud.class, record))
+          .as(id)
+          .isEqualTo("/shop/products");
+    }
+  }
+
+  @Test
+  void goingBackToAListAtItsAppsRootPushesTheRoot() {
+    var increment =
+        mateu.run(
+            RunActionRqDto.builder()
+                .route("/root-products/p1")
+                .consumedRoute("/root-products")
+                .serverSideType(RootProductsCrud.class.getName())
+                .actionId("cancel-view")
+                .initiatorComponentId("c2_app")
+                .componentState(Map.of("_route", "/p1", "id", "p1"))
+                .parameters(Map.of())
+                .build());
+    assertThat(pushedPath(increment)).isIn("", "/");
+    assertThat(pushedFrom("/p1", "cancel-view", RootProductsCrud.class, Map.of("_route", "/p1")))
+        .isIn("", "/");
+  }
+
   /**
    * An id with slashes in it — a composite key such as {@code MISSING_MAPPING/chain/BOARD/AD} —
    * spans several segments of the url. The mount has to come off by the whole id, not by the first

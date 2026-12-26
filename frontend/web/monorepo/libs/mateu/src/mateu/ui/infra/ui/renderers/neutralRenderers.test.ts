@@ -257,3 +257,19 @@ describe('text', () => {
         expect(text({ text: 'x', container: 'marquee' }).textContent).toContain('Unknown text container: marquee')
     })
 })
+
+describe('neutral number field', () => {
+    it('leaves a number half typed on the screen: "-" is reported as empty, and writing that back wiped the sign', () => {
+        const field = (value: unknown) => renderNeutralField(cs({ type: 'FormField', fieldId: 'n', dataType: 'integer' }), { n: value })
+        const input = draw(field(21)).querySelector('input')!
+        const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
+        own.set!.call(input, '') // what the browser gives for "-"
+        const writes: string[] = []
+        Object.defineProperty(input, 'value', { configurable: true, get() { return own.get!.call(this) }, set(v) { writes.push(v); own.set!.call(this, v) } })
+        render(field('') as any, host)
+        expect(writes).toEqual([])
+        // a value the server sends is still shown
+        render(field(7) as any, host)
+        expect(input.value).toBe('7')
+    })
+})

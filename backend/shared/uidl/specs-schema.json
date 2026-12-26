@@ -523,6 +523,12 @@
         "cssClasses" : {
           "type" : "string"
         },
+        "inline" : {
+          "type" : "boolean"
+        },
+        "columns" : {
+          "type" : "integer"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -1773,6 +1779,15 @@
         "dayActionId" : {
           "type" : "string"
         },
+        "rollingDays" : {
+          "type" : "integer"
+        },
+        "pastDays" : {
+          "type" : "integer"
+        },
+        "viewActionId" : {
+          "type" : "string"
+        },
         "style" : {
           "type" : "string"
         },
@@ -1836,7 +1851,7 @@
     },
     "CalendarView" : {
       "type" : "string",
-      "enum" : [ "month", "week", "day", "list" ]
+      "enum" : [ "month", "week", "day", "list", "year", "rolling", "past" ]
     },
     "CalloutCard" : {
       "description" : "A highlighted call-to-action block: an icon, a title, a description and an optional CTA button (`ctaLabel` + `actionId`). `theme` tints it — one of `\"info\"`, `\"success\"`, `\"warning\"` or `\"danger\"` (default info).",
@@ -2416,6 +2431,9 @@
         },
         "cssClasses" : {
           "type" : "string"
+        },
+        "lowerIsBetter" : {
+          "type" : "boolean"
         },
         "note" : {
           "type" : "string",
@@ -3306,7 +3324,7 @@
     },
     "Density" : {
       "type" : "string",
-      "enum" : [ "DEFAULT", "COMPACT" ]
+      "enum" : [ "DEFAULT", "COMPACT", "DENSE" ]
     },
     "Details" : {
       "description" : "A collapsible block with a summary that expands to reveal its content.",
@@ -4029,7 +4047,7 @@
     },
     "FieldDataType" : {
       "type" : "string",
-      "enum" : [ "integer", "string", "number", "date", "time", "dateTime", "bool", "array", "file", "status", "money", "component", "menu", "range", "action", "actionGroup", "dateRange" ]
+      "enum" : [ "integer", "string", "number", "date", "time", "dateTime", "bool", "array", "file", "status", "money", "component", "menu", "range", "action", "actionGroup", "dateRange", "bar" ]
     },
     "FieldLink" : {
       "description" : "A menu entry that navigates to a screen exposed by a field of the app class.",
@@ -4638,6 +4656,9 @@
         },
         "foldsToChip" : {
           "type" : "boolean"
+        },
+        "tones" : {
+          "type" : "object"
         },
         "note" : {
           "type" : "string",
@@ -5343,6 +5364,9 @@
           "items" : {
             "$ref" : "#/$defs/ToneRule"
           }
+        },
+        "labelPath" : {
+          "type" : "string"
         },
         "note" : {
           "type" : "string",
@@ -6225,6 +6249,12 @@
         "summaryPosition" : {
           "$ref" : "#/$defs/SummaryPosition"
         },
+        "gridLayouts" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/GridLayout"
+          }
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -6459,6 +6489,9 @@
         },
         "past" : {
           "type" : "boolean"
+        },
+        "values" : {
+          "type" : "object"
         }
       }
     },
@@ -6587,6 +6620,21 @@
         "addColumnLabel" : {
           "type" : "string"
         },
+        "layers" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixLayer"
+          }
+        },
+        "windowActionId" : {
+          "type" : "string"
+        },
+        "windowStart" : {
+          "type" : "string"
+        },
+        "windowLabel" : {
+          "type" : "string"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -6602,6 +6650,26 @@
         "disabledUnless" : {
           "$ref" : "#/$defs/Access",
           "description" : "Disabled unless the caller satisfies it (a FormField, which has no disabled state, becomes read-only)."
+        }
+      }
+    },
+    "MatrixLayer" : {
+      "type" : "object",
+      "properties" : {
+        "id" : {
+          "type" : "string"
+        },
+        "label" : {
+          "type" : "string"
+        },
+        "editable" : {
+          "type" : "boolean"
+        },
+        "hidden" : {
+          "type" : "boolean"
+        },
+        "editor" : {
+          "$ref" : "#/$defs/MatrixEditor"
         }
       }
     },
@@ -6695,6 +6763,15 @@
         },
         "icon" : {
           "type" : "string"
+        },
+        "parameters" : {
+          "type" : "object"
+        },
+        "group" : {
+          "type" : "string"
+        },
+        "confirmation" : {
+          "$ref" : "#/$defs/ConfirmationTexts"
         }
       }
     },

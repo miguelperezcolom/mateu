@@ -79,7 +79,7 @@ class MatrixWave2SyncTest {
     assertThat(grid.selection()).isEqualTo("rowRange");
     assertThat(grid.selectionActions())
         .extracting(a -> a.actionId())
-        .containsExactly("stopSell", "openSell");
+        .containsExactly("stopSell", "openSell", "moveToSeason", "moveToSeason");
     assertThat(grid.legend()).extracting(l -> l.kind()).containsExactly("fill", "fill", "mark");
     var may = grid.sections().get(0).rows().get(0).cells();
     assertThat(may.get(0).past()).isTrue();

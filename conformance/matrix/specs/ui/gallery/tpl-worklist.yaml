@@ -1,0 +1,61 @@
+# matrix-group: Page templates
+# Worklist / inbox (ux-patterns/worklist.md): a team's tasks as a rail of groups — assigned to me,
+# the team's unclaimed queue (each card with Claim), done today — beside the selected task's detail
+# with Complete / Release; the header counts what matters for the shift. Java: TaskInbox
+# (demo-redwood-showcase, /worklist-demo).
+type: Form
+overline: Work
+title: Worklist
+subtitle: My tasks · Claims team
+kpis:
+  - {label: Assigned to me, value: "3"}
+  - {label: Overdue, value: "1"}
+  - {label: Unclaimed in the team, value: "3"}
+  - {label: Done today, value: "1"}
+content:
+  - type: SplitLayout
+    fullWidth: true
+    master:
+      type: TaskQueue
+      actionId: openTask
+      groups:
+        - label: Assigned to me — 3
+          items:
+            - {id: T-311, title: Approve repair estimate, caption: "T-311 · Marta Iglesias", selected: true, badges: [{label: Overdue, color: error}, {label: High, color: contrast}, {label: Approval, color: normal}]}
+            - {id: T-318, title: Call back about missing receipt, caption: "T-318 · Oskar Nyberg", badges: [{label: Due today, color: warning}, {label: Call, color: normal}]}
+            - {id: T-322, title: Check photos of water damage, caption: "T-322 · Aiko Tanaka", badges: [{label: Review, color: normal}]}
+        - label: Team queue — 3
+          items:
+            - {id: T-325, title: Verify bank details, caption: "T-325 · Pieter de Vries", actionLabel: Claim, actionId: claim, badges: [{label: Due today, color: warning}, {label: High, color: contrast}, {label: Check, color: normal}]}
+            - {id: T-327, title: Second opinion on total loss, caption: "T-327 · Grace Mensah", actionLabel: Claim, actionId: claim, badges: [{label: Review, color: normal}]}
+            - {id: T-330, title: Send settlement letter, caption: "T-330 · Luca Romano", actionLabel: Claim, actionId: claim, badges: [{label: Letter, color: normal}]}
+        - label: Done today — 1
+          items:
+            - {id: T-301, title: Register new claim, caption: "T-301 · Hana Novak", badges: [{label: Intake, color: normal}]}
+    detail:
+      type: Card
+      variants: [outlined]
+      title: {type: Text, text: Approve repair estimate, container: h3}
+      subtitle: {type: Text, text: "T-311 · Approval · High priority"}
+      content:
+        type: VerticalLayout
+        spacing: true
+        content:
+          - {type: Text, text: "Customer: Marta Iglesias"}
+          - {type: Text, text: "Due: 2027-02-09 (overdue)"}
+          - {type: Text, text: "Assigned to: you"}
+          - type: HorizontalLayout
+            spacing: true
+            content:
+              - {type: Button, label: Complete, buttonStyle: primary, actionId: complete}
+              - {type: Button, label: Release to the team, actionId: release}
+          - {type: Text, text: History, container: h4}
+          - type: Timeline
+            items:
+              - {title: Claimed, description: by you}
+              - {title: Created, description: Approval for Marta Iglesias, timestamp: "2027-02-06"}
+actions:
+  - {id: openTask, steps: [{type: Emit, event: tpl-worklist-open}]}
+  - {id: claim, steps: [{type: Emit, event: tpl-worklist-claim}]}
+  - {id: complete, steps: [{type: Emit, event: tpl-worklist-complete}]}
+  - {id: release, steps: [{type: Emit, event: tpl-worklist-release}]}

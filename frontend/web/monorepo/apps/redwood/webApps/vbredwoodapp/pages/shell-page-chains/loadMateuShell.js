@@ -81,6 +81,10 @@ define([
         name: 'application:mateuTilesReordered', payload: { scope: scope || '' },
       }));
       bridge.installTileReorder();
+      // a dense app going in or out of dense (the switch, a resized window): same re-projection
+      bridge.setDenseListener(() => Actions.fireEvent(window.__mateuShellContext || context, {
+        name: 'application:mateuTilesReordered', payload: { scope: '' },
+      }));
       // rich text (Markdown, read-only richText/html/markdown fields): the already
       // sanitized HTML of each [data-mateu-html] is poured into its container
       bridge.installRichText();
@@ -216,6 +220,11 @@ define([
       // increment comes from the editor through postMessage, the app answers its own /mateu calls
       // with it, and the painted atoms carry the definition's node ids (bridge editorPreview.mjs).
       // Before the bootstrap: it must already be answered locally.
+      // data-mateu-type / data-mateu-id on every painted component, every page: the
+      // renderer-neutral hook tests and recordings find a component by (bridge typeStamp.mjs)
+      bridge.setWireTypeTags(true);
+      bridge.editorDataResolver().then((dataOf) => bridge.installTypeStamping(window, dataOf));
+
       let editorPreview = null;
       if (bridge.isEditorPreview(window)) {
         bridge.setEditorNodeIds(true);

@@ -45,20 +45,34 @@ class MateuBomCompletenessTest {
     assertThat(offenders).as("published artifacts without the mateu- prefix").isEmpty();
   }
 
+  /** A checkout under a folder called src or target is as good as any other. */
+  @Test
+  void whereTheRepositoryIsDoesNotHideItsModules() {
+    var backend = Path.of("home", "src", "target", "python", "mateu", "backend");
+
+    assertThat(isOfAModule(backend, backend.resolve("shared/core/pom.xml"))).isTrue();
+    assertThat(isOfAModule(backend, backend.resolve("shared/core/target/x/pom.xml"))).isFalse();
+    assertThat(isOfAModule(backend, backend.resolve("starters/a/src/it/pom.xml"))).isFalse();
+    assertThat(isOfAModule(backend, backend.resolve("dotnet/pom.xml"))).isFalse();
+  }
+
+  /** By the folders inside the backend: what the repository itself sits in says nothing. */
+  private static boolean isOfAModule(Path backend, Path pom) {
+    for (Path folder : backend.relativize(pom)) {
+      if (List.of("target", "node_modules", "src", "dotnet", "python")
+          .contains(folder.toString())) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   private static List<Path> publishedJarPoms() throws IOException {
     List<Path> poms = new ArrayList<>();
     try (Stream<Path> walk = Files.walk(BACKEND)) {
       for (Path pom :
           walk.filter(p -> p.getFileName().toString().equals("pom.xml"))
-              .filter(
-                  p -> {
-                    String s = p.toString();
-                    return !s.contains("/target/")
-                        && !s.contains("/node_modules/")
-                        && !s.contains("/src/")
-                        && !s.contains("/dotnet/")
-                        && !s.contains("/python/");
-                  })
+              .filter(p -> isOfAModule(BACKEND, p))
               .toList()) {
         String content = Files.readString(pom);
         String header = content.replaceAll("(?s)<parent>.*?</parent>", "");

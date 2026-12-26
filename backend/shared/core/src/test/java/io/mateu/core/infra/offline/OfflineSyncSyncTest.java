@@ -302,6 +302,18 @@ class OfflineSyncSyncTest {
   }
 
   @Test
+  void aNumberItsFieldCannotHoldIsRejectedOnThatFieldAndNeverReachesTheSource() {
+    var sent = Map.<String, Object>of("priority", 2147483648L);
+    var answer = push("jobs", change(J1, "update", sent, sent, 3));
+    assertThat(answer).containsEntry("result", "rejected");
+    @SuppressWarnings("unchecked")
+    var errors = (Map<String, String>) answer.get("fieldErrors");
+    assertThat(errors)
+        .containsEntry("priority", "Must be a whole number between -2147483648 and 2147483647");
+    assertThat(JOBS.get(J1).getPriority()).isEqualTo(2);
+  }
+
+  @Test
   void aCreateKeepsTheDevicesKey() {
     var key = "0190a8a8-0000-7000-8000-0000000000bb";
     var answer =

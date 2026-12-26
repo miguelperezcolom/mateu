@@ -58,6 +58,16 @@ class ImportRowAssemblerTest {
     return java.util.Arrays.stream(columns).map(c -> new ColumnMapping(c, "", c)).toList();
   }
 
+  private static <Row> ImportRowAssembler.Preview<Row> assemble(
+      io.mateu.uidl.interfaces.HttpRequest httpRequest,
+      Class<Row> rowClass,
+      List<List<String>> records,
+      List<ColumnMapping> mappings) {
+    var lines = java.util.stream.IntStream.rangeClosed(1, records.size()).boxed().toList();
+    return ImportRowAssembler.assemble(
+        httpRequest, rowClass, new CsvParser.Csv(records, lines, null), mappings);
+  }
+
   @Test
   void onlyWritableBasicFieldsAreOfferedAsTargets() {
     var names =
@@ -84,7 +94,7 @@ class ImportRowAssemblerTest {
   @Test
   void everyBasicTypeIsCoercedFromItsCsvText() {
     var preview =
-        ImportRowAssembler.assemble(
+        assemble(
             null,
             Product.class,
             List.of(
@@ -148,7 +158,7 @@ class ImportRowAssemblerTest {
   @Test
   void aCellThatDoesNotConvertRejectsTheRowAndNamesTheColumnAndValue() {
     var preview =
-        ImportRowAssembler.assemble(
+        assemble(
             null,
             Product.class,
             List.of(List.of("Product name", "Qty"), List.of("Desk", "lots"), List.of("Lamp", "4")),
@@ -168,7 +178,7 @@ class ImportRowAssemblerTest {
   @Test
   void constraintsAreCheckedAgainstTheBuiltRowAndReportedUnderTheMappedColumn() {
     var preview =
-        ImportRowAssembler.assemble(
+        assemble(
             null,
             Product.class,
             List.of(
@@ -195,7 +205,7 @@ class ImportRowAssemblerTest {
   @Test
   void notEmptyRejectsAMissingValue() {
     var preview =
-        ImportRowAssembler.assemble(
+        assemble(
             null,
             Note.class,
             List.of(List.of("text"), List.of("")),
@@ -207,7 +217,7 @@ class ImportRowAssemblerTest {
   @Test
   void skippedAndShortColumnsLeaveTheFieldDefaultAndAnUnknownTargetIsReported() {
     var preview =
-        ImportRowAssembler.assemble(
+        assemble(
             null,
             Product.class,
             List.of(List.of("name", "stock", "ignored", "extra"), List.of("Shelf", "3", "zzz")),
@@ -225,7 +235,7 @@ class ImportRowAssemblerTest {
         .containsExactly("name|Unknown target field");
 
     var withoutTheTypo =
-        ImportRowAssembler.assemble(
+        assemble(
             null,
             Product.class,
             List.of(List.of("name", "stock", "extra"), List.of("Shelf", "3")),
@@ -241,19 +251,13 @@ class ImportRowAssemblerTest {
   @Test
   void aHeaderWithoutDataOrNoMappingsImportsNothing() {
     assertThat(
-            ImportRowAssembler.assemble(
-                    null, Product.class, List.of(List.of("name")), identity("name"))
-                .validRows())
+            assemble(null, Product.class, List.of(List.of("name")), identity("name")).validRows())
         .isEmpty();
     assertThat(
-            ImportRowAssembler.assemble(
-                    null, Product.class, List.of(List.of("name"), List.of("x")), List.of())
+            assemble(null, Product.class, List.of(List.of("name"), List.of("x")), List.of())
                 .validRows())
         .isEmpty();
-    assertThat(
-            ImportRowAssembler.assemble(
-                    null, Product.class, List.of(List.of("name"), List.of("x")), null)
-                .issues())
+    assertThat(assemble(null, Product.class, List.of(List.of("name"), List.of("x")), null).issues())
         .isEmpty();
   }
 }

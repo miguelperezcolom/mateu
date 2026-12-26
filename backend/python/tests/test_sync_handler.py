@@ -2217,12 +2217,12 @@ def test_list_toolbar_button_emits_toolbar_button_and_selection_flagged_action()
     # (same field names as Java's ActionDto).
     assert (
         '{"id": "action-on-row-deactivate", "validationRequired": false, '
-        '"confirmationRequired": false, "rowsSelectedRequired": true, "bubble": true, '
+        '"confirmationRequired": false, "rowsSelectedRequired": true, "bubble": false, '
         '"fieldsToValidate": null, "shortcut": null, "timeoutMillis": 0, "idempotent": false, "restAction": null, "commands": null, "background": false, "sse": false, "confirmationTexts": null, "href": null, "js": null, "customEvent": null, "offline": null, "busyLabel": null}'
     ) in j
     assert (
         '{"id": "action-on-row-restockAll", "validationRequired": false, '
-        '"confirmationRequired": true, "rowsSelectedRequired": false, "bubble": true, '
+        '"confirmationRequired": true, "rowsSelectedRequired": false, "bubble": false, '
         '"fieldsToValidate": null, "shortcut": null, "timeoutMillis": 0, "idempotent": false, "restAction": null, "commands": null, "background": false, "sse": false, "confirmationTexts": null, "href": null, "js": null, "customEvent": null, "offline": null, "busyLabel": null}'
     ) in j
     # The BUTTON carries the selection guard too, so the renderer can disable it while nothing is

@@ -17,8 +17,13 @@ const connectivityOf = (online = true) => {
     }
     return c
 }
-const leaderOf = (leads = true): Leader & { leads: boolean } => {
-    const l = { leads, tick: () => l.leads, isLeader: () => l.leads, stop: () => { l.leads = false } }
+const leaderOf = (leads = true): Leader & { leads: boolean, takesOver(): void } => {
+    const listeners = new Set<() => void>()
+    const l = {
+        leads, tick: () => l.leads, isLeader: () => l.leads, stop: () => { l.leads = false },
+        onLead: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } },
+        takesOver: () => { l.leads = true; for (const listener of listeners) listener() },
+    }
     return l
 }
 const channelPair = () => {
@@ -51,6 +56,25 @@ describe('the web\'s offline controller', () => {
         expect(offlineUi.get()).toBe(c.ui)
         c.stop()
         expect(offlineUi.get()).toBeNull()
+    })
+
+    it('the tab that takes over from one that died sends what is pending, with nobody coming back to it', async () => {
+        const fake = fakeOfflineSession()
+        const connectivity = connectivityOf(false)
+        const leader = leaderOf(false)
+        const c = createWebOfflineController({ session: fake.asSession(), leader, channel: null, connectivity, onPageTrigger: () => () => undefined, locale: () => 'en' })
+        connectivity.set(true) // the network is back while the dead tab still counts as the leader
+        await tick()
+        expect(fake.calls).toEqual([])
+        leader.takesOver()
+        await tick()
+        expect(fake.calls).toEqual(['sync'])
+        // with no network there is nothing to try: the connection's return has its own trigger
+        connectivity.set(false)
+        leader.takesOver()
+        await tick()
+        expect(fake.calls).toEqual(['sync'])
+        c.stop()
     })
 
     it('a tab that does not lead asks the leader; the leader syncs when asked, every tab re-reads on a change', async () => {

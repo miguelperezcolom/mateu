@@ -20,7 +20,7 @@ const SUPPLIERS = ["isReadOnly", "isHidden", "isDisabled", "stereotypeOf"];
 const SHOWN = ["plainText", "badge", "bulletedList"];
 
 /** The markers of what is drawn as a value, or not at all. */
-const VALUES = ["bulletedList", "notice", "status", "text", "version"];
+const VALUES = ["bulletedList", "notice", "text", "version"]; // a status only when read-only: `editable` says that
 
 const isShown = (stereotype: unknown): boolean => SHOWN.includes(String(stereotype));
 

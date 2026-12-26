@@ -35,7 +35,11 @@ final class FragmentDataSerializer {
             // a ConfirmDialog returned by an action stacks on the page like a Dialog — as a
             // Replace it swapped the whole page for a dialog that was never opened (blank page)
             || ((ClientSideComponentDto) fragment.component()).metadata()
-                instanceof io.mateu.dtos.ConfirmDialogDto);
+                instanceof io.mateu.dtos.ConfirmDialogDto
+            // an ActionPanel an action answered with (a row's "Actions…") opens over the listing
+            || (((ClientSideComponentDto) fragment.component()).metadata()
+                    instanceof io.mateu.dtos.ActionPanelDto panel
+                && panel.overlay()));
   }
 
   static Object toMap(Object data) {

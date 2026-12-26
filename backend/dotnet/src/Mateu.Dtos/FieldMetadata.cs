@@ -14,6 +14,12 @@ public record FormFieldMetadataDto(string FieldId, string DataType, string Label
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool FoldsToChip { get; init; }
 
+    /// <summary>A status field's tones: value → success | warning | danger | info | neutral, what its
+    /// badge is painted in (a read-only [Status] property; mirrors io.mateu.dtos.FormFieldDto.tones).
+    /// Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, string>? Tones { get; init; }
+
     public string Stereotype { get; init; } = "regular";
     public bool TreeLeavesOnly { get; init; }
     public bool Required { get; init; }

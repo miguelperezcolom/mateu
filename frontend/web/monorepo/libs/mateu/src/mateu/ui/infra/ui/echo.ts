@@ -18,6 +18,17 @@ const sentText = (state: unknown): string | undefined => {
 /** What each component held when a request left: only its own state says what an answer says back to IT. */
 export type SentStates = Map<object, string>
 
+/** When each value of a state last left in a request (a matrix grid's edits: what was sent is on the server, or may be). */
+const departures = new WeakMap<object, number>()
+let departed = 0
+
+/** The number of the last request that left. */
+export const lastDeparture = (): number => departed
+
+/** The number of the last request that carried this very value; 0 when none did. */
+export const departureOf = (value: unknown): number =>
+    (value && typeof value === 'object' ? departures.get(value) : undefined) ?? 0
+
 const holders = new WeakMap<object, object>()
 
 /** `state`, noted as `holder`'s: a form hands it to the page that has it, which sends the request (initiatorState). */
@@ -31,9 +42,12 @@ export const sentStates = (
     initiator: object | undefined, componentState: unknown, parameters: Record<string, unknown> | undefined,
 ): SentStates => {
     const sent: SentStates = new Map()
+    const departure = ++departed
     const note = (holder: object | undefined, state: unknown) => {
         const text = holder && sentText(state)
-        if (text) sent.set(holder, text)
+        if (!text) return
+        sent.set(holder, text)
+        Object.values(state as object).forEach(v => { if (v && typeof v === 'object') departures.set(v, departure) })
     }
     const asked = parameters?.['initiatorState']
     if (!asked || typeof asked !== 'object') {

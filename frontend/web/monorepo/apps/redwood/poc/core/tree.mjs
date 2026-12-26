@@ -1,6 +1,8 @@
+import { calendarPageToolbarOf } from '../calendar.mjs'
 import { islandContentOf, subresourceIslandOf, inlineIslandOf, editorNodeIds, interpolate } from './content.mjs'
 import { fieldWidgetOf, isExtraLayoutField, isListingOverlay, plainValueOf } from './rowEditor.mjs'
 import { findFirst } from './listing.mjs'
+import { appDensity } from '../density.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the component tree: walks, fields, actions, islands, overlays, texts.
 
 export const HOST_ID = '__root__'
@@ -93,7 +95,14 @@ export function collectFormFields(node) {
 
 /** RENDER helper: collects the surface's buttons/actions (without crossing islands). */
 export function collectActions(node, out = []) {
-  walkWithinSurface(node, (n) => { if (n.actionId && n.label && !n.fieldId) out.push(n) })
+  // an action panel draws its own entries: they are not buttons of the page
+  const entries = new Set()
+  walkWithinSurface(node, (n) => {
+    if (n.type === 'ActionPanel') for (const c of n.categories || []) for (const a of (c && c.actions) || []) entries.add(a)
+    // …and so does a calendar page's toolbar (‹ Today › and the views), drawn with the calendar
+    if (n.metadata && n.metadata.type === 'HorizontalLayout' && calendarPageToolbarOf(n)) for (const c of n.children) entries.add(c.metadata)
+    if (n.actionId && n.label && !n.fieldId && !entries.has(n)) out.push(n)
+  })
   return out
 }
 
@@ -394,7 +403,9 @@ export function formSectionsOf(tree, state, data, opts = {}) {
       const head = !sec.declaredColumns && rootColumns.declaredColumns ? { ...sec, columns: rootColumns.columns, declaredColumns: true } : sec
       // (a field's @Colspan is not applied: of the classic oj-form-layout's children only
       // oj-label-value has colspan, and wrapping the control in one misaligns the grid)
-      return { ...head, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
+      // a DENSE app: the label above the field, and a help line only where it says something
+      const dense = appDensity() === 'dense' ? { labelEdge: 'top', assistance: 'reflow' } : null
+      return { ...head, ...dense, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
         sectionActions: sec.sectionActions || NO_SECTION_AFFORDANCES,
         hasTitleButtons: !!(sec.titleButtons && sec.titleButtons.length),
         hasFooterButtons: !!(sec.footerButtons && sec.footerButtons.length) }
@@ -411,7 +422,10 @@ export function overlayOf(reg) {
 
 /** Is this overlay context a Dialog (the decision modal), not a Drawer? */
 export function isDialogOverlay(ctx) {
-  return !!(ctx && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.type === 'Dialog')
+  const md = ctx && ctx.tree && ctx.tree.metadata
+  // an ActionPanel an action answered with (a listing row's «Actions…», `overlay`) is painted by the
+  // modal too: its columns are the modal's content (the atom drops its own trigger and dialog)
+  return !!(md && (md.type === 'Dialog' || (md.type === 'ActionPanel' && md.overlay)))
 }
 
 /**
@@ -509,7 +523,9 @@ function overlayProjectionOf(reg, id) {
   // Cancel / Apply (A2) live there, not in the form
   const footer = surface !== ctx.tree && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.footer
   const footerActions = footer ? actionsOf(footer).filter((a) => !actionsOf(surface).some((b) => b.actionId === a.actionId)) : []
-  const actions = actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
+  // an overlay ActionPanel's actions are its columns (the content atom), never footer buttons
+  const panelOverlay = !!(ctx.tree && ctx.tree.metadata && ctx.tree.metadata.type === 'ActionPanel')
+  const actions = panelOverlay ? [] : actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
   // the Spectra drawer template the panel is painted with (spectraDrawerOf): its error banner
   // replaces the danger Notice the crud puts on top of the form, which then leaves the content
   const sp = isDialog ? null : spectraDrawerOf(ctx, { fields, actions })

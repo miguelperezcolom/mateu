@@ -91,6 +91,11 @@ class AuthoringWireParityGuardTest {
               // wire.
               "MicroFrontendDto.server",
 
+              // ---- ActionPanelDto (authoring record: ActionPanel) ----
+              // DERIVED: set by the server when an ACTION answered with the panel (a listing row's
+              // "Actions…"), so it opens at once as an overlay — never authored on a page's panel.
+              "ActionPanelDto.overlay",
+
               // ---- PageDto (authoring record: PageView) ----
               // DERIVED: whether the title is DATA (a record's own toString) the renderer must
               // show as text — decided by the server from where the title came from, never

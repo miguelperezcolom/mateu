@@ -42,7 +42,8 @@ class DisplayWidgetsRenderTest : RenderTestCase() {
         press(targets(stat).single())
         awaitRequests(1)
         assertEquals("openOccupancy", server.actionIds().single())
-        assertTrue(texts(render(ctx, """{"type":"Stat","value":"1","delta":"0","trend":"flat"}""")).contains("→ 0"))
+        // no arrow without a real trend (conformance/client/kpi-trend.json)
+        assertTrue(texts(render(ctx, """{"type":"Stat","value":"1","delta":"0","trend":"flat"}""")).contains("0"))
     }
 
     fun testPricingTableRecommendsTheFeaturedPlanAndItsCtaActs() {

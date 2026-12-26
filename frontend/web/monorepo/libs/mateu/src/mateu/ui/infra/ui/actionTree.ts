@@ -26,8 +26,19 @@ export interface ActionNode {
     visibleWhen?: string
     disabledReason?: string
     confirm?: string
+    /** It has data behind it (a row action's related records): emphasised in a menu. */
+    populated?: boolean
     children?: ActionNode[]
 }
+
+/** The most a count shows: more reads "25+" (the action panel's rule, shared by row actions). */
+export const MAX_SHOWN_COUNT = 25
+
+/** "Notes" with its count of related records: "Notes (3)", "Payments (25+)"; no count, no suffix. */
+export const countedLabel = (label: string, count: number | null | undefined): string =>
+    typeof count === 'number' && count > 0
+        ? `${label} (${count > MAX_SHOWN_COUNT ? MAX_SHOWN_COUNT + '+' : count})`
+        : label
 
 /** What an action's expressions see. `selectionCount` is derived from `selection`. */
 export interface ActionScope {

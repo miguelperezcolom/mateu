@@ -2426,11 +2426,11 @@ public class SyncHandlerTests
         // client's own timeout applies and nothing is ever re-sent without the user asking.
         Assert.Contains(
             "{\"id\":\"action-on-row-deactivate\",\"validationRequired\":false,"
-            + "\"confirmationRequired\":false,\"rowsSelectedRequired\":true,\"bubble\":true,"
+            + "\"confirmationRequired\":false,\"rowsSelectedRequired\":true,\"bubble\":false,"
             + "\"timeoutMillis\":0,\"shortcut\":null,\"idempotent\":false,\"sse\":false,\"restAction\":null}", json);
         Assert.Contains(
             "{\"id\":\"action-on-row-restockAll\",\"validationRequired\":false,"
-            + "\"confirmationRequired\":true,\"rowsSelectedRequired\":false,\"bubble\":true,"
+            + "\"confirmationRequired\":true,\"rowsSelectedRequired\":false,\"bubble\":false,"
             + "\"timeoutMillis\":0,\"shortcut\":null,\"idempotent\":false,\"sse\":false,\"restAction\":null}", json);
         // The BUTTON carries the selection guard too, so the renderer can disable it while nothing
         // is selected without looking the advertised action up by id (Java's

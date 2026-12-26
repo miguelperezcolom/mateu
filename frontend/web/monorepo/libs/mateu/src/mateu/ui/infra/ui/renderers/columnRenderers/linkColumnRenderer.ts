@@ -1,3 +1,4 @@
+import { lookupCellValue } from '@infra/ui/lookupLabel.ts'
 import { html } from "lit";
 import type { GridItemModel, GridColumnElement as VaadinGridColumn } from "@infra/ui/renderers/columnRenderers/gridColumnTypes.ts";
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn.ts";
@@ -42,7 +43,7 @@ export const renderLinkCell = (item: any,
     }
     if (type == 'string') {
         if (column.actionId) {
-            const text = plainCellText(item[vaadinColumn.path!], column)
+            const text = plainCellText(lookupCellValue(item, column, item[vaadinColumn.path!]), column)
             return html`<button type="button" class="mateu-link-button" style="${LINK_BUTTON_STYLE}" @click="${(_e: any) => handleClick(vaadinColumn, column, item)}">${text}</button>`;
         }
         const href = item[vaadinColumn.path!]

@@ -176,6 +176,8 @@ export const createWebOfflineController = (ports: WebOfflineControllerPorts): We
             void syncNow()
         }
     }))
+    // the connection may have come back while the tab that led was already dead: nobody sent then
+    stops.push(leader.onLead(() => { if (connectivity.isOnline()) void session.sync() }))
     stops.push(ports.onPageTrigger(triggered))
     if (channel) {
         stops.push(channel.onMessage((message) => {

@@ -108,7 +108,8 @@ public class FieldTypesAndSampleSourcesTests
         var filter = FieldTypeResolver.Apply(
             new Dictionary<object, object> { ["type"] = "FormField", ["id"] = "status", ["fieldType"] = "OrderStatus" }, catalog);
         Assert.Equal(2, ((IEnumerable<object>)filter["options"]).Count());
-        Assert.False(filter.ContainsKey("tones")); // a form field has no tones
+        // a form field takes the type's tones too since 3.4 (a status field's badge is painted in them)
+        Assert.Equal("success", ((IDictionary<object, object>)filter["tones"])["SHIPPED"]);
 
         var money = FieldTypeResolver.Apply(
             new Dictionary<object, object> { ["type"] = "GridColumn", ["id"] = "total", ["fieldType"] = "Money", ["label"] = "Amount" }, catalog);

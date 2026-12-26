@@ -116,3 +116,20 @@ export const formatTemporalCell = (value: unknown, dataType: string | undefined 
     }
     return value
 }
+
+/**
+ * A text a component shows as it came (a timeline item's timestamp, a notification's time…), written
+ * in the UI's locale when it is an ISO date, date-time or time ("2026-12-22T21:50" → "12/22/2026
+ * 21:50" in en-US, "22/12/2026 21:50" in es) — so a server that hands over the temporal, instead of
+ * formatting it in its own JVM's locale, gets the same writing as the listing next to it. Any other
+ * text comes back as it is.
+ */
+export const formatIsoText = (value: unknown, locale: string): unknown => {
+    if (typeof value !== 'string') return value
+    const text = value.trim()
+    if (ISO_DATE_TIME.test(text)) return formatTemporalCell(text, 'dateTime', locale)
+    if (ISO_DATE.test(text)) return formatTemporalCell(text, 'date', locale)
+    if (ISO_TIME.test(text)) return formatTemporalCell(text, 'time', locale)
+    return value
+}
+

@@ -569,6 +569,41 @@ public class GridField
     public void OnSel(ConformanceGuestRow row) { }
 }
 
+/// <summary>The action panel drawn IN a record page: an inline link cloud (mirrors Java's
+/// WireConformanceTest.LinkCloudPage).</summary>
+[UI("conformance/action-panel-inline"), Title("Customer")]
+public class LinkCloudPage : IComponentTreeSupplier
+{
+    public IComponent Component() => new ActionPanel
+    {
+        Id = "related",
+        Label = "Related",
+        Shortcut = "ctrl+i",
+        Inline = true,
+        Columns = 4,
+        HideUnpopulatedToggle = true,
+        Categories =
+        [
+            new ActionPanelCategory("Activity")
+            {
+                Actions = [new ActionPanelItem("Notes", "notes") { Count = 3 }, new ActionPanelItem("Changes", "changes")],
+            },
+            new ActionPanelCategory("Billing")
+            {
+                Actions =
+                [
+                    new ActionPanelItem("Payments", "payments") { Populated = true },
+                    new ActionPanelItem("Refunds", "open")
+                    {
+                        Parameters = new Dictionary<string, object?> { ["what"] = "refunds" },
+                        Disabled = true,
+                    },
+                ],
+            },
+        ],
+    };
+}
+
 /// <summary>The StatusList front-office component: labelled status rows — a chip row and an action row.</summary>
 [UI("conformance/status-list"), Title("Status list")]
 public class StatusListPage : IComponentTreeSupplier
@@ -1471,6 +1506,29 @@ public class DrawerPage
     };
 }
 
+/// <summary>An action answered with an ActionPanel (a record's "Actions…"): an ADD fragment carrying
+/// the panel with Overlay set.</summary>
+[UI("conformance/action-panel-overlay"), Title("Order")]
+public class ActionPanelOverlayPage
+{
+    public string? Code { get; set; } = "O-1001";
+
+    [Action]
+    public object Actions() => new ActionPanel
+    {
+        Label = "Order O-1001",
+        HideUnpopulatedToggle = true,
+        Categories =
+        [
+            new ActionPanelCategory("View")
+            {
+                Actions = [new ActionPanelItem("Notes", "notes") { Count = 3 }, new ActionPanelItem("Payments", "payments")],
+            },
+            new ActionPanelCategory("Go to") { Actions = [new ActionPanelItem("Customer", "customer")] },
+        ],
+    };
+}
+
 /// <summary>A save the server refuses: a validationRequired button, the required field empty.</summary>
 [UI("conformance/rejected-save"), Title("Rejected save")]
 public class RejectedSaveForm
@@ -1619,6 +1677,43 @@ public class GenericComponentsPage : IComponentTreeSupplier
                 Header = "Delete order?", Content = new Text("This cannot be undone"), CanCancel = true,
                 ConfirmText = "Delete", ConfirmActionId = "deleteOrder", CancelActionId = "keepOrder",
             },
+        ],
+    };
+
+    public string? Style => null;
+}
+
+// The calendar's year and rolling views (calendar-views, 3.4): a calendar on the Rolling view (seven
+// days from a fixed anchor, a 14-day Past window, its views and the drill-down action) and a bare one
+// on the Year view. Fixed dates: nothing depends on today.
+[UI("conformance/calendar-views"), Title("Restrictions")]
+public class CalendarViewsPage : IComponentTreeSupplier
+{
+    public IComponent Component() => new Form
+    {
+        Title = "Restrictions",
+        Content =
+        [
+            new Calendar
+            {
+                Month = new DateOnly(2027, 3, 10),
+                View = CalendarView.Rolling,
+                Views = [CalendarView.Rolling, CalendarView.Past, CalendarView.Year, CalendarView.Month],
+                Events =
+                [
+                    new CalendarEvent
+                    {
+                        Id = "min-stay", Title = "Min stay 2", Date = new DateOnly(2027, 3, 12),
+                        ActionId = "openRestriction",
+                    },
+                ],
+                Days = [new CalendarDay(new DateOnly(2027, 3, 12), "Min 2", "warning")],
+                DayActionId = "openDay",
+                RollingDays = 7,
+                PastDays = 14,
+                ViewActionId = "switchCalendarView",
+            },
+            new Calendar { Month = new DateOnly(2027, 1, 1), View = CalendarView.Year },
         ],
     };
 
@@ -1984,7 +2079,8 @@ public static class MatrixFixtureCells
     public static MatrixCell StripCell(DateOnly day)
     {
         if (day < new DateOnly(2026, 5, 4)) return new MatrixCell("") { Past = true };
-        var cell = new MatrixCell("");
+        // the strip declares no layers: these values must not travel
+        var cell = new MatrixCell("") { Values = new Dictionary<string, string> { ["cost"] = "LEAK" } };
         var weekend = day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
         if (day >= new DateOnly(2026, 5, 10) && day <= new DateOnly(2026, 5, 14))
             cell = cell with { Tone = "danger", Tooltip = "Closed" };
@@ -2016,8 +2112,22 @@ public class InventoryStripPage : IComponentTreeSupplier
                 ],
                 SelectionActions =
                 [
-                    new MatrixSelectionAction("stopSell", "Stop sell") { Icon = "lock" },
+                    new MatrixSelectionAction("stopSell", "Stop sell")
+                    {
+                        Icon = "lock",
+                        Confirmation = new ConfirmationTexts(Message: "Close sales on {count} days?", ConfirmationText: "Stop sell"),
+                    },
                     new MatrixSelectionAction("openSell", "Open sell"),
+                    new MatrixSelectionAction("moveToSeason", "High season")
+                    {
+                        Parameters = new Dictionary<string, object?> { ["season"] = "high" },
+                        Group = "Season",
+                    },
+                    new MatrixSelectionAction("moveToSeason", "Low season")
+                    {
+                        Parameters = new Dictionary<string, object?> { ["season"] = "low" },
+                        Group = "Season",
+                    },
                 ],
             },
         ],
@@ -2037,6 +2147,10 @@ public class InventoryStripPage : IComponentTreeSupplier
     [Action]
     public Message OpenSell(RunActionRqDto rq) =>
         new($"Open sell: {MatrixSelection.From(rq, "inventory").Count}");
+
+    [Action]
+    public Message MoveToSeason(RunActionRqDto rq) =>
+        new($"Season {MatrixSelection.Parameter(rq, "season")}: {MatrixSelection.Dates(rq, "inventory").Count} days");
 }
 
 [UI("conformance/matrix-editor"), Title("Allotment")]
@@ -2175,6 +2289,90 @@ public class RatesSheetPage : IComponentTreeSupplier
 
     [Action]
     public Message AddRatePlan(RunActionRqDto rq) => new("Add rate plan");
+}
+
+// Layers and window paging (3.4): every cell holds four values; the user picks the layers shown.
+// Allotment and Rate are editable, Available and Rate start hidden; « / » page the date window.
+[UI("conformance/matrix-layers"), Title("Stock")]
+public class StockLayersPage : IComponentTreeSupplier
+{
+    private static MatrixCell StockCell(int allotment, int sold, string rate) => MatrixCell.OfLayers(
+    [
+        new("allotment", allotment), new("sold", sold), new("available", allotment - sold), new("rate", rate),
+        new("cost", "LEAK"), // no layer declares it: it must not travel
+    ]);
+
+    public IComponent Component() => new Form
+    {
+        Title = "Stock",
+        Toolbar = [new Button("Save", "save")],
+        Content =
+        [
+            new MatrixGrid
+            {
+                Id = "stock",
+                RowHeaderLabel = "Room type",
+                EditMode = MatrixEditMode.Batch,
+                Layers =
+                [
+                    new MatrixLayer("allotment", "Allotment") { Editable = true, Editor = MatrixEditor.Integer(0, null) },
+                    new MatrixLayer("sold", "Sold"),
+                    new MatrixLayer("available", "Available") { Hidden = true },
+                    new MatrixLayer("rate", "Rate") { Editable = true, Hidden = true, Editor = new MatrixEditor("number") { Min = 0 } },
+                ],
+                WindowActionId = "moveWindow",
+                WindowStart = "2026-05-11",
+                WindowLabel = "11–13 May 2026",
+                Columns =
+                [
+                    new MatrixColumn("2026-05-11", "Mon 11") { Group = "May 2026" },
+                    new MatrixColumn("2026-05-12", "Tue 12") { Group = "May 2026" },
+                    new MatrixColumn("2026-05-13", "Wed 13") { Group = "May 2026" },
+                ],
+                Sections =
+                [
+                    new MatrixSection
+                    {
+                        Rows =
+                        [
+                            new MatrixRow("dbl", "Double room")
+                            {
+                                Editable = true,
+                                Cells = [StockCell(10, 6, "120.00"), StockCell(10, 8, "120.00"), StockCell(8, 8, "135.00")],
+                            },
+                            new MatrixRow("sgl", "Single room")
+                            {
+                                Editable = true,
+                                Cells =
+                                [
+                                    // the plain value is the first layer's (allotment)
+                                    new MatrixCell("4")
+                                    {
+                                        Values = new OrderedDictionary<string, string> { ["sold"] = "2", ["available"] = "2", ["rate"] = "80.00" },
+                                    },
+                                    StockCell(4, 1, "80.00"),
+                                    StockCell(4, 0, "80.00"),
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    };
+
+    public string? Style => null;
+
+    private static string Edits(IReadOnlyList<MatrixEdits.Edit> edits) =>
+        string.Join(", ", edits.Select(e => $"{e.RowId}@{e.ColumnId}={e.Value}"));
+
+    [Action]
+    public Message Save(RunActionRqDto rq) =>
+        new($"Saved allotment: {Edits(MatrixEdits.From(rq, "stock", "allotment"))}; rate: {Edits(MatrixEdits.From(rq, "stock", "rate"))}");
+
+    [Action]
+    public Message MoveWindow(RunActionRqDto rq) =>
+        new($"Window {MatrixWindow.Step(rq)} from {MatrixWindow.Start(rq) ?? "null"}");
 }
 
 // A master–detail record (design/backoffice-components.md §4): a DENSE read-only header (four

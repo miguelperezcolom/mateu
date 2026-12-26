@@ -344,7 +344,7 @@ public interface CrudStore<T extends Identifiable> {
         case in -> {
           var matched = false;
           for (Object candidate : criterion.values()) {
-            if (java.util.Objects.equals(rowValue, candidate)
+            if (sameValue(rowValue, candidate)
                 || (candidate != null && rowValue.toString().equals(candidate.toString()))) {
               matched = true;
               break;
@@ -389,7 +389,7 @@ public interface CrudStore<T extends Identifiable> {
           if (value instanceof String s && s.isBlank()) {
             continue;
           }
-          if (defaults != null && java.util.Objects.equals(value, field.get(defaults))) {
+          if (defaults != null && sameValue(value, field.get(defaults))) {
             continue;
           }
           active.add(field);
@@ -410,7 +410,7 @@ public interface CrudStore<T extends Identifiable> {
           if (rowValue == null || !rowValue.toString().toLowerCase().contains(s.toLowerCase())) {
             return false;
           }
-        } else if (!java.util.Objects.equals(rowValue, filterValue)) {
+        } else if (!sameValue(rowValue, filterValue)) {
           return false;
         }
       }
@@ -506,12 +506,49 @@ public interface CrudStore<T extends Identifiable> {
       return -1;
     }
     if (a instanceof Number numberA && b instanceof Number numberB) {
-      return Double.compare(numberA.doubleValue(), numberB.doubleValue());
+      return compareNumbers(numberA, numberB);
     }
     if (a instanceof Comparable && a.getClass().isInstance(b)) {
       return ((Comparable) a).compareTo(b);
     }
     return a.toString().compareTo(b.toString());
+  }
+
+  /** Equality as ranges and sorting see it: numbers by value, whatever their type or scale. */
+  private static boolean sameValue(Object a, Object b) {
+    if (a instanceof Number numberA && b instanceof Number numberB) {
+      return compareNumbers(numberA, numberB) == 0;
+    }
+    return java.util.Objects.equals(a, b);
+  }
+
+  /** Exact comparison; only NaN and the infinities, which have no decimal form, go as doubles. */
+  private static int compareNumbers(Number a, Number b) {
+    if (!Double.isFinite(a.doubleValue()) || !Double.isFinite(b.doubleValue())) {
+      // a BigDecimal too big for a double reads as infinite here, yet is still below infinity
+      if (a instanceof java.math.BigDecimal x && b instanceof java.math.BigDecimal y) {
+        return x.compareTo(y);
+      }
+      return Double.compare(a.doubleValue(), b.doubleValue());
+    }
+    return decimal(a).compareTo(decimal(b));
+  }
+
+  private static java.math.BigDecimal decimal(Number number) {
+    if (number instanceof java.math.BigDecimal decimal) {
+      return decimal;
+    }
+    if (number instanceof java.math.BigInteger integer) {
+      return new java.math.BigDecimal(integer);
+    }
+    if (number instanceof Double || number instanceof Float) {
+      // a whole one is exactly what it holds; a fraction is what it reads as (0.1, not 0.1000…055)
+      double value = number.doubleValue();
+      return value == Math.rint(value)
+          ? new java.math.BigDecimal(value)
+          : new java.math.BigDecimal(number.toString());
+    }
+    return java.math.BigDecimal.valueOf(number.longValue());
   }
 
   /**

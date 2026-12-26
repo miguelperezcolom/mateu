@@ -2,15 +2,15 @@
   "chapter": "C8",
   "family": "components",
   "slug": "rich-text-markdown",
-  "source": "Mateu 3.2.0; demo/demo-explorer /behaviour/forms/stereotype-rich-text",
+  "source": "Mateu 3.3.0; demo/demo-explorer /behaviour/forms/stereotype-rich-text",
   "title": {
     "en": "Rich text, Markdown and HTML"
   },
   "youtube": {
     "title": "Mateu components · Rich text, Markdown and HTML (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Formatted text in Mateu, all on a String field: @Stereotype(richText) is a WYSIWYG editor whose value is HTML; @Stereotype(markdown) and @Stereotype(html) edit the source with a Preview. What comes from data is sanitised before it is drawn.\n\nFilmed on the Mateu Explorer (entry \"Rich text, Markdown & HTML\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nField stereotypes: https://mateu.io/java-user-manual/concepts/field-stereotypes/\nTry it: the Mateu Explorer, Behaviour → Forms → Rich text, Markdown & HTML (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/stereotype-rich-text, light colour scheme. Save is not pressed; Preview is a client-side toggle.",
+    "description": "Formatted text in Mateu, all on a String field: @Stereotype(richText) is a WYSIWYG editor whose value is HTML; @Stereotype(markdown) and @Stereotype(html) edit the source with a Preview. What comes from data is sanitised before it is drawn.\n\nFilmed on the Mateu Explorer (entry \"Rich text, Markdown & HTML\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nField stereotypes: https://mateu.io/java-user-manual/concepts/field-stereotypes/\nTry it: the Mateu Explorer, Behaviour → Forms → Rich text, Markdown & HTML (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/behaviour/forms/stereotype-rich-text, light colour scheme. Save is not pressed; Preview is a client-side toggle.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -147,7 +147,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same editors are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same editors are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

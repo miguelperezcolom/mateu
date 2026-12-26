@@ -86,10 +86,10 @@ final class WizardStateSerializer {
                 if (value instanceof Class || value instanceof Enum<?> || isBasic(value)) {
                   map.put(field.getName(), value);
                 } else {
-                  var nestedMap =
-                      toMap(value, httpRequest).entrySet().stream()
-                          .filter(entry -> entry.getValue() != null)
-                          .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+                  // with its nulls: a key that is not there means "as the class makes it", so an
+                  // emptied field without its key got its initial value back when the step was
+                  // rebuilt
+                  var nestedMap = toMap(value, httpRequest);
                   // Replace the Jackson-serialized husk kept under the field name (it still
                   // carries {} entries for the nested instance's holder fields) with the CLEANED
                   // nested map. Hydration rebuilds each non-current step from this nested map, so
@@ -104,6 +104,9 @@ final class WizardStateSerializer {
                   // values (and the branching that reads them) were silently lost.
                   nestedMap.forEach(
                       (key, nestedValue) -> {
+                        if (nestedValue == null) {
+                          return; // nothing to show, and never over another step's value
+                        }
                         if (!ownFieldNames.contains(key)) {
                           map.put(key, nestedValue);
                         }

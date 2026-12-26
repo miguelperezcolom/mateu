@@ -14,6 +14,73 @@ description: Mateu is the UI. It helps with security, and your application is re
 | Showing the sign-in, sending the token, renewing it | **Mateu** |
 | Not believing the browser about what the page drew as locked | **Mateu** |
 
+## Locks: read-only for some people
+
+A lock (`ReadOnlyUnless`, `DisabledUnless`) on a field, or on the class of a plain page, shows it read-only to whoever
+doesn't have the role. What the page shows, and what the server does with a value sent anyway, depend on where the role
+is written, as the table shows.
+
+What the server does is one more barrier. Your use case has to check what each person may change, and return only
+what each person may see.
+
+| Where the role is written | What the page shows | What the server does with a value sent for it |
+|---|---|---|
+| A lock on a field with a plain value | The field, read-only | Drops the value, with no error, and keeps its own |
+| `EyesOnly` on a field with a plain value | Nothing: the field is hidden | Drops the value, with no error, and keeps its own |
+| A lock on the class of a plain page | The page, read-only | Doesn't drop it everywhere |
+| A lock on the class of a form or a list with its own save, or on the field that holds one | Usually the form or the list as if there were no lock | Doesn't check it everywhere |
+
+A lock on a whole class, or on the field that holds a form or a list, isn't checked everywhere on the server. So your
+use case has to refuse the change. If only a manager may change a customer, the use case that saves a customer says so.
+
+In Java, that is the `@PreAuthorize` of [the example above](#check-the-permission-in-the-use-case):
+
+```java title="CustomerUseCases.java"
+@PreAuthorize("hasRole('manager')")
+public void save(Customer customer) {
+  customers.save(customer);
+}
+```
+
+In C#, with ASP.NET Core's user:
+
+```csharp
+public class CustomerUseCases(IHttpContextAccessor http, CustomerStore customers)
+{
+    public void Save(Customer customer)
+    {
+        if (http.HttpContext?.User.IsInRole("manager") != true)
+            throw new UserFacingException("Only a manager can change a customer.");
+        customers.Save(customer);
+    }
+}
+```
+
+In Python and TypeScript, with the identity your authentication established, the one you hand Mateu:
+
+```python
+from mateu_ui.uidl import Identity, UserFacingException
+
+
+def save_customer(customer: Customer, caller: Identity | None) -> None:
+    if caller is None or "manager" not in caller.roles:
+        raise UserFacingException("Only a manager can change a customer.")
+    CUSTOMERS[customer.id] = customer
+```
+
+```ts
+import { UserFacingException } from "@mateu-io/server";
+
+export function saveCustomer(customer: Customer, caller: { roles?: string[] } | null): void {
+  if (!caller?.roles?.includes("manager")) {
+    throw new UserFacingException("Only a manager can change a customer.");
+  }
+  customers.set(customer.id, customer);
+}
+```
+
+Where the lock is drawn, on a field or a plain page, keep it as well: it is what the user is shown.
+
 ## What your application does
 
 - **Requires a sign-in.** Mateu does not: a UI with no rule in front of it is open to anybody. Add the

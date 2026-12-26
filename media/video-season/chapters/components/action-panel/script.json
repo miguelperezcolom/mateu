@@ -2,15 +2,15 @@
   "chapter": "C89",
   "family": "components",
   "slug": "action-panel",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/actions-and-navigation/action-panel",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/actions-and-navigation/action-panel",
   "title": {
     "en": "Action panel"
   },
   "youtube": {
     "title": "Mateu components · Action panel (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "ActionPanel in Mateu puts dozens of actions behind one button: in groups, with how many things are waiting in each, and the ones with something to do first.\n\nFilmed on the Mateu Explorer (entry \"ActionPanel ('I want to…')\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nAction panel: https://mateu.io/ux-patterns/action-panel/\nTry it: the Mateu Explorer, Components → Actions & navigation → ActionPanel (\"I want to…\") (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/actions-and-navigation/action-panel, light colour scheme. The actions only return a message.",
+    "description": "ActionPanel in Mateu puts dozens of actions behind one button: in groups, with how many things are waiting in each, and the ones with something to do first.\n\nFilmed on the Mateu Explorer (entry \"ActionPanel ('I want to…')\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nAction panel: https://mateu.io/ux-patterns/action-panel/\nTry it: the Mateu Explorer, Components → Actions & navigation → ActionPanel (\"I want to…\") (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/actions-and-navigation/action-panel, light colour scheme. The actions only return a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -19,12 +19,8 @@
       "en": "Action panel: in Java"
     },
     {
-      "at": "open",
+      "at": "press",
       "en": "On the page"
-    },
-    {
-      "at": "run",
-      "en": "An action that runs"
     },
     {
       "at": "where",
@@ -159,13 +155,13 @@
       }
     },
     {
-      "id": "open",
+      "id": "press",
       "view": "live",
       "spec": {
         "app": "Mateu Explorer · %RENDERER%",
         "pills": [
           {
-            "key": "open.pill",
+            "key": "press.pill",
             "from": "c0+0.3",
             "right": 140,
             "y": 930
@@ -179,7 +175,7 @@
           "And you can hide the ones that are empty."
         ]
       },
-      "extra": 2.0,
+      "extra": 2.6,
       "gaps": [
         0,
         0.4,
@@ -225,7 +221,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same panels are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same panels are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

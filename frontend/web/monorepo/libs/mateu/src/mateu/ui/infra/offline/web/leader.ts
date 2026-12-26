@@ -19,6 +19,8 @@ export interface Leader {
     /** claims (or keeps) the lead when it may; whether this tab leads now */
     tick(): boolean
     isLeader(): boolean
+    /** Calls back when the heartbeat takes the lead over: the tab that had it is gone, and what it did not do is ours now. */
+    onLead(listener: () => void): () => void
     /** gives the lead up (the tab is closing) */
     stop(): void
 }
@@ -52,11 +54,19 @@ export const createLeader = (ports: LeaderPorts): Leader => {
     }
     const every = ports.every ?? ((work, ms) => setInterval(work, ms))
     const stopEvery = ports.stopEvery ?? ((h) => clearInterval(h as ReturnType<typeof setInterval>))
-    const handle = every(() => { tick() }, HEARTBEAT_MS)
+    const listeners = new Set<() => void>()
+    const handle = every(() => {
+        const led = leading
+        if (tick() && !led) for (const listener of [...listeners]) listener()
+    }, HEARTBEAT_MS)
     tick()
     return {
         tick,
         isLeader: () => leading,
+        onLead(listener) {
+            listeners.add(listener)
+            return () => { listeners.delete(listener) }
+        },
         stop() {
             stopEvery(handle)
             if (leading && read()?.tab === ports.tabId) {

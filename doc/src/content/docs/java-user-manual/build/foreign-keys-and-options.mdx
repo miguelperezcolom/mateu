@@ -175,6 +175,20 @@ Other annotations can define presentation:
 
 This means data resolution and visual rendering stay separate but composable.
 
+## In a listing
+
+A listing column of a `@Lookup` field shows the label, not the id. With rows such as
+`record Member(String name, @Lookup String teamId)`, the column reads "Billing" where it used to read
+"t-2". The label comes from the field's label supplier, exactly as on a form: `@Lookup(label = …)`, or
+the listing itself when it implements `LookupLabelSupplier`. The id stays the row's value, so sorting,
+selection, row actions and editing work on the id as before. A row whose id has no label shows the
+id. The labels are resolved for the rows of the page on screen only.
+
+On the wire the column carries `labelPath: "teamId-label"` and each row `teamId-label: "Billing"`
+beside `teamId: "t-2"` (conformance cases `lookup-column`, `lookup-column-search`). .NET: a `[Lookup]`
+property, the listing an `ILookupLabelSupplier`; Python: `Lookup()`, the listing defines
+`label(field_name, id)`; TypeScript: `@lookup()`, the listing defines `label(field, id)`.
+
 ## Mental model
 
 Use:

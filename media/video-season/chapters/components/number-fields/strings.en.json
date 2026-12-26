@@ -6,7 +6,7 @@
   "code.pill": "The type picks the input · the name gives the label",
   "basic.pill": "`int` · `double` → number inputs",
   "moneycode.pill": "`@Stereotype(money)` · `@PlainText` · `Amount`",
-  "money.pill": "read-only money → grouped, two decimals",
+  "money.pill": "money → grouped, two decimals",
   "where.eyebrow": "No design system in the declaration",
   "where.title": "Six web renderers",
   "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",

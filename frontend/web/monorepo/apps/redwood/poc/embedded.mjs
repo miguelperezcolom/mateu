@@ -692,6 +692,9 @@ export const CONTENT_ACTION_SINKS = Object.freeze([
 
 /** What the standalone shell installs and the component deliberately does NOT, and why. */
 export const NOT_IN_EMBEDDED = Object.freeze({
+  // data-mateu-type on the painted components (typeStamp.mjs) reads the knockout binding context the
+  // standalone page binds its templates with; the component's own runtime is not wired for it yet
+  installTypeStamping: 'follow-up: the standalone page\'s knockout data resolver; the component runtime has none yet',
   // Ctrl+K opens the SHELL's Search-or-go palette: an embedded component has no shell palette, and
   // the host page owns its own keyboard shortcuts
   setPaletteSink: 'the palette is the standalone shell\'s; the host page owns Ctrl+K',

@@ -4,7 +4,7 @@ import { converterOf, dateConverterOf, heldAppScope, interpolate } from './conte
 import { bulkFieldOfAction, confirmOfActionIn, selectionOf } from '../actionTree.mjs'
 import { confirmationAskedOf, confirmationTextsOf } from '../confirmation.mjs'
 import { withGridFieldSelections } from '../tables.mjs'
-import { ROW_LINES_FIELD, STATUS_BADGE, findByType, humanizeConstant, isBlank, listingOf, statusTypeOfValue, withoutDefaultSizing } from './listing.mjs'
+import { ROW_LINES_FIELD, STATUS_BADGE, findByType, humanizeConstant, isBlank, keyedRows, listingOf, statusTypeOfValue, withoutDefaultSizing } from './listing.mjs'
 import { chromeText, chromeLanguage, moneyText } from '../i18n.mjs'
 import { multilingualTextsOf, multilingualWidgetOf, preferredText } from '../multilingual.mjs'
 import { computeRules, evaluateExpression, evaluateTemplate, fieldFlagsOf, valueChangeActionOf } from '../rules.mjs'
@@ -108,6 +108,9 @@ export function listActionRequestOf(reg, actionId, opts = {}) {
   const hit = listActionOf(componentState, actionId, holder.tree)
   if (!hit) return null
   const { fieldId, verb } = hit
+  // the rows an ordinary page is opened with come without a number, and the table drew them by their
+  // position: they go with it, as the web renderer sends them, so that the server finds the one meant
+  if (Array.isArray(componentState[fieldId])) componentState[fieldId] = keyedRows(componentState[fieldId])
   const parameters = { ...(opts.parameters || {}) }
   const rowCtx = reg.contexts[fieldId + '-container']
   if (ROW_EDITOR_VERBS[verb] && rowCtx) {
@@ -1140,6 +1143,14 @@ export function overlayTransportOf(reg, actionId) {
 export function confirmationOf(ctx, actionId, lang, state, parameters) {
   const action = declaredActionOf(ctx, actionId)
   const tree = ctx && ctx.tree
+  // a matrix grid's selection action may ask its own question (`{count}`: the cells selected)
+  const matrixAction = tree ? matrixSelectionActionOf(tree, actionId, parameters) : null
+  if (matrixAction && matrixAction.confirmation) {
+    const count = selectedCellsOf(parameters)
+    const c = matrixAction.confirmation
+    return confirmationTextsOf({ id: actionId, confirmationTexts: { ...c, message: c.message == null ? c.message : String(c.message).split('{count}').join(String(count)) } },
+      { label: matrixAction.label || undefined, count }, lang)
+  }
   // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
   const bulkField = tree ? bulkFieldOfAction(tree, actionId) : ''
   const st = state || (ctx && ctx.state) || {}
@@ -1154,6 +1165,33 @@ export function confirmationOf(ctx, actionId, lang, state, parameters) {
     return question ? confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang) : null
   }
   return confirmationTextsOf({ ...action, id: actionId }, asked, lang)
+}
+
+/** The cells a matrix selection action runs on (its `_selection`: `[{rowId, columnIds}]`). */
+const selectedCellsOf = (parameters) => {
+  const entries = parameters && Array.isArray(parameters._selection) ? parameters._selection : []
+  return entries.reduce((n, e) => n + (e && Array.isArray(e.columnIds) ? e.columnIds.length : 0), 0)
+}
+
+/** The selection action of a matrix grid in `tree` that a run of `actionId` with `parameters` is:
+ *  the same id, and every parameter it declares sent with the same value (one method may serve
+ *  several entries, told apart by their parameters). */
+export function matrixSelectionActionOf(tree, actionId, parameters) {
+  if (!parameters || !Array.isArray(parameters._selection)) return null
+  let found = null
+  const walk = (node, isRoot) => {
+    if (found || !node || typeof node !== 'object') return
+    if (Array.isArray(node)) { node.forEach((x) => walk(x, false)); return }
+    if (!isRoot && node.type === 'ServerSide') return
+    if (node.metadata && node.metadata.type === 'MatrixGrid') {
+      found = (node.metadata.selectionActions || []).find((a) => a && a.actionId === actionId
+        && Object.entries(a.parameters || {}).every(([k, v]) => String(parameters[k]) === String(v))) || null
+      if (found) return
+    }
+    for (const v of Object.values(node)) if (v && typeof v === 'object') walk(v, false)
+  }
+  walk(tree, true)
+  return found
 }
 
 /** A listing ROW action's own question (`confirm`): titled and answered with the action's verb. */

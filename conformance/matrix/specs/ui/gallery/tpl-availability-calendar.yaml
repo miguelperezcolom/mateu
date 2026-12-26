@@ -1,0 +1,139 @@
+# matrix-group: Page templates
+# Availability and restrictions calendar (ux-patterns/availability-calendar.md): what is left to sell
+# per product and day — toned when few or none are left, each figure opens the day, a ring marks
+# closed-to-arrival days — over the restrictions (a minimum stay edited in place). Select a range of
+# days to stop or reopen the sale. Java: UnitAvailability (demo-redwood-showcase,
+# /availability-calendar-demo).
+type: Form
+title: Availability calendar
+overline: Inventory
+subtitle: Harbour Apartments · 1–14 March 2027
+actions:
+  - {id: openDay, steps: [{type: Emit, event: gallery-availability-openDay}]}
+  - {id: setMinStay, steps: [{type: Emit, event: gallery-availability-setMinStay}]}
+  - {id: stopSell, steps: [{type: Emit, event: gallery-availability-stopSell}]}
+  - {id: openSale, steps: [{type: Emit, event: gallery-availability-openSale}]}
+content:
+  - type: MatrixGrid
+    id: availability
+    rowHeaderLabel: Apartment type
+    cellActionId: openDay
+    editActionId: setMinStay
+    selection: range
+    selectionActions:
+      - {actionId: stopSell, label: Stop sell, icon: lock}
+      - {actionId: openSale, label: Open for sale, icon: unlock}
+    legend:
+      - {label: Sold out or stopped, tone: danger, kind: fill}
+      - {label: Two units or fewer, tone: warning, kind: fill}
+      - {label: Closed to arrival, tone: info, kind: mark}
+    columns:
+      - {"id": "2027-03-01", "label": "Mon 1", "group": "March 2027"}
+      - {"id": "2027-03-02", "label": "Tue 2", "group": "March 2027"}
+      - {"id": "2027-03-03", "label": "Wed 3", "group": "March 2027"}
+      - {"id": "2027-03-04", "label": "Thu 4", "group": "March 2027"}
+      - {"id": "2027-03-05", "label": "Fri 5", "group": "March 2027"}
+      - {"id": "2027-03-06", "label": "Sat 6", "group": "March 2027", "tone": "neutral"}
+      - {"id": "2027-03-07", "label": "Sun 7", "group": "March 2027", "tone": "neutral"}
+      - {"id": "2027-03-08", "label": "Mon 8", "group": "March 2027"}
+      - {"id": "2027-03-09", "label": "Tue 9", "group": "March 2027"}
+      - {"id": "2027-03-10", "label": "Wed 10", "group": "March 2027"}
+      - {"id": "2027-03-11", "label": "Thu 11", "group": "March 2027"}
+      - {"id": "2027-03-12", "label": "Fri 12", "group": "March 2027"}
+      - {"id": "2027-03-13", "label": "Sat 13", "group": "March 2027", "tone": "neutral"}
+      - {"id": "2027-03-14", "label": "Sun 14", "group": "March 2027", "tone": "neutral"}
+    sections:
+      - id: free
+        title: Units left to sell
+        rows:
+          - id: STU
+            label: Studio (8)
+            cells:
+              - {"value": "8", "link": true, "tooltip": "8 of 8 free"}
+              - {"value": "1", "link": true, "tooltip": "1 of 8 free", "tone": "warning"}
+              - {"value": "2", "link": true, "tooltip": "2 of 8 free", "tone": "warning"}
+              - {"value": "3", "link": true, "tooltip": "3 of 8 free"}
+              - {"value": "4", "link": true, "tooltip": "4 of 8 free"}
+              - {"value": "3", "link": true, "tooltip": "3 of 8 free"}
+              - {"value": "4", "link": true, "tooltip": "4 of 8 free"}
+              - {"value": "7", "link": true, "tooltip": "7 of 8 free"}
+              - {"value": "8", "link": true, "tooltip": "8 of 8 free"}
+              - {"value": "1", "link": true, "tooltip": "1 of 8 free", "tone": "warning"}
+              - {"value": "2", "link": true, "tooltip": "2 of 8 free", "tone": "warning"}
+              - {"value": "3", "link": true, "tooltip": "3 of 8 free"}
+              - {"value": "2", "link": true, "tooltip": "2 of 8 free", "tone": "warning"}
+              - {"value": "3", "link": true, "tooltip": "3 of 8 free"}
+          - id: 1BR
+            label: One bedroom (12)
+            cells:
+              - {"value": "8", "link": true, "tooltip": "8 of 12 free"}
+              - {"value": "1", "link": true, "tooltip": "1 of 12 free", "tone": "warning"}
+              - {"value": "6", "link": true, "tooltip": "6 of 12 free"}
+              - {"value": "11", "link": true, "tooltip": "11 of 12 free"}
+              - {"value": "4", "link": true, "tooltip": "4 of 12 free"}
+              - {"value": "5", "link": true, "tooltip": "5 of 12 free"}
+              - {"value": "0", "link": true, "tooltip": "0 of 12 free", "tone": "danger"}
+              - {"value": "7", "link": true, "tooltip": "7 of 12 free"}
+              - {"value": "12", "link": true, "tooltip": "12 of 12 free"}
+              - {"value": "5", "link": true, "tooltip": "5 of 12 free"}
+              - {"value": "10", "link": true, "tooltip": "10 of 12 free"}
+              - {"value": "3", "link": true, "tooltip": "3 of 12 free"}
+              - {"value": "4", "link": true, "tooltip": "4 of 12 free"}
+              - {"value": "0", "link": true, "tooltip": "0 of 12 free", "tone": "danger"}
+          - id: 2BR
+            label: Two bedrooms (6)
+            cells:
+              - {"value": "2", "link": true, "tooltip": "2 of 6 free", "tone": "warning"}
+              - {"value": "1", "link": true, "tooltip": "1 of 6 free", "tone": "warning"}
+              - {"value": "6", "link": true, "tooltip": "6 of 6 free"}
+              - {"value": "5", "link": true, "tooltip": "5 of 6 free"}
+              - {"value": "4", "link": true, "tooltip": "4 of 6 free"}
+              - {"value": "1", "link": true, "tooltip": "1 of 6 free · closed to arrival", "tone": "warning", "mark": "info"}
+              - {"value": "0", "link": true, "tooltip": "0 of 6 free · closed to arrival", "tone": "danger", "mark": "info"}
+              - {"value": "1", "link": true, "tooltip": "1 of 6 free", "tone": "warning"}
+              - {"value": "6", "link": true, "tooltip": "6 of 6 free"}
+              - {"value": "5", "link": true, "tooltip": "5 of 6 free"}
+              - {"value": "4", "link": true, "tooltip": "4 of 6 free"}
+              - {"value": "3", "link": true, "tooltip": "3 of 6 free"}
+              - {"value": "0", "link": true, "tooltip": "0 of 6 free", "tone": "danger"}
+              - {"value": "0", "link": true, "tooltip": "0 of 6 free", "tone": "danger"}
+          - id: PH
+            label: Penthouse (2)
+            cells:
+              - {"value": "1", "link": true, "tooltip": "1 of 2 free", "tone": "warning"}
+              - {"value": "2", "link": true, "tooltip": "2 of 2 free", "tone": "warning"}
+              - {"value": "1", "link": true, "tooltip": "1 of 2 free", "tone": "warning"}
+              - {"value": "2", "link": true, "tooltip": "2 of 2 free", "tone": "warning"}
+              - {"value": "1", "link": true, "tooltip": "1 of 2 free", "tone": "warning"}
+              - {"value": "2", "link": true, "tooltip": "2 of 2 free", "tone": "warning"}
+              - {"value": "1", "link": true, "tooltip": "1 of 2 free", "tone": "warning"}
+              - {"value": "2", "link": true, "tooltip": "2 of 2 free", "tone": "warning"}
+              - {"value": "1", "link": true, "tooltip": "1 of 2 free", "tone": "warning"}
+              - {"value": "2", "link": true, "tooltip": "2 of 2 free", "tone": "warning"}
+              - {"value": "1", "link": true, "tooltip": "1 of 2 free", "tone": "warning"}
+              - {"value": "2", "link": true, "tooltip": "2 of 2 free", "tone": "warning"}
+              - {"value": "×", "link": true, "tooltip": "Stop sell", "tone": "danger"}
+              - {"value": "×", "link": true, "tooltip": "Stop sell", "tone": "danger"}
+      - id: rules
+        title: Restrictions
+        rows:
+          - id: "min:STU"
+            label: Studio · minimum stay
+            editable: true
+            editor: {type: integer, min: 1, max: 14}
+            cells: [{"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "2"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "2"}, {"value": "1"}]
+          - id: "min:1BR"
+            label: One bedroom · minimum stay
+            editable: true
+            editor: {type: integer, min: 1, max: 14}
+            cells: [{"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "2"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "2"}, {"value": "1"}]
+          - id: "min:2BR"
+            label: Two bedrooms · minimum stay
+            editable: true
+            editor: {type: integer, min: 1, max: 14}
+            cells: [{"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "2"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "2"}, {"value": "1"}]
+          - id: "min:PH"
+            label: Penthouse · minimum stay
+            editable: true
+            editor: {type: integer, min: 1, max: 14}
+            cells: [{"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "2"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "1"}, {"value": "2"}, {"value": "1"}]

@@ -39,6 +39,13 @@ The decision is the **server's**, always. The browser never decides that a confi
 3. The renderer repeats the **same** request with the proof in the `X-Mateu-Step-Up` header. The
    server checks it and runs the action, once.
 
+Without a proof the action does not run, and nothing that waits for its success does either:
+
+- the user **closes the question** (at once, or after a wrong answer): neither the `OnSuccess` nor the
+  `OnError` triggers of the action run;
+- **every attempt is refused**: the action failed, so its `OnError` triggers run (the IntelliJ plugin
+  has no `OnError` triggers).
+
 A proof is:
 
 - **signed** by the server (HMAC-SHA256, no state to share between requests);
@@ -197,8 +204,9 @@ the action does not run — never the other way round.
 - A **static bundle** (no server) cannot use step-up: there is nobody to hold the action.
 - An action queued **offline** (`@Action(offline = QUEUE)`) that needs step-up is not confirmed by
   the queue's background sends; run it online.
-- A streamed (`sse`) action is held like any other, but the dialog only appears on the request/answer
-  path: declare step-up on actions that answer at once.
+- A **streamed action (`sse`) cannot ask for step-up**: the server holds it like any other, but the question
+  never appears, so the action does not run and its `OnSuccess` triggers do not either. Declare step-up
+  on actions that answer at once.
 
 ## Try it
 

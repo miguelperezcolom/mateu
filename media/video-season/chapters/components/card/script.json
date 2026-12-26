@@ -2,15 +2,15 @@
   "chapter": "C42",
   "family": "components",
   "slug": "card",
-  "source": "Mateu 3.1.2; demo/demo-explorer entry components/display/card (specs/ui/explorer/components/card/cards.yaml, FluentCard.java); doc java-ui-definition/components/card.md",
+  "source": "Mateu 3.3.0; demo/demo-explorer entry components/display/card (specs/ui/explorer/components/card/cards.yaml, FluentCard.java); doc java-ui-definition/components/card.md",
   "title": {
     "en": "Card"
   },
   "youtube": {
     "title": "Mateu components · Card (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Card in Mateu: a box that groups one thing, such as a room or a person. It has slots (media, headerPrefix, title, subtitle, headerSuffix, content and footer), each of them any component, and variants: outlined, elevated, horizontal, stretchMedia and coverMedia.\n\nFilmed on the Mateu Explorer (entry \"Card, Details, Tooltip & Popover\"): cards authored in YAML and in Java, running Mateu 3.1.2 on the %RENDERER% renderer. Details, Tooltip and Popover have videos of their own.\n\nDocs: https://mateu.io/java-ui-definition/components/card/\nTry it: the Mateu Explorer, Components → Display → Card, Details, Tooltip & Popover (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu master 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/components/display/card, light colour scheme. The footer buttons are NOT pressed (the busy button shipped in 3.2.0, after this was filmed).",
+    "description": "Card in Mateu: a box that groups one thing, such as a room or a person. It has slots (media, headerPrefix, title, subtitle, headerSuffix, content and footer), each of them any component, and variants: outlined, elevated, horizontal, stretchMedia and coverMedia.\n\nFilmed on the Mateu Explorer (entry \"Card, Details, Tooltip & Popover\"): cards authored in YAML and in Java, running Mateu 3.3.0 on the %RENDERER% renderer. Details, Tooltip and Popover have videos of their own.\n\nDocs: https://mateu.io/java-ui-definition/components/card/\nTry it: the Mateu Explorer, Components → Display → Card, Details, Tooltip & Popover (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/display/card, light colour scheme. The footer buttons are NOT pressed.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

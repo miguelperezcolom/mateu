@@ -62,3 +62,16 @@ test('a read-only lookup (`<field>-label`) shows the label the server sent in th
   assert.equal(readOnlyLookupText({}, { guestId: 'g2' }, 'guestId'), 'g2');
   assert.equal(readOnlyLookupText({}, {}, 'workOrderId-label'), '');
 });
+
+test('a status field paints the tone its @Status declares for the value, before the word heuristic', () => {
+  const tones = { OPEN: 'warning', SHIPPED: 'success', LOST: 'danger', QUEUED: 'info', CANCELLED: 'neutral' };
+  const options = [{ value: 'SHIPPED', label: 'Shipped' }];
+  assert.deepEqual(readOnlyStatus({ dataType: 'status', tones, options }, 'SHIPPED'), { label: 'Shipped', tone: 'success' });
+  // QUEUED reads neutral by its word; declared, it is info
+  assert.deepEqual(readOnlyStatus({ dataType: 'status', tones }, 'QUEUED'), { label: 'Queued', tone: 'info' });
+  // CANCELLED would be danger by its word; declared neutral wins
+  assert.equal(readOnlyStatus({ dataType: 'status', tones }, 'CANCELLED')!.tone, 'neutral');
+  // an undeclared value falls back to its word
+  assert.equal(readOnlyStatus({ dataType: 'status', tones }, 'FAILED')!.tone, toneOfStatusWord('FAILED'));
+  assert.equal(readOnlyStatus({ dataType: 'status', tones: { X: 'error' } }, 'X')!.tone, 'danger');
+});

@@ -56,6 +56,33 @@ export const withoutStepUpNotice = (increment: UIIncrement): UIIncrement => ({
     messages: [],
 })
 
+/** Why a held action did not run: the user said no, or no attempt was accepted. */
+export type UnconfirmedStepUp = 'cancelled' | 'failed'
+
+const UNCONFIRMED = Symbol('mateu.stepUpUnconfirmed')
+
+/**
+ * {@link withoutStepUpNotice} of an action that did not run, saying why. A "no" is no failure:
+ * nothing follows it. An action whose every attempt was refused failed: its OnError follows.
+ * Marked by this client (not enumerable), never read off the wire.
+ */
+export const unconfirmedStepUpAnswer = (increment: UIIncrement, why: UnconfirmedStepUp): UIIncrement =>
+    Object.defineProperty(withoutStepUpNotice(increment), UNCONFIRMED, { value: why })
+
+/** Why the step-up of this answer gave no proof, or undefined when the action ran. */
+export const unconfirmedStepUpOf = (increment: unknown): UnconfirmedStepUp | undefined =>
+    (increment as Record<symbol, UnconfirmedStepUp> | undefined | null)?.[UNCONFIRMED]
+
+/** A call that waits for its answer (a REST action through the server) that was never confirmed. */
+export class UnconfirmedStepUpError extends Error {
+    readonly why: UnconfirmedStepUp
+    constructor(why: UnconfirmedStepUp) {
+        super('step-up not confirmed')
+        this.name = 'UnconfirmedStepUpError'
+        this.why = why
+    }
+}
+
 /** The proof or the error `_step-up-verify` answered. */
 export const stepUpVerdictOf = (increment: UIIncrement | undefined | null): StepUpVerdict => {
     for (const fragment of increment?.fragments ?? []) {

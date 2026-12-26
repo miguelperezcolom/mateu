@@ -192,6 +192,54 @@ const renderLeftMenuBar = (metadata: App, container: MateuApp) => {
 }
 
 /**
+ * The ⌘K palette's button (Go to: menu entries and, with a GlobalSearchSupplier, the app's
+ * records). The keyboard shortcut was the only way in, and nothing on screen said so. Drawn when the
+ * palette has something to search (a menu) and the command center does not own ⌘K.
+ */
+export const showsPaletteButton = (metadata: App): boolean =>
+    !metadata.commandCenterEnabled && ((metadata.menu?.length ?? 0) > 0 || !!metadata.globalSearchEnabled)
+
+/** How the palette's shortcut reads on this platform: ⌘K on Apple's, Ctrl K elsewhere. */
+export const paletteShortcutText = (platform: string | undefined): string =>
+    /mac|iphone|ipad|ipod/i.test(platform ?? '') ? '⌘K' : 'Ctrl K'
+
+const platformOf = (): string => typeof navigator === 'undefined' ? ''
+    : ((navigator as { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || '')
+
+/** A search box look-alike that opens the palette; its shortcut beside the label (aria-keyshortcuts). */
+const renderPaletteButton = (metadata: App, container: MateuApp) => {
+    if (!showsPaletteButton(metadata)) return nothing
+    const shortcut = paletteShortcutText(platformOf())
+    return html`
+        <button type="button" class="mateu-palette-button" aria-keyshortcuts="${shortcut === '⌘K' ? 'Meta+K' : 'Control+K'}"
+                title="${chromeText('goTo')} (${shortcut})" @click="${() => container.openCommandPalette()}">
+            ${icon('vaadin:search', 'width: var(--lumo-icon-size-s, 1rem); height: var(--lumo-icon-size-s, 1rem); flex-shrink: 0;')}
+            <span class="mateu-palette-button-label">${chromeText('search')}</span>
+            <kbd class="mateu-palette-button-kbd" aria-hidden="true">${shortcut}</kbd>
+        </button>`
+}
+
+/**
+ * MENU_ON_LEFT's header, over the content (Redwood's global header): the palette's search on the
+ * start, the header widgets on the end (chat, context pickers, live values, the bell, open on mobile,
+ * theme, density, the user's menu) — they used to trail the last menu entry, and the user menu and
+ * the search had no place at all. On a narrow viewport it is also the bar of the overlay menu: the ☰
+ * toggle and the title come first (NARROW_LEFT_MENU), so a phone keeps ONE bar.
+ */
+const renderLeftHeader = (metadata: App, container: MateuApp) => html`
+    <header class="mateu-left-menu-bar mateu-left-header" @navigation-requested="${container.updateRoute}">
+        <button type="button" class="drawer-toggle mateu-left-menu-toggle"
+                aria-label="${chromeText('menu')}" title="${chromeText('menu')}"
+                aria-controls="mateu-left-menu" aria-expanded="${String(container.leftMenuOpen)}"
+                @click="${() => container.toggleLeftMenu()}">${icon('vaadin:menu')}</button>
+        ${metadata.title ? html`<h2 class="mateu-left-menu-title">${metadata.title}</h2>` : nothing}
+        ${renderPaletteButton(metadata, container)}
+        <div class="m-hl mateu-app-widgets" style="margin-left: auto; align-items: center;">
+            ${renderHeaderWidgets(metadata, container)}
+        </div>
+    </header>`
+
+/**
  * A header row's items — brand, menu, widgets — share one text baseline. Centring each box on its
  * own left the 24px title 2.5px below the 16px menu and widgets: with centred boxes the baseline
  * depends on the font size alone, so no line-height could fix it. The row lines its items up by
@@ -886,18 +934,19 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
             ${metadata.variant == AppVariant.MENU_ON_LEFT?html`
 
                 <div class="${leftShellClass(container)}">
-                    ${renderLeftMenuBar(metadata, container)}
+                    ${renderLeftMenuBackdrop(container)}
                     <div id="mateu-left-menu" class="m-scroll mateu-app-left-menu" style="width: 16em; border-right: 2px solid var(--lumo-contrast-5pct);">
                         <div class="m-vl"
                                 @navigation-requested="${container.updateRoute}">
                             ${showsLeftMenuBrand(metadata)?html`
-                            <button type="button" @click="${() => container.goHome()}" class="mateu-app-brand mateu-left-menu-brand" aria-label="${metadata.title || chromeText('home')}" style="text-decoration: none; color: inherit; padding: var(--lumo-space-m, 1rem) 0; margin-bottom: var(--lumo-space-s, 0.5rem); border-bottom: 1px solid var(--lumo-contrast-10pct);">
+                            <button type="button" @click="${() => container.goHome()}" class="mateu-app-brand mateu-left-menu-brand" aria-label="${metadata.title || chromeText('home')}" style="text-decoration: none; color: inherit; display: flex; align-items: center; min-height: 3.4rem; box-sizing: border-box; padding: 0; margin-bottom: var(--lumo-space-s, 0.5rem); border-bottom: 1px solid var(--lumo-contrast-10pct);">
                             ${renderBrand(metadata)}
                             </button>`:nothing}
                             ${metadata.menu.map(option => container.renderOptionOnLeftMenu(option))}
-                            ${renderChatToggle(metadata, container)}${renderContextSelectors(metadata, container)}${renderThemeToggle(metadata, container)}${renderDensityToggle(metadata, container)}
                         </div>
                     </div>
+                    <div class="mateu-left-main">
+                    ${renderLeftHeader(metadata, container)}
                     <div role="main" class="${'app-content' + contentPaddingClass(container)}">
                         <div class="m-md">
                             <div class="m-scroll" style="height: 100%;">
@@ -920,6 +969,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                             </div>
                             ${renderChat(metadata, container, appState, appData)}
                         </div>
+                    </div>
                     </div>
                 </div>
 

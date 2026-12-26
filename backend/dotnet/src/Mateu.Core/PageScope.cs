@@ -166,6 +166,15 @@ internal sealed class PageScope
         if (InFlight.Value is { } current) current.Record = (stored, whole);
     }
 
+    /// <summary>This request is of <paramref name="record"/>, which a creation form is making: what the user cannot
+    /// edit there is what the server's own new record says.</summary>
+    public static void OfNew(object record)
+    {
+        if (InFlight.Value is not { } current) return;
+        foreach (var (key, locked) in ReflectionMapper.InCrudForm("new", () => EditableNow.Locks(record.GetType(), record)))
+            if (locked) current.Given[key] = OnTheWire(At(record, key));
+    }
+
     /// <summary><paramref name="value"/> as what <paramref name="state"/> says of <paramref name="key"/>,
     /// however the request spelled it (nested, flattened with dashes or with dots).</summary>
     private static void Lay(Dictionary<string, object?> state, string key, object? value)

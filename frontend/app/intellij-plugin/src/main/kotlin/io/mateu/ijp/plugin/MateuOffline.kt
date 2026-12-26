@@ -14,6 +14,9 @@ import io.mateu.ijp.offline.Connectivity
 import io.mateu.ijp.offline.DesktopOffline
 import io.mateu.ijp.offline.OfflineDatabases
 import io.mateu.ijp.offline.OwnerBoundOffline
+import io.mateu.ijp.offline.NobodysChanges
+import io.mateu.ijp.offline.OwnerCache
+import io.mateu.ijp.offline.SignedInOwner
 import io.mateu.ijp.state.AppSession
 import java.io.File
 
@@ -27,38 +30,26 @@ object MateuOffline {
 
     private val FOCUS_HOOK = Key.create<Disposable>("mateu.offline.focus")
 
-    /** The owner is read per request: cached a few seconds (PasswordSafe / token claims). */
-    private class OwnerCache(private val compute: () -> String?) {
-        @Volatile private var at = 0L
-        @Volatile private var value: String? = null
-        fun get(): String? {
-            val now = System.currentTimeMillis()
-            if (now - at > 5_000) { value = runCatching(compute).getOrNull(); at = now }
-            return value
-        }
-    }
-
     fun install(project: Project, s: AppSession, hubEntryId: String?, auth: io.mateu.ijp.auth.MateuAuthService): OwnerBoundOffline {
         val uiKey = OfflineDatabases.uiKeyOf(hubEntryId, s.baseUrl)
         val databases = OfflineDatabases(OfflineDatabases.ideRoot(), OfflineDatabases.PASSWORD_SAFE)
         val tokens = s.apiClient.tokenProvider
         val properties = PropertiesComponent.getInstance()
-        val owner = OwnerCache {
-            val scope = tokens.sessionScope()
-            val rememberedKey = "mateu.offline.owner.$uiKey.${OfflineDatabases.digest(scope ?: "-")}"
-            when {
-                scope == null -> "anonymous"
-                // signed out: nobody — the database stays locked until the same person signs in
-                !auth.isSignedIn() -> null
-                else -> {
-                    // offline the token cannot be refreshed: the person last seen with this sign-in
-                    val token = runCatching { tokens.accessToken() }.getOrNull()
-                    val seen = DesktopOffline.ownerOf(token, scope)
-                    if (seen != null) properties.setValue(rememberedKey, seen)
-                    seen ?: properties.getValue(rememberedKey)
-                }
-            }
+        val scope = tokens.sessionScope()
+        val rememberedKey = "mateu.offline.owner.$uiKey.${OfflineDatabases.digest(scope ?: "-")}"
+        val signedIn = scope?.let {
+            SignedInOwner(tokens, it, auth::isSignedIn, { properties.getValue(rememberedKey) }, { who ->
+                if (who == null) properties.unsetValue(rememberedKey) else properties.setValue(rememberedKey, who)
+            })
         }
+        val owner = if (signedIn == null) OwnerCache(held = { if (tokens.heldToken() == null) DesktopOffline.ANONYMOUS else null }) { null }
+        else OwnerCache(signedIn::held, compute = signedIn::find)
+        val filesDirOf = { who: String -> File(File(OfflineDatabases.ideRoot(), uiKey), OfflineDatabases.digest(who)) }
+        // every way this UI has been signed in to: changes left under an earlier one are nobody's as well
+        val scopesKey = "mateu.offline.scopes.$uiKey"
+        val scopes = (properties.getValue(scopesKey).orEmpty().split('\n') + listOfNotNull(scope)).filter { it.isNotBlank() }.distinct()
+        properties.setValue(scopesKey, scopes.joinToString("\n"))
+        val nobodys = scope?.let { NobodysChanges(databases, uiKey, scopes, filesDirOf) }
         val notify: (String, String) -> Unit = { text, tone ->
             ApplicationManager.getApplication().invokeLater {
                 if (!project.isDisposed) NotificationGroupManager.getInstance().getNotificationGroup(MessageGroups.groupFor(tone))
@@ -72,16 +63,47 @@ object MateuOffline {
                 DesktopOffline(
                     s.apiClient, s.mapper, uiKey, who, owner::get, databases,
                     locale = { io.mateu.ijp.ui.MoneyValues.uiLocale() }, notify = notify,
-                    filesDir = File(File(OfflineDatabases.ideRoot(), uiKey), OfflineDatabases.digest(who)),
+                    filesDir = filesDirOf(who),
                     connectivity = connectivity,
                 )
             },
             connectivity = Connectivity(s.baseUrl),
+            forgetOwner = { properties.unsetValue(rememberedKey); owner.clear() },
+            onNotWiped = { notify(SyncIndicator.texts()["notWiped"], "warning") },
+            nobodys = nobodys,
+            namesNobody = { scope != null && runCatching { tokens.heldToken() }.getOrNull()?.let { DesktopOffline.ownerOf(it, scope, tokens::personOf) == null } == true },
+            onNameless = {
+                // said once per way of signing in; the "Mateu Sync" tool window goes on saying it
+                val saidKey = "mateu.offline.nameless.$uiKey.${OfflineDatabases.digest(scope ?: "-")}"
+                if (!properties.getBoolean(saidKey)) {
+                    properties.setValue(saidKey, true)
+                    notify(SyncIndicator.texts()["nameless"], "warning")
+                }
+            },
+            stillTheirs = {
+                val token = auth.heldToken()
+                val scopeNow = auth.sessionScope()
+                when {
+                    scopeNow != scope -> false // another way of signing in, or none
+                    signedIn == null || signedIn.unused -> true
+                    token != null -> signedIn.onlyOf(DesktopOffline.ownerOf(token, scopeNow, auth::personOf))
+                    else -> auth.isSignedIn() && signedIn.onlyOf(signedIn.last())
+                }
+            },
         )
         // a YAML page's REST source calls meet offline operation too (protocol.md §7)
         s.apiClient.restInterceptor = offline::interceptRest
         // the UI opens: an earlier activation resumes now (offline too), off the EDT
-        ApplicationManager.getApplication().executeOnPooledThread { offline.refresh() }
+        ApplicationManager.getApplication().executeOnPooledThread {
+            offline.refresh()
+            // said once per number; the "Mateu Sync" tool window has it, with a way to discard them
+            val left = runCatching { nobodys?.count() }.getOrNull() ?: 0
+            val toldKey = "mateu.offline.nobodys.$uiKey"
+            if (left != properties.getInt(toldKey, 0)) {
+                properties.setValue(toldKey, left, 0)
+                if (left > 0) notify(SyncIndicator.texts().count("nobodys", left), "warning")
+            }
+        }
         // the IDE window gains focus: sync (the hook of the previous UI of this project goes)
         project.getUserData(FOCUS_HOOK)?.let(Disposer::dispose)
         val hook = Disposer.newDisposable("mateu-offline-focus")

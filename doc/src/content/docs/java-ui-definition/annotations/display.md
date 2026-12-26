@@ -256,6 +256,14 @@ public class OrderRow {
 
 > **Note:** Both `mappings` and `defaultStatus` are mandatory — `@Status` alone does not compile. The `from` string must match the enum constant name exactly (case-sensitive).
 
+In a **read-only** form (a `@ReadOnly` field, a read-only page or a record's view), the field reads
+as the same badge as the listing column, in the tone its mappings give the value, instead of plain
+text. An editable `@Status` field stays the select (or text box) it is. On the wire the read-only
+field is `dataType: "status"` with `tones` (value → success, warning, danger, info or neutral; every
+enum constant, the unmapped ones in `defaultStatus`'s tone), and its value stays the raw constant
+(conformance case `status-field`). .NET: `[Status]` + `[StatusMapping]`; Python: `Status({...},
+default=...)`; TypeScript: `@status({...}, default)`.
+
 ![Status badges — green Available, red Out of stock](/images/docs/annotations/status.png)
 
 ---

@@ -49,6 +49,8 @@ final class DrawerFormValidator {
               formClass,
               io.mateu.core.infra.declarative.orchestrators.crud.CrudFormState.of(httpRequest),
               httpRequest);
+    } catch (io.mateu.core.infra.declarative.orchestrators.crud.NumbersDoNotFit refused) {
+      throw refused;
     } catch (RuntimeException cannotHydrate) {
       return;
     }

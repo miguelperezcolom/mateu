@@ -4,8 +4,10 @@ import PlanningResource from "@mateu/shared/apiClients/dtos/componentmetadata/Pl
 import PlanningBlock from "@mateu/shared/apiClients/dtos/componentmetadata/PlanningBlock";
 import { icon } from "@infra/ui/renderers/neutralIcon.ts";
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
+import { nudged, pendingChanged, type PendingChange } from '@infra/ui/planningNudge.ts'
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts'
 import { inkOn } from '@infra/ui/inkOn.ts'
+import { uiLocale } from '@infra/ui/uiLocale.ts'
 
 interface DragState {
     blockId: string
@@ -36,40 +38,7 @@ interface RangeState {
     currentIdx: number
 }
 
-/**
- * A move or resize prepared WITHOUT dragging (WCAG 2.1.1 Keyboard, 2.5.7 Dragging Movements): the
- * focused block's arrow keys, or the buttons of its tool row, nudge it a day or a row at a time;
- * Enter / Apply sends the same action the drag would.
- */
-export interface PendingChange {
-    blockId: string
-    mode: 'move' | 'resize'
-    resourceId: string
-    startIdx: number
-    endIdx: number
-    originResourceId: string
-    originStartIdx: number
-    originEndIdx: number
-}
-
-/** The pending change after one nudge (pure; tested). A move keeps the length inside the window
- *  and walks the resource rows; a resize moves the END edge, never before the start. */
-export const nudged = (p: PendingChange, nudge: { days?: number, rows?: number, length?: number },
-                       resourceIds: string[], windowDays: number): PendingChange => {
-    if (nudge.length) {
-        const endIdx = Math.max(p.startIdx, Math.min(windowDays - 1, p.endIdx + nudge.length))
-        return { ...p, mode: 'resize', resourceId: p.originResourceId, endIdx }
-    }
-    const length = p.endIdx - p.startIdx
-    const startIdx = Math.max(0, Math.min(windowDays - 1 - length, p.startIdx + (nudge.days ?? 0)))
-    const row = resourceIds.indexOf(p.resourceId)
-    const nextRow = Math.max(0, Math.min(resourceIds.length - 1, row + (nudge.rows ?? 0)))
-    return { ...p, mode: 'move', startIdx, endIdx: startIdx + length, resourceId: resourceIds[nextRow] ?? p.resourceId }
-}
-
-/** Whether a pending change changes anything. */
-export const pendingChanged = (p: PendingChange | null) => !!p
-    && (p.resourceId !== p.originResourceId || p.startIdx !== p.originStartIdx || p.endIdx !== p.originEndIdx)
+export { nudged, pendingChanged, type PendingChange }
 
 /** The days of a range selection, whatever direction the pointer went (pure; tested). */
 export const rangeOf = (anchorIdx: number, currentIdx: number): { startIdx: number, endIdx: number } =>
@@ -655,7 +624,7 @@ export class MateuPlanningBoard extends LitElement {
         if (!p || !win) return ''
         const block = this.blocks.find((b) => b.id === p.blockId)
         const resource = this.resources.find((r) => r.id === p.resourceId)
-        const day = (i: number) => MateuPlanningBoard.addDays(win.from, i).toLocaleDateString()
+        const day = (i: number) => MateuPlanningBoard.addDays(win.from, i).toLocaleDateString(uiLocale())
         return chromeTextf('planningPending', {
             block: block?.label ?? p.blockId, resource: resource?.label ?? p.resourceId, start: day(p.startIdx), end: day(p.endIdx),
         })
@@ -725,7 +694,7 @@ export class MateuPlanningBoard extends LitElement {
                 <div class="corner"><span class="res-name">${chromeText('resource')}</span>${this.attributeColumns.map(c => html`<span class="attr">${c}</span>`)}</div>
                 ${days.map((day, i) => html`
                     <div class="day-head ${this.isWeekend(day) ? 'weekend' : ''} ${i === todayIdx ? 'today' : ''}">
-                        <span class="dow">${day.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+                        <span class="dow">${day.toLocaleDateString(uiLocale(), { weekday: 'short' })}</span>
                         <span class="num">${day.getDate()}</span>
                     </div>
                 `)}

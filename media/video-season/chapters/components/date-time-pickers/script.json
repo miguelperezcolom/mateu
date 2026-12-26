@@ -2,15 +2,15 @@
   "chapter": "C3",
   "family": "components",
   "slug": "date-time-pickers",
-  "source": "Mateu 3.1.2; demo/demo-explorer entry behaviour/forms/field-types-basic (EveryBasicField.java); doc java-ui-definition/field-types.md, components/form-field.md",
+  "source": "Mateu 3.3.0; demo/demo-explorer entry behaviour/forms/field-types-basic (EveryBasicField.java); doc java-ui-definition/field-types.md, components/form-field.md",
   "title": {
     "en": "Date, time and date-time pickers"
   },
   "youtube": {
     "title": "Mateu components · Date, time and date-time pickers (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Dates and times in Mateu come from the field's Java type: a LocalDate is a date picker, a LocalTime a time picker and a LocalDateTime a date and a time side by side. Pick from the calendar or the list of times, or type the value.\n\nFilmed on the Mateu Explorer (entry \"Every basic field type\"), running Mateu 3.1.2 on the %RENDERER% renderer. The same form is also in the Explorer's C# and Python ports.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nFormField: https://mateu.io/java-ui-definition/components/form-field/\nTry it: the Mateu Explorer, Behaviour → Forms → Every basic field type (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu master 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/behaviour/forms/field-types-basic, light colour scheme, browser locale en-US (hence month/day/year). Values are picked and typed; no action button is pressed (the busy button shipped in 3.2.0, after this was filmed).",
+    "description": "Dates and times in Mateu come from the field's Java type: a LocalDate is a date picker, a LocalTime a time picker and a LocalDateTime a date and a time side by side. Pick from the calendar or the list of times, or type the value.\n\nFilmed on the Mateu Explorer (entry \"Every basic field type\"), running Mateu 3.3.0 on the %RENDERER% renderer. The same form is also in the Explorer's C# and Python ports.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nFormField: https://mateu.io/java-ui-definition/components/form-field/\nTry it: the Mateu Explorer, Behaviour → Forms → Every basic field type (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/behaviour/forms/field-types-basic, light colour scheme, browser locale en-US (hence month/day/year). Values are picked and typed; no action button is pressed.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source file that draws it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

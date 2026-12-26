@@ -32,6 +32,7 @@ export function renderMoneyField(host: MateuField, _fieldId: string, value: Fiel
                     label="${label}"
                     @value-changed="${host.valueChanged}"
                     .value="${value}"
+                    .source="${host.field}"
                     .defaultCurrency="${declared ? String(declared).toUpperCase() : undefined}"
                     .helperText="${host.helperText()}"
                     ?numeric="${isNumberDeclaredMoney(host.field)}"
@@ -48,7 +49,7 @@ export function renderStatusField(host: MateuField, _fieldId: string, value: Fie
     if (!host.field) return html``
         // a Status {type, message}, or the plain word a REST source answers (AVAILABLE): its tone by
         // the word, its label the option's when the field has options, else the humanised constant
-        const status = toStatus(value, undefined, optionLabels(host.field.options))
+        const status = toStatus(value, host.field.tones, optionLabels(host.field.options))
         return html`
             <vaadin-custom-field
                     id="${host.field.fieldId}"

@@ -532,8 +532,8 @@ public final class AppMapper {
   }
 
   /**
-   * The app's density as a wire name: {@code "compact"}, or null for the ordinary density. The
-   * shell's own value ({@code AppShell.density}) wins over {@code @App(density)}.
+   * The app's density as a wire name: {@code "compact"}, {@code "dense"}, or null for the ordinary
+   * density. The shell's own value ({@code AppShell.density}) wins over {@code @App(density)}.
    */
   static String getDensity(AppShell app) {
     var density = app.density();
@@ -547,7 +547,12 @@ public final class AppMapper {
         density = null;
       }
     }
-    return density == io.mateu.uidl.annotations.Density.COMPACT ? "compact" : null;
+    if (density == null) return null;
+    return switch (density) {
+      case COMPACT -> "compact";
+      case DENSE -> "dense";
+      case DEFAULT -> null;
+    };
   }
 
   /** The user's density switch: the shell's own value, else {@code @App(densityToggle)}. */
