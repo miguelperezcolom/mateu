@@ -3,7 +3,7 @@ import type { MateuViewController } from '@rn/core/MateuViewController'
 import { toastOf } from '@rn/core/componentContext'
 import { describeFailure } from '@rn/core/requestPolicy'
 import { connectivity } from '@rn/core/connectivity'
-import { stepUpWasCancelled } from '@rn/core/stepUp'
+import { unconfirmedStepUpOf } from '@rn/core/stepUp'
 import { isErrorAnswer } from '@rn/core/viewWire'
 import type { FlowOutcome } from '@rn/shared/mateuLib'
 
@@ -101,8 +101,9 @@ export async function runAndApplyOutcome(session: MateuSession, app: AppTarget, 
   try {
     const answer = await runAppLevel(session, app, actionId, parameters)
     applyAppAnswer(session, answer)
-    if (stepUpWasCancelled(answer)) return 'cancelled'
-    return isErrorAnswer(answer) ? 'error' : 'ok'
+    const unconfirmed = unconfirmedStepUpOf(answer)
+    if (unconfirmed === 'cancelled') return 'cancelled'
+    return unconfirmed || isErrorAnswer(answer) ? 'error' : 'ok'
   } catch (e) {
     session.notify(null, describeFailure(e, connectivity.isOnline), 'error')
     return 'error'
