@@ -237,7 +237,6 @@
   outline: none;
   box-sizing: border-box;
 }
-.mateu-app-main--bare { padding: 0; }
 @media (max-width: 767px) {
   .mateu-app-header { padding: var(--base-size-8); gap: var(--base-size-4); }
   .mateu-app-main { padding: var(--base-size-16); }
