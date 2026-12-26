@@ -94,7 +94,7 @@
 .mateu-compact section { padding: 0.5rem 0.75rem !important; }
 
 /* ── Fiori dynamic page (PageFrame): the view's own page is the floorplan, edge to edge ── */
-.mateu-app-main:has(.mateu-fiori-page) { padding: 0; }
+:is(.mateu-app-main, .mateu-page-container):has(.mateu-fiori-page) { padding: 0; }
 .mateu-view:has(> * > .mateu-fiori-page),
 .mateu-view:has(.mateu-fiori-page:not(.mateu-fiori-page .mateu-fiori-page)) { max-width: none !important; margin-inline: 0 !important; }
 .mateu-fiori-page { display: block; overflow: hidden; }
@@ -157,3 +157,11 @@
 
 /* the breadcrumbs, then a record crumb's level switcher (a ui5-breadcrumbs item holds text only) */
 .mateu-object-header__crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+/* the table toolbar's actions, spaced as the toolbar spaces its own items */
+.mateu-listing-actions { display: flex; align-items: center; gap: 0.5rem; }
+/* on a phone the floorplan gives its content no side padding: right for a list report's table, edge
+   to edge, but cards and fields keep a gutter */
+@media (max-width: 599px) {
+  .mateu-fiori-page:not(.mateu-list-report) .mateu-fiori-content { padding-inline: 1rem; }
+  .mateu-fiori-anchorbar { margin-inline: -1rem; padding-inline: 1rem; }
+}
