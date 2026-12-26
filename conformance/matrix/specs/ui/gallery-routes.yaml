@@ -149,6 +149,10 @@ routes:
     layout: gallery/tpl-multimedia.yaml
   - route: tpl-not-found
     layout: gallery/tpl-not-found.yaml
+  - route: tpl-record-page
+    layout: gallery/tpl-record-page.yaml
+  - route: tpl-search-results
+    layout: gallery/tpl-search-results.yaml
   - route: tpl-skeletons
     layout: gallery/tpl-skeletons.yaml
   - route: tpl-split-view
