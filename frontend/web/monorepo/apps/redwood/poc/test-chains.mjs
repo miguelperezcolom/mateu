@@ -286,11 +286,11 @@ test('a record opened from a listing: its header band as wide as the listing, it
   const host = reg.contexts.__root__
   assert.deepEqual(host.listingFrame, { pageType: 'collection', pageWidth: undefined })
   const layout = pageLayoutOf({ host, bleedingHeader: true, band: true }).vars
-  // header: the listing's full width; body: its fixed column, from the header's left edge
+  // header: the listing's full width; body: its fixed column, centred under it
   assert.equal(layout.mateuHeaderMaxWidth, 'calc(100% - 2 * var(--mateu-page-outer, 24px))')
   assert.equal(layout.mateuBandBoxMargin, '0 auto')
   assert.match(layout.mateuPageMaxWidth, /^min\(1408px/)
-  assert.equal(layout.mateuPageMargin, '-40px auto 0 var(--mateu-page-outer, 24px)')
+  assert.equal(layout.mateuPageMargin, '-40px auto')
   // an edge-to-edge record: an edge header too, never a full one over it
   const edge = pageLayoutOf({ host: { ...host, pageWidth: 'edgeToEdge' }, bleedingHeader: true, band: false }).vars
   assert.equal(edge.mateuHeaderMaxWidth, edge.mateuPageMaxWidth)
