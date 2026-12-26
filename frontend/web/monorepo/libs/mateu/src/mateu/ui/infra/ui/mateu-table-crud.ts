@@ -1581,6 +1581,8 @@ export class MateuTableCrud extends LitElement {
                 // unfiltered opening one — whichever answer arrived last won, so the chip showed
                 // the view's filter over every row.
                 if (!urlChanged) this.state = this._withDefaultView(metadata, this.state)
+                // it starts over: the page asked for before is not this opening's (_keepRestPaging)
+                this._pageAsked = this.state.page
                 // views kept on the SERVER are not known yet on the first opening: once they arrive,
                 // a default view still applies if nothing was set meanwhile (one more search)
                 if (!urlChanged && location && !location.search && !savedViewsLoaded(location.pathname)) {

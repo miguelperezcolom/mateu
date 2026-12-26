@@ -607,6 +607,62 @@ describe('listings fed by an external endpoint', () => {
         expect(el.data.crud.page.content.map((r: any) => r._rowNumber)).toEqual(['C3'])
     })
 
+    const many = Array.from({ length: 6 }, (_, i) => ({ id: 'R' + (i + 1), customer: 'Name ' + (i + 1) }))
+    const shown = (el: any) => el.data.crud.page.content.map((r: any) => r._rowNumber)
+    const toPage = async (el: any, page: number) => {
+        el.pageChanged(new CustomEvent('page-changed', { detail: { page } }))
+        await settle()
+        await el.updateComplete
+        expect(el.state.page).toBe(page)
+    }
+
+    it.each([[false], [true]])('back at the URL without a page, the page around drawing again does not bring the old page (rows on their way: %s)', async (onTheirWay) => {
+        registerExternalJsonMock(() => many)
+        const pageState = {}
+        const { el } = await mount(external(), undefined, { state: pageState })
+        await settle()
+        await toPage(el, 2)
+        expect(shown(el)).toEqual(['R5', 'R6'])
+        history.replaceState(null, '', '/orders')
+        el.component = external() as never
+        await el.updateComplete
+        if (!onTheirWay) await settle()
+        el.state = pageState
+        await settle()
+        await el.updateComplete
+        expect(el.state.page).toBe(0)
+        expect(shown(el)).toEqual(['R1', 'R2'])
+    })
+
+    it.each([[false], [true]])('another listing drawn by the same element starts at its first page (rows on their way: %s)', async (onTheirWay) => {
+        registerExternalJsonMock(({ url }) => url.includes('invoices') ? remote : many)
+        const pageState = {}
+        const { el } = await mount(external(), undefined, { state: pageState })
+        await settle()
+        await toPage(el, 2)
+        history.replaceState(null, '', '/invoices')
+        el.component = external({ rowsSource: { url: 'https://api.test/invoices' } }) as never
+        await el.updateComplete
+        if (!onTheirWay) await settle()
+        el.state = pageState
+        await settle()
+        await el.updateComplete
+        expect(el.state.page).toBe(0)
+        expect(shown(el)).toEqual(['A1', 'B2'])
+    })
+
+    it('opened at a linked page, the page around drawing again keeps that page', async () => {
+        history.replaceState(null, '', '/orders?page=1')
+        registerExternalJsonMock(() => many)
+        const pageState = {}
+        const { el } = await mount(external(), undefined, { state: pageState })
+        el.state = pageState
+        await settle()
+        await el.updateComplete
+        expect(el.state.page).toBe(1)
+        expect(shown(el)).toEqual(['R3', 'R4'])
+    })
+
     it('a slow answer to an EARLIER search does not overwrite the rows of the latest one', async () => {
         // type "ma", then "madrid": the broader search is the slower one, and its answer — landing
         // last — used to replace the rows of the search the box still shows
