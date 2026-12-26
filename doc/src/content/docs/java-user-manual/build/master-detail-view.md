@@ -1,11 +1,11 @@
 ---
 title: "Master-detail view (MasterDetailView + @DetailPart)"
-description: "One record screen: an always-visible master pane and a button bar that shows one detail part at a time, without reloading the master."
+description: "One record screen: an always-visible master pane and tabs that show one detail part at a time, without reloading the master."
 ---
 
 `MasterDetailView` is an archetype for a **record screen made of parts**: the **master** pane — what
-must stay in sight (a booking's header, an order's status) — is always shown, and a **button bar**
-picks one of several **detail parts** (the guest, the folios, the items…) to show beside or below it.
+must stay in sight (a booking's header, an order's status) — is always shown, and **tabs**
+under the title pick one of several **detail parts** (the guest, the folios, the items…) to show beside or below it.
 Switching parts re-renders only what changed; the master never reloads and nothing navigates away.
 
 It is a different thing from [Master-detail (Process + Steps)](/java-user-manual/build/master-detail/),
@@ -64,8 +64,8 @@ public class OrderScreen extends MasterDetailView {
 
 - `@Zones` lays the master and the detail parts side by side (one zone each). Leave it out and they
   stack vertically.
-- The button bar is the page toolbar: one button per `@DetailPart`, ordered by `order`, the selected
-  one shown as primary.
+- Each `@DetailPart` is a tab under the page title, ordered by `order`, drawn as the design system draws
+  its tabs. The page's own actions stay in its toolbar.
 - `load(HttpRequest)` runs on every render, so it is where the record is read — from the route, the
   state, a service. The sections are fields of the screen, so their values travel in its state like
   any form's.
@@ -74,9 +74,9 @@ public class OrderScreen extends MasterDetailView {
 
 | Attribute | Default | Meaning |
 |---|---|---|
-| `label` | the field name | The button caption. |
-| `key` | the field name | The part's stable key: it appears in the route (`…/__md/<key>`) and the button's action id. Set it when you rename a field but want old links to keep working. |
-| `order` | `0` | The button's position in the bar (lower first). |
+| `label` | the field name | The tab's caption. |
+| `key` | the field name | The part's stable key: it appears in the route (`…/__md/<key>`) and in the tab's action id. Set it when you rename a field but want old links to keep working. |
+| `order` | `0` | The tab's position (lower first). |
 
 `@DetailPart` is composable like the other field annotations: it can sit on a
 [semantic annotation](/java-ui-definition/annotations/semantic-annotations/) of your own.
@@ -88,7 +88,7 @@ public class OrderScreen extends MasterDetailView {
 | `load(HttpRequest)` | — (required) | Fill the master and detail sections. |
 | `title(HttpRequest)` | the class's `@Title`, else its name | Name the page after the record (`"Order " + id`). |
 | `header(HttpRequest)` | nothing | Put components above the two panes, full width — a summary strip of the loaded record. Called after `load`, so it can read the fields. |
-| `noSelection()` | show the first part | Return `NoSelection.EMPTY` to show only the button bar until the user picks a part. |
+| `noSelection()` | show the first part | Return `NoSelection.EMPTY` to show only the tabs until the user picks a part. |
 
 ## How it behaves
 

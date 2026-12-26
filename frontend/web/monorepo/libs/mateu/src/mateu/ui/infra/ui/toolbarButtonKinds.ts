@@ -36,6 +36,13 @@ export const isBackButton = (id: string | undefined): boolean =>
 export const isCancelButton = (id: string | undefined): boolean =>
     !!id && id.startsWith('cancel') && !isBackButton(id)
 
+/**
+ * Shows one of the page's parts (a MasterDetailView's {@code @DetailPart}s) instead of doing something
+ * with the page: the header draws them as tabs under the title, the selected one being the primary.
+ */
+export const isSectionButton = (id: string | undefined): boolean =>
+    !!id && id.startsWith('__md_pick:')
+
 /** Either of the two: the buttons that sit apart from a page's real actions. */
 export const isNavButton = (id: string | undefined): boolean =>
     isBackButton(id) || isCancelButton(id)

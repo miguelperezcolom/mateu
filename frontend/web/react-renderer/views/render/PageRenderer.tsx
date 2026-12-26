@@ -15,6 +15,8 @@ import { PageStatus, PeerNav, RecordSwitcherControl, useAutoPeerNav, useHeaderNa
 import { usePageLayout } from './page/PageToc'
 import { PageHeaderMarkup, type HeaderParts } from './page/PageHeaderMarkup'
 import { PageFrame } from './page/PageFrame'
+import { SectionTabs } from './page/SectionTabs'
+import { splitSections } from '@rn/core/pageSections'
 import { sectionsOf, showsToc } from '@mr/page/toc'
 import './page/page.css'
 import { tx } from '@mr/i18n/texts'
@@ -73,7 +75,10 @@ export function PageRenderer({ component, metadata, state, data }: { component: 
       header={header} headerParts={hidden ? null : headerOf.parts}
       toc={toc} tocEntries={sections.entries} activeSection={active} onJump={jump}
       banners={<Banners metadata={metadata} state={state} data={data} />}
-      content={children.map((child, i) => <ComponentRenderer key={i} component={child} state={state} data={data} />)}
+      content={[
+        chrome === 'NONE' ? null : <SectionTabs key="sections" toolbar={(metadata['toolbar'] as Dict[] | undefined) ?? []} label={interpolate(String(metadata['title'] ?? ''), ctx)} ctx={ctx} />,
+        ...children.map((child, i) => <ComponentRenderer key={i} component={child} state={state} data={data} />),
+      ]}
       buttons={!readOnly && buttons.length > 0 ? buttons.map((b, i) => <HeaderButton key={i} button={b} ctx={ctx} />) : null}
       footer={footer.length > 0 ? footer.map((f, i) => <ComponentRenderer key={i} component={f} state={state} data={data} />) : null}
     />
@@ -114,7 +119,7 @@ function usePageHeader({ component, metadata, ctx, level, compact, noCrumbs, noH
   const widgets = (metadata['header'] as unknown[] | undefined) ?? []
   // a listing that asks for a bulk bar (§4) draws its selection actions there, not in the page header
   const inBulkBars = bulkBarActionIds(component)
-  const toolbarAll = withoutBulkActions(((metadata['toolbar'] as Dict[] | undefined) ?? []).filter((b) => b && (b['label'] || (b['children'] as unknown[] | undefined)?.length)), inBulkBars)
+  const toolbarAll = withoutBulkActions(splitSections((metadata['toolbar'] as Dict[] | undefined) ?? []).rest.filter((b) => b && (b['label'] || (b['children'] as unknown[] | undefined)?.length)), inBulkBars)
   // the declared @Action buttons a read-only page does not offer
   const declared = readOnly ? [] : withoutBulkActions(((metadata['actions'] as Dict[] | undefined) ?? []).filter((a) => a && a['label']), inBulkBars)
   // Back reads as a chevron before the title — only where there IS a title area to put it in

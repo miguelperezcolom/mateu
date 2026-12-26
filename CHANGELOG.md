@@ -13,6 +13,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Vaadin (Lumo and Aura).** A listing's table ends where its rows end, with the window's height as its
   limit; before, its frame always reached the bottom of the window. A listing that scrolls without end,
   or shows more than 60 rows at once, keeps the full height.
+- The parts of a `MasterDetailView` are tabs under the title, in every renderer; before, they were buttons
+  among the page's actions.
 - A record's fields are centred under its header. Every page type has the same side gutter and title size.
 - Lumo: fields and checkboxes have a visible edge, a required field shows an asterisk, and form rows are
   closer together.

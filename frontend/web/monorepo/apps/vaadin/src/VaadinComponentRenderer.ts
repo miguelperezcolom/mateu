@@ -21,6 +21,7 @@ import { MateuTableCrud } from "@infra/ui/mateu-table-crud"
 import { renderPopover } from "./renderers/renderPopover"
 import { renderTooltip } from "./renderers/renderTooltip"
 import { renderVaadinToolbarButton, renderVaadinPeerNav } from "./renderers/renderToolbarButton"
+import { renderVaadinSectionTabs } from "./renderers/renderSectionTabs"
 import { renderVaadinIcon } from "./renderers/renderIcon"
 import { renderVaadinHeaderIconButton } from "./renderers/renderHeaderIconButton"
 import type { HeaderIconButton, ToolbarButtonExtra } from "@infra/ui/renderers/ComponentRenderer"
@@ -132,6 +133,11 @@ export class VaadinComponentRenderer extends BasicComponentRenderer implements C
     // native buttons by default).
     renderToolbarButton(button: unknown, label: string, onClick: (event?: Event) => void, extra?: ToolbarButtonExtra): TemplateResult {
         return renderVaadinToolbarButton(button, label, onClick, extra)
+    }
+
+    // The parts of a page (a MasterDetailView's) → vaadin-tabs.
+    renderSectionTabs(labels: string[], selected: number, onSelect: (index: number, event: Event) => void, ariaLabel: string): TemplateResult {
+        return renderVaadinSectionTabs(labels, selected, onSelect, ariaLabel)
     }
 
     // An action tree's menu button (toolbar "More ▾", a row's ⋮, app header menus) → vaadin-menu-bar.

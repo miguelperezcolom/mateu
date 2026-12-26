@@ -259,6 +259,19 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
   );
 }
 
+/** A scrollable underlined tab bar over content drawn elsewhere (a page's parts). `selected` -1 = none. */
+export function TabStrip({ labels, selected, onSelect }: { labels: string[]; selected: number; onSelect: (index: number) => void }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabBar} accessibilityRole="tablist">
+      {labels.map((label, i) => (
+        <TouchableOpacity {...buttonA11y({ role: 'tab', selected: i === selected })} key={i} style={[styles.tab, i === selected && styles.tabActive]} onPress={() => onSelect(i)}>
+          <Text style={[styles.tabText, i === selected && styles.tabTextActive]}>{label}</Text>
+        </TouchableOpacity>
+      ))}
+    </ScrollView>
+  );
+}
+
 // ── Accordion ────────────────────────────────────────────────────────────────
 export function AccordionRenderer({ component, state }: { component: unknown; state: Dict }) {
   const panels = childrenOf(component);
