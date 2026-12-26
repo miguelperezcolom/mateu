@@ -14,6 +14,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   with a page `/shopItems` asked the server for `/Items` when `/shop/shopItems` was opened or reloaded: the
   client took the mount off letter by letter. Mounts, public bases and the route an app was reached at are now
   taken off in whole segments only (#1661).
+- **IntelliJ plugin and desktop app: the IDE no longer freezes now and then while starting.** The plugin
+  built part of its window off the UI thread; it now builds it when first shown, on the UI thread.
 
 ## [3.4.0] - 2026-12-26
 
