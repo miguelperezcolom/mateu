@@ -6407,7 +6407,7 @@
     },
     "UICommandTypeDto" : {
       "type" : "string",
-      "enum" : [ "CloseModal", "SetWindowTitle", "SetFavicon", "NavigateTo", "RunAction", "AddContentToHead", "AddContentToBody", "PushStateToHistory", "DispatchEvent", "MarkAsDirty", "MarkAsClean", "DownloadFile", "Announce", "Print", "UpdateHeaderValue", "AgentPush", "Progress", "NotificationsChanged", "PresenceChanged", "StepUpRequired", "MatrixEditsAccepted" ]
+      "enum" : [ "CloseModal", "SetWindowTitle", "SetFavicon", "NavigateTo", "RunAction", "AddContentToHead", "AddContentToBody", "PushStateToHistory", "DispatchEvent", "MarkAsDirty", "MarkAsClean", "DownloadFile", "Announce", "Print", "UpdateHeaderValue", "AgentPush", "Progress", "NotificationsChanged", "PresenceChanged", "StepUpRequired", "MatrixEditsAccepted", "Flow" ]
     },
     "UIFragmentActionDto" : {
       "type" : "string",

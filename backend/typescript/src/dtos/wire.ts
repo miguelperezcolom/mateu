@@ -2149,7 +2149,7 @@ export interface UICommandDto {
   type?: UICommandTypeDto;
 }
 
-export type UICommandTypeDto = "CloseModal" | "SetWindowTitle" | "SetFavicon" | "NavigateTo" | "RunAction" | "AddContentToHead" | "AddContentToBody" | "PushStateToHistory" | "DispatchEvent" | "MarkAsDirty" | "MarkAsClean" | "DownloadFile" | "Announce" | "Print" | "UpdateHeaderValue" | "AgentPush" | "Progress" | "NotificationsChanged" | "PresenceChanged" | "StepUpRequired" | "MatrixEditsAccepted";
+export type UICommandTypeDto = "CloseModal" | "SetWindowTitle" | "SetFavicon" | "NavigateTo" | "RunAction" | "AddContentToHead" | "AddContentToBody" | "PushStateToHistory" | "DispatchEvent" | "MarkAsDirty" | "MarkAsClean" | "DownloadFile" | "Announce" | "Print" | "UpdateHeaderValue" | "AgentPush" | "Progress" | "NotificationsChanged" | "PresenceChanged" | "StepUpRequired" | "MatrixEditsAccepted" | "Flow";
 
 export type UIFragmentActionDto = "Add" | "Replace" | "ReplaceKeepData";
 
@@ -2158,6 +2158,7 @@ export interface UIFragmentDto {
   component?: ComponentDto;
   containerId?: string;
   data?: unknown;
+  sameRecord?: boolean;
   state?: unknown;
   targetComponentId?: string;
 }

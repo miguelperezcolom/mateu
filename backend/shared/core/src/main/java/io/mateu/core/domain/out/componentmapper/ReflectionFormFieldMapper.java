@@ -166,10 +166,7 @@ public class ReflectionFormFieldMapper {
       // null. Draw an empty field instead of failing.
       return CustomField.builder()
           .label(getLabel(field))
-          .content(
-              component != null
-                  ? LoadAnnotations.part(prefix, field, component)
-                  : new Div(""))
+          .content(component != null ? LoadAnnotations.part(prefix, field, component) : new Div(""))
           .colspan(getColspan(field, instance, httpRequest))
           .style(component != null ? component.style() : null)
           .build();

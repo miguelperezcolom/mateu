@@ -385,6 +385,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idleTitle: 'Are you still there?',
       idleMessage: 'For your security you will be signed out in {seconds} seconds.',
       idleStay: 'Stay signed in',
+      flowStopped: 'These steps stopped: the way they are defined has a mistake.',
       stepUpTitle: 'Confirm it\'s you',
       stepUpCodePrompt: 'Enter the code from your authenticator app.',
       stepUpPasswordPrompt: 'Enter your password.',
@@ -783,6 +784,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idleTitle: '¿Sigues ahí?',
       idleMessage: 'Por seguridad, se cerrará tu sesión en {seconds} segundos.',
       idleStay: 'Seguir conectado',
+      flowStopped: 'Estos pasos se han detenido: su definición tiene un error.',
       stepUpTitle: 'Confirma que eres tú',
       stepUpCodePrompt: 'Escribe el código de tu aplicación de autenticación.',
       stepUpPasswordPrompt: 'Escribe tu contraseña.',
@@ -1185,6 +1187,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idleTitle: 'Êtes-vous toujours là ?',
       idleMessage: 'Pour votre sécurité, vous serez déconnecté dans {seconds} secondes.',
       idleStay: 'Rester connecté',
+      flowStopped: 'Ces étapes se sont arrêtées : leur définition contient une erreur.',
       stepUpTitle: 'Confirmez votre identité',
       stepUpCodePrompt: 'Saisissez le code de votre application d’authentification.',
       stepUpPasswordPrompt: 'Saisissez votre mot de passe.',
@@ -1587,6 +1590,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idleTitle: 'Sind Sie noch da?',
       idleMessage: 'Zu Ihrer Sicherheit werden Sie in {seconds} Sekunden abgemeldet.',
       idleStay: 'Angemeldet bleiben',
+      flowStopped: 'Diese Schritte wurden angehalten: Ihre Definition enthält einen Fehler.',
       stepUpTitle: 'Bestätigen Sie, dass Sie es sind',
       stepUpCodePrompt: 'Geben Sie den Code aus Ihrer Authentifizierungs-App ein.',
       stepUpPasswordPrompt: 'Geben Sie Ihr Passwort ein.',
@@ -1989,6 +1993,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idleTitle: 'Você ainda está aí?',
       idleMessage: 'Por segurança, sua sessão será encerrada em {seconds} segundos.',
       idleStay: 'Continuar conectado',
+      flowStopped: 'Estas etapas pararam: a definição delas tem um erro.',
       stepUpTitle: 'Confirme que é você',
       stepUpCodePrompt: 'Digite o código do seu aplicativo de autenticação.',
       stepUpPasswordPrompt: 'Digite sua senha.',
@@ -2391,6 +2396,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idleTitle: 'Ci sei ancora?',
       idleMessage: 'Per sicurezza la sessione verrà chiusa tra {seconds} secondi.',
       idleStay: 'Resta connesso',
+      flowStopped: 'Questi passaggi si sono fermati: la loro definizione contiene un errore.',
       stepUpTitle: 'Conferma che sei tu',
       stepUpCodePrompt: 'Inserisci il codice dalla tua app di autenticazione.',
       stepUpPasswordPrompt: 'Inserisci la tua password.',
@@ -6516,10 +6522,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** Pops a given overlay (not necessarily the top one) — the user dismissed THAT panel. */
   function dismissOverlayById(reg, id) {
     if (!id || !reg.contexts || !reg.contexts[id]) return reg
+    noteOverlayDismissed(id)
     const contexts = { ...reg.contexts }
     delete contexts[id]
     return { ...reg, contexts, stack: (reg.stack || []).filter((k) => k !== id) }
   }
+
+  /**
+   * The overlays the USER closed (Esc, ✕, Cancel), as against the ones an answer or a step closed: a flow
+   * waiting in one of the first is cancelled, in one of the second it goes on (flowHost.mjs).
+   */
+  const dismissedOverlays = new Set()
+  function noteOverlayDismissed(id) { dismissedOverlays.add(id) }
+  function forgetOverlayDismissed(id) { dismissedOverlays.delete(id) }
+  const wasOverlayDismissed = (id) => dismissedOverlays.has(id)
 
   function overlayProjectionOf(reg, id) {
     if (!id || !reg.contexts[id]) return null
@@ -13638,6 +13654,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function dismissOverlay(reg) {
     if (!reg.stack || !reg.stack.length) return reg
     const id = reg.stack[reg.stack.length - 1]
+    noteOverlayDismissed(id)
     const contexts = { ...reg.contexts }
     delete contexts[id]
     return { ...reg, contexts, stack: reg.stack.slice(0, -1) }
@@ -22228,6 +22245,322 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // A declared flow that WAITS (Mateu 3.5): the steps of a `Flow` command, run one after another, where
+  // a `RunAction` waits for its action to end and goes on with `onSuccess` or `onError`, and any step
+  // may carry a `when:` condition. No loops, no parallel steps, nothing persistent. A flow without any
+  // of the three keys still travels as plain commands.
+  //
+  // Pure, 1:1 with libs/mateu flowSteps.ts (the reference: the host's contract is documented there),
+  // pinned by conformance/client/flow-steps.json. The host here is flowHost.mjs.
+
+  /** The `Flow` command's type on the wire. */
+  const FLOW_COMMAND = 'Flow'
+  /** The only version of the `Flow` data this interpreter runs. A new step type raises it, so that
+   *  an older renderer runs none of such a flow rather than part of it. */
+  const FLOW_VERSION = 1
+  /** How many flows a run may enter (through RunAction steps or flows it starts), one inside the other. */
+  const MAX_NESTED_FLOWS = 5
+  /** How many steps one run may execute, counting the flows it starts (a skipped step does not count). */
+  const MAX_FLOW_STEPS = 100
+  /** The most steps one flow may declare, branches included. */
+  const MAX_DECLARED_STEPS = 500
+  /** How deep onSuccess / onError may nest inside one flow. */
+  const MAX_BRANCH_DEPTH = 20
+  /** The longest `when:` a step may carry. */
+  const MAX_CONDITION_LENGTH = 1000
+
+  const FLOW_STEP_TYPES = new Set(['Navigate', 'Emit', 'CloseOverlay', 'RunAction', 'MarkClean', 'MarkDirty'])
+  /** What may still run once the overlay holding the firing component is closed. */
+  const FLOW_AFTER_CLOSE = new Set(['Emit', 'Navigate'])
+
+  /** The run whose command or action the host is handling right now (synchronously). */
+  let activeFlowRun = null
+
+  /** Runs `call` as part of `run`: a flow started inside it (synchronously) joins the run. */
+  function withinFlowRun(run, call) {
+    const outer = activeFlowRun
+    activeFlowRun = run
+    try {
+      return call()
+    } finally {
+      activeFlowRun = outer
+    }
+  }
+
+  /** A plain step's command: the same lowering as the server's Step.toCommand (and lowerStep). */
+  function stepCommand(step) {
+    const command = (type, data) => ({ targetComponentId: null, type, data })
+    const event = (name, detail) => ({ eventName: name, detail: detail ?? null })
+    switch (step?.type) {
+      case 'Navigate': return command('NavigateTo', step.route ?? null)
+      case 'Emit': return command('DispatchEvent', event(step.event, step.payload))
+      case 'CloseOverlay': return command('CloseModal', step.event ? event(step.event, null) : null)
+      case 'MarkClean': return command('MarkAsClean', null)
+      case 'MarkDirty': return command('MarkAsDirty', null)
+      default: return undefined
+    }
+  }
+
+  /**
+   * The steps of a flow that travels as plain commands (a flow with no `when`, `onSuccess` or
+   * `onError`), so that a waiting flow naming it runs it INSIDE its own run: same chain against
+   * self-calls, same depth, same step budget, and an outcome only once its RunActions ended. Run on
+   * its own it stays as before (flowRunner.ts). A `Flow` command is read as it is. Undefined when a
+   * command has no step (a command for another component, a download…): the host then runs the
+   * action as before, inside the run (see the host's duties).
+   */
+  function flowOfCommands(commands) {
+    if (!Array.isArray(commands) || !commands.length) return undefined
+    if (commands.length === 1 && commands[0]?.type === FLOW_COMMAND) return commands[0].data
+    const steps = []
+    const named = (d) => (d && typeof d === 'object' && !Array.isArray(d) ? d : undefined)
+    for (const command of commands) {
+      if (!command || command.targetComponentId) return undefined
+      const data = command.data
+      switch (command.type) {
+        case 'NavigateTo':
+          if (typeof data !== 'string') return undefined
+          steps.push({ type: 'Navigate', route: data })
+          break
+        case 'DispatchEvent': {
+          const event = named(data)
+          if (!event || typeof event.eventName !== 'string') return undefined
+          steps.push(event.detail === null || event.detail === undefined
+            ? { type: 'Emit', event: event.eventName }
+            : { type: 'Emit', event: event.eventName, payload: event.detail })
+          break
+        }
+        case 'CloseModal': {
+          const event = named(data)
+          steps.push(event && typeof event.eventName === 'string'
+            ? { type: 'CloseOverlay', event: event.eventName } : { type: 'CloseOverlay' })
+          break
+        }
+        case 'MarkAsClean': steps.push({ type: 'MarkClean' }); break
+        case 'MarkAsDirty': steps.push({ type: 'MarkDirty' }); break
+        case 'RunAction': {
+          const run = named(data)
+          if (!run || typeof run.actionId !== 'string' || run.targetComponentId) return undefined
+          const parameters = named(run.parameters)
+          steps.push(parameters ? { type: 'RunAction', actionId: run.actionId, parameters } : { type: 'RunAction', actionId: run.actionId })
+          break
+        }
+        default: return undefined
+      }
+    }
+    return { v: FLOW_VERSION, steps }
+  }
+
+  /**
+   * Why a flow's definition can not run, or undefined when it can: checked BEFORE anything runs, so
+   * a broken flow runs none of its steps. Every step is an object with a known `type`; `steps`,
+   * `onSuccess` and `onError` are lists; a RunAction names an action; a condition and the sizes are
+   * bounded. (A `when` that is neither text nor a boolean is not refused here: that step is skipped
+   * with a warning when its turn comes, and the validators report it.)
+   */
+  function flowProblemOf(steps) {
+    let declared = 0
+    const check = (list, depth) => {
+      if (!Array.isArray(list)) return { code: 'invalid', message: 'A flow whose steps are not a list: nothing runs.' }
+      if (depth > MAX_BRANCH_DEPTH) return { code: 'invalid', message: `A flow nested more than ${MAX_BRANCH_DEPTH} branches deep: nothing runs.` }
+      for (const step of list) {
+        if (++declared > MAX_DECLARED_STEPS) return { code: 'invalid', message: `A flow of more than ${MAX_DECLARED_STEPS} steps: nothing runs.` }
+        if (!step || typeof step !== 'object' || Array.isArray(step)) return { code: 'invalid', message: 'A step that is not an object: nothing runs.' }
+        const s = step
+        if (typeof s.type !== 'string' || !FLOW_STEP_TYPES.has(s.type)) {
+          return { code: 'unknown-step', message: `A step of an unknown type (${String(s.type)}): nothing runs.` }
+        }
+        if (typeof s.when === 'string' && s.when.length > MAX_CONDITION_LENGTH) {
+          return { code: 'invalid', message: `A condition longer than ${MAX_CONDITION_LENGTH} characters: nothing runs.` }
+        }
+        if (s.type === 'RunAction') {
+          if (typeof s.actionId !== 'string' || !s.actionId) return { code: 'invalid', message: 'A RunAction step without an action: nothing runs.' }
+          for (const branch of [s.onSuccess, s.onError]) {
+            if (branch === undefined || branch === null) continue
+            const problem = check(branch, depth + 1)
+            if (problem) return problem
+          }
+        } else if ((s.onSuccess !== undefined && s.onSuccess !== null) || (s.onError !== undefined && s.onError !== null)) {
+          return { code: 'invalid', message: `A ${s.type} step with onSuccess or onError: nothing runs.` }
+        }
+      }
+      return undefined
+    }
+    return check(steps, 0)
+  }
+
+  class FlowStepsRun {
+    constructor(host, state) {
+      this.host = host
+      this.state = state
+      // an action of this run failed: a Navigate in its onError still ends the run as an error
+      this.failed = false
+    }
+
+    get didFail() {
+      return this.failed
+    }
+
+    stop(code, message) {
+      this.host.fail(code, message)
+      return 'stopped'
+    }
+
+    async steps(steps) {
+      for (const step of steps ?? []) {
+        const ended = await this.step(step)
+        if (ended !== 'ok') return ended
+      }
+      return 'ok'
+    }
+
+    /** Whether the condition lets the step run: text is evaluated, a boolean means what it says. */
+    allows(step) {
+      const when = step.when
+      if (when === undefined || when === null) return true
+      if (typeof when === 'boolean') return when
+      if (typeof when !== 'string') {
+        this.host.warn('A condition that is not text: the step is skipped.')
+        return false
+      }
+      if (when.trim() === '') return true
+      let decided
+      try {
+        decided = this.host.condition(when)
+      } catch {
+        decided = { ok: false }
+      }
+      if (!decided.ok) {
+        this.host.warn(`The condition "${when}" could not be decided: the step is skipped.`)
+        return false
+      }
+      return !!decided.value
+    }
+
+    async step(step) {
+      const type = step.type
+      // once the overlay holding the firing component is closed, the component is gone by
+      // design: only steps that do not need it may follow, and they need no live view
+      if (this.state.overlay.closed) {
+        if (!FLOW_AFTER_CLOSE.has(type)) {
+          this.host.warn(`A ${type} step after its overlay was closed: the steps end here.`)
+          return 'left'
+        }
+      } else if (!this.host.alive()) {
+        return 'cancelled'
+      }
+      if (!this.allows(step)) return 'ok'
+      if (++this.state.counter.executed > MAX_FLOW_STEPS) {
+        return this.stop('budget', `These steps ran more than ${MAX_FLOW_STEPS} steps: stopped.`)
+      }
+      if (type !== 'RunAction') {
+        let answer
+        try {
+          answer = await withinFlowRun(this.state, () => this.host.apply(stepCommand(step), this.state))
+        } catch {
+          this.host.warn(`A ${type} step could not be applied: the steps end here.`)
+          this.failed = true
+          return 'error'
+        }
+        if (type === 'Navigate') return 'left'
+        if (type === 'CloseOverlay' && answer === 'closed') this.state.overlay.closed = true
+        return 'ok'
+      }
+      const actionId = String(step.actionId)
+      let outcome
+      const inner = this.host.flowOf?.(actionId)
+      if (inner) {
+        const entered = enterFlow(this.host, this.state, actionId, inner)
+        if (typeof entered === 'string') return entered
+        const run = new FlowStepsRun(this.host, entered)
+        outcome = await run.steps(inner.steps)
+        if (run.didFail) this.failed = true
+        if (outcome === 'left' || outcome === 'stopped') return outcome
+      } else {
+        const parameters = step.parameters && typeof step.parameters === 'object' && !Array.isArray(step.parameters)
+          ? step.parameters : undefined
+        try {
+          const answered = await withinFlowRun(this.state, () => this.host.run(actionId, parameters, this.state))
+          const said = answered && typeof answered === 'object' ? answered.outcome : answered
+          outcome = said === 'ok' || said === 'cancelled' ? said : 'error'
+          if (outcome === 'ok' && answered && typeof answered === 'object' && answered.closed === true) {
+            this.state.overlay.closed = true
+          }
+        } catch {
+          outcome = 'error'
+        }
+      }
+      if (!this.state.overlay.closed && !this.host.alive()) return 'cancelled'
+      if (outcome === 'cancelled') return 'cancelled'
+      if (outcome !== 'ok') {
+        this.failed = true
+        const after = await this.steps(step.onError)
+        return after === 'left' || after === 'stopped' || after === 'cancelled' ? after : 'error'
+      }
+      return this.steps(step.onSuccess)
+    }
+  }
+
+  /**
+   * The state of a flow `id` entered from `outer` (or a new run), or why it may not be entered: a
+   * self-call, too deep, an unknown version, a broken definition. The failure is reported here.
+   */
+  function enterFlow(host, outer, id, flow) {
+    const chain = outer ? outer.chain : []
+    const key = id ? host.owner + '\u0000' + id : ''
+    if (key && chain.includes(key)) {
+      const shown = [...chain, key].filter(c => c !== '').map(c => c.slice(c.indexOf('\u0000') + 1))
+      host.fail('cycle', `These steps call themselves (${shown.join(' → ')}): stopped.`)
+      return 'stopped'
+    }
+    // chain[0] is the flow the run started from; the rest, the flows entered since
+    if (outer && chain.length - 1 >= MAX_NESTED_FLOWS) {
+      host.fail('depth', `These steps go more than ${MAX_NESTED_FLOWS} flows deep: stopped.`)
+      return 'stopped'
+    }
+    if (!flow || flow.v !== FLOW_VERSION) {
+      host.fail('unknown-version', `A flow of an unknown version (${String(flow?.v)}): nothing runs.`)
+      return 'stopped'
+    }
+    const problem = flowProblemOf(flow.steps)
+    if (problem) {
+      host.fail(problem.code, problem.message)
+      return 'stopped'
+    }
+    // the chain and the budget are the run's; whether the firing overlay closed is the host's
+    return {
+      chain: [...chain, key],
+      counter: outer ? outer.counter : { executed: 0 },
+      overlay: outer && outer.host === host ? outer.overlay : { closed: false },
+      host,
+    }
+  }
+
+  /**
+   * Runs a `Flow` command's steps on `host` and says how the run ended. `options.id` is the id of the
+   * action the flow belongs to: a RunAction naming it again is a cycle. `options.within` is the run
+   * this one is part of (a flow the host started while handling a step); a flow started
+   * synchronously while the host handles a step joins that run by itself.
+   */
+  async function runFlow(flow, host, options = {}) {
+    const outer = options.within ?? activeFlowRun
+    const state = enterFlow(host, outer, options.id ?? '', flow)
+    if (state === 'stopped') return 'error'
+    const run = new FlowStepsRun(host, state)
+    let ended
+    try {
+      ended = await run.steps(flow.steps)
+    } catch {
+      ended = 'error'
+    }
+    switch (ended) {
+      case 'left': return run.didFail ? 'error' : 'ok'
+      case 'stopped': return 'error'
+      default: return ended
+    }
+  }
+
+
   // Navigation in depth (design/navigation-in-depth.md §5–6): what a COLLECTION the user opened a row
   // from is remembered as — the same behaviour as libs/mateu, the reference.
   //
@@ -24014,7 +24347,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const viewGuard = { generation: 0 }
 
   /** Another screen starts: whatever of the previous one is still in flight will no longer be applied. */
-  function beginView() { return ++viewGuard.generation }
+  function beginView() {
+    const next = ++viewGuard.generation
+    for (const gone of [...viewLeft]) gone()
+    return next
+  }
+  const viewLeft = new Set()
+
+  /** `wait`, or `gone` as soon as another screen starts: a wait nothing would settle any more (a question
+   *  the user left unanswered on the previous screen) must not hold what waits on it for ever. */
+  function unlessViewLeaves(wait, gone) {
+    let leave
+    const left = new Promise((resolve) => { leave = () => resolve(gone) })
+    viewLeft.add(leave)
+    return Promise.race([wait, left]).finally(() => viewLeft.delete(leave))
+  }
 
   /** The current screen (to stamp a request on its way out). */
   function currentView() { return viewGuard.generation }
@@ -25193,7 +25540,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // Mateu renderer follows — transport HEADERS only, nothing in the wire JSON):
   //
   //  - every request to a Mateu endpoint (sync / sse) says who is calling:
-  //      X-Mateu-Renderer: redwood/<version> wire/<major>.<minor>
+  //      X-Mateu-Renderer: redwood/<version> wire/<major>.<minor> flows/1
   //    never a third-party REST source (restSources.mjs fetches those itself, without this header);
   //  - every Mateu response says which deployment answered: X-Mateu-Build (opaque, equality only).
   //    The FIRST build seen per backend (origin + baseUrl, the URL up to `/mateu/`) is the baseline of
@@ -25223,9 +25570,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const RENDERER_HEADER = 'X-Mateu-Renderer'
   const BUILD_HEADER = 'X-Mateu-Build'
 
-  /** `redwood/<version> wire/<major>.<minor>` */
+  /** `redwood/<version> wire/<major>.<minor> flows/1`: `flows/` says this renderer runs the flows that
+   *  wait (core/flowSteps.mjs) — a server warns once when it serves one to a renderer that does not. */
   function rendererHeaderValue(version = rendererVersion(), wire = RENDERER_WIRE_VERSION) {
-    return `${RENDERER_NAME}/${version || 'unknown'} wire/${wire}`
+    return `${RENDERER_NAME}/${version || 'unknown'} wire/${wire} flows/1`
   }
 
   /** Index of the `/mateu/` segment of a URL, or -1 (not a Mateu endpoint). */
@@ -25829,7 +26177,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * verdict: `veil: 'hidden'` = the pressed control shows the wait, the page-wide busy bar must not.
    */
   function markPressedControlBusy(request) {
-    const { actionId, registry } = request || {}
+    const { actionId, registry, flow } = request || {}
     const recent = !!lastPress.control && Date.now() - lastPress.at <= PRESS_GRACE_MS
     // a JET button's own inner <button> is what the click lands on: the busy state is the component's
     // (its display="icons", its width, its label attribute)
@@ -25843,12 +26191,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return busyPresentation({ action: null, label: null, pressed: false })
     }
     const action = busyActionOf(registry, actionId)
+    // a step of a flow that waits: the control that started the flow already shows the whole wait
+    if (!flow && markedControls.some((m) => m.flow && m.control && (!control || m.control === control))) {
+      return { busy: false, text: null, announce: null, veil: 'hidden' }
+    }
     const shown = busyPresentation({ action, label: control ? busyControlLabel(control) : null, pressed: !!control })
     if (shown.announce) announce(shown.announce)
     if (control && !(action && action.background)) {
       markPending(control)
       if (shown.busy) showBusyControl(control, shown.text)
-      markedControls.push({ actionId, control, identity: busyIdentityOf(control), busy: shown.busy, text: shown.text })
+      markedControls.push({ actionId, control, identity: busyIdentityOf(control), busy: shown.busy, text: shown.text, flow: !!flow })
     }
     return shown
   }
@@ -29265,6 +29617,32 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    *  expression evaluated (its value may be undefined: `state.missing`), `{ ok: false }` when it could
    *  not be parsed or evaluated — what an action's `enabledWhen` reads to fail OPEN (actionTree.mjs). */
   function expressionOutcome(expr, rawScope = {}) {
+    return ruleOutcome(expr, rawScope, null)
+  }
+
+  /** The calls a flow step's `when:` may make, the same in the four evaluators (libs/mateu expression.ts). */
+  const CONDITION_METHODS = new Set(['includes', 'startsWith', 'endsWith', 'toLowerCase', 'toUpperCase', 'trim'])
+  const CONDITION_MATH = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil'])
+
+  /**
+   * What a flow step's `when:` decides (core/flowSteps.mjs): `{ ok: true, value }`, or `{ ok: false }`
+   * when it cannot be decided and the step is skipped. The rules' language with ONE difference, the safe
+   * side of a value the browser does not have (a field the user may not see is never sent): reading a
+   * missing key (absent, not null) that nothing guards makes the condition unknown. Guards: `??` (its
+   * left side), `?.` (the whole rest of its chain), `==` / `!=` with null or undefined, `===` / `!==` with undefined
+   * (not with null: a missing value is not null). A read through a null or missing parent without `?.` is
+   * unknown whatever guards it, as are any call but the few above and what JavaScript would throw on. A read counts only
+   * if JavaScript would evaluate it, so here the side of `&&`, `||`, `??` or `? :` that is not taken is
+   * parsed and not evaluated. Rules keep evaluateExpression and its values. 1:1 with libs/mateu
+   * expression.ts (evaluateCondition), pinned by conformance/client/flow-steps.json.
+   */
+  function conditionOutcome(expr, rawScope = {}) {
+    return ruleOutcome(expr, rawScope, { absent: new Set(), reads: 0, dead: 0, last: null })
+  }
+
+  /** `track` is null for a rule; for a condition it holds the unguarded reads of a missing key
+   *  (`absent`), how deep in a side not taken the parser is (`dead`) and what the last operand was. */
+  function ruleOutcome(expr, rawScope, track) {
     const scope = withRouteScope(rawScope)
     if (expr == null) return { ok: true, value: undefined }
     const src = String(expr).trim()
@@ -29275,25 +29653,55 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const peek = (v) => tokens[p] && tokens[p].v === v && tokens[p].t === 'op'
     const take = (v) => { if (peek(v)) { p++; return true } return false }
     const expect = (v) => { if (!take(v)) throw new SyntaxError('expected ' + v) }
+    // a condition does not evaluate the side JavaScript would not; a rule evaluates both, as always
+    const side = (taken, parse) => {
+      if (!track || taken) return parse()
+      track.dead++
+      try { return parse() } finally { track.dead-- }
+    }
+    const operand = (last) => { if (track) track.last = last }
+    const guard = (last) => { if (last && last.read) track.absent.delete(last.read) }
+    /** What JavaScript would have thrown on: the condition is unknown, whatever guards it. */
+    const refuse = (what) => { throw new TypeError(what) }
+    const equality = (loose, compare) => {
+      // `=== null` asks nothing about a missing value; the other three spellings do
+      const asks = (last) => !!last && (last.nullish === 'undefined' || (loose && last.nullish === 'null'))
+      const left = track && track.last
+      const right = rel()
+      if (track) {
+        if (asks(track.last)) guard(left)
+        if (asks(left)) guard(track.last)
+        operand(null)
+      }
+      return compare(right)
+    }
     const ternary = () => {
       const c = or()
-      if (take('?')) { const a = ternary(); expect(':'); const b = ternary(); return c ? a : b }
+      if (take('?')) {
+        const a = side(c, ternary); expect(':'); const b = side(!c, ternary)
+        operand(null)
+        return c ? a : b
+      }
       return c
     }
     const or = () => {
       let l = and()
       for (;;) {
-        if (take('||')) { const r = and(); l = l || r } else if (take('??')) { const r = and(); l = l ?? r } else return l
+        if (take('||')) { const r = side(!l, and); l = l || r } else if (take('??')) {
+          if (track) guard(track.last)
+          const r = side(l == null, and); l = l ?? r
+        } else return l
+        operand(null)
       }
     }
-    const and = () => { let l = eq(); while (take('&&')) { const r = eq(); l = l && r } return l }
+    const and = () => { let l = eq(); while (take('&&')) { const r = side(l, eq); l = l && r; operand(null) } return l }
     const eq = () => {
       let l = rel()
       for (;;) {
         // eslint-disable-next-line eqeqeq
-        if (take('===')) l = l === rel(); else if (take('!==')) l = l !== rel()
+        if (take('===')) l = equality(false, (r) => l === r); else if (take('!==')) l = equality(false, (r) => l !== r)
         // eslint-disable-next-line eqeqeq
-        else if (take('==')) l = l == rel(); else if (take('!=')) l = l != rel()
+        else if (take('==')) l = equality(true, (r) => l == r); else if (take('!=')) l = equality(true, (r) => l != r)
         else return l
       }
     }
@@ -29303,23 +29711,26 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         if (take('<=')) l = l <= add(); else if (take('>=')) l = l >= add()
         else if (take('<')) l = l < add(); else if (take('>')) l = l > add()
         else return l
+        operand(null)
       }
     }
     const add = () => {
       let l = mul()
-      for (;;) { if (take('+')) l = l + mul(); else if (take('-')) l = l - mul(); else return l }
+      for (;;) { if (take('+')) l = l + mul(); else if (take('-')) l = l - mul(); else return l; operand(null) }
     }
     const mul = () => {
       let l = unary()
       for (;;) {
         if (take('*')) l = l * unary(); else if (take('/')) l = l / unary(); else if (take('%')) l = l % unary()
         else return l
+        operand(null)
       }
     }
     const unary = () => {
-      if (take('!')) return !unary()
-      if (take('-')) return -unary()
-      if (take('+')) return +unary()
+      const negate = (v) => { operand(null); return v }
+      if (take('!')) return negate(!unary())
+      if (take('-')) return negate(-unary())
+      if (take('+')) return negate(+unary())
       return postfix()
     }
     const args = () => {
@@ -29331,20 +29742,42 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       expect(')')
       return out
     }
+    // a condition's member read: a missing key is remembered; a member of nothing is refused, as JavaScript does
+    const member = (v, name, guarded) => {
+      if (!track) return ruleMember(v, name)
+      if (track.dead) return undefined
+      if (v == null) refuse('Cannot read ' + String(name))
+      const value = ruleMember(v, name)
+      const read = ++track.reads
+      if (value === undefined && !guarded) track.absent.add(read)
+      operand({ read })
+      return value
+    }
     const postfix = () => {
       let v = primary()
       // once a `?.` met null/undefined the rest of the chain is skipped (parsed, not evaluated)
       let short = false
+      let soft = false // in a condition, `?.` guards the whole rest of its chain
       for (;;) {
         const optional = take('?.')
-        if (optional && v == null) short = true
+        if (optional && track && !short) guard(track.last)
+        if (optional && track) soft = true
+        if ((optional || (soft && (peek('.') || peek('[')))) && v == null) short = true
         if (take('.') || (optional && tokens[p] && tokens[p].t === 'id')) {
           const tok = tokens[p++]
           if (!tok || tok.t !== 'id') throw new SyntaxError('expected a property name')
           const name = tok.v
+          if (track && peek('(')) {
+            // in the parts not evaluated too: such a condition is not supported at all
+            if (!(v === RULE_MATH ? CONDITION_MATH : CONDITION_METHODS).has(name)) refuse(name + ' may not be called in a when')
+            if (soft && v == null) short = true
+          }
           if (take('(')) {
-            const a = args()
-            if (short) continue
+            const a = side(!short, args)
+            operand(null)
+            if (short || (track && track.dead)) continue
+            // the methods below read a missing text as '': JavaScript would throw
+            if (track && (v == null || typeof v[name] !== 'function')) refuse(name + ' is not a function')
             if (v === RULE_MATH) {
               if (!Object.prototype.hasOwnProperty.call(RULE_MATH, name)) throw new TypeError('Math.' + name + ' is not callable here')
               v = RULE_MATH[name](...a)
@@ -29354,11 +29787,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             if (!Object.prototype.hasOwnProperty.call(METHODS, name)) throw new TypeError(name + ' is not callable here')
             v = METHODS[name](v, a)
           } else {
-            v = short ? undefined : ruleMember(v, name)
+            v = short ? undefined : member(v, name, soft)
           }
         } else if (take('[')) {
-          const k = ternary(); expect(']')
-          v = short ? undefined : ruleMember(v, k)
+          const k = side(!short, ternary); expect(']')
+          v = short ? undefined : member(v, k, soft)
         } else if (optional) {
           throw new SyntaxError('unexpected ?.')
         } else return short ? undefined : v
@@ -29367,11 +29800,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const primary = () => {
       const tok = tokens[p++]
       if (!tok) throw new SyntaxError('unexpected end')
+      operand(tok.t === 'id' && (tok.v === 'null' || tok.v === 'undefined') ? { nullish: tok.v } : null)
       if (tok.t === 'num' || tok.t === 'str' || tok.t === 're') return tok.v
       if (tok.t === 'op' && tok.v === '(') {
         const v = ternary()
         // a parenthesis left open at the very END is forgiven (a rule half-typed still evaluates)
-        if (!take(')') && p < tokens.length) throw new SyntaxError('expected )')
+        if (!take(')') && (track || p < tokens.length)) throw new SyntaxError('expected )')
         return v
       }
       if (tok.t === 'op' && tok.v === '[') {
@@ -29380,6 +29814,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           arr.push(ternary())
           if (!take(',')) break
         }
+        operand(null)
         expect(']'); return arr
       }
       if (tok.t === 'id') {
@@ -29392,15 +29827,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         if (tok.v === 'Math') return RULE_MATH
         // a call of an allowed global function (encodeURIComponent(…))
         if (Object.prototype.hasOwnProperty.call(RULE_GLOBAL_FUNCTIONS, tok.v) && take('(')) {
+          if (track) refuse(tok.v + ' may not be called in a when')
           return RULE_GLOBAL_FUNCTIONS[tok.v](...args())
         }
+        if (track && !track.dead) refuse(tok.v + ' is not defined')
         return undefined
       }
       throw new SyntaxError('unexpected ' + tok.v)
     }
     try {
       const v = ternary()
-      return p === tokens.length ? { ok: true, value: v } : { ok: false, value: undefined }
+      return p === tokens.length && !(track && track.absent.size) ? { ok: true, value: v } : { ok: false, value: undefined }
     } catch (e) {
       return { ok: false, value: undefined }
     }
@@ -30439,6 +30876,26 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const CHROME_NAVIGATION_ACTIONS = Object.freeze(['__goToParent', '__peerPrev', '__peerNext', '__notFoundBack'])
 
   /**
+   * Runs one of {@link CHROME_NAVIGATION_ACTIONS}; false when `actionId` is none of them. Each goes the
+   * way the menu's navigations go (navigation-requested, which the shell listens to), to where the
+   * page says: the automatic trail's parent, the route the server sent with the NOT FOUND page (the
+   * parent of the record that does not exist, or home), or the peer record (PeerNavigationSupplier / a
+   * YAML `peerNav:`; a side without a route is drawn disabled, so it never gets here).
+   */
+  function runChromeNavigation(actionId, vars, doc = document) {
+    if (!CHROME_NAVIGATION_ACTIONS.includes(actionId)) return false
+    const header = vars.mateuPageHeader || {}
+    if (actionId === '__peerPrev' || actionId === '__peerNext') {
+      const peer = actionId === '__peerPrev' ? header.prevRoute : header.nextRoute
+      if (peer) requestPeerNavigation(peer, vars.mateuRegistry)
+      return true
+    }
+    const route = actionId === '__goToParent' ? header.parentRoute : (vars.mateuNotFound || {}).backRoute
+    if (route) doc.dispatchEvent(new CustomEvent('navigation-requested', { detail: { route }, bubbles: true, composed: true }))
+    return true
+  }
+
+  /**
    * Whether a content button's action is CLAIMED by something on screen — a context (page, overlay,
    * island, micro frontend) that advertises it (its actions, a `prefix*` wildcard included, or its
    * declared flows) or the app's action catalogue. Vaadin's rule (mateu-component sends only what it
@@ -30486,8 +30943,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   function pageFlowOf(reg, actionId, scope, contextId = HOST_ID) {
     // `contextId`: a SURFACE of its own (an inline island, a MicroFrontend) owns ITS actions the same way
-    const host = reg && reg.contexts ? reg.contexts[contextId || HOST_ID] : null
-    const own = [...((host && host.declaredActions) || []), ...((host && host.tree && host.tree.actions) || [])]
+    const contexts = (reg && reg.contexts) || {}
+    const host = contexts[contextId || HOST_ID]
+    // a form open in a drawer or a dialog owns ITS actions before the page under it does
+    const stack = (reg && reg.stack) || []
+    const top = (contextId || HOST_ID) === HOST_ID && stack.length ? contexts[stack[stack.length - 1]] : null
+    const own = [...((top && top.declaredActions) || []), ...((top && top.surface && top.surface.actions) || []),
+      ...((host && host.declaredActions) || []), ...((host && host.tree && host.tree.actions) || [])]
       .find((a) => a && a.id === actionId)
     const commands = own ? flowCommandsOf(own) : flowCommandsOf(catalogueActionOf(reg && reg.shell, actionId))
     return resolveFlowCommands(commands, scope)
@@ -30498,7 +30960,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * flows' commands — a CloseOverlay closes the top overlay), `navigate` ({route} in-app, or {url}),
    * the bus `events` ({name, detail}), the `serverActions` to dispatch app-level (a RunAction rule
    * with no declared flow, or a flow's RunAction step) and `dirty` (true/false when a flow marked the
-   * screen, null otherwise). RunJS rules are not run (the VB CSP forbids eval) — they are reported
+   * screen, null otherwise); `flows`: the ids of the flows that wait, for the chain to run. RunJS rules are not run (the VB CSP forbids eval) — they are reported
    * in `skipped`.
    */
   function runShellAction(plan, actionId, depth) {
@@ -30507,6 +30969,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       plan.serverActions.push(actionId)
       return
     }
+    // a flow that WAITS (flowHost.mjs) cannot be planned ahead: the chain runs it step by step
+    if (commands.some((c) => c && c.type === 'Flow')) {
+      plan.flows.push(actionId)
+      return
+    }
+    applyShellCommands(plan, commands, depth)
+  }
+
+  /** The commands of a shell flow reduced into `plan`; also one step of a waiting flow ({@link shellStepPlanOf}). */
+  function applyShellCommands(plan, commands, depth) {
     const next = reduceContexts(plan.reg, { commands, fragments: [], messages: [] }, { initiator: HOST_ID })
     const effects = next.effects || {}
     plan.reg = next
@@ -30527,8 +30999,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
   }
 
+  const emptyShellPlan = (reg) => ({ reg, navigate: null, events: [], serverActions: [], flows: [], dirty: null, skipped: [] })
+
+  /** The plan of ONE step's commands of a waiting shell flow, applied by the shell chain like a leaf's. */
+  function shellStepPlanOf(reg, commands) {
+    const plan = emptyShellPlan(reg)
+    applyShellCommands(plan, commands, 0)
+    return plan
+  }
+
   function menuRulePlanOf(reg, rules) {
-    const plan = { reg, navigate: null, events: [], serverActions: [], dirty: null, skipped: [] }
+    const plan = emptyShellPlan(reg)
     for (const rule of rules || []) {
       if (!rule) continue
       if (rule.action !== 'RunAction' || !rule.actionId) {
@@ -37126,7 +37607,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 7b6bee3c107f2dafbd14f027ff8b8422a0d74da0e5a2f5bd9996ec6fed424ea3
+  // source sha256 11a57d9920fd668cbd7a8a3f537c1bd6c8b04740a342424cae7752dcb695690d
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -37675,6 +38156,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       Object.defineProperty(exports, "requiredValidationsOf", { enumerable: true, get: () => requiredValidationsOf });
       Object.defineProperty(exports, "lowerStep", { enumerable: true, get: () => lowerStep });
       Object.defineProperty(exports, "lowerAction", { enumerable: true, get: () => lowerAction });
+      Object.defineProperty(exports, "flowWaits", { enumerable: true, get: () => flowWaits });
       Object.defineProperty(exports, "resolveAppVariant", { enumerable: true, get: () => resolveAppVariant });
       Object.defineProperty(exports, "shellShortcuts", { enumerable: true, get: () => shellShortcuts });
       Object.defineProperty(exports, "idleSessionOf", { enumerable: true, get: () => idleSessionOf });
@@ -37957,8 +38439,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           const { description: _description, ...withoutDescription } = action
           if (!Array.isArray(withoutDescription.steps)) return withoutDescription
           const { steps, ...rest } = withoutDescription
+          // a flow that waits (a `when`, or a RunAction with onSuccess / onError) travels as ONE `Flow`
+          // command with the steps as authored (the server's ActionDtoMapper); the interpreter checks them
+          if (flowWaits(steps             )) {
+              return { ...rest, commands: [{ targetComponentId: null, type: 'Flow', data: { v: 1, steps } }] }
+          }
           const commands = (steps                             ).map(lowerStep).filter(Boolean)
           return commands.length ? { ...rest, commands } : rest
+      }
+
+      /** Whether a flow waits: a step with a condition (anything but blank text) or a branch (not null). */
+      function flowWaits(steps           )          {
+          return steps.some((step) => {
+              if (!step || typeof step !== 'object') return false
+              const s = step
+              const when = s.when
+              if (when !== undefined && when !== null && !(typeof when === 'string' && when.trim() === '')) return true
+              return (s.onSuccess !== undefined && s.onSuccess !== null) || (s.onError !== undefined && s.onError !== null)
+          })
       }
 
       /** The server's `Humanizer.toCamelCase`: where a menu entry with no route of its own points. */
@@ -40838,10 +41336,46 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // How a run of an action ended, for whoever waits on it (a flow's next step): 'ok', 'error' (it
+  // failed, or was refused before it was sent) or 'cancelled' (nothing ran and nobody has to hear
+  // about it: the user said no, a double press, the screen is gone). The chains return it; the
+  // IntelliJ plugin tells the same three apart (state/ActionOutcome.kt).
+
+
+
+  /**
+   * The outcome an answer tells — an increment, or all of a stream's. ANY error message means it
+   * failed, and so does an answer still HELD for a step-up nobody asked about (a stream asks for
+   * none): the action did not run. A task of a stream that ended failed is a failure too; one the
+   * user cancelled is a cancel (the web's streamOutcome.ts).
+   */
+  function answerOutcomeOf(answer) {
+    if (isDuplicateAnswer(answer)) return 'cancelled'
+    const increments = Array.isArray(answer) ? answer : [answer]
+    if (increments.some((inc) => unconfirmedStepUpOf(inc) === 'cancelled')) return 'cancelled'
+    const failed = increments.some((inc) => isErrorAnswer(inc) || !!unconfirmedStepUpOf(inc) || !!stepUpChallengeOf(inc))
+    const tasks = new Map()
+    for (const inc of increments) {
+      for (const c of (inc && inc.commands) || []) {
+        if (c && c.type === 'Progress' && c.data && c.data.taskId) tasks.set(c.data.taskId, c.data.state)
+      }
+    }
+    const ends = [...tasks.values()]
+    if (failed || ends.includes('failed')) return 'error'
+    return ends.includes('cancelled') ? 'cancelled' : 'ok'
+  }
+
+  /** The outcome of a run that threw: a screen that is gone cancels it, anything else is a failure. */
+  function failureOutcomeOf(error) {
+    return isStaleResponse(error) ? 'cancelled' : 'error'
+  }
+
+
   // Bridge transport — contract CONFIRMED against demo/demo-vb (see DESIGN-NOTES
   // "Transport"): shell bootstrap through sync/_no_route with actionId '__load__'; everything else
   // through sync/{route|_no_route} with actionId '' on loads. SINGLE source: this file is
   // tested in Node (capture.mjs) and packaged as AMD for VB (make-amd.mjs).
+
 
 
 
@@ -41285,9 +41819,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         release()
         // an action the user did not confirm did not run: nothing follows a "no", and when every attempt
         // was refused it failed (its OnError follows)
-        const unconfirmed = unconfirmedStepUpOf(inc)
-        if (inc && unconfirmed !== 'cancelled') (unconfirmed || isErrorAnswer(inc) ? actionFailed : actionSucceeded)(source, actionId)
-        if (unconfirmed) return inc // as marked: a REST action reads the mark
+        const outcome = inc ? answerOutcomeOf(inc) : 'cancelled'
+        if (outcome === 'ok') actionSucceeded(source, actionId)
+        if (outcome === 'error') actionFailed(source, actionId)
+        if (unconfirmedStepUpOf(inc)) return inc // as marked: a REST action (and a flow) reads the mark
         // …and whatever an older remote still sends, the window is not the island's to name
         return outbound.embeddedChrome || outbound.windowless ? withoutWindowCommands(inc) : inc
       }, (e) => { release(); throw e })
@@ -41857,6 +42392,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the increment is reduced AS the surface's (initiator): its MarkAsClean/Dirty land on it and the
     // bus events it emits carry it as their source
     // (a list in a tab neither names nor moves the window: a server that says so is not followed)
+    const outcome = flow ? 'ok' : answerOutcomeOf(increment)
     let next = reduceContexts(reg, isEmbeddedMediator(ctx) ? withoutWindowCommands(increment) : increment, { initiator: surfaceId })
     const toasts = [...(next.effects.toasts || [])]
     // where the surface's answer (or flow) sends the page: the reductions below must not lose it
@@ -41881,7 +42417,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const returnedConfirms = returnedConfirmDialogsOf(increment)
     // an answer that re-rendered the host brings fresh inline islands: register them (no I/O)
     next = await ensureInlineIslands(outbound.baseUrl, next, extra)
-    return { ...next, effects: { ...next.effects, toasts, returnedConfirms, navigate: navigate || next.effects.navigate || null } }
+    return { ...next, effects: { ...next.effects, toasts, returnedConfirms, outcome, navigate: navigate || next.effects.navigate || null } }
   }
 
   /**
@@ -46737,6 +47273,184 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // The flows that WAIT, on this renderer: which declared flow needs the step runner, and the host the
+  // interpreter (core/flowSteps.mjs) runs on. The VB chain runMateuFlow gives it the two things only a
+  // chain can do — run an action, apply a step's command —; the shell's menu does the same with its own.
+
+
+
+
+
+
+
+
+
+  /** The id runMateuAction gets with a step's command, already an increment (nothing is sent). */
+  const FLOW_STEP_ACTION = '__flowStep__'
+
+  /** Does this flow wait — itself, or in a flow one of its RunActions names? A plain one does not. */
+  function flowWaits(commands, commandsOf, seen = []) {
+    if (!commands) return false
+    if (commands.some((c) => c && c.type === FLOW_COMMAND)) return true
+    return commands.some((c) => {
+      const id = c && c.type === 'RunAction' && c.data && c.data.actionId
+      return !!id && !seen.includes(id) && flowWaits(commandsOf(id), commandsOf, [...seen, id])
+    })
+  }
+
+  /** The declared flow `actionId` names for the page or a surface (`contextId`), as steps, or undefined. */
+  function declaredFlowOf(reg, actionId, contextId = HOST_ID) {
+    return flowOfCommands(pageFlowOf(reg, actionId, undefined, contextId) || undefined)
+  }
+
+  /** The same, only when it needs the step runner: any other flow stays a list of commands, as before. */
+  function waitingFlowOf(reg, actionId, contextId = HOST_ID) {
+    const commandsOf = (id) => pageFlowOf(reg, id, undefined, contextId)
+    return flowWaits(commandsOf(actionId), commandsOf) ? declaredFlowOf(reg, actionId, contextId) : undefined
+  }
+
+  /** A flow of the app shell (its own, then the catalogue's) that needs the step runner, or undefined. */
+  function waitingShellFlowOf(reg, actionId) {
+    const commandsOf = (id) => shellFlowOf(reg && reg.shell, id)
+    const commands = commandsOf(actionId)
+    return flowWaits(commands, commandsOf) ? flowOfCommands(commands) : undefined
+  }
+
+  /** What the steps of a flow of `surfaceId` (absent: the page, or its open drawer) read now. */
+  function flowScopeOf({ vars, page, surfaceId, seed, parameters }) {
+    const reg = vars.mateuRegistry
+    const ctx = reg.contexts[surfaceId || (reg.stack || [])[(reg.stack || []).length - 1] || HOST_ID] || {}
+    let state
+    if (surfaceId) {
+      state = { ...(ctx.state || {}), ...(surfaceId === vars.mateuIslandId ? page.mateuIslandDraft : {}) }
+      for (const key of Object.keys(seed || {})) if (state[key] == null) state[key] = seed[key]
+    } else {
+      // the state an action would send: the form with what is typed, the rows marked in the listing
+      state = outboundActionOf(reg, FLOW_STEP_ACTION, {
+        draft: page.mateuDraft, drawerDraft: page.mateuDrawerDraft, listing: vars.mateuListing,
+        listingRows: vars.mateuListingRows, listingSelection: vars.mateuListingSelection,
+      }).componentState
+    }
+    return {
+      state: { ...(state || {}), ...(parameters || {}) }, data: ctx.data || {},
+      appState: vars.mateuAppState || {}, appData: reg.appData || {},
+    }
+  }
+
+  /** What a flow of the menu reads: the app and the route on screen; it belongs to no page, so its
+   *  `state` and `data` are empty (`state.x` is a value it does not have: that step is skipped). */
+  function shellFlowScopeOf(vars) {
+    const reg = vars.mateuRegistry
+    const { route } = withRouteScope({ data: ((reg.contexts || {})[HOST_ID] || {}).data })
+    return { state: {}, data: {}, appState: vars.mateuAppState || {}, appData: reg.appData || {}, route }
+  }
+
+  /**
+   * What fired the flow: `on(reg)` = still on screen (the page, its overlay — also one its own answer drew
+   * again, which has another id — or the surface); `dismissed()` = an overlay the USER closed.
+   */
+  function flowOwnerOf(reg, surfaceId) {
+    const index = surfaceId ? -1 : (reg.stack || []).length - 1
+    if (index < 0) return { name: surfaceId ? 'surface:' + surfaceId : 'page', on: (now) => !surfaceId || !!(now.contexts || {})[surfaceId], dismissed: () => false }
+    const id = reg.stack[index]
+    const kindOf = (ctx) => (ctx && ((ctx.surface && ctx.surface.serverSideType) || (ctx.tree && ctx.tree.serverSideType))) || null
+    const kind = kindOf(reg.contexts[id])
+    forgetOverlayDismissed(id)
+    return {
+      name: 'overlay:' + id,
+      dismissed: () => wasOverlayDismissed(id),
+      on: (now) => {
+        const stack = now.stack || []
+        return stack.includes(id) || (!!stack[index] && !!kind && kindOf(now.contexts[stack[index]]) === kind)
+      },
+    }
+  }
+
+  /**
+   * The flows running now. Keyed by the screen too: one left waiting on a screen that is gone (a question
+   * nobody answered) does not hold the button of the next one.
+   */
+  const runningFlows = new Set()
+
+  /** The runs whose step a chain is handling now, by a text: what a VB chain can be given and hands back. */
+  const openFlowRuns = new Map()
+  let lastFlowRun = 0
+  async function handingOver(run, call) {
+    const key = 'flow-' + (++lastFlowRun)
+    openFlowRuns.set(key, run)
+    try { return await call(key) } finally { openFlowRuns.delete(key) }
+  }
+
+  /**
+   * Runs a waiting flow and says how it ended. One run at a time per owner and flow: a second click is
+   * ignored ('cancelled'). The control that started it stays busy for the whole run.
+   * @param {object} o { flow, id, surfaceId, seed, parameters, vars, page, scope (instead of the page's),
+   *   flowOf, applyIncrement(increment, run), runAction(actionId, parameters, run) → outcome, notify(toast),
+   *   within: the `run` text one of these two was given, when what it set off starts this flow }
+   */
+  async function runWaitingFlow(o) {
+    const { flow, id, surfaceId, vars } = o
+    const view = currentView()
+    const slot = [view, surfaceId || '', id].join('::')
+    // part of another run: that one holds the button, and its chain stops a flow that calls itself
+    const outer = openFlowRuns.get(o.within)
+    if (!outer && runningFlows.has(slot)) return 'cancelled'
+    if (!outer) runningFlows.add(slot)
+    if (!outer) markPressedControlBusy({ actionId: id, registry: vars.mateuRegistry, flow: true })
+    const owner = flowOwnerOf(vars.mateuRegistry, surfaceId)
+    const alive = () => currentView() === view && !owner.dismissed() && owner.on(vars.mateuRegistry)
+    /** An answer or a step closed the overlay the flow was fired from (not the user, nor a page left). */
+    const closedIt = () => currentView() === view && !owner.dismissed() && !owner.on(vars.mateuRegistry)
+    let left = null // what the steps after its own overlay closed read: the state it closed with
+    const scope = () => left || (o.scope ? o.scope() : flowScopeOf(o))
+    const host = {
+      owner: o.shell ? 'shell' : owner.name,
+      async apply(command, run) {
+        const read = scope()
+        const increment = { commands: resolveFlowCommands([command], read), fragments: [], messages: [], flowStep: { initiator: surfaceId } }
+        await handingOver(run, (key) => o.applyIncrement(increment, key))
+        if (left || command.type !== 'CloseModal' || !closedIt()) return 'stay'
+        left = read
+        return 'closed'
+      },
+      async run(actionId, params, run) {
+        if (!o.shell && !contentActionIsClaimed(vars.mateuRegistry, actionId)) {
+          // (still sent: a list's own `search` is declared by nobody; the server refuses an unknown one)
+          console.warn(`Mateu: nothing on this page declares the action "${actionId}" a step runs.`)
+        }
+        // the action says what went wrong itself (its message, the error band): here only how it ended
+        const read = scope()
+        let outcome
+        try {
+          outcome = await handingOver(run, (key) => unlessViewLeaves(o.runAction(actionId, params, key), 'cancelled'))
+        } catch (e) { return failureOutcomeOf(e) }
+        if (outcome !== 'ok' || surfaceId || left || !closedIt()) return outcome
+        left = read // a drawer's Save that closes it: what follows reads the state it closed with
+        return { outcome, closed: true }
+      },
+      flowOf: o.flowOf || ((actionId) => declaredFlowOf(vars.mateuRegistry, actionId, surfaceId || HOST_ID)),
+      condition: (expr) => conditionOutcome(expr, scope()),
+      alive,
+      warn: (message) => console.warn('Mateu: ' + message),
+      fail(code, message) {
+        console.error('Mateu: ' + message)
+        failure = { text: chromeText('flowStopped'), variant: 'error' }
+      },
+    }
+    let failure = null
+    try {
+      const outcome = await runFlow(flow, host, { id, within: outer })
+      if (failure && currentView() === view) await o.notify(failure)
+      return outcome
+    } finally {
+      if (!outer) {
+        runningFlows.delete(slot)
+        clearPressedControlBusy({ actionId: id })
+      }
+    }
+  }
+
+
 
 
 
@@ -51503,6 +52217,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     isMenuRuleId,
     menuRulesOf,
     menuRulePlanOf,
+    shellStepPlanOf,
     // unsaved changes when the window goes away (reload / close): the browser's own prompt
     installUnsavedChangesGuard,
     // unsaved changes before a LEAVE action (Cancel, back to the list…): the navigation question
@@ -51542,6 +52257,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     withoutOverlays,
     // the ACTION catalogue: a page button / menu leaf runs the owner's flow, then the catalogue's
     pageFlowOf,
+    // the flows that wait (core/flowSteps.mjs) and what runs them (flowHost.mjs)
+    FLOW_STEP_ACTION,
+    declaredFlowOf,
+    waitingFlowOf,
+    waitingShellFlowOf,
+    shellFlowScopeOf,
+    flowOfCommands,
+    shellFlowOf,
+    runWaitingFlow,
+    runChromeNavigation,
     catalogueActionOf,
     dismissOverlay,
     // @Searchable: el selector en su diálogo, y los chips del campo
@@ -51675,6 +52400,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     pendingActions,
     // a dropped double press answers this: the chain that asked stops (R-4)
     isDuplicateAnswer,
+    // how a run ended ('ok' | 'error' | 'cancelled'): what the action chains return
+    answerOutcomeOf,
+    failureOutcomeOf,
     offersRetry,
     setTransportHooks,
     authHeadersOf,

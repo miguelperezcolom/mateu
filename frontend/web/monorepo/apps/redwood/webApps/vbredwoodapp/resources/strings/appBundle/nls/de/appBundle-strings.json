@@ -349,6 +349,7 @@
   "idleTitle": "Sind Sie noch da?",
   "idleMessage": "Zu Ihrer Sicherheit werden Sie in {seconds} Sekunden abgemeldet.",
   "idleStay": "Angemeldet bleiben",
+  "flowStopped": "Diese Schritte wurden angehalten: Ihre Definition enthält einen Fehler.",
   "stepUpTitle": "Bestätigen Sie, dass Sie es sind",
   "stepUpCodePrompt": "Geben Sie den Code aus Ihrer Authentifizierungs-App ein.",
   "stepUpPasswordPrompt": "Geben Sie Ihr Passwort ein.",

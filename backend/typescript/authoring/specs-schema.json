@@ -346,6 +346,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -390,6 +394,9 @@
         },
         "cssClasses" : {
           "type" : "string"
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load"
         },
         "note" : {
           "type" : "string",
@@ -532,6 +539,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -688,6 +699,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -746,6 +761,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -823,6 +842,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -1074,6 +1097,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -1127,6 +1154,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -1191,6 +1222,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -1232,6 +1267,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -1291,6 +1330,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -1337,6 +1380,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -1375,6 +1422,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -1415,6 +1466,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -1450,6 +1505,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -1504,6 +1563,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -1545,6 +1608,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -1645,6 +1712,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -1715,6 +1786,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -1797,6 +1872,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -1893,6 +1972,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -1958,6 +2041,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -2047,6 +2134,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -2088,6 +2179,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -2193,6 +2288,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -2237,6 +2336,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -2290,6 +2393,9 @@
           "const" : "CloseOverlay"
         },
         "event" : {
+          "type" : "string"
+        },
+        "when" : {
           "type" : "string"
         }
       }
@@ -2379,6 +2485,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -2438,6 +2548,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -2723,6 +2837,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -2786,6 +2904,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -2838,6 +2960,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -2930,6 +3056,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -2974,6 +3104,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -3029,6 +3163,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -3074,6 +3212,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -3125,6 +3267,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -3188,6 +3334,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -3239,6 +3389,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -3273,6 +3427,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -3354,6 +3512,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -3433,6 +3595,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -3471,6 +3637,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -3513,6 +3683,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -3616,6 +3790,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -3681,6 +3859,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -3729,6 +3911,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -3761,6 +3947,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -3787,7 +3977,10 @@
         "event" : {
           "type" : "string"
         },
-        "payload" : { }
+        "payload" : { },
+        "when" : {
+          "type" : "string"
+        }
       }
     },
     "EmptyState" : {
@@ -3826,6 +4019,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -3889,6 +4086,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -3954,6 +4155,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -4030,6 +4235,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -4153,6 +4362,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -4219,6 +4432,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -4319,6 +4536,9 @@
         },
         "autoOpen" : {
           "type" : "boolean"
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load"
         },
         "note" : {
           "type" : "string",
@@ -4447,6 +4667,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -4485,6 +4709,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -4664,6 +4892,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -4723,6 +4955,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -4797,6 +5033,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -4842,6 +5082,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -4891,6 +5135,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -4932,6 +5180,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -4997,6 +5249,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -5039,6 +5295,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -5080,6 +5340,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -5125,6 +5389,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -5236,6 +5504,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -5368,6 +5640,9 @@
         "labelPath" : {
           "type" : "string"
         },
+        "load" : {
+          "$ref" : "#/$defs/Load"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -5420,6 +5695,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -5549,6 +5828,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -5625,6 +5908,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -5706,6 +5993,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -5745,6 +6036,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -5788,6 +6083,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -5866,6 +6165,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -5928,6 +6231,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -6022,6 +6329,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -6259,6 +6570,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -6276,6 +6591,64 @@
     "ListingType" : {
       "type" : "string",
       "enum" : [ "table", "card" ]
+    },
+    "Load" : {
+      "type" : "object",
+      "properties" : {
+        "source" : {
+          "$ref" : "#/$defs/RestDataSource"
+        },
+        "action" : {
+          "type" : "string"
+        },
+        "resultPath" : {
+          "type" : "string"
+        },
+        "into" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "on" : {
+          "type" : "string"
+        },
+        "placeholder" : {
+          "type" : [ "string", "object" ]
+        },
+        "placeholderCount" : {
+          "type" : "integer"
+        },
+        "reloadAfter" : {
+          "type" : "array",
+          "items" : {
+            "type" : "string"
+          }
+        },
+        "batch" : {
+          "$ref" : "#/$defs/LoadBatch"
+        }
+      }
+    },
+    "LoadBatch" : {
+      "type" : "object",
+      "properties" : {
+        "source" : {
+          "$ref" : "#/$defs/RestDataSource"
+        },
+        "key" : {
+          "type" : "string"
+        },
+        "rowKey" : {
+          "type" : "string"
+        },
+        "itemsPath" : {
+          "type" : "string"
+        },
+        "valuePath" : {
+          "type" : "string"
+        }
+      }
     },
     "Map" : {
       "description" : "A street map: tiles centred on `position` (\"lat, lon\") at `zoom`, with optional `markers`.",
@@ -6319,6 +6692,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -6365,6 +6742,9 @@
         "type" : {
           "type" : "string",
           "const" : "MarkClean"
+        },
+        "when" : {
+          "type" : "string"
         }
       }
     },
@@ -6376,6 +6756,9 @@
         "type" : {
           "type" : "string",
           "const" : "MarkDirty"
+        },
+        "when" : {
+          "type" : "string"
         }
       }
     },
@@ -6400,6 +6783,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -6448,6 +6835,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -6638,6 +7029,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -6867,6 +7262,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -6974,6 +7373,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -7015,6 +7418,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -7121,6 +7528,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -7230,6 +7641,9 @@
         "lowerIsBetter" : {
           "type" : "boolean"
         },
+        "load" : {
+          "$ref" : "#/$defs/Load"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -7296,6 +7710,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -7352,6 +7770,9 @@
         },
         "route" : {
           "type" : "string"
+        },
+        "when" : {
+          "type" : "string"
         }
       }
     },
@@ -7388,6 +7809,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -7461,6 +7886,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -7499,6 +7928,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -7574,6 +8007,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -7769,6 +8206,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -7901,6 +8342,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -7971,6 +8416,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -8088,6 +8537,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -8155,6 +8608,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -8234,6 +8691,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -8311,6 +8772,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -8365,6 +8830,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -8412,6 +8881,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -8518,6 +8991,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -8671,6 +9148,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -8774,6 +9255,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -8996,7 +9481,7 @@
       "enum" : [ "Continue", "Stop" ]
     },
     "RunAction" : {
-      "description" : "Run a server action by id (the \"call the server\" verb — needs a backend).",
+      "description" : "Run an action by id (the \"call the server\" verb, or another declared flow).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -9005,6 +9490,21 @@
           "const" : "RunAction"
         },
         "actionId" : {
+          "type" : "string"
+        },
+        "onSuccess" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/Step"
+          }
+        },
+        "onError" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/Step"
+          }
+        },
+        "when" : {
           "type" : "string"
         }
       }
@@ -9036,6 +9536,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -9072,6 +9576,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -9111,6 +9619,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -9158,6 +9670,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -9194,6 +9710,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -9249,6 +9769,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -9317,6 +9841,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -9350,6 +9878,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -9467,6 +9999,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -9548,6 +10084,9 @@
         "tone" : {
           "type" : "string"
         },
+        "load" : {
+          "$ref" : "#/$defs/Load"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -9606,6 +10145,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -9661,6 +10204,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -9705,6 +10252,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -9782,6 +10333,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -9839,6 +10394,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -9892,6 +10451,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -9969,6 +10532,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -10025,6 +10592,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -10133,6 +10704,10 @@
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
         },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
@@ -10168,6 +10743,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
@@ -10221,6 +10800,10 @@
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
         },
         "eyesOnly" : {
           "$ref" : "#/$defs/Access",
