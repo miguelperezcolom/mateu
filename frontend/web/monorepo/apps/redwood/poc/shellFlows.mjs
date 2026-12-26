@@ -2,6 +2,8 @@ import { reduceContexts, HOST_ID, MENU_RULE_PREFIX, menuNodeIdOf, autoSaveOf, ra
 import { valueChangeActionOf } from './rules.mjs'
 import { chromeText } from './i18n.mjs'
 import { requestPeerNavigation, urlOfRoute } from './mount.mjs'
+import { editsInProgress, forgetEditsInProgress } from './editing.mjs'
+import { surfaceOfNode } from './surfaces.mjs'
 import { undoLastMove } from './historyIndex.mjs'
 import { interpolateRestUrl } from './restSources.mjs'
 
@@ -316,12 +318,14 @@ export function screenActionIdsOf(reg) {
 export function confirmLeaveAction(actionId, vars, win = (typeof window !== 'undefined' ? window : undefined), parameters = undefined) {
   if (!vars) return true
   const top = topOverlayContextOf(vars.mateuRegistry)
-  const dirty = top ? !!top.dirty : (!!vars.mateuDirty || pageMarkedDirty(vars.mateuRegistry))
+  const dirty = typingLeavesUnsavedChanges(vars.mateuRegistry, { overlay: !!top })
+    || (top ? !!top.dirty : (!!vars.mateuDirty || pageMarkedDirty(vars.mateuRegistry)))
   if (!dirty) return true
   if (!isLeaveAction(actionId, screenActionIdsOf(vars.mateuRegistry))) return true
   // the conflict dialog's Reload already said it drops the edits: no second question
   if (isConflictDialogAnswer(parameters)) return true
   if (!win || typeof win.confirm !== 'function' || !win.confirm(chromeText('unsavedLeave'))) return false
+  forgetEditsInProgress()
   if (top) vars.mateuRegistry = withOverlayDirty(vars.mateuRegistry, false)
   else { vars.mateuDirty = false; vars.mateuRegistry = withPageClean(vars.mateuRegistry) }
   return true
@@ -361,7 +365,20 @@ export function overlaysHoldUnsavedChanges(reg) {
  * replacing the screen asks about. The web's `dirtyGuard.dirty`.
  */
 export function hasUnsavedChanges(vars) {
-  return !!vars && (!!vars.mateuDirty || pageMarkedDirty(vars.mateuRegistry) || overlaysHoldUnsavedChanges(vars.mateuRegistry))
+  return !!vars && (!!vars.mateuDirty || pageMarkedDirty(vars.mateuRegistry) || overlaysHoldUnsavedChanges(vars.mateuRegistry)
+    || typingLeavesUnsavedChanges(vars.mateuRegistry) || typingLeavesUnsavedChanges(vars.mateuRegistry, { overlay: true }))
+}
+
+const OVERLAY_PANELS = '#mateuDrawerPanel,#mateuModal'
+
+/**
+ * Is something being typed — not committed by its field yet (editing.mjs) — where an edit leaves
+ * unsaved changes (fieldEditLeavesUnsavedChanges)? `overlay`: in the open drawer or dialog; else in the
+ * page, or in an island of it.
+ */
+export function typingLeavesUnsavedChanges(reg, { overlay = false } = {}) {
+  return editsInProgress().some((field) => !!field.closest(OVERLAY_PANELS) === overlay
+    && fieldEditLeavesUnsavedChanges(reg, { overlay, islandId: overlay ? '' : surfaceOfNode(field) }))
 }
 
 /** The server said the PAGE has unsaved changes (a MarkAsDirty aimed at the host context: the
@@ -455,6 +472,7 @@ export function typedMeanwhile({ draft, before, had = {}, now, sameView = true }
 export function confirmNavigationAway(vars, win = (typeof window !== 'undefined' ? window : undefined)) {
   if (!hasUnsavedChanges(vars)) return true
   if (!win || typeof win.confirm !== 'function' || !win.confirm(chromeText('unsavedLeave'))) return false
+  forgetEditsInProgress()
   vars.mateuDirty = false
   vars.mateuRegistry = withPageClean(withoutOverlays(vars.mateuRegistry))
   return true

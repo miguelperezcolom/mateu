@@ -2016,3 +2016,13 @@ the server list ∪ the session's entries; the bell popup's body is painted by t
 (`_notifications-act`), dismiss (`_notifications-dismiss`), detail (`_notifications-open`, painted by
 the content page through `application:mateuChatPreview`) or route; `NotificationsChanged` from the
 `_live-updates` stream upserts / removes / refetches. Tests: `test-progress.mjs` (27).
+
+## An edit in progress is an unsaved change too (2026-12-26)
+
+JET inputs announce their value on blur or Enter. The unsaved-changes flags (`mateuDirty`, the overlay's `dirty`,
+the drawer guard) are set by the chains that hear that value, so what was typed in a field that still had the focus
+was lost on Esc, a click outside, the browser's Back or a reload. `poc/editing.mjs` hears the typing itself: a field
+is being edited while its raw text differs from what it showed when the focus entered it. Nothing is converted there;
+the draft still takes the committed value. The tail end counts too (Tab and Esc in a row): the edit goes on being
+"in progress" until the chain that writes the draft says it has it (`bridge.editTaken`). A new field-edit chain must
+call it after setting its flag. The same scoping as a committed edit applies (`fieldEditLeavesUnsavedChanges`).

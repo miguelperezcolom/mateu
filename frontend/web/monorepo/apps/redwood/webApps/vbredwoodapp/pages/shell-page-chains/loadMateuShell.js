@@ -262,6 +262,7 @@ define([
       bridge.installInputPurpose();
       bridge.installActionReasons();
       // Esc / a click outside a create/edit drawer with unsaved edits asks first (drawers.mjs)
+      bridge.installEditTracker();
       bridge.installDrawerGuard();
       bridge.mountSkipLink();
       // Ctrl+P leaves the chrome out, like UICommand.print

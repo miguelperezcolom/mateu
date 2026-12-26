@@ -34,7 +34,8 @@ define([
       const { $application, $page } = context;
       const drawer = $application.variables.mateuDrawer || {};
       const sp = drawer.sp || {};
-      const unsaved = sp.isCreateEdit && bridge.drawerHasUnsavedChanges(drawer, $page.variables.mateuDrawerDraft);
+      const unsaved = sp.isCreateEdit
+        && (bridge.typingInDrawer() || bridge.drawerHasUnsavedChanges(drawer, $page.variables.mateuDrawerDraft));
 
       switch (kind) {
         case 'primary':
@@ -64,6 +65,7 @@ define([
           $page.variables.mateuDrawerLeaving = null;
           $page.variables.mateuDrawerDraft = {};
           bridge.noteDrawerUnsaved(false);
+          bridge.forgetEditsInProgress();
           // the edits are dropped on purpose: the leave action must not ask a second time (the
           // drawer's own scope — the page behind keeps its unsaved changes, if it has any)
           $application.variables.mateuRegistry = bridge.withOverlayDirty($application.variables.mateuRegistry, false);
