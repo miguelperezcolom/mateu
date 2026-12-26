@@ -935,7 +935,9 @@ oj-sp-global-header oj-button.mateu-chat-toggle.mateu-chat-open .oj-button-butto
 }
 
 /* Form SECTIONS (@Section → bridge.formSectionsOf): each with its title and its
-   oj-form-layout; the air between them separates the groups as in Vaadin. */
+   oj-form-layout; the air between them separates the groups as in Vaadin. The last one is followed by
+   the page's own padding: its empty footer added 2rem to it. */
+.mateu-form-section:last-child .oj-sp-section-footer-empty { padding-bottom: 0; }
 .mateu-form-section + .mateu-form-section {
   margin-top: 1.5rem;
 }

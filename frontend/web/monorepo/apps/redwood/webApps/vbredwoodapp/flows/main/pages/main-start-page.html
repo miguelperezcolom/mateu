@@ -85432,6 +85432,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
           </div>
         </template>
       </oj-bind-for-each>
+      <!-- only with actions: empty, the row left its margin under the last field -->
+      <oj-bind-if test="[[ ($application.variables.mateuFormActions || []).length > 0 ]]">
       <div class="oj-flex oj-sm-margin-6x-top">
         <oj-bind-for-each data="[[ $application.variables.mateuFormActions ]]">
           <template>
@@ -85443,6 +85445,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
           </template>
         </oj-bind-for-each>
       </div>
+      </oj-bind-if>
     </div>
   </oj-sp-guided-process>
 </oj-bind-if>
@@ -85873,6 +85876,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
           </div>
         </template>
       </oj-bind-for-each>
+      <!-- only with actions: empty, the row left its margin under the last field -->
+      <oj-bind-if test="[[ ($application.variables.mateuFormActions || []).length > 0 ]]">
       <div class="oj-flex oj-sm-margin-6x-top">
         <oj-bind-for-each data="[[ $application.variables.mateuFormActions ]]">
           <template>
@@ -85884,6 +85889,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
           </template>
         </oj-bind-for-each>
       </div>
+      </oj-bind-if>
     </div>
   </div>
 </oj-bind-if>

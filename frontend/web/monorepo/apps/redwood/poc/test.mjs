@@ -3075,6 +3075,13 @@ test('a read-only text area is as tall as its text, not four empty lines', () =>
   }
 })
 
+test('under the last field of a form there is only the page padding: no empty footer, no empty actions row', () => {
+  assert.match(webApp('resources/css/app.css'), /\.mateu-form-section:last-child \.oj-sp-section-footer-empty \{ padding-bottom: 0; \}/)
+  const rows = webApp('flows/main/pages/main-start-page.html').match(/<oj-bind-if test="[^"]*">\s*<div class="oj-flex oj-sm-margin-6x-top">\s*<oj-bind-for-each data="\[\[ \$application\.variables\.mateuFormActions \]\]">/g) || []
+  assert.equal(rows.length, 2)
+  assert.ok(rows.every((r) => r.includes('mateuFormActions || []).length > 0')))
+})
+
 test('the dashboard has one left edge: header, figures and panels', () => {
   const css = webApp('resources/css/app.css')
   assert.match(css, /oj-sp-dashboard-landing-page \{ --oj-sp-template-padding-horizontal: 1\.5rem; \}/)
