@@ -520,7 +520,7 @@ public class WireConformanceTests
         // a case directory missing here would be a spec this port silently never checks
         var wired = Cases.Select(row => (string)row[0]).ToHashSet();
         var corpus = Directory.GetDirectories(Corpus).Select(Path.GetFileName).ToHashSet();
-        var pending = Pending.Select(row => (string)row[0]).ToHashSet();
+        var pending = ((IEnumerable<object[]>)Pending).Select(row => (string)row[0]).ToHashSet();
         Assert.Empty(pending.Intersect(wired)); // ported: take it out of Pending
         Assert.Equal(corpus.OrderBy(c => c), wired.Union(pending).OrderBy(c => c));
         // and the allow-lists name only real cases, each with its paths
