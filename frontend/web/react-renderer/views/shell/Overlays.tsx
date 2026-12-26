@@ -22,14 +22,15 @@ export function Overlays({ state }: { state: OverlaysState }) {
   return (
     <>
       {state.entries.map((entry, i) => (
-        <OverlayLayer key={`${i}#${entry.revision}`} entry={entry} session={state.session} onClose={state.closeTop} onContent={state.onContent} />
+        <OverlayLayer key={`${i}#${entry.revision}`} entry={entry} session={state.session} onLeave={() => state.leave(entry.component)} onContent={state.onContent} />
       ))}
     </>
   )
 }
 
-function OverlayLayer({ entry, session: fallback, onClose, onContent }: { entry: Entry; session: MateuSession; onClose: () => void; onContent?: OverlaysState['onContent'] }) {
+function OverlayLayer({ entry, session: fallback, onLeave, onContent }: { entry: Entry; session: MateuSession; onLeave: () => Promise<boolean>; onContent?: OverlaysState['onContent'] }) {
   const session = (entry.opener as { session?: MateuSession } | undefined)?.session ?? fallback
+  const onClose = () => { void onLeave() }
   const opener = (entry.opener as { controller?: MateuViewController } | undefined)?.controller
   const meta = ((entry.component as Dict)?.['metadata'] as Dict) ?? {}
   const type = meta['type']
@@ -75,7 +76,7 @@ function OverlayLayer({ entry, session: fallback, onClose, onContent }: { entry:
     )
   }
 
-  return <PanelLayer entry={entry} meta={meta} type={String(type ?? '')} title={title} titleShown={!!declaredTitle} subtitle={subtitle} session={session} onClose={onClose} onOpener={onOpener} onContent={onContent} />
+  return <PanelLayer entry={entry} meta={meta} type={String(type ?? '')} title={title} titleShown={!!declaredTitle} subtitle={subtitle} session={session} onLeave={onLeave} onOpener={onOpener} onContent={onContent} />
 }
 
 const DRAWER_STEPS = ['small', 'medium', 'large', 'xlarge'] as const
@@ -89,10 +90,11 @@ const DRAWER_LENGTHS: Record<(typeof DRAWER_STEPS)[number], string> = { small: '
  * `header` component beside the title, and for a Drawer `maximizable` (steps up the sizes),
  * `collapsible` (a bottom drawer folds to its header strip) and `peerNav` (previous / next object).
  */
-function PanelLayer({ entry, meta, type, title, titleShown, subtitle, session, onClose, onOpener, onContent }: {
+function PanelLayer({ entry, meta, type, title, titleShown, subtitle, session, onLeave, onOpener, onContent }: {
   entry: Entry; meta: Dict; type: string; title: string; titleShown: boolean; subtitle: string; session: MateuSession
-  onClose: () => void; onOpener: (node: unknown) => React.ReactNode; onContent?: OverlaysState['onContent']
+  onLeave: () => Promise<boolean>; onOpener: (node: unknown) => React.ReactNode; onContent?: OverlaysState['onContent']
 }) {
+  const onClose = () => { void onLeave() }
   const drawer = type === 'Drawer'
   const bottom = drawer && meta['position'] === 'bottom'
   const [step, setStep] = useState(() => Math.max(0, DRAWER_STEPS.indexOf(drawerWidth(meta['size']))))
@@ -110,9 +112,8 @@ function PanelLayer({ entry, meta, type, title, titleShown, subtitle, session, o
   const resizable = !drawer && meta['resizable'] === true
   const drag = useDialogDrag(draggable)
   const peer = drawer ? (meta['peerNav'] as Dict | null | undefined) ?? null : null
-  const goPeer = (route: unknown, label: unknown) => {
-    if (typeof route !== 'string' || !route) return
-    onClose()
+  const goPeer = async (route: unknown, label: unknown) => {
+    if (typeof route !== 'string' || !route || !(await onLeave())) return
     session.openView({ label: String(label ?? ''), route, consumedRoute: '', serverSideType: '' })
   }
   const className = [
@@ -149,9 +150,9 @@ function PanelLayer({ entry, meta, type, title, titleShown, subtitle, session, o
             {peer && (
               <>
                 <IconButton icon={ChevronLeftIcon} size="small" variant="invisible" disabled={!peer['prevRoute']}
-                  aria-label={peer['prevLabel'] ? tx('previousNamed', { name: String(peer['prevLabel']) }) : tx('previous')} onClick={() => goPeer(peer['prevRoute'], peer['prevLabel'])} />
+                  aria-label={peer['prevLabel'] ? tx('previousNamed', { name: String(peer['prevLabel']) }) : tx('previous')} onClick={() => void goPeer(peer['prevRoute'], peer['prevLabel'])} />
                 <IconButton icon={ChevronRightIcon} size="small" variant="invisible" disabled={!peer['nextRoute']}
-                  aria-label={peer['nextLabel'] ? tx('nextNamed', { name: String(peer['nextLabel']) }) : tx('next')} onClick={() => goPeer(peer['nextRoute'], peer['nextLabel'])} />
+                  aria-label={peer['nextLabel'] ? tx('nextNamed', { name: String(peer['nextLabel']) }) : tx('next')} onClick={() => void goPeer(peer['nextRoute'], peer['nextLabel'])} />
               </>
             )}
             {drawer && meta['maximizable'] === true && !bottom && (

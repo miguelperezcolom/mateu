@@ -116,6 +116,7 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
       session.agentScreen.noteMessage({ variant, title, text })
       toasts.notify(title, text, variant, options)
     }
+    session.withdrawNotice = toasts.withdraw
     session.setTitle = (title) => { document.title = title; session.agentScreen.windowTitle = title }
     session.openOverlay = overlays.open
     session.closeTopOverlay = overlays.closeTop

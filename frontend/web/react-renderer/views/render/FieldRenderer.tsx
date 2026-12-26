@@ -532,7 +532,7 @@ const textarea: Rule = ({ stereotype, required, disabled, unlabelled, label, ref
   return (
     <FormControl required={required} disabled={disabled}>
       <FormControl.Label visuallyHidden={unlabelled}>{label}</FormControl.Label>
-      <Textarea ref={ref} value={text} onChange={(e) => commit(e.target.value)} block placeholder={placeholder} validationStatus={status} />
+      <Textarea ref={ref} value={text} rows={3} onChange={(e) => commit(e.target.value)} block placeholder={placeholder} validationStatus={status} />
       {caption}
       {validation}
     </FormControl>

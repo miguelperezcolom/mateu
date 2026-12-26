@@ -126,3 +126,7 @@ mateu-unsupported {
 }
 /* a listing row changed offline and not accepted yet (listing/cells.tsx) */
 .mateu-not-synced-cell { display: inline-flex; align-items: center; gap: var(--base-size-8, 8px); flex-wrap: wrap; }
+
+/* a dashboard's tiles (core/tileGrid.ts): the tiles of a row are as tall as the tallest */
+.mateu-tile-grid { display: grid; gap: var(--stack-gap-normal); align-items: stretch; }
+.mateu-tile-grid > * { min-width: 0; }

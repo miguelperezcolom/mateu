@@ -17,6 +17,7 @@ import { externalAuthHeaders, jsonBodyOf, restSourceCallOf, throughRestIntercept
 import { hasRestSourceInterceptor, type RestSourceCall } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/http/restInterceptor.ts';
 import { declaresJson, jsonSafeContext } from './jsonTemplate.ts';
 import { resolvedPageTitle } from './windowTitle.ts';
+import { composedPage, retitled } from './composedPage.ts';
 import { announce, announceLive } from '../a11y/a11y.ts';
 import { presentDocument } from './documentEffects.ts';
 import type { FileDownloadData } from './documents.ts';
@@ -449,6 +450,7 @@ export class MateuViewController {
     // the actions this view's flows were waiting for: the flows end cancelled
     for (const cancel of Array.from(this.flowWaits)) cancel();
     this.disposed = true;
+    this.session.withdrawNotice(this.invalidKey);
     this.session.noteDirty(this, false);
     this.offShortcuts?.();
     this.offShortcuts = undefined;
@@ -719,12 +721,13 @@ export class MateuViewController {
         // the message is under each field, by its label: a summary here could only name the fields
         // by their ids (`missionId: Cannot be empty`), which mean nothing to whoever is filling it in
         const summary = 'Check the marked fields.';
-        this.session.notify('There are validation errors', summary, 'warning');
+        this.notifyInvalid(summary);
         // A toast is a visual affordance: a screen-reader user gets no indication that the save
         // was refused. Speak it (each field's name carries its error, src/a11y).
         announce(`There are validation errors. ${summary}`);
         return 'error';
       }
+      this.withdrawInvalid();
     }
 
     // an action this nested view does not own goes up to the view it is drawn in, carrying our state
@@ -1351,16 +1354,30 @@ export class MateuViewController {
       else unplaced.push(`${name}: ${message}`);
     }
     if (Object.keys(errors).length === 0) {
-      this.session.notify('There are validation errors', unplaced.join('\n'), 'warning');
+      this.notifyInvalid(unplaced.join('\n'));
       return true;
     }
     this.fieldErrors = errors;
     this.requestFocus(Object.keys(errors)[0] ?? null);
     this.publish({ ...this.view, state: { ...this.currentComponentState }, version: this.view.version + 1 });
     const summary = ['Check the marked fields.', ...unplaced].join('\n');
-    this.session.notify('There are validation errors', summary, 'warning');
+    this.notifyInvalid(summary);
     announce(`There are validation errors. ${summary}`);
     return true;
+  }
+
+  /** This view's one validation notice: said again it replaces itself, put right it is withdrawn;
+   *  other views' (another process, another panel) stay. */
+  private readonly invalidKey = `validation:${++invalidKeys}`;
+
+  private notifyInvalid(summary: string): void {
+    this.session.notify(INVALID_TITLE, summary, 'warning', { key: this.invalidKey });
+  }
+
+  /** What was refused has been put right: here, and in the view this one's actions go up to. */
+  private withdrawInvalid(): void {
+    this.session.withdrawNotice(this.invalidKey);
+    this.bubbleTo?.withdrawInvalid();
   }
 
   private collectFieldErrors(): Record<string, string> {
@@ -1441,7 +1458,9 @@ export class MateuViewController {
     const opensOverlay = asArray(increment['fragments']).some(
       (f) => floatingIntentOf(str(f['action']) || 'Replace', f['component'] as Json | null, !!this.view.component) === 'overlay',
     );
+    this.titleComing = windowTitleIn(increment['commands']);
     for (const fragment of asArray(increment['fragments'])) this.applyFragment(fragment);
+    this.titleComing = '';
 
     for (const msg of asArray(increment['messages'])) {
       const toast = toastOf(msg);
@@ -1455,7 +1474,8 @@ export class MateuViewController {
         undo: undo ? { label: undo.label, onPress: () => void this.runAction(undo.actionId, undo.parameters) } : undefined,
         actions,
         sticky: toast.persistence === 'sticky' ? true : undefined,
-        key: toast.key,
+        // the server's own refusal of what was filled in: withdrawn like ours once it is put right
+        key: toast.key ?? (toast.title === INVALID_TITLE ? this.invalidKey : null),
       });
       // an inbox message is also an entry of this session's inbox (deduplicated by its key)
       if (toast.persistence === 'inbox') {
@@ -1737,11 +1757,16 @@ export class MateuViewController {
           viaMediator: !!this.navigationServerSideType && !!sst && sst !== this.navigationServerSideType
             && this.currentConsumedRoute !== '',
         };
-        this.view = { ...this.view, component: children.length === 1 ? children[0] : { children }, data, envelope };
+        // a page with nothing naming it (a Dashboard) is titled as its window (core/composedPage.ts)
+        const drawn = children.length === 1 ? children[0] : { children };
+        const root = this.windowless ? drawn : composedPage(component, drawn, this.titleComing || this.windowTitle);
+        // another step or screen: what the last one refused is over
+        this.withdrawInvalid();
+        this.view = { ...this.view, component: root, data, envelope };
         this.applyRules(); // initial pass: conditional visibility/disabling on first render
         this.publish({
           envelope,
-          component: children.length === 1 ? children[0] : { children },
+          component: root,
           state: { ...this.currentComponentState },
           data,
           loading: false,
@@ -1909,6 +1934,8 @@ export class MateuViewController {
           this.windowTitle = title;
           this.session.setTitle(title);
           this.onTitle?.(title);
+          const page = retitled(this.view.component, title);
+          if (page) this.publish({ ...this.view, component: page });
           // Navigating in a native app replaces the screen without any platform-level signal a
           // screen reader would pick up on its own, so it is announced here — the mobile
           // counterpart of the web renderers' live-region announcement.
@@ -2036,6 +2063,19 @@ export class MateuViewController {
 
   /** The title last shown for this screen (SetWindowTitle, or the page's own once resolved). */
   private windowTitle = '';
+  /** The title the answer being applied brings: its commands run after its page is drawn. */
+  private titleComing = '';
+}
+
+/** The title of every validation notice, ours and the server's (ServerConstraintCheck.TITLE). */
+const INVALID_TITLE = 'There are validation errors';
+let invalidKeys = 0;
+
+/** The window title an answer's commands set ('' = none). */
+function windowTitleIn(commands: unknown): string {
+  const data = asArray(commands).filter((c) => c['type'] === 'SetWindowTitle').at(-1)?.['data'];
+  const title = typeof data === 'string' ? data : str((data as Json | null | undefined)?.['title']);
+  return title.startsWith('[') ? '' : title;
 }
 
 

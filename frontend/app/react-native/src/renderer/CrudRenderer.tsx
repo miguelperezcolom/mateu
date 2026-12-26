@@ -39,7 +39,7 @@ import {
   isGroupRow,
   ListingData,
 } from '../core/listingGroups';
-import { buttonA11y } from '../a11y/a11y';
+import { buttonA11y, toggleA11y } from '../a11y/a11y';
 import { cellTooltipText } from './hoverDetails';
 import { ComponentRenderer } from './ComponentRenderer';
 import { showsPreSearch } from './patternGaps';
@@ -1776,8 +1776,7 @@ function GridLayoutSwitcher({ offered, active, onChoose }: { offered: string[]; 
             mode={pressed ? 'contained-tonal' : undefined}
             selected={pressed}
             accessibilityLabel={gridLayoutName(layout, locale)}
-            accessibilityRole="togglebutton"
-            accessibilityState={{ checked: pressed }}
+            {...toggleA11y(pressed)}
             style={styles.layoutToggle}
             onPress={() => { if (!pressed) onChoose(layout); }}
           />

@@ -89,7 +89,6 @@ test('the switcher speaks the app language and is a named group of toggle button
   const src = readFileSync(new URL('./CrudRenderer.tsx', import.meta.url), 'utf8');
   const switcher = src.slice(src.indexOf('function GridLayoutSwitcher'));
   assert.match(switcher, /role="group" accessibilityLabel=\{gridLayoutTexts\(locale\)\.viewAs\}/);
-  assert.match(switcher, /accessibilityRole="togglebutton"/);
-  assert.match(switcher, /accessibilityState=\{\{ checked: pressed \}\}/);
+  assert.match(switcher, /\{\.\.\.toggleA11y\(pressed\)\}/);
   assert.match(switcher, /accessibilityLabel=\{gridLayoutName\(layout, locale\)\}/);
 });

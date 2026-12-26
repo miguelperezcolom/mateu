@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MateuSession, OverlayOpenerContext } from '@rn/core/MateuSession'
 import type { MateuViewController } from '@rn/core/MateuViewController'
 import { upsertOverlay, withOverlayState } from '@rn/renderer/patternGaps'
 import { runBoundOverlayAction } from '@rn/core/recordEditing'
+import { overlayExit } from '@rn/core/overlayExit'
+import { commitFocused } from '@rn/core/commitFocused'
 
 type Dict = Record<string, unknown>
 
@@ -18,7 +20,10 @@ export interface OverlaysState {
   entries: OverlayEntry[]
   session: MateuSession
   open: (component: unknown, state: unknown, data: unknown, opener?: OverlayOpenerContext) => void
+  /** Closes the top one, its work done (`CloseModal`): nothing is asked. */
   closeTop: () => void
+  /** The user leaves one (Escape, ✕, backdrop…): asks first when it holds unsaved changes. True = closed. */
+  leave: (component: unknown) => Promise<boolean>
   /** The view drawn inside an overlay (its content): what a bound overlay's Apply reads. */
   onContent: (component: unknown, controller: MateuViewController) => void
 }
@@ -48,6 +53,12 @@ export function useOverlays(session: MateuSession): OverlaysState {
     const open = new Set(entries.map((e) => e.component))
     for (const key of [...contents.current.keys()]) if (!open.has(key)) contents.current.delete(key)
   }, [entries])
+  const exit = useMemo(() => overlayExit<unknown>({
+    session,
+    contentOf: (component) => contents.current.get(component),
+    close: (component) => setEntries((o) => o.filter((e) => e.component !== component)),
+    commitFocused,
+  }), [session])
   useEffect(() => {
     // a bound overlay's footer (core/recordEditing.ts): Apply writes into the opener, never sent
     session.boundOverlayAction = (actionId) => {
@@ -64,6 +75,6 @@ export function useOverlays(session: MateuSession): OverlaysState {
       return took
     }
   }, [session])
-  return { entries, session, open, closeTop, onContent }
+  return { entries, session, open, closeTop, leave: exit.leave, onContent }
 }
 

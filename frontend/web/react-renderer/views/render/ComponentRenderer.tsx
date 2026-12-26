@@ -1,3 +1,5 @@
+import { tileGridOf } from '@rn/core/tileGrid'
+import { trackCount } from '@rn/renderer/wireWidgets'
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { ActionList, ActionMenu, Banner, Button, ButtonGroup, Heading, IconButton, Label, Link, ProgressBar, Spinner, Stack, Text } from '@kit'
 import { AlertIcon, CheckCircleIcon, InfoIcon, StopIcon, TriangleDownIcon } from '@kit/icons'
@@ -322,7 +324,9 @@ const progressBar: Draw = ({ m, state }) => {
   return (
     <div>
       {text ? <Text as="div" size="small" style={{ marginBottom: 'var(--base-size-4)' }}>{text}</Text> : null}
-      <ProgressBar progress={Math.min(100, Math.max(0, progress))} bg={progressBg(m['theme'])} aria-label={label} />
+      <ProgressBar progress={Math.min(100, Math.max(0, progress))} bg={progressBg(m['theme'])} aria-label={label}
+        // said in words above: a design system that writes the value beside its bar does not say it again
+        aria-valuetext={text ? `${progress}%` : undefined} />
     </div>
   )
 }
@@ -486,6 +490,20 @@ function ResponsiveGrid({ component, state, data }: { component: Dict; state: Di
   // a slot listed in stickyAreas stays pinned while the rest of the grid scrolls
   const sticky = new Set(((m['stickyAreas'] as string[] | undefined) ?? []).map(String))
   const kids = childrenOf(component)
+  // a dashboard's tiles: a KPI band on its own row, columns that fit, no tile beside an empty rest
+  const tiles = areas || spans.length ? undefined : tileGridOf(kids, trackCount(String(m['gridTemplateColumns'] ?? '')), width)
+  if (tiles) {
+    const declared = tiles.columns === trackCount(String(m['gridTemplateColumns'] ?? ''))
+    return (
+      <div ref={ref} className="mateu-tile-grid" style={{ gridTemplateColumns: declared ? String(m['gridTemplateColumns']) : `repeat(${tiles.columns}, minmax(0, 1fr))` }}>
+        {kids.map((child, i) => (
+          <div key={i} style={{ gridColumn: `span ${tiles.tiles[i].span}`, gridRow: tiles.tiles[i].rows > 1 ? `span ${tiles.tiles[i].rows}` : undefined }}>
+            <ComponentRenderer component={child} state={state} data={data} />
+          </div>
+        ))}
+      </div>
+    )
+  }
   return (
     <div
       ref={ref}

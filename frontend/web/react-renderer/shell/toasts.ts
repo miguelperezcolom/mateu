@@ -15,6 +15,8 @@ export interface ToastsState {
   toasts: Toast[]
   notify: (title: string | null, text: string, variant: MessageVariant, options?: NotifyOptions) => void
   dismiss: (id: number) => void
+  /** Takes the message with this key away (the session's `withdrawNotice` hook). */
+  withdraw: (key: string) => void
 }
 
 let nextId = 1
@@ -27,7 +29,8 @@ export function useToasts(): ToastsState {
     const toast: Toast = { id: nextId++, key: (options as { key?: string } | undefined)?.key, title, text, variant, options }
     setToasts((t) => [...t.filter((x) => !toast.key || x.key !== toast.key), toast])
   }, [])
-  return { toasts, notify, dismiss }
+  const withdraw = useCallback((key: string) => setToasts((t) => (t.some((x) => x.key === key) ? t.filter((x) => x.key !== key) : t)), [])
+  return { toasts, notify, dismiss, withdraw }
 }
 
 /** A toast's actions: its own, else its Undo. */

@@ -365,7 +365,10 @@ export function ProgressBarRenderer({ metadata, state }: { metadata: Dict; state
       accessibilityValue={metadata['indeterminate'] === true ? undefined : { min: 0, max: 100, now: Math.round(frac * 100) }}
     >
       {!!text && <Text style={styles.progressText}>{text}</Text>}
-      <ProgressBar progress={frac} indeterminate={metadata['indeterminate'] === true} color={progressBarColor(metadata['theme'] as string | undefined)} style={styles.progressTrack} />
+      {/* Paper's bar says it is a progressbar too: the named one above is the only one read */}
+      <View aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <ProgressBar progress={frac} indeterminate={metadata['indeterminate'] === true} color={progressBarColor(metadata['theme'] as string | undefined)} style={styles.progressTrack} />
+      </View>
     </View>
   );
 }
