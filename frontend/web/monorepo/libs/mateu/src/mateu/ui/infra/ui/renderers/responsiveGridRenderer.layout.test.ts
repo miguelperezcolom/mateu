@@ -28,6 +28,13 @@ describe('responsive grid', () => {
         const g = host.querySelector('.mateu-responsive-grid')!
         expect(g.getAttribute('style')).toContain('repeat(auto-fit')
         expect(host.querySelector('[data-child="a"]')!.parentElement!.getAttribute('style')).toContain('span 2')
+        // where two tracks do not fit, the wide one takes the row instead of making a second one
+        expect(host.querySelector('style')!.textContent).toContain('@container (max-width: 34rem)')
+        expect(g.getAttribute('data-span')).toBe('2')
+    })
+
+    it('needs no container when nothing spans', () => {
+        draw(grid({}, [{ id: 'a' }, { id: 'b' }]))
         expect(host.querySelector('.mateu-responsive-grid-container')).toBeNull()
     })
 

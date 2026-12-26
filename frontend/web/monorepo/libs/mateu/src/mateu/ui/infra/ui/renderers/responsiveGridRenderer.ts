@@ -102,6 +102,10 @@ export const renderResponsiveGrid = (
     // broken every two words, or pushed the page sideways. A page that says when to stack is obeyed.
     const stackBelow = metadata.stackBelow
         ?? (explicitCols && !named && !/auto-fi(t|ll)/.test(metadata.gridTemplateColumns!) ? '30rem' : undefined)
+    // Tracks that adapt to the width, and a child spanning more of them than fit: it would make a track
+    // of its own out of the page. Narrower than its span needs, it takes the row.
+    const span = explicitCols || named ? 1 : Math.max(1, ...(component.children ?? []).map((child, i) => Math.max(
+        metadata.colSpans?.[i] ?? 1, ((child as ClientSideComponent).metadata as { colSpan?: number } | undefined)?.colSpan ?? 1)))
     const gap = metadata.gap ?? 'var(--lumo-space-m, 1rem)'
     const spans = metadata.colSpans ?? []
     const stickyAreas = metadata.stickyAreas ?? []
@@ -128,6 +132,18 @@ export const renderResponsiveGrid = (
         return gridCell(spans[i], rendered)
     })
 
+    if (!stackBelow && span > 1) {
+        return html`
+            <div class="mateu-responsive-grid-container" style="container-type: inline-size; width: 100%; min-width: 0;" slot="${component.slot ?? nothing}">
+                <style>
+                    @container (max-width: ${span * 17}rem) {
+                        .mateu-responsive-grid[data-span="${span}"] > * { grid-column: 1 / -1 !important; }
+                    }
+                </style>
+                <div class="mateu-responsive-grid ${component.cssClasses ?? ''}" data-span="${span}" style="${gridStyle}">${children}</div>
+            </div>
+        `
+    }
     if (!stackBelow) {
         return html`
             <div class="mateu-responsive-grid ${component.cssClasses ?? ''}"

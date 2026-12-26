@@ -60,6 +60,13 @@ export class MateuChart extends LitElement {
         if (this.chart) {
             this.chart.destroy()
         }
+        // Chart.js draws in its own greys, made for a white page: in dark its labels were as good as
+        // gone. The page's colours are its defaults; what the chart declares still wins.
+        const colours = getComputedStyle(this.shadowRoot!.querySelector('.container')!)
+        LoadedChart.defaults.color = colours.color
+        // (not defaults.borderColor: touching it turns off Chart.js' own palette, and every bar goes grey)
+        if (LoadedChart.defaults.scale?.grid) LoadedChart.defaults.scale.grid.color = colours.outlineColor
+        if (LoadedChart.defaults.elements?.arc) LoadedChart.defaults.elements.arc.borderColor = colours.columnRuleColor
         const config: ChartConfiguration = {
             type: this.type as keyof ChartTypeRegistry,
             data: this.data,
@@ -72,6 +79,24 @@ export class MateuChart extends LitElement {
             reportRenderFailure('Chart', error)
             this.failed = true
         }
+    }
+
+    // The theme changed while the chart was on screen: it is drawn again in the new colours.
+    private redraw = () => this.requestUpdate()
+    private themeWatch: MutationObserver | undefined
+    private readonly darkQuery = globalThis.matchMedia?.('(prefers-color-scheme: dark)')
+
+    connectedCallback() {
+        super.connectedCallback()
+        this.themeWatch = new MutationObserver(this.redraw)
+        this.themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['theme'] })
+        this.darkQuery?.addEventListener?.('change', this.redraw)
+    }
+
+    disconnectedCallback() {
+        super.disconnectedCallback()
+        this.themeWatch?.disconnect()
+        this.darkQuery?.removeEventListener?.('change', this.redraw)
     }
 
     private handleSlotChange() {
@@ -113,6 +138,10 @@ export class MateuChart extends LitElement {
     .container {
         height: 100%;
         position: relative;
+        /* read by createChart: the text, the grid lines and the page behind (nothing here draws them) */
+        color: var(--lumo-secondary-text-color, #5f6b7a);
+        outline-color: var(--lumo-contrast-10pct, rgba(0, 0, 0, .1));
+        column-rule-color: var(--lumo-base-color, #fff);
     }
     .sr-only {
         position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;

@@ -29,6 +29,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   too little contrast.
 - Vaadin: an error already corrected stayed readable to screen readers beside the later success.
 - Aura: the button that closes a notification was drawn under its text.
+- Vaadin: charts take the page's colours; in dark mode their labels could hardly be read.
+- Vaadin: a dashboard panel that spans several columns takes the row where they do not fit, instead of
+  widening the page.
+- Vaadin calendar: a day and the events in it are separate buttons for a screen reader; the days of other
+  months no longer stand out in dark mode.
 - Vaadin: a form in a drawer or a dialog starts under its title, without an empty band, and its buttons end
   the line.
 

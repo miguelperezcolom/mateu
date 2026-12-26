@@ -104,7 +104,7 @@ export class MateuCalendar extends LitElement {
         }
         .grid.day { grid-template-columns: 1fr; }
         .dow {
-            background: var(--lumo-contrast-5pct, #f7f7f8);
+            background: linear-gradient(var(--lumo-contrast-5pct, transparent) 0 0) var(--lumo-base-color, #fff);
             padding: .35rem .5rem;
             font-weight: 600;
             font-size: var(--lumo-font-size-xs, .72rem);
@@ -112,8 +112,10 @@ export class MateuCalendar extends LitElement {
             text-align: center;
             text-transform: uppercase;
         }
+        /* tints are translucent: laid over the page's colour, never over the grid's lines */
         .cell {
-            background: var(--lumo-base-color, #fff);
+            position: relative;
+            background-color: var(--lumo-base-color, #fff);
             min-width: 0;
             min-height: 4.4rem;
             padding: .25rem;
@@ -124,9 +126,13 @@ export class MateuCalendar extends LitElement {
         .grid.week .cell { min-height: 12rem; }
         .grid.day .cell { min-height: 10rem; }
         .cell.blank {
-            background: var(--lumo-contrast-5pct, #fafafa);
+            background-image: linear-gradient(var(--lumo-contrast-5pct, #fafafa) 0 0);
         }
         .cell.clickable { cursor: pointer; }
+        /* the day's own button covers its cell; what can be opened inside it stands above, beside it
+           in the tree and not inside: a button holds no other button */
+        .day-button { position: absolute; inset: 0; border: 0; padding: 0; background: none; cursor: pointer; }
+        .cell.clickable > :not(.day-button) { position: relative; }
         .cell.clickable:hover { box-shadow: inset 0 0 0 2px var(--lumo-primary-color-50pct, rgba(26,115,232,.5)); }
         .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem; min-width: 0; }
         /* a day's label stays inside its cell: a long one ("Inspection day") goes under the
@@ -151,7 +157,7 @@ export class MateuCalendar extends LitElement {
             font-size: var(--lumo-font-size-xs, .7rem);
             padding: .05rem .3rem;
             border-radius: 4px;
-            background: var(--mateu-cal-chip, var(--lumo-primary-color-10pct, rgba(26,115,232,.12)));
+            background: linear-gradient(var(--mateu-cal-chip, var(--lumo-primary-color-10pct, rgba(26,115,232,.12))) 0 0) var(--lumo-base-color, #fff);
             color: var(--mateu-cal-chip-text, var(--lumo-primary-text-color, #1a73e8));
             white-space: nowrap;
             overflow: hidden;
@@ -199,10 +205,10 @@ export class MateuCalendar extends LitElement {
             text-align: left; color: var(--lumo-secondary-text-color, #555);
         }
         button.more { cursor: pointer; min-height: 24px; color: var(--lumo-primary-text-color, #1a73e8); }
-        .tone-info { background-color: rgba(0, 110, 200, .08); }
-        .tone-success { background-color: rgba(30, 140, 60, .10); }
-        .tone-warning { background-color: rgba(220, 140, 0, .16); }
-        .tone-danger { background-color: rgba(200, 40, 30, .10); }
+        .tone-info { background-image: linear-gradient(rgba(0, 110, 200, .08) 0 0); }
+        .tone-success { background-image: linear-gradient(rgba(30, 140, 60, .10) 0 0); }
+        .tone-warning { background-image: linear-gradient(rgba(220, 140, 0, .16) 0 0); }
+        .tone-danger { background-image: linear-gradient(rgba(200, 40, 30, .10) 0 0); }
         .tone-danger .label { color: var(--lumo-error-text-color, #b3261e); }
         .tone-neutral { background-color: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
 
@@ -250,10 +256,8 @@ export class MateuCalendar extends LitElement {
             + (info?.label ? ', ' + info.label : '') + (evs.length ? ', ' + eventCountOf(evs.length) : '')
         return html`
             <div class="cell ${date === todayIso() ? 'today' : ''} ${toneClassOf(info?.tone)} ${clickable ? 'clickable' : ''}"
-                 role="${clickable ? 'button' : nothing}" tabindex="${clickable ? '0' : nothing}"
-                 aria-label="${clickable ? label : nothing}"
-                 @click="${clickable ? () => this.clickDay(date) : nothing}"
-                 @keydown="${clickable ? onActivate(() => this.clickDay(date)) : nothing}">
+                 @click="${clickable ? () => this.clickDay(date) : nothing}">
+                ${clickable ? html`<button type="button" class="day-button" aria-label="${label}"></button>` : nothing}
                 <div class="top">
                     ${info?.label ? html`<span class="label">${info.label}</span>` : nothing}
                     ${showNum ? html`<span class="num">${Number(date.slice(8))}</span>` : nothing}
@@ -344,10 +348,8 @@ export class MateuCalendar extends LitElement {
                     return html`
                         <div class="cell ${date === today ? 'today' : ''} ${toneClassOf(info?.tone)} ${clickable ? 'clickable' : ''}"
                              data-date="${date}"
-                             role="${clickable ? 'button' : nothing}" tabindex="${clickable ? '0' : nothing}"
-                             aria-label="${clickable ? label : nothing}"
-                             @click="${clickable ? () => this.clickDay(date) : nothing}"
-                             @keydown="${clickable ? onActivate(() => this.clickDay(date)) : nothing}">
+                             @click="${clickable ? () => this.clickDay(date) : nothing}">
+                            ${clickable ? html`<button type="button" class="day-button" aria-label="${label}"></button>` : nothing}
                             <div class="top">
                                 <span class="head-date">${head}</span>
                                 ${info?.label ? html`<span class="label">${info.label}</span>` : nothing}

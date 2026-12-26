@@ -145,12 +145,32 @@ export const renderDashboardLayout = (container: LitElement, component: ClientSi
     const columns = declared
         ? `repeat(${metadata.columns}, minmax(0, 1fr))`
         : layout?.columns ?? 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))'
-    return html`
-        <div class="mateu-dashboard ${component.cssClasses??''}"
+    const span = Math.max(1, ...(component.children ?? []).map(child =>
+        ((child as ClientSideComponent).metadata as DashboardPanel | undefined)?.colSpan ?? 1))
+    const slot = component.slot ?? nothing
+    // A panel spanning more columns than fit made one of its own, out of the page: narrower than its
+    // span needs it takes the row. A set number of columns, thought for a desktop, stacks on a phone.
+    const fit = declared
+        ? { below: '30rem', key: 'columns' }
+        : span > 1 ? { below: `${span * 21}rem`, key: `span-${span}` } : undefined
+    const grid = html`
+        <div class="mateu-dashboard ${component.cssClasses??''}" data-fit="${fit?.key ?? nothing}"
              style="display: grid; grid-template-columns: ${columns}; gap: var(--lumo-space-m, 1rem); align-items: stretch; ${component.style??''}"
-             slot="${component.slot??nothing}"
+             slot="${fit ? nothing : slot}"
         >
             ${(layout?.children ?? component.children)?.map(child => renderComponent(container, child, baseUrl, state, data, appState, appData))}
+        </div>
+    `
+    if (!fit) return grid
+    return html`
+        <div class="mateu-dashboard-container" slot="${slot}" style="container-type: inline-size; width: 100%; min-width: 0;">
+            <style>
+                @container (max-width: ${fit.below}) {
+                    .mateu-dashboard[data-fit="columns"] { grid-template-columns: minmax(0, 1fr) !important; }
+                    .mateu-dashboard[data-fit="${fit.key}"] > * { grid-column: 1 / -1 !important; }
+                }
+            </style>
+            ${grid}
         </div>
     `
 }
