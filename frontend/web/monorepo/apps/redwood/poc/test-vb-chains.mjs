@@ -348,9 +348,8 @@ test('what is typed while an action is answering stays, painted and still to be 
       const state = { title: 'sent', note: 'old', total: '99' }
       return again ? replace(form('s2'), state) : { ...replace(null, state) }
     })
-    win.setTimeout = setTimeout
+    win.setTimeout = setTimeout // it stays: the page still sets the scroll again after the answer
     await new chains.runMateuAction().run(ctx, { actionId: 'check' })
-    delete win.setTimeout
     const values = ctx.$application.variables.mateuRegistry.contexts[bridge.HOST_ID].state
     assert.deepEqual([values.title, values.note, values.total], ['newer', 'typed', '99'])
     assert.deepEqual(ctx.$page.variables.mateuDraft, { title: 'newer', note: 'typed' })

@@ -208,7 +208,7 @@ class GridFieldHandlerMixin(MixinBase):
             self.bind_state(row, values, record=True)
         return self.mapper.form_initial_data(row_type, row)
 
-    def _inputs_of(self, row_type, row: dict, prefix: str = "", within: tuple = ()) -> dict[str, Any]:
+    def _inputs_of(self, row_type, row: dict | None, prefix: str = "", within: tuple = ()) -> dict[str, Any]:
         """What the inputs of the objects in a row are drawn with, each by its flattened name (``address-city``). One with
         no value is said to have none, as the form may be showing another row's (Java's FlattenedNames.inputs)."""
         out: dict[str, Any] = {}

@@ -542,7 +542,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     }
 
     /// <summary>Every route that opens the class; and, of those, the ones a definition file of their name binds.</summary>
-    private (List<string> Every, List<string> Inline) BindingsOf(string type)
+    private (List<string> Every, List<string> Inline) BindingsOf(string type) => Once(Asked.Value?.Bindings, type, () =>
     {
         var binding = _routes.Authored().Routes.Where(e => e.ViewModel == type).Select(e => e.Route).ToList();
         // a definition file declaring viewModel: itself binds the type at its convention route
@@ -550,10 +550,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         List<string> inline = [.. _yaml.InlineBindings().TryGetValue(type, out var declaredIn) ? declaredIn : []];
         // and so do the class's own routes, with the definition of their name or closed to the caller
         inline.AddRange(registry.RoutesOf(type).Where(r => !inline.Contains(r)
-            && (DefinedAt(r) == r || !_routes.IsReachable(r, ActionGuard.Authorized))));
+            && (HasItsOwnDefinition(r) || !_routes.IsReachable(r, ActionGuard.Authorized))));
         foreach (var route in inline) if (!binding.Contains(route)) binding.Add(route);
         return (binding, inline);
-    }
+    });
 
     private RunActionRqDto GuardRequested(RunActionRqDto rq)
     {
@@ -709,11 +709,17 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         var path = MateuRegistry.Normalize(route);
         for (var at = path; ; at = at[..at.LastIndexOf('/')])
         {
-            if ((at == path || _routes.Match(at) is not null)
-                && (_yaml.LoadSpec(at) is not null || Unreadable.OfRoute(at) is not null || _yaml.NotBuilt(at) is not null)) return at;
+            if ((at == path || _routes.Match(at) is not null) && IsDefined(at)) return at;
             if (!at.Contains('/')) return null;
         }
     }
+
+    private bool IsDefined(string at) =>
+        _yaml.LoadSpec(at) is not null || Unreadable.OfRoute(at) is not null || _yaml.NotBuilt(at) is not null;
+
+    /// <summary>Whether <see cref="DefinedAt"/> answers the route itself, without looking at the ones above it.</summary>
+    private bool HasItsOwnDefinition(string route) =>
+        !RouteRegistry.HasUnsafeSegments(route) && MateuRegistry.Normalize(route) == route && IsDefined(route);
 
     /// <summary><paramref name="rq"/> under the keys of <paramref name="route"/>'s layout: an action it
     /// refuses the caller is refused (403), the fields it locks for the caller are dropped.</summary>
