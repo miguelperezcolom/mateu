@@ -25,7 +25,7 @@ public final class FlowRenderers {
   private FlowRenderers() {}
 
   /** The first Mateu release whose renderers run a flow that waits (a {@code Flow} command). */
-  public static final String FLOWS_SINCE = "3.4.0";
+  public static final String FLOWS_SINCE = "3.5.0";
 
   /**
    * The token a renderer that runs flows that wait adds to its header ({@code vaadin/0.0.16

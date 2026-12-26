@@ -72,7 +72,7 @@ actions:
     })
 })
 
-describe('flowEditor: steps that wait (3.4)', () => {
+describe('flowEditor: steps that wait (3.5)', () => {
     const src = `actions:
   - id: saveAndGo
     steps:

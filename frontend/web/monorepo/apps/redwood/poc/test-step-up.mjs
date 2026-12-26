@@ -187,6 +187,13 @@ test('an approver who cancels is a cancel too; attempts never accepted are a fai
   }
 })
 
+test('a stream ends as its task did: failed, cancelled, or fine', () => {
+  const task = (state) => ({ messages: [], commands: [{ type: 'Progress', data: { taskId: 't1', state } }] })
+  assert.equal(answerOutcomeOf([task('running'), task('failed')]), 'error')
+  assert.equal(answerOutcomeOf([task('running'), task('cancelled')]), 'cancelled')
+  assert.equal(answerOutcomeOf([task('running'), task('done')]), 'ok')
+})
+
 test('an action the user did not confirm runs neither its OnSuccess nor its OnError', async () => {
   const realFetch = globalThis.fetch
   const { runMateuAction } = await import('./transport.mjs')

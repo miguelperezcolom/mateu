@@ -265,7 +265,7 @@ export function commandEffects(
 }
 
 /**
- * The flow that WAITS (3.4) a menu leaf runs: its first rule's action, when that action carries a
+ * The flow that WAITS (3.5) a menu leaf runs: its first rule's action, when that action carries a
  * `Flow` command; otherwise undefined and the leaf runs its effects as before.
  */
 export function menuLeafWaitingFlow(

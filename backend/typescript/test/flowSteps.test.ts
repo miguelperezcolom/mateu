@@ -1,4 +1,4 @@
-// Flows that wait (Mateu 3.4; mirrors Java's ActionDtoMapperFlowTest): a flow without `when`,
+// Flows that wait (Mateu 3.5; mirrors Java's ActionDtoMapperFlowTest): a flow without `when`,
 // `onSuccess` or `onError` travels as plain commands, as before; one with any of them travels as
 // ONE `Flow` command carrying the authored steps.
 import { describe, expect, test } from "vitest";
@@ -37,7 +37,7 @@ describe("flows that wait", () => {
     expect(predatesFlows(undefined)).toBe(false);
     expect(predatesFlows("curl/8.0")).toBe(false);
     resetFlowWarnings();
-    expect(flowWarningFor("vaadin/0.0.15 wire/3.0")).toContain("Mateu 3.4.0");
+    expect(flowWarningFor("vaadin/0.0.15 wire/3.0")).toContain("Mateu 3.5.0");
     expect(flowWarningFor("vaadin/0.0.15 wire/3.0")).toBeUndefined();
   });
 

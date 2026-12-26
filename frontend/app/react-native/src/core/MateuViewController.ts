@@ -767,7 +767,7 @@ export class MateuViewController {
     // RunAction inside the flow comes back through this method and resolves the same way.
     const resolved = resolveAction(actionId, this.currentActionDefs, this.session.actionCatalogue.get());
     if (isClientRunnable(resolved) && this.flowDepth < 8) {
-      // a flow that WAITS (3.4): step by step (flowSteps.ts), each RunAction back through here
+      // a flow that WAITS (3.5): step by step (flowSteps.ts), each RunAction back through here
       const waiting = waitingFlowOf(resolved!.commands as Json[] | undefined);
       if (waiting) return this.runWaitingFlow(actionId, waiting, parameters, run);
       if (resolved!.commands && resolved!.commands.length) {

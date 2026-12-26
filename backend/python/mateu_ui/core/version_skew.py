@@ -116,7 +116,7 @@ def _log_safe(value: str) -> str:
 
 
 #: The Mateu release whose renderers run flows that wait (a ``Flow`` command).
-FLOWS_SINCE = "3.4.0"
+FLOWS_SINCE = "3.5.0"
 #: The token a renderer that runs flows adds to ``X-Mateu-Renderer``.
 FLOWS_TOKEN = "flows/"
 

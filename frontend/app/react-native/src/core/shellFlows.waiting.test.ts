@@ -1,4 +1,4 @@
-// Flows that WAIT (3.4) at app scope: a menu leaf runs its flow step by step (runShellFlow), and
+// Flows that WAIT (3.5) at app scope: a menu leaf runs its flow step by step (runShellFlow), and
 // the corpus every renderer runs (conformance/client/flow-steps.json) decides the same here — the
 // native renderer imports the web's interpreter and condition evaluator (shared/mateuLib.ts).
 import { test } from 'node:test';

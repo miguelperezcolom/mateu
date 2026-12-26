@@ -137,7 +137,7 @@ internal sealed class VersionSkew
     }
 
     /// <summary>The Mateu release whose renderers run flows that wait (a <c>Flow</c> command).</summary>
-    public const string FlowsSince = "3.4.0";
+    public const string FlowsSince = "3.5.0";
 
     /// <summary>The token a renderer that runs flows adds to <c>X-Mateu-Renderer</c>.</summary>
     public const string FlowsToken = "flows/";

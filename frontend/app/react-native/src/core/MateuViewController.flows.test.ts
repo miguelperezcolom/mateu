@@ -1,4 +1,4 @@
-// Flows that WAIT (3.4) on the native view controller: the `Flow` command runs step by step with
+// Flows that WAIT (3.5) on the native view controller: the `Flow` command runs step by step with
 // the web's interpreter and condition evaluator (shared/mateuLib.ts); each RunAction goes through
 // the controller's ordinary path and says how it ended (`runActionOutcome`).
 import { mock, test } from 'node:test';

@@ -7,7 +7,7 @@ import { pendingActions, pendingKey } from './pendingActions'
 import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
 
 /**
- * A declared flow that WAITS (3.4) on a real mateu-component: the `Flow` command runs step by step
+ * A declared flow that WAITS (3.5) on a real mateu-component: the `Flow` command runs step by step
  * (flowSteps.ts); each RunAction goes down the component's ordinary path and the flow goes on once
  * the transport says how it ended (`flowSettle`, after the answer was applied). The transport is
  * the seam here: a listener stands in for mateu-ux.

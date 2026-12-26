@@ -514,7 +514,7 @@ export class MateuApp extends ComponentElement {
     runShellAction = (actionId: string, flow?: FlowToken, parameters?: Record<string, unknown>) => {
         const app = (this.component as ClientSideComponent | undefined)?.metadata as App | undefined
         const resolved = shellActionFor(app, actionId)
-        // a flow that WAITS (3.4): step by step, on the shell (flowSteps.ts)
+        // a flow that WAITS (3.5): step by step, on the shell (flowSteps.ts)
         const waiting = waitingFlowOf(resolved)
         if (waiting) {
             void this.runShellFlow(actionId, waiting).then((outcome) => flow?.settle(outcome))

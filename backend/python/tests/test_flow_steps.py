@@ -1,4 +1,4 @@
-"""Flows that wait (Mateu 3.4; mirrors Java's ActionDtoMapperFlowTest): a flow without ``when``,
+"""Flows that wait (Mateu 3.5; mirrors Java's ActionDtoMapperFlowTest): a flow without ``when``,
 ``onSuccess`` or ``onError`` travels as plain commands, as before; one with any of them travels as
 ONE ``Flow`` command carrying the authored steps."""
 
@@ -119,7 +119,7 @@ def test_a_renderer_without_the_flows_token_predates_flows():
     assert not version_skew.predates_flows("curl/8.0")
     skew = version_skew.VersionSkew([], configured="b1")
     warning = skew.flow_warning_for("vaadin/0.0.15 wire/3.0")
-    assert warning is not None and "Mateu 3.4.0" in warning
+    assert warning is not None and "Mateu 3.5.0" in warning
     assert skew.flow_warning_for("vaadin/0.0.15 wire/3.0") is None  # once per renderer
 
 

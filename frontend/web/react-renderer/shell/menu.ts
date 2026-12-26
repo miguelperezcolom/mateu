@@ -61,7 +61,7 @@ export function useMenuActivation(session: MateuSession, app: Dict, target: AppT
       const catalogue = (app['actionCatalogue'] as ShellAction[] | undefined) ?? []
       const waiting = menuLeafWaitingFlow(item, actions, catalogue)
       if (waiting) {
-        // a flow that WAITS (3.4): step by step, each app action awaited (state and data empty)
+        // a flow that WAITS (3.5): step by step, each app action awaited (state and data empty)
         void runShellFlow(waiting.actionId, waiting.flow, {
           actions,
           catalogue,

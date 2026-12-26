@@ -11,7 +11,7 @@ import java.util.List;
  * understands. Bounded on purpose: not a programming language, so it stays analyzable and
  * implementable in every interpreter — no loops, no parallel steps, nothing persistent.
  *
- * <p>Since 3.4 a flow can also <b>wait</b>: a {@link RunAction} with {@code onSuccess} / {@code
+ * <p>Since 3.5 a flow can also <b>wait</b>: a {@link RunAction} with {@code onSuccess} / {@code
  * onError} waits for its action and goes on with one of them, and any step may carry a {@code when}
  * condition (the rules' expression language, read when the step's turn comes). Such a flow travels
  * as one {@code Flow} command; a renderer that does not know it does nothing, so it never runs a

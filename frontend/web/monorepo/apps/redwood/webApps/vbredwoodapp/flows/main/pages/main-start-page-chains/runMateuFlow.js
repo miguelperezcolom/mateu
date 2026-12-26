@@ -1,4 +1,4 @@
-/* A declared flow that WAITS for its actions (Mateu 3.4: `onSuccess`, `onError`, `when`), run step by
+/* A declared flow that WAITS for its actions (Mateu 3.5: `onSuccess`, `onError`, `when`), run step by
  * step. The steps' order, branches and limits are the bridge's (runWaitingFlow, core/flowSteps.mjs);
  * this chain gives it what only a chain can do: run an action the way its button would (its
  * validation, its confirmation, its messages) and apply a step's command through runMateuAction. */

@@ -1,7 +1,7 @@
 import type UICommand from '../../../shared/apiClients/dtos/UICommand.ts'
 
 /**
- * A declared flow that WAITS (Mateu 3.4): the steps of a `Flow` command, run one after another,
+ * A declared flow that WAITS (Mateu 3.5): the steps of a `Flow` command, run one after another,
  * where a `RunAction` waits for its action to end and goes on with `onSuccess` or `onError`, and
  * any step may carry a `when:` condition. Not a workflow engine: no loops, no parallel steps,
  * nothing persistent. A flow without any of the three keys still travels as plain commands and is

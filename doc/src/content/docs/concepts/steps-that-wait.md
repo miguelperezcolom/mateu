@@ -8,7 +8,7 @@ This page covers one part of [actions](/concepts/action-catalogue/), one of the
 [building blocks of a Mateu UI](/concepts/building-blocks/). New in Mateu 3.4.
 :::
 
-A flow (`steps:`) runs in the browser, one step after another. Until 3.4 a `RunAction` step sent its
+A flow (`steps:`) runs in the browser, one step after another. Until 3.5 a `RunAction` step sent its
 action and the flow went on at once. A flow can now **wait** for the action:
 
 - **`onSuccess`** and **`onError`** on a `RunAction` say what follows when the action ends;
@@ -105,7 +105,7 @@ changed. Never use it to keep anyone from a page, an action or a value: that sta
 A flow started from the menu (an app shell's `actions:`) has no page: `state` and `data` are empty.
 It reads `appState`, `appData` and `route` (the route parameters of the page on view).
 
-**IntelliJ plugin and desktop app:** a menu flow can't wait for a server action in 3.4. If a later
+**IntelliJ plugin and desktop app:** a menu flow can't wait for a server action in 3.5. If a later
 step depends on how that action ends (`onSuccess`, `onError` or a step after it), the flow stops
 before the action, nothing is sent, and the user is told. As the last step it runs as before, and
 REST actions are waited for. Pages wait as everywhere else.
@@ -125,6 +125,6 @@ REST actions are waited for. Pages wait as everywhere else.
 ## Older renderers
 
 A flow that uses `onSuccess`, `onError` or `when` reaches the browser as one `Flow` command. A
-renderer older than 3.4 ignores it, so its button does nothing; flows that don't use them work as
+renderer older than 3.5 ignores it, so its button does nothing; flows that don't use them work as
 before. The server logs once per renderer that does not run them, naming the version to upgrade to
-(Mateu 3.4.0 or later).
+(Mateu 3.5.0 or later).

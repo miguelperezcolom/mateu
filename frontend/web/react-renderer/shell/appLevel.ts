@@ -94,7 +94,7 @@ export async function runAndApply(session: MateuSession, app: AppTarget, actionI
 
 /**
  * {@link runAndApply}, saying how it ended once the answer was applied, for a menu flow that
- * waits (3.4): `cancelled` when the user cancelled its step-up, `error` for a failed request or an
+ * waits (3.5): `cancelled` when the user cancelled its step-up, `error` for a failed request or an
  * answer carrying any error message, else `ok`.
  */
 export async function runAndApplyOutcome(session: MateuSession, app: AppTarget, actionId: string, parameters: Dict = {}): Promise<FlowOutcome> {

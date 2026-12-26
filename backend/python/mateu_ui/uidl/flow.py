@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 class FlowStep:
     """Base class for the v0 flow verbs. Subclasses implement ``to_command()``.
 
-    ``when`` (Mateu 3.4, keyword-only): a condition in the rules' expression language, read when
+    ``when`` (Mateu 3.5, keyword-only): a condition in the rules' expression language, read when
     the step's turn comes; false skips the step. A flow with any condition, or a RunAction with
     branches, runs in the browser as one waiting flow; without them it travels as plain commands,
     as before (mirrors Java's Step.when / Step.waits)."""
@@ -71,7 +71,7 @@ class RunAction(FlowStep):
     """Run a server action by id (the 'call the server' verb — needs a backend)."""
 
     action_id: str
-    #: The steps run once the action ended well (None: none, and no waiting for it). Mateu 3.4.
+    #: The steps run once the action ended well (None: none, and no waiting for it). Mateu 3.5.
     on_success: tuple[FlowStep, ...] | None = field(default=None, kw_only=True)
     #: The steps run once the action failed (None: none; the usual message still shows).
     on_error: tuple[FlowStep, ...] | None = field(default=None, kw_only=True)

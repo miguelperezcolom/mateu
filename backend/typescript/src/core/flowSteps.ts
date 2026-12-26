@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 type Json = Record<string, unknown>;
 
 /**
- * Flows that wait (Mateu 3.4; mirrors Java's ActionDtoMapper): a declared flow without `when`,
+ * Flows that wait (Mateu 3.5; mirrors Java's ActionDtoMapper): a declared flow without `when`,
  * `onSuccess` or `onError` travels as plain commands, exactly as before; one with any of them
  * travels as ONE `Flow` command carrying the authored steps ({v: 1, steps}), which a renderer that
  * does not know it ignores (its button does nothing). The browser runs it
@@ -13,7 +13,7 @@ type Json = Record<string, unknown>;
 /** The version of the `Flow` command's data (a new step type raises it). */
 export const FLOW_VERSION = 1;
 /** The Mateu release whose renderers run flows that wait. */
-export const FLOWS_SINCE = "3.4.0";
+export const FLOWS_SINCE = "3.5.0";
 /** The token a renderer that runs flows adds to X-Mateu-Renderer. */
 export const FLOWS_TOKEN = "flows/";
 

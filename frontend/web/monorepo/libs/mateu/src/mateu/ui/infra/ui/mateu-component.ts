@@ -1291,7 +1291,7 @@ export class MateuComponent extends ComponentElement {
             return
         }
 
-        // A declared flow that WAITS (3.4): one `Flow` command, run step by step (flowSteps.ts);
+        // A declared flow that WAITS (3.5): one `Flow` command, run step by step (flowSteps.ts);
         // each of its RunAction steps comes back through this component's ordinary path
         const waiting = waitingFlowOf(action)
         if (action && waiting) {

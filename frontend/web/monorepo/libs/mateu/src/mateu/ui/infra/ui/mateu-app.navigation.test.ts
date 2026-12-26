@@ -472,7 +472,7 @@ describe('shell flows and actions', () => {
         expect(requested).toEqual([{ actionId: 'fromCatalogue' }])
     })
 
-    it('a menu flow that waits runs the app action, then goes on with onSuccess (3.4)', async () => {
+    it('a menu flow that waits runs the app action, then goes on with onSuccess (3.5)', async () => {
         let settle: ((o: 'ok' | 'error' | 'cancelled') => void) | undefined
         mocks.dispatchAppHeaderAction.mockImplementationOnce((_app: unknown, _el: unknown, _id: unknown, _p: unknown, _cb: unknown, options: any) => {
             settle = options?.flowSettle
@@ -491,7 +491,7 @@ describe('shell flows and actions', () => {
         await vi.waitFor(() => expect(el.selectedRoute).toBe('/bo/customers'))
     })
 
-    it('a menu flow whose app action failed runs onError, not onSuccess (3.4)', async () => {
+    it('a menu flow whose app action failed runs onError, not onSuccess (3.5)', async () => {
         mocks.dispatchAppHeaderAction.mockImplementationOnce((_a: unknown, _b: unknown, _c: unknown, _d: unknown, _e: unknown, options: any) => {
             options?.flowSettle?.('error')
             return Promise.resolve()

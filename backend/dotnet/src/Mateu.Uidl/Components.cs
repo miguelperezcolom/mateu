@@ -2048,7 +2048,7 @@ public sealed class PanelAttribute : Attribute
 public abstract record FlowStep
 {
     /// <summary>A condition in the rules' expression language, read when the step's turn comes (Mateu
-    /// 3.4): false skips the step; a missing value it reads unguarded skips it with a warning. A flow
+    /// 3.5): false skips the step; a missing value it reads unguarded skips it with a warning. A flow
     /// with any condition, or a <see cref="RunAction"/> with branches, runs in the browser as one
     /// waiting flow; without them it travels as plain commands, as before.</summary>
     public string? When { get; init; }
@@ -2068,7 +2068,7 @@ public sealed record Emit(string Event, object? Payload = null) : FlowStep;
 public sealed record CloseOverlay(string? Event = null) : FlowStep;
 
 /// <summary>Run a server action by id (the "call the server" verb — needs a backend). With
-/// <see cref="OnSuccess"/> or <see cref="OnError"/> (Mateu 3.4) the flow waits for the action to end
+/// <see cref="OnSuccess"/> or <see cref="OnError"/> (Mateu 3.5) the flow waits for the action to end
 /// and goes on with one of them: ok runs OnSuccess, a failure OnError, a cancellation neither.</summary>
 public sealed record RunAction(string ActionId) : FlowStep
 {

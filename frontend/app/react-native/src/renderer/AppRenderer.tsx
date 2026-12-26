@@ -1308,7 +1308,7 @@ function AppShellRenderer({ component, appMeta }: { component: Record<string, un
   };
 
   const runMenuLeaf = (item: MenuItem) => {
-    // a flow that WAITS (3.4): step by step, each server action awaited
+    // a flow that WAITS (3.5): step by step, each server action awaited
     const waiting = menuLeafWaitingFlow(item, appMeta.actions, appMeta.actionCatalogue ?? []);
     if (waiting) {
       void runShellFlow(waiting.actionId, waiting.flow, {

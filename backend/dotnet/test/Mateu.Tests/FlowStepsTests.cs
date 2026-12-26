@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Mateu.Tests;
 
-/// <summary>Flows that wait (Mateu 3.4; mirrors Java's ActionDtoMapperFlowTest): a flow without
+/// <summary>Flows that wait (Mateu 3.5; mirrors Java's ActionDtoMapperFlowTest): a flow without
 /// <c>when</c>, <c>onSuccess</c> or <c>onError</c> travels as plain commands, as before; one with any
 /// of them travels as ONE <c>Flow</c> command carrying the authored steps.</summary>
 public class FlowStepsTests
@@ -101,6 +101,6 @@ public class FlowStepsTests
         Assert.False(VersionSkew.PredatesFlows("vaadin/0.0.16 wire/3.0 flows/1"));
         Assert.False(VersionSkew.PredatesFlows(null));
         Assert.False(VersionSkew.PredatesFlows("curl/8.0"));
-        Assert.Equal("3.4.0", VersionSkew.FlowsSince);
+        Assert.Equal("3.5.0", VersionSkew.FlowsSince);
     }
 }

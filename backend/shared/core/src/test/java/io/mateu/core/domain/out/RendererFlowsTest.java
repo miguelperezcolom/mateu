@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 
 /**
- * A renderer built before 3.4 ignores a flow that waits (its button does nothing, which is safe):
+ * A renderer built before 3.5 ignores a flow that waits (its button does nothing, which is safe):
  * the server tells the operator once which version to upgrade it to. A 3.4 renderer says it runs
  * them with a {@code flows/1} token in X-Mateu-Renderer; its package version says nothing.
  */
@@ -31,7 +31,7 @@ class RendererFlowsTest {
 
   @Test
   void theWarningNamesTheVersionToUpgradeTo() {
-    assertThat(FlowRenderers.FLOWS_SINCE).isEqualTo("3.4.0");
+    assertThat(FlowRenderers.FLOWS_SINCE).isEqualTo("3.5.0");
     FlowRenderers.reset();
     // once per renderer value, and never throws on odd input
     FlowRenderers.noteFlowFor("vaadin/0.0.15 wire/3.0");

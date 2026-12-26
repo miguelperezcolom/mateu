@@ -104,7 +104,7 @@ describe('a page definition\'s flow is lowered too', () => {
     })
 })
 
-describe('lowerAction — flows that wait (3.4)', () => {
+describe('lowerAction — flows that wait (3.5)', () => {
     it('lowers a flow with a branch or a condition to ONE Flow command, the steps as authored', () => {
         const steps = [
             { type: 'RunAction', actionId: 'save', onSuccess: [{ type: 'MarkClean' }], onError: [] },

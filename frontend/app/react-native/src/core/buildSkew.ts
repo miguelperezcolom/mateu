@@ -39,7 +39,7 @@ export function setRendererVersion(version: string | null | undefined): void {
 
 /**
  * `<renderer>/<version> wire/<major>.<minor> flows/1` — the wire this build was made for, and that
- * it runs flows that wait (3.4: a `Flow` command; a server that serves one to a renderer without
+ * it runs flows that wait (3.5: a `Flow` command; a server that serves one to a renderer without
  * the token says, once, which version to upgrade to).
  */
 export function rendererHeaderValue(version: string = rendererVersion, wire: string = MIN_WIRE_VERSION): string {
