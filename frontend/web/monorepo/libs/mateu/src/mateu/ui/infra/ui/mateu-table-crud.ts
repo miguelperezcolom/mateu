@@ -2541,7 +2541,7 @@ export class MateuTableCrud extends LitElement {
     private renderTrail(crumbs: Crumb[]) {
         if (crumbs.length === 0) return nothing
         const go = (route: string): boolean => {
-            if (!dirtyGuard.confirmLeave()) return false
+            if (!dirtyGuard.confirmLeave(() => go(route))) return false
             if (navigateLikeMenu(route)) return true
             navigateToRoute(this, route)
             return true

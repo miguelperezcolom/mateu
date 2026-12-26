@@ -245,7 +245,7 @@ export class MateuNotificationBell extends LitElement {
     private navigate(route: string): boolean {
         // navigate exactly like a local menu click on the shell:
         // route-changed pushes the URL, navigate-to-requested re-routes the top-level ux
-        if (!dirtyGuard.confirmLeave()) return false
+        if (!dirtyGuard.confirmLeave(() => this.navigate(route))) return false
         this.closePanel()
         this.dispatchEvent(new CustomEvent('route-changed', {
             detail: { route }, bubbles: true, composed: true,

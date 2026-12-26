@@ -67,7 +67,7 @@ const RUNNERS: Record<ToolDef['call']['kind'], (def: ToolDef, args: Args, on: { 
         typeof args.listingId === 'string' ? args.listingId : undefined)),
     navigate: async (_def, args, { app, host }) => {
         // as a click on the menu entry: the leave question about unsaved changes included
-        if (!dirtyGuard.confirmLeave()) return refused('The user chose to stay on the screen (it has unsaved changes).')
+        if (!await dirtyGuard.mayLeave()) return refused('The user chose to stay on the screen (it has unsaved changes).')
         for (const type of ['route-changed', 'navigate-to-requested']) {
             host.dispatchEvent(new CustomEvent(type, { detail: { route: String(args.route) }, bubbles: true, composed: true }))
         }

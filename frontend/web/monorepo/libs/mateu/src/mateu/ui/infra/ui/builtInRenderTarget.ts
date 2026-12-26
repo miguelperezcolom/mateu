@@ -191,7 +191,7 @@ export async function renderScreenInShell(origin: Element, request: RenderScreen
     if (!view) throw new Error('there is no content area to show it in')
     // into the CONTENT it replaces the screen on show: unsaved changes there are asked about first,
     // like any navigation away (a drawer or a dialog covers nothing it would lose). Kept: not shown.
-    if (request.target === 'content' && !dirtyGuard.confirmLeave()) return
+    if (request.target === 'content' && !await dirtyGuard.mayLeave()) return
     const fragment = await previewFragment(view, request)
     const page = request.target === 'content'
         ? null

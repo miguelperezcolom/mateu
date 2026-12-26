@@ -4,6 +4,7 @@ import {
     blockingTask, countsOf, elapsedSeconds, formatElapsed, isFinished, listedTasks, percentOf, stepCountOf,
     taskStore, type TaskEntry, type TaskState,
 } from '@infra/progress/taskStore.ts'
+import type { MessageAction } from '@mateu/shared/apiClients/dtos/Progress.ts'
 import { cancelTask, retryTask, runResultAction } from '@infra/progress/taskActions.ts'
 import { actionLabelOf } from '@infra/notify/messageToast.ts'
 import { announce } from '@infra/a11y/announcer.ts'
@@ -183,11 +184,15 @@ export class MateuTaskCenter extends LitElement {
             <div class="buttons">
                 ${(p.resultActions ?? []).map((action, i) => html`
                     <button class="btn ${i === 0 || action.style === 'primary' ? 'btn--primary' : ''}"
-                            @click="${() => { if (runResultAction(id, action)) taskStore.dismiss(id) }}">${actionLabelOf(action)}</button>`)}
+                            @click="${() => this.openResult(id, action)}">${actionLabelOf(action)}</button>`)}
                 ${p.state === 'failed' && p.retryable && entry.origin?.retry ? html`
                     <button class="btn btn--primary" @click="${() => retryTask(id)}">${chromeText('retry')}</button>` : nothing}
                 <button class="btn" @click="${() => taskStore.dismiss(id)}">${inModal ? chromeText('close') : chromeText('dismiss')}</button>
             </div>`
+    }
+
+    private openResult(id: string, action: MessageAction) {
+        if (runResultAction(id, action, () => this.openResult(id, action))) taskStore.dismiss(id)
     }
 
     private renderTask(entry: TaskEntry, inModal: boolean): TemplateResult {

@@ -262,7 +262,7 @@ export class MateuApp extends ComponentElement {
     }
 
     private openDataHit = (hit: { route: string }) => {
-        if (!dirtyGuard.confirmLeave()) return
+        if (!dirtyGuard.confirmLeave(() => this.openDataHit(hit))) return
         this.commandPaletteOpen = false
         this.commandPaletteQuery = ''
         this.commandPaletteDataHits = []
@@ -910,7 +910,7 @@ export class MateuApp extends ComponentElement {
         // homeRoute del wire es relativo a la petición con que se construyó el App (en
         // /reservas vale /reservas), así que la vuelta a casa es una navegación de URL a la
         // raíz, idéntica a cargar '/' (y con el dirty guard del router)
-        if (!dirtyGuard.confirmLeave()) {
+        if (!dirtyGuard.confirmLeave(this.goHome)) {
             return
         }
         // the root of THIS app's mount: on a non-root mount (@UI("/back-office")) '/' is another
@@ -925,7 +925,7 @@ export class MateuApp extends ComponentElement {
             this.runMenuRules(rules)
             return
         }
-        if (!dirtyGuard.confirmLeave()) {
+        if (!dirtyGuard.confirmLeave(() => this.selectRoute(consumedRoute, route, _actionId, _baseUrl, serverSideType, uriPrefix))) {
             return
         }
         // a navigation closes the narrow viewport's overlay menu

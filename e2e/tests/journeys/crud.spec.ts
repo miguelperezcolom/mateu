@@ -72,15 +72,13 @@ test.describe('create and edit in a drawer (/j/tasks)', () => {
     await drawer(page).getByRole('textbox', { name: 'Title' }).fill('Never saved')
     // unsaved edits: Cancel asks first (the Redwood drawer's "Discard your changes?"); staying
     // keeps the drawer and what was typed
-    const asked: string[] = []
-    page.once('dialog', d => { asked.push(d.message()); void d.dismiss() })
+    const question = page.getByRole('alertdialog')
     await drawer(page).getByRole('button', { name: 'Cancel' }).click()
-    await expect.poll(() => asked.length).toBe(1)
+    await question.getByRole('button', { name: 'Keep editing' }).click()
     await expect(drawer(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Never saved')
-    page.once('dialog', d => { asked.push(d.message()); void d.accept() })
     await drawer(page).getByRole('button', { name: 'Cancel' }).click()
+    await question.getByRole('button', { name: 'Discard changes' }).click()
     await expect(drawer(page)).toHaveCount(0)
-    expect(asked).toHaveLength(2)
     await page.reload()
     await expect.poll(() => rowsOf(page)).toContain('Plan the release | 3 | 1')
   })

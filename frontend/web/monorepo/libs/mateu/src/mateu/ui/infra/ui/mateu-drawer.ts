@@ -112,12 +112,12 @@ export class MateuDrawer extends ComponentElement {
      * what was typed. A close the server commands (CloseModal after a save) calls close() directly.
      */
     requestClose = () => {
-        if (dirtyGuard.confirmDiscard(this)) this.close()
+        if (dirtyGuard.confirmDiscard(this, this.close)) this.close()
     }
 
     /** Leaves for another record (the peer arrows) — the same question as closing. */
     private peerNavigate(route: string | undefined) {
-        if (!route || !dirtyGuard.confirmDiscard(this)) return
+        if (!route || !dirtyGuard.confirmDiscard(this, () => this.peerNavigate(route))) return
         if (peerRouteLeavesApp(route)) {
             safeNavigate(route)
             return

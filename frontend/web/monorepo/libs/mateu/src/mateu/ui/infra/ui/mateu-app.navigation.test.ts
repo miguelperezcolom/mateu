@@ -26,6 +26,7 @@ vi.mock('@infra/ui/appSources.ts', async (orig) => ({
 vi.mock('@infra/ui/rowRoute.ts', async (orig) => ({
     ...(await orig<typeof import('./rowRoute')>()),
     navigateToRoute: mocks.navigateToRoute,
+    leaveToRoute: mocks.navigateToRoute,
 }))
 vi.mock('../http/externalOptions.ts', async (orig) => ({
     ...(await orig<typeof import('../http/externalOptions')>()),
@@ -47,6 +48,7 @@ import { dirtyGuard } from './dirtyGuard'
 import { registerRemoteMenuRetry } from './remoteMenuRetry'
 import { setNotifier } from '@application/Notifier'
 import { appData } from '@domain/state'
+import { leaveQuestion } from './leaveQuestion.testkit'
 
 class TestRenderer extends BasicComponentRenderer {}
 
@@ -144,7 +146,7 @@ describe('menu navigation', () => {
     it('unsaved changes the user keeps stop the navigation', async () => {
         const el = await mount(app())
         dirtyGuard.markDirty()
-        vi.spyOn(window, 'confirm').mockReturnValue(false)
+        leaveQuestion().mockReturnValue(false)
         byText(el, '.menu-band .mateu-nav-item', 'Customers').click()
         expect(routes).toEqual([])
         expect(el.selectedRoute).toBe('/orders')

@@ -94,8 +94,11 @@ export const showOsNotification = (title: string, body: string | null | undefine
         n.onclick = () => {
             try { window.focus() } catch { /* not ours to focus */ }
             n.close?.()
-            const from = host?.isConnected ? host : null
-            if (route && from && dirtyGuard.confirmLeave()) navigateToRoute(from, route)
+            const open = () => {
+                const from = host?.isConnected ? host : null
+                if (route && from && dirtyGuard.confirmLeave(open)) navigateToRoute(from, route)
+            }
+            open()
         }
         return true
     } catch {

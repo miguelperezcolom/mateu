@@ -519,7 +519,7 @@ export class MateuContentHeader extends LitElement {
             safeNavigate(route)
             return true
         }
-        if (!dirtyGuard.confirmLeave()) return false
+        if (!dirtyGuard.confirmLeave(() => this.goToCrumb(route))) return false
         // like a menu click: the shell reloads the content for that route
         if (navigateLikeMenu(route)) return true
         navigateToRoute(this, route)
@@ -530,11 +530,12 @@ export class MateuContentHeader extends LitElement {
         const sideways = this.automaticPeers
         if (sideways && route.startsWith(SIDEWAYS)) {
             const step = route === SIDEWAYS + 'prev' ? sideways.prev : sideways.next
-            if (step) void followSideways(currentRoute(this), sideways, step, (to) => {
-                if (!dirtyGuard.confirmLeave()) return false
+            const go = (to: string): boolean => {
+                if (!dirtyGuard.confirmLeave(() => go(to))) return false
                 if (!navigateLikeMenu(to)) navigateToRoute(this, to)
                 return true
-            })
+            }
+            if (step) void followSideways(currentRoute(this), sideways, step, go)
             return
         }
         if (peerRouteLeavesApp(route)) safeNavigate(route)

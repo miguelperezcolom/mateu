@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
  * assert that wiring end-to-end in the browser:
  *   - editing a field on an annotated form fires `dirty`;
  *   - a non-annotated form never fires `dirty`;
- *   - the native "leave?" confirm is armed (beforeunload) while dirty.
+ *   - leaving with unsaved changes asks, and discarding them leaves.
  */
 
 // Capture dirty/clean events at document level into window flags.
@@ -47,9 +47,6 @@ test.describe('@ConfirmOnNavigationIfDirty — dirty tracking', () => {
   });
 
   test('navigating back while dirty shows the confirm prompt', async ({ page }) => {
-    let dialogMessage = '';
-    page.on('dialog', async (d) => { dialogMessage = d.message(); await d.dismiss(); });
-
     await page.goto('/confirm-dirty');
     await expect(fieldInput(page, 'name')).toBeVisible();
 
@@ -60,19 +57,52 @@ test.describe('@ConfirmOnNavigationIfDirty — dirty tracking', () => {
     await page.waitForTimeout(150);
 
     // Push a history entry, then go back. The guard intercepts the popstate and asks the
-    // user to confirm leaving (window.confirm) because the form has unsaved changes.
+    // user to confirm leaving because the form has unsaved changes.
     await page.evaluate(() => {
       history.pushState({}, '', location.pathname + '?nav=1');
       history.back();
     });
 
-    await expect.poll(() => dialogMessage).toContain('unsaved changes');
+    const question = page.getByRole('alertdialog');
+    await expect(question).toContainText('unsaved changes');
+    // staying keeps the address and what was typed
+    await question.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(question).toHaveCount(0);
+    await expect(page).toHaveURL(/\?nav=1$/);
+    await expect(input).toHaveValue('Another value');
   });
 
-  test('navigating back when clean does NOT prompt', async ({ page }) => {
-    let dialogShown = false;
-    page.on('dialog', async (d) => { dialogShown = true; await d.dismiss(); });
+  for (const way of ['Back', 'Forward'] as const) {
+    test(`${way} with unsaved changes, then discarding them, goes where it was going`, async ({ page }) => {
+      await page.goto('/full-crud/new');
+      await expect(fieldInput(page, 'title')).toBeVisible();
+      // the listing's entry, before or after this page's own
+      await page.evaluate((forward) => {
+        history.pushState({}, '', '/full-crud');
+        if (forward) history.back();
+        else history.pushState({}, '', '/full-crud/new');
+      }, way === 'Forward');
+      await page.waitForTimeout(500);
+      await expect(page).toHaveURL(/\/full-crud\/new$/);
+      const input = fieldInput(page, 'title');
+      await input.fill('Not saved');
+      await input.blur();
+      await page.waitForTimeout(150);
+      const move = () => page.evaluate((forward) => { if (forward) history.forward(); else history.back(); }, way === 'Forward');
+      const question = page.getByRole('alertdialog');
+      await move();
+      await question.getByRole('button', { name: 'Keep editing' }).click();
+      await expect(page).toHaveURL(/\/full-crud\/new$/);
+      await expect(input).toHaveValue('Not saved');
+      await move();
+      await question.getByRole('button', { name: 'Discard changes' }).click();
+      await expect(page).toHaveURL(/\/full-crud$/);
+      await expect(page.getByRole('button', { name: 'New', exact: true }).first()).toBeVisible();
+      await expect(question).toHaveCount(0);
+    });
+  }
 
+  test('navigating back when clean does NOT prompt', async ({ page }) => {
     await page.goto('/confirm-dirty');
     await expect(fieldInput(page, 'name')).toBeVisible();
     // No edits → form stays clean.
@@ -81,7 +111,7 @@ test.describe('@ConfirmOnNavigationIfDirty — dirty tracking', () => {
       history.back();
     });
     await page.waitForTimeout(300);
-    expect(dialogShown).toBe(false);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
 });
@@ -120,9 +150,6 @@ test.describe('@ConfirmOnNavigationIfDirty — CRUD save resets the guard', () =
   });
 
   test('navigating away after a save does NOT prompt', async ({ page }) => {
-    let dialogShown = false;
-    page.on('dialog', async (d) => { dialogShown = true; await d.dismiss(); });
-
     await page.goto('/full-crud/new');
     await expect(fieldInput(page, 'title')).toBeVisible();
 
@@ -140,7 +167,7 @@ test.describe('@ConfirmOnNavigationIfDirty — CRUD save resets the guard', () =
       history.back();
     });
     await page.waitForTimeout(300);
-    expect(dialogShown).toBe(false);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
 });
@@ -200,10 +227,9 @@ test.describe('@ConfirmOnNavigationIfDirty — embedded EditableView resets guar
 
     // Cancel is a leave action: with unsaved edits it asks first (the unsaved-changes question,
     // as a menu click does). Leaving runs it, and the edit → view transition fires "clean".
-    let asked = '';
-    page.once('dialog', async (d) => { asked = d.message(); await d.accept(); });
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect.poll(() => asked).toContain('unsaved changes');
+    await expect(page.getByRole('alertdialog')).toContainText('unsaved changes');
+    await page.getByRole('button', { name: 'Discard changes' }).click();
     await expect.poll(() => page.evaluate(() => (window as any).__dirty)).toBe(false);
   });
 

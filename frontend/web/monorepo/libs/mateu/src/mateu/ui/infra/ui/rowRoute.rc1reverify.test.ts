@@ -10,6 +10,7 @@ import { applyAgentEvent } from './agentEvents'
 import { dirtyGuard } from './dirtyGuard'
 import { embeddingMountOf } from './rowRoute'
 import { setPublicBase } from '@infra/http/publicBase.ts'
+import { leaveQuestion } from './leaveQuestion.testkit'
 
 afterEach(() => {
     dirtyGuard.markClean()
@@ -25,7 +26,7 @@ describe('rc.1 re-verify N-8: an agent navigation outside a shell asks about uns
         const navs: string[] = []
         document.addEventListener('navigate-to-requested', (e) => navs.push((e as CustomEvent).detail.route))
         dirtyGuard.markDirty()
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const confirm = leaveQuestion().mockReturnValue(false)
         applyAgentEvent(origin, 'navigation-requested', { route: '/orders' })
         expect(confirm).toHaveBeenCalledTimes(1)
         expect(navs).toEqual([])

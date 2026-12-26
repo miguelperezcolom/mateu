@@ -18,6 +18,7 @@ vi.mock('@infra/ui/liveUpdates.ts', () => ({ syncLiveUpdates: mocks.syncLiveUpda
 
 import * as extras from './appExtrasMount'
 import { dirtyGuard as guard } from './dirtyGuard'
+import { leaveQuestion } from './leaveQuestion.testkit'
 
 const shortcuts = [
     { key: 'f9', label: 'Reservations', route: '/reservations', code: 'RES' },
@@ -85,7 +86,7 @@ describe('app shortcuts', () => {
     it('a shortcut that navigates asks before leaving unsaved changes', () => {
         extras.syncAppExtras(host({ shortcuts }))
         guard.markDirty()
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const confirm = leaveQuestion(guard).mockReturnValue(false)
         press('F9')
         expect(confirm).toHaveBeenCalled()
         expect(mocks.navigateToRoute).not.toHaveBeenCalled()

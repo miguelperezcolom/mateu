@@ -8,6 +8,7 @@ import './mateu-command-center'
 import type { MateuCommandCenter } from './mateu-command-center'
 import { listRecentRoutes, pushRecentRoute } from '@infra/recentRoutesStore.ts'
 import { dirtyGuard } from './dirtyGuard'
+import { leaveQuestion } from './leaveQuestion.testkit'
 
 /**
  * The command center (`@App(commandCenter = true)`): a FAB and ⌘K open a palette over the whole
@@ -93,7 +94,7 @@ describe('mateu-command-center', () => {
     })
 
     it('W-3: with unsaved changes it asks first; «stay» navigates nowhere and keeps the palette open', async () => {
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const confirm = leaveQuestion().mockReturnValue(false)
         dirtyGuard.markDirty()
         try {
             const cc = await mount()

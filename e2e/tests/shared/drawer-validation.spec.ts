@@ -64,36 +64,39 @@ test('closing the drawer with unsaved edits asks first; a save closes it without
   await page.getByRole('button', { name: 'New', exact: true }).click();
 
   // nothing typed: ✕ just closes
-  const asked: string[] = [];
-  let answer: 'accept' | 'dismiss' = 'dismiss';
-  page.on('dialog', d => { asked.push(d.message()); void (answer === 'accept' ? d.accept() : d.dismiss()) });
+  const question = page.getByRole('alertdialog');
   await drawer(page).getByRole('button', { name: /Close|Cerrar/ }).click();
   await expect(drawer(page)).toHaveCount(0);
-  expect(asked).toHaveLength(0);
+  await expect(question).toHaveCount(0);
 
   await page.getByRole('button', { name: 'New', exact: true }).click();
   const name = `Ada ${Date.now()}`;
   await input(page, 'name').fill(name);
   await input(page, 'name').blur();
 
-  await drawer(page).getByRole('button', { name: /Close|Cerrar/ }).click();
-  await page.keyboard.press('Escape');
-  await drawer(page).getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect.poll(() => asked.length).toBe(3);
-  expect(asked[0]).toMatch(/Discard your changes|Descartar los cambios/);
+  for (const leave of [
+    () => drawer(page).getByRole('button', { name: /Close|Cerrar/ }).click(),
+    () => page.keyboard.press('Escape'),
+    () => drawer(page).getByRole('button', { name: 'Cancel', exact: true }).click(),
+  ]) {
+    await leave();
+    await expect(question).toContainText(/Discard your changes|Descartar los cambios/);
+    // Escape answers "stay" and closes the question only
+    await page.keyboard.press('Escape');
+    await expect(question).toHaveCount(0);
+  }
   await expect(drawer(page)).toBeVisible();
   await expect(input(page, 'name')).toHaveValue(name);
 
-  answer = 'accept';
   await drawer(page).getByRole('button', { name: 'Cancel', exact: true }).click();
+  await question.getByRole('button', { name: /Discard changes|Descartar los cambios/ }).click();
   await expect(drawer(page)).toHaveCount(0);
 
   // a save closes without asking
   await page.getByRole('button', { name: 'New', exact: true }).click();
   await input(page, 'name').fill(name);
   await input(page, 'name').blur();
-  const before = asked.length;
   await drawer(page).getByRole('button', { name: 'Save', exact: true }).click();
   await expect(drawer(page)).toHaveCount(0);
-  expect(asked).toHaveLength(before);
+  await expect(question).toHaveCount(0);
 });

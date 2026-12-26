@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './mateu-drawer'
 import './mateu-dialog'
 import type { MateuDrawer } from './mateu-drawer'
 import type { MateuDialog } from './mateu-dialog'
 import { dirtyGuard, enclosingOverlay } from './dirtyGuard'
+import { leaveQuestion } from './leaveQuestion.testkit'
 
 /**
  * Closing a dialog/drawer whose form holds unsaved changes (the crud create/edit drawer the user
@@ -15,12 +16,12 @@ import { dirtyGuard, enclosingOverlay } from './dirtyGuard'
  * edits leaves the page's own state alone.
  */
 describe('closing an overlay with unsaved changes', () => {
-    let confirmSpy: MockInstance<(message?: string) => boolean>
+    let confirmSpy: ReturnType<typeof leaveQuestion>
 
     beforeEach(() => {
         dirtyGuard.install()
         dirtyGuard.markClean()
-        confirmSpy = vi.spyOn(window, 'confirm')
+        confirmSpy = leaveQuestion()
     })
 
     afterEach(() => {
