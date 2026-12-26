@@ -147,6 +147,11 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 /* an icon takes the colour of what holds it; SLDS's own icon classes (more specific) decide where used */
 .mateu-svg-icon { vertical-align: middle; fill: currentColor; }
 .mateu-rotate-90 { transform: rotate(90deg); transition: transform .1s; }
+/* a bare button is brand text on whatever is behind it: on the page's and a footer's grey the
+   blueprint's blue falls short of 4.5:1 — the link's blue, one step darker, reads on both */
+.mateu-button_text { color: var(--slds-g-link-color, #0b5cab); }
+.mateu-button_text:is(:hover, :focus, :active) { color: var(--slds-g-link-color-hover, #014486); }
+.mateu-button_text:disabled { color: var(--slds-g-color-disabled-2, #939393); }
 .mateu-button_start { justify-content: flex-start; text-align: start; }
 .mateu-button_small { line-height: 1.75rem; padding-inline: .75rem; }
 .mateu-button_large { line-height: 2.5rem; }
