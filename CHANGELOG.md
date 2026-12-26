@@ -8,6 +8,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed
+
+- .NET: an action of a record's page that names a class without an address of its own took longer the more
+  pages the application had: with some 800 pages, over a second. It takes a tenth of that.
+
 ## [3.5.0] - 2026-12-26
 
 ### Added
