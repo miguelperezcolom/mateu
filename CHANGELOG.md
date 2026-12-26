@@ -30,6 +30,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
     declare them on an action.
   - **IntelliJ plugin and desktop app:** a menu flow can't wait for a server action yet. If a later step
     depends on it, the flow stops before the action, nothing is sent, and the user is told.
+- **Parts and listing columns that load after the page** (experimental; Java on Spring MVC with the Vaadin
+  renderer, Lumo and Aura). `@Load` on a field, a section (`section = true`) or a field of a listing's row, and
+  `load:` on any component or column in YAML: the page is drawn at once and each part fills in when its REST
+  source, or an action of the page, answers. A part that fails shows its own error with **Retry**, and `reloadAfter`
+  loads one again after an action. A column loads with one call per row or one per page of rows
+  (`batchKey`). A save waits for the parts it needs, and is refused when one of them could not be loaded.
+  See [Parts that load after the page](https://mateu.io/ux-patterns/parts-that-load-later/).
+  - The other renderers, MCP clients and API callers get a notice in place of such a part (or of the form it
+    fills, whose save is refused), and an empty column with its notice. Vaadin and Aura add `loads/1` to the
+    `X-Mateu-Renderer` header.
+  - Columns that load later can't be sorted, filtered, grouped, totalled or exported. The validator reports it.
 - **The authoring validators check a step's `when:`** (Java, .NET, Python, TypeScript): a call the
   browser does not allow (`unsupported_condition`), and a menu flow that reads `state` or `data`, which
   are empty there (`menu_condition_reads_page`). The schemas carry `when`, `onSuccess` and `onError`.
