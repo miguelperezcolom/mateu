@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.mateu.core.infra.declarative.orchestrators.crud.AutoCrud;
 import io.mateu.core.testutil.TestMateu;
+import io.mateu.dtos.ActionDto;
 import io.mateu.dtos.RunActionRqDto;
+import io.mateu.dtos.ServerSideComponentDto;
 import io.mateu.uidl.annotations.InlineEditing;
 import io.mateu.uidl.annotations.Load;
 import io.mateu.uidl.annotations.ReadOnly;
@@ -16,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -58,6 +61,24 @@ class InlineRowLoadsTest {
         @Override
         public void deleteAllById(List<String> ids) {}
       };
+    }
+  }
+
+  /** The browser sends only what the list says it has. */
+  @Test
+  void aListWithAColumnTheServerLoadsHasTheActionThatAsksForIt() {
+    try (var mateu = TestMateu.withUis(Lines.class).renderer(TestMateu.LOADS_LATER)) {
+      var list =
+          mateu.run(
+              RunActionRqDto.builder()
+                  .route("/lines")
+                  .consumedRoute("/lines")
+                  .serverSideType(Lines.class.getName())
+                  .actionId("")
+                  .componentState(Map.of())
+                  .build());
+      var component = (ServerSideComponentDto) list.fragments().get(0).component();
+      assertThat(component.actions()).extracting(ActionDto::id).containsOnlyOnce("__restfetch__");
     }
   }
 

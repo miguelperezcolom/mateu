@@ -337,7 +337,16 @@ final class CrudForms {
   private static String pathOf(RunActionCommand command) {
     var base = command.baseUrl() == null ? "" : command.baseUrl();
     var route = command.route() == null ? "" : command.route().split("[?#]", 2)[0];
+    if (saysItsMount(base, route) && saysItsMount(base, command.consumedRoute())) {
+      base = ""; // sent to the page's own controller, both routes with its address already in them
+    }
     return (base + "/" + route).replaceAll("/{2,}", "/").replaceAll("^/|/$", "");
+  }
+
+  private static boolean saysItsMount(String base, String route) {
+    return base.length() > 1
+        && route != null
+        && (route.equals(base) || route.startsWith(base.replaceAll("/$", "") + "/"));
   }
 
   private static MateuForbiddenException refused(Class<?> type) {

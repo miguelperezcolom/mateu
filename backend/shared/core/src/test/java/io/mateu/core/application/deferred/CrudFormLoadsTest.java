@@ -521,6 +521,29 @@ class CrudFormLoadsTest {
         .path("appData");
   }
 
+  /** As a browser sends it: to the list's own controller, with its address in both routes. */
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void aFormAskedForAtItsListsOwnAddressIsLoaded(boolean resolvers) {
+    isLoaded(
+        over(
+            resolvers,
+            mateu ->
+                JSON.<JsonNode>valueToTree(
+                        mateu.runAt(
+                            "/open",
+                            RunActionRqDto.builder()
+                                .route("/open/1/edit")
+                                .consumedRoute("/open")
+                                .serverSideType(Open.class.getName())
+                                .actionId("__restfetch__")
+                                .componentState(RECORD)
+                                .parameters(Map.of("_sourceKind", "part", "_sourceId", "customer"))
+                                .build()))
+                    .path("appData")),
+        "/customers/C-1");
+  }
+
   /** The same request, with a value for a locked field among its parameters. */
   @ParameterizedTest
   @ValueSource(booleans = {false, true})

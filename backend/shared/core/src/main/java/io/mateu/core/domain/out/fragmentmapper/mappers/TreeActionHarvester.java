@@ -103,6 +103,23 @@ public final class TreeActionHarvester {
     return all;
   }
 
+  /**
+   * {@code declared}, and the reserved action when something in {@code tree} is loaded by the
+   * server after the page.
+   */
+  public static List<ActionDto> withLoads(List<ActionDto> declared, List<ComponentDto> tree) {
+    var referenced = new LinkedHashSet<String>();
+    collect(tree, referenced, new java.util.IdentityHashMap<>());
+    if (!referenced.contains(RestDataSupport.RESTFETCH_ACTION_ID)
+        || declared.stream()
+            .anyMatch(action -> RestDataSupport.RESTFETCH_ACTION_ID.equals(action.id()))) {
+      return declared;
+    }
+    var all = new ArrayList<>(declared);
+    all.add(ActionDto.builder().id(RestDataSupport.RESTFETCH_ACTION_ID).build());
+    return all;
+  }
+
   /** The ids {@code node} names as {@code actionId}/{@code *ActionId}, into {@code ids}. */
   static void collectReferenced(Object node, Set<String> ids, Map<Object, Boolean> visited) {
     collect(node, ids, visited);
