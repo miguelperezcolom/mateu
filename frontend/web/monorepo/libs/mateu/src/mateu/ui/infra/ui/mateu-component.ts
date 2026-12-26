@@ -2857,6 +2857,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         vaadin-card.mateu-section > vaadin-vertical-layout {
             gap: max(0.45rem, var(--lumo-space-s));
         }
+        /* tabs after a form's fields are a block of their own, not one more row of it */
+        vaadin-form-layout + :is(vaadin-tabsheet, mateu-adaptive-tabs) {
+            margin-top: max(0.45rem, var(--lumo-space-m));
+        }
 
         /* Redwood's Section dash: a short rule under every section title, in the app's accent
            (@App(accentColor) → --mateu-accent) — where a custom Redwood theme puts its accent
