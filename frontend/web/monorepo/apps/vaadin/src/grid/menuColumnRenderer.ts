@@ -177,7 +177,7 @@ export const renderButtonCell = (item: any,
         // abbreviated.
         const label = column.text || uuidAwareText(plainCellText(lookupCellValue(item, column, item[vaadinColumn.path!]), column))
         return html`
-            <vaadin-button theme="tertiary" @click="${(_e: any) => handleButtonColumnClick(vaadinColumn, column, item)}" .row="${item}">
+            <vaadin-button class="cell-link" theme="tertiary" title="${label}" @click="${(_e: any) => handleButtonColumnClick(vaadinColumn, column, item)}" .row="${item}">
                 ${label}
             </vaadin-button>
         `

@@ -89,6 +89,10 @@ export class MateuTable extends LitElement {
     @property({ attribute: false })
     growsWithRows = false
 
+    /** The table ends where its rows end; the height around it is only its limit. */
+    @property({ attribute: false })
+    fitsRows = false
+
     /** Set by the listing while a search or filters narrow it: no rows then means no match. */
     @property({ attribute: false })
     clearConditions?: () => void
@@ -640,7 +644,7 @@ export class MateuTable extends LitElement {
                     .selectedItems="${selectedItems}"
                     ?data-clickable-rows="${this.metadata?.detailPath && !this.metadata?.useButtonForDetail}"
                     ?data-multiline="${multiLine}"
-                    ?all-rows-visible="${this.metadata?.allRowsVisible || this.growsWithRows}"
+                    ?all-rows-visible="${this.metadata?.allRowsVisible || this.growsWithRows || this.fitsRows}"
                     column-rendering="${this.metadata?.lazyColumnRendering?'lazy':nothing}"
                     ?column-reordering-allowed="${this.metadata?.columnReorderingAllowed}"
                     .dataProvider="${this.metadata?.infiniteScrolling ? this.dataProvider : undefined}"
@@ -816,17 +820,43 @@ export class MateuTable extends LitElement {
            the cell's content inline. */
         vaadin-grid-cell-content[style*="text-align: end"] > vaadin-grid-sorter {
             flex-direction: row-reverse;
+            gap: var(--lumo-space-xs, 0.25rem);
+        }
+        /* as tall as its rows, scrolling inside when the room left for the listing is less */
+        :host([fits-rows]) vaadin-grid[all-rows-visible] {
+            flex: 0 1 auto;
+            min-height: 0;
+            max-height: 100%;
+        }
+        /* the value that opens a row: it starts where its heading and the other values start, and a
+           long one takes a second line before it is cut */
+        .cell-link {
+            max-width: 100%;
+            height: auto;
+            margin: 0;
+            padding: 0.125rem 0;
+            text-align: start;
+        }
+        .cell-link::part(label) {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+            padding: 0;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            text-align: start;
         }
 
         .scroll-cue {
             position: absolute;
             inset-block: 0;
             inset-inline-end: 0;
-            width: 2.5rem;
+            width: 1.5rem;
             pointer-events: none;
             opacity: 0;
             transition: opacity 0.15s;
-            background: linear-gradient(to left, var(--lumo-shade-20pct, rgba(0, 0, 0, 0.12)), transparent);
+            background: linear-gradient(to left, var(--lumo-shade-10pct, rgba(0, 0, 0, 0.08)), transparent);
             border-start-end-radius: inherit;
             border-end-end-radius: inherit;
         }

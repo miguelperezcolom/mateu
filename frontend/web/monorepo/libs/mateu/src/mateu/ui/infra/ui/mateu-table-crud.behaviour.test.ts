@@ -794,13 +794,26 @@ describe('column personalisation', () => {
 })
 
 describe('filling the window', () => {
-    it('a routed listing box is given the height left in the window', async () => {
-        const { el, root } = await mount(crud(), rows)
+    const boxOf = async (metadata: ReturnType<typeof crud>, content: typeof rows) => {
+        const { el, root } = await mount(metadata, content)
         el.requestUpdate()
         await el.updateComplete
         await el.updateComplete
-        const box = root.querySelector('[data-crud-box]') as HTMLElement
-        expect(box.style.height).toBe(`${window.innerHeight - 16}px`)
+        return { el, box: root.querySelector('[data-crud-box]') as HTMLElement }
+    }
+    const left = () => `${window.innerHeight - 16}px`
+    const many = Array.from({ length: 61 }, (_, i) => ({ ...rows[0], id: `row-${i}` })) as typeof rows
+
+    it('a listing with a few rows ends where they end: the window is only its limit', async () => {
+        const { el, box } = await boxOf(crud(), rows)
+        expect((el as any).fitsRows()).toBe(true)
+        expect(box.style.height).toBe('')
+        expect(box.style.maxHeight).toBe(left())
+    })
+
+    it('a long page, or a listing that scrolls without end, takes the height left in the window', async () => {
+        expect((await boxOf(crud(), many)).box.style.height).toBe(left())
+        expect((await boxOf(crud({ infiniteScrolling: true }), rows)).box.style.height).toBe(left())
     })
 
     it('inside a drawer the listing is bounded by the overlay, not the window', async () => {

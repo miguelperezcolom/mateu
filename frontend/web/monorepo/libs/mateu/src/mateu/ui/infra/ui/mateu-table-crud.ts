@@ -106,7 +106,7 @@ const cardImage = (src: unknown, alt: string) => {
  * the Redwood anatomy. The variable is 0 everywhere else (mateu-ux sets it), so nothing moves there.
  */
 const EDGE_GUTTER = 'padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;'
-const FILTER_ROW_STYLE = 'flex-shrink: 0; display: flex; align-items: center; gap: var(--lumo-space-s, 0.5rem); padding-block: 3px;'
+const FILTER_ROW_STYLE = 'flex-shrink: 0; display: flex; align-items: center; gap: var(--lumo-space-s, 0.5rem); padding-block: 3px var(--lumo-space-s, 0.5rem);'
 
 /**
  * Whether a listing's search is coming without the user asking: the enclosing component fires
@@ -465,11 +465,13 @@ export class MateuTableCrud extends LitElement {
         // read below forces the synchronous layout we need, and the browser paints only whatever
         // the render after this decides.
         const applied = box.style.height
+        const capped = box.style.maxHeight
         if (applied) box.style.height = ''
         const top = box.getBoundingClientRect().top
         const available = Math.round(
             window.innerHeight - top - this.measureBottomInset(box) - MateuTableCrud.BOTTOM_GUTTER_PX)
         if (applied) box.style.height = applied
+        if (capped) box.style.maxHeight = capped
 
         // Has the box stopped moving? The first measurement has nothing to compare against and is
         // taken at face value — otherwise the listing would not fill until a frame later, which is
@@ -638,11 +640,26 @@ export class MateuTableCrud extends LitElement {
 
     private _growsWithRows?: boolean
 
+    /** From this many rows a page is drawn a part at a time (and it is taller than any window). */
+    private static readonly MAX_ROWS_DRAWN_WHOLE = 60
+
+    /**
+     * Whether the table ends where its rows end, the window's height being only its limit. A frame
+     * drawn down to the bottom of the window around three rows reads as a table that failed to load,
+     * and leaves the count of rows a screen away from them. A listing that scrolls without end, or a
+     * long page of rows, keeps the whole height: it needs one to draw only the rows in view.
+     */
+    fitsRows(): boolean {
+        const metadata = this.component?.metadata as Crud | undefined
+        return !metadata?.infiniteScrolling
+            && (this.data?.[this.id]?.page?.content?.length ?? 0) <= MateuTableCrud.MAX_ROWS_DRAWN_WHOLE
+    }
+
     private boxStyle(): string {
         const base = 'border: var(--mateu-section-border, none); background: var(--mateu-section-bg, transparent);'
             + ' overflow: hidden; padding: var(--mateu-section-padding, 0); display: flex; flex-direction: column;'
         return this.fillHeightPx != undefined
-            ? `${base} height: ${this.fillHeightPx}px;`
+            ? `${base} ${this.fitsRows() ? 'max-height' : 'height'}: ${this.fillHeightPx}px;`
             : `${base} max-height: calc(100dvh - 12rem);`
     }
 
@@ -2380,9 +2397,9 @@ export class MateuTableCrud extends LitElement {
                 <style>
                     /* Scoped to the listing area: a grid field inside a FORM must keep sizing
                        itself, so the fill is expressed here and never on the table component. */
-                    [data-crud-area] > * { flex: 1 1 auto; min-height: 0; }
+                    [data-crud-area] > * { flex: ${this.fitsRows() ? '0 1 auto' : '1 1 auto'}; min-height: 0; }
                     [data-crud-area] mateu-table { display: flex; flex-direction: column; }
-                    [data-crud-area] vaadin-grid { height: 100%; min-height: 0; }
+                    [data-crud-area] vaadin-grid:not([all-rows-visible]) { height: 100%; min-height: 0; }
                 </style>
                 <div data-crud-box style="${this.boxStyle()} width: 100%; box-sizing: border-box;">
                     <div style="flex-shrink: 0; ${EDGE_GUTTER}">
@@ -2402,7 +2419,7 @@ export class MateuTableCrud extends LitElement {
                     </div>
                     ${summaryAtBottom ? nothing : summaryHtml}
                     ${bulkBarHtml}
-                    <div data-crud-area style="flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column;">${contentHtml}</div>
+                    <div data-crud-area style="flex: ${this.fitsRows() ? '0 1 auto' : '1'}; overflow-y: auto; min-height: 0; display: flex; flex-direction: column;">${contentHtml}</div>
                     ${summaryAtBottom ? summaryHtml : nothing}
                     <div style="flex-shrink: 0; ${EDGE_GUTTER}">${paginationHtml}</div>
                 </div>
@@ -2428,7 +2445,7 @@ export class MateuTableCrud extends LitElement {
                         <div style="flex: 1 1 0; min-width: min(16rem, 100% - 3rem);">
                             ${this.renderTrail(trailCrumbs)}
                             ${metadata?.title ? html`
-                                <h2 style="margin: 0; font-size: var(--lumo-font-size-xxl); font-weight: 700; color: var(--lumo-header-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${this.evalLabel(metadata.title)}</h2>
+                                <h2 style="margin: 0; font-size: var(--lumo-font-size-xl); font-weight: 600; color: var(--lumo-header-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${this.evalLabel(metadata.title)}</h2>
                             ` : nothing}
                             ${metadata?.subtitle ? html`
                                 <span style="display: block; color: var(--lumo-secondary-text-color); font-size: var(--lumo-font-size-s); margin-top: var(--lumo-space-xs);">${this.evalLabel(metadata.subtitle)}</span>
@@ -2453,9 +2470,9 @@ export class MateuTableCrud extends LitElement {
                 <style>
                     /* Scoped to the listing area: a grid field inside a FORM must keep sizing
                        itself, so the fill is expressed here and never on the table component. */
-                    [data-crud-area] > * { flex: 1 1 auto; min-height: 0; }
+                    [data-crud-area] > * { flex: ${this.fitsRows() ? '0 1 auto' : '1 1 auto'}; min-height: 0; }
                     [data-crud-area] mateu-table { display: flex; flex-direction: column; }
-                    [data-crud-area] vaadin-grid { height: 100%; min-height: 0; }
+                    [data-crud-area] vaadin-grid:not([all-rows-visible]) { height: 100%; min-height: 0; }
                 </style>
             <div data-crud-box style="${this.boxStyle()}">
                 <div style="${FILTER_ROW_STYLE} padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;">
@@ -2465,7 +2482,7 @@ export class MateuTableCrud extends LitElement {
                 </div>
                 ${summaryAtBottom ? nothing : summaryHtml}
                     ${bulkBarHtml}
-                    <div data-crud-area style="flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column;">${contentHtml}</div>
+                    <div data-crud-area style="flex: ${this.fitsRows() ? '0 1 auto' : '1'}; overflow-y: auto; min-height: 0; display: flex; flex-direction: column;">${contentHtml}</div>
                 ${summaryAtBottom ? summaryHtml : nothing}
                 <div style="flex-shrink: 0; ${EDGE_GUTTER}">${paginationHtml}</div>
             </div>
