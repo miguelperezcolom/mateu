@@ -294,11 +294,12 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 .mateu-page > :first-child { gap: var(--slds-g-spacing-3, .75rem) !important; }
 .mateu-page-header-wrap > .mateu-page-header { margin-bottom: 0; }
 /* the list view: the controls on the header's second row, the table joined to the header box */
-.mateu-list-view__controls { width: 100%; }
+.mateu-list-view__controls { width: 100%; padding-block-start: .5rem; }
 .mateu-list-view__controls .mateu-listing-search { justify-content: flex-end; }
 /* Lightning's "Search this list" is a field in that corner, not the whole row (the shared listing stretches it) */
 .mateu-list-view__controls .mateu-listing-search > form[role='search'] { max-width: 28rem; }
-.mateu-list-view > .mateu-page-header { border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: 0; }
+.mateu-list-view.mateu-listing-frame--page > :first-child { margin-block-end: 0; }
+.mateu-list-view > .mateu-page-header { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .mateu-list-view > .mateu-listing-body { margin-block-start: 0; }
 /* the object's icon tile in a page header (a Lightning standard icon: white glyph on its colour) */
 .mateu-object-icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: .25rem; color: #fff; flex: none; }

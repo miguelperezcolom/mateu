@@ -37,6 +37,7 @@ function SingleLineTable({ m, defs, rows, live, cellOf, linkColumn, titleId, sor
       rowHeader: col === linkColumn,
       sortBy: col.sortable ? true : undefined,
       align: g.align,
+      centered: g.centered,
       width: g.width,
       minWidth: g.minWidth,
       renderCell: (row: Row) => {

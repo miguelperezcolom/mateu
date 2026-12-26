@@ -73,21 +73,22 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
               const sorted = sort.column === col.id ? sort.direction : undefined
               const header = typeof col.header === 'function' ? col.header() : col.header
               const style = { width: col.width && col.width !== 'auto' && col.width !== 'grow' && col.width !== 'growCollapse' ? col.width : undefined, minWidth: col.minWidth }
+              const align = ALIGN[col.centered ? 'center' : col.align ?? 'start']
               if (!col.sortBy) {
                 return (
-                  <th key={col.id} scope="col" className={ALIGN[col.align ?? 'start']} style={style}>
+                  <th key={col.id} scope="col" className={align} style={style}>
                     <div className="slds-truncate" title={typeof header === 'string' ? header : undefined}>{header}</div>
                   </th>
                 )
               }
               return (
-                <th key={col.id} scope="col" className={cx('slds-is-sortable', sorted && 'slds-is-sorted', sorted === 'ASC' ? 'slds-is-sorted_asc' : '', ALIGN[col.align ?? 'start'])} style={style}
+                <th key={col.id} scope="col" className={cx('slds-is-sortable', sorted && 'slds-is-sorted', sorted === 'ASC' ? 'slds-is-sorted_asc' : '', align)} style={style}
                   aria-sort={sorted === 'ASC' ? 'ascending' : sorted === 'DESC' ? 'descending' : 'none'}>
                   <button type="button" className="slds-th__action slds-text-link_reset mateu-th-button" onClick={() => toggleSort(col)}>
                     <span className="slds-assistive-text">{st('sortBy')} </span>
                     {/* an end-aligned column (numbers, money): the arrow goes before the label, so the label
                         ends where the values end */}
-                    <span className={cx('slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate', col.align === 'end' && 'mateu-th-end')}>
+                    <span className={cx('slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate', col.centered ? 'slds-grid_align-center' : col.align === 'end' && 'mateu-th-end')}>
                       <span className="slds-truncate" title={typeof header === 'string' ? header : undefined}>{header}</span>
                       <span className="slds-icon_container">
                         {sorted === 'DESC'
