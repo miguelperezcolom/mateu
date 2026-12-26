@@ -1,0 +1,11 @@
+
+import{D as e,T as t}from"./vendor-lit.js";import{t as n}from"./focusTrap.js";var r=(r,i,a,o)=>{let{header:s,message:c,confirmationText:l,denialText:u,destructive:d}=r,f=document.createElement(`div`);f.style.cssText=`position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:var(--lumo-shade-30pct,rgba(0,0,0,.35));padding:1rem;`;let p=document.createElement(`div`);p.style.cssText=`background:var(--lumo-base-color,#fff);color:var(--lumo-body-text-color,#1a1a1a);border-radius:var(--lumo-border-radius-l,12px);box-shadow:var(--lumo-box-shadow-xl,0 12px 40px rgba(0,0,0,.3));padding:1.2rem;max-width:min(90vw,26rem);`;let m=`mateu-confirm-title-`+Math.random().toString(36).slice(2,8);p.setAttribute(`role`,`alertdialog`),p.setAttribute(`aria-modal`,`true`),p.setAttribute(`aria-labelledby`,m),p.setAttribute(`aria-describedby`,m+`-msg`);let h=new AbortController,g,_=!1,v=(e=!1)=>{_||(_=!0,e||o?.()),h.abort(),g?.release(),f.parentElement&&f.parentElement.removeChild(f)};a?.addEventListener(`abort`,()=>v(),{signal:h.signal});let y=`font:inherit;font-weight:600;padding:.45rem 1rem;border-radius:var(--lumo-border-radius-m,6px);cursor:pointer;`;t(e`
+        <h3 id="${m}" style="margin:0 0 var(--lumo-space-s,.5rem);">${s}</h3>
+        <div id="${m}-msg" style="margin-bottom:var(--lumo-space-l,1.5rem);">${c}</div>
+        <div style="display:flex;justify-content:flex-end;gap:var(--lumo-space-s,.5rem);">
+            <button class="mateu-confirm-deny" style="${y}border:1px solid var(--lumo-contrast-30pct,rgba(0,0,0,.25));background:var(--lumo-base-color,#fff);color:var(--lumo-body-text-color,#1a1a1a);"
+                    @click="${()=>v()}">${u}</button>
+            <button class="mateu-confirm-accept" style="${y}border:none;background:${d?`var(--lumo-error-color,#c62828)`:`var(--lumo-primary-color,#1676f3)`};color:${d?`var(--lumo-error-contrast-color,#fff)`:`var(--lumo-primary-contrast-color,#fff)`};"
+                    @click="${()=>{v(!0),i()}}">${l}</button>
+        </div>
+    `,p),f.appendChild(p),f.addEventListener(`click`,e=>{e.target===f&&v()},{signal:h.signal}),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&v()},{signal:h.signal}),document.body.appendChild(f),g=n(p,{initialFocus:()=>p.querySelector(d?`.mateu-confirm-deny`:`.mateu-confirm-accept`)})};export{r as t};
