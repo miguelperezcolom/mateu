@@ -56,8 +56,8 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
         <thead>
           <tr className="slds-line-height_reset">
             {rowSelection && (
-              <th scope="col" className="slds-text-align_right" style={{ width: '3.25rem' }}>
-                <div className="slds-th__action slds-th__action_form">
+              <th scope="col" className="mateu-select-cell">
+                <div>
                   <span className="slds-checkbox">
                     <input type="checkbox" id={`${id}-all`} checked={allOn} ref={(el) => { if (el) el.indeterminate = someOn }}
                       onChange={(e) => change(e.target.checked ? new Set(all) : new Set())} />
@@ -109,7 +109,7 @@ export function DataTable({ data = [], columns = [], getRowId, cellPadding, init
             return (
               <tr key={String(key)} className={cx('slds-hint-parent', on && 'slds-is-selected', !canSelect && 'mateu-row_group')}>
                 {rowSelection && (
-                  <td className="slds-text-align_right">
+                  <td className="mateu-select-cell">
                     {canSelect && (
                       <span className="slds-checkbox">
                         <input type="checkbox" id={`${id}-r${i}`} checked={on}

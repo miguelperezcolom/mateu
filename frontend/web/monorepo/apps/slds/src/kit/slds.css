@@ -216,12 +216,20 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 
 /* tables */
 .mateu-table-wrap { overflow-x: auto; }
+/* the selection column: "select all" stands over the rows' checkboxes; every heading starts where its
+   values do (the blueprint's sort button brings its own padding, on top of the cell's) */
+.mateu-table-wrap th.mateu-select-cell, .mateu-table-wrap td.mateu-select-cell { width: 3.25rem; padding-inline: 1rem .5rem; text-align: start; }
+.mateu-select-cell .slds-checkbox { display: block; line-height: 1; }
+.mateu-select-cell .slds-checkbox_faux { margin-inline-end: 0; }
+.mateu-table-wrap th.slds-is-sortable { padding-block: 0; }
+.mateu-table-wrap th.slds-is-sortable .mateu-th-button { padding-inline: 0; }
 .mateu-th-button { width: 100%; border: 0; background: transparent; text-align: inherit; cursor: pointer; }
 .mateu-table_condensed td, .mateu-table_condensed th { padding-block: .25rem; }
 .mateu-cell { min-width: 0; }
 .mateu-th-end { flex-direction: row-reverse; }
 .mateu-row_group th, .mateu-row_group td { background: var(--slds-g-color-surface-container-2, #f3f3f3); }
 .mateu-pagination { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: .75rem; }
+.mateu-listing-count { margin-top: .75rem; }
 .mateu-pagination__gap { pointer-events: none; }
 
 /* page header, tabs, nav, tree, timeline, illustration */
@@ -264,6 +272,7 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 /* toasts: the blueprint's container, above the global header and the layers */
 .mateu-toasts { --mateu-toasts-top: 4.5rem; position: fixed; top: var(--mateu-toasts-top); left: 0; right: 0; z-index: 9600; display: flex; flex-direction: column; align-items: center; gap: .5rem; pointer-events: none; }
 .mateu-toasts .slds-notify_toast { pointer-events: auto; min-width: min(30rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); margin: 0; }
+.mateu-toasts--bottom { top: auto; bottom: 1rem; }
 .mateu-toast-actions { margin-top: .25rem; display: flex; gap: 1rem; }
 .mateu-toast-action { color: inherit; text-decoration: underline; padding: 0; line-height: inherit; }
 
@@ -277,7 +286,6 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 .mateu-layer.slds-datepicker { position: fixed; padding: .5rem; width: auto; min-width: 18rem; }
 .mateu-layer.slds-dropdown_length-5 { max-height: 13.5rem; overflow-y: auto; }
 .mateu-datetime { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 9rem); gap: .5rem; }
-.mateu-toasts--bottom { top: auto; bottom: 1rem; }
 .slds-datepicker__month td:focus { outline: 2px solid var(--focus-outlineColor); outline-offset: -2px; }
 .mateu-combobox-faux { width: 100%; text-align: start; cursor: pointer; padding-right: 2rem; }
 
