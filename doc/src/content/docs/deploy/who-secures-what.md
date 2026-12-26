@@ -83,7 +83,7 @@ public class OrderPage {
   Message cancel() {
     try {
       useCases.cancel(id);     // who may cancel
-    } catch (AccessDeniedException e) {
+    } catch (org.springframework.security.access.AccessDeniedException e) {
       throw new UserFacingException("Only a manager can cancel an order.");
     }
     return new Message("Order cancelled");
