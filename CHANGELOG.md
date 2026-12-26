@@ -50,6 +50,16 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Primer, SLDS: a table that goes on to the right shows a shadow on that edge until its end; Primer: a yes/no column is centred and clear of the figures before it; SLDS: quiet borders are as light as the tables'.
 - React renderers: on a phone a matrix shows whole columns, never half a figure, and keeps its first column; its layers have room for the tick only when on; a long text opens with three lines.
 - UI5: the wizard's bar no longer repeats its step as a percentage; a list report names itself once ("Items (3)" over the table) and its toolbar lies on the table.
+- Redwood: text still being typed counts as an unsaved change: Escape, a click outside or a navigation asks before losing it.
+- Redwood: on a phone Save, Cancel and the page's main action stay in view instead of in "…", and an app without a menu no longer shows an empty dark band at the bottom of every screen.
+- Redwood: a record's form is centred under its full-width header.
+- Redwood: the fields of a wizard step line up with its progress bar instead of standing in a second box; sections side by side share the size and height of their headings.
+- IntelliJ: a long field label takes a second line instead of losing its required mark; a long checkbox label shows whole in its tooltip.
+- Reference renderer: labels are tied to their controls, required fields are marked and the toolbar wraps on a narrow window.
+- Redwood: a record's read-only values read as values under their labels instead of as outlined fields; its booleans say Yes / No, as in the listing; no empty band under a form's last field.
+- Redwood: a matrix's frame ends with its last column, and each layer's row names its row ("Double room · Sold").
+- Redwood: a dashboard's title, figures and panels share one left edge.
+- Redwood: on a phone a matrix shows three whole days beside its row names (two at 320), the layer under the name.
 
 ## [3.5.0] - 2026-12-26
 
