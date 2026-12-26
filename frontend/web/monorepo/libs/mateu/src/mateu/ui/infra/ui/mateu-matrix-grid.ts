@@ -185,7 +185,33 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
     private visibleRows: MatrixRow[] = []
     private focusAfterRender = false
     private readonly stopDrag = () => this.endDrag()
-    private readonly fit = () => this.fitHeight()
+    private readonly fit = () => { this.fitHeight(); this.hideCut() }
+
+    /**
+     * A column half under the fixed ones shows the end of its figures: a 12 read as a 2. The scroll
+     * comes to rest at a column's edge (scroll-snap), except at the very end; while a column is cut,
+     * its figures are not drawn at all.
+     */
+    private readonly hideCut = () => {
+        const scroller = this.renderRoot?.querySelector?.('.scroller') as HTMLElement | null
+        if (!scroller) return
+        const fixed = Array.from(scroller.querySelectorAll<HTMLElement>('thead .corner, thead .attr'))
+            .filter(h => getComputedStyle(h).position === 'sticky')
+        if (!fixed.length) return
+        const rtl = getComputedStyle(scroller).direction === 'rtl'
+        const edge = rtl ? Math.min(...fixed.map(h => h.getBoundingClientRect().left)) : Math.max(...fixed.map(h => h.getBoundingClientRect().right))
+        const from = scroller.getBoundingClientRect()
+        scroller.style.scrollPaddingInlineStart = `${Math.max(0, Math.round(rtl ? from.right - edge : edge - from.left))}px`
+        const cut = Array.from(scroller.querySelectorAll<HTMLElement>('thead th.col')).findIndex((h) => {
+            const { left, right } = h.getBoundingClientRect()
+            return left < edge - 1 && right > edge + 1
+        })
+        // an attribute and not a class: the class of a cell is the template's
+        scroller.querySelectorAll('[data-cut]').forEach(cell => cell.removeAttribute('data-cut'))
+        if (cut < 0) return
+        scroller.querySelectorAll('thead th.col')[cut]?.setAttribute('data-cut', '')
+        scroller.querySelectorAll(`td[data-c="${cut}"]`).forEach(cell => cell.setAttribute('data-cut', ''))
+    }
     private resizes: ResizeObserver | undefined
 
     connectedCallback() {
@@ -640,7 +666,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
 
     updated(changed: Map<string, unknown>) {
         if (changed.has('grid') && this.grid) this.settleEdits()
-        this.fitHeight()
+        this.fit()
         const input = this.renderRoot.querySelector('td.editing input') as HTMLInputElement | null
         if (input && !this.editing?.left) {
             if (this.shadowRoot?.activeElement !== input) input.focus()
@@ -877,7 +903,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
             ${grid.rowFilter ? html`<div class="filter"><input type="text" class="row-filter"
                 aria-label="${chromeText('matrixFilterRows')}" placeholder="${chromeText('matrixFilterRows')}"
                 .value="${this.filterText}" @input="${(e: Event) => { this.filterText = (e.target as HTMLInputElement).value }}" /></div>` : nothing}
-            <div class="scroller">
+            <div class="scroller" @scroll="${this.hideCut}">
                 <table role="grid" aria-label="${grid.rowHeaderLabel ?? chromeText('matrixGrid')}"
                     aria-multiselectable="${this.selecting ? 'true' : nothing}"
                     @paste="${(e: ClipboardEvent) => this.onPaste(e)}">
@@ -952,6 +978,16 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         .section-header { margin-inline-start: 0.75rem; font-weight: 400; color: var(--lumo-secondary-text-color, #555); }
         td.cell, th.col { min-width: var(--_col-min); box-sizing: border-box; }
         td.cell { text-align: end; }
+        /* at rest the first column shown is whole (hideCut keeps the scroll-padding) */
+        .scroller { scroll-snap-type: x proximity; }
+        thead th.col { scroll-snap-align: start; }
+        [data-cut]:not(.editing) { color: transparent; }
+        [data-cut]:not(.editing) > * { visibility: hidden; }
+        /* on a phone the fixed part leaves room for the days: the heading takes two lines, and only it stays */
+        @media (max-width: 600px) {
+            th.corner, th.rowhead, :host([has-attributes]) th.corner, :host([has-attributes]) th.rowhead { width: 7rem; min-width: 7rem; max-width: 7rem; white-space: normal; overflow-wrap: break-word; }
+            th.attr, td.attr { position: static; }
+        }
         :host([selecting]) .scroller { user-select: none; -webkit-user-select: none; }
         :host([selecting]) td.editing input { user-select: text; -webkit-user-select: text; }
         tr.emphasis td, tr.emphasis th { font-weight: 700; }
