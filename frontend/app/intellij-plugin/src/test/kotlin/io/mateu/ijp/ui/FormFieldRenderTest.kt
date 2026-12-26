@@ -66,6 +66,31 @@ class FormFieldRenderTest : BasePlatformTestCase() {
         assertEquals("Required. Work address", input.accessibleContext.accessibleDescription)
     }
 
+    /** Lays [root] out at [width] until its heights settle, as a window does after each revalidate. */
+    private fun layOut(root: JComponent, width: Int) {
+        repeat(4) {
+            root.setSize(width, root.preferredSize.height)
+            all(root).filterIsInstance<Container>().forEach { it.doLayout() }
+        }
+    }
+
+    fun testALongLabelShowsWholeWithItsRequiredMarkInANarrowColumn() {
+        val label = "Correo electrónico para recibir las notificaciones de la reserva"
+        for (width in listOf(160, 320, 800)) {
+            val rendered = render(context(), """{"fieldId":"email","label":"$label","dataType":"string","required":true}""")
+            layOut(rendered, width)
+            val caption = all(rendered).filterIsInstance<JLabel>().first()
+            val metrics = caption.getFontMetrics(caption.font)
+            val room = (caption.height / metrics.height) * caption.width
+            assertTrue("$width: the label and its mark need ${metrics.stringWidth(caption.text)}px, it has $room", metrics.stringWidth(caption.text) <= room)
+            assertTrue("$width: the input is under the label", field(rendered).y >= caption.y + caption.height)
+            val lines = (caption as FieldCaption).linesIn(width)
+            assertEquals("$label *", lines.joinToString(" "))
+            assertTrue(lines.last().endsWith(" *") && lines.last() != " *")
+            assertTrue(lines.all { metrics.stringWidth(it) <= width })
+        }
+    }
+
     fun testARejectedValueIsShownAndFoldedIntoTheDescription() {
         val ctx = context()
         ctx.currentFieldErrors["email"] = "Cannot be empty"

@@ -3057,6 +3057,39 @@ test('menú TABS: la barra de pestañas sale en todas las páginas, la home incl
   assert.equal(nav[1], '[[ $application.variables.mateuMenuTabs ]]', 'nada de ocultarla en la home')
 })
 
+test('sections side by side share the size of their headings, whatever the width of each', () => {
+  assert.match(webApp('resources/css/app.css'), /@media \(min-width: 600px\) \{\s*\.mateu-sp-section oj-sp-section \.oj-sp-section-header \.oj-sp-section-title-sm \{\s*font-size: var\(--oj-sp-section-sm-up-font-size\)/)
+})
+
+test('the only card of a wizard step is not a box inside the page: its fields share the edges of the progress bar', () => {
+  const cs = (metadata, children = []) => ({ type: 'ClientSide', metadata, children })
+  const field = cs({ type: 'FormField', fieldId: 'name', dataType: 'string', label: 'Name' })
+  const card = (title) => cs({ type: 'Card', title: title ? cs({ type: 'Text', text: title }) : null, content: cs({ type: 'FormLayout' }, [cs({ type: 'FormRow' }, [field])]) })
+  const step = (...middle) => hostContentOf({ id: HOST_ID, kind: 'host', state: {}, data: {}, tree: { type: 'ServerSide', children: [cs({ type: 'VerticalLayout' }, [
+    cs({ type: 'ProgressBar', min: 0, max: 3, value: 1, text: 'Step 1 of 2' }), ...middle,
+    cs({ type: 'HorizontalLayout' }, [cs({ type: 'Button', label: 'Next', actionId: 'next' })])])] } })
+  assert.equal(step(card()).filter((b) => b.isCard).length, 0)
+  assert.match(step(card())[1].blockClass, /oj-sm-margin-4x-top/, 'without the box, still apart from the bar')
+  assert.equal(step(card('Address')).filter((b) => b.isCard).length, 1, 'a titled one is a real card')
+  assert.equal(step(card(), card()).filter((b) => b.isCard).length, 2, 'two are told apart by their frames')
+})
+
+test('an app with no menu has no tab bar: its empty band covered the page actions on a phone', () => {
+  assert.equal(shellNavOf({ shell: { variant: 'TABS', menu: [] } }).tabs, false)
+  assert.equal(shellNavOf({ shell: { variant: 'TABS', menu: [{ label: 'Hidden', route: '/h', visible: false }] } }).tabs, false)
+  assert.equal(shellNavOf({ shell: { variant: 'TABS', menu: [{ label: 'Today', route: '/today' }] } }).tabs, true)
+  assert.equal(shellNavOf({ shell: { variant: 'MENU_ON_TOP', menu: [{ label: 'Today', route: '/today' }] } }).tabs, false)
+  assert.match(webApp('pages/shell-page-chains/loadMateuShell.js'), /mateuMenuTabs = nav\.tabs;/)
+})
+
+test('on a phone a form keeps Save and Cancel in view: Spectra\'s bar at the bottom, not its «…» menu', () => {
+  const header = webApp('flows/main/pages/main-start-page.html').match(/<oj-sp-header-create-edit id="[\s\S]*?>/g)
+  assert.ok(header.length >= 1)
+  for (const h of header) assert.match(h, /display-options\.footer-actions="on"/)
+  assert.match(webApp('resources/css/app.css'),
+    /body:has\(\.oj-applayout-fixed-bottom\) \.oj-sp-header-general-overview-mobile-buttons-bottom \{\s*bottom: var\(--oj-sp-shell-fixed-bottom, 48px\) !important;/)
+})
+
 test('cabecera oscura: los estados del menú superior son un velo blanco, sin el fondo claro ni el borde de marca', () => {
   const css = webApp('resources/css/app.css')
   const block = css.match(/oj-sp-global-header \[slot="start"\] oj-button,\s*oj-sp-global-header \[slot="start"\] oj-menu-button \{([^}]*)\}/)

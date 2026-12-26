@@ -136,11 +136,19 @@ function renderPage(ctx, node, md) {
 }
 
 // ── Fields (Core: bind to state, coerce on the way back) ────────────────────────
+let fieldSeq = 0;
+
 function renderField(ctx, md) {
   const wrap = el('div', 'mateu-field');
   const id = md.fieldId;
   const label = el('label', 'mateu-label');
   label.textContent = md.label ?? id ?? '';
+  if (md.required) { // seen as a mark, announced through the control's own `required`
+    const mark = el('span', 'mateu-required');
+    mark.textContent = ' *';
+    mark.setAttribute('aria-hidden', 'true');
+    label.append(mark);
+  }
   wrap.append(label);
 
   const value = ctx.state?.[id];
@@ -174,6 +182,10 @@ function renderField(ctx, md) {
     input = el('input', 'mateu-input'); input.type = 'text'; input.value = value ?? '';
     input.onchange = () => set(ctx, id, input.value);
   }
+  // unique in the document, not only in the form: two forms on a page may share a fieldId
+  input.id = `mateu-field-${++fieldSeq}`;
+  label.htmlFor = input.id;
+  if (md.required) input.required = true;
   if (md.readOnly) input.disabled = true;
   wrap.append(input);
   return wrap;

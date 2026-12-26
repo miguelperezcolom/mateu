@@ -35,6 +35,7 @@ define([
         { islandId: $application.variables.mateuIslandId })) {
         $application.variables.mateuDirty = true;
       }
+      bridge.editTaken(event);
       const draft = Object.assign({}, $page.variables.mateuIslandDraft);
       // one END of a date range (`<field>#from|to`) edits the whole {from, to}
       const islandCtx = ($application.variables.mateuRegistry.contexts || {})[$application.variables.mateuIslandId] || {};

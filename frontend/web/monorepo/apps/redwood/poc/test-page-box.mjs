@@ -45,10 +45,10 @@ test('full width: Redwood\'s outer margins (24, 96 from 1584, none on a phone) a
   assert.match(css, /\.mateu-page-edge \.oj-sm-padding-12x-horizontal/)
 })
 
-test('a record under a wider listing starts on the header\'s left edge', () => {
-  assert.equal(recordBodyStyleOf({ header: 'fullWidth', body: 'fixed' }).margin, '0 auto 0 var(--mateu-page-outer, 24px)')
-  assert.equal(recordBodyStyleOf({ header: 'fullWidth', body: 'fixed' }, { drawerNav: true }).margin, '0 auto 0 var(--mateu-page-gutter, 24px)')
-  assert.deepEqual(recordBodyStyleOf({ header: 'edgeToEdge', body: 'fullWidth' }), { maxWidth: 'min(100%, calc(100% - 2 * 0px))', margin: '0 auto 0 0px', padding: '24px' })
+test('a record narrower than its listing\'s header is centred under it', () => {
+  assert.equal(recordBodyStyleOf({ header: 'fullWidth', body: 'fixed' }).margin, '0 auto')
+  assert.equal(recordBodyStyleOf({ header: 'fullWidth', body: 'fixed' }, { drawerNav: true }).margin, '0 auto')
+  assert.deepEqual(recordBodyStyleOf({ header: 'edgeToEdge', body: 'fullWidth' }), { maxWidth: 'min(100%, calc(100% - 2 * 0px))', margin: '0 auto', padding: '24px' })
 })
 
 test('a template that owns the page is not framed twice', () => {

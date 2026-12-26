@@ -1995,3 +1995,25 @@ la columna que identifica la fila recibe su contenido primero; los demás textos
 (`hover.mjs` enseña el valor entero). Si aun así no caben, cada vista lateral se llena con columnas
 enteras y el scroll sólo para donde empieza una (`mateu-col-snap`). Hace falta el ancho REAL de la tabla
 (márgenes, menú acoplado): lo mide `tableWidth.mjs` → `mateuTableWidth`. Los textos se miden con la fuente ya cargada (`textWidth.mjs`).
+
+## En el móvil las acciones de la página quedan a la vista, y la página no es una tarjeta (2026-12-26)
+
+- Spectra pone las acciones de una página en una barra al pie del móvil. `oj-sp-header-general-overview` siempre;
+  `oj-sp-header-create-edit` solo con `displayOptions.footerActions: 'on'`: en off, Guardar y Cancelar iban a su menú «…».
+- La navegación in-app (TABS, también el valor por defecto sin menú) solo se pinta si tiene pestañas
+  (`shellNavOf().tabs`). Una app de una página tras su url tenía una banda oscura vacía al pie, encima de esa barra.
+- Con pestañas de verdad la barra se apoya en ellas (`--oj-sp-shell-fixed-bottom`; la cabecera overview escribe
+  `bottom: 0` en línea).
+- Por debajo de 600px el contenido ocupa todo el ancho y su superficie llega hasta abajo: sin textura ni sombra.
+- El cuerpo de un registro más estrecho que la cabecera de su listado va centrado bajo ella (`recordBodyStyleOf`).
+
+## Una edición en curso también es un cambio sin guardar (2026-12-26)
+
+Los inputs de JET anuncian su valor al perder el foco o con Intro. Los avisos de cambios sin guardar (`mateuDirty`,
+el `dirty` del overlay, la guarda del drawer) los ponen las cadenas que oyen ese valor, así que lo tecleado en un
+campo que aún tenía el foco se perdía con Esc, un clic fuera, el Atrás del navegador o una recarga.
+`poc/editing.mjs` oye el tecleo: un campo se está editando mientras su texto difiera del que mostraba al entrar el
+foco. Ahí no se convierte nada; el borrador sigue tomando el valor confirmado. Cuenta también el final (Tab y Esc
+seguidos): la edición sigue «en curso» hasta que la cadena que escribe el borrador dice que ya lo tiene
+(`bridge.editTaken`). Una cadena nueva de edición de campos debe llamarla tras poner su aviso. El ámbito es el mismo
+que el de una edición confirmada (`fieldEditLeavesUnsavedChanges`).

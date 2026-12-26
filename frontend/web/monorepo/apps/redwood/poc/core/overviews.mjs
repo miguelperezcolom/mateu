@@ -1092,10 +1092,11 @@ export function pageStyleOf(ctx, { drawerNav = false } = {}) {
 }
 
 /**
- * The body of a record under its listing's wider header (recordFrameOf): its own width, starting on the
- * header's left edge — not on the window's, where it left its title 24px to the right of its fields.
+ * The body of a record under its listing's wider header (recordFrameOf): its own width, centred under
+ * the header, never wider than it — one narrower than its header, against its left edge, left all the
+ * empty room on one side.
  */
 export function recordBodyStyleOf(frame, { drawerNav = false } = {}) {
   const left = frame.header === 'edgeToEdge' ? '0px' : pageOuterOf(drawerNav)
-  return { maxWidth: `min(${frame.body === 'fixed' ? '1408px' : '100%'}, calc(100% - 2 * ${left}))`, margin: `0 auto 0 ${left}`, padding: '24px' }
+  return { maxWidth: `min(${frame.body === 'fixed' ? '1408px' : '100%'}, calc(100% - 2 * ${left}))`, margin: '0 auto', padding: '24px' }
 }

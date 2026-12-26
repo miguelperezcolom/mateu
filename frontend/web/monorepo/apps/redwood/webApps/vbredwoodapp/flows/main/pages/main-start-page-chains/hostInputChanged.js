@@ -44,6 +44,7 @@ define([
       if (edit) {
         $application.variables.mateuRegistry = edit.registry;
         if (edit.marksDirty) $application.variables.mateuDirty = true; // a level's edit is the page's (A2/A5)
+        bridge.editTaken(event);
         if (edit.actionId) await Actions.callChain(context, { chain: 'runMateuSurfaceAction', params: { surfaceId, actionId: edit.actionId } });
         return;
       }
@@ -62,6 +63,7 @@ define([
           { islandId: $application.variables.mateuIslandId })) {
           $application.variables.mateuDirty = true;
         }
+        bridge.editTaken(event);
         const islandDraft = Object.assign({}, $page.variables.mateuIslandDraft);
         islandDraft[fieldId] = value;
         $page.variables.mateuIslandDraft = islandDraft;
@@ -75,6 +77,7 @@ define([
       if (bridge.fieldEditLeavesUnsavedChanges($application.variables.mateuRegistry)) {
         $application.variables.mateuDirty = true;
       }
+      bridge.editTaken(event);
       // @Trigger(OnValueChange): the changed field fires its action (the draft already carries the new
       // value, so the server recalculates with it —arrival + nights → departure— without saving)
       const vcHost = ($application.variables.mateuRegistry.contexts || {})[bridge.HOST_ID];

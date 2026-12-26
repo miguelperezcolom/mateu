@@ -8,15 +8,25 @@
 // the open create/edit drawer has unsaved edits and hands it to the page as a `mateuDrawerLeave`
 // event (on-mateu-drawer-leave), which asks through the banner.
 
+import { editsInProgress } from './editing.mjs'
+
 let drawerUnsaved = false
+// only this template asks before it is left (tree.mjs spectraDrawerOf)
+const CREATE_EDIT = 'oj-sp-create-edit-drawer-template'
 
 /** The chains say whether the open create/edit drawer has unsaved edits (false on open/close). */
 export function noteDrawerUnsaved(flag) {
   drawerUnsaved = !!flag
 }
 
-export function isDrawerUnsaved() {
-  return drawerUnsaved
+/** Unsaved edits in the open drawer: the committed ones, and the one still being typed. */
+export function isDrawerUnsaved(panel = null) {
+  return drawerUnsaved || (!!panel && !!panel.querySelector && !!panel.querySelector(CREATE_EDIT) && typingInDrawer())
+}
+
+/** Is something typed in the drawer that its field has not committed yet? */
+export function typingInDrawer() {
+  return editsInProgress('#mateuDrawerPanel').length > 0
 }
 
 const sameValue = (a, b) => {
@@ -42,7 +52,7 @@ export function installDrawerGuard(doc = (typeof document !== 'undefined' ? docu
   doc.__mateuDrawerGuard = true
   doc.addEventListener('ojBeforeClose', (event) => {
     const panel = event.target
-    if (!panel || panel.id !== 'mateuDrawerPanel' || !drawerUnsaved) return
+    if (!panel || panel.id !== 'mateuDrawerPanel' || !isDrawerUnsaved(panel)) return
     event.preventDefault()
     // …and the page's own ojBeforeClose listener (mateuDrawerDismissed) must not hear it: it would
     // drop the overlay the popup is keeping open

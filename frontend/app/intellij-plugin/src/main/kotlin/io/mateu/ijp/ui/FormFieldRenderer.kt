@@ -109,7 +109,7 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
 
     // Plain bulleted list (@BulletedList on a collection field): read-only <ul>.
     if (stereotype == "bulletedList") {
-        if (label.isNotBlank()) container.add(JBLabel(plain(label)).apply { alignmentX = Component.LEFT_ALIGNMENT })
+        if (label.isNotBlank()) container.add(FieldCaption(label))
         val items = if (rawValue.isArray) rawValue.map { it.asText("") } else if (value.isNotBlank()) listOf(value) else emptyList()
         for (item in items) {
             container.add(JBLabel(plain("• $item")).apply { alignmentX = Component.LEFT_ALIGNMENT })
@@ -126,9 +126,7 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
     val choosesFromOptions = metadata.path("optionsSource").isObject || metadata.arr("options").isNotEmpty()
     if (stereotype == "grid" || (dataType == "array" && !choosesFromOptions && stereotype !in setOf("multiSelect", "bulletedList", "checkbox", "listBox", "fileUpload"))) {
         if (label.isNotBlank()) {
-            val caption = JBLabel(plain(label))
-            caption.alignmentX = Component.LEFT_ALIGNMENT
-            container.add(caption)
+            container.add(FieldCaption(label))
         }
         // @OnRowSelected grids stay read-only selectors (the action drives the master/detail).
         // A grid with bulk actions (backoffice §4) is a multi-selection grid under its bulk bar.
@@ -155,8 +153,7 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
     // over "✓" / "—", the web's read-only layout. A disabled checkbox drew its label at ~2:1.
     if (dataType in BOOL_TYPES && metadata.bool("readOnly") && !metadata.bool("disabled") &&
         !io.mateu.ijp.state.Expressions.truthy(ruleAttrs["disabled"])) {
-        val caption = JBLabel(plain(label)).apply { foreground = ToneColors.secondaryText() }
-        caption.alignmentX = Component.LEFT_ALIGNMENT
+        val caption = FieldCaption(label).apply { foreground = ToneColors.secondaryText() }
         val shown = ReadOnlyValues.booleanComponent(rawValue.asBoolean(false))
         shown.alignmentX = Component.LEFT_ALIGNMENT
         if (label.isNotBlank()) { container.add(caption); caption.labelling(shown) }
@@ -169,6 +166,7 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
         val cb = JBCheckBox(plain(label), rawValue.asBoolean(false))
         cb.accessibleName(label).accessibleDescription(metadata.text("description"))
         cb.isEnabled = enabled
+        cb.toolTipText = plainTip(label) // a check box cuts a label longer than its column
         cb.addActionListener { ctx.putState(fieldId, cb.isSelected) }
         cb.alignmentX = Component.LEFT_ALIGNMENT
         container.add(withFieldActions(ctx, fieldId, FieldActions.of(metadata), cb, rawValue))
@@ -183,9 +181,8 @@ fun renderFormField(ctx: AppContext, metadata: JsonNode, state: JsonNode, data: 
 
     // A read-only value has nothing to fill in: no required asterisk, and a quiet caption so the
     // VALUE carries the weight (label above value, the web's read-only layout).
-    val caption = JBLabel(plain(if (required && readOnlyText == null) "$label *" else label))
+    val caption = FieldCaption(label, required = required && readOnlyText == null)
     if (readOnlyText != null) caption.foreground = ToneColors.secondaryText()
-    caption.alignmentX = Component.LEFT_ALIGNMENT
     caption.putClientProperty(FIELD_CAPTION_MARK, true)
     container.add(caption)
 
@@ -975,10 +972,9 @@ private fun javax.swing.text.JTextComponent.onTextChange(block: () -> Unit) {
 internal fun propertyCell(metadata: JsonNode, label: String, dataType: String, rawValue: JsonNode): JComponent {
     val cell = verticalPanel(2)
     cell.putClientProperty(PROPERTY_CELL, true)
-    val caption = JBLabel(plain(label)).apply {
+    val caption = FieldCaption(label).apply {
         foreground = ToneColors.secondaryText()
         font = font.deriveFont(font.size2D * 0.85f)
-        alignmentX = Component.LEFT_ALIGNMENT
     }
     val status = if (dataType == "status") ReadOnlyFieldDisplay.status(metadata, rawValue) else null
     val value: JComponent = if (status != null) {
