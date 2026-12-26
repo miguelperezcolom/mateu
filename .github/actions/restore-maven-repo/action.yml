@@ -4,12 +4,18 @@
 # repository; a PR that changes one still restores master's latest entry (restore-keys) and only
 # downloads the difference.
 #
+# What is still missing is downloaded from Google's mirror of Maven Central first (settings.xml here), and from
+# Central only when the mirror does not have it yet. It takes the place of the settings setup-java writes, so
+# a job that publishes must not use this action. CONTRIBUTING.md, "What CI downloads from Maven".
+#
 # The key MUST stay identical to the one warm-caches.yml saves under.
 name: Restore the shared Maven repository
-description: Restore-only ~/.m2/repository, written on master by warm-caches.yml
+description: Restore-only ~/.m2/repository, written on master by warm-caches.yml, and a mirror before Maven Central
 runs:
   using: composite
   steps:
+    - shell: bash
+      run: mkdir -p ~/.m2 && cp "$GITHUB_WORKSPACE/.github/actions/restore-maven-repo/settings.xml" ~/.m2/settings.xml
     - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.m2/repository

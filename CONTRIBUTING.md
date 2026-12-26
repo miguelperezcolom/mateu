@@ -79,6 +79,32 @@ Most behaviour is tested **in-JVM** with the core integration harness (`TestMate
 `mateu.sync("/route")` exercises route resolution → instance creation → mapping → wire DTOs. Add a
 `*SyncTest` next to the existing ones for a new feature.
 
+## What CI downloads from Maven
+
+Maven Central answers `429 Too Many Requests` to GitHub's runners, which share their addresses with everybody else's.
+CI therefore asks it for as little as possible, with nothing of our own to keep running:
+
+1. **One shared local repository.** `warm-caches.yml` fills `~/.m2/repository` on `master`; the other jobs only read it.
+   A pull request that changes a `pom.xml` starts from the latest one and downloads the difference.
+2. **Google's mirror of Maven Central first**, and Central for what the mirror does not have yet, such as a release of an
+   hour ago.
+3. **Retries.** A 429 is waited out, up to 8 times, instead of failing the job (`MAVEN_ARGS` in each workflow).
+
+What to do about it:
+
+- **A new job that runs Maven** adds `- uses: ./.github/actions/restore-maven-repo` after `setup-java`, copies the
+  `MAVEN_ARGS` of `run_tests.yml`, and leaves `cache: maven` out: that one saves a copy per pull request, and those evict
+  the shared one from the 10 GB GitHub gives a repository.
+- **A 429 again?** Look in the job for the cache it restored. If there is none, run *Warm CI caches* by hand from the
+  Actions tab.
+- **Self-hosted runners** keep a repository of their own between jobs and do not use this action: it would replace the
+  `~/.m2/settings.xml` that every runner of the machine shares. A step that uses it says
+  `if: runner.environment != 'self-hosted'`.
+- **The mirror down or closed?** Delete its profile from `.github/actions/restore-maven-repo/settings.xml`. Everything else
+  stands.
+
+None of this touches a build on your machine.
+
 ## Documentation snippets
 
 Every ` ```java `, ` ```csharp `, ` ```python ` and ` ```yaml ` block under
