@@ -81,7 +81,7 @@
         </oj-bind-if>
         <!-- each group keeps its columns (a section's, a FormLayout's maxColumns, a row's
              fields — formSectionsOf byLayout); oj-form-layout drops them as the overlay narrows -->
-        <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row">
+        <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]">
           <oj-bind-for-each data="[[ $current.data.fields ]]">
             <template>
               <oj-bind-if test="[[ $current.data.isText ]]">
@@ -102,7 +102,7 @@
                   help.instruction="[[ $current.data.help ]]"
                   placeholder="[[ $current.data.placeholder || '' ]]"
                   value="[[ $current.data.value ]]"
-                  rows="4"
+                  rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                   required="[[ $current.data.required ]]"
                   readonly="[[ $current.data.readonly ]]"
                   :data-field-id="[[ $current.data.fieldId ]]"

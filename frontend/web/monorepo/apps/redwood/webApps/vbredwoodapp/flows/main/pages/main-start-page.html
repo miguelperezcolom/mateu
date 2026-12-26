@@ -340,7 +340,7 @@
           </oj-bind-if>
           <!-- each group keeps its columns (a section's, a FormLayout's maxColumns, a row's
                fields — formSectionsOf byLayout); oj-form-layout drops them as the overlay narrows -->
-          <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row">
+          <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]">
             <oj-bind-for-each data="[[ $current.data.fields ]]">
               <template>
                 <oj-bind-if test="[[ $current.data.isText ]]">
@@ -358,7 +358,7 @@
                     label-hint="[[ $current.data.label ]]"
                     help.instruction="[[ $current.data.help ]]"
                     value="[[ $current.data.value ]]"
-                    rows="4"
+                    rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                     required="[[ $current.data.required ]]"
                     readonly="[[ $current.data.readonly ]]"
                     :data-field-id="[[ $current.data.fieldId ]]"
@@ -2721,7 +2721,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -6410,7 +6410,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -9385,7 +9385,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -12393,7 +12393,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -15368,7 +15368,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -18404,7 +18404,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -21433,7 +21433,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -24414,7 +24414,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -27406,7 +27406,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -30420,7 +30420,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -33406,7 +33406,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                 <oj-text-area
                                     :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                    rows="3" max-rows="-1"
+                                    rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                     label-hint="[[ $current.data.label ]]"
                                     help.instruction="[[ $current.data.help ]]"
                                     placeholder="[[ $current.data.placeholder || '' ]]"
@@ -36410,7 +36410,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                 <oj-text-area
                                     :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                    rows="3" max-rows="-1"
+                                    rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                     label-hint="[[ $current.data.label ]]"
                                     help.instruction="[[ $current.data.help ]]"
                                     placeholder="[[ $current.data.placeholder || '' ]]"
@@ -39401,7 +39401,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                     <oj-text-area
                                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                        rows="3" max-rows="-1"
+                                        rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         placeholder="[[ $current.data.placeholder || '' ]]"
@@ -42857,7 +42857,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                       <oj-text-area
                                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                          rows="3" max-rows="-1"
+                                          rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                           label-hint="[[ $current.data.label ]]"
                                           help.instruction="[[ $current.data.help ]]"
                                           placeholder="[[ $current.data.placeholder || '' ]]"
@@ -45848,7 +45848,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                       <oj-text-area
                                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                          rows="3" max-rows="-1"
+                                          rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                           label-hint="[[ $current.data.label ]]"
                                           help.instruction="[[ $current.data.help ]]"
                                           placeholder="[[ $current.data.placeholder || '' ]]"
@@ -48849,7 +48849,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -51845,7 +51845,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                       <oj-text-area
                                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                          rows="3" max-rows="-1"
+                                          rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                           label-hint="[[ $current.data.label ]]"
                                           help.instruction="[[ $current.data.help ]]"
                                           placeholder="[[ $current.data.placeholder || '' ]]"
@@ -55296,7 +55296,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                 <oj-text-area
                                     :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                    rows="3" max-rows="-1"
+                                    rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                     label-hint="[[ $current.data.label ]]"
                                     help.instruction="[[ $current.data.help ]]"
                                     placeholder="[[ $current.data.placeholder || '' ]]"
@@ -58276,7 +58276,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -61279,7 +61279,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-bind-if test="[[ $current.data.isTextArea ]]">
                         <oj-text-area
                             :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                            rows="3" max-rows="-1"
+                            rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                             label-hint="[[ $current.data.label ]]"
                             help.instruction="[[ $current.data.help ]]"
                             placeholder="[[ $current.data.placeholder || '' ]]"
@@ -64270,7 +64270,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-bind-if test="[[ $current.data.isTextArea ]]">
                         <oj-text-area
                             :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                            rows="3" max-rows="-1"
+                            rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                             label-hint="[[ $current.data.label ]]"
                             help.instruction="[[ $current.data.help ]]"
                             placeholder="[[ $current.data.placeholder || '' ]]"
@@ -67275,7 +67275,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -70822,7 +70822,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                   <oj-text-area
                                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                      rows="3" max-rows="-1"
+                                      rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                       label-hint="[[ $current.data.label ]]"
                                       help.instruction="[[ $current.data.help ]]"
                                       placeholder="[[ $current.data.placeholder || '' ]]"
@@ -71775,7 +71775,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               </oj-bind-if>
               <!-- each group keeps its columns (a section's, a FormLayout's maxColumns, a row's
                    fields — formSectionsOf byLayout); oj-form-layout drops them as the overlay narrows -->
-              <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row">
+              <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]">
                 <oj-bind-for-each data="[[ $current.data.fields ]]">
                   <template>
                     <oj-bind-if test="[[ $current.data.isText ]]">
@@ -71796,7 +71796,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         help.instruction="[[ $current.data.help ]]"
                         placeholder="[[ $current.data.placeholder || '' ]]"
                         value="[[ $current.data.value ]]"
-                        rows="4"
+                        rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                         required="[[ $current.data.required ]]"
                         readonly="[[ $current.data.readonly ]]"
                         :data-field-id="[[ $current.data.fieldId ]]"
@@ -74265,7 +74265,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                   <oj-text-area
                                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                      rows="3" max-rows="-1"
+                                      rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                       label-hint="[[ $current.data.label ]]"
                                       help.instruction="[[ $current.data.help ]]"
                                       placeholder="[[ $current.data.placeholder || '' ]]"
@@ -75218,7 +75218,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               </oj-bind-if>
               <!-- each group keeps its columns (a section's, a FormLayout's maxColumns, a row's
                    fields — formSectionsOf byLayout); oj-form-layout drops them as the overlay narrows -->
-              <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row">
+              <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]">
                 <oj-bind-for-each data="[[ $current.data.fields ]]">
                   <template>
                     <oj-bind-if test="[[ $current.data.isText ]]">
@@ -75239,7 +75239,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         help.instruction="[[ $current.data.help ]]"
                         placeholder="[[ $current.data.placeholder || '' ]]"
                         value="[[ $current.data.value ]]"
-                        rows="4"
+                        rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                         required="[[ $current.data.required ]]"
                         readonly="[[ $current.data.readonly ]]"
                         :data-field-id="[[ $current.data.fieldId ]]"
@@ -77694,7 +77694,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                   <oj-text-area
                                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                      rows="3" max-rows="-1"
+                                      rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                       label-hint="[[ $current.data.label ]]"
                                       help.instruction="[[ $current.data.help ]]"
                                       placeholder="[[ $current.data.placeholder || '' ]]"
@@ -78647,7 +78647,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               </oj-bind-if>
               <!-- each group keeps its columns (a section's, a FormLayout's maxColumns, a row's
                    fields — formSectionsOf byLayout); oj-form-layout drops them as the overlay narrows -->
-              <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row">
+              <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]">
                 <oj-bind-for-each data="[[ $current.data.fields ]]">
                   <template>
                     <oj-bind-if test="[[ $current.data.isText ]]">
@@ -78668,7 +78668,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         help.instruction="[[ $current.data.help ]]"
                         placeholder="[[ $current.data.placeholder || '' ]]"
                         value="[[ $current.data.value ]]"
-                        rows="4"
+                        rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                         required="[[ $current.data.required ]]"
                         readonly="[[ $current.data.readonly ]]"
                         :data-field-id="[[ $current.data.fieldId ]]"
@@ -81102,7 +81102,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -84075,7 +84075,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -85037,7 +85037,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 </oj-bind-for-each>
               </div>
             </oj-bind-if>
-            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row"
+            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]"
               label-edge="[[ $current.data.labelEdge || 'inside' ]]" user-assistance-density="[[ $current.data.assistance || 'efficient' ]]">
               <oj-bind-for-each data="[[ $current.data.fields ]]">
                 <template>
@@ -85092,7 +85092,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       label-hint="[[ $current.data.label ]]"
                       help.instruction="[[ $current.data.help ]]"
                       value="[[ $current.data.value ]]"
-                      rows="4"
+                      rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                       required="[[ $current.data.required ]]"
                       readonly="[[ $current.data.readonly ]]"
                       :data-field-id="[[ $current.data.fieldId ]]"
@@ -85477,7 +85477,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 </oj-bind-for-each>
               </div>
             </oj-bind-if>
-            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row"
+            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]"
               label-edge="[[ $current.data.labelEdge || 'inside' ]]" user-assistance-density="[[ $current.data.assistance || 'efficient' ]]">
               <oj-bind-for-each data="[[ $current.data.fields ]]">
                 <template>
@@ -85532,7 +85532,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       label-hint="[[ $current.data.label ]]"
                       help.instruction="[[ $current.data.help ]]"
                       value="[[ $current.data.value ]]"
-                      rows="4"
+                      rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                       required="[[ $current.data.required ]]"
                       readonly="[[ $current.data.readonly ]]"
                       :data-field-id="[[ $current.data.fieldId ]]"
@@ -87970,7 +87970,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -90943,7 +90943,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -93995,7 +93995,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -96970,7 +96970,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -99959,7 +99959,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -102934,7 +102934,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -105981,7 +105981,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                     <oj-text-area
                                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                        rows="3" max-rows="-1"
+                                        rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         placeholder="[[ $current.data.placeholder || '' ]]"
@@ -109446,7 +109446,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-bind-if test="[[ $current.data.isTextArea ]]">
                             <oj-text-area
                                 :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                rows="3" max-rows="-1"
+                                rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                 label-hint="[[ $current.data.label ]]"
                                 help.instruction="[[ $current.data.help ]]"
                                 placeholder="[[ $current.data.placeholder || '' ]]"
@@ -112439,7 +112439,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-bind-if test="[[ $current.data.isTextArea ]]">
                             <oj-text-area
                                 :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                rows="3" max-rows="-1"
+                                rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                 label-hint="[[ $current.data.label ]]"
                                 help.instruction="[[ $current.data.help ]]"
                                 placeholder="[[ $current.data.placeholder || '' ]]"
@@ -115414,7 +115414,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -118389,7 +118389,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -121377,7 +121377,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -122353,7 +122353,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               </oj-bind-for-each>
             </div>
           </oj-bind-if>
-          <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row"
+          <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]"
               label-edge="[[ $current.data.labelEdge || 'inside' ]]" user-assistance-density="[[ $current.data.assistance || 'efficient' ]]">
             <oj-bind-for-each data="[[ $current.data.fields ]]">
               <template>
@@ -122408,7 +122408,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     label-hint="[[ $current.data.label ]]"
                     help.instruction="[[ $current.data.help ]]"
                     value="[[ $current.data.value ]]"
-                    rows="4"
+                    rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                     required="[[ $current.data.required ]]"
                     readonly="[[ $current.data.readonly ]]"
                     :data-field-id="[[ $current.data.fieldId ]]"
@@ -122775,7 +122775,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
             <oj-bind-if test="[[ $current.data.hasTitle ]]">
               <h3 class="oj-typography-heading-xs oj-sm-margin-4x-bottom"><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></h3>
             </oj-bind-if>
-            <oj-form-layout max-columns="[[ $current.data.columns ]]" direction="row">
+            <oj-form-layout max-columns="[[ $current.data.columns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]">
               <oj-bind-for-each data="[[ $current.data.fields ]]">
                 <template>
                   <oj-bind-if test="[[ $current.data.isText ]]">
@@ -122793,7 +122793,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       label-hint="[[ $current.data.label ]]"
                       help.instruction="[[ $current.data.help ]]"
                       value="[[ $current.data.value ]]"
-                      rows="4"
+                      rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                       required="[[ $current.data.required ]]"
                       readonly="[[ $current.data.readonly ]]"
                       :data-field-id="[[ $current.data.fieldId ]]"

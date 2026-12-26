@@ -1688,7 +1688,7 @@
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"

@@ -785,7 +785,7 @@ test('overlay templates: the drawer and the dialog bind each group\'s columns, t
   for (const id of ['mateuModal', 'mateuDrawerPanel']) {
     const at = html.indexOf(`id="${id}"`)
     const piece = html.slice(at, html.indexOf(id === 'mateuModal' ? '</oj-dialog>' : '</oj-drawer-popup>', at))
-    assert.match(piece, /<oj-form-layout class="oj-formlayout-full-width" max-columns="\[\[ \$current\.data\.columns \]\]" direction="row">/, id)
+    assert.match(piece, /<oj-form-layout class="oj-formlayout-full-width" max-columns="\[\[ \$current\.data\.columns \]\]" direction="row" readonly="\[\[ !!\$current\.data\.readonly \]\]">/, id)
   }
   const modal = html.slice(html.indexOf('<oj-dialog id="mateuModal"'), html.indexOf('slot="header"', html.indexOf('<oj-dialog id="mateuModal"')))
   // the modal reads the DIALOG projection (mateuDialog), never the drawer's: a Dialog opened over a
