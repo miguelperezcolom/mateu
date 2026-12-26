@@ -3057,6 +3057,12 @@ test('menú TABS: la barra de pestañas sale en todas las páginas, la home incl
   assert.equal(nav[1], '[[ $application.variables.mateuMenuTabs ]]', 'nada de ocultarla en la home')
 })
 
+test('the dashboard has one left edge: header, figures and panels', () => {
+  const css = webApp('resources/css/app.css')
+  assert.match(css, /oj-sp-dashboard-landing-page \{ --oj-sp-template-padding-horizontal: 1\.5rem; \}/)
+  assert.match(css, /oj-sp-dashboard-landing-page \.mateu-sp-scoreboard \{ margin-inline-start: calc\(-1\.5rem - 1px\); \}/)
+})
+
 test('sections side by side share the size of their headings, whatever the width of each', () => {
   assert.match(webApp('resources/css/app.css'), /@media \(min-width: 600px\) \{\s*\.mateu-sp-section oj-sp-section \.oj-sp-section-header \.oj-sp-section-title-sm \{\s*font-size: var\(--oj-sp-section-sm-up-font-size\)/)
 })

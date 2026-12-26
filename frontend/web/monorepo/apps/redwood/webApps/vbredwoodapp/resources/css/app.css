@@ -1803,6 +1803,18 @@ oj-sp-scoreboard .oj-sp-scoreboard-card-container.mateu-kpi-actionable:hover .oj
 oj-sp-dashboard-grid .oj-sp-dashboard-panel-content { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
 oj-sp-dashboard-grid .oj-sp-dashboard-panel-content > div:has(> oj-chart) { flex: 1 1 auto; min-height: 10rem; display: flex; flex-direction: column; }
 oj-sp-dashboard-grid .oj-sp-dashboard-panel-content oj-chart { flex: 1 1 auto; height: auto !important; min-height: 10rem; }
+/* one left edge down the dashboard: Spectra's header takes the template's gutter, which its compact density
+   narrows, while its content keeps the spacing classes'; and a metric card pads its text off that edge */
+oj-sp-dashboard-landing-page { --oj-sp-template-padding-horizontal: 1rem; }
+oj-sp-dashboard-landing-page .mateu-sp-scoreboard { margin-inline-start: -1px; }
+@media (max-width: 599px) {
+  oj-sp-dashboard-landing-page .mateu-sp-scoreboard .oj-sp-scoreboard-metric-card-parent-container { padding-inline-start: 1rem; }
+}
+@media (min-width: 600px) {
+  oj-sp-dashboard-landing-page { --oj-sp-template-padding-horizontal: 1.5rem; }
+  oj-sp-dashboard-landing-page .mateu-sp-scoreboard { margin-inline-start: calc(-1.5rem - 1px); }
+}
+@media (min-width: 1440px) { oj-sp-dashboard-landing-page { --oj-sp-template-padding-horizontal: 3rem; } }
 .mateu-trend-up { color: var(--oj-core-success-3, #2e7d32); }
 .mateu-trend-down { color: var(--oj-core-danger-3, #b3261e); }
 
