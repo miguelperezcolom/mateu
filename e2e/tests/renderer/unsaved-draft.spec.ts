@@ -75,5 +75,7 @@ test('Cancel on an edited form, then Enter: the draft is kept and the field is w
   await page.waitForTimeout(400);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: /^Discard/ })).toHaveCount(0);
+  // discarding leaves for the listing a moment later: the form must still be here then
+  await page.waitForTimeout(1500);
   await expect(title).toHaveValue('Unsaved title');
 });
