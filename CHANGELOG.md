@@ -15,6 +15,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   or shows more than 60 rows at once, keeps the full height.
 - The parts of a `MasterDetailView` are tabs under the title, in every renderer; before, they were buttons
   among the page's actions. IntelliJ, React Native and the web renderers each use their own tabs.
+  In Redwood, choosing one also changed nothing; now it shows it.
 - A record's fields are centred under its header. Every page type has the same side gutter and title size.
 - Lumo: fields and checkboxes have a visible edge, a required field shows an asterisk, and form rows are
   closer together.
