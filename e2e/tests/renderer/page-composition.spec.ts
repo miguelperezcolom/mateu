@@ -186,3 +186,68 @@ test('on a phone, cards keep a gutter and a listing\'s actions do not touch', as
   const x = await page.locator('.mateu-listing-actions ui5-button').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left, r.right]));
   for (let i = 1; i < x.length; i++) expect(x[i]![0]! - x[i - 1]![1]!).toBeGreaterThanOrEqual(6);
 });
+
+test('a table that goes on to the right says so until its end', async ({ page }) => {
+  only(/^ux-(primer|slds)$/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/full-crud');
+  const edge = () => page.locator('.mateu-table-frame').evaluate((e) => getComputedStyle(e, '::after').opacity);
+  await expect(page.locator('table')).toBeVisible();
+  await expect.poll(edge).toBe('1');
+  await page.locator('table').evaluate((t) => { let e = t.parentElement!; while (e.scrollWidth <= e.clientWidth + 1) e = e.parentElement!; e.scrollLeft = 9999; });
+  await expect.poll(edge).toBe('0');
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await expect.poll(edge).toBe('0');
+});
+
+test('an unselected layer has no room for the tick, a selected one has it apart from its name', async ({ page }) => {
+  only(REACT);
+  await open(page, '/matrix-layers');
+  const gaps = await page.locator('.mv-matrix-layer').evaluateAll((els) => els.map((e) => {
+    const text = document.createRange();
+    text.selectNode(e.lastChild!);
+    const [t, b, tick] = [text.getBoundingClientRect(), e.getBoundingClientRect(), e.querySelector('.mv-matrix-layer-check')];
+    const ink = document.createRange();
+    if (tick) ink.selectNodeContents(tick);
+    return { on: e.getAttribute('aria-pressed') === 'true', side: Math.abs((t.left - b.left) - (b.right - t.right)), tick: tick ? t.left - ink.getBoundingClientRect().right : 0 };
+  }));
+  for (const g of gaps) if (g.on) expect(g.tick).toBeGreaterThanOrEqual(3); else expect(g.side).toBeLessThanOrEqual(1);
+});
+
+test('the wizard\'s bar says its step once', async ({ page }) => {
+  only(/^ux-ui5$/);
+  await open(page, '/wizard');
+  await expect(page.locator('ui5-progress-indicator [part], ui5-progress-indicator').first()).toBeVisible();
+  await expect.poll(() => page.locator('ui5-progress-indicator').evaluate((e) => (e.shadowRoot!.textContent ?? '').trim())).toBe('');
+});
+
+test('a list report names itself once and its toolbar lies on its table', async ({ page }) => {
+  only(/^ux-ui5$/);
+  await open(page, '/full-crud');
+  await expect(page.locator('ui5-table')).toBeVisible();
+  await expect(page.locator('ui5-title').filter({ hasText: 'Full crud', visible: true })).toHaveCount(1);
+  await expect(page.locator('.mateu-listing-toolbar ui5-title')).toHaveText('Items (3)');
+  const gap = await page.evaluate(() => document.querySelector('ui5-table')!.getBoundingClientRect().top - document.querySelector('.mateu-listing-toolbar')!.getBoundingClientRect().bottom);
+  expect(Math.abs(gap)).toBeLessThanOrEqual(1);
+});
+
+test('a yes/no column is clear of the figures before it, its mark under its heading', async ({ page }) => {
+  only(/^ux-primer$/);
+  await open(page, '/full-crud');
+  await expect(page.locator('table')).toBeVisible();
+  const [heading, mark, figures] = await page.evaluate(() => {
+    const ink = (row: string, back: number) => { const c = document.querySelector(row)!.children; const e = c[c.length - back]!; const r = document.createRange(); r.selectNodeContents(e.querySelector('.mateu-cell-centered') ?? e); return r.getBoundingClientRect(); };
+    const h = ink('thead tr', 1), v = document.querySelector('tbody tr')!.lastElementChild!.querySelector('.mateu-cell-centered')!.getBoundingClientRect();
+    return [h, v, ink('thead tr', 2)].map((r) => ({ left: r.left, right: r.right, middle: r.left + r.width / 2 }));
+  });
+  expect(Math.abs(heading!.middle - mark!.middle)).toBeLessThanOrEqual(2);
+  expect(heading!.left - figures!.right).toBeGreaterThanOrEqual(32);
+});
+
+test('a long text has room for three lines, about the same in every design system', async ({ page }) => {
+  only(REACT);
+  await open(page, '/full-crud/new');
+  const box = (await page.locator('textarea, ui5-textarea').first().boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(60);
+  expect(box.height).toBeLessThanOrEqual(90);
+});
