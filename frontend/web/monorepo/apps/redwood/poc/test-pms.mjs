@@ -4169,13 +4169,42 @@ const mxLayersWire = {
   ] }],
 }
 
-test('MatrixGrid layers: drawn for the layers shown — one sub-row per layer, the row named on the first', () => {
+test('MatrixGrid: the frame ends where its columns end, and only the page limits it', () => {
+  const a = matrixAtomOf(mxLayersWire, 'stock')
+  assert.equal(a.gridStyle.maxWidth, 'calc(1 * 14rem + 2 * 6.5rem + 2px)')
+  assert.equal(a.gridStyle.width, '100%')
+  assert.match(a.boxStyle.maxWidth, /^max\(40rem, calc\(1 \* 14rem \+ 2 \* 6\.5rem/, 'the bars above end with it')
+  // rows that scroll inside the frame: the scrollbar has its own room, not the last column's
+  const many = { ...mxLayersWire, layers: undefined, sections: [{ id: 's', title: '', rows: Array.from({ length: 40 }, (_, i) => ({ id: 'r' + i, label: 'R' + i, cells: [{ value: '1' }, { value: '2' }] })) }] }
+  assert.match(matrixAtomOf(many, 'many').gridStyle.maxWidth, /1rem\)$/)
+})
+
+test('MatrixGrid on a phone: three whole days beside the heading at 390, two at 320; wider windows as they were', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const at = (innerWidth) => {
+    Object.defineProperty(globalThis, 'window', { value: { innerWidth }, configurable: true, writable: true })
+    const a = matrixAtomOf(mxLayersWire, 'stock')
+    const px = (s) => { const [, n, unit] = /width:([\d.]+)(px|rem)/.exec(s); return n * (unit === 'rem' ? 16 : 1) }
+    return { a, days: Math.floor((innerWidth - 34 - px(a.rowHeaderWidth)) / px(a.columnWidth)) }
+  }
+  try {
+    assert.ok(at(390).days >= 3, 'days at 390: ' + at(390).days)
+    assert.ok(at(320).days >= 2, 'days at 320: ' + at(320).days)
+    assert.deepEqual(at(390).a.spec.data.map((n) => n.label), ['Double\nAllotment', 'Double\nSold'], 'the layer under its row')
+    assert.match(at(390).a.rowHeaderWidth, /height:3\.5rem/)
+    assert.equal(at(1280).a.rowHeaderWidth, 'width:14rem')
+    assert.equal(at(1280).a.columnWidth, 'width:6.5rem')
+    assert.equal(at(1280).a.spec.data[1].label, 'Double · Sold')
+  } finally { if (had) Object.defineProperty(globalThis, 'window', had); else delete globalThis.window }
+})
+
+test('MatrixGrid layers: drawn for the layers shown — one sub-row per layer, each naming its row', () => {
   const spec = matrixSpecOf(mxLayersWire, 'stock', {}, { visible: ['allotment', 'sold'] })
   assert.deepEqual(spec.visibleLayers, ['allotment', 'sold'])
   assert.equal(spec.layered, true)
   assert.deepEqual(spec.data.map((n) => [n.label, n._rowId, n.c0.v, n.c1.v, n.c0.editable]), [
     ['Double · Allotment', 'dbl' + MATRIX_LAYER_SEP + 'allotment', '10', '9', true],
-    ['Sold', 'dbl' + MATRIX_LAYER_SEP + 'sold', '6', '9', false],
+    ['Double · Sold', 'dbl' + MATRIX_LAYER_SEP + 'sold', '6', '9', false],
   ])
   assert.match(spec.data[1].c0.label, /^Double · Sold, Mon 11: 6/, 'a cell names its row and its layer')
   assert.equal(spec.data[0].c0.editorType, 'integer', "the layer's editor types its cells")

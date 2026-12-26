@@ -3057,6 +3057,45 @@ test('menú TABS: la barra de pestañas sale en todas las páginas, la home incl
   assert.equal(nav[1], '[[ $application.variables.mateuMenuTabs ]]', 'nada de ocultarla en la home')
 })
 
+test('a section with nothing to edit is a read-only layout: its values read as values; one editable field keeps the boxes', () => {
+  const field = (fieldId, readOnly) => ({ type: 'ClientSide', id: fieldId, metadata: { type: 'FormField', fieldId, label: fieldId, dataType: 'string', stereotype: 'regular', readOnly } })
+  const sectionOf = (...kids) => formSectionsOf({ type: 'ServerSide', id: 'x', children: [{ type: 'ClientSide', metadata: { type: 'FormLayout' }, children: kids }] }, {})[0]
+  assert.equal(sectionOf(field('id', true), field('title', true)).readonly, true)
+  assert.equal(sectionOf(field('id', true), field('title', false)).readonly, false)
+  for (const f of ['flows/main/pages/main-start-page.html', '../../poc/templates/drawer-body.html']) {
+    const layouts = (webApp(f).match(/<oj-form-layout[^>]*>/g) || []).filter((x) => x.includes('$current.data'))
+    assert.ok(layouts.length && layouts.every((x) => / readonly="/.test(x)), f + ': every form layout is told')
+  }
+})
+
+test('a read-only text area is as tall as its text, not four empty lines', () => {
+  for (const f of ['flows/main/pages/main-start-page.html', '../../poc/templates/atoms.html', '../../poc/templates/drawer-body.html']) {
+    const areas = (webApp(f).match(/<oj-text-area[^>]*>/g) || []).filter((x) => /\sreadonly="/.test(x) && !x.includes('mateuRowFieldChanged'))
+    assert.ok(areas.length && areas.every((x) => /\srows="\[\[ \$current\.data\.readonly \? 1 : [34] \]\]" max-rows="(-1|\[\[ \$current\.data\.readonly \? -1 : 0 \]\])"/.test(x)), f)
+  }
+})
+
+test('a boolean reads the same in a record as in its listing: Yes / No, in the page language', () => {
+  for (const f of ['flows/main/pages/main-start-page.html', '../../poc/templates/atoms.html', '../../poc/templates/drawer-body.html', '../../poc/templates/listing-body.html']) {
+    const switches = (webApp(f).match(/<oj-switch[^>]*>/g) || []).filter((x) => /\sreadonly=/.test(x))
+    assert.ok(switches.length && switches.every((x) => x.includes('translations.switch-on="[[ $application.translations.appBundle.yes ]]"')
+      && x.includes('translations.switch-off="[[ $application.translations.appBundle.no ]]"')), f)
+  }
+})
+
+test('under the last field of a form there is only the page padding: no empty footer, no empty actions row', () => {
+  assert.match(webApp('resources/css/app.css'), /\.mateu-form-section:last-child \.oj-sp-section-footer-empty \{ padding-bottom: 0; \}/)
+  const rows = webApp('flows/main/pages/main-start-page.html').match(/<oj-bind-if test="[^"]*">\s*<div class="oj-flex oj-sm-margin-6x-top">\s*<oj-bind-for-each data="\[\[ \$application\.variables\.mateuFormActions \]\]">/g) || []
+  assert.equal(rows.length, 2)
+  assert.ok(rows.every((r) => r.includes('mateuFormActions || []).length > 0')))
+})
+
+test('the dashboard has one left edge: header, figures and panels', () => {
+  const css = webApp('resources/css/app.css')
+  assert.match(css, /oj-sp-dashboard-landing-page \{ --oj-sp-template-padding-horizontal: 1\.5rem; \}/)
+  assert.match(css, /oj-sp-dashboard-landing-page \.mateu-sp-scoreboard \{ margin-inline-start: calc\(-1\.5rem - 1px\); \}/)
+})
+
 test('sections side by side share the size of their headings, whatever the width of each', () => {
   assert.match(webApp('resources/css/app.css'), /@media \(min-width: 600px\) \{\s*\.mateu-sp-section oj-sp-section \.oj-sp-section-header \.oj-sp-section-title-sm \{\s*font-size: var\(--oj-sp-section-sm-up-font-size\)/)
 })
