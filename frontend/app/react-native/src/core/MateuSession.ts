@@ -195,6 +195,18 @@ export class MateuSession {
   anyUnsavedChanges(): boolean {
     return this.storesFromSession ? this.storesFromSession.anyUnsavedChanges() : this.dirtyViews.size > 0;
   }
+  /** Whether `view`, or an island drawn inside it, has unsaved changes — what closing the overlay
+   *  that holds it would lose (the page under it, or another overlay, keeps its own). */
+  unsavedChangesIn(view: unknown): boolean {
+    if (this.storesFromSession) return this.storesFromSession.unsavedChangesIn(view);
+    for (const dirty of this.dirtyViews) {
+      for (let at: unknown = dirty, depth = 0; at && depth < 20; depth++) {
+        if (at === view) return true;
+        at = (at as { hostView?: unknown }).hostView;
+      }
+    }
+    return false;
+  }
   /** A hub keeps every opened UI mounted: only the one on screen answers Android's Back, polls, or opens a browser. */
   private ownOnScreen = true;
   private readonly storesFromSession?: MateuSession;
