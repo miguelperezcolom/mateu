@@ -1,5 +1,6 @@
 import {customElement, property, state} from "lit/decorators.js";
 import {css, html, LitElement, nothing} from "lit";
+import { stripRoutePrefix } from '@infra/ui/routePrefix.ts'
 import {appData, appState} from "@domain/state";
 import './mateu-ux'
 import './mateu-api-caller'
@@ -344,13 +345,11 @@ export class MateuUi extends LitElement {
 
     extractRouteWithoutParamsFromUrl(w: Window) {
         const route = this.extractGrossRouteFromUrl(w)
-        if (this.pathPrefix && route.startsWith(this.pathPrefix)) {
-            return route.substring(this.pathPrefix.length)
-        }
-        if ('/' == route) {
+        const stripped = stripRoutePrefix(route, this.pathPrefix)
+        if ('/' == stripped) {
             return ''
         }
-        return route
+        return stripped
     }
 
     private addQueryParams(route: string, location: Location) {
@@ -364,10 +363,7 @@ export class MateuUi extends LitElement {
             this.baseUrl.startsWith("http://")
             || this.baseUrl.startsWith("https://")
         ))?this.baseUrl.substring(this.getContextPathStartingIndex(this.baseUrl)):this.baseUrl
-        if (route.startsWith(contextPath)) {
-            return route.substring(contextPath.length)
-        }
-        return route
+        return stripRoutePrefix(route, contextPath)
     }
 
     getContextPathStartingIndex(baseUrl: string) {

@@ -1,5 +1,6 @@
 import { customElement, query, state } from "lit/decorators.js";
 import {css, html, nothing, PropertyValues, TemplateResult} from "lit";
+import { stripRoutePrefix } from '@infra/ui/routePrefix.ts'
 import ComponentElement from "@infra/ui/ComponentElement";
 import { setRestSourceCatalogue, setSampleMode } from '../http/restSourceCatalogue.ts'
 import { setComponentCatalogue } from '../http/componentCatalogue.ts'
@@ -973,9 +974,7 @@ export class MateuApp extends ComponentElement {
                 if (pathname && !pathname.startsWith('/')) {
                     pathname = '/' + pathname
                 }
-                if (this.baseUrl && pathname.startsWith(this.baseUrl)) {
-                    pathname = pathname.substring(this.baseUrl.length)
-                }
+                pathname = stripRoutePrefix(pathname, this.baseUrl)
 
 
                 let effectiveRoute = pathname

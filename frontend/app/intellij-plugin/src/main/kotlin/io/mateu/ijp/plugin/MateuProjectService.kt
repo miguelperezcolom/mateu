@@ -54,8 +54,18 @@ class MateuProjectService(private val project: Project) : com.intellij.openapi.D
         session?.dispose()
     }
 
-    /** Stable container the navigator tool window shows; the app shell renders into it. */
-    val navigatorRoot: JPanel = JPanel(BorderLayout())
+    /**
+     * Stable container the navigator tool window shows; the app shell renders into it. Built on first
+     * use, on the UI thread: the platform may create this service on any thread, and a Swing component
+     * built there waits for the AWT tree lock while the UI thread may be waiting for that other thread.
+     */
+    val navigatorRoot: JPanel
+        get() {
+            ApplicationManager.getApplication().assertIsDispatchThread()
+            return navigator
+        }
+
+    private val navigator: JPanel by lazy(LazyThreadSafetyMode.NONE) { JPanel(BorderLayout()) }
 
     var session: AppSession? = null
         private set
