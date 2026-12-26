@@ -1,6 +1,8 @@
+import { useRef } from 'react'
 import { ErrorIcon, InfoIcon, SuccessIcon, WarningIcon, XIcon, type Icon } from '@kit/icons'
 import { toastActions, useToastLifetime, type Toast, type ToastsState } from '@mr/shell/toasts'
 import { tx } from '@mr/i18n/texts'
+import { useToastDock } from '../../shell/toastDock'
 
 export type { ToastsState } from '@mr/shell/toasts'
 
@@ -9,9 +11,12 @@ export type { ToastsState } from '@mr/shell/toasts'
  * Lightning shows them), each `slds-notify slds-notify_toast` in its theme, its actions as links.
  */
 export function Toasts({ state }: { state: ToastsState }) {
+  const ref = useRef<HTMLDivElement>(null)
+  // at the foot of the page while the top would lie over the field being filled in
+  const dock = useToastDock(ref, state.toasts)
   if (state.toasts.length === 0) return null
   return (
-    <div className="slds-notify_container mateu-toasts" aria-live="polite">
+    <div ref={ref} className={`slds-notify_container mateu-toasts mateu-toasts--${dock}`} aria-live="polite">
       {state.toasts.map((t) => <ToastItem key={t.id} toast={t} onDismiss={() => state.dismiss(t.id)} />)}
     </div>
   )
