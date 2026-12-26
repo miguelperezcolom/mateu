@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './mateu-component'
 import type { MateuComponent } from './mateu-component'
 import { setNotifier, ToastMessage } from '@application/Notifier.ts'
+import { refusingGrids } from './matrixRefused'
 import { pendingActions, pendingKey } from './pendingActions'
 import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
 
@@ -96,6 +97,48 @@ describe('a flow that waits, on mateu-component', () => {
         await flush()
         expect(sent).toHaveLength(0)
         expect(emitted).toEqual(['failed'])
+    })
+
+    it('a save refused for a value the browser cannot read is an error, and nothing is sent', async () => {
+        const el = await mount([{ ...saveThen()[0], id: 'go' }, { id: 'save' }])
+        ;(el as any).showServiceFieldErrors = () => true
+        press(el, 'go')
+        await flush()
+        expect(sent).toHaveLength(0)
+        expect(emitted).toEqual(['failed'])
+    })
+
+    it('a value a matrix grid of the page refuses is an error, and nothing is sent', async () => {
+        const el = await mount(saveThen())
+        const grid = Object.assign(document.createElement('div'), { holdsRefusedValue: () => refuses, refusedCell: () => 'Not a number' })
+        let refuses = false
+        el.renderRoot.appendChild(grid)
+        refusingGrids.add(grid as never)
+        answer = (detail) => { detail.flowSettle('ok') }
+        // refused once the flow is under way: the action it runs is refused, not the press
+        const settled = (el as any).runWaitingFlow
+        ;(el as any).runWaitingFlow = (...args: unknown[]) => { refuses = true; return settled.apply(el, args) }
+        try {
+            press(el, 'saveOrder')
+            await flush()
+            expect(sent).toHaveLength(0)
+            expect(emitted).toEqual(['failed'])
+        } finally {
+            refusingGrids.delete(grid as never)
+        }
+    })
+
+    it('a REST action whose source asks for a step-up: a no is cancelled, refused attempts are an error', async () => {
+        for (const [why, expected] of [['cancelled', []], ['failed', ['failed']]] as const) {
+            emitted.length = 0
+            const el = await mount([saveThen()[0], { id: 'save', restAction: { source: { url: '/pay', method: 'POST' } } }])
+            ;(el as any).handleRestAction = (_r: unknown, _id: string, call: any) => call.settled(false, why)
+            press(el, 'saveOrder')
+            await flush()
+            expect(emitted).toEqual(expected)
+            el.remove()
+            pendingActions.reset()
+        }
     })
 
     it('a second click while the flow runs is ignored', async () => {

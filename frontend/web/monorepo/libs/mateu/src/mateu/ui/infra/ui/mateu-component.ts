@@ -848,7 +848,11 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const holders = [form, this].filter((h, i, all) => all.indexOf(h) === i)
         const control = pressed ? decorable(origin) : undefined
         if (control) markPending(control, {})
-        others.forEach((t) => { if (t.control) clearPending(t.control) })
+        others.forEach((t) => {
+            if (t.control) clearPending(t.control)
+            // this one goes in its place: a flow waiting for it ends
+            flowTokenOf(t.detail)?.settle('cancelled')
+        })
         const turn: SaveTurn = {
             actionId: detail.actionId, form, holders, pressed, control, detail,
             records: holders.map((h) => h._record),
@@ -915,6 +919,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             if (moved) {
                 // the record or the view changed while it waited: a pressed Save says it was not sent
                 if (t.pressed) this.notify(chromeText('pressNotSent'))
+                flowTokenOf(t.detail)?.settle('cancelled')
                 continue
             }
             const sent = this._saveSent.get(t.form)
@@ -2211,7 +2216,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             // (a save of a form: its run starts now, and ends with the REST call — no backend event comes for it)
             if (this._saveRunStarts(detail as SaveDetail, action)) {
                 const before = settled
-                settled = (ok: boolean) => { before(ok); this._saveRunEnded(action.id, ok ? 'ok' : 'failed') }
+                settled = (ok: boolean, why?: UnconfirmedStepUp) => { before(ok, why); this._saveRunEnded(action.id, ok ? 'ok' : 'failed') }
             }
             this.handleRestAction(action.restAction, action.id,
                 { parameters: detail.parameters as Record<string, unknown> | undefined, settled })
