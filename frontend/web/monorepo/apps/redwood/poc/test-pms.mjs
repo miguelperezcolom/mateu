@@ -4169,13 +4169,23 @@ const mxLayersWire = {
   ] }],
 }
 
-test('MatrixGrid layers: drawn for the layers shown — one sub-row per layer, the row named on the first', () => {
+test('MatrixGrid: the frame ends where its columns end, and only the page limits it', () => {
+  const a = matrixAtomOf(mxLayersWire, 'stock')
+  assert.equal(a.gridStyle.maxWidth, 'calc(1 * 14rem + 2 * 6.5rem + 2px)')
+  assert.equal(a.gridStyle.width, '100%')
+  assert.match(a.boxStyle.maxWidth, /^max\(40rem, calc\(1 \* 14rem \+ 2 \* 6\.5rem/, 'the bars above end with it')
+  // rows that scroll inside the frame: the scrollbar has its own room, not the last column's
+  const many = { ...mxLayersWire, layers: undefined, sections: [{ id: 's', title: '', rows: Array.from({ length: 40 }, (_, i) => ({ id: 'r' + i, label: 'R' + i, cells: [{ value: '1' }, { value: '2' }] })) }] }
+  assert.match(matrixAtomOf(many, 'many').gridStyle.maxWidth, /1rem\)$/)
+})
+
+test('MatrixGrid layers: drawn for the layers shown — one sub-row per layer, each naming its row', () => {
   const spec = matrixSpecOf(mxLayersWire, 'stock', {}, { visible: ['allotment', 'sold'] })
   assert.deepEqual(spec.visibleLayers, ['allotment', 'sold'])
   assert.equal(spec.layered, true)
   assert.deepEqual(spec.data.map((n) => [n.label, n._rowId, n.c0.v, n.c1.v, n.c0.editable]), [
     ['Double · Allotment', 'dbl' + MATRIX_LAYER_SEP + 'allotment', '10', '9', true],
-    ['Sold', 'dbl' + MATRIX_LAYER_SEP + 'sold', '6', '9', false],
+    ['Double · Sold', 'dbl' + MATRIX_LAYER_SEP + 'sold', '6', '9', false],
   ])
   assert.match(spec.data[1].c0.label, /^Double · Sold, Mon 11: 6/, 'a cell names its row and its layer')
   assert.equal(spec.data[0].c0.editorType, 'integer', "the layer's editor types its cells")

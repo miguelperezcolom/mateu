@@ -7428,9 +7428,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const keyOfRow = {}
     const expanded = []
     const cellsOf = (row, key, depth) => {
-      // a layer's sub-row names its row once (on the first) and its layer on each
-      const heading = row.layerLabel ? (row.layerFirst ? row.label || '' : row.layerLabel) : (row.label || '')
-      const out = { id: key, label: heading, _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
+      // a layer's sub-row names its row AND its layer, each of them: the grid scrolls inside its frame,
+      // and «Sold» alone could not be told whose it is once the first one was out of sight
+      const out = { id: key, label: row.label || '', _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
       attributeColumns.forEach((col, i) => { out['a' + i] = (row.attributes || {})[col.id] == null ? '' : String(row.attributes[col.id]) })
       rows.push({ id: row.id, key, label: row.label || '', depth, editable: !!row.editable, editor: row.editor || null, cells: row.cells || [] })
       keyOfRow[row.id] = key
@@ -7703,8 +7703,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a layered grid's sub-rows count once per cell (the selection names cells, not layers)
     const count = matrixSelectedCount(spec.layered ? matrixSelectionOfRows(spec.refs, drawnEntries) : drawnEntries)
     const selectable = spec.selection !== 'none'
+    // the frame ends where the columns end: at the page's whole width it kept a blank band after the last
+    // one. (Its figures stay close enough to be read across; with many columns the page is the limit.)
+    const headerWidth = dense ? denseWidths.header : '14rem'
+    const cellWidth = dense ? denseWidths.column : '6.5rem'
+    const grouped = spec.columnHeaders.some((h) => h && h.children)
+    const tall = dense ? 2.5 + (grouped ? 1.5 : 0) + displayRows.length * 1.5 > 40 : 3 + (grouped ? 2.25 : 0) + displayRows.length * 2.375 > 36
+    const frameWidth = `(${spec.rowHeaderKeys.length} * ${headerWidth} + ${spec.columns.length} * ${cellWidth} + ${tall ? '1rem' : '2px'})`
     return {
       isMatrix: true,
+      // the bars over the grid end with it, but keep room for their own controls
+      boxStyle: { maxWidth: `max(40rem, calc${frameWidth})` },
       gridId: 'mateuMatrix-' + spec.gridId,
       matrixId: spec.gridId,
       // the key of the grid's state entries (`<id>_selection`, `<id>_edits`): the component's id as sent
@@ -7760,7 +7769,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       })),
       // height to fit (header(s) + visible rows), with a ceiling: the grid scrolls inside
       // (an OBJECT: JET's :style does not accept the CSS string)
-      gridStyle: { width: '100%', height: dense
+      gridStyle: { width: '100%', maxWidth: `calc${frameWidth}`, height: dense
         ? Math.min(40, 2.5 + (spec.columnHeaders.some((h) => h && h.children) ? 1.5 : 0) + displayRows.length * 1.5) + 'rem'
         : Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
       rowHeaderWidth: 'width:' + (dense ? denseWidths.header : '14rem'),
