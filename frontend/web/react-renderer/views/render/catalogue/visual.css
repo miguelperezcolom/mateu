@@ -85,7 +85,7 @@ button.mv-cal-more { color: var(--fgColor-accent); }
 
 /* matrix */
 .mv-matrix { overflow-x: auto; }
-.mv-matrix table { border-collapse: separate; border-spacing: 0; font: var(--text-body-shorthand-small); }
+.mv-matrix table { min-width: 100%; border-collapse: separate; border-spacing: 0; font: var(--text-body-shorthand-small); }
 .mv-matrix th, .mv-matrix td { border-bottom: var(--borderWidth-thin) solid var(--borderColor-muted); border-right: var(--borderWidth-thin) solid var(--borderColor-muted); padding: var(--base-size-4) var(--base-size-8); white-space: nowrap; text-align: right; }
 .mv-matrix th { background: var(--bgColor-muted); font-weight: var(--base-text-weight-semibold); color: var(--fgColor-default); }
 .mv-matrix .mv-rowhead { position: sticky; left: 0; text-align: left; background: var(--bgColor-default); z-index: 1; }
