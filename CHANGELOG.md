@@ -29,6 +29,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   too little contrast.
 - Vaadin: an error already corrected stayed readable to screen readers beside the later success.
 - Aura: the button that closes a notification was drawn under its text.
+- Vaadin: a form in a drawer or a dialog starts under its title, without an empty band, and its buttons end
+  the line.
 
 ## [3.5.0] - 2026-12-26
 

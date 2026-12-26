@@ -1,4 +1,5 @@
 import { footerButtonsOf } from '@infra/ui/mateu-footer-actions.ts'
+import { OVERLAY_CONTENT_STYLE } from '@infra/ui/overlayContent.ts'
 import type Component from '@mateu/shared/apiClients/dtos/Component'
 import {css, html, nothing, TemplateResult} from "lit";
 import {customElement, state} from 'lit/decorators.js';
@@ -359,7 +360,7 @@ export class MateuDrawer extends ComponentElement {
             ${this.collapsed ? nothing : html`
             <div class="content ${metadata.noPadding ? 'no-padding' : ''}">
                 ${metadata.content ? html`
-                    <mateu-event-interceptor .target="${this}" style="--mateu-section-border: none; width: 100%;">${renderComponent(this, metadata.content, this.baseUrl, this.state, this.data, this.appState, this.appData)}</mateu-event-interceptor>
+                    <mateu-event-interceptor .target="${this}" style="${OVERLAY_CONTENT_STYLE}">${renderComponent(this, metadata.content, this.baseUrl, this.state, this.data, this.appState, this.appData)}</mateu-event-interceptor>
                 ` : nothing}
             </div>
             ${metadata.footer ? html`

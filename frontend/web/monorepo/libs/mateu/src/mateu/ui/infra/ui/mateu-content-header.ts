@@ -729,6 +729,11 @@ export class MateuContentHeader extends LitElement {
             padding-top: 0;
         }
 
+        /* nothing to show: in a drawer or a dialog (overlayContent.ts) it takes no room either */
+        :host([data-empty]) {
+            padding-top: var(--mateu-empty-header-space, var(--lumo-space-m));
+        }
+
         /* a page's title has one size, on a listing (mateu-table-crud) and on a form */
         .header-title-block h2 {
             font-size: var(--lumo-font-size-xl, 1.375rem);
