@@ -50,6 +50,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Primer, SLDS: a table that goes on to the right shows a shadow on that edge until its end; Primer: a yes/no column is centred and clear of the figures before it; SLDS: quiet borders are as light as the tables'.
 - React renderers: on a phone a matrix shows whole columns, never half a figure, and keeps its first column; its layers have room for the tick only when on; a long text opens with three lines.
 - UI5: the wizard's bar no longer repeats its step as a percentage; a list report names itself once ("Items (3)" over the table) and its toolbar lies on the table.
+- React renderers: in a listing edited in place a column is never narrower than its editor (on a phone a date showed two digits), the editors fill their column and figures end the line.
 - Redwood: text still being typed counts as an unsaved change: Escape, a click outside or a navigation asks before losing it.
 - Redwood: on a phone Save, Cancel and the page's main action stay in view instead of in "…", and an app without a menu no longer shows an empty dark band at the bottom of every screen.
 - Redwood: a record's form is centred under its full-width header.

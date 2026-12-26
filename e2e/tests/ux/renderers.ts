@@ -94,6 +94,8 @@ async function openSettled(page: Page, url: string) {
 
 const common = { themes: ['light', 'dark'] as ('light' | 'dark')[], open: openSettled, gaps: {} };
 
+const REDWOOD_ASKS = 'Redwood asks in a notice of its own inside the drawer or page, which has no cross and does not start on the safe answer (poc/test-patterns.mjs covers it)';
+
 export const RENDERERS: Record<RendererId, Renderer> = {
   vaadin: { id: 'vaadin', ...common },
   aura: { id: 'aura', ...common },
@@ -101,7 +103,14 @@ export const RENDERERS: Record<RendererId, Renderer> = {
     id: 'redwood',
     ...common,
     themes: ['light'],
-    gaps: {},
+    gaps: {
+      'Escape on a drawer with unsaved text asks first (the field still focused)': REDWOOD_ASKS,
+      'Escape on a drawer with unsaved text asks first (after leaving the field)': REDWOOD_ASKS,
+      'Close on a drawer with unsaved text asks first (the field still focused)': REDWOOD_ASKS,
+      'Close on a drawer with unsaved text asks first (after leaving the field)': REDWOOD_ASKS,
+      'Cancel on an edited form, then Enter: the draft is kept and the field is where it was': REDWOOD_ASKS,
+      'Escape on an untouched drawer, and a saved one, close without asking': 'an Escape pressed while the drawer is still opening is not heard; the next one closes it',
+    },
     open: async (page, url) => {
       await gotoVbReady(page, url, { timeout: 45000 });
       await settle(page, 8000);

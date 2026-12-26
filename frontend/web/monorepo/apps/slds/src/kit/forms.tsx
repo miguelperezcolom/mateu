@@ -136,7 +136,7 @@ export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(func
   return (
     <div className={cx('slds-form-element__control', icons, block !== false && 'mateu-control_block', className)} style={style}>
       {leadingVisual ? renderIcon(leadingVisual, 'slds-icon slds-input__icon slds-input__icon_left slds-icon-text-default') : null}
-      <input ref={ref} className={cx('slds-input', size === 'small' && 'mateu-input_small', monospace && 'mateu-monospace')} {...rest} {...a} />
+      <input ref={ref} className={cx('slds-input', size === 'small' && 'mateu-input_small', monospace && 'mateu-monospace')} style={style?.textAlign ? { textAlign: style.textAlign } : undefined} {...rest} {...a} />
       {trailingVisual ? renderIcon(trailingVisual, 'slds-icon slds-input__icon slds-input__icon_right slds-icon-text-default') : null}
       {trailingAction && <span className="mateu-input-trailing">{trailingAction}</span>}
     </div>

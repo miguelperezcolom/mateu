@@ -251,3 +251,22 @@ test('a long text has room for three lines, about the same in every design syste
   expect(box.height).toBeGreaterThanOrEqual(60);
   expect(box.height).toBeLessThanOrEqual(90);
 });
+
+test('a date edited in the listing shows whole on a phone', async ({ page }) => {
+  only(REACT);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/inline-books');
+  await expect(page.getByRole('row').nth(1)).toBeVisible();
+  const widths = await page.evaluate(() => {
+    const found: number[] = [];
+    const walk = (root: Document | ShadowRoot) => root.querySelectorAll('*').forEach((e) => {
+      if (e instanceof HTMLInputElement && /^(19|20)\d\d-/.test(e.value)) found.push(e.getBoundingClientRect().width - (e.scrollWidth - e.clientWidth));
+      if (e.shadowRoot) walk(e.shadowRoot);
+    });
+    walk(document);
+    return found;
+  });
+  expect(widths.length).toBeGreaterThan(0);
+  // room for "1937-09-21" (a date in 14 px takes about 75)
+  expect(Math.min(...widths)).toBeGreaterThanOrEqual(75);
+});

@@ -189,7 +189,7 @@ export function EditableCell({ row, col, editor }: { row: Row; col: ColDef; edit
   }
   if (options.length > 0 || type === 'select' || type === 'enum') {
     return (
-      <Select size="small" aria-label={label} value={String(value ?? '')} onChange={(e) => { setValue(e.target.value); void commit(e.target.value) }}>
+      <Select size="small" block aria-label={label} value={String(value ?? '')} onChange={(e) => { setValue(e.target.value); void commit(e.target.value) }}>
         {options.map((o) => <Select.Option key={o.value} value={o.value}>{o.label}</Select.Option>)}
       </Select>
     )
@@ -198,6 +198,7 @@ export function EditableCell({ row, col, editor }: { row: Row; col: ColDef; edit
   return (
     <TextInput
       size="small"
+      block
       aria-label={label}
       type={numeric ? 'number' : type === 'date' ? 'date' : 'text'}
       step={numeric ? 'any' : undefined}
@@ -205,7 +206,7 @@ export function EditableCell({ row, col, editor }: { row: Row; col: ColDef; edit
       onChange={(e) => setValue(e.target.value)}
       onBlur={() => void commit(numeric ? (value === '' ? null : Number(value)) : value)}
       onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
-      style={{ width: '100%' }}
+      style={{ width: '100%', textAlign: numeric ? 'end' : undefined }}
     />
   )
 }
