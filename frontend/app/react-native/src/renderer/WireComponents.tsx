@@ -11,6 +11,7 @@
  * web); the Workflow and FormEditor editors live in DefinitionEditors.tsx. The decisions that can be made without React live in wireWidgets.ts / diagrams.ts.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { tileGridOf } from '../core/tileGrid';
 import { embeddedAppExtrasOf } from '../core/embeddedAppExtras';
 import { FlatList, type GestureResponderEvent, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useOpenHref } from './useOpenHref';
@@ -41,6 +42,7 @@ import {
   initials,
   menuIntent,
   responsiveColumns,
+  trackCount,
   textOfHtml,
   type MenuOptionLike,
   gridTrackSizes,
@@ -593,6 +595,19 @@ export function ResponsiveGridRenderer({ component, metadata, state, data }: { c
   const cols = responsiveColumns(str(metadata['gridTemplateColumns']), width, str(metadata['stackBelow']) || null);
   const spans = (metadata['colSpans'] as number[]) ?? [];
   const kids = childrenOf(component);
+  // a dashboard's tiles: the KPI band on its own row, columns that fit, no tile beside an empty rest
+  const tiles = str(metadata['gridTemplateAreas']) || spans.length ? undefined : tileGridOf(kids, trackCount(str(metadata['gridTemplateColumns'])), width - 32, 12);
+  if (tiles && tiles.columns > 1) {
+    return (
+      <View style={[styles.row, styles.wrap, { alignItems: 'stretch', margin: -6 }]}>
+        {kids.map((c, i) => (
+          <View key={i} style={{ width: `${(tiles.tiles[i]!.span / tiles.columns) * 100}%`, padding: 6 }}>
+            <ComponentRenderer component={c} state={state} data={data} />
+          </View>
+        ))}
+      </View>
+    );
+  }
   // Stacked: children order (a promoted slot — e.g. GeneralOverview's info — comes first on purpose).
   if (cols <= 1) return <View style={styles.stack}><Kids list={kids} state={state} data={data} /></View>;
   // Wide, one child per declared track ("1fr 22rem"): honour the area names and the track sizes.

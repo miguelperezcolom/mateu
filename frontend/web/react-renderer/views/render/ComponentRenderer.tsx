@@ -1,3 +1,5 @@
+import { tileGridOf } from '@rn/core/tileGrid'
+import { trackCount } from '@rn/renderer/wireWidgets'
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { ActionList, ActionMenu, Banner, Button, ButtonGroup, Heading, IconButton, Label, Link, ProgressBar, Spinner, Stack, Text } from '@kit'
 import { AlertIcon, CheckCircleIcon, InfoIcon, StopIcon, TriangleDownIcon } from '@kit/icons'
@@ -486,6 +488,20 @@ function ResponsiveGrid({ component, state, data }: { component: Dict; state: Di
   // a slot listed in stickyAreas stays pinned while the rest of the grid scrolls
   const sticky = new Set(((m['stickyAreas'] as string[] | undefined) ?? []).map(String))
   const kids = childrenOf(component)
+  // a dashboard's tiles: a KPI band on its own row, columns that fit, no tile beside an empty rest
+  const tiles = areas || spans.length ? undefined : tileGridOf(kids, trackCount(String(m['gridTemplateColumns'] ?? '')), width)
+  if (tiles) {
+    const declared = tiles.columns === trackCount(String(m['gridTemplateColumns'] ?? ''))
+    return (
+      <div ref={ref} className="mateu-tile-grid" style={{ gridTemplateColumns: declared ? String(m['gridTemplateColumns']) : `repeat(${tiles.columns}, minmax(0, 1fr))` }}>
+        {kids.map((child, i) => (
+          <div key={i} style={{ gridColumn: `span ${tiles.tiles[i].span}`, gridRow: tiles.tiles[i].rows > 1 ? `span ${tiles.tiles[i].rows}` : undefined }}>
+            <ComponentRenderer component={child} state={state} data={data} />
+          </div>
+        ))}
+      </div>
+    )
+  }
   return (
     <div
       ref={ref}
