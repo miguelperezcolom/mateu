@@ -105,6 +105,7 @@ for (const marker of ['_level', '_embeddedMediator'] as const) {
     describe(`a host's save with an island part (${marker === '_level' ? 'a level' : 'an orchestrator'})`, () => {
         it('pending: the save waits, then sends the LOADED value, never a blank', async () => {
             const { host } = await pageWithIsland(marker)
+            for (let waited = 0; waited < 2000 && !calls.length; waited += 10) await tick(10) // (see `answer`)
             expect(calls.map((c) => c.url)).toEqual(['http://svc/rooms'])
             save(host)
             await tick(5)
