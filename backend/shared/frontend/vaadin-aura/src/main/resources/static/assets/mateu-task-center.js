@@ -1,31 +1,31 @@
 
-import{C as e,D as t,M as n,a as r,s as i,w as a}from"./vendor-lit.js";import{Ft as o,J as s,Lt as c,M as l,N as u,Nt as d,P as f,Q as p,Rt as m,Y as h,Z as g,at as _,ct as v,it as y,kt as b,lt as x,nt as S,ot as C,rt as w,st as T,tt as E}from"./mateu-vaadin-aura.js";import{gt as D,t as O}from"./AxiosMateuApiClient.js";import{i as k,r as A}from"./chromeTexts.js";import{t as j}from"./dirtyGuard.js";var M=`_progress-cancel`,N=async e=>{let t=x.find(e);if(!t)return;let n=t.origin??{};try{let t=await O.runAction(n.baseUrl??``,n.route||`_no_route`,``,M,`mateu-task-center`,void 0,n.serverSideType??``,{},{taskId:e},n.initiator??document.body,!0);for(let e of t?.commands??[])g(e,n)}catch{D({text:A(`taskCancelFailed`),variant:`error`},document.body)}},P=e=>{let t=x.find(e);t?.origin?.retry&&(x.dismiss(e),t.origin.retry())},F=(e,t)=>{let n=x.find(e)?.origin?.initiator;if(n?.isConnected)return h(t,n);if(t.route){let e=p();return!e||!j.confirmLeave()?!1:(b(e,t.route),!0)}return console.debug?.(`mateu: the screen that started the task is gone; its action cannot run there`,t.actionId),!1},I=(e,t)=>{if(typeof e!=`number`||!Number.isFinite(e)||e<=0)return null;if(e<60)return A(`taskEtaUnderMinute`,t);if(e<3600){let n=Math.max(1,Math.round(e/60));if(n<60)return k(`taskEtaMinutes`,{n},t)}return k(`taskEtaHours`,{n:Math.max(1,Math.round(e/3600))},t)},L=class extends e{constructor(...e){super(...e),this.tasks=x.state,this.listOpen=!1,this.now=Date.now(),this.announced=new Map}connectedCallback(){super.connectedCallback(),this.unsubscribe=x.subscribe(e=>this.onTasks(e)),this.onTasks(x.state),this.unsubscribeOs=u(()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this.unsubscribe?.(),this.unsubscribe=void 0,this.unsubscribeOs?.(),this.unsubscribeOs=void 0,clearInterval(this.ticker),this.ticker=void 0,clearTimeout(this.closer),this.releaseTrap()}onTasks(e){this.tasks=e,this.now=Date.now();for(let t of e.entries)this.announceChange(t);let t=S(e).running>0;t&&!this.ticker?this.ticker=setInterval(()=>{this.now=Date.now()},1e3):!t&&this.ticker&&(clearInterval(this.ticker),this.ticker=void 0),this.scheduleAutoClose()}announceChange(e){let t=e.progress.taskId,n=e.progress.state??`running`;if(this.announced.get(t)===n)return;this.announced.set(t,n);let r=e.progress.title||A(`tasks`);c(k(n===`running`?`taskStarted`:n===`done`?`taskFinishedAnnounce`:n===`failed`?`taskFailedAnnounce`:`taskCancelledAnnounce`,{title:r}),{politeness:`polite`})}scheduleAutoClose(){clearTimeout(this.closer);let e=this.tasks.entries.filter(e=>e.progress.blocking&&_(e.progress)&&e.finishedAt!==void 0&&(e.progress.closeAfterSeconds??0)>0).map(e=>e.finishedAt+e.progress.closeAfterSeconds*1e3-Date.now()).filter(e=>e>0);e.length>0&&(this.closer=setTimeout(()=>{this.now=Date.now(),this.scheduleAutoClose()},Math.min(...e)+20))}updated(e){let t=E(this.tasks,this.now),n=this.renderRoot.querySelector(`.modal`);t&&n?this.trappedTask===t.progress.taskId?this.trap?.refresh():(this.releaseTrap(),this.trappedTask=t.progress.taskId,this.trap=o(n)):this.releaseTrap()}releaseTrap(){this.trap?.release(),this.trap=void 0,this.trappedTask=void 0}stateLabel(e){switch(e.progress.state){case`done`:return A(`taskDone`);case`failed`:return A(`taskFailed`);case`cancelled`:return A(`taskCancelled`);default:return A(`taskRunning`)}}renderBar(e){let n=e.progress,r=T(n),i=_(n)&&r===void 0?100:r,o=v(n),s=[n.text,o?k(`taskStepCount`,o):null].filter(Boolean).join(` · `);return t`
+import{C as e,D as t,M as n,a as r,s as i,w as a}from"./vendor-lit.js";import{_ as o,b as s,g as c,h as l,j as u,m as d,n as f,p,s as m,t as h,u as g,v as _,x as v,y}from"./messageToast.js";import{gt as b,t as x}from"./AxiosMateuApiClient.js";import{i as S,r as C}from"./chromeTexts.js";import{t as w}from"./dirtyGuard.js";import{M as T,N as E,P as D,gt as O,mt as k,vt as A,yt as j}from"./mateu-vaadin-aura.js";var M=`_progress-cancel`,N=async e=>{let t=v.find(e);if(!t)return;let n=t.origin??{};try{let t=await x.runAction(n.baseUrl??``,n.route||`_no_route`,``,M,`mateu-task-center`,void 0,n.serverSideType??``,{},{taskId:e},n.initiator??document.body,!0);for(let e of t?.commands??[])m(e,n)}catch{b({text:C(`taskCancelFailed`),variant:`error`},document.body)}},P=e=>{let t=v.find(e);t?.origin?.retry&&(v.dismiss(e),t.origin.retry())},F=(e,t)=>{let n=v.find(e)?.origin?.initiator;if(n?.isConnected)return f(t,n);if(t.route){let e=g();return!e||!w.confirmLeave()?!1:(u(e,t.route),!0)}return console.debug?.(`mateu: the screen that started the task is gone; its action cannot run there`,t.actionId),!1},I=(e,t)=>{if(typeof e!=`number`||!Number.isFinite(e)||e<=0)return null;if(e<60)return C(`taskEtaUnderMinute`,t);if(e<3600){let n=Math.max(1,Math.round(e/60));if(n<60)return S(`taskEtaMinutes`,{n},t)}return S(`taskEtaHours`,{n:Math.max(1,Math.round(e/3600))},t)},L=class extends e{constructor(...e){super(...e),this.tasks=v.state,this.listOpen=!1,this.now=Date.now(),this.announced=new Map}connectedCallback(){super.connectedCallback(),this.unsubscribe=v.subscribe(e=>this.onTasks(e)),this.onTasks(v.state),this.unsubscribeOs=E(()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this.unsubscribe?.(),this.unsubscribe=void 0,this.unsubscribeOs?.(),this.unsubscribeOs=void 0,clearInterval(this.ticker),this.ticker=void 0,clearTimeout(this.closer),this.releaseTrap()}onTasks(e){this.tasks=e,this.now=Date.now();for(let t of e.entries)this.announceChange(t);let t=d(e).running>0;t&&!this.ticker?this.ticker=setInterval(()=>{this.now=Date.now()},1e3):!t&&this.ticker&&(clearInterval(this.ticker),this.ticker=void 0),this.scheduleAutoClose()}announceChange(e){let t=e.progress.taskId,n=e.progress.state??`running`;if(this.announced.get(t)===n)return;this.announced.set(t,n);let r=e.progress.title||C(`tasks`);A(S(n===`running`?`taskStarted`:n===`done`?`taskFinishedAnnounce`:n===`failed`?`taskFailedAnnounce`:`taskCancelledAnnounce`,{title:r}),{politeness:`polite`})}scheduleAutoClose(){clearTimeout(this.closer);let e=this.tasks.entries.filter(e=>e.progress.blocking&&o(e.progress)&&e.finishedAt!==void 0&&(e.progress.closeAfterSeconds??0)>0).map(e=>e.finishedAt+e.progress.closeAfterSeconds*1e3-Date.now()).filter(e=>e>0);e.length>0&&(this.closer=setTimeout(()=>{this.now=Date.now(),this.scheduleAutoClose()},Math.min(...e)+20))}updated(e){let t=p(this.tasks,this.now),n=this.renderRoot.querySelector(`.modal`);t&&n?this.trappedTask===t.progress.taskId?this.trap?.refresh():(this.releaseTrap(),this.trappedTask=t.progress.taskId,this.trap=O(n)):this.releaseTrap()}releaseTrap(){this.trap?.release(),this.trap=void 0,this.trappedTask=void 0}stateLabel(e){switch(e.progress.state){case`done`:return C(`taskDone`);case`failed`:return C(`taskFailed`);case`cancelled`:return C(`taskCancelled`);default:return C(`taskRunning`)}}renderBar(e){let n=e.progress,r=y(n),i=o(n)&&r===void 0?100:r,c=s(n),l=[n.text,c?S(`taskStepCount`,c):null].filter(Boolean).join(` · `);return t`
             <div class="bar ${i===void 0?`bar--indeterminate`:``} bar--${n.state??`running`}"
-                 role="progressbar" aria-label="${n.title||A(`progress`)}"
+                 role="progressbar" aria-label="${n.title||C(`progress`)}"
                  aria-valuemin="0" aria-valuemax="100"
                  aria-valuenow="${i===void 0?a:i}"
-                 aria-valuetext="${s||a}">
+                 aria-valuetext="${l||a}">
                 <div class="bar-fill" style="${i===void 0?``:`width: ${i}%`}"></div>
-            </div>`}renderMeta(e){let n=v(e.progress),r=_(e.progress)?null:I(e.progress.etaSeconds);return t`
+            </div>`}renderMeta(e){let n=s(e.progress),r=o(e.progress)?null:I(e.progress.etaSeconds);return t`
             <div class="meta">
-                ${n?t`<span>${k(`taskStepCount`,n)}</span>`:a}
-                <span>${k(`taskElapsed`,{time:y(w(e,this.now))})}</span>
+                ${n?t`<span>${S(`taskStepCount`,n)}</span>`:a}
+                <span>${S(`taskElapsed`,{time:c(l(e,this.now))})}</span>
                 ${r?t`<span class="eta">${r}</span>`:a}
                 <span class="state state--${e.progress.state??`running`}">${this.stateLabel(e)}</span>
-            </div>`}renderButtons(e,n){let r=e.progress,i=r.taskId;return _(r)?t`
+            </div>`}renderButtons(e,n){let r=e.progress,i=r.taskId;return o(r)?t`
             <div class="buttons">
                 ${(r.resultActions??[]).map((e,n)=>t`
                     <button class="btn ${n===0||e.style===`primary`?`btn--primary`:``}"
-                            @click="${()=>{F(i,e)&&x.dismiss(i)}}">${s(e)}</button>`)}
+                            @click="${()=>{F(i,e)&&v.dismiss(i)}}">${h(e)}</button>`)}
                 ${r.state===`failed`&&r.retryable&&e.origin?.retry?t`
-                    <button class="btn btn--primary" @click="${()=>P(i)}">${A(`retry`)}</button>`:a}
-                <button class="btn" @click="${()=>x.dismiss(i)}">${A(n?`close`:`dismiss`)}</button>
+                    <button class="btn btn--primary" @click="${()=>P(i)}">${C(`retry`)}</button>`:a}
+                <button class="btn" @click="${()=>v.dismiss(i)}">${C(n?`close`:`dismiss`)}</button>
             </div>`:t`
                 <div class="buttons">
                     ${n&&r.backgroundable?t`
-                        <button class="btn" @click="${()=>x.moveToBackground(i)}">${A(`taskBackground`)}</button>`:a}
+                        <button class="btn" @click="${()=>v.moveToBackground(i)}">${C(`taskBackground`)}</button>`:a}
                     ${r.cancellable?t`
-                        <button class="btn" @click="${()=>void N(i)}">${A(`cancel`)}</button>`:a}
+                        <button class="btn" @click="${()=>void N(i)}">${C(`cancel`)}</button>`:a}
                 </div>`}renderTask(e,n){let r=e.progress;return t`
             <div class="task task--${r.state??`running`}">
                 <div class="task-title" id="${n?`mateu-task-title`:a}">${r.title}</div>
@@ -39,28 +39,28 @@ import{C as e,D as t,M as n,a as r,s as i,w as a}from"./vendor-lit.js";import{Ft
             <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mateu-task-title" tabindex="-1">
                 ${this.renderTask(e,!0)}
             </div>`}renderList(e){return t`
-            <div class="list" role="region" aria-label="${A(`tasks`)}">
+            <div class="list" role="region" aria-label="${C(`tasks`)}">
                 <div class="list-head">
-                    <span class="list-title">${A(`tasks`)}</span>
-                    ${S(this.tasks).finished>0?t`
-                        <button class="link" @click="${()=>x.clearFinished()}">${A(`tasksClearFinished`)}</button>`:a}
-                    <button class="icon" aria-label="${A(`close`)}" @click="${()=>{this.listOpen=!1}}">✕</button>
+                    <span class="list-title">${C(`tasks`)}</span>
+                    ${d(this.tasks).finished>0?t`
+                        <button class="link" @click="${()=>v.clearFinished()}">${C(`tasksClearFinished`)}</button>`:a}
+                    <button class="icon" aria-label="${C(`close`)}" @click="${()=>{this.listOpen=!1}}">✕</button>
                 </div>
-                ${e.length===0?t`<div class="empty">${A(`tasksNone`)}</div>`:a}
+                ${e.length===0?t`<div class="empty">${C(`tasksNone`)}</div>`:a}
                 ${e.map(e=>this.renderTask(e,!1))}
-                ${l()?t`
-                    <button class="link os-notify" @click="${()=>void f()}">${A(`osNotificationsEnable`)}</button>`:a}
-            </div>`}render(){let e=E(this.tasks,this.now),n=C(this.tasks).filter(t=>t!==e),r=S(this.tasks),i=n.length>0;return t`
+                ${T()?t`
+                    <button class="link os-notify" @click="${()=>void D()}">${C(`osNotificationsEnable`)}</button>`:a}
+            </div>`}render(){let e=p(this.tasks,this.now),n=_(this.tasks).filter(t=>t!==e),r=d(this.tasks),i=n.length>0;return t`
             ${e?this.renderModal(e):a}
             ${i?t`
                 <div class="dock">
                     ${this.listOpen?this.renderList(n):a}
                     <button class="indicator ${r.failed>0?`indicator--failed`:``}"
                             aria-expanded="${this.listOpen?`true`:`false`}"
-                            aria-label="${r.running>0?k(`tasksShow`,{count:r.running}):A(`tasksShowIdle`)}"
+                            aria-label="${r.running>0?S(`tasksShow`,{count:r.running}):C(`tasksShowIdle`)}"
                             @click="${()=>{this.listOpen=!this.listOpen}}">
                         <span class="spinner ${r.running>0?`spinner--on`:``}" aria-hidden="true"></span>
-                        <span>${r.running>0?k(`tasksRunning`,{count:r.running}):A(`tasks`)}</span>
+                        <span>${r.running>0?S(`tasksRunning`,{count:r.running}):C(`tasks`)}</span>
                     </button>
                 </div>`:a}`}static{this.styles=n`
         :host { position: static; }
@@ -156,5 +156,5 @@ import{C as e,D as t,M as n,a as r,s as i,w as a}from"./vendor-lit.js";import{Ft
         }
         .link { background: none; border: none; color: var(--lumo-primary-text-color, #1565c0); padding: 0.2rem; }
         .icon { background: none; border: none; color: inherit; padding: 0.2rem 0.4rem; }
-        ${d}
-    `}};m([r()],L.prototype,`tasks`,void 0),m([r()],L.prototype,`listOpen`,void 0),m([r()],L.prototype,`now`,void 0),L=m([i(`mateu-task-center`)],L);export{L as MateuTaskCenter};
+        ${k}
+    `}};j([r()],L.prototype,`tasks`,void 0),j([r()],L.prototype,`listOpen`,void 0),j([r()],L.prototype,`now`,void 0),L=j([i(`mateu-task-center`)],L);export{L as MateuTaskCenter};

@@ -1,0 +1,2 @@
+
+var e=()=>{let e=typeof document<`u`&&document.documentElement?.lang||``,t=typeof navigator<`u`&&navigator.language||``,n=e||t||`en-US`;e&&t&&t.toLowerCase().startsWith(e.toLowerCase()+`-`)&&(n=t);try{return Intl.getCanonicalLocales(n)[0]??`en-US`}catch{return`en-US`}};export{e as t};
