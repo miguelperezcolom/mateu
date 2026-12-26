@@ -47,6 +47,8 @@
 #
 # The history without what its reader may not see (2026-12-23): AuditedFields asks the audited view for the class of
 # its records, which the public archetypes (Crud, EditableView) declare.
+# Objects inside a row (2026-12-26): the row form's Prev/Next and Save read and write the inputs of the
+# objects in a row through ClientWritableFields, like their sibling handlers (Create, Select) — reviewed.
 application -> infra: io/mateu/core/application/agentpush/AgentCaller.java
 application -> infra: io/mateu/core/application/agentpush/AgentPush.java
 application -> infra: io/mateu/core/application/export/MateuBundleExporter.java
@@ -140,7 +142,9 @@ domain -> infra: io/mateu/core/domain/act/LiveUpdatesActionRunner.java
 domain -> infra: io/mateu/core/domain/act/SearchFieldActionRunner.java
 domain -> infra: io/mateu/core/domain/act/crudfieldhandlers/AddActionHandler.java
 domain -> infra: io/mateu/core/domain/act/crudfieldhandlers/CreateActionHandler.java
+domain -> infra: io/mateu/core/domain/act/crudfieldhandlers/NavigateActionHandler.java
 domain -> infra: io/mateu/core/domain/act/crudfieldhandlers/RowVisibilityTriggers.java
+domain -> infra: io/mateu/core/domain/act/crudfieldhandlers/SaveActionHandler.java
 domain -> infra: io/mateu/core/domain/act/crudfieldhandlers/SelectActionHandler.java
 domain -> infra: io/mateu/core/domain/out/CommandMapper.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/EditableNow.java

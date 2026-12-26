@@ -25,6 +25,7 @@ SAVED: list = []
 class RobGeo:
     zone: str | None = None
     grid: Annotated[str | None, Hidden()] = None
+    exact: bool = True
 
 
 @dataclass
@@ -36,6 +37,9 @@ class RobAddress:
     code: Annotated[str | None, Hidden()] = None
     secret: Annotated[str | None, EyesOnly(roles="boss")] = "none"
     geo: RobGeo | None = None
+    main: bool = True
+    lift: bool = False
+    tags: list[str] | None = None
 
 
 @dataclass
@@ -227,3 +231,23 @@ def test_moving_to_another_row_shows_the_object_of_that_one(where):
     assert browser.editor["address-city"] is None and browser.editor["address-geo-zone"] is None
     assert browser.save_row().save() == expected()
     assert browser.open(2).move("prev").type("address-city", "Soller").save_row().save() == expected(**{"1-address-city": "Soller"})
+
+
+@both
+def test_untouched_inputs_of_no_object_make_none(where):
+    def untouched():
+        return (Browser(where).open(2).type("address-main", False).type("address-lift", False)
+                .type("address-city", "").type("address-tags", [])
+                .type("address-geo-exact", False))
+
+    assert untouched().save_row().save() == expected()
+    # with something typed there is one, with what its form shows; and none inside it
+    browser = untouched().type("address-city", "Deia").save_row()
+    address = browser.save()[2]["address"]
+    assert (address["city"], address["main"], address["geo"]) == ("Deia", False, None)
+    # and what is unchecked in it later is kept
+    assert browser.open(2).type("address-main", True).save_row().save()[2]["address"]["main"] is True
+    assert browser.open(2).type("address-main", False).save_row().save()[2]["address"]["main"] is False
+    assert Browser(where).open(2).type("address-lift", True).save_row().save()[2]["address"]["lift"] is True
+    # one that is there can be unchecked
+    assert Browser(where).open(0).type("address-main", False).save_row().save() == expected(**{"0-address-main": False})

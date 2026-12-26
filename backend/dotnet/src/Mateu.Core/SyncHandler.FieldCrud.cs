@@ -331,9 +331,24 @@ internal sealed partial class SyncHandler
             var sent = edited.TryGetValue(key, out var came) ? came as JsonObject : had;
             // taken away: what was typed of it went with it
             if (changed.Count == 0 || (sent is null && had is not null)) continue;
+            if (sent is null && changed.Values.All(SaysNoObject)) continue;
             result[key] = WithTyped(p, sent, had, changed);
         }
         return result;
+    }
+
+    /// <summary>What the form of an object that is not there may send untouched: an empty text, check or list.</summary>
+    private static bool SaysNoObject(object? value)
+    {
+        static bool Nothing(JsonElement one) => one.ValueKind switch
+        {
+            JsonValueKind.Null or JsonValueKind.Undefined or JsonValueKind.False => true,
+            JsonValueKind.String => one.GetString() == "",
+            JsonValueKind.Array => one.GetArrayLength() == 0,
+            JsonValueKind.Object => one.EnumerateObject().All(e => Nothing(e.Value)),
+            _ => false,
+        };
+        return value is null || Nothing(JsonSerializer.SerializeToElement(value));
     }
 
     /// <summary>A value that was typed, as an object of the class writes it: a page reads its rows whole, and one that is not
@@ -342,9 +357,39 @@ internal sealed partial class SyncHandler
     {
         var node = value is null ? null : JsonSerializer.SerializeToNode(value);
         if (type is null || type == typeof(string) || !IsPlain(type)) return node;
-        if (PageScope.Canonical(value) == "")
-            return type.IsValueType && Nullable.GetUnderlyingType(type) is null ? JsonSerializer.SerializeToNode(Activator.CreateInstance(type), type, RowJson) : null;
-        return ConvertValue(JsonSerializer.SerializeToElement(node), type) is { } read ? JsonSerializer.SerializeToNode(read, read.GetType(), RowJson) : node;
+        var read = PageScope.Canonical(value) != "" ? ConvertValue(JsonSerializer.SerializeToElement(node), type)
+            : type.IsValueType && Nullable.GetUnderlyingType(type) is null ? Activator.CreateInstance(type) : null;
+        if (read is null) return PageScope.Canonical(value) == "" ? null : node;
+        // the wire names a member of an enum
+        return read is Enum member && Enum.IsDefined(member.GetType(), member) ? member.ToString() : JsonSerializer.SerializeToNode(read, read.GetType(), RowJson);
+    }
+
+    /// <summary>The rows a page reads whole, with the enums that were typed in the objects inside them, which travel by their
+    /// name, as the reader of a whole list knows them. A name that is of no member is left as it came.</summary>
+    private static object WithEnumsAsStored(object raw, Type rowType)
+    {
+        if (raw is not JsonElement { ValueKind: JsonValueKind.Array } sent || !ObjectsIn(rowType).Any()
+            || sent.EnumerateArray().Any(one => one.ValueKind != JsonValueKind.Object)) return raw;
+        var rows = RowsOf(raw);
+        var any = false;
+        void Read(Type type, JsonObject one)
+        {
+            foreach (var p in ReflectionMapper.EditableProperties(type))
+            {
+                var key = Naming.CamelCase(p.Name);
+                if ((Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType) is { IsEnum: true } of && one[key] is JsonValue text
+                    && text.TryGetValue(out string? _) && ConvertValue(JsonSerializer.SerializeToElement(text), of) is { } member)
+                {
+                    one[key] = JsonSerializer.SerializeToNode(member, of, RowJson);
+                    any = true;
+                }
+                else if (one[key] is JsonObject inner && ReflectionMapper.IsNestedFormPropertyType(p)) Read(p.PropertyType, inner);
+            }
+        }
+        foreach (var row in rows)
+            foreach (var p in ObjectsIn(rowType))
+                if (row.GetValueOrDefault(Naming.CamelCase(p.Name)) is JsonObject one) Read(p.PropertyType, one);
+        return any ? JsonSerializer.SerializeToElement(rows) : raw;
     }
 
     /// <summary>The object of <paramref name="p"/> with what was <paramref name="typed"/> in its inputs, at any depth.</summary>
@@ -371,6 +416,7 @@ internal sealed partial class SyncHandler
         {
             var key = Naming.CamelCase(inner.Name);
             var within = typed.Where(e => e.Key.StartsWith(key + "-", StringComparison.Ordinal)).ToDictionary(e => e.Key[(key.Length + 1)..], e => e.Value);
+            if (one[key] is null && within.Values.All(SaysNoObject)) continue;
             if (within.Count > 0) one[key] = WithTyped(inner, one[key] as JsonObject, had?[key] as JsonObject, within);
         }
         return one;
