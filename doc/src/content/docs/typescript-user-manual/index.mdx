@@ -151,6 +151,12 @@ against it; a caller with no identity is anonymous. A role on a page's class doe
 put it on their classes too. A `@readOnlyUnless` or `@disabledUnless` on a whole class, or on the field that holds a
 form or a list, isn't checked everywhere on the server: your use case has to refuse the change. See [Locks](/deploy/who-secures-what/#locks-read-only-for-some-people).
 
+**In an ordinary page, a read-only value comes back from the browser.** In a page of your own, a
+`@readOnly()` or `@hidden()` field comes back as the request sends it. The page's code must not trust
+it: load it again before you decide anything with it. Mateu drops much of what is sent for a field that
+`@eyesOnly`, `@readOnlyUnless`, `@disabledUnless` or the role keys of a YAML file keep from the caller, if the field declares
+its type. The fields a list hangs from are checked too (see below).
+
 :::caution[Before anybody else can reach it]
 This UI is open to anybody until your application [asks for a sign-in](/deploy/sign-in/#ask-for-a-sign-in).
 Mateu is the UI. It helps with security; [your application is responsible for it](/deploy/who-secures-what/).
@@ -214,7 +220,10 @@ still scope by that parent the records a request names (route ids, bulk selectio
 
 `@ui("") @app("My app", { variant, accentColor, … })` with `@menuItem({ label, view })` methods, or
 implement `getApp()` (an `AppSupplier`) to build the whole shell in code. `@appContext(...)`
-selectors and `appActions()` header buttons are supported.
+selectors and `appActions()` header buttons are supported. An action reads a selector's value from
+`rq.appState` (its `ActionRequest`); the value comes from the browser, so check that this user may use
+it before you use it to choose data, and read "nothing picked" as "show nothing" (see
+[Application context selector](/ux-patterns/app-context/#check-the-value-before-you-use-it)).
 
 ## Routes, YAML and REST sources
 
