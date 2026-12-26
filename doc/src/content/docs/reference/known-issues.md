@@ -200,16 +200,6 @@ called. It was the same in 3.3.1. A fix is planned for a later version.
 
 **Workaround:** release what the task holds in a `finally` of its own work, not only in `OnCancel`.
 
-### Java and .NET: a change to an object inside an existing row is lost
-
-In the form of an existing row, in a crud and on an ordinary page, the fields of an object inside the row are shown
-empty, and what is typed in them is lost without an error. The row's own fields are saved, and the stored object stays as
-it was. In Java, on an ordinary page, 3.3.1 showed an error when the row was saved. Adding a new row works. In Python the
-fields are shown empty too, but the change is stored. A fix is planned for a later version.
-
-**Workaround:** put the fields directly in the class of the row, or edit the object on an ordinary page of its own that a
-button opens. We have seen both work in a crud with Java.
-
 ### Offline in the browser, with .NET and Python
 
 With a .NET or Python backend, the web client doesn't work offline: the data is downloaded, but with no network lists are

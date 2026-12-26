@@ -70,6 +70,73 @@ final class FlattenedNames {
     return within(type, state, held, was, httpRequest, 0);
   }
 
+  /**
+   * What the inputs of the objects in {@code values}, of a {@code type}, are drawn with, each by
+   * its flattened name: the other way round of {@link #within}. One with no value is said to have
+   * none, as the form may be showing another object's.
+   */
+  static Map<String, Object> inputs(
+      Class<?> type, Map<String, Object> values, HttpRequest httpRequest) {
+    var out = new LinkedHashMap<String, Object>();
+    addInputs(type, values, "", out, java.util.Set.of(type), httpRequest, 0);
+    return out;
+  }
+
+  private static void addInputs(
+      Class<?> type,
+      Map<?, ?> values,
+      String prefix,
+      Map<String, Object> out,
+      java.util.Set<Class<?>> within,
+      HttpRequest httpRequest,
+      int depth) {
+    if (depth > MAX_DEPTH) {
+      return;
+    }
+    for (var field : getAllFields(type)) {
+      var inner = objectOf(field, null);
+      var value = inner == null || values == null ? null : values.get(field.getName());
+      if (inner == null || (value != null && !(value instanceof Map<?, ?>))) {
+        continue;
+      }
+      var object = (Map<?, ?>) value;
+      if (object == null && within.contains(inner)) {
+        continue; // a class that has itself inside has no end where there is no object
+      }
+      var name = prefix + field.getName() + "-";
+      for (var each : getAllFields(inner)) {
+        if (Modifier.isStatic(each.getModifiers())) {
+          continue;
+        }
+        if (object != null && object.containsKey(each.getName())) {
+          out.put(name + each.getName(), object.get(each.getName()));
+        } else if (HeldObjects.isTold(inner, each.getName(), httpRequest)) {
+          out.put(name + each.getName(), null);
+        }
+      }
+      var inside = new java.util.HashSet<>(within);
+      inside.add(inner);
+      addInputs(inner, object, name, out, inside, httpRequest, depth + 1);
+    }
+  }
+
+  /**
+   * What was {@code edited} of an object of a {@code type} that said {@code was}, each value in the
+   * object whose input it was. An input that says what it was drawn with says nothing.
+   */
+  static Map<String, Object> edited(
+      Class<?> type, Map<String, Object> edited, Map<String, Object> was, HttpRequest httpRequest) {
+    var typed = new LinkedHashMap<>(edited);
+    inputs(type, was, httpRequest)
+        .forEach(
+            (name, value) -> {
+              if (typed.containsKey(name) && isSame(typed.get(name), value)) {
+                typed.remove(name);
+              }
+            });
+    return within(type, typed, null, was, httpRequest);
+  }
+
   private static Map<String, Object> within(
       Class<?> type,
       Map<String, Object> state,

@@ -2,6 +2,7 @@ package io.mateu.core.domain.act.crudfieldhandlers;
 
 import static io.mateu.core.infra.declarative.orchestrators.wizard.Wizard.addRowNumber;
 
+import io.mateu.core.infra.declarative.orchestrators.crud.ClientWritableFields;
 import io.mateu.uidl.data.State;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.MateuInstanceFactory;
@@ -52,6 +53,11 @@ public class SelectActionHandler {
 
     return List.of(
         new State(newState),
-        CrudFieldHandlerHelper.editRowEditor(field, fieldId, httpRequest, item, data));
+        CrudFieldHandlerHelper.editRowEditor(
+            field,
+            fieldId,
+            httpRequest,
+            item,
+            ClientWritableFields.forItsInputs(rowClass, data, httpRequest)));
   }
 }

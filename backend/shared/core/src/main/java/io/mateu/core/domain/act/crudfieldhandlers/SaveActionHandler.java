@@ -1,5 +1,6 @@
 package io.mateu.core.domain.act.crudfieldhandlers;
 
+import io.mateu.core.infra.declarative.orchestrators.crud.ClientWritableFields;
 import io.mateu.uidl.data.State;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Field;
@@ -30,9 +31,13 @@ public class SaveActionHandler {
             .filter(l -> l.get("_rowNumber").equals(filteredState.get("_rowNumber")))
             .findFirst()
             .orElseThrow();
-    for (String key : filteredState.keySet()) {
-      row.put(key, filteredState.get(key));
-    }
+    // what is typed inside an object of the row goes by the name of its input (address-city)
+    row.putAll(
+        ClientWritableFields.fromItsInputs(
+            CrudFieldHandlerHelper.rowClass(field, fieldId, httpRequest),
+            filteredState,
+            row,
+            httpRequest));
     return new State(newState);
   }
 }
