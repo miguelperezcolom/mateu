@@ -33,10 +33,14 @@ public sealed interface Step
   UICommand toCommand();
 
   /** The step's condition: it runs only if this expression is true when its turn comes. */
-  String when();
+  default String when() {
+    return null;
+  }
 
   /** This step, run only if {@code expression} is true when its turn comes. */
-  Step when(String expression);
+  default Step when(String expression) {
+    throw new UnsupportedOperationException(getClass().getName() + " takes no condition");
+  }
 
   /** Whether this step, or one in its branches, waits or has a condition. */
   default boolean waits() {
