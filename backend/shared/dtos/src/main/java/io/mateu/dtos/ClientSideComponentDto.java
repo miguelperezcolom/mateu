@@ -19,7 +19,7 @@ public record ClientSideComponentDto(
      * flex/grid, native to its own constraints. Set by inference or an explicit @Size override.
      */
     String sizing,
-    /* a part that loads after the page (3.4); null = loaded with it */
+    /* a part that loads after the page (3.5); null = loaded with it */
     @com.fasterxml.jackson.annotation.JsonInclude(
             com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
         LoadDto load)
@@ -29,7 +29,7 @@ public record ClientSideComponentDto(
     children = children != null ? Collections.unmodifiableList(children) : List.of();
   }
 
-  /** The shape before parts that load after the page (3.4): no {@code load}. */
+  /** The shape before parts that load after the page (3.5): no {@code load}. */
   public ClientSideComponentDto(
       ComponentMetadataDto metadata,
       String id,

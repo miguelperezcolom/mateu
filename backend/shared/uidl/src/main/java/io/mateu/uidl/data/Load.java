@@ -19,7 +19,7 @@ import lombok.Builder;
  * <p>A source fills only what the page merely shows and what its user can edit; what is read-only
  * for the user is filled by an action, whose answer is the server's own.
  */
-@Experimental("parts that load after the page (since 3.4)")
+@Experimental("parts that load after the page (since 3.5)")
 @Builder(toBuilder = true)
 public record Load(
     RestDataSource source,

@@ -1,5 +1,5 @@
 /**
- * The parts of a page that load after it (`load` on a component, Mateu 3.4): one controller per
+ * The parts of a page that load after it (`load` on a component, Mateu 3.5): one controller per
  * page (a mateu-component), shared by every web renderer. It applies the frozen rules of
  * deferredParts.ts — the request key, reloads, turns, the merge, action loads one at a time with
  * the page seal, the save gate — and tells the renderer when a part's view changed.

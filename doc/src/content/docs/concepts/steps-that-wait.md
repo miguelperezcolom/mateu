@@ -5,7 +5,7 @@ description: "A flow that runs a server action, waits for it to end, and goes on
 
 :::tip[Part of the map]
 This page covers one part of [actions](/concepts/action-catalogue/), one of the
-[building blocks of a Mateu UI](/concepts/building-blocks/). New in Mateu 3.4.
+[building blocks of a Mateu UI](/concepts/building-blocks/). New in Mateu 3.5.
 :::
 
 A flow (`steps:`) runs in the browser, one step after another. Until 3.5 a `RunAction` step sent its

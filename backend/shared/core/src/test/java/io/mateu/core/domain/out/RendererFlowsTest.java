@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A renderer built before 3.5 ignores a flow that waits (its button does nothing, which is safe):
- * the server tells the operator once which version to upgrade it to. A 3.4 renderer says it runs
+ * the server tells the operator once which version to upgrade it to. A 3.5 renderer says it runs
  * them with a {@code flows/1} token in X-Mateu-Renderer; its package version says nothing.
  */
 class RendererFlowsTest {

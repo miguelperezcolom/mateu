@@ -1,5 +1,5 @@
 /**
- * The parts of a page's tree that load after it (`load`, 3.4), read off the wire tree — shared by
+ * The parts of a page's tree that load after it (`load`, 3.5), read off the wire tree — shared by
  * every renderer (the Lit ones, the React ones on the React Native core, React Native itself): no
  * DOM, no Lit, no aliases; imports only deferredParts.ts / deferredPartsHost.ts types.
  */

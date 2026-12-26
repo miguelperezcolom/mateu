@@ -98,7 +98,7 @@ export class MateuTable extends LitElement {
 
     pagesRequested: number[] = []
 
-    // ── cells that load after the rows (GridColumn.load, 3.4) ──
+    // ── cells that load after the rows (GridColumn.load, 3.5) ──
     private _deferred?: DeferredColumns
     private _deferredSignature?: string
     private _deferredRows?: unknown

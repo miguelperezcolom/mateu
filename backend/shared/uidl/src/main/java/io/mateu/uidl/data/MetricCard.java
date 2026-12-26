@@ -32,7 +32,7 @@ public record MetricCard(
      */
     @Experimental("KPI direction (since 3.3)") boolean lowerIsBetter,
     /** How it loads after the page; null = with it. */
-    @io.mateu.uidl.annotations.Experimental("parts that load after the page (since 3.4)") Load load)
+    @io.mateu.uidl.annotations.Experimental("parts that load after the page (since 3.5)") Load load)
     implements Component {
 
   /** The shape before {@code load}, kept so code compiled against it keeps linking. */

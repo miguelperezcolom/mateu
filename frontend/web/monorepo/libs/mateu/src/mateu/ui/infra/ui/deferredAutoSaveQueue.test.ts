@@ -12,7 +12,7 @@ import { renderComponent } from './renderers/renderComponent.ts'
 import { carrying, sentStates } from './echo.ts'
 
 /**
- * An AutoSave never leaves text unsaved behind the one in flight (3.4): when its answer arrives and the form changed
+ * An AutoSave never leaves text unsaved behind the one in flight (3.5): when its answer arrives and the form changed
  * since it was sent, one more goes with the newest; two forms auto-saving through one action take turns. One in
  * flight and one waiting at most per form; nothing for another record or view; a failed save is not repeated (the
  * next edit or a pressed Save tries again); an answer never overwrites what was typed after it was sent.

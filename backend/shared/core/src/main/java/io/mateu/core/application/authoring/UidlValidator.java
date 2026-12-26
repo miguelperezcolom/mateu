@@ -105,7 +105,7 @@ public final class UidlValidator {
       "This column's load is not drawn inside a form's grid field: it shows blank.";
 
   private static final String NOT_IN_AN_OVERLAY =
-      "Loads in a dialog or drawer an action returns do not load in 3.4: this part shows 'Not"
+      "Loads in a dialog or drawer an action returns do not load in 3.5: this part shows 'Not"
           + " available.'";
 
   private final class Run {

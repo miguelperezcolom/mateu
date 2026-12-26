@@ -1,5 +1,5 @@
 /**
- * Parts that load after the page (Mateu 3.4): the CONTRACT every renderer follows, as one pure
+ * Parts that load after the page (Mateu 3.5): the CONTRACT every renderer follows, as one pure
  * module. Any part (a card, a key figure, a section, a tab, a field) and any listing column may
  * declare `load:`. The page is shown without it; the part shows a placeholder, then its content.
  * Each part has its own error with Retry (or a refusal, without Retry), and its own guard against

@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** A part that loads after the page keeps its {@code load} through every copy (3.4). */
+/** A part that loads after the page keeps its {@code load} through every copy (3.5). */
 class ClientSideComponentDtoLoadTest {
 
   private final LoadDto load =

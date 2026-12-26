@@ -9,7 +9,7 @@ import lombok.Builder;
  * components carry no {@code load} of their own. See {@link Load#part(Component)}.
  */
 @Builder(toBuilder = true)
-@Experimental("parts that load after the page (since 3.4)")
+@Experimental("parts that load after the page (since 3.5)")
 public record LoadedPart(
     /** The id of the part; without one, what {@code content} declares. */
     String id, Component content, Load load) implements Component {

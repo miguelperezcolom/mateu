@@ -1,5 +1,5 @@
 {
-  "about": "Parts that load after the page (Mateu 3.4): the rules every renderer follows, pinned for libs/mateu deferredParts.ts and its ports (React Native imports it; Redwood, IntelliJ). Templates are rendered with the case's `rendered` table (template -> text), so no renderer's own template engine is under test here: source-templates.json pins that. Numbers in keys go through keyText (7.0 is \"7\"); a missing value that is stored is null (no undefined).",
+  "about": "Parts that load after the page (Mateu 3.5): the rules every renderer follows, pinned for libs/mateu deferredParts.ts and its ports (React Native imports it; Redwood, IntelliJ). Templates are rendered with the case's `rendered` table (template -> text), so no renderer's own template engine is under test here: source-templates.json pins that. Numbers in keys go through keyText (7.0 is \"7\"); a missing value that is stored is null (no undefined).",
   "problems": [
     {
       "name": "a part with a source",

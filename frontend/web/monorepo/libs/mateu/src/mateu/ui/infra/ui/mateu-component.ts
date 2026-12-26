@@ -503,7 +503,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     }
 
 
-    // ── parts that load after the page (`load`, 3.4) ─────────────────────────────────────────
+    // ── parts that load after the page (`load`, 3.5) ─────────────────────────────────────────
 
     private _deferredParts: DeferredParts | undefined
     private _partsSignature = ''

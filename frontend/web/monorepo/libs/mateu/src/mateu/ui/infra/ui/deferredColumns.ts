@@ -1,5 +1,5 @@
 /**
- * The cells of a listing's columns that load after the rows (`GridColumn.load`, Mateu 3.4): one
+ * The cells of a listing's columns that load after the rows (`GridColumn.load`, Mateu 3.5): one
  * controller per listing view, shared by every web renderer (Vaadin, Aura, Primer, SLDS, UI5).
  * It owns the {@link CellQueue}, turns the rows on screen into requests by the frozen rules of
  * deferredParts.ts, and tells the renderer — once per frame at most, never once per cell — that

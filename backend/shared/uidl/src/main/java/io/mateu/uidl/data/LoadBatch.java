@@ -8,7 +8,7 @@ import lombok.Builder;
  * source's templates is the page's distinct values of the row's {@code rowKey}, and each item of
  * the answer belongs to the rows whose value equals its {@code key}.
  */
-@Experimental("parts that load after the page (since 3.4)")
+@Experimental("parts that load after the page (since 3.5)")
 @Builder(toBuilder = true)
 public record LoadBatch(
     /** The endpoint, a GET that reads {@code ${ids}}. */

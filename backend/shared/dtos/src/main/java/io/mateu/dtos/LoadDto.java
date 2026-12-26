@@ -4,12 +4,12 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
 /**
- * A part that loads after the page (Mateu 3.4): on a component ({@link
+ * A part that loads after the page (Mateu 3.5): on a component ({@link
  * ClientSideComponentDto#load}) or a listing column ({@link GridColumnDto#load}). The page is shown
  * without it; the part shows a placeholder, then its content. Exactly one of {@code source} and
  * {@code action}; a column takes {@code source} (and {@code batch}), never {@code action}, {@code
  * into} or {@code resultPath}. The rules every renderer follows are libs/mateu's deferredParts.ts,
- * pinned by conformance/client/deferred-parts.json. A renderer older than 3.4 ignores it and draws
+ * pinned by conformance/client/deferred-parts.json. A renderer older than 3.5 ignores it and draws
  * the part empty: nothing is requested that the author did not ask for.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)

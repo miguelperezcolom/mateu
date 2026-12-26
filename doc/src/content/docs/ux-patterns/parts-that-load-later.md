@@ -3,7 +3,7 @@ title: Parts that load after the page
 description: Draw the page at once and let a slow part — a figure, a rating, a list, a column of a listing — fill in when its service answers.
 ---
 
-**Status:** 🧪 Experimental in 3.4 (`@Experimental`): Java on Spring Boot with Spring MVC, and the
+**Status:** 🧪 Experimental in 3.5 (`@Experimental`): Java on Spring Boot with Spring MVC, and the
 Vaadin renderer (Lumo and Aura). Its keys and behaviour may still change in a minor release.
 
 ## Intent
@@ -314,7 +314,7 @@ Fill those fields with an action instead.
 
 ![Save refused for a user who may not use one of the parts](/images/docs/ux-patterns/parts-load-later-save-refused.png)
 
-## What doesn't load later in 3.4
+## What doesn't load later in 3.5
 
 - **Overlays an action returns**: a part in a dialog or drawer that an action returned doesn't load
   if it goes through the Mateu server (a proxied source or an action). It shows "Not available.",
@@ -330,8 +330,8 @@ Fill those fields with an action instead.
 
 ## Other renderers, servers and API callers
 
-In 3.4, `load` works in the Vaadin renderer (Lumo and Aura). Every other renderer (Primer, Salesforce
-Lightning, SAP Fiori, React Native, Redwood, IntelliJ, and apps older than 3.4), the Mateu MCP
+In 3.5, `load` works in the Vaadin renderer (Lumo and Aura). Every other renderer (Primer, Salesforce
+Lightning, SAP Fiori, React Native, Redwood, IntelliJ, and apps older than 3.5), the Mateu MCP
 tools and other API callers get this instead:
 
 - A part that loads later shows "This part isn't available in this version of the app yet.", and

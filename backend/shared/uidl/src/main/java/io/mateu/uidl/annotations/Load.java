@@ -22,7 +22,7 @@ import java.lang.annotation.Target;
  *
  * <p>The annotation twin of {@link io.mateu.uidl.data.Load}.
  */
-@Experimental("parts that load after the page (since 3.4)")
+@Experimental("parts that load after the page (since 3.5)")
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.FIELD, ElementType.ANNOTATION_TYPE})
 @Documented

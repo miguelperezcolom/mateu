@@ -58,7 +58,7 @@ public record GridColumn(
     @Experimental("tone by rule (3.0.23)") List<ToneRule> toneWhen,
     // A cell that SHOWS another row value than the one it holds (a @Lookup column: the id stays
     // the value, its label is drawn): the row key with the text to draw; null = the value itself.
-    @Experimental("lookup labels in listings (3.4)") String labelPath,
+    @Experimental("lookup labels in listings (3.5)") String labelPath,
     // Each cell is filled after the rows, from a source that reads the row. Null = in the row.
     @Experimental("parts that load after the page (since 3.5)") Load load)
     implements GridContent {
