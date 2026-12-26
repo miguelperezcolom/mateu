@@ -2,9 +2,9 @@
 .mateu-view[data-page-width="fixed"] { margin-inline: auto; }
 .mateu-view[data-page-width="full"] { max-width: none; }
 /* a record opened from a listing (data-record-body): the view — its header — is as wide as the
-   listing's; the body keeps its own column, left-aligned under the title */
+   listing's; the body keeps its own column, centred under it */
 .mateu-view[data-record-body] .mateu-page:not(.mateu-page .mateu-page) .mateu-page-body > :first-child,
-.mateu-view[data-record-body] .mateu-page:not(.mateu-page .mateu-page) .mateu-page-footer { max-width: var(--mateu-record-body-cap, none); }
+.mateu-view[data-record-body] .mateu-page:not(.mateu-page .mateu-page) .mateu-page-footer { width: 100%; max-width: var(--mateu-record-body-cap, none); margin-inline: auto; box-sizing: border-box; }
 /* edge: the content area's gutter is given back (the shell pads 24px, 16px on a phone) */
 .mateu-view[data-page-width="edge"] { max-width: none; margin-inline: calc(-1 * 1.5rem); }
 @media (max-width: 767px) { .mateu-view[data-page-width="edge"] { margin-inline: calc(-1 * 1rem); } }
