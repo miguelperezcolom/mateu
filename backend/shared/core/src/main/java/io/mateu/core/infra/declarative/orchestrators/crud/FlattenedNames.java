@@ -127,14 +127,33 @@ final class FlattenedNames {
   static Map<String, Object> edited(
       Class<?> type, Map<String, Object> edited, Map<String, Object> was, HttpRequest httpRequest) {
     var typed = new LinkedHashMap<>(edited);
-    inputs(type, was, httpRequest)
-        .forEach(
-            (name, value) -> {
-              if (typed.containsKey(name) && isSame(typed.get(name), value)) {
-                typed.remove(name);
-              }
-            });
+    var inputs = inputs(type, was, httpRequest);
+    inputs.forEach(
+        (name, value) -> {
+          if (typed.containsKey(name) && isSame(typed.get(name), value)) {
+            typed.remove(name);
+          }
+        });
+    for (var name : inputs.keySet()) {
+      // an empty check or list is what the form of an object that is not there may send untouched
+      for (var dash = name.indexOf('-'); dash > 0; dash = name.indexOf('-', dash + 1)) {
+        var object = name.substring(0, dash);
+        if (in(was, object) == null) {
+          var its = typed.keySet().stream().filter(key -> key.startsWith(object + "-")).toList();
+          if (its.stream().allMatch(key -> saysNoObject(typed.get(key)))) {
+            its.forEach(typed::remove);
+          }
+        }
+      }
+    }
     return within(type, typed, null, was, httpRequest);
+  }
+
+  private static boolean saysNoObject(Object value) {
+    return isBlank(value)
+        || Boolean.FALSE.equals(value)
+        || (value instanceof Map<?, ?> map
+            && map.values().stream().allMatch(FlattenedNames::saysNoObject));
   }
 
   private static Map<String, Object> within(

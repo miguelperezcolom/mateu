@@ -163,7 +163,7 @@ internal sealed partial class SyncHandler
                     : null);
                 continue;
             }
-            var value = ConvertValue(raw, p.PropertyType);
+            var value = ConvertValue(ReflectionMapper.GridRowType(p) is { } of ? WithEnumsAsStored(raw, of) : raw, p.PropertyType);
             if (value is not null) p.SetValue(instance, value);
         }
     }
@@ -403,8 +403,6 @@ internal sealed partial class SyncHandler
             if (target == typeof(DateTime) || target == typeof(DateTimeOffset) || target == typeof(TimeOnly)
                 || target == typeof(System.Numerics.BigInteger))
                 return TemporalWire.Parse(el.ValueKind == JsonValueKind.String ? el.GetString()! : el.GetRawText(), target);
-            // inside an object of a row it travels by its number
-            if (target.IsEnum && el.ValueKind == JsonValueKind.Number) return el.Deserialize(target, WebJson);
             if (target.IsEnum) return ParseEnum(el.GetString() ?? "", target);
             // Complex values (grid row lists…) arrive with camelCase keys — bind them as the web wire.
             return el.Deserialize(target, WebJson);

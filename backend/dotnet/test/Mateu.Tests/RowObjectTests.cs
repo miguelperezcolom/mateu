@@ -13,6 +13,7 @@ public class RobGeo
 {
     public string? Zone { get; set; }
     [Hidden] public string? Grid { get; set; }
+    public bool Exact { get; set; } = true;
 }
 
 public class RobAddress
@@ -24,12 +25,21 @@ public class RobAddress
     public string? Note { get; set; } = "as made";
     [Hidden] public string? Code { get; set; }
     [EyesOnly(Roles = ["boss"])] public string? Secret { get; set; } = "none";
+    public bool Main { get; set; } = true;
+    public List<string>? Tags { get; set; }
     public RobGeo? Geo { get; set; }
+}
+
+public class RobOwner
+{
+    [Id] public string? Id { get; set; }
+    public string? Name { get; set; }
 }
 
 public class RobLine
 {
     public string? Concept { get; set; }
+    public RobOwner? Owner { get; set; }
     public RobAddress? Address { get; set; }
 }
 
@@ -44,6 +54,7 @@ public class RobOrder
     private static RobLine Line(string concept, string? city) => new()
     {
         Concept = concept,
+        Owner = city is null ? null : new() { Id = "o-" + city, Name = "Owner of " + city },
         Address = city is null ? null : new()
         {
             Street = "Street of " + city, City = city, Floor = 3, Kind = RobKind.House, Note = null, Code = "code-" + city,
@@ -218,6 +229,42 @@ public class RowObjectTests
     {
         Same(new Browser(where).Open(0).Type("address-city", null).SaveRow().Save(), lines => lines[0].Address!.City = null);
         Same(new Browser(where).Open(0).Type("address-floor", "").SaveRow().Save(), lines => lines[0].Address!.Floor = 0);
+    }
+
+    [Theory, InlineData("crud"), InlineData("page")]
+    public void An_enum_of_the_object_is_kept_untouched_and_saved_when_changed(string where)
+    {
+        var browser = new Browser(where).Open(0).Type("address-city", "Deia").SaveRow();
+        Same(browser.Save(), lines => lines[0].Address!.City = "Deia");
+        browser.Open(1).Type("address-kind", "Flat").SaveRow().Open(1).SaveRow();
+        Assert.Equal("Flat", $"{browser.State["lines"]![1]!["address"]!["kind"]}");
+        Same(browser.Save(), lines => (lines[0].Address!.City, lines[1].Address!.Kind) = ("Deia", RobKind.Flat));
+        Same(browser.Open(2).Type("address-kind", "House").SaveRow().Save(),
+            lines => (lines[0].Address!.City, lines[1].Address!.Kind, lines[2].Address) = ("Deia", RobKind.Flat, new() { Kind = RobKind.House }));
+    }
+
+    [Theory, InlineData("crud"), InlineData("page")]
+    public void Untouched_inputs_of_no_object_make_none(string where)
+    {
+        Browser Untouched() => new Browser(where).Open(2).Type("address-main", false).Type("address-city", "")
+            .Type("address-tags", new JsonArray()).Type("address-geo-exact", false);
+        Same(Untouched().SaveRow().Save(), _ => { });
+        // with something typed there is one, with what its form shows; and none inside it
+        Same(Untouched().Type("address-city", "Deia").SaveRow().Save(), lines => lines[2].Address = new() { City = "Deia", Main = false, Tags = [] });
+        Same(new Browser(where).Open(2).Type("address-main", true).SaveRow().Save(), lines => lines[2].Address = new() { Main = true });
+        // one that is there can be unchecked
+        Same(new Browser(where).Open(0).Type("address-main", false).SaveRow().Save(), lines => lines[0].Address!.Main = false);
+    }
+
+    [Theory, InlineData("crud"), InlineData("page")]
+    public void Another_id_alone_does_not_make_the_object_another_one(string where)
+    {
+        var browser = new Browser(where).Open(0).Type("owner-id", "o-Inca");
+        var said = Assert.Throws<UserFacingException>(() => browser.SaveRow());
+        Assert.Contains("can't be changed by its id alone", said.Message);
+        Same(browser.Save(), _ => { });
+        // what is not its id is edited as anything else
+        Same(browser.Type("owner-id", "o-Palma").Type("owner-name", "Eve").SaveRow().Save(), lines => lines[0].Owner!.Name = "Eve");
     }
 
     // the web client's number field says a text

@@ -11,6 +11,7 @@ import io.mateu.dtos.RunActionRqDto;
 import io.mateu.uidl.annotations.Button;
 import io.mateu.uidl.annotations.EyesOnly;
 import io.mateu.uidl.annotations.Hidden;
+import io.mateu.uidl.annotations.PrimaryKey;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.Message;
 import io.mateu.uidl.interfaces.CrudStore;
@@ -40,23 +41,38 @@ class RowObjectSyncTest {
   public static class Geo {
     public String zone;
     @Hidden public String grid;
+    public boolean exact = true;
   }
 
   public static class Address {
     public String street;
     public String city;
     public int floor;
+    public Kind kind;
     public String note = "as made";
     @Hidden public String code;
 
     @EyesOnly(roles = "boss")
     public String secret = "none";
 
+    public boolean main = true;
+    public List<String> tags;
     public Geo geo;
+  }
+
+  public enum Kind {
+    FLAT,
+    HOUSE
+  }
+
+  public static class Owner {
+    @PrimaryKey public String id;
+    public String name;
   }
 
   public static class Line {
     public String concept;
+    public Owner owner;
     public Address address;
   }
 
@@ -81,6 +97,10 @@ class RowObjectSyncTest {
       line.address.street = "Street of " + city;
       line.address.city = city;
       line.address.floor = 3;
+      line.address.kind = Kind.HOUSE;
+      line.owner = new Owner();
+      line.owner.id = "o-" + city;
+      line.owner.name = "Owner of " + city;
       line.address.note = null;
       line.address.code = "code-" + city;
       line.address.secret = "secret-" + city;
@@ -361,6 +381,60 @@ class RowObjectSyncTest {
     assertThat(saved.get(2).get("address").get("city").asText()).isEqualTo("Deia");
     assertThat(saved.get(0)).isEqualTo(expected(lines -> {}).get(0));
     assertThat(saved.get(1)).isEqualTo(expected(lines -> {}).get(1));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"crud", "page"})
+  void anEnumOfTheObjectIsKeptUntouchedAndSavedWhenChanged(String where) {
+    var browser = new Browser(where, "boss").open(0).type("address-city", "Deia").saveRow();
+    assertThat(browser.save()).isEqualTo(expected(lines -> lines.get(0).address.city = "Deia"));
+    assertThat(browser.open(1).editor).containsEntry("address-kind", "HOUSE");
+    assertThat(browser.type("address-kind", "FLAT").saveRow().save())
+        .isEqualTo(
+            expected(
+                lines -> {
+                  lines.get(0).address.city = "Deia";
+                  lines.get(1).address.kind = Kind.FLAT;
+                }));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"crud", "page"})
+  void anotherIdAloneDoesNotMakeTheObjectAnotherOne(String where) {
+    var browser = new Browser(where, "boss").open(0).type("owner-id", "o-Inca");
+    var answer = browser.ask("lines_save", Map.of("initiatorState", browser.editor));
+    assertThat(answer.get("messages").toString()).contains("can't be changed by its id alone");
+    assertThat(browser.take(answer)).isNotNull();
+    assertThat(browser.save()).isEqualTo(expected(lines -> {}));
+    // what is not its id is edited as anything else
+    browser.type("owner-id", "o-Palma").type("owner-name", "Eve").saveRow();
+    assertThat(browser.save()).isEqualTo(expected(lines -> lines.get(0).owner.name = "Eve"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"crud", "page"})
+  void untouchedInputsOfNoObjectMakeNone(String where) {
+    assertThat(untouched(where).saveRow().save()).isEqualTo(expected(lines -> {}));
+    // with something typed there is one, with what its form shows; and none inside it
+    var address =
+        untouched(where).type("address-city", "Deia").saveRow().save().get(2).get("address");
+    assertThat(address.get("city").asText()).isEqualTo("Deia");
+    assertThat(address.get("main").asBoolean()).isFalse();
+    assertThat(address.get("geo").isNull()).isTrue();
+    var checked = new Browser(where, "boss").open(2).type("address-main", true).saveRow().save();
+    assertThat(checked.get(2).get("address").get("main").asBoolean()).isTrue();
+    // one that is there can be unchecked
+    assertThat(new Browser(where, "boss").open(0).type("address-main", false).saveRow().save())
+        .isEqualTo(expected(lines -> lines.get(0).address.main = false));
+  }
+
+  private static Browser untouched(String where) {
+    return new Browser(where, "boss")
+        .open(2)
+        .type("address-main", false)
+        .type("address-city", "")
+        .type("address-tags", List.of())
+        .type("address-geo-exact", false);
   }
 
   @ParameterizedTest
