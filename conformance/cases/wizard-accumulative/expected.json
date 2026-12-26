@@ -17,7 +17,7 @@
           "type" : "ClientSide"
         }, {
           "metadata" : {
-            "max" : 3,
+            "max" : 2,
             "text" : "Step 2 of 2 · Plan",
             "type" : "ProgressBar",
             "value" : 2.0

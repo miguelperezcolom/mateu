@@ -17,7 +17,7 @@
           "type" : "ClientSide"
         }, {
           "metadata" : {
-            "max" : 4,
+            "max" : 3,
             "text" : "Step 2 of 3 · Where",
             "type" : "ProgressBar",
             "value" : 2.0

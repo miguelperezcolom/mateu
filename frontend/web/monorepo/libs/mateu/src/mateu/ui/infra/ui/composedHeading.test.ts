@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { MateuComposedHeading, needsComposedHeading, windowTitleChanged } from './composedHeading'
+import { MateuComposedHeading, needsComposedHeading, opensWithOwnHeading, windowTitleChanged } from './composedHeading'
 
 /**
  * A composed archetype (Dashboard, SmartSearchPage, ItemOverview) has no Page in its tree, so the
@@ -63,5 +63,14 @@ describe('composed page heading', () => {
         await el.updateComplete
         expect(el.shadowRoot!.querySelector('h2')!.textContent).toBe('Operations')
         el.remove()
+    })
+
+    it('a page that opens with its own heading is told from one that has it further down', () => {
+        const title = { type: 'ClientSide', metadata: { type: 'Text', container: 'h2', text: 'Onboarding' } }
+        const page = (children: unknown[], route = '/onboarding') => ({ type: 'ServerSide', route,
+            children: [{ type: 'ClientSide', metadata: { type: 'VerticalLayout' }, children }] }) as never
+        expect(opensWithOwnHeading(page([title, grid]))).toBe(true)
+        expect(opensWithOwnHeading(page([grid, title]))).toBe(false)
+        expect(opensWithOwnHeading(page([title], '/_x?_embeddedMediator=1'))).toBe(false)
     })
 })

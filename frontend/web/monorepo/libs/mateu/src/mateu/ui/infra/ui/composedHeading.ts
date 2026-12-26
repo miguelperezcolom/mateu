@@ -61,6 +61,24 @@ export const needsComposedHeading = (component: Node | undefined): boolean => {
     return !named(component)
 }
 
+/**
+ * Whether a routed page opens with a heading it wrote itself (a wizard's title, a YAML page's h2)
+ * instead of a page header: it is drawn as a page's title is, at the same height and size.
+ */
+export const opensWithOwnHeading = (component: Node | undefined): boolean => {
+    if (!component || component.type !== 'ServerSide') return false
+    if ((component.route ?? '').includes('_embeddedMediator')) return false
+    let first = component.children?.[0]
+    for (let depth = 0; first && depth < 6; depth++) {
+        if (isHeadingText(first)) return true
+        if (first.type === 'ServerSide' || !LAYOUT_TYPES.has(first.metadata?.type ?? '')) return false
+        first = first.children?.[0]
+    }
+    return false
+}
+
+const LAYOUT_TYPES = new Set(['VerticalLayout', 'HorizontalLayout', 'Div'])
+
 @customElement('mateu-composed-heading')
 export class MateuComposedHeading extends LitElement {
 

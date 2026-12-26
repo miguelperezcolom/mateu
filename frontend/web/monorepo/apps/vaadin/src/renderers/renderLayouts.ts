@@ -176,6 +176,10 @@ export const renderHorizontalLayout = (container: LitElement, component: Compone
     let style = component.style;
     if (metadata.fullWidth) {
         style = style?'width: 100%;' + style:'width: 100%;'
+    } else if (justifyContentOf(metadata.justification)) {
+        // in a column a row is as wide as what it holds, and there is nothing to align it in: the
+        // buttons a page puts at its end stayed at its start
+        style = 'align-self: stretch;' + (style ?? '')
     }
     style = withJustifyContent(style, metadata.justification)
     if (metadata.verticalAlignment) {
