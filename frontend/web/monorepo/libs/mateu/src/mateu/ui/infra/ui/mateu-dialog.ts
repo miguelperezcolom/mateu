@@ -2,6 +2,7 @@ import { css, html, nothing, TemplateResult } from "lit";
 import { customElement, state } from 'lit/decorators.js';
 import Dialog from "@mateu/shared/apiClients/dtos/componentmetadata/Dialog";
 import { footerButtonsOf } from '@infra/ui/mateu-footer-actions.ts'
+import { OVERLAY_CONTENT_STYLE } from '@infra/ui/overlayContent.ts'
 import type Component from '@mateu/shared/apiClients/dtos/Component'
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import ComponentElement from "@infra/ui/ComponentElement.ts";
@@ -215,7 +216,7 @@ export class MateuDialog extends ComponentElement {
                         </div>` : nothing}
                     ${metadata.content ? html`
                         <div class="dialog-body">
-                            <mateu-event-interceptor .target="${this}" style="--mateu-section-border: none; width:100%;">
+                            <mateu-event-interceptor .target="${this}" style="${OVERLAY_CONTENT_STYLE}">
                                 ${renderComponent(this, metadata.content, this.baseUrl, this.state, this.data, this.appState, this.appData)}
                             </mateu-event-interceptor>
                         </div>` : nothing}

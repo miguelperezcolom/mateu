@@ -321,8 +321,8 @@ class WizardMapperMixin(MixinBase):
                 [],
             ).model_copy(update={"style": "width: 100%;"})
         else:
-            # Java's ProgressBar: value = the current step (1 on the first one), max = every step and
-            # the result, full on the result step; "Step 1 of 3 · Guest" as its text (on the result
+            # Java's ProgressBar: value = the current step (1 on the first one), max = the steps its
+            # text counts, full on the result step; "Step 1 of 3 · Guest" as its text (on the result
             # step, its title alone).
             bar_text = step_title(current)
             if not (result_step and has_result):
@@ -331,8 +331,8 @@ class WizardMapperMixin(MixinBase):
                 bar_text = f"{where} · {bar_text}" if bar_text and bar_text.strip() else where
             progress = ClientSideComponent(
                 metadata=ProgressBarMetadata(
-                    value=(plain_total + 1 if has_result else plain_total) if result_step else position + 1,
-                    max=plain_total + 1 if has_result else plain_total,
+                    value=plain_total if result_step else position + 1,
+                    max=plain_total,
                     text=bar_text,
                 ),
                 style="width: 100%;",
@@ -370,7 +370,7 @@ class WizardMapperMixin(MixinBase):
         back_word, next_word = getattr(cls, "__mateu_wizard_labels__", ("", ""))
         back = (
             self.client(
-                ButtonMetadata(label=self.T(back_word) if back_word else "Back", action_id="back", color="normal"),
+                ButtonMetadata(label=self.T(back_word or "Back"), action_id="back", color="normal"),
                 None,
                 [],
             )
@@ -390,7 +390,7 @@ class WizardMapperMixin(MixinBase):
             nxt = self.client(
                 ButtonMetadata(
                     label=(
-                        (self.T(next_word) if next_word else "Next")
+                        self.T(next_word or "Next")
                         if has_next_step(cls, current, total, instance) else "Finish"
                     ),
                     action_id="next",

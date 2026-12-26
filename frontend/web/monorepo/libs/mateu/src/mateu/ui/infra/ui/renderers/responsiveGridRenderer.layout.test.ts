@@ -55,6 +55,16 @@ describe('responsive grid', () => {
         expect(host.querySelector('.mateu-responsive-grid')!.getAttribute('data-grid-id')).toBe('g')
     })
 
+    it('stacks a set number of columns on a phone when the page does not say when', () => {
+        draw(grid({ gridTemplateColumns: '1fr 1fr 1fr' }, [{ id: 'a' }]))
+        expect(host.querySelector('style')!.textContent).toContain('@container (max-width: 30rem)')
+        // tracks that already adapt, and named areas, have their own way of getting narrow
+        for (const metadata of [{ gridTemplateColumns: 'repeat(auto-fill, minmax(9rem, 1fr))' }, { gridTemplateColumns: '1fr 2fr', gridTemplateAreas: '"a b"' }]) {
+            draw(grid(metadata, [{ id: 'a' }]))
+            expect(host.querySelector('.mateu-responsive-grid-container')).toBeNull()
+        }
+    })
+
     describe('reorderable tiles', () => {
         const tiles = () => grid({ reorderable: true }, [{ id: 'a' }, { id: 'b' }, { id: 'c' }])
         const tile = (key: string) => host.querySelector(`[data-tile-key="${key}"]`) as HTMLElement

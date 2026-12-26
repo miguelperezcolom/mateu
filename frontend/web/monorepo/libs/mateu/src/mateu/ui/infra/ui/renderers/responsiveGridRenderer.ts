@@ -98,6 +98,10 @@ export const renderResponsiveGrid = (
     const columns = explicitCols
         ? metadata.gridTemplateColumns
         : (named ? null : dashboard?.columns ?? 'repeat(auto-fit, minmax(min(100%, 16rem), 1fr))')
+    // Columns of a set number are thought for a desktop: on a phone each became a sliver with its text
+    // broken every two words, or pushed the page sideways. A page that says when to stack is obeyed.
+    const stackBelow = metadata.stackBelow
+        ?? (explicitCols && !named && !/auto-fi(t|ll)/.test(metadata.gridTemplateColumns!) ? '30rem' : undefined)
     const gap = metadata.gap ?? 'var(--lumo-space-m, 1rem)'
     const spans = metadata.colSpans ?? []
     const stickyAreas = metadata.stickyAreas ?? []
@@ -124,7 +128,7 @@ export const renderResponsiveGrid = (
         return gridCell(spans[i], rendered)
     })
 
-    if (!metadata.stackBelow) {
+    if (!stackBelow) {
         return html`
             <div class="mateu-responsive-grid ${component.cssClasses ?? ''}"
                  style="${gridStyle}"
@@ -143,7 +147,7 @@ export const renderResponsiveGrid = (
     return html`
         <div class="mateu-responsive-grid-container" style="container-type: inline-size; width: 100%; min-width: 0;" slot="${component.slot ?? nothing}">
             <style>
-                @container (max-width: ${metadata.stackBelow}) {
+                @container (max-width: ${stackBelow}) {
                     .mateu-responsive-grid[data-grid-id="${gridId}"] {
                         grid-template-columns: 1fr !important;
                         /* a named-slot template names N columns per row; on one track that would be a

@@ -39,7 +39,6 @@ internal sealed partial class ReflectionMapper
         // as ResultTitle for the renderer that shows the finished process as one more screen.
         var hasResult = completion is not null && total > 1;
         var plainTotal = shownSteps.Count;
-        var barMax = hasResult ? plainTotal + 1 : plainTotal;
         var resultTitle = hasResult ? wizard?.StepTitle(total) ?? $"Step {total}" : null;
         // "Step 1 of 3 · Guest" (Java's Wizard.progressText); on the result step, its name alone.
         string? ProgressText()
@@ -55,10 +54,10 @@ internal sealed partial class ReflectionMapper
             ? Client(new ProgressStepsMetadataDto(shownSteps.Select(Bullet).ToList())
                 { ResultTitle = resultTitle }, "fieldId", [])
                 with { Style = "width: 100%;" }
-            // Java's ProgressBar: value = the current step (1 on the first one), max = every step
-            // and the result, full on the result step; which step of how many and its title as text.
-            : Client(new ProgressBarMetadataDto(onResult ? barMax : position + 1)
-                { Max = barMax, Text = ProgressText() }, null, []) with { Style = "width: 100%;" };
+            // Java's ProgressBar: value = the current step (1 on the first one), max = the steps
+            // its text counts, full on the result step; which step of how many and its title as text.
+            : Client(new ProgressBarMetadataDto(onResult ? plainTotal : position + 1)
+                { Max = plainTotal, Text = ProgressText() }, null, []) with { Style = "width: 100%;" };
         // The current step's form: the regular section card of a form (Java's stepForm), under a
         // spacer Div.
         var card = Client(new DivMetadataDto(), null,
@@ -86,8 +85,8 @@ internal sealed partial class ReflectionMapper
         // every wizard button is colour "normal" on the wire, like Java's (ButtonMapper's default)
         // [WizardLabels(Back, Next)] words the built-in buttons (Java's backLabel()/nextLabel())
         var labels = type.Find<WizardLabelsAttribute>();
-        var backLabel = string.IsNullOrWhiteSpace(labels?.Back) ? "Back" : T(labels!.Back);
-        var nextWord = string.IsNullOrWhiteSpace(labels?.Next) ? "Next" : T(labels!.Next);
+        var backLabel = string.IsNullOrWhiteSpace(labels?.Back) ? T("Back") : T(labels!.Back);
+        var nextWord = string.IsNullOrWhiteSpace(labels?.Next) ? T("Next") : T(labels!.Next);
         ComponentDto? back = WizardBranching.Previous(wizard, current, total) is not null
             ? Client(new ButtonMetadataDto(backLabel, "back") { Color = "normal" }, null, [])
             : null;

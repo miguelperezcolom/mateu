@@ -64,7 +64,7 @@ def test_completion_runs_and_shows_the_read_only_result_step():
     field = next(n for n in nodes(doc) if n.get("type") == "FormField")
     assert field["readOnly"] is True
     bar = next(n for n in nodes(doc) if n.get("type") == "ProgressBar")
-    assert bar["value"] == bar["max"] == 3  # full: every step done (Java's progress bar)
+    assert bar["value"] == bar["max"] == 2  # full: its two steps done (the result is not one)
 
 
 def test_the_result_step_is_reached_only_through_the_completion():

@@ -12,7 +12,7 @@
  *
  * On vaadin-grid a compact column is `auto-width` (its content, measured) + `flex-grow` 0. A text
  * column is NOT measured: it starts from what its HEADER needs (`textColumnStartWidth`, never less
- * than 6rem) and grows by its weight — measured, one long value ("1. FACULTAD DE DERECHO.
+ * than 8rem) and grows by its weight — measured, one long value ("1. FACULTAD DE DERECHO.
  * UNIVERSIDAD AUTÓNOMA DE MADRID") made its column as wide as the value and pushed the last
  * columns off the card; now the text columns share the width and a long value ends in an ellipsis
  * with the whole value as its tooltip. The grid still scrolls (with its overflow fade) when even
@@ -53,12 +53,18 @@ export const defaultSizingOf = <T extends ColumnLike>(c: T): T => {
 }
 
 /** Where a text column starts before it grows: its header (label + the sort control), at least
- *  6rem — the values do not count, a long one is cut with an ellipsis instead. */
+ *  8rem — the values do not count, a long one is cut with an ellipsis instead. */
 export const textColumnStartWidth = (label: string | null | undefined): string => {
     const chars = Math.min(40, String(label ?? '').trim().length)
     // in rem, not ch: a header cell and a body cell have fonts of different sizes, and a width in ch
     // would put the header out of line with its column
-    return `max(6rem, calc(${chars * 0.625}rem + 3rem))`
+    return `max(8rem, calc(${chars * 0.625}rem + 3rem))`
+}
+
+/** A column edited in place is not measured: as wide as its editor, and never less than its header. */
+export const editorColumnWidth = (editorRem: number, label: string | null | undefined): string => {
+    const chars = Math.min(40, String(label ?? '').trim().length)
+    return `max(${editorRem}rem, calc(${chars * 0.625}rem + 3rem))`
 }
 
 // a wire node's metadata: a GridColumn, or a GridGroupColumn with its own columns

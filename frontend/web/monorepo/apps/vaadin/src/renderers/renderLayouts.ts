@@ -47,10 +47,11 @@ export const renderFormLayout = (container: LitElement, component: ClientSideCom
     }
     // Vertical spacing between form rows. The reflective form emits "0" by default, which glued
     // every field row to the next; fall back to a comfortable Lumo default (which @Compact shrinks
-    // along with the other --lumo-space-* tokens) unless the wire asks for a real, non-zero value.
+    // along with the other --lumo-space-* tokens; a look whose fields bring their own room, as Lumo's
+    // do above the label, asks for less with --mateu-form-row-spacing) unless the wire asks for a real, non-zero value.
     const rowSpacing = metadata.itemRowSpacing && metadata.itemRowSpacing !== '0'
         ? metadata.itemRowSpacing
-        : 'var(--lumo-space-m)'
+        : 'min(var(--lumo-space-m), var(--mateu-form-row-spacing, 100rem))'
     style += '--vaadin-form-layout-row-spacing: ' + rowSpacing + ';'
     if (metadata.itemLabelSpacing) {
         style += '--vaadin-form-layout-label-spacing: ' + metadata.itemLabelSpacing + ';'
@@ -165,16 +166,25 @@ const withJustifyContent = (style: string, justification: string | undefined): s
     return 'justify-content: ' + justifyContent + ';' + style
 }
 
+/** A row of buttons goes on in a second line when there is no room, as the core's own rows do. */
+const onlyButtons = (component: Component): boolean =>
+    (component.children?.length ?? 0) > 1
+    && component.children!.every(child => (child as ClientSideComponent).metadata?.type == ComponentMetadataType.Button)
+
 export const renderHorizontalLayout = (container: LitElement, component: Component, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {
     const metadata = (component as ClientSideComponent).metadata as HorizontalLayout
     const theme = ''
         + (metadata.padding?' padding':'')
         + (metadata.spacing?' spacing':'')
         + (metadata.spacingVariant?' spacing-' + metadata.spacingVariant:'')
-        + (metadata.wrap?' wrap':'')
+        + (metadata.wrap || onlyButtons(component)?' wrap':'')
     let style = component.style;
     if (metadata.fullWidth) {
         style = style?'width: 100%;' + style:'width: 100%;'
+    } else if (justifyContentOf(metadata.justification)) {
+        // in a column a row is as wide as what it holds, and there is nothing to align it in: the
+        // buttons a page puts at its end stayed at its start
+        style = 'align-self: stretch;' + (style ?? '')
     }
     style = withJustifyContent(style, metadata.justification)
     if (metadata.verticalAlignment) {

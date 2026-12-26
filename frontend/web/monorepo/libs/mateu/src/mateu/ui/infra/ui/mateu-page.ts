@@ -695,7 +695,7 @@ export class MateuPage extends LitElement {
             <div class="page-body ${this._tocVisible ? `with-toc toc-${this._tocPlacement}` : ''}">
                 <div class="form-content">
                     <slot @slotchange=${this._onSlotChange}></slot>
-                    <div style="display: flex; flex-wrap: wrap; gap: var(--lumo-space-m, 1rem);" class="form-buttons">
+                    <div style="display: flex; flex-wrap: wrap; justify-content: var(--mateu-form-buttons-justify, flex-start); gap: var(--lumo-space-m, 1rem);" class="form-buttons">
                         <slot name="buttons"></slot>
                     </div>
                 </div>
@@ -787,8 +787,8 @@ export class MateuPage extends LitElement {
         }
 
         /* A record page whose header is wider than its body (a crud's record under a full-width
-           listing, mateu-ux data-record-body): the body keeps its column, left-aligned under the
-           title. Nested pages (islands, drawers) are sized by their host. */
+           listing, mateu-ux data-record-body): the body keeps its column, centred under the
+           header. Nested pages (islands, drawers) are sized by their host. */
         /* …and its header reaches over the index/FAB channel, where the listing's header ended
            (fabRail sets the overhang on a record frame only) */
         :host(:not([data-nested])) .page-header-wrap {
@@ -798,6 +798,7 @@ export class MateuPage extends LitElement {
         :host(:not([data-nested])) .page-banners,
         :host(:not([data-nested])) .form-footer {
             max-width: var(--mateu-record-body-cap, none);
+            margin-inline: auto;
         }
 
         .page-body {

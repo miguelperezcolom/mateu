@@ -23,6 +23,9 @@ export class MateuProgressSteps extends LitElement {
             width: 100%;
             font-size: var(--lumo-font-size-s, .875rem);
         }
+        :host(:not([vertical])) {
+            padding-block: var(--lumo-space-m, 1rem) var(--lumo-space-s, .5rem);
+        }
         .steps {
             display: flex;
             align-items: flex-start;
@@ -67,7 +70,7 @@ export class MateuProgressSteps extends LitElement {
         }
         .step.done .dot {
             background: var(--lumo-primary-color, #1a73e8);
-            color: #fff;
+            color: var(--lumo-primary-contrast-color, #fff);
         }
         .step.current .dot {
             background: var(--lumo-base-color, #fff);

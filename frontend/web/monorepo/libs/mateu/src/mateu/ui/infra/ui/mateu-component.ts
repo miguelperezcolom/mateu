@@ -41,7 +41,8 @@ import { resolveComponentState } from './common'
 import { collectHostSaveIslands, hostSaveIslandComponents, withIslands } from './hostSaveIslands'
 import { dismissKeyedToast, notify as showToast, toastMark, VALIDATION_TOAST } from "@application/Notifier.ts";
 import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
-import { needsComposedHeading } from "@infra/ui/composedHeading.ts";
+import { needsComposedHeading, opensWithOwnHeading } from "@infra/ui/composedHeading.ts";
+import { goToStep, wizardStepOf } from "@infra/ui/wizardStep.ts";
 import { embeddingChromeOf, insideIsland } from "@infra/ui/embeddedChrome.ts";
 import { actionOriginOf } from "@infra/ui/actionOrigin.ts";
 import {RuleAction} from "@mateu/shared/apiClients/dtos/componentmetadata/RuleAction.ts";
@@ -1137,6 +1138,9 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     /** The route's data load, waiting for the route scope (see the `__restdata__` branch). */
     private _restDataWaitingForRoute: (() => void) | undefined = undefined
 
+    /** The wizard step on screen, to notice when an answer brings another. */
+    private _wizardStep?: string
+
     protected updated(_changedProperties: PropertyValues) {
         super.updated(_changedProperties);
         if (this._restDataWaitingForRoute && _changedProperties.has('data') && hasRouteScope(this.data)) {
@@ -1148,7 +1152,13 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const effects = this._pendingRuleEffects
         this._pendingRuleEffects = undefined
         if (effects) this._runRuleEffects(effects)
+        // on any update: an answer writes the new step into the tree already on screen
+        const step = wizardStepOf(this.component, this.state)
+        if (step && this._wizardStep && step.key !== this._wizardStep) goToStep(this, step)
+        this._wizardStep = step?.key
         if (_changedProperties.has('component')) {
+            this.toggleAttribute('data-own-heading', opensWithOwnHeading(this.component as never)
+                && !embeddingChromeOf(this) && !insideIsland(this))
             // Apply the component's sizing intent (coherence-plan #8) to this host element.
             applySizing(this as unknown as SizableHost, (this.component as { sizing?: string })?.sizing)
             this.formerState = {...this.state}
@@ -2819,6 +2829,15 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             flex: 0 0 auto;
         }
 
+        /* a page that writes its own title: where and how large every page's title is drawn */
+        :host([data-own-heading]) {
+            padding-block-start: var(--lumo-space-m, 1rem);
+        }
+        :host([data-own-heading]) h2 {
+            font-size: var(--mateu-page-title-size, var(--lumo-font-size-xl, 1.375rem));
+            font-weight: 600;
+        }
+
         ${unsafeCSS(badge.cssText)}
         
         vaadin-card.image-on-right::part(media) {
@@ -2837,6 +2856,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         }
         vaadin-card.mateu-section > vaadin-vertical-layout {
             gap: max(0.45rem, var(--lumo-space-s));
+        }
+        /* tabs after a form's fields are a block of their own, not one more row of it */
+        vaadin-form-layout + :is(vaadin-tabsheet, mateu-adaptive-tabs) {
+            margin-top: max(0.45rem, var(--lumo-space-m));
         }
 
         /* Redwood's Section dash: a short rule under every section title, in the app's accent
