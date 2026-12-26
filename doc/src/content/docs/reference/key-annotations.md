@@ -505,7 +505,8 @@ public class Users {
 }
 ```
 
-Use it for authorization. On a **class** it refuses that page and its actions; on a **form field** it hides the field,
+Use it to choose what each person is shown. The use case decides what they may do. On a **class** it refuses that page and its actions, but not the forms and
+lists inside the page, which need their own role; on a **form field** it hides the field,
 and on an **action** the button, when the current user is not authorized. On a **menu entry** it only hides the entry:
 the page needs its own role. [Give permissions](/deploy/sign-in/#give-permissions). Mateu does not authenticate: the identity is the one your
 host framework authenticated (Spring Security, Quarkus, Micronaut, JAX-RS), or what a
@@ -523,17 +524,14 @@ decode. No identity → every restricted element is denied. See
 The same four dimensions are used by `@ReadOnlyUnless` and `@DisabledUnless` below. Matching is
 AND across the dimensions you declare, OR within each; no dimension declared → unrestricted.
 
-### Enforced on write, not just on render
+### Also checked when writing
 
-The browser is untrusted, so these restrictions are not merely visual. On every request, when
-Mateu hydrates the ViewModel from the incoming component state, it **drops** any state entry
-targeting a field whose `@EyesOnly` or `@ReadOnlyUnless` restriction the request does not
-satisfy — a tampered component state cannot write a field the UI hides or locks (the Mateu
-equivalent of mass-assignment protection). The field keeps its server-side value instead.
+When Mateu fills the ViewModel from the component state of a request, it drops much of what is sent for a field whose `@EyesOnly`
+or `@ReadOnlyUnless` the caller doesn't satisfy, as one more barrier. Don't count on it: the use case
+has to check what the caller may change: see [What Mateu secures and what your application secures](/deploy/who-secures-what/).
 
 Consequence: never rely on the round-tripped state for a protected field's value — compute it
-server-side (initializer, `load()`, or the action itself). For an unauthorized user the client
-copy is never read back.
+server-side (initializer, `load()`, or the action itself). For a user without the role, don't take the browser's copy.
 
 ---
 
@@ -561,7 +559,8 @@ BigDecimal salary;                  // non-staff: hidden · staff: read-only · 
 
 Renders a field or a button (`@Button` / `@Toolbar`) **disabled unless** the current user
 matches one of the declared identity dimensions — same dimensions and matching as `@EyesOnly`.
-Disabled state is carried as a client-side rule; the authorization is decided server-side.
+Disabled state is carried as a client-side rule. The server also refuses the action, or drops much of what is sent for the field, as one
+more barrier: the use case has to check.
 
 ```java
 @DisabledUnless(scopes = "write")

@@ -80,7 +80,7 @@ so an agent gets the contract of the version it talks to, without network access
   wire, so it operates a **Java, .NET or Python** backend with **no backend change**. Point it at a URL
   and go. This is the quickest way to try it, and it covers **every** backend today.
 - **Native endpoint** — the backend serves the same MCP projection directly, so an app can *also be an
-  MCP* with no sidecar to deploy, enforcing permissions natively. Available on **Java** (every adapter:
+  MCP* with no sidecar to deploy, with the same checks as the UI. Available on **Java** (every adapter:
   Spring MVC, Spring WebFlux, Micronaut, Quarkus, Helidon MP), **Python** (FastAPI) and **.NET** (ASP.NET
   Core) — all at `POST /mateu/mcp`, all sharing one projection. It is **off by default** everywhere:
   enable it with `mateu.mcp.enabled=true` (Java), `MateuOptions.Mcp = true` (.NET),
@@ -92,10 +92,9 @@ so an agent gets the contract of the version it talks to, without network access
 
 ## Permissions (RBAC)
 
-Authorization is enforced by the **backend**, not by the MCP layer: `@EyesOnly`, `@ReadOnlyUnless` and
-`@DisabledUnless` are applied server-side over the caller's JWT. The MCP **inherits** that — it never
-opens a wider path. An action a token may not run **never reaches the wire**, so it never appears as a
-tool result. The sidecar simply relays a `MATEU_TOKEN` bearer to the backend.
+The roles declared in Mateu (`@EyesOnly`, `@ReadOnlyUnless`, `@DisabledUnless`) are applied by the **backend**, not by the MCP layer,
+with the caller's identity. The MCP makes the same calls as the UI, so they go through the same checks. An action that the caller
+may not run isn't offered to the agent. Those checks are one more barrier: your use cases have to check, whoever calls them. The sidecar simply relays a `MATEU_TOKEN` bearer to the backend.
 
 The authoring tools go through the same path: validation and preview run as reserved actions of the
 app (`__validate__`, `__preview__`), so the caller's identity and the route's `access:` rules apply,

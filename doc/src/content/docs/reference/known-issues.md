@@ -36,8 +36,7 @@ proxy that ignores `X-Accel-Buffering` also needs buffering turned off there
 
 ### Permissions in static bundles and in Play are cosmetic
 
-`access:`, `eyesOnly`, `readOnlyUnless` and `disabledUnless` are enforced by the server on every
-request. A static bundle has no server, and the visual editor's Play mode shows the page
+`access:`, `eyesOnly`, `readOnlyUnless` and `disabledUnless` are applied by the server. A static bundle has no server, and the visual editor's Play mode shows the page
 unrestricted, so there they decide nothing.
 
 **Workaround:** never rely on a static bundle to hide data: the API behind it must enforce access

@@ -1,7 +1,11 @@
 ---
 title: "Permissions in YAML"
-description: "Restrict routes, menu items, actions and components of a YAML-authored app by role, group, scope or permission — enforced on the server."
+description: "Choose which routes, menu items, actions and components of a YAML-authored app each user gets, by role, group, scope or permission."
 ---
+
+**Never base your application's security on what happens in the UI.** In Mateu you choose which menu entries, fields and
+buttons are shown. Your backend decides, in each use case, what each person may do and what information they get. See
+[What Mateu secures and what your application secures](/deploy/who-secures-what/).
 
 A YAML-only app restricts what each user sees and does with the same rules the annotations
 `@EyesOnly`, `@ReadOnlyUnless` and `@DisabledUnless` express in Java. Same four dimensions, same
@@ -11,8 +15,6 @@ annotations. There is one rule, written two ways.
 If a page or an action has a class or a method behind it, declare the role there: it then holds whatever address is
 used to open it. If another page shows that class inside it, in a field, a dialog or a drawer, put the role on that
 field or button too. Use the keys in the file for pages that are only YAML.
-
-Mateu is the UI. It helps with security; [your application is responsible for it](/deploy/who-secures-what/).
 
 ```yaml nocheck
 # specs/ui/routes.yaml
@@ -213,10 +215,8 @@ From 3.3.2, `access:` on a route also closes the class that its `viewModel` name
 there, upgrade, or put the role on each class (`@eyesOnly`) and `access:` on every route with a `layout`.
 :::
 
-A field that ends up hidden or read-only for the caller is also **locked on the way in**: its value
-is dropped from the state the client sends, so the server keeps its own value. A read-only field
-whose value the server accepted from the browser would be a suggestion, not a rule — the same
-reason the `Hydrater` ignores such fields for the annotations.
+A field that ends up hidden or read-only for the caller is also checked on the way in: Mateu drops
+much of what is sent for it, as one more barrier. Don't count on it: the use case has to check what the caller may change.
 
 Mateu applies the rules of the class that a field declares. In a field without its own class (`Object`, `Any`, `object`,
 `dynamic`, and lists or maps of them), it can't check what a caller adds: declare the class, or check it in your application.
@@ -233,13 +233,13 @@ The keys name what the restriction *does*:
 
 A component also accepts `access:` as a synonym of `eyesOnly:`; the schema advertises `eyesOnly`.
 
-## Enforced on the server
+## Applied on the server
 
-Nothing about a restriction is decided in the browser. For every request the server resolves the
-caller's identity, rewrites the definition (or the app shell) for it **before** mapping it to the
-wire, and strips the keys: what reaches the client is what this caller may see. A restriction the
-browser enforced would be a suggestion — the same reason [pinned route
-parameters](/concepts/routes-and-mounts/#precedence) are re-applied on the server.
+These keys are applied on the server, not in the browser, as one more barrier. The use case has to check, for reading and for
+writing: see [What Mateu secures and what your application secures](/deploy/who-secures-what/). The server resolves the caller's
+identity, rewrites the definition (or the app shell) for it **before** mapping it to the wire, and strips the keys. If
+somebody mustn't have a value, the use case doesn't return it. The [pinned route
+parameters](/concepts/routes-and-mounts/#precedence) are re-applied there too.
 
 A **partial** is no exception: the keys inside a `type: Partial` (and its `${i18n.…}` texts) are
 applied exactly as if its content were written in the page that references it — the server expands
@@ -256,20 +256,18 @@ route bound to a view model protect that **view model**: when a request names a 
 `routes.yaml` binds, at a route that does not bind it (another route, an unknown one, none), the
 view model's **own** routes decide — at least one of them must be reachable for the caller (else
 **403**), and the locks, hidden fields and refused actions of **every** route that binds it apply.
-A sub-path of a bound route (a crud's `/payroll/7`, `/payroll/7/edit`) keeps that route's locks. A
-field a layout hides from the caller is not sent in the view model's state either.
+A sub-path of a bound route (a crud's `/payroll/7`, `/payroll/7/edit`) keeps that route's locks. Mateu leaves the value of a field that a layout hides from the caller out of much of what it sends.
 
-### Locked fields are enforced on writes
+### What is sent for a locked field
 
 Hiding a field or drawing it read-only only changes the screen; a client can still post any state
-it likes. So the server enforces the same keys on the way **in**: before the incoming state is
+it likes. Your use case checks what the caller may change. As one more barrier, the server applies the same
+keys on the way **in**, and drops much of what is sent for such a field: before the incoming state is
 written into the view model — the routed view, a nested form, a crud editor, a wizard step, an
-embedded island — every field the caller may not see (`eyesOnly:`) or may not edit
-(`readOnlyUnless:`, `disabledUnless:`) is **dropped** from it, and the view model keeps its
-server-side value. For a field that declares its class, this holds wherever it is declared: in the page's own definition, in a
+embedded island — it looks at the fields the caller may not see (`eyesOnly:`) or may not edit
+(`readOnlyUnless:`, `disabledUnless:`). Don't count on it: the use case has to check. For a field that declares its class, it looks wherever it is declared: in the page's own definition, in a
 partial or business component it uses (followed through the partials they nest — a piece inside a
 section the caller may not see locks all of its fields), and in the annotations of a code view.
-The value is never echoed back either.
 
 The check is **strict**: a view that can draw partials or business components — a code view that
 builds its own component tree (or holds components, or has a method returning them), an adapted

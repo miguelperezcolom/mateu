@@ -49,7 +49,7 @@ wildcard imports of both packages fail with "reference is ambiguous" — see
 
 `@EyesOnly` can be applied to fields, methods, and types. It hides the annotated element from any user who does not satisfy the required conditions.
 
-To protect a page, put the role **on the page's class**:
+To offer a page only to some roles, put the role **on the page's class**:
 
 ```java
 @EyesOnly(roles = "admin")
@@ -74,9 +74,10 @@ public class App {
 }
 ```
 
-Put the role on **every class a request can open**: each page, each crud and its record class, each page a dialog
-shows, and also on the button that opens that dialog. A role on the UI (or app) class protects only that class, and
-a role on a menu entry does not protect the page it opens.
+Put the role on **every class a request can open**: each page, each form and list shown inside a page (in a
+field, a tab or a dialog), each crud and its record class, and also on the button that opens a dialog. A role on a page's
+class protects only that class, not the forms and lists inside it; the same goes for the UI (or app) class. A role on a
+menu entry does not protect the page it opens.
 Classes nested inside a class with a role inherit it. A class does not inherit the role of the class it extends: put it
 on each page.
 
@@ -84,7 +85,8 @@ To write the role once and put it on every page, use an annotation of your own (
 [Give permissions](/deploy/sign-in/#give-permissions).
 
 `@EyesOnly` can be applied to:
-- classes (types) — refuses that page or orchestrator and its actions, and hides the menu entries that lead to it
+- classes (types) — refuses that page or orchestrator and its actions, and hides the menu entries that lead to it; the forms and lists
+  inside the page need their own role
 - `@Menu` fields — only hides the menu entry (`@Menu` targets fields, not methods); the page needs its own role
 - form fields — hides the field and keeps its value out of the page state
 - action methods (`@Button`, `@Toolbar`, …) — hides the button and refuses the call
@@ -203,7 +205,7 @@ micronaut:
 **401** to an anonymous caller and **403** to a signed-in one — and Mateu's controllers carry no
 `@Secured`: with the lines above alone the app serves nothing, not even its page. The rule
 of the [sign-in recipe](/deploy/sign-in/#micronaut) opens what the browser loads and asks for a sign-in for
-everything else; Mateu still applies `@EyesOnly` / `access:` to every call. It also opens any `GET` controller
+everything else; Mateu also applies `@EyesOnly` / `access:` to its calls, as one more barrier. It also opens any `GET` controller
 **of yours** that has no `@Secured` of its own (an annotation is read before it): annotate them.
 
 **Helidon MP** — `helidon-microprofile-jwt-auth`, with `@LoginConfig(authMethod = "MP-JWT")` on
@@ -250,8 +252,8 @@ reads the `Identity` your FastAPI dependency or middleware put in `request.state
 (`identity_from_claims(claims)` maps a verified token's claims), else Starlette's
 `AuthenticationMiddleware`.
 
-A field `@EyesOnly` hides is also left out of the component's state: its value never reaches a
-caller who may not see it.
+Mateu also leaves much of what `@EyesOnly` hides out of the component's state. If somebody mustn't have the value, the use case
+doesn't return it.
 
 Authorization is **provider-agnostic** — it works with Keycloak, Okta, Azure AD, Auth0 or any OIDC
 issuer. From the claims of the authenticated token, each dimension is read from the conventional
@@ -298,24 +300,21 @@ public record User(
 
 Users without the `admin` role see `id` and `name` but not `internalNote`.
 
-One rule decides what a caller may read and write of a field, on every path:
+A role on a field chooses who is shown it. Mateu also checks it on many requests, as one more barrier. The use case has to check
+what each person may do and return only what each person may see: see
+[What Mateu secures and what your application secures](/deploy/who-secures-what/). What the server does with such a field:
 
-- **Read** (`@EyesOnly`): the field is not drawn — in a form, a nested (`@Inline` or not) form, a
-  listing column, an editable grid, an export — and its **value is not sent**: not in the page
-  state, not in a listing's rows (nested objects and child rows included), not in a `State` an
-  action returns. A listing cannot be **sorted or filtered** by it either (the order would tell
-  its values). `@Audience` also takes a field out of what is drawn (a UX aid, not security).
+- **Read** (`@EyesOnly`): the field isn't drawn, and Mateu leaves its value out of much of what it sends, such as
+  the page's state and a listing's rows. Don't count on it for a value that somebody mustn't have: the use case doesn't return it. `@Audience` also takes a field out of what is drawn (a UX aid, not security).
 - **Write** (`@EyesOnly`, `@ReadOnlyUnless`, `@DisabledUnless`, plus static and injected fields):
-  the value a client posts is dropped before the object is built — by a setter, a **record**
-  constructor or a builder alike, at **any depth** (a nested form, a list of nested objects, the
-  flattened `pay-salary` keys of an inline form).
-- **Saves keep what the caller may not write.** A crud save, an inline row edit, an
+  Mateu drops much of what is sent for such a field, also in nested objects, as one more barrier. Don't count
+  on it: the use case has to check what the caller may change.
+- **Saves start from what is stored.** A crud save, an inline row edit, an
   `AutoEditableView` save and a capability listing's `save`/`create` start from the stored record
-  (`edit(id)`, `load()`) or the fresh creation form: the id, read-only, hidden and locked fields
-  keep **their stored values** — a user who cannot see a field never erases it by saving. An inline
+  (`edit(id)`, `load()`) or the fresh creation form, so that saving doesn't empty the fields that the user can't see or change. An inline
   row edit writes only the cells of the grid (not a `@HiddenInList` field). A crud save at a route
   naming a record that does not exist is refused.
-  The same holds for an object inside the record, at any depth: a nested object, a map, the rows of
+  The same goes for the objects inside the record: a nested object, a map, the rows of
   a list, a list in a list. A row is found by its `id`, or by its place when it has none, and a
   read-only or hidden `id` is never written. A new row gets the defaults of its class.
   Mateu applies the rules of the class that a field declares. In a field without its own class (`Object`, `Any`, `object`,
@@ -337,8 +336,8 @@ One rule decides what a caller may read and write of a field, on every path:
 - **In an ordinary page, a read-only value comes back from the browser.** The previous rule is about
   records and rows that are saved. In a page of your own, a value that is read-only or hidden for
   everybody, at the top of the page or inside an object of it, comes back as the request sends it. The code of the page
-  must not trust it: load it again before you decide anything with it. Two exceptions: what a role or
-  a YAML file hides or locks is never taken from a request, in a field that declares its class, and the fields that say what the page's
+  must not trust it: load it again before you decide anything with it. Two exceptions: what is sent for a field that has a role or an access key of its own is mostly dropped, if
+  the field declares its class, and the fields that say what the page's
   lists are about are checked (see below).
 - **A subclass keeps what its parents keep.** What a class or its YAML files hide or lock is hidden
   or locked in its subclasses too, and an action they refuse is refused there. A subclass's own file can
@@ -386,7 +385,8 @@ end up with the hidden value of another one.
 
 ## What a request can reach
 
-The browser is untrusted, so the server decides what a request may touch — never the request.
+The browser is untrusted, so Mateu limits what a request can reach, as one more barrier. What each person may do is decided in
+your use case.
 
 **Server-side types.** Every request names the view it talks to (`serverSideType`). Mateu only resolves types the application exposes:
 
@@ -404,14 +404,15 @@ Anything else — a library class, a service or repository bean, an interface �
 - an id a `ComponentAdapter` declares in its `AdaptedView`;
 - a field marked as an action, or holding a function (`Runnable`, `Callable`, `Supplier`, `Function`, `Consumer`).
 
-**Writes.** A save takes from the posted state only what the form let the user change. On a CRUD
+**Writes.** A save starts from the stored record and drops much of what is sent for what the form didn't let the user
+change. On a CRUD
 edit, the record saved is the one the route names: its id, and every field the editor showed
 read-only for this request (`@ReadOnly`, `@EditableOnlyWhenCreating`, a `ReadOnlySupplier`, a
-`@ReadOnlyUnless` the caller does not satisfy) or did not show (`@HiddenInEditor`), keep the
-values of the loaded record whatever the request carries; on a create, the fields the creation
-form showed read-only or hid (`@HiddenInCreate`) keep the values of a fresh creation form (a
-`@GeneratedValue` stays the one generated for the form). `@EyesOnly` / `@ReadOnlyUnless` fields are
-never written from the wire on any view. The optimistic-lock `@Version` is the client's copy on
+`@ReadOnlyUnless` the caller does not satisfy) or did not show (`@HiddenInEditor`), start from the values of the loaded record; on a create, the fields the creation
+form showed read-only or hid (`@HiddenInCreate`) start from the values of a fresh creation form (a
+`@GeneratedValue` stays the one generated for the form). Mateu also drops much of what is sent for a field
+with `@EyesOnly` or `@ReadOnlyUnless` in other views, as one more barrier. The use case has to check
+what the caller may change. The optimistic-lock `@Version` is the client's copy on
 purpose — the save compares it — but the record is always saved from the STORED version: a version
 ahead of it (a crafted `999`) is not adopted, and a version column is never editable in place.
 
@@ -551,8 +552,8 @@ there, and asks again with it, until nothing changes. So whatever unlocks a fiel
 edit. A value stays only if its field can be edited in the end; what does not settle, or fails, is locked. That
 code can run several times in a request: keep it free of side effects.
 
-A call built on a field **hidden by role** (`@EyesOnly`) goes out with the server's value. The value is never
-sent to the browser, but the service's answer may reveal it: restrict that call by role as well.
+A call built on a field **hidden by role** (`@EyesOnly`) goes out with the server's value. The service's answer may reveal it: the service decides what it returns to each person, and you can
+put the role on that call too.
 
 **A button on a record is enabled by the stored record.** For a CRUD's record page, its form and the rows
 a bulk action is asked for, `enabledWhen` is checked against the record as your store has it now. If the
@@ -850,7 +851,7 @@ without an opener. `javascript:` URLs are never followed.
 
 ## Service-owned authorization
 
-In a microservices deployment, each service enforces `@EyesOnly` independently. The shell forwards the JWT to the service backend, which applies its own rules. A user who lacks a role sees the menu entry removed in the service's response — not just hidden in the shell.
+In a microservices deployment, each service applies its own `@EyesOnly`, and checks in its use cases. The shell forwards the JWT to the service backend, which applies its own rules. A user who lacks a role sees the menu entry removed in the service's response — not just hidden in the shell.
 
 See [Service-owned UI modules](/java-user-manual/real-world/service-owned-ui-modules/) for how this fits into a distributed architecture.
 
@@ -860,6 +861,6 @@ See [Service-owned UI modules](/java-user-manual/real-world/service-owned-ui-mod
 
 - [Accessibility conformance report](/quality/accessibility-conformance/) — the other statement procurement usually asks for (WCAG 2.2 AA, VPAT-style)
 - [Verify what you download](/reference/verify-downloads/) — check the signatures and build provenance of the Mateu artifacts you depend on
-- [Service-owned UI modules](/java-user-manual/real-world/service-owned-ui-modules/) — how each service enforces its own authorization
-- [Rules](/java-user-manual/advanced/rules/) — client-side field visibility (complement to server-side `@EyesOnly`)
+- [Service-owned UI modules](/java-user-manual/real-world/service-owned-ui-modules/) — how each service has its own authorization
+- [Rules](/java-user-manual/advanced/rules/) — client-side field visibility (roles are `@EyesOnly`)
 - [Testing](/java-user-manual/advanced/testing/) — how to test pages that depend on authorization headers
