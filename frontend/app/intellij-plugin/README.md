@@ -164,6 +164,23 @@ does the plugin act as an app shell (frame title, focused chrome, landing on the
 ./gradlew buildPlugin   # → build/distributions/*.zip, installable via Settings ▸ Plugins ▸ Install from Disk
 ```
 
+## End-to-end tests in a real IDE
+
+`e2e/run.sh` installs the plugin in a real IntelliJ IDEA Community inside a container (Xvfb + openbox), opens the
+sample project in `e2e/project` and drives it with a real mouse and keyboard (xdotool), reading the visual editor's
+page over JCEF's DevTools port. It checks that a `specs/ui` page opened while the IDE indexes gets exactly one visual
+editor, whose canvas paints the page's components; that a component inserted from the palette is written to the file
+by the IDE's own Ctrl+S; and that an edit of the YAML repaints the canvas. Screenshots go to `build/e2e/shots`, the
+IDE's log to `build/e2e/home/log/idea.log`. The harness is Modux's (`intellij-plugin/e2e` in miguelperezcolom/modux).
+
+```bash
+e2e/run.sh          # Docker (~5 GB for the container), Node 22, curl, python3
+KEEP=1 e2e/run.sh   # leaves the IDE running: DevTools at http://127.0.0.1:9333/json
+```
+
+On a Mac the container runs the Linux build of the same IntelliJ version, downloaded once into `~/.cache/ide-e2e`.
+CI runs it on changes to the plugin and nightly (`.github/workflows/intellij-e2e.yml`).
+
 ## Next steps
 
 Richer actions/toolbar in the Mateu menu, closing a view's cached `MateuVirtualFile` when its editor
