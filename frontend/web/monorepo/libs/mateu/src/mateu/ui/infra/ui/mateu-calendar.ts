@@ -172,8 +172,8 @@ export class MateuCalendar extends LitElement {
         }
         @media (max-width: 640px) {
             .grid.month .cell { padding: 2px 1px; }
-            .grid.month .chip { padding-inline: 2px 1px; border-left-width: 2px; font-size: .6875rem; }
-            .grid.month .label { hyphens: auto; font-size: .6875rem; }
+            .grid.month .chip { padding-inline: 2px 1px; border-left-width: 2px; font-size: .6875rem; } /* design-token-ok: seven columns on a phone, under the smallest token */
+            .grid.month .label { hyphens: auto; font-size: .6875rem; } /* design-token-ok: seven columns on a phone, under the smallest token */
         }
         .time { font-variant-numeric: tabular-nums; opacity: .8; margin-right: .25rem; }
         /* WCAG 2.5.8: a clickable chip is a 24px target (axe target-size, Explorer F5) */
