@@ -224,10 +224,10 @@ define([
       // INTERNAL route to reload (`/list`) and the `PushStateToHistory` is the URL, relative
       // to the mediator (`''` for the listing). Using the first as the URL leaves addresses that
       // do not exist — /booking/bookings/list instead of /booking/bookings.
-      const urlPush = reg.effects ? reg.effects.urlPush : undefined;
-      const flipRoute = bridge.routeFlipOf(
-        host && host.state, reg.contexts[bridge.HOST_ID], lastIncrement, route);
-      if (flipRoute) {
+      const followRoute = async (previousState, answered) => {
+        const urlPush = reg.effects ? reg.effects.urlPush : undefined;
+        const flipRoute = bridge.routeFlipOf(previousState, reg.contexts[bridge.HOST_ID], answered, route);
+        if (!flipRoute) return null;
         const flipOutbound = (reg.contexts[bridge.HOST_ID] || {}).outbound || {};
         const mediatorRoute = bridge.mediatorBaseOf(flipOutbound, route);
         // the URL goes with the content: the detail is addressable and the back button returns to
@@ -266,9 +266,11 @@ define([
               { page: 0, size: (reloadedListing && reloadedListing.pageSize) || 20 }),
             { appState }));
         }
-      } else if (bridge.isSelectionPush(urlPush, route)) {
-        bridge.pushListingUrl(urlPush);
-      }
+        return flipRoute;
+      };
+      const pushed = reg.effects ? reg.effects.urlPush : undefined;
+      let flipRoute = await followRoute(host && host.state, lastIncrement);
+      if (!flipRoute && bridge.isSelectionPush(pushed, route)) bridge.pushListingUrl(pushed);
 
       const effects = reg.effects;
 
@@ -287,6 +289,8 @@ define([
           bridge.applyDomEffects(reg.effects, reg);
           if (touchesHost(refresh)) hostRepainted = true;
           allToasts.push.apply(allToasts, reg.effects.toasts || []);
+          // …and it may answer another route (a MasterDetailView's section: the pick only emits its event)
+          flipRoute = (await followRoute(hostNow.state, refresh)) || flipRoute;
         }
       }
 

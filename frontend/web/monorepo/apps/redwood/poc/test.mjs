@@ -2071,6 +2071,14 @@ atest('una remota oculta que no contesta tampoco deja su rótulo', async () => {
   } finally { globalThis.fetch = original }
 })
 
+test('routeFlipOf: a page whose _route is the whole route (a MasterDetailView) goes to the one answered, pick after pick', () => {
+  const stateOnly = { fragments: [{ component: null }] }
+  const at = (_route, consumedRoute = '/order') => ({ state: { _route }, outbound: { route: '/order', consumedRoute } })
+  assert.equal(routeFlipOf({ _route: '/order' }, at('/order/__md/items'), stateOnly), '/order/__md/items')
+  assert.equal(routeFlipOf({ _route: '/order/__md/items' }, at('/order/__md/customer'), stateOnly), '/order/__md/customer')
+  assert.equal(routeFlipOf({ _route: '/order' }, at('/order/__md/items', ''), stateOnly), '/order/__md/items', 'opened from a menu')
+})
+
 test('routeFlipOf: un fragmento solo-estado con _route nuevo pide recargar la ruta interna', () => {
   // What a PAGE crud answers to a row click: neither a component nor a navigation, a
   // new `_route`. Whoever does not follow it stays on the listing without a single error in sight.

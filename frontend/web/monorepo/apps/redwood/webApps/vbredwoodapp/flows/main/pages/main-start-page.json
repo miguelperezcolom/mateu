@@ -690,6 +690,16 @@
         }
       ]
     },
+    "mateuSectionTabChanged": {
+      "chains": [
+        {
+          "chain": "sectionTabSelected",
+          "parameters": {
+            "event": "{{ $event }}"
+          }
+        }
+      ]
+    },
     "mateuAppBack": {
       "chains": [
         {

@@ -664,6 +664,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     pageToolbarOf,
     primaryToolbarButton,
     backToolbarButton,
+    sectionTabPickedOf,
+    settleSectionTabs,
     entityHeaderOf,
     pageKpisOf,
     pageSubtitleOf,

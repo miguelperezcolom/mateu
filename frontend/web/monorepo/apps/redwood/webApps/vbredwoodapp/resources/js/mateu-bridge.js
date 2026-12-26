@@ -13655,6 +13655,46 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const isBackButton = (button) => !!button && (
     BACK_ACTIONS[button.actionId] || /^cancel-/.test(String(button.actionId || '')))
 
+  /** A SECTION of a MasterDetailView (Customer | Items): not one of the page's actions, a tab. */
+  const SECTION_ACTION = '__md_pick:'
+  const isSectionButton = (button) => !!button && String(button.actionId || '').startsWith(SECTION_ACTION)
+
+  /** The page's sections as an oj-tab-bar: the primary one is on screen (none: NoSelection.EMPTY). */
+  function sectionTabsOf(toolbar) {
+    const tabs = (toolbar || []).filter(isSectionButton).map((b, i) => ({
+      id: 'mateuSection-' + i, actionId: b.actionId, route: b.route || '', label: b.label,
+      selected: b.chroming === 'callToAction', cls: b.disabled ? 'oj-disabled' : '' }))
+    const current = tabs.find((t) => t.selected)
+    const selected = current ? current.id : null
+    // `bars`: the page stamps the whole bar anew when it changes (oj-tab-bar does not re-read its items)
+    return { on: tabs.length > 0, selected, tabs, bars: tabs.length ? [{ selected, tabs }] : [] }
+  }
+
+  /** The section a click or Enter on the bar chose, or null (the bar's own echo, the one on screen). */
+  function sectionTabPickedOf(sections, detail) {
+    if (!sections || !detail || (detail.updatedFrom && detail.updatedFrom !== 'internal')) return null
+    if (!detail.value || detail.value === sections.selected) return null
+    return (sections.tabs || []).find((t) => t.id === detail.value) || null
+  }
+
+  /** After a pick: the bar on the section on screen, its tab focused unless the user went elsewhere. */
+  function settleSectionTabs(sectionsNow, doc = typeof document !== 'undefined' ? document : null, wait = setTimeout) {
+    let tries = 20
+    const apply = () => {
+      const sections = sectionsNow()
+      const bar = doc.getElementById('mateuSectionTabs')
+      if (!sections || !sections.on) return
+      const item = bar && sections.selected && doc.getElementById(sections.selected)
+      const tab = item && item.querySelector('[role="tab"]')
+      // a new bar is drawn some ticks after the page: it is waited for, not guessed
+      if (!bar || (sections.selected && !tab)) { if (tries-- > 0) wait(apply, 100); return }
+      if (bar.selection !== sections.selected) bar.selection = sections.selected
+      const active = doc.activeElement
+      if (tab && tab !== active && (!active || active === doc.body || bar.contains(active))) tab.focus({ preventScroll: true })
+    }
+    if (doc) wait(apply, 100)
+  }
+
   /** The toolbar's BACK button, if any: in RDS that is not one more action, it is the
    *  header's `goToParent` affordance — putting it among the secondaries hides it in the
    *  overflow precisely when it is the most pressed. */
@@ -41822,7 +41862,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const previous = previousState ? previousState._route : undefined
     if (flip == null || flip === previous) return null
     const outbound = nextCtx.outbound || {}
-    return composeInnerRoute(mediatorBaseOf(outbound, fallbackRoute), flip)
+    // a page whose `_route` is the WHOLE route (a MasterDetailView: /order → /order/__md/items) answers it
+    // whole again: put after the base it was /order/order/__md/items, one level more with every pick
+    const base = mediatorBaseOf(outbound, fallbackRoute)
+    const root = base.split('?')[0]
+    const within = (r) => root.length > 1 && root.startsWith('/') && (r === root || String(r || '').startsWith(root + '/'))
+    if (within(previous) && within(flip)) return flip
+    return composeInnerRoute(base, flip)
   }
 
   // ── a mount whose @UI is not an App ───────────────────────────────────────────────────────────
@@ -46931,8 +46977,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing, route }) {
     const showBand = showHeader && pageWidth !== 'edgeToEdge'
     const showListBand = !!listing && pageWidth !== 'edgeToEdge'
-    const primaryBtn = primaryToolbarButton(hostToolbar)
-    const backBtn = backToolbarButton(hostToolbar)
+    // a MasterDetailView's sections are tabs under the header (sectionTabs), none of its actions
+    const headerActions = hostToolbar.filter((b) => !isSectionButton(b))
+    const primaryBtn = primaryToolbarButton(headerActions)
+    const backBtn = backToolbarButton(headerActions)
     const parentCrumbNav = backBtn ? undefined : parentCrumb(summary.trail)
     const switcher = pageSwitcherOf(host)
     const baseFacts = hostEntity ? hostEntity.facts : pageKpisOf(host)
@@ -47027,7 +47075,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // a primary / back that NAVIGATES (RouteLink button): headerPrimary / headerGoToParent go there
       primaryRoute: primaryBtn && primaryBtn.route ? primaryBtn.route : '',
       backRoute: backBtn && backBtn.route ? backBtn.route : '',
-      secondary: hostToolbar.filter((b) => b !== primaryBtn && b !== backBtn)
+      sectionTabs: sectionTabsOf(hostToolbar),
+      secondary: headerActions.filter((b) => b !== primaryBtn && b !== backBtn)
         .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled' } : {}) })),
       // oj-sp-item-overview has no primary action of its own: its EDIT action (spEdit) is the page's
       // primary when that primary edits; the other actions are buttons in its body (itemOverviewActionsOf)
@@ -52479,6 +52528,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     pageToolbarOf,
     primaryToolbarButton,
     backToolbarButton,
+    sectionTabPickedOf,
+    settleSectionTabs,
     entityHeaderOf,
     pageKpisOf,
     pageSubtitleOf,
