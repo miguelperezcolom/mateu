@@ -2837,6 +2837,12 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             font-size: var(--mateu-page-title-size, var(--lumo-font-size-xl, 1.375rem));
             font-weight: 600;
         }
+        /* a title told by its id carries its text size inline; on a page whose content bleeds to the
+           edges it keeps the page's gutter */
+        :host([data-own-heading]) [data-page-title] {
+            font-size: var(--mateu-page-title-size, var(--lumo-font-size-xl, 1.375rem)) !important;
+            padding-inline: var(--mateu-edge-header-gutter, 0px);
+        }
 
         ${unsafeCSS(badge.cssText)}
         

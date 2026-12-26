@@ -28,11 +28,15 @@ const NAMING_TYPES = new Set(['Page', 'App', 'HeroSection', 'EntityHeader', 'Wiz
 type Node = { type?: string, id?: string, route?: string, pageType?: string,
     metadata?: { type?: string, title?: unknown, container?: string, text?: unknown }, children?: Node[] }
 
+/** The ids the archetypes that build their page themselves give to its title. */
+export const namesPageById = (id: string | undefined): boolean => id === 'data-management-title' || !!id?.endsWith('page-title')
+
 /** A Text drawn as a page-level heading (h1/h2) with something in it: the page wrote its own title. */
 const isHeadingText = (n: Node) =>
     n.metadata?.type === 'Text'
-    // the data-management archetype marks its heading by its id: its window title was drawn over it
-    && (n.metadata.container === 'h1' || n.metadata.container === 'h2' || n.id === 'data-management-title')
+    // the data-management and gantt archetypes mark their heading by its id: the first got its window
+    // title drawn over it, the second stood against the window's corner
+    && (n.metadata.container === 'h1' || n.metadata.container === 'h2' || namesPageById(n.id))
     && typeof n.metadata.text === 'string' && n.metadata.text.trim() !== ''
 
 const named = (n: Node | undefined, depth = 0): boolean => {

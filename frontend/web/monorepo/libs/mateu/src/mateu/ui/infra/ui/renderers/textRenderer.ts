@@ -7,6 +7,7 @@ import { safeHtml } from "@infra/ui/safeHtml.ts";
 import {ifDefined} from "lit/directives/if-defined.js";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import { interpolateNested } from "@infra/ui/interpolation.ts";
+import { namesPageById } from "@infra/ui/composedHeading.ts";
 export const renderText = (component: ClientSideComponent, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {
     // The server always writes `container` (default div); a client-side expanded definition carries
     // only what was authored, so an absent container means the same default — not "Unknown".
@@ -102,9 +103,12 @@ export const renderText = (component: ClientSideComponent, state: ComponentState
         // the div container renders the text as HTML, substituted values included: a remote widget
         // carries its markup in its state (`${state.content}`). Sanitized with the data policy —
         // no form, no handler, no custom element but vaadin-icon (sanitizePolicy.ts)
+        // an archetype's own title is a heading, also for who navigates by headings
+        const pageTitle = namesPageById(component.id)
         return html`
                <div style="${sizeStyle}${component.style}" class="${component.cssClasses}"
                     id="${domIdOf(component.id)}"
+                    role="${pageTitle ? 'heading' : nothing}" aria-level="${pageTitle ? '2' : nothing}" ?data-page-title="${pageTitle}"
                     data-colspan="${ifDefined(colspan)}"
                     slot="${component.slot??nothing}">${content?safeHtml(content):nothing}</div>
             `

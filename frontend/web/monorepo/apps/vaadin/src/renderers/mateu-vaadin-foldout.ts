@@ -551,8 +551,10 @@ export class MateuVaadinFoldout extends LitElement {
             flex-direction: column;
             gap: .5rem;
         }
+        /* in a narrow panel the buttons go under the title, rather than break it word by word */
         .section-head-row {
             display: flex;
+            flex-wrap: wrap;
             align-items: flex-start;
             justify-content: space-between;
             gap: .75rem;

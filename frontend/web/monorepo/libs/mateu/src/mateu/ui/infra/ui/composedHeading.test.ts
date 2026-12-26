@@ -71,6 +71,8 @@ describe('composed page heading', () => {
             children: [{ type: 'ClientSide', metadata: { type: 'VerticalLayout' }, children }] }) as never
         expect(opensWithOwnHeading(page([title, grid]))).toBe(true)
         expect(opensWithOwnHeading(page([grid, title]))).toBe(false)
+        // the gantt archetype's: a plain Text told by its id
+        expect(opensWithOwnHeading(page([{ ...title, id: 'gantt-page-title', metadata: { type: 'Text', text: 'Plan' } }, grid]))).toBe(true)
         expect(opensWithOwnHeading(page([title], '/_x?_embeddedMediator=1'))).toBe(false)
     })
 })

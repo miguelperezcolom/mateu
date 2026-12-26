@@ -55,7 +55,8 @@ export class MateuTaskQueue extends LitElement {
         }
         .item-action:hover { border-color: var(--lumo-primary-color, #1a73e8); }
         .caption {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            /* a person as often as a reference: figures line up, words read as words */
+            font-variant-numeric: tabular-nums;
             font-size: var(--lumo-font-size-xs, .75rem);
             color: var(--lumo-secondary-text-color, #888);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
