@@ -105,7 +105,7 @@ impl<'a> Served<'a> {
         }
         let drawing = self.drawing_of(form);
         let posted = written(&drawing, record.meta(), posted);
-        let unread = drawing.bind_record(&mut *record, &posted, form.id.is_none());
+        let unread = drawing.bind_record(&mut *record, &posted, form.id.is_none())?;
         Ok((record, unread))
     }
 

@@ -17,6 +17,7 @@ use crate::core::registry::normalize_route;
 use crate::core::request::{Answer, Exchange};
 use crate::core::rows;
 use crate::core::sync::Outcome;
+use crate::definitions::{REST_FETCH, options_of_a_record};
 use crate::effect::{ActionError, Effect, Forbidden, Record, UserError};
 use crate::meta::TypeMeta;
 use serde_json::{Value, json};
@@ -164,6 +165,14 @@ impl<'a> Served<'a> {
         out
     }
 
+    /// The record a request is about, and whether it is a new one.
+    fn which(&self, at: &At) -> (Option<String>, bool) {
+        match at {
+            At::Record(form) => (form.id.clone(), form.id.is_none()),
+            At::List => (self.named().into_iter().next(), false),
+        }
+    }
+
     /// Before the application's code runs for the page of a record: all the ones the request names have to be open.
     async fn ensure_page_reachable(&self, list: &dyn Model, id: Option<&str>, is_new: bool) -> Result<(), ActionError> {
         let named: Vec<String> = id.map(String::from).into_iter().chain(self.named()).collect();
@@ -289,6 +298,18 @@ impl<'a> Served<'a> {
                 allowed(abilities.remove == Offer::On)?;
                 self.delete(&*list, at, &state).await
             }
+            (REST_FETCH, at) => {
+                let field = self.ex.rq.parameter("_sourceId").unwrap_or_default();
+                let has = |t: &&TypeMeta| t.field(field).is_some_and(|f| f.rest_options.is_some());
+                let filters = list.facets().listing.map(|l| l.filters()).filter(has).filter(|_| matches!(at, At::List));
+                if filters.is_none() {
+                    let (id, is_new) = self.which(&at);
+                    self.ensure_page_reachable(&*list, id.as_deref(), is_new).await?;
+                }
+                let holder = filters.or_else(|| self.meta.records().into_iter().find(has)).unwrap_or(self.meta);
+                let said = self.params.iter().chain(&self.scope).map(|(k, v)| (k.clone(), v.clone())).collect();
+                options_of_a_record(self.ex, holder, &said, self.params.clone()).await
+            }
             (_, at) => self.other(&mut *list, abilities, at, &state).await,
         }
     }
@@ -363,14 +384,16 @@ impl<'a> Served<'a> {
             return self.on_record(list, abilities, action, at, state).await;
         }
         if id.starts_with("search-") || id.contains("fieldaction-") || id.starts_with(NESTED_ACTION) || rows::changes_rows(id) {
-            let (id, is_new) = match &at {
-                At::Record(form) => (form.id.clone(), form.id.is_none()),
-                At::List => (self.named().into_iter().next(), false),
-            };
+            let (id, is_new) = self.which(&at);
             self.ensure_page_reachable(list, id.as_deref(), is_new).await?;
+            // A page to see the record that is not the form to change it has buttons of its own.
+            let facets = list.facets();
+            let page = facets.navigable.map(|n| n.record()).filter(|_| facets.crud.is_none());
+            let has_a_page_to_see =
+                page.zip(facets.editable).is_some_and(|(page, e)| !page.is(e.record())) && matches!(&at, At::Record(f) if f.mode == RecordMode::View);
             let form = match at {
                 At::List if abilities.edit && id.is_some() => Form::of(RecordMode::Edit, id.as_deref().unwrap_or_default()),
-                At::Record(form) if form.id.is_some() && abilities.edit => Form { mode: RecordMode::Edit, ..form },
+                At::Record(form) if form.id.is_some() && abilities.edit && !has_a_page_to_see => Form { mode: RecordMode::Edit, ..form },
                 At::Record(form) if form.id.is_some() && abilities.view => form,
                 _ if abilities.create == Offer::On => Form::new(),
                 _ => return Err(refused().into()),

@@ -6,14 +6,26 @@
 use super::access;
 use super::drawing::Drawing;
 use super::rows;
+use super::same_rows;
 use super::validation::is_blank;
 use crate::Model;
 use crate::component::Json;
+use crate::effect::UserError;
 use crate::meta::{FieldMeta, TypeMeta};
 use serde_json::{Value, json};
 
 pub const SEAL: &str = "_pageSeal";
 const MAX_DEPTH: usize = 16;
+
+/// What came of reading a state.
+#[derive(Default)]
+struct Reading {
+    unread: Vec<Unread>,
+    /// The page has what is stored: each row of a list is laid over its own.
+    stored: bool,
+    /// A list whose rows nobody can tell.
+    unclear: Option<String>,
+}
 
 /// A posted value the field could not take: the page keeps the one it starts with.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -177,41 +189,32 @@ impl Drawing<'_> {
         let sealed = state.get(SEAL).and_then(Value::as_str);
         let address = self.address(page.meta());
         let sealed = sealed.and_then(|s| self.mateu.sealer().open(&self.about(page.meta(), &address), s)).unwrap_or_default();
-        let mut unread = vec![];
-        self.bind_at(page, state, &sealed, "", false, 0, &mut unread);
-        unread
+        let mut read = Reading::default();
+        self.bind_at(page, state, &sealed, "", false, 0, &mut read);
+        read.unread
     }
 
-    /// Lays what the browser posted over a record the store gave. What the caller cannot change stays as the store has
-    /// it, but in the rows of a list they edit: there it is the row they saw, whatever its place is now. `fresh`: a
-    /// record that is not stored yet, whose values are the ones its form was drawn with.
-    pub fn bind_record(&self, record: &mut dyn Model, state: &Json, fresh: bool) -> Vec<Unread> {
+    /// Lays what the browser posted over a record the store gave. What the caller cannot change, or does not see, stays as
+    /// the store has it, in the rows of its lists too. `fresh`: a record that is not stored yet, whose values are the
+    /// ones its form was drawn with.
+    pub fn bind_record(&self, record: &mut dyn Model, state: &Json, fresh: bool) -> Result<Vec<Unread>, UserError> {
         let mut kept = Json::new();
         self.locked_values(record, "", false, 0, &mut kept);
-        let address = self.address(record.meta());
-        let seal = state.get(SEAL).and_then(Value::as_str);
-        let drawn = seal.and_then(|s| self.mateu.sealer().open(&self.about(record.meta(), &address), s)).unwrap_or_default();
-        for (key, value) in drawn {
-            if fresh || self.is_open_list(record, &key) {
-                kept.insert(key, value);
-            }
+        if fresh {
+            let address = self.address(record.meta());
+            let seal = state.get(SEAL).and_then(Value::as_str);
+            kept.extend(seal.and_then(|s| self.mateu.sealer().open(&self.about(record.meta(), &address), s)).unwrap_or_default());
         }
-        let mut unread = vec![];
-        self.bind_at(record, state, &kept, "", false, 0, &mut unread);
-        unread
-    }
-
-    fn is_open_list(&self, page: &dyn Model, key: &str) -> bool {
-        let (head, rest) = key.split_once('-').map_or((key, None), |(head, rest)| (head, Some(rest)));
-        let Some(field) = page.meta().field(head).filter(|f| !self.shut(page, f)) else { return false };
-        match rest {
-            None => field.row().is_some(),
-            Some(rest) => page.field(head).and_then(|f| f.model()).is_some_and(|nested| self.is_open_list(nested, rest)),
+        let mut read = Reading { stored: !fresh, ..Reading::default() };
+        self.bind_at(record, state, &kept, "", false, 0, &mut read);
+        match read.unclear {
+            None => Ok(read.unread),
+            Some(list) => Err(UserError::new(format!("The rows of {list} can't be told apart. Reload the page and change them one at a time."))),
         }
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn bind_at(&self, page: &mut dyn Model, state: &Json, sealed: &Json, prefix: &str, shut: bool, depth: usize, unread: &mut Vec<Unread>) {
+    fn bind_at(&self, page: &mut dyn Model, state: &Json, sealed: &Json, prefix: &str, shut: bool, depth: usize, read: &mut Reading) {
         let meta = page.meta();
         let mut written: Vec<&FieldMeta> = vec![];
         for field in meta.fields.iter().filter(|f| access::may_read(self.who(), f) && !f.has_no_value()) {
@@ -232,17 +235,17 @@ impl Drawing<'_> {
                     continue;
                 }
                 if let Some(nested) = page.field_mut(field.id).and_then(|f| f.model_mut()) {
-                    self.bind_at(nested, &posted, sealed, &under, shut, depth + 1, unread);
+                    self.bind_at(nested, &posted, sealed, &under, shut, depth + 1, read);
                 }
             } else if field.row().is_some() {
-                self.bind_rows(page, field, state, sealed.get(&key), &key, shut, depth, unread);
+                self.bind_rows(page, field, state, sealed.get(&key), &key, shut, depth, read);
             } else if let Some(value) = sealed.get(&key) {
                 self.assign(page, field, value);
             } else if let Some(value) = state.get(field.id).filter(|_| !shut) {
                 if self.assign(page, field, value) {
                     written.push(field);
                 } else {
-                    unread.push(Unread { key, blank: is_blank(value) });
+                    read.unread.push(Unread { key, blank: is_blank(value) });
                 }
             }
         }
@@ -276,32 +279,50 @@ impl Drawing<'_> {
         key: &str,
         shut: bool,
         depth: usize,
-        unread: &mut Vec<Unread>,
+        read: &mut Reading,
     ) {
         let sealed = sealed.and_then(Value::as_array);
         let in_place = rows::edited_in_place(self, field);
-        let empty = Json::new();
-        // Each row of the page, with what the seal keeps of it.
-        let bound: Vec<(Json, &Json)> = if shut {
-            let Some(sealed) = sealed else { return };
-            sealed.iter().filter_map(Value::as_object).map(|r| (Json::new(), r)).collect()
+        let Some(row_type) = field.row() else { return };
+        let kept_at = |i: usize| sealed.and_then(|s| s.get(i)).and_then(Value::as_object);
+        let (posted, over, kept): (Vec<Json>, Vec<Option<usize>>, Vec<Option<&Json>>) = if shut {
+            let count = sealed.map_or(0, Vec::len);
+            if sealed.is_none() || read.stored {
+                return;
+            }
+            (vec![Json::new(); count], vec![None; count], (0..count).map(kept_at).collect())
         } else {
             let Some(posted) = state.get(field.id).and_then(Value::as_array) else { return };
-            let mut taken = vec![];
-            let mut kept = |row: &Json| {
-                let number = row.get("_rowNumber")?.as_u64()? as usize;
-                let kept = sealed?.get(number)?.as_object().filter(|_| !taken.contains(&number))?;
-                taken.push(number);
-                Some(kept)
-            };
             let posted = posted.iter().filter_map(Value::as_object).filter(|r| !(in_place && rows::is_untouched(r)));
-            posted.map(|r| (r.clone(), kept(r).unwrap_or(&empty))).collect()
+            let posted: Vec<Json> = posted.cloned().collect();
+            if read.stored {
+                let stored = page.field(field.id).and_then(|f| f.rows()).unwrap_or_default();
+                let Ok(over) = same_rows::tell(self, &posted, &stored, row_type) else {
+                    read.unclear.get_or_insert_with(|| self.label(Some(page), field));
+                    return;
+                };
+                let kept = over.iter().map(|one| one.and_then(kept_at)).collect();
+                (posted, over, kept)
+            } else {
+                let mut taken = vec![];
+                let mut drawn = |row: &Json| {
+                    let number = row.get("_rowNumber")?.as_u64()? as usize;
+                    let kept = kept_at(number).filter(|_| !taken.contains(&number))?;
+                    taken.push(number);
+                    Some(kept)
+                };
+                let kept = posted.iter().map(&mut drawn).collect();
+                let over = vec![None; posted.len()];
+                (posted, over, kept)
+            }
         };
+        let empty = Json::new();
         if let Some(rows) = page.field_mut(field.id) {
-            rows.set_rows(bound.len(), &mut |i, row| {
-                let mut missing = vec![];
-                self.bind_at(row, &bound[i].0, bound[i].1, "", shut, depth + 1, &mut missing);
-                unread.extend(missing.into_iter().map(|u: Unread| Unread { key: format!("{key}[{i}].{}", u.key), ..u }));
+            rows.set_rows(&over, &mut |i, row| {
+                let mut inside = Reading { stored: read.stored, ..Reading::default() };
+                self.bind_at(row, &posted[i], kept[i].unwrap_or(&empty), "", shut, depth + 1, &mut inside);
+                read.unread.extend(inside.unread.into_iter().map(|u| Unread { key: format!("{key}[{i}].{}", u.key), ..u }));
+                read.unclear = read.unclear.take().or(inside.unclear);
             });
         }
     }

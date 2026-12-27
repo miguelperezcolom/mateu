@@ -43,6 +43,8 @@ pub struct Drawing<'a> {
     pub record: Option<String>,
     /// The parameters of the routes the page is under: what the lists it embeds are about.
     pub scope: Json,
+    /// The ones that anybody who writes an address cannot say.
+    pub fixed: Vec<String>,
     /// What is already written around the page: it does not say it again.
     pub titles: Vec<String>,
     /// How many rows the lists of the page have, by field, when it says it.
@@ -85,6 +87,7 @@ impl<'a> Drawing<'a> {
             island: false,
             record: None,
             scope: Json::new(),
+            fixed: vec![],
             titles: vec![],
             counts: Json::new(),
             touched: false,

@@ -206,6 +206,10 @@ impl Drawing<'_> {
         if field.password {
             return None;
         }
+        if let Some(nested) = page.field(field.id)?.model() {
+            // What its author wrote of it, as it is.
+            return nested.text();
+        }
         let value = page.field(field.id)?.to_wire();
         let offered = self.options(field, Some(page));
         let one = |v: &Value| {

@@ -82,8 +82,8 @@ pub trait FieldValue: Sized + Send + Sync + 'static {
     fn rows(&self) -> Option<Vec<&dyn Model>> {
         None
     }
-    /// Sets the rows of a list of structs, each made by `make` from its type's starting value.
-    fn set_rows(&mut self, _count: usize, _fill: &mut dyn FnMut(usize, &mut dyn Model)) {}
+    /// Sets the rows of a list of structs: each is the one that was at that place, or a new one, and `fill` changes it.
+    fn set_rows(&mut self, _over: &[Option<usize>], _fill: &mut dyn FnMut(usize, &mut dyn Model)) {}
     fn component(&self) -> Option<&Component> {
         None
     }
@@ -97,7 +97,7 @@ pub trait AnyField: Send + Sync {
     fn model(&self) -> Option<&dyn Model>;
     fn model_mut(&mut self) -> Option<&mut dyn Model>;
     fn rows(&self) -> Option<Vec<&dyn Model>>;
-    fn set_rows(&mut self, count: usize, fill: &mut dyn FnMut(usize, &mut dyn Model));
+    fn set_rows(&mut self, over: &[Option<usize>], fill: &mut dyn FnMut(usize, &mut dyn Model));
     fn component(&self) -> Option<&Component>;
 }
 
@@ -123,8 +123,8 @@ impl<T: FieldValue> AnyField for T {
     fn rows(&self) -> Option<Vec<&dyn Model>> {
         FieldValue::rows(self)
     }
-    fn set_rows(&mut self, count: usize, fill: &mut dyn FnMut(usize, &mut dyn Model)) {
-        FieldValue::set_rows(self, count, fill)
+    fn set_rows(&mut self, over: &[Option<usize>], fill: &mut dyn FnMut(usize, &mut dyn Model)) {
+        FieldValue::set_rows(self, over, fill)
     }
     fn component(&self) -> Option<&Component> {
         FieldValue::component(self)
@@ -244,12 +244,12 @@ impl<T: FieldValue> FieldValue for Option<T> {
             None => matches!(T::kind(), Kind::List(_)).then(Vec::new),
         }
     }
-    fn set_rows(&mut self, count: usize, fill: &mut dyn FnMut(usize, &mut dyn Model)) {
+    fn set_rows(&mut self, over: &[Option<usize>], fill: &mut dyn FnMut(usize, &mut dyn Model)) {
         if self.is_none() {
             *self = T::blank();
         }
         if let Some(value) = self {
-            value.set_rows(count, fill);
+            value.set_rows(over, fill);
         }
     }
     fn component(&self) -> Option<&Component> {
@@ -303,10 +303,11 @@ impl<T: FieldValue> FieldValue for Vec<T> {
     fn rows(&self) -> Option<Vec<&dyn Model>> {
         matches!(T::kind(), Kind::Model(_)).then(|| self.iter().filter_map(T::model).collect())
     }
-    fn set_rows(&mut self, count: usize, fill: &mut dyn FnMut(usize, &mut dyn Model)) {
-        self.clear();
-        for i in 0..count {
-            if let Some(mut row) = T::blank() {
+    fn set_rows(&mut self, over: &[Option<usize>], fill: &mut dyn FnMut(usize, &mut dyn Model)) {
+        let mut old: Vec<Option<T>> = std::mem::take(self).into_iter().map(Some).collect();
+        for (i, from) in over.iter().enumerate() {
+            let kept = from.and_then(|at| old.get_mut(at)).and_then(Option::take);
+            if let Some(mut row) = kept.or_else(T::blank) {
                 if let Some(model) = row.model_mut() {
                     fill(i, model);
                 }

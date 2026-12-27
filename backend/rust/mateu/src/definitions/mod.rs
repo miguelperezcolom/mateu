@@ -43,7 +43,7 @@ use specs::{Asked, Seen, Specs};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-const REST_FETCH: &str = "__restfetch__";
+pub(crate) const REST_FETCH: &str = "__restfetch__";
 const APP_SOURCE: &str = "_appsource";
 /// What the parameters of a call say of the call, not of the page.
 const OF_THE_CALL: [&str; 3] = ["_sourceKind", "_sourceId", "_forEachSelectedRow"];
@@ -74,11 +74,22 @@ impl Definitions {
         let environment = options.environment.or_else(|| env("MATEU_ENVIRONMENT"));
         let mut warnings = vec![];
         let specs = folder.map(|f| Specs::load(&f, environment.as_deref(), &mut warnings)).transpose()?.unwrap_or_default();
+        const OVER_A_SCREEN: &str = "a definition over a screen in code (viewModel with a layout or a layoutDelta) is not supported in Rust yet: bind the screen with viewModel in routes.yaml, with no layout";
+        for entry in specs.routes.entries.iter().filter(|e| e.layout.is_some()) {
+            if entry.view_model.as_deref().is_some_and(|v| registry.by_name(v).is_some()) {
+                return Err(BuildError(format!("the route '{}': {OVER_A_SCREEN}", entry.route)));
+            }
+        }
         for (name, page) in specs.pages() {
             let of_a_screen = page.view_model.as_deref().is_some_and(|v| registry.by_name(v).is_some());
+            let route = name.rsplit_once('.').map_or(name, |(route, _)| route);
+            if registry.pages().any(|p| p.route.as_deref().is_some_and(|at| normalize_route(at) == route)) {
+                return Err(BuildError(format!(
+                    "{name}: a screen in code has the route /{route}, and a definition over a screen in code is not supported in Rust yet: give the file another name"
+                )));
+            }
             if of_a_screen || !page.file["layoutDelta"].is_null() {
-                let why = "a definition over a screen in code (viewModel with a layout or a layoutDelta) is not supported in Rust yet: bind the screen with viewModel in routes.yaml";
-                return Err(BuildError(format!("{name}: {why}")));
+                return Err(BuildError(format!("{name}: {OVER_A_SCREEN}")));
             }
         }
         if options.fetcher.is_none() && specs.sources.has_proxied() {
@@ -316,8 +327,7 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
     };
     let Some(call) = call.map(|c| definitions.specs.sources.resolve(&c)) else { return Ok(nothing()) };
     let call = proxied(&exchange, &call, &name)?;
-    let mut state = rq.component_state.clone();
-    state.extend(rq.parameters.iter().filter(|(k, _)| !OF_THE_CALL.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())));
+    let state = asked_with(rq);
     // What the page fixes, or keeps the caller from changing, is what the page says: not what the browser does.
     let over = |state: &Json, row: &Json| {
         let mut out = state.clone();
@@ -336,6 +346,24 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
         return Ok(proxy.for_each(call, states).await);
     }
     Ok(proxy.answer(call, &over(&state, &Json::new())).await)
+}
+
+/// The options of a field of a record's form, which names its list. `said`: what the list is about.
+pub(crate) async fn options_of_a_record(exchange: Exchange<'_>, record: &'static TypeMeta, said: &Json, route: Json) -> Result<Increment, ActionError> {
+    let rq = exchange.rq;
+    let (kind, id) = (rq.parameter("_sourceKind").unwrap_or_default(), rq.parameter("_sourceId").unwrap_or_default());
+    let Some(call) = options_of(exchange, record, kind, id)? else { return Ok(data("_restfetch", json!({}))) };
+    let call = exchange.mateu.definitions().specs.sources.resolve(&call);
+    let mut state = asked_with(rq);
+    state.extend(said.clone());
+    Ok(Proxy { mateu: exchange.mateu, route }.answer(proxied(&exchange, &call, &format!("{kind}/{id}"))?, &state).await)
+}
+
+/// The values a call is asked with: what the page has, and what the request adds.
+fn asked_with(rq: &Rq) -> Json {
+    let mut state = rq.component_state.clone();
+    state.extend(rq.parameters.iter().filter(|(k, _)| !OF_THE_CALL.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())));
+    state
 }
 
 /// What a field of a screen in code takes its options from, for a caller who may see both.

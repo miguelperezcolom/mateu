@@ -64,11 +64,14 @@ impl<'a> Served<'a> {
         let (rq, who) = (ex.rq, ex.request.identity.as_ref());
         let path = rq.path();
         let refused = |why: &str| ActionError::from(Forbidden(format!("{why}: /{path}")));
+        let mut of_a_page = true;
         let (list, from, base) = if let Some(rest) = path.strip_prefix("_subresource/") {
             let mut parts = rest.split('/');
             let (host, field) = (parts.next().unwrap_or_default(), parts.next().unwrap_or_default());
             let owner = ex.mateu.registry().part(host).ok_or_else(|| refused("no such list"))?;
             ex.ensure_open_page(owner)?;
+            // Who may open the record that has the list, only its own list knows.
+            of_a_page = ex.mateu.registry().by_name(host).is_some();
             let drawing = Drawing::new(ex.mateu, ex.request, &rq.route);
             let of = owner.field(field).filter(|f| drawing.offers_list(f)).and_then(FieldMeta::embedded_list);
             (of.ok_or_else(|| refused("no such list"))?, Some(format!("{host}.{field}")), format!("_subresource/{host}/{field}"))
@@ -83,8 +86,8 @@ impl<'a> Served<'a> {
             let of_another = from.is_some_and(|from| sealed.get("from").and_then(Value::as_str) != Some(&from));
             !of_another && sealed.get("until").and_then(Value::as_u64).is_some_and(|until| until >= now())
         });
-        // Of a list with no fields a page can say nothing, and there is nothing to forge.
-        if sealed.is_none() && !list.fields.is_empty() {
+        // Of a list with no fields its page can say nothing, and there is nothing to forge.
+        if sealed.is_none() && !(of_a_page && list.fields.is_empty()) {
             return Err(refused("a list without the seal of its page"));
         }
         let sealed = sealed.unwrap_or_default();

@@ -389,7 +389,24 @@ impl FieldMeta {
 
     /// Drawn, with no value in the page's state.
     pub fn has_no_value(&self) -> bool {
-        matches!(self.kind, Kind::Component) || self.embedded_list().is_some()
+        matches!(self.kind, Kind::Component) || self.embedded_list().is_some() || self.is_a_grid_of_structs()
+    }
+
+    /// No screen draws a list of lists of structs, so nothing of it goes to the browser and nothing comes back.
+    fn is_a_grid_of_structs(&self) -> bool {
+        let mut of = &self.kind;
+        let mut depth = 0;
+        while let Kind::List(inner) = of {
+            (of, depth) = (inner, depth + 1);
+        }
+        depth > 1 && matches!(of, Kind::Model(_))
+    }
+
+    /// Whether it is a list the page embeds that takes something from the page's field `name`.
+    pub fn is_about(&self, name: &str) -> bool {
+        let Some(list) = self.embedded_list() else { return false };
+        let declared = self.subresource.iter().flat_map(|s| &s.context).filter_map(|c| c.split_once('='));
+        list.field(name).is_some() || declared.into_iter().any(|(_, from)| from.trim() == name)
     }
 
     /// The type of the rows of a list of structs.

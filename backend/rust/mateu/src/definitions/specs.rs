@@ -255,6 +255,28 @@ fn unsupported(node: &Value) -> Option<String> {
     }
 }
 
+/// The locks of a file that close what they are on: on a route, a file of routes, a UI or an action.
+fn closing_locks(node: &Value, of: Option<&str>) -> BTreeSet<&'static str> {
+    if let Some(items) = node.as_array() {
+        return items.iter().flat_map(|child| closing_locks(child, of)).collect();
+    }
+    let Some(members) = node.as_object() else { return BTreeSet::new() };
+    let closes = of.is_some() || node["type"] == "UI" || node["type"] == "Routes" || node["routes"].is_array();
+    let mut found: BTreeSet<_> = ["disabledUnless", "readOnlyUnless"].into_iter().filter(|key| closes && !node[*key].is_null()).collect();
+    if of == Some("actions") {
+        return found;
+    }
+    for (name, child) in members {
+        match (name.as_str(), of) {
+            ("routes" | "actions", _) => found.extend(closing_locks(child, Some(name))),
+            (_, None) => found.extend(closing_locks(child, None)),
+            ("children", _) => found.extend(closing_locks(child, Some("routes"))),
+            _ => {}
+        }
+    }
+    found
+}
+
 impl Specs {
     pub fn load(folder: &Path, environment: Option<&str>, warn: &mut Vec<String>) -> Result<Self, BuildError> {
         let files = read(folder)?;
@@ -263,6 +285,11 @@ impl Specs {
         let mut out = Self { sources: Sources::read(&files, environment, warn)?, ..Self::default() };
         for file in &files {
             check(&file.name, &file.data)?;
+            let list = ["routes", "actions"].into_iter().find(|n| *n == file.stem() && file.data.is_array());
+            let locks: Vec<String> = closing_locks(&file.data, list).into_iter().map(|key| format!("'{key}'")).collect();
+            if !locks.is_empty() {
+                warn.push(format!("{}: {} on a route, a UI or an action closes it to whoever does not meet it: there is nothing there to show read-only. Write access: there; for a read-only page, put the key on its layout", file.name, locks.join(" and ")));
+            }
             let wrong = |why: String| BuildError(format!("{}: {why}", file.name));
             if file.stem() == "actions" || file.kind() == "Actions" {
                 out.actions.extend(entries(file, "actions").filter_map(|a| Some((said(a["id"].as_str())?.trim().to_string(), gates_of(a)))));
@@ -278,7 +305,11 @@ impl Specs {
             }
             let layout = if is_layout(layout) { parts.expand(layout, &mut vec![]).map_err(wrong)? } else { Value::Null };
             if file.name.ends_with(".yml") && !routes.entries.iter().any(|e| e.layout.as_deref().is_some_and(|l| file_name(l) == file.name)) {
-                warn.push(format!("{} is not served, nor the rules in it: the file of a page ends in .yaml", file.name));
+                warn.push(format!(
+                    "{} is not read, so the page and the rules in it do not count: page files end in .yaml. Rename it to {}.yaml",
+                    file.name,
+                    file.name.trim_end_matches(".yml")
+                ));
             }
             out.pages.insert(file.name.clone(), Page { layout, view_model, file: file.data.clone() });
         }

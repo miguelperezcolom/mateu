@@ -12,6 +12,7 @@ use super::request::{Exchange, Rq};
 use super::rows;
 use super::state::{Unread, nested_state};
 use super::validation;
+use super::way::text_of;
 use crate::Model;
 use crate::component::{Json, Prop};
 use crate::effect::{ActionError, Call, Effect, Event, Forbidden, Record, UserError};
@@ -80,15 +81,43 @@ impl Exchange<'_> {
         let mut page = (meta.create)();
         self.locate(drawing, meta, &self.rq.route);
         let unread = drawing.bind(&mut *page, &state);
-        assign(&mut *page, &drawing.scope);
+        let shown = self.is_shown_only(drawing, &mut *page);
+        let given = drawing.scope.iter().filter(|(name, _)| self.rq.is_load() || !shown.contains(name));
+        assign(&mut *page, &given.map(|(k, v)| (k.clone(), v.clone())).collect());
         page.open(self.request);
         Ok(Made { page, state, unread })
+    }
+
+    /// The fields the address gives a value and the caller may not change. Anybody writes an address, so an action does
+    /// not take it. But what a list of the page is about does come from it, while the page says nothing of its own.
+    fn is_shown_only(&self, drawing: &mut Drawing<'_>, page: &mut dyn Model) -> Vec<String> {
+        let (meta, who) = (page.meta(), self.request.identity.as_ref());
+        let fresh = (meta.create)();
+        let mut shown = vec![];
+        for field in meta.fields.iter().filter(|f| !access::left_open(who, meta, f) && !drawing.fixed.iter().any(|name| name == f.id)) {
+            let Some(given) = drawing.scope.get(field.id) else { continue };
+            let own = fresh.field(field.id).map(|v| v.to_wire()).unwrap_or_default();
+            if meta.fields.iter().any(|list| list.is_about(field.id)) {
+                if !(validation::is_blank(&own) || own == json!(0)) {
+                    drawing.scope.remove(field.id);
+                }
+                continue;
+            }
+            // The page was drawn with it: it is in its seal.
+            if let Some(slot) = page.field_mut(field.id)
+                && text_of(&slot.to_wire()) == text_of(given)
+            {
+                slot.assign(&own);
+            }
+            shown.push(field.id.to_string());
+        }
+        shown
     }
 
     /// `hotels/:id`: the page's `id` is the route's, whatever the browser says.
     pub fn locate(&self, drawing: &mut Drawing<'_>, page: &TypeMeta, route: &str) {
         if let Some(place) = self.place_of(page) {
-            (drawing.scope, drawing.titles) = (place.parameters, place.titles);
+            (drawing.scope, drawing.fixed, drawing.titles) = (place.parameters, place.fixed, place.titles);
         } else if let Some((at, parameters)) = self.mateu.registry().at(route)
             && at.is(page)
         {

@@ -17,6 +17,7 @@ pub mod registry;
 pub(crate) mod request;
 pub(crate) mod routes;
 pub(crate) mod rows;
+mod same_rows;
 pub(crate) mod seals;
 pub(crate) mod state;
 pub(crate) mod sync;

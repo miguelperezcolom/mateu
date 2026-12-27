@@ -137,6 +137,8 @@ pub struct Routes(Vec<Route>);
 pub struct Place {
     pub path: String,
     pub parameters: Json,
+    /// The ones that the route itself says, and not the address.
+    pub fixed: Vec<String>,
     /// What the tab and the screen around already say.
     pub titles: Vec<String>,
 }
@@ -222,14 +224,14 @@ impl Exchange<'_> {
         let last = levels.last()?;
         let mut parameters = parameters_of(&levels);
         parameters.extend(last.of.fixed.clone());
-        Some(Place { path: last.path.clone(), parameters, titles: vec![] })
+        Some(Place { path: last.path.clone(), parameters, fixed: last.of.fixed.keys().cloned().collect(), titles: vec![] })
     }
 
     fn place_in_code(&self, page: &TypeMeta) -> Option<Place> {
         let mut chain = self.mateu.routes().chain(&self.rq.route);
         let at = chain.iter().rposition(|l| l.of.meta().is(page))?;
         chain.truncate(at + 1);
-        let mut out = Place { path: chain[at].path.clone(), parameters: parameters_of(&chain), titles: vec![] };
+        let mut out = Place { path: chain[at].path.clone(), parameters: parameters_of(&chain), ..Place::default() };
         if at > 0 && !chain[at].of.own_level && is_exactly(&self.rq.route, &out.path) {
             out.titles.push(tab_label(chain[at].of));
             out.titles.extend(own_title(chain[at - 1].of.meta()).map(String::from));

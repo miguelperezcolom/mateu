@@ -138,7 +138,7 @@ fn fill(row: &mut dyn Model, values: &Map<String, Value>, depth: usize) {
             }
             Value::Array(rows) if field.rows().is_some() => {
                 let rows: Vec<_> = rows.iter().filter_map(Value::as_object).collect();
-                field.set_rows(rows.len(), &mut |i, row| fill(row, rows[i], depth + 1));
+                field.set_rows(&vec![None; rows.len()], &mut |i, row| fill(row, rows[i], depth + 1));
             }
             _ => {}
         }
