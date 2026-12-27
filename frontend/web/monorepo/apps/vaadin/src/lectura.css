@@ -1,0 +1,47 @@
+/* Lectura: a warm paper palette and a generous text rhythm for long records.
+   Keep the type size stable so switching looks does not resize the whole page. */
+:root:where([data-mateu-look='lectura']),
+:root:where([data-mateu-look='lectura'])[theme],
+:where(:root[data-mateu-look='lectura']) :is(mateu-ui, mateu-ux):where(:not([data-mateu-look])),
+:where(:root[data-mateu-look='lectura']) :is(mateu-ui, mateu-ux):where(:not([data-mateu-look]))[theme],
+:is(mateu-ui, mateu-ux):where([data-mateu-look='lectura']),
+:is(mateu-ui, mateu-ux):where([data-mateu-look='lectura'])[theme] {
+  --lumo-font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --lumo-font-size-m: 1rem;
+  --lumo-line-height-m: 1.7;
+  --lumo-line-height-s: 1.45;
+  --lumo-size-m: 2.75rem;
+  --lumo-size-l: 3.25rem;
+  --lumo-size-xl: 3.75rem;
+  --lumo-space-m: 1.125rem;
+  --lumo-border-radius-s: 4px;
+  --lumo-border-radius-m: 7px;
+  --lumo-border-radius-l: 10px;
+  --lumo-base-color: light-dark(#fffbf3, #211e1a); /* design-token-ok: Lectura palette */
+  --lumo-header-text-color: light-dark(#34221b, #fff4e3); /* design-token-ok: Lectura palette */
+  --lumo-body-text-color: light-dark(#41342c, #f3e7d6); /* design-token-ok: Lectura palette */
+  --lumo-secondary-text-color: light-dark(#655449, #d2beab); /* design-token-ok: Lectura palette */
+  --lumo-tertiary-text-color: var(--lumo-secondary-text-color);
+  --lumo-primary-color: light-dark(#833f28, #ffc098); /* design-token-ok: Lectura palette */
+  --lumo-primary-text-color: var(--lumo-primary-color);
+  --lumo-primary-contrast-color: light-dark(#fff, #351e14); /* design-token-ok: Lectura palette */
+  --lumo-primary-color-10pct: light-dark(rgb(148 74 31 / 11%), rgb(255 184 125 / 14%)); /* design-token-ok: Lectura palette */
+  --lumo-primary-color-50pct: color-mix(in srgb, var(--lumo-primary-color) 50%, transparent);
+  --lumo-error-color: light-dark(#982036, #ffafb6); /* design-token-ok: Lectura palette */
+  --lumo-error-text-color: var(--lumo-error-color);
+  --lumo-error-contrast-color: light-dark(#fff, #420a14); /* design-token-ok: Lectura palette */
+  --lumo-success-color: light-dark(#285f45, #9edab8); /* design-token-ok: Lectura palette */
+  --lumo-success-text-color: var(--lumo-success-color);
+  --lumo-success-contrast-color: light-dark(#fff, #102b1e); /* design-token-ok: Lectura palette */
+  --mateu-field-border-color: light-dark(#867264, #aa9381); /* design-token-ok: Lectura palette */
+  --mateu-border-color: light-dark(#e2d7c7, #514439); /* design-token-ok: Lectura palette */
+  --mateu-border-strong-color: light-dark(#c7b5a2, #836d5d); /* design-token-ok: Lectura palette */
+  --mateu-subtle-background: light-dark(#f5ebdb, #372f27); /* design-token-ok: Lectura palette */
+  --mateu-grid-header-overlay: light-dark(rgb(130 83 33 / 6%), rgb(255 201 146 / 7%)); /* design-token-ok: Lectura palette */
+  --mateu-grid-header-color: var(--lumo-header-text-color);
+  --mateu-grid-header-font-weight: 600;
+  --mateu-grid-row-hover-overlay: var(--lumo-primary-color-10pct);
+  --vaadin-grid-cell-padding: 0.5rem min(0.75rem, clamp(0.375rem, 3vw - 0.375rem, 1rem));
+  --vaadin-focus-ring-color: var(--lumo-primary-color);
+  --vaadin-card-shadow: none;
+}

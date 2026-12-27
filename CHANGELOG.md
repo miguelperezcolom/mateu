@@ -16,6 +16,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 ## [3.7.0] - 2026-12-27
 Plainer screens: colour as a background or a dot, never as a bar on the edge; rows that open wherever you click them, and a loading placeholder with the page's own shape.
 
+### Added
+
+- **Vaadin with Lumo.** Three optional looks for a page or an embedded app:
+  `lagoon` for everyday forms, `ledger` for dense tables and `lectura` for long
+  records. Set `data-mateu-look` on `html`, `mateu-ui` or `mateu-ux`. Each
+  follows the existing light and dark modes and compact view.
+
 ### Changed
 
 - No renderer draws a coloured bar on the edge of a card, a row or an event any more. A calendar event has a

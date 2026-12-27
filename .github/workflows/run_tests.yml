@@ -335,6 +335,9 @@ jobs:
       - name: prompt-to-app tests
         run: cd frontend/prompt-to-app && npm ci --ignore-scripts && node --test
 
+      - name: React Native renderer dependencies (the colour parser of React Native is used by the tests)
+        run: cd frontend/app/react-native && npm ci --ignore-scripts --no-audit --no-fund
+
       # The controller's suite mocks its two platform edges (a11y, document effects) with mock.module.
       - name: React Native renderer unit tests (with coverage thresholds)
         run: >-
@@ -347,7 +350,7 @@ jobs:
         run: cd frontend/app/react-native && node scripts/parity-check.mjs
 
       - name: React Native renderer type check
-        run: cd frontend/app/react-native && npm ci --ignore-scripts && npx --no -- tsc --noEmit
+        run: cd frontend/app/react-native && npx --no -- tsc --noEmit
 
       # Every release pushes this JavaScript over the air to installed apps of the same app version;
       # a native change (module, permission, config plugin, icon…) without a new expo.version would
