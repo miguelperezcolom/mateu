@@ -1146,6 +1146,25 @@ class InlineForm {
   @section("Delivery") delivery = new DeliveryInfo();
 }
 
+class StockAddress {
+  street = "Main st";
+  @lookup() town = "PMI";
+}
+
+class StockSupplier {
+  name = "Acme";
+  @lookup() city = "PMI";
+  address = new StockAddress();
+}
+
+/** Lookups in nested forms: the page declares the search of each under its whole id. */
+@ui("/conformance/nested-lookup")
+@title("Nested lookup")
+class NestedLookupForm {
+  reference = "ST-1";
+  supplier = new StockSupplier();
+}
+
 class ContactInfo {
   @hidden("state.reference == 'internal'") phone = "600 000 000";
   @disabled() email = "buyer@acme.test";
@@ -1856,6 +1875,7 @@ const cases: Record<string, Function> = {
   "crud-hidden-constraints-new": SeatsCrud,
   "inline-form": InlineForm,
   "inline-form-action": InlineForm,
+  "nested-lookup": NestedLookupForm,
   "inline-form-rules": InlineFormRules,
   "crud-nested-form": PurchaseOrdersCrud,
   "crud-nested-form-action": PurchaseOrder,
