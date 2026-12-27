@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest'
 
 import { ISLAND_HOST_STYLE } from './islandHost'
 import { islandDataOf } from './renderers/renderComponent'
+// loaded here, not in the test: on a busy machine they took longer than a test may last
+import { MateuApiCaller } from './mateu-api-caller'
+import { MateuComponent } from './mateu-component'
 
 /**
  * An island (an EmbeddedView, a MicroFrontend) behaves as the same view on a page of its own
@@ -17,9 +20,7 @@ describe('island host', () => {
         expect(text).toContain('min-width: 0')
     })
 
-    it('mateu-component and mateu-api-caller — what an island is drawn in — carry it', async () => {
-        const { MateuApiCaller } = await import('./mateu-api-caller')
-        const { MateuComponent } = await import('./mateu-component')
+    it('mateu-component and mateu-api-caller — what an island is drawn in — carry it', () => {
         for (const element of [MateuApiCaller, MateuComponent]) {
             const styles = [(element as unknown as { styles: unknown }).styles].flat(Infinity)
             expect(styles).toContain(ISLAND_HOST_STYLE)
