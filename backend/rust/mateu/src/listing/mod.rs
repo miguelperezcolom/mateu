@@ -42,6 +42,7 @@ mod search;
 
 pub use audit::{AuditEntry, AuditFilters, Audited};
 pub use erased::{AnyAudited, AnyCreatable, AnyCrud, AnyDeletable, AnyEditable, AnyListing, AnyNavigable};
+pub(crate) use islands::OnScreen;
 pub(crate) use lists::before;
 
 use crate::component::Json;

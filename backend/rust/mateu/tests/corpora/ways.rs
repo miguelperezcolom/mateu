@@ -13,7 +13,7 @@ use crate::support::*;
 use mateu::definitions::Fetched;
 use mateu::prelude::*;
 use mateu::{Mateu, MateuBuilder};
-use serde_json::{Value, json};
+use serde_json::json;
 
 #[model]
 #[derive(Default)]

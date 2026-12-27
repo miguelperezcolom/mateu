@@ -23,9 +23,11 @@ pub(crate) use proxy::Fetcher;
 pub use proxy::{Fetch, Fetched, Fetching};
 
 use crate::BuildError;
+use crate::Model;
 use crate::component::Json;
 use crate::core::access::{ensure_may_open, may_read};
 use crate::core::build::{obj, on, said};
+use crate::core::drawing::Drawing;
 use crate::core::increment::Increment;
 use crate::core::naming::humanize_constant;
 use crate::core::registry::{Registry, normalize_route};
@@ -309,7 +311,7 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
     let name = format!("{kind}/{id}");
     let nothing = || data("_restfetch", json!({}));
     let at = definitions.specs.routes.at(&rq.route);
-    let in_code = exchange.mateu.registry().resolve(rq.server_side_type.as_deref(), &rq.route);
+    let in_code = exchange.mateu.registry().resolve(rq.server_side_type.as_deref(), &rq.route).or_else(|| exchange.routed());
     let mut said_by_the_page = at.as_ref().map(|m| m.entry.fixed.clone()).unwrap_or_default();
     let mut each_row = false;
     let call = if let Some(page) = in_code {
@@ -327,7 +329,12 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
     };
     let Some(call) = call.map(|c| definitions.specs.sources.resolve(&c)) else { return Ok(nothing()) };
     let call = proxied(&exchange, &call, &name)?;
-    let state = asked_with(rq);
+    let mut state = asked_with(rq);
+    if let Some(page) = in_code {
+        let mut drawing = exchange.drawing();
+        let made = exchange.made(page, &mut drawing)?;
+        state = drawing.asked_with(&*made.page, state);
+    }
     // What the page fixes, or keeps the caller from changing, is what the page says: not what the browser does.
     let over = |state: &Json, row: &Json| {
         let mut out = state.clone();
@@ -349,12 +356,21 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
 }
 
 /// The options of a field of a record's form, which names its list. `said`: what the list is about.
-pub(crate) async fn options_of_a_record(exchange: Exchange<'_>, record: &'static TypeMeta, said: &Json, route: Json) -> Result<Increment, ActionError> {
+pub(crate) async fn options_of_a_record(
+    exchange: Exchange<'_>,
+    record: &'static TypeMeta,
+    on_screen: Option<(&Drawing<'_>, &dyn Model)>,
+    said: &Json,
+    route: Json,
+) -> Result<Increment, ActionError> {
     let rq = exchange.rq;
     let (kind, id) = (rq.parameter("_sourceKind").unwrap_or_default(), rq.parameter("_sourceId").unwrap_or_default());
     let Some(call) = options_of(exchange, record, kind, id)? else { return Ok(data("_restfetch", json!({}))) };
     let call = exchange.mateu.definitions().specs.sources.resolve(&call);
     let mut state = asked_with(rq);
+    if let Some((drawing, record)) = on_screen {
+        state = drawing.asked_with(record, state);
+    }
     state.extend(said.clone());
     Ok(Proxy { mateu: exchange.mateu, route }.answer(proxied(&exchange, &call, &format!("{kind}/{id}"))?, &state).await)
 }

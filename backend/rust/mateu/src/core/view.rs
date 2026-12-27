@@ -199,7 +199,7 @@ impl Drawing<'_> {
         if self.owners.iter().any(|o| o.is(page.meta())) || !access::holds(self.who(), page.meta().eyes_only.as_ref()) {
             return Node::new("Div", json!({})).done();
         }
-        let mut inside = self.clone();
+        let mut inside = self.over(page);
         inside.prefix = String::new();
         inside.owners.push(page.meta());
         let mut out = inside.view_inside(page);
@@ -371,7 +371,7 @@ impl Drawing<'_> {
 
     /// The answer that puts the page on the screen.
     pub fn page_answer(&self, page: &dyn Model, rq: &Rq) -> Increment {
-        let mut drawing = self.clone();
+        let mut drawing = self.over(page);
         drawing.host_route = rq.consumed_route.clone().unwrap_or_else(|| "_empty".into());
         let component = drawing.view(page);
         let names_window = !self.island && (self.tree_of(page).is_none() || page.meta().title.is_some());

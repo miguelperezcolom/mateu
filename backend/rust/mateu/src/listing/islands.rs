@@ -4,6 +4,7 @@
 use super::columns::FULL_WIDTH;
 use super::lists::Served;
 use super::search::total_of;
+use super::text_of;
 use crate::Model;
 use crate::component::Json;
 use crate::core::access;
@@ -171,6 +172,17 @@ impl<'a> Served<'a> {
     }
 }
 
+/// What the page around a list shows.
+#[derive(Default)]
+pub struct OnScreen {
+    fixed: Json,
+    typed: Json,
+}
+
+fn names_nobody(value: &Value) -> bool {
+    is_blank(value) || *value == json!(0) || *value == json!(false)
+}
+
 /// What a page says a list is about.
 struct Scope {
     values: Json,
@@ -184,44 +196,131 @@ impl Drawing<'_> {
         shown && access::may_read(self.who(), field) && field.embedded_list().is_none_or(|l| access::holds(self.who(), l.eyes_only.as_ref()))
     }
 
-    /// The value of a field a list depends on; nothing when it could be the browser's word.
+    /// The value of a field a list depends on; nothing when it could be the browser's word on a record.
     fn trusted(&self, page: &dyn Model, name: &str) -> Option<Value> {
         if let Some(value) = self.scope.get(name) {
             return Some(value.clone());
         }
         let field = page.meta().field(name)?;
-        let as_is = |page: &dyn Model| page.field(name).map(|v| v.to_wire());
         let typed = match self.mode {
             Some(RecordMode::New) => true,
             Some(_) => self.touched && !self.shut(page, field) && name != "id" && !field.editable_only_when_creating,
-            None => !self.shut(page, field),
+            // What the user writes in a page is theirs to say.
+            None => false,
         };
-        if !typed {
-            as_is(page)
-        } else if self.mode.is_some() {
-            None
-        } else {
-            let mut fresh = (page.meta().create)();
-            fresh.open(self.request);
-            as_is(&*fresh)
-        }
+        page.field(name).filter(|_| !typed).map(|v| v.to_wire())
     }
 
+    /// What a page says of a list it has in a field: by what a `context` names, or else by the fields of the same name.
+    /// What the page's own code put in the list says the rest.
     fn scope_of(&self, field: &FieldMeta, list: &TypeMeta, page: &dyn Model) -> Scope {
+        const NONE: &str = "There is no record to work on here.";
         let host = page.meta();
-        let declared = field.subresource.iter().flat_map(|s| &s.context).filter_map(|c| c.split_once('=')).map(|(to, from)| (to.trim(), from.trim()));
-        let declared: Vec<_> = declared.collect();
-        let same = list.fields.iter().map(|f| f.id).filter(|id| self.scope.contains_key(*id) || host.field(id).is_some_and(|f| f.nested().is_none()));
-        let same = same.filter(|id| declared.iter().all(|(to, _)| to != id)).map(|id| (id, id));
+        let declared = field.subresource.iter().flat_map(|s| &s.context).map(|c| c.split_once('=').unwrap_or((c, c)));
+        let declared: Vec<_> = declared.map(|(to, from)| (to.trim(), from.trim())).collect();
+        let is_new = self.mode == Some(RecordMode::New);
+        let held = page.field(field.id).and_then(|f| f.model());
+        let fresh = (list.create)();
         let mut out = Scope { values: Json::new(), without: None };
-        for (to, from) in same.chain(declared.iter().copied()) {
-            let value = self.trusted(page, from).unwrap_or_default();
-            if is_blank(&value) {
-                out.without = Some(if self.mode == Some(RecordMode::New) { "Save the record first" } else { "There is no record to work on here." });
+        let (mut parents, mut fixed, mut empty) = (0, false, 0);
+        for to in list.fields.iter().filter(|f| !f.has_no_value()).map(|f| f.id) {
+            let explicit = declared.iter().find(|(name, _)| *name == to).map(|(_, from)| *from);
+            let from = explicit.unwrap_or(to);
+            let has = self.scope.contains_key(from) || host.field(from).is_some_and(|f| f.nested().is_none());
+            let own = held.and_then(|h| h.field(to)).map(|v| v.to_wire()).filter(|v| !names_nobody(v) && fresh.field(to).is_none_or(|f| f.to_wire() != *v));
+            if !has && explicit.is_none() {
+                out.values.extend(own.map(|own| (to.to_string(), own)));
+                continue;
+            }
+            let value = self.trusted(page, from);
+            if value.is_none() && !is_new && host.field(from).is_some() {
+                out.without = Some(NONE);
+            }
+            let mut value = value.unwrap_or_default();
+            // A number nobody set is 0: a real one when the address or the store gave it.
+            let is_empty = |v: &Value| is_blank(v) || *v == json!(0) && !self.scope.contains_key(from) && (self.mode.is_none() || is_new);
+            if is_empty(&value) {
+                value = own.unwrap_or(value);
+            }
+            // A `context` names the parents: what else the page says under a name of the list's is a filter, not one.
+            if declared.is_empty() || explicit.is_some() {
+                parents += 1;
+                empty += usize::from(is_empty(&value));
+                fixed |= self.mode.is_some() || self.scope.contains_key(from) || host.field(from).is_none_or(|f| self.shut(page, f));
+                if is_new && explicit.is_some() && is_blank(&value) {
+                    out.without = Some("Save the record first");
+                }
             }
             out.values.insert(to.into(), value);
         }
+        if parents > 0 && fixed && empty == parents {
+            out.without = Some(if is_new { "Save the record first" } else { NONE });
+        }
         out
+    }
+
+    /// What is on the screen of a page: what the caller cannot have written, and what they can.
+    pub fn over(&self, page: &dyn Model) -> Self {
+        let mut out = self.clone();
+        let mut screen = OnScreen::default();
+        for (name, value) in &self.scope {
+            screen.fixed.insert(name.clone(), value.clone());
+        }
+        for field in page.meta().fields.iter().filter(|f| !f.has_no_value() && f.nested().is_none() && f.row().is_none()) {
+            let Some(value) = page.field(field.id).map(|v| v.to_wire()) else { continue };
+            let is_fixed = self.mode == Some(RecordMode::View) || self.scope.contains_key(field.id) || self.shut(page, field);
+            if is_fixed { &mut screen.fixed } else { &mut screen.typed }.insert(field.id.into(), value);
+        }
+        out.on_screen = Some(std::sync::Arc::new(screen));
+        out
+    }
+
+    /// A list the application's code shows on its own, in a dialog or in a tree. It is about what the code gave it, if
+    /// that is not what the user wrote: such a list goes with no seal, and is refused.
+    pub fn island_of_view(&self, view: &dyn Model) -> Value {
+        let list = view.meta();
+        let nothing = || Node::new("Div", json!({})).done();
+        let Some(route) = list.route.as_deref().map(normalize_route).filter(|r| !r.is_empty() && !r.contains(':')) else {
+            self.mateu.log(&format!("{} is shown by code and has no route of its own, so nobody can ask it for its rows: give it one with #[ui]", list.name));
+            return nothing();
+        };
+        if !access::holds(self.who(), list.eyes_only.as_ref()) {
+            return nothing();
+        }
+        let mut scope = Scope { values: Json::new(), without: None };
+        for field in list.fields.iter().filter(|f| !f.has_no_value()) {
+            scope.values.extend(view.field(field.id).map(|v| (field.id.to_string(), v.to_wire())));
+        }
+        let screen = self.on_screen.clone().unwrap_or_default();
+        let said: Vec<&Value> = scope.values.values().filter(|v| !names_nobody(v)).collect();
+        let is_in = |values: &Json, value: &Value| values.values().any(|v| text_of(v) == text_of(value));
+        let handed = said.iter().any(|v| is_in(&screen.fixed, v));
+        let written = said.iter().any(|v| is_in(&screen.typed, v) && !is_in(&screen.fixed, v));
+        let shared = list.fields.iter().filter_map(|f| Some((scope.values.get(f.id)?, screen.fixed.get(f.id)?)));
+        // What the page says under the same name, and the list does not, was not handed over.
+        let mut parents = shared.filter(|(own, page)| !names_nobody(own) || names_nobody(page)).peekable();
+        if !handed && parents.peek().is_some() && parents.all(|(own, _)| names_nobody(own)) {
+            scope.without = Some("There is no record to work on here.");
+        }
+        self.island(list, &format!("/{route}"), scope, (!written).then_some("a view"), "_list")
+    }
+
+    fn island(&self, list: &'static TypeMeta, route: &str, scope: Scope, from: Option<&str>, id: &str) -> Value {
+        let mut marks = format!("{route}?{EMBEDDED}=1&{HIDE_TITLE}=1");
+        if !scope.values.is_empty() {
+            marks.push_str(&format!("&_scope={}", scope.values.keys().map(String::as_str).collect::<Vec<_>>().join(",")));
+        }
+        let mut held = obj(json!({EMBEDDED: true, HIDE_TITLE: true}));
+        if let Some(from) = from {
+            let sealed = json!({"from": from, "until": now() + EIGHT_HOURS, "scope": scope.values, "without": scope.without});
+            held.insert(SEAL.into(), self.mateu.sealer().seal(&about(list, self.who()), &obj(sealed)).into());
+        }
+        let mut initial = scope.values;
+        initial.retain(|name, _| list.field(name).is_none_or(|f| access::may_read(self.who(), f)));
+        initial.extend(held);
+        json!({
+            "type": "ServerSide", "id": id, "serverSideType": list.name, "route": marks, "style": FULL_WIDTH, "initialData": initial,
+        })
     }
 
     fn title_of_list(&self, list: &TypeMeta) -> String {
@@ -251,28 +350,18 @@ impl Drawing<'_> {
             Some(route) => format!("/{route}"),
             None => format!("/_subresource/{}/{}", host.name, field.id),
         };
-        let sealed = json!({"from": format!("{}.{}", host.name, field.id), "until": now() + EIGHT_HOURS, "scope": scope.values, "without": scope.without});
-        let seal = self.mateu.sealer().seal(&about(list, self.who()), &obj(sealed));
-        let mut marks = format!("{route}?{EMBEDDED}=1&{HIDE_TITLE}=1");
-        if !scope.values.is_empty() {
-            marks.push_str(&format!("&_scope={}", scope.values.keys().map(String::as_str).collect::<Vec<_>>().join(",")));
-        }
+        let mut island = self.island(list, &route, scope, Some(&format!("{}.{}", host.name, field.id)), &format!("_{}{}", self.prefix, field.id));
+        let mut marks = island["route"].as_str().unwrap_or_default().to_string();
         if options.load.as_deref() != Some("EAGER") {
             marks.push_str("&_lazy=1");
         }
-        marks.push_str(&format!("&{SEAL}={seal}"));
-        let id = format!("_{}{}", self.prefix, field.id);
+        marks.push_str(&format!("&{SEAL}={}", island["initialData"][SEAL].as_str().unwrap_or_default()));
         let app = json!({
             "title": "", "variant": "MEDIATOR", "route": route, "homeRoute": marks, "homeConsumedRoute": route, "homeServerSideType": list.name,
             "serverSideType": list.name, "layout": "SINGLE_SLOT", "rootRoute": "_empty", "style": FULL_WIDTH,
         });
-        let mut initial = scope.values;
-        initial.retain(|name, _| list.field(name).is_none_or(|f| access::may_read(self.who(), f)));
-        initial.extend(obj(json!({EMBEDDED: true, HIDE_TITLE: true, SEAL: seal})));
-        let island = json!({
-            "type": "ServerSide", "id": id, "serverSideType": list.name, "route": marks, "style": FULL_WIDTH, "initialData": initial,
-            "children": [Node::new("App", app).id(&format!("{id}_app")).style(FULL_WIDTH).done()],
-        });
+        island["children"] = json!([Node::new("App", app).id(&format!("_{}{}_app", self.prefix, field.id)).style(FULL_WIDTH).done()]);
+        island["route"] = marks.into();
         let title = self.title_of_list(list);
         let repeated = said.iter().any(|s| s.trim().eq_ignore_ascii_case(title.trim()));
         let mut content = vec![];

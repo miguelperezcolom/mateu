@@ -177,7 +177,7 @@ struct BookingPage {
     calls: Calls,
 }
 
-/// The booking is typed by the user: whose lists these are cannot be taken from what they say.
+/// The booking is chosen by the user: the lists are about it.
 #[ui("/typed", title = "Typed")]
 #[derive(Default)]
 struct TypedPage {
@@ -389,15 +389,19 @@ async fn the_seal_is_of_who_was_given_it_and_a_list_with_no_address_needs_it() {
 }
 
 #[tokio::test]
-async fn a_list_is_not_about_what_the_user_typed() {
+async fn a_list_is_about_what_the_user_chose() {
     let mateu = app();
+    // The field is theirs to change, as in page-parent.json: `typed`.
     let page = say(&mateu, json!({"route": "/typed", "componentState": {"bookingId": "8"}})).await;
     let island = find(&page, &|n| n["serverSideType"] == "Notes").unwrap();
-    let body = |action: &str| json!({"route": island["route"], "actionId": action, "componentState": island["initialData"]});
-    let before = calls();
-    assert_eq!(names(&say(&mateu, body("search")).await), json!([]));
-    assert_eq!(say(&mateu, body("new")).await["messages"][0]["text"], "There is no record to work on here.");
-    assert_eq!(calls(), before);
+    let state = |booking: &str| {
+        let mut state = island["initialData"].clone();
+        state["bookingId"] = booking.into();
+        state
+    };
+    let honest = say(&mateu, json!({"route": island["route"], "actionId": "search", "componentState": state("8")})).await;
+    let forged = say(&mateu, json!({"route": island["route"], "actionId": "search", "componentState": state("7")})).await;
+    assert_eq!(names(&honest), names(&forged));
 }
 
 #[tokio::test]

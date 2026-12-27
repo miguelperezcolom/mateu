@@ -273,7 +273,7 @@ impl Written {
         Ok(match shape {
             Flag => match self.single()? {
                 Some(value) => quote!(m.#name = ::mateu::__private::Assign::assign(#value);),
-                None => quote_spanned!(span=> m.#name = ::mateu::__private::Assign::assign(true);),
+                None => quote_spanned!(ours(span)=> m.#name = ::mateu::__private::Assign::assign(true);),
             },
             Value => match self.single()? {
                 Some(value) => {
@@ -281,12 +281,12 @@ impl Written {
                     let value = assigned(value);
                     quote!(m.#name = Some(#value);)
                 }
-                None => quote_spanned!(span=> m.#name = Some(::core::default::Default::default());),
+                None => quote_spanned!(ours(span)=> m.#name = Some(::core::default::Default::default());),
             },
             Kind(kind) => {
                 self.bare()?;
                 let kind = Ident::new(kind, span);
-                quote_spanned!(span=> m.kind = ::mateu::meta::Kind::#kind;)
+                quote_spanned!(ours(span)=> m.kind = ::mateu::meta::Kind::#kind;)
             }
             Struct(ty, positional) => {
                 let built = self.build(&written, ty, positional)?;
@@ -356,13 +356,13 @@ fn assigned(value: &Expr) -> TokenStream {
         && name.to_string().contains(|c: char| c.is_lowercase())
     {
         // A type, as in `menu_item(view = Orders)`.
-        return quote_spanned!(value.span()=> Some(<#path as ::mateu::Model>::describe));
+        return quote_spanned!(ours(value.span())=> Some(<#path as ::mateu::Model>::describe));
     }
     let span = match value {
         Expr::Unary(ExprUnary { op: UnOp::Neg(_), expr, .. }) => expr.span(),
         _ => value.span(),
     };
-    quote_spanned!(span=> ::mateu::__private::Assign::assign(#value))
+    quote_spanned!(ours(span)=> ::mateu::__private::Assign::assign(#value))
 }
 
 fn pair(value: &Expr) -> syn::Result<TokenStream> {
@@ -415,4 +415,9 @@ fn distance(a: &str, b: &str) -> usize {
         }
     }
     d[a.len()][b.len()]
+}
+
+/// The place of a token, for the names of the generated code: one that comes through another macro has names of its own.
+fn ours(span: proc_macro2::Span) -> proc_macro2::Span {
+    span.resolved_at(proc_macro2::Span::call_site())
 }

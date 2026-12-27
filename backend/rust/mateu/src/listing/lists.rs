@@ -308,7 +308,16 @@ impl<'a> Served<'a> {
                 }
                 let holder = filters.or_else(|| self.meta.records().into_iter().find(has)).unwrap_or(self.meta);
                 let said = self.params.iter().chain(&self.scope).map(|(k, v)| (k.clone(), v.clone())).collect();
-                options_of_a_record(self.ex, holder, &said, self.params.clone()).await
+                let form = match at {
+                    At::Record(form) => Some(form),
+                    At::List => self.named().first().map(|id| Form::of(RecordMode::Edit, id)),
+                };
+                let on_screen = match &form {
+                    Some(form) if filters.is_none() => Some((self.drawing_of(form), self.on_screen(&*list, form, &state).await?.0)),
+                    _ => None,
+                };
+                let on_screen = on_screen.as_ref().map(|(drawing, record)| (drawing, &**record));
+                options_of_a_record(self.ex, holder, on_screen, &said, self.params.clone()).await
             }
             (_, at) => self.other(&mut *list, abilities, at, &state).await,
         }
@@ -437,17 +446,21 @@ impl<'a> Served<'a> {
         let mode = if in_place { RecordMode::Edit } else { RecordMode::View };
         let form = Form { mode, id: id.clone(), in_place, touched: false };
         let mut record = None;
-        if let Some(id) = &id {
-            if self.find(list, id, in_place).await?.is_some() {
-                record = Some(self.on_screen(list, &form, state).await?.0);
-            }
+        if let Some(id) = &id
+            && self.find(list, id, in_place).await?.is_some()
+        {
+            record = Some(self.on_screen(list, &form, state).await?.0);
         }
         let record: Option<Arc<dyn Model>> = record.map(Arc::from);
         let drawing = self.drawing_of(&form);
         let held = record.as_ref().map(|r| drawing.state_of(&**r)).unwrap_or_default();
         let effect = self.ex.run_of_list(&drawing, list, action, &held, record.clone().map(Record)).await?;
         let (rest, refresh) = without_refresh(effect);
-        let told = self.ex.answer(&drawing, list, rest);
+        // What the button shows is about the record it was pressed on.
+        let told = match &record {
+            Some(record) => self.ex.answer(&drawing, &**record, rest),
+            None => self.ex.answer(&drawing, list, rest),
+        };
         if !refresh {
             return Ok(told);
         }

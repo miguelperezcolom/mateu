@@ -25,7 +25,7 @@ impl Drawing<'_> {
     pub fn map_component(&self, component: &Component) -> Value {
         let wire_type = component.wire_type.as_str();
         if let Some((_, Prop::View(view))) = component.props.first() {
-            return self.embedded(&**view);
+            return if view.meta().is_list() { self.island_of_view(&**view) } else { self.embedded(&**view) };
         }
         let mut props = Json::new();
         let mut children = vec![];
@@ -63,6 +63,7 @@ impl Drawing<'_> {
             Prop::Groups(groups) => {
                 groups.iter().map(|g| g.iter().map(|(n, p)| (n.clone(), self.map_prop(p))).collect::<Json>().into()).collect::<Vec<Value>>().into()
             }
+            Prop::View(view) if view.meta().is_list() => self.island_of_view(&**view),
             Prop::View(view) => self.embedded(&**view),
         }
     }

@@ -4,7 +4,8 @@
 //! posted value is not looked at; what they may not see is neither sent nor read.
 
 use super::access;
-use super::drawing::Drawing;
+use super::drawing::{Drawing, RecordMode};
+use super::fields::stereotype;
 use super::rows;
 use super::same_rows;
 use super::validation::is_blank;
@@ -90,7 +91,7 @@ fn locked_columns(drawing: &Drawing, row: &dyn Model) -> bool {
 impl Drawing<'_> {
     /// Whether the caller cannot change the field here and now.
     pub fn shut(&self, page: &dyn Model, field: &FieldMeta) -> bool {
-        !self.editable(page.meta(), field) || self.read_only(page, field, false) || field.disabled.as_deref() == Some("") || page.hooks().is_disabled(field.id)
+        !self.may_write(page.meta(), field) || self.read_only(page, field, false) || locked_by_its_page(page, field)
     }
 
     /// What the caller may see of a page's fields.
@@ -239,7 +240,7 @@ impl Drawing<'_> {
                 }
             } else if field.row().is_some() {
                 self.bind_rows(page, field, state, sealed.get(&key), &key, shut, depth, read);
-            } else if let Some(value) = sealed.get(&key) {
+            } else if let Some(value) = sealed.get(&key).filter(|_| shut || !self.is_unlocked_by_its_page(page, field)) {
                 self.assign(page, field, value);
             } else if let Some(value) = state.get(field.id).filter(|_| !shut) {
                 if self.assign(page, field, value) {
@@ -250,19 +251,36 @@ impl Drawing<'_> {
             }
         }
         // The page itself can say that a field is locked, once it knows its other values.
-        let closed: Vec<_> = written.into_iter().filter(|f| page.hooks().is_read_only(f.id) || page.hooks().is_disabled(f.id)).collect();
-        if !closed.is_empty() {
-            let fresh = (meta.create)();
+        // One that is locked takes back its value, and with it others can be locked too.
+        let fresh = (meta.create)();
+        loop {
+            let (closed, open): (Vec<_>, Vec<_>) = written.into_iter().partition(|f| page.hooks().is_read_only(f.id) || locked_by_its_page(page, f));
+            if closed.is_empty() {
+                break;
+            }
             for field in closed {
-                if let Some(value) = fresh.field(field.id) {
-                    self.assign(page, field, &value.to_wire());
+                let kept = sealed.get(&format!("{prefix}{}", field.id)).cloned();
+                if let Some(value) = kept.or_else(|| fresh.field(field.id).map(|v| v.to_wire())) {
+                    self.assign(page, field, &value);
                 }
             }
+            written = open;
         }
     }
 
     fn may_write(&self, owner: &TypeMeta, field: &FieldMeta) -> bool {
-        self.editable(owner, field) && !field.generated_value && field.disabled.as_deref() != Some("")
+        self.editable(owner, field)
+            && !field.generated_value
+            && field.disabled.as_deref() != Some("")
+            && !field.always_hidden()
+            && !is_in_a_shown_section(owner, field)
+            && !(field.editable_only_when_creating && self.mode != Some(RecordMode::New))
+            && !is_only_shown(&stereotype(field, Some(owner)))
+    }
+
+    /// Whether only what the page itself says locks the field: it says it again of what the browser sends.
+    fn is_unlocked_by_its_page(&self, page: &dyn Model, field: &FieldMeta) -> bool {
+        self.mode.is_none() && self.may_write(page.meta(), field)
     }
 
     fn assign(&self, page: &mut dyn Model, field: &FieldMeta, value: &Value) -> bool {
@@ -331,13 +349,65 @@ impl Drawing<'_> {
     /// not be what they say it is.
     pub fn checked_state(&self, page: &dyn Model, posted: &Json) -> Json {
         let mut out = posted.clone();
-        for field in page.meta().fields.iter().filter(|f| field_is_plain(f) && self.shut(page, f)) {
-            if let Some(value) = page.field(field.id) {
-                out.insert(field.id.into(), value.to_wire());
-            }
-        }
+        self.check(page, &mut out, false, 0);
         out
     }
+
+    /// What a call made for a page is asked with: what the request says of what is not the page's, and what the page has.
+    pub fn asked_with(&self, page: &dyn Model, mut said: Json) -> Json {
+        fn values(page: &dyn Model, depth: usize) -> Json {
+            let mut out = Json::new();
+            for field in page.meta().fields.iter().filter(|f| !f.has_no_value() && f.row().is_none()) {
+                let Some(value) = page.field(field.id) else { continue };
+                let wire = match value.model() {
+                    Some(nested) if depth < MAX_DEPTH => values(nested, depth + 1).into(),
+                    Some(_) => continue,
+                    None => value.to_wire(),
+                };
+                out.insert(field.id.into(), wire);
+            }
+            out
+        }
+        said.retain(|key, _| page.meta().field(key.split(['-', '.']).next().unwrap_or_default()).is_none_or(|f| f.row().is_some()));
+        said.extend(values(page, 0));
+        said
+    }
+
+    fn check(&self, page: &dyn Model, state: &mut Json, shut: bool, depth: usize) {
+        for field in page.meta().fields.iter().filter(|f| depth < MAX_DEPTH && (field_is_plain(f) || f.nested().is_some())) {
+            let Some(value) = page.field(field.id) else { continue };
+            let shut = shut || !access::may_read(self.who(), field) || self.shut(page, field);
+            if field.nested().is_none() {
+                if shut {
+                    state.insert(field.id.into(), value.to_wire());
+                }
+                continue;
+            }
+            let Some(nested) = value.model() else { continue };
+            // A form inside says its values twice: in its object, and each under its own key.
+            let mut inside = nested_state(state, field.id).unwrap_or_default();
+            self.check(nested, &mut inside, shut, depth + 1);
+            state.extend(inside.iter().map(|(k, v)| (format!("{}-{k}", field.id), v.clone())));
+            state.insert(field.id.into(), inside.into());
+        }
+    }
+}
+
+/// A section drawn dense, or as a list of properties, has no inputs. It goes from the field that opens it to the next.
+fn is_in_a_shown_section(owner: &TypeMeta, field: &FieldMeta) -> bool {
+    let upto = owner.fields.iter().position(|f| f.id == field.id).map_or(0, |at| at + 1);
+    let section = owner.fields[..upto].iter().rev().find_map(|f| f.section.as_ref());
+    section.is_some_and(|s| s.dense || s.property_list)
+}
+
+fn locked_by_its_page(page: &dyn Model, field: &FieldMeta) -> bool {
+    let hooks = page.hooks();
+    hooks.is_disabled(field.id) || hooks.is_hidden(field.id) || hooks.stereotype_of(field.id).is_some_and(|s| is_only_shown(&s))
+}
+
+/// A look with nothing to write in.
+fn is_only_shown(stereotype: &str) -> bool {
+    ["plainText", "text", "notice", "badge", "bulletedList"].contains(&stereotype)
 }
 
 fn field_is_plain(field: &FieldMeta) -> bool {

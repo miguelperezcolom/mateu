@@ -45,6 +45,8 @@ pub struct Drawing<'a> {
     pub scope: Json,
     /// The ones that anybody who writes an address cannot say.
     pub fixed: Vec<String>,
+    /// The page around what the application's code shows.
+    pub on_screen: Option<std::sync::Arc<crate::listing::OnScreen>>,
     /// What is already written around the page: it does not say it again.
     pub titles: Vec<String>,
     /// How many rows the lists of the page have, by field, when it says it.
@@ -88,6 +90,7 @@ impl<'a> Drawing<'a> {
             record: None,
             scope: Json::new(),
             fixed: vec![],
+            on_screen: None,
             titles: vec![],
             counts: Json::new(),
             touched: false,

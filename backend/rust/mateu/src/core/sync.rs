@@ -141,7 +141,7 @@ impl Exchange<'_> {
         }
         let target = self.target(drawing, page)?;
         let of = part(page, &target.path).ok_or_else(|| no_such(id, meta))?;
-        self.ensure_offered(drawing, of, &target, state)?;
+        self.ensure_offered(drawing, page, of, &target, state)?;
         let action = target.action;
         if (action.toolbar.is_some() || action.button.is_some()) && action.for_grid().is_none() {
             let broken = drawing.violations(page, unread);
@@ -170,8 +170,8 @@ impl Exchange<'_> {
         record: Option<Record>,
     ) -> Result<Effect, ActionError> {
         let target = Target { page: list.meta(), action, path: vec![], prefix: String::new() };
-        if let Err(refused) = self.ensure_offered(drawing, list, &target, stored) {
-            self.ensure_offered(drawing, list, &target, &self.rq.component_state)?;
+        if let Err(refused) = self.ensure_offered(drawing, list, list, &target, stored) {
+            self.ensure_offered(drawing, list, list, &target, &self.rq.component_state)?;
             return Err(if refused.find::<Forbidden>().is_some() { refused } else { UserError::new(NO_LONGER_POSSIBLE).into() });
         }
         let mut call = self.call(&target, stored);
@@ -183,7 +183,7 @@ impl Exchange<'_> {
     pub async fn run_own(&self, drawing: &Drawing<'_>, made: &mut Made, action: &'static ActionMeta) -> Result<Effect, ActionError> {
         let meta = made.page.meta();
         let target = Target { page: meta, action, path: vec![], prefix: String::new() };
-        self.ensure_offered(drawing, &*made.page, &target, &made.state)?;
+        self.ensure_offered(drawing, &*made.page, &*made.page, &target, &made.state)?;
         let call = self.call(&target, &made.state);
         made.page.run(action.id, &call).await.ok_or_else(|| no_such(action.id, meta))?
     }
@@ -225,7 +225,8 @@ impl Exchange<'_> {
         Ok(Target { page: owner, action, path, prefix })
     }
 
-    fn ensure_offered(&self, drawing: &Drawing, of: &dyn Model, target: &Target, state: &Json) -> Result<(), ActionError> {
+    /// `page`: what the request is for; `of`: it, or the form inside it whose action it is.
+    fn ensure_offered(&self, drawing: &Drawing, page: &dyn Model, of: &dyn Model, target: &Target, state: &Json) -> Result<(), ActionError> {
         let id = target.action.id;
         access::ensure_may_run(self.request.identity.as_ref(), target.action)?;
         if of.hooks().is_hidden(id) {
@@ -250,11 +251,9 @@ impl Exchange<'_> {
         let Ok(condition_read) = Expression::parse(&condition) else { return Ok(()) };
         let nested = if target.path.is_empty() { state.clone() } else { nested_at(state, &target.path) };
         let selection = selection(state, &nested, target);
-        let mut held = state.clone();
-        if target.path.is_empty() {
-            held = drawing.checked_state(of, state);
-        }
-        let scope = obj(json!({"state": held, "appState": self.rq.app_state, "selection": selection, "selectionCount": selection.len()}));
+        let over = |held: &Json| obj(json!({"state": held, "appState": self.rq.app_state, "selection": selection, "selectionCount": selection.len()}));
+        let checked = drawing.checked_state(page, state);
+        let scope = over(&checked);
         let enabled = condition_read.holds(&scope).unwrap_or_else(|why| {
             self.mateu.log(&format!(
                 "refused: '{id}' of {} is enabled when \"{condition}\", which cannot be evaluated over what the page holds ({why})",
@@ -265,7 +264,14 @@ impl Exchange<'_> {
         if enabled {
             return Ok(());
         }
-        let reason = when.disabled_reason.map(|r| filled(&r, &scope)).filter(|r| !r.trim().is_empty());
+        // The record changed since the page was drawn.
+        if drawing.record.is_some() && condition_read.holds(&over(state)).unwrap_or(false) {
+            return Err(UserError::new(NO_LONGER_POSSIBLE).into());
+        }
+        let reason = when
+            .disabled_reason
+            .map(|r| filled(&r, &over(&access::readable(self.request.identity.as_ref(), page.meta(), checked.clone()))))
+            .filter(|r| !r.trim().is_empty());
         Err(UserError::new(reason.unwrap_or_else(|| NOT_AVAILABLE.into())).into())
     }
 
@@ -313,6 +319,7 @@ impl Exchange<'_> {
                 ..Increment::default()
             },
             Effect::Show(mut component) => {
+                let drawing = &drawing.over(page);
                 let is_panel = component.wire_type() == "ActionPanel";
                 if is_panel {
                     component.put("inline", Prop::Json(false.into()));
