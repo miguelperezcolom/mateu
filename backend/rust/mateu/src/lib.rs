@@ -79,6 +79,7 @@ pub mod prelude {
 /// For the macros' output only.
 #[doc(hidden)]
 pub mod __private {
+    pub use crate::core::request::final_address;
     pub use crate::model::model_to_wire;
     pub use crate::probe::{self, Actions};
     pub use serde_json::Value;

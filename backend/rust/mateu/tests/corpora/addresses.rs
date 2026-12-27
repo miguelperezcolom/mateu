@@ -375,3 +375,13 @@ fn what_is_left_out() {
     let known: Vec<&str> = ["closed", "one", "edit", "new", "menu", "presence", "final", "about"].into_iter().chain(ALONE.map(|(n, _)| n)).collect();
     assert!(table.as_object().unwrap().keys().all(|k| known.contains(&k.as_str())), "a table is not walked");
 }
+
+#[test]
+fn an_address_is_read_in_one_way() {
+    let table = table("who-sees-what/addresses");
+    let cases = list(&table["final"]);
+    assert_eq!(cases.len(), 13);
+    for case in cases {
+        assert_eq!(mateu::__private::final_address(case[0].as_str().unwrap()), case[1].as_str().unwrap());
+    }
+}

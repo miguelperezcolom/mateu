@@ -64,6 +64,9 @@ works in its own folder and reads the core; it changes the core only to fix it.
 
 - `tests/corpora/` walks the access tables all the backends share (`conformance/who-sees-what`, `lists-in-tabs`). The
   head of each file names the TypeScript test it follows and every case it leaves out, with the reason.
+  They are not in the published crate, and need the repository.
+- `master-detail` and `master-detail-home` of `page-kinds.json` are not walked: this backend, as TypeScript's, has no
+  page of that kind. A list beside the detail of its rows is `CollectionDetail`.
 - Not read by any page yet: the query of an address (`?ownerId=…`). It says nothing of any field.
 
 ## Decisions
