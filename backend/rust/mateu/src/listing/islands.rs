@@ -66,6 +66,8 @@ impl<'a> Served<'a> {
         let path = rq.path();
         let refused = |why: &str| ActionError::from(Forbidden(format!("{why}: /{path}")));
         let mut of_a_page = true;
+        let seal = rq.component_state.get(SEAL).and_then(Value::as_str).or(marker(&rq.route, SEAL)).unwrap_or_default();
+        let is_marked = marked(rq, EMBEDDED);
         let (list, from, base) = if let Some(rest) = path.strip_prefix("_subresource/") {
             let mut parts = rest.split('/');
             let (host, field) = (parts.next().unwrap_or_default(), parts.next().unwrap_or_default());
@@ -76,17 +78,21 @@ impl<'a> Served<'a> {
             let drawing = Drawing::new(ex.mateu, ex.request, &rq.route);
             let of = owner.field(field).filter(|f| drawing.offers_list(f)).and_then(FieldMeta::embedded_list);
             (of.ok_or_else(|| refused("no such list"))?, Some(format!("{host}.{field}")), format!("_subresource/{host}/{field}"))
-        } else if marked(rq, EMBEDDED) {
+        } else if is_marked || !seal.is_empty() {
             let Some((list, prefix)) = ex.mateu.registry().resolve_by_prefix(path).filter(|(p, _)| p.is_list()) else { return Ok(None) };
             (list, None, prefix)
         } else {
             return Ok(None);
         };
-        let seal = rq.component_state.get(SEAL).and_then(Value::as_str).or(marker(&rq.route, SEAL)).unwrap_or_default();
+        let of_a_field = from.is_some();
         let sealed = ex.mateu.sealer().open(&about(list, who), seal).filter(|sealed| {
             let of_another = from.is_some_and(|from| sealed.get("from").and_then(Value::as_str) != Some(&from));
             !of_another && sealed.get("until").and_then(Value::as_u64).is_some_and(|until| until >= now())
         });
+        // The seal of another list says nothing of this one, which is asked for at its own address.
+        if sealed.is_none() && !is_marked && !of_a_field {
+            return Ok(None);
+        }
         // Of a list with no fields its page can say nothing, and there is nothing to forge.
         if sealed.is_none() && !(of_a_page && list.fields.is_empty()) {
             return Err(refused("a list without the seal of its page"));

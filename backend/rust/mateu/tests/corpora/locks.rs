@@ -2,8 +2,8 @@
 //! change is not the request's to say, for the lists of a page, the calls made for it and its buttons.
 //!
 //! Left out of `editable-now`, by name: the kinds `notice` and `text` (no such fields); the `unlocks` whose `asks` is null
-//! (a page with no signature is not asked to be loaded again); `fails` (there are no setters); `markers` (the list of
-//! TypeScript's decorators); and `yaml`, which is not walked yet.
+//! (a page with no signature is not asked to be loaded again); `fails` (there are no setters); and `markers` (the list
+//! of TypeScript's decorators).
 //!
 //! The query of an address is read by nobody here, so a request that says something in it is the honest one.
 
@@ -384,4 +384,41 @@ async fn a_call_is_made_for_what_the_page_says() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[tokio::test]
+async fn a_page_with_no_class_locks_too() {
+    let table = table("lists-in-tabs/editable-now");
+    let yaml = &table["yaml"];
+    let free = yaml["free"].as_str().unwrap();
+    let kinds: Vec<_> = list(&yaml["kinds"]).iter().map(|k| k.as_str().unwrap()).chain([free]).collect();
+    assert_eq!(kinds.len(), 4);
+    for kind in kinds {
+        let lock = if kind == free { "required: false".into() } else { yaml["lock"].as_str().unwrap().replace("<kind>", kind) };
+        let field = yaml["field"].as_str().unwrap().replace("<lock>", &lock);
+        let route = format!("now-yaml-{kind}");
+        let routes = format!("type: Routes\nroutes:\n  - {{route: {route}, layout: {route}.yaml, state: {{bookingId: A}}}}\n");
+        let source = r#"{url: "http://up.test/now/${state.bookingId}", method: GET, proxy: true}"#;
+        let actions = format!("actions:\n  - id: load\n    restAction:\n      source: {source}\n");
+        let page = format!("{actions}layout:\n  type: VerticalLayout\n  content:\n    - {field}\n");
+        let mateu = with_files(fetching(Mateu::new()), [("routes.yaml".to_string(), routes), (format!("{route}.yaml"), page)]).unwrap();
+        let load = json!({"_sourceKind": "action", "_sourceId": "load"});
+        let b = json!({"bookingId": "B"});
+        // Somebody signed in with no role that matters, nobody at all, and who has it.
+        for role in ["u", "", "boss"] {
+            for (state, parameters) in [(&b, json!({})), (&json!({}), json!({})), (&json!({"bookingId": "A"}), b.clone())] {
+                let says_b = *state == b || parameters == b;
+                let asks = if kind != free && role != "boss" {
+                    "A"
+                } else if says_b {
+                    "B"
+                } else {
+                    ""
+                };
+                done();
+                send(&mateu, role, &format!("/{route}"), "__restfetch__", state, &extended(&load, &parameters)).await;
+                assert_eq!(done(), [format!("call /now/{asks}")], "{kind} for {role:?}: {state} {parameters}");
+            }
+        }
+    }
 }

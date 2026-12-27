@@ -10,14 +10,13 @@
 //!   `changing`, `opened`: they are about a page object the request can fill in part. Here what the caller cannot
 //!   change is never read from the request (`locks.rs`), so there is no such page.
 //! - `asked-off`, `asked-inside`, `asked-loaded`: the query of an address is read by nobody.
-//! - `master-detail`, `master-detail-home`, `collection-detail`, `editable-view`, `section-path`, `new-record`: not walked
-//!   yet. Their lists are drawn by the same `scope_of`.
+//! - `master-detail`, `master-detail-home`: there is no such page in this backend, as in TypeScript.
 //! - `crud-homeless` and `listing-homeless` outside a sub-resource: a list needs an address to be asked at.
 
 use crate::support::*;
 use mateu::component::{Dialog, Drawer};
 use mateu::prelude::*;
-use mateu::{Component, Mateu, Route};
+use mateu::{Component, Mateu, RequestContext, Route};
 use serde_json::{Value, json};
 
 #[model]
@@ -42,6 +41,7 @@ macro_rules! crud {
                 Ok(vec![])
             }
             async fn get(&self, id: &str) -> Result<Option<Child>, ActionError> {
+                did(format!("get of {}", self.parent_id));
                 Ok((id == "c1").then(|| Child { id: "c1".into(), parent_id: "A".into(), ..Child::default() }))
             }
             async fn save(&self, one: Child) -> Result<(), ActionError> {
@@ -130,7 +130,7 @@ macro_rules! places {
             rows: $list,
         }
         impl mateu::Page for $page {
-            fn opened(&mut self, _: &mateu::RequestContext) {
+            fn opened(&mut self, _: &RequestContext) {
                 self.section.parent_id = self.parent_id.clone();
             }
         }
@@ -169,9 +169,121 @@ struct ListingHeld {
     rows: KindListing,
 }
 
+/// What a page shows inside another.
+#[model]
+#[derive(Default)]
+struct Shown {
+    #[field(read_only)]
+    parent_id: String,
+    #[field(subresource)]
+    rows: KindCrud,
+}
+#[ui("/kinds/editable-view")]
+struct Editable {
+    #[field(read_only)]
+    parent_id: String,
+}
+impl Default for Editable {
+    fn default() -> Self {
+        Self { parent_id: "A".into() }
+    }
+}
+impl EditableView for Editable {
+    type Record = Shown;
+    async fn load(&self, _: &RequestContext) -> Result<Shown, ActionError> {
+        Ok(Shown { parent_id: self.parent_id.clone(), ..Shown::default() })
+    }
+    async fn save(&self, _: Shown, _: &RequestContext) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+#[model]
+#[derive(Default)]
+struct Collection {
+    #[field(read_only)]
+    parent_id: String,
+}
+impl Collection {
+    fn embedded(&self) -> Component {
+        Component::view(KindCrud { parent_id: self.parent_id.clone() })
+    }
+}
+impl CollectionDetail for Collection {
+    type Row = String;
+    async fn rows(&self, _: &str, _: &RequestContext) -> Result<Vec<String>, ActionError> {
+        Ok(vec!["r1".into()])
+    }
+    fn id_of(&self, row: &String) -> String {
+        row.clone()
+    }
+    fn title_of(&self, row: &String) -> String {
+        row.clone()
+    }
+    fn detail(&self, _: &String) -> Component {
+        self.embedded()
+    }
+    fn empty_detail(&self) -> Component {
+        self.embedded()
+    }
+}
+#[model]
+#[derive(Default)]
+struct SectionPath {
+    parent_id: String,
+    section: Shown,
+}
+impl mateu::Page for SectionPath {
+    fn opened(&mut self, _: &RequestContext) {
+        self.section.parent_id = self.parent_id.clone();
+    }
+}
+
+/// A record with a list about its `id`.
+macro_rules! unsaved {
+    ($route:literal $list:ident $record:ident $rows:ident) => {
+        #[model]
+        #[derive(Default)]
+        struct $record {
+            id: String,
+            #[field(subresource(context = ["parentId=id"]))]
+            rows: $rows,
+        }
+        #[ui($route)]
+        #[derive(Default)]
+        struct $list {}
+        impl Crud for $list {
+            type Row = $record;
+            async fn fetch(&self, _: &str) -> Result<Vec<$record>, ActionError> {
+                Ok(vec![])
+            }
+            async fn get(&self, _: &str) -> Result<Option<$record>, ActionError> {
+                Ok(None)
+            }
+            async fn save(&self, _: $record) -> Result<(), ActionError> {
+                Ok(())
+            }
+            async fn delete(&self, _: &str) -> Result<(), ActionError> {
+                Ok(())
+            }
+        }
+    };
+}
+unsaved!("/states/unsaved" NewRecord Unsaved KindCrud);
+unsaved!("/states/unsaved-too" NewRecordToo UnsavedToo HomelessCrud);
+
 fn server() -> Mateu {
-    let app = Mateu::new().page::<KindCrud>().page::<KindListing>().page::<KindWizard>().secret("s3cret").log(|_| {});
-    app.route(Route::to::<CrudPage>("places/crud/:parentId"))
+    let app = Mateu::new()
+        .page::<KindCrud>()
+        .page::<KindListing>()
+        .page::<KindWizard>()
+        .page::<Editable>()
+        .page::<NewRecord>()
+        .page::<NewRecordToo>()
+        .secret("s3cret")
+        .log(|_| {});
+    app.route(Route::to::<Collection>("kinds/collection-detail/:parentId"))
+        .route(Route::to::<SectionPath>("kinds/section-path/:parentId"))
+        .route(Route::to::<CrudPage>("places/crud/:parentId"))
         .route(Route::to::<CrudHeld>("held/crud/:parentId"))
         .route(Route::to::<ListingPage>("places/listing/:parentId"))
         .route(Route::to::<ListingHeld>("held/listing/:parentId"))
@@ -268,7 +380,64 @@ async fn a_child_is_saved_under_the_parent_its_list_is_of() {
             done();
             let answer =
                 ask(&mateu, "", json!({"route": route, "consumedRoute": "_empty", "serverSideType": name, "actionId": action, "componentState": state})).await;
-            assert_eq!(done(), ["save A/A/B"], "{action} at {route}: {}", brief(&answer));
+            let did: Vec<_> = done().into_iter().filter(|d| d.starts_with("save")).collect();
+            assert_eq!(did, ["save A/A/B"], "{action} at {route}: {}", brief(&answer));
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_page_of_another_shape_says_the_parent_too() {
+    let table = table("lists-in-tabs/page-kinds");
+    let mateu = server();
+    for (kind, inner, at) in [
+        ("editable-view", "", "/kinds/editable-view"),
+        ("editable-view", "", "/kinds/editable-view/edit"),
+        ("editable-view", "edit", "/kinds/editable-view"),
+        ("collection-detail", "", "/kinds/collection-detail/A"),
+        ("collection-detail", "", "/kinds/collection-detail/A?selected=r1"),
+        ("section-path", "", "/kinds/section-path/A"),
+    ] {
+        assert_eq!(table["kinds"][kind]["answers"], "A");
+        for state in [json!({}), json!({"parentId": "B", "section": {"parentId": "B"}, "section-parentId": "B", "rows": {"parentId": "B"}})] {
+            let answer = ask(&mateu, "", json!({"route": at, "consumedRoute": at.split('?').next(), "actionId": inner, "componentState": state})).await;
+            let found = islands(answer.as_ref().unwrap(), "KindCrud");
+            assert_eq!(found.len(), 1, "{kind} at {at}: {}", brief(&answer));
+            for (route, own) in found {
+                assert_eq!(search(&mateu, "KindCrud", &route, &own).await, ["of A"], "{kind} at {at} with {state}");
+                assert_eq!(search(&mateu, "KindCrud", &route, &extended(&own, &json!({"parentId": "B"}))).await, ["of A"], "{kind} at {at}");
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_record_not_stored_yet_has_no_rows_and_asks_for_none() {
+    let mateu = server();
+    for (home, page, name) in [("/states/unsaved", "NewRecord", "KindCrud"), ("/states/unsaved-too", "NewRecordToo", "HomelessCrud")] {
+        for state in [json!({}), json!({"id": "B", "parentId": "B"})] {
+            done();
+            let form = json!({"route": format!("{home}/new"), "consumedRoute": home, "serverSideType": page, "componentState": state});
+            let (route, own) = islands(&ask(&mateu, "", form).await.unwrap(), name).remove(0);
+            let (base, query) = route.split_once('?').unwrap();
+            let send = |action: &str, inner: &str, markers: bool| {
+                let route = if markers { format!("{base}{inner}?{query}") } else { format!("{base}{inner}") };
+                let kept = if markers { own.clone() } else { json!({"_seal": own["_seal"]}) };
+                let rq = json!({"route": route, "consumedRoute": base, "serverSideType": name, "actionId": action, "componentState": extended(&kept, &state)});
+                let mateu = &mateu;
+                async move { ask(mateu, "", rq).await }
+            };
+            let found = send("search", "", true).await.unwrap();
+            assert_eq!(found["fragments"][0]["data"]["crud"]["page"]["content"], json!([]));
+            assert_eq!(list(&send("", "", true).await.unwrap()["fragments"]).len(), 1);
+            assert_eq!(send("new", "", true).await.unwrap()["messages"][0]["text"], "Save the record first");
+            for (action, inner) in [("search", ""), ("save", ""), ("", "/c1"), ("", "/c1/edit"), ("save", "/c1")] {
+                for markers in [true, false] {
+                    let answer = send(action, inner, markers).await;
+                    assert!(all(answer.as_ref().unwrap_or(&Value::Null), "id", "c1").is_empty(), "{action} {inner}: {}", brief(&answer));
+                }
+            }
+            assert!(done().is_empty(), "{home} with {state}");
         }
     }
 }
