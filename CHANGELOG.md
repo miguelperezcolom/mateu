@@ -21,6 +21,13 @@ Plainer screens: colour as a background or a dot, never as a bar on the edge; ro
 - Vaadin: while a page loads for the first time, its placeholder has the shape the page had the last time in
   that browser, rows or fields; a page never opened gets plain lines. Before, it was always a form's.
 
+### Fixed
+
+- A lookup in a nested form gets its options, at any depth, in all four backends: on a page, a record, an editable
+  view and a wizard step. They come from the nested object, or else from where a field of the page gets them. A
+  selector (Java, .NET and Python) opens there too. TypeScript answers a page's own lookups as well, which it did not.
+- Free-form data in a page's state travels once, as it is; only declared nested forms travel by their fields too.
+
 ### Docs
 
 - Three more rules for screens: badges only for the exception, no form over an open dialog, and no coloured

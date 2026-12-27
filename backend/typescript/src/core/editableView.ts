@@ -5,8 +5,9 @@ import * as idempotency from "./idempotency.js";
 import { classMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
 import type { EditableView } from "../uidl/editableViews.js";
-import { withoutHiddenInputs } from "./crud.js";
+import { structuredCloneObject, withoutHiddenInputs } from "./crud.js";
 import { recordTitle } from "./mapper/titles.js";
+import { answerLookup, isLookupSearch, nestedLookupActions } from "./lookups.js";
 import { fieldActionsOf } from "./mapper/view.js";
 import { normalizeRoute, typeName } from "./registry.js";
 import type { RunActionRq } from "./request.js";
@@ -52,10 +53,11 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
       : readOnly
         ? []
         : [{ type: "Button", label: "Edit", actionId: "edit" }];
+    const fieldActions = [...nestedLookupActions(handler.mapper, modelType, model), ...fieldActionsOf(handler.mapper, modelType)];
     const actions = hostSave
-      ? fieldActionsOf(handler.mapper, modelType)
+      ? fieldActions
       : editing
-      ? [...fieldActionsOf(handler.mapper, modelType), { id: "edit", validationRequired: true }, { id: "save", validationRequired: true }, { id: "cancel-edit", validationRequired: true }]
+      ? [...fieldActions, { id: "edit", validationRequired: true }, { id: "save", validationRequired: true }, { id: "cancel-edit", validationRequired: true }]
       : readOnly
         ? [{ id: "cancel-edit", validationRequired: true }]
         : [{ id: "edit", validationRequired: true }, { id: "save", validationRequired: true }, { id: "cancel-edit", validationRequired: true }];
@@ -110,6 +112,12 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
     return { ...answer, messages: [{ variant: "success", position: "middle", title: "", text: "Saved successfully", duration: 3000 }] };
   }
   if (aid === "cancel-edit") return toggled(await page(false), baseRoute + "/view", true);
+  if (isLookupSearch(aid)) {
+    // what is typed is not saved yet: on a copy, as the view may hand out what it stores
+    const model = structuredCloneObject(fromServer((await (view.readOnly() ? view.view() : view.editor())) as object));
+    handler.bindState(model, withoutHiddenInputs(model.constructor as Function, rq.componentState ?? {}, "edit"), { record: true });
+    return answerLookup(handler, rq, model, [view]);
+  }
   return handler.runAction(cls, view, rq);
 }
 

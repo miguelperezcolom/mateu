@@ -21,7 +21,7 @@ from mateu_ui.uidl.editable_views import (
     NoSelection,
 )
 
-from .. import action_guard, islands, page_scope
+from .. import action_guard, islands, nested_lookups, page_scope
 from ..action_guard import MateuForbiddenException
 from ..mapper._common import _id
 from ..mapper.crud import declared_toc
@@ -116,7 +116,10 @@ class EditableViewHandlerMixin(MixinBase):
         if aid.startswith("search-"):
             # a Lookup() field of the editor searches through the editor (else the view class)
             target = view.editor() if not view.read_only() else view
-            return self.field_search(target, rq)
+            return self.field_search(target, rq, self._form_with_what_was_typed(view, rq) if nested_lookups.is_one(aid) else None)
+        if aid.startswith("codesearch-"):
+            form = self._form_with_what_was_typed(view, rq)
+            return self.field_code_search(type(form), rq, form)
         if aid == "edit":
             editable()
             return self._toggled(self._editor_page(view, base_route, rq), base_route + "/edit", rq, clean=False)
@@ -167,6 +170,16 @@ class EditableViewHandlerMixin(MixinBase):
         )
         return self._page(view, model, base_route, rq, toolbar, actions, read_only=True)
 
+    def _form_with_what_was_typed(self, view: EditableView, rq: RunActionRq):
+        """The form on screen; a copy, as the view may hand out what it stores and nothing is saved here."""
+        import copy
+
+        from ..mapper.crud_modes import without_hidden_inputs
+
+        form = copy.deepcopy(page_scope.from_server(view.view() if view.read_only() else view.editor()))
+        self.bind_state(form, without_hidden_inputs(type(form), rq.component_state or {}, False), record=True, creating=False, by=view)
+        return form
+
     def _editor_page(self, view: EditableView, base_route: str, rq: RunActionRq) -> UIIncrement:
         model = page_scope.from_server(view.editor())
         toolbar = [
@@ -174,6 +187,7 @@ class EditableViewHandlerMixin(MixinBase):
             Button(label="Save", action_id="save", button_style="primary"),
         ]
         actions = [
+            *self.mapper.nested_lookup_actions(type(model), model),
             *self.mapper.field_actions(type(model)),
             Action(id="edit"),
             Action(id="save", validation_required=True),
@@ -183,7 +197,10 @@ class EditableViewHandlerMixin(MixinBase):
 
     def _host_save_editor_page(self, view: EditableView, base_route: str, rq: RunActionRq) -> UIIncrement:
         model = page_scope.from_server(view.editor())
-        actions = list(self.mapper.field_actions(type(model)))
+        actions = [
+            *self.mapper.nested_lookup_actions(type(model), model),
+            *self.mapper.field_actions(type(model)),
+        ]
         return self._page(view, model, base_route, rq, [], actions, read_only=False, editing=True)
 
     def _page(

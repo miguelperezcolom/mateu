@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler, type_name  # noqa: E402
 from mateu_ui.core import form_columns_inference  # noqa: E402
-from mateu_ui.core.nested_forms import flatten_state, nested_state_of, state_expression  # noqa: E402
+from mateu_ui.core.nested_forms import FormState, flatten_state, nested_state_of, state_expression  # noqa: E402
 from mateu_ui.uidl import (  # noqa: E402
     Inline,
     Lookup,
@@ -352,7 +352,7 @@ def test_the_state_carries_each_nested_object_nested_and_flattened():
 
 
 def test_flattening_and_reading_back_are_recursive_and_the_flattened_keys_win():
-    flat = flatten_state({"a": {"x": 1, "b": {"y": 2, "z": None}}})
+    flat = flatten_state({"a": FormState({"x": 1, "b": FormState({"y": 2, "z": None}, Contact)}, Address)})
     assert flat["a-x"] == 1 and flat["a-b-y"] == 2 and flat["a-b"] == {"y": 2}
     assert "a-b-z" not in flat
     assert nested_state_of({"a": {"x": 1}, "a-x": 9, "ab": 3}, "a") == {"x": 9}

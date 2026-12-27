@@ -409,6 +409,7 @@ public class WireConformanceTests
         { "definition-path-params-seeded", typeof(YamlCase) },
         { "inline-form", typeof(Wire.InlineForm) },
         { "inline-form-action", typeof(Wire.InlineForm) },
+        { "nested-lookup", typeof(Wire.NestedLookupForm) },
         { "bulk-actions", typeof(Wire.BulkProductsCrud) },
         { "bulk-actions-listing", typeof(Wire.BulkBooks) },
         { "audit-history", typeof(Wire.AuditedPrices) },

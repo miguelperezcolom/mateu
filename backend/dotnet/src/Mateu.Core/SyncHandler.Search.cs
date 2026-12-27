@@ -18,15 +18,43 @@ internal sealed partial class SyncHandler
     private static UIIncrementDto FieldSearch(object instance, RunActionRqDto rq)
     {
         var fieldId = rq.ActionId!["search-".Length..];
-        if (instance is not IOptionsSupplier supplier)
-            return Error($"no lookup options supplier found for field {fieldId}");
+        return instance is IOptionsSupplier supplier
+            ? OptionsPage(fieldId, supplier.Options(fieldId), rq)
+            : Error($"no lookup options supplier found for field {fieldId}");
+    }
 
+    /// <summary>Whether the action is a lookup's of a nested form: search-&lt;form&gt;-&lt;field&gt; or
+    /// codesearch-&lt;form&gt;-&lt;field&gt;, at any depth.</summary>
+    private static bool NamesNestedLookup(string? actionId) =>
+        actionId is not null
+        && (actionId.StartsWith("search-", StringComparison.Ordinal) || actionId.StartsWith("codesearch-", StringComparison.Ordinal))
+        && actionId.IndexOf('-', actionId.IndexOf('-') + 1) > 0;
+
+    /// <summary>Answers it, when <paramref name="form"/> draws that field for the caller: with the options
+    /// of the object holding the field, or else <paramref name="view"/>'s for its whole id. The form is the
+    /// object on screen, with the request's state; <paramref name="only"/>, the properties of it that are
+    /// drawn, when they are not all.</summary>
+    private UIIncrementDto NestedLookup(object form, object view, RunActionRqDto rq, IEnumerable<PropertyInfo>? only = null)
+    {
+        var fieldId = rq.ActionId![(rq.ActionId!.IndexOf('-') + 1)..];
+        if (_mapper.FindNestedLookup(form, fieldId, only) is not var (owner, property)) throw ActionGuard.NoSuchAction(rq.ActionId!);
+        if (rq.ActionId.StartsWith("codesearch-", StringComparison.Ordinal))
+            return property.Find<SearchableAttribute>() is { } searchable
+                ? OpenSelector(searchable.Selector, fieldId, rq)
+                : throw ActionGuard.NoSuchAction(rq.ActionId);
+        if (property.Find<LookupAttribute>() is null) throw ActionGuard.NoSuchAction(rq.ActionId);
+        var own = (owner as IOptionsSupplier)?.Options(Naming.CamelCase(property.Name)).ToList();
+        return own is { Count: > 0 } ? OptionsPage(fieldId, own, rq) : FieldSearch(view, rq);
+    }
+
+    private static UIIncrementDto OptionsPage(string fieldId, IEnumerable<Option> options, RunActionRqDto rq)
+    {
         var searchText = StateString(GetState(rq.Parameters, "searchText"))?.ToLowerInvariant() ?? "";
         var page = ToInt(GetState(rq.Parameters, "page"), 0);
         var size = ToInt(GetState(rq.Parameters, "size"), 50);
         if (size <= 0) size = 50;
 
-        var all = supplier.Options(fieldId)
+        var all = options
             .Where(o => searchText.Length == 0
                         || o.Label.Contains(searchText, StringComparison.OrdinalIgnoreCase))
             .ToList();
@@ -49,7 +77,11 @@ internal sealed partial class SyncHandler
         var fieldId = rq.ActionId!["codesearch-".Length..];
         var property = ReflectionMapper.EditableProperties(hostType)
             .FirstOrDefault(p => Naming.CamelCase(p.Name) == fieldId);
-        var selectorType = property?.Find<SearchableAttribute>()?.Selector;
+        return OpenSelector(property?.Find<SearchableAttribute>()?.Selector, fieldId, rq);
+    }
+
+    private UIIncrementDto OpenSelector(Type? selectorType, string fieldId, RunActionRqDto rq)
+    {
         if (selectorType is null || ReflectionMapper.ListingTypes(selectorType) is not { } listing)
             return Error($"no selector found for field {fieldId}");
 

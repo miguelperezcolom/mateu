@@ -14,6 +14,7 @@ import { isTechnicalId, NESTED_ACTION_PREFIX, type Mapper } from "./mapper/mappe
 import { defaultGridLayout, offeredGridLayouts } from "./gridLayouts.js";
 import { pageTypeOf } from "./mapper/pageType.js";
 import { recordTitle, titledByData } from "./mapper/titles.js";
+import { answerLookup, isLookupSearch, nestedLookupActions } from "./lookups.js";
 import { fieldActionsOf, nestedFormActions, withActionOptions } from "./mapper/view.js";
 import { camelCase, humanize, humanizeConstant } from "./naming.js";
 import { enumMembers, methodsWith, viewFields, type FieldInfo, type FieldType } from "./reflection.js";
@@ -662,6 +663,7 @@ export class CrudMapper {
         initialData: m.formInitialData(element, entity),
         actions: [
           ...nestedFormActions(m, element, entity),
+          ...nestedLookupActions(m, element, entity),
           ...fieldActionsOf(m, element),
           ...viewActions,
           ...toolbar.filter((b) => viewActions.every((a) => a["id"] !== b["actionId"])).map((b) => ({ id: b["actionId"], validationRequired: b["actionId"] === saveActionId })),
@@ -1067,7 +1069,7 @@ export class CrudHandler {
     return this.orNotFound(() => this.runCrud(crudType, element, baseRoute, rq, options), baseRoute, rq);
   }
 
-  private async runCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq, options?: () => Promise<Increment>): Promise<Increment> {
+  private async runCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq, options?: (record: object) => Promise<Increment>): Promise<Increment> {
     this.handler.ensureClassAccess(crudType);
     const crud = new (crudType as new () => CrudBase<unknown>)();
     // a crud inside a record master's tab gets the chain's path parameters (its customerId), and
@@ -1082,6 +1084,7 @@ export class CrudHandler {
     bindList(crudType, crud, rq.componentState, fixed);
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
     const aid = rq.actionId ?? "";
+    if (isLookupSearch(aid)) options = async (record) => answerLookup(this.handler, rq, record, [crud]);
     // the record this action opens or writes, wherever the request names it
     const writes = aid === "create" || aid === "save";
     const stored = { find: (known: string) => crud.get(known), idOf: (record: object) => crud.idOf(record) };
@@ -1099,7 +1102,7 @@ export class CrudHandler {
       const form = stored ? "edit" : "new";
       this.handler.bindState(record, withoutHiddenInputs(element, rq.componentState ?? {}, form), { record: true });
       if (!stored) ofNew(record);
-      return withOverride({ crudMode: form }, options);
+      return withOverride({ crudMode: form }, () => options(record));
     }
     if (aid === "search") return this.crudSearch(crud, element, rq);
     const display = crud.display();
@@ -1351,10 +1354,21 @@ export class CrudHandler {
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
     const find = caps.navigable ? view["view"] : caps.editable ? view["edit"] : undefined;
     const stored = { find: (known: string) => find?.call(view, known) };
-    await this.handler.ensureRecordReachable(cls, baseRoute, [id ?? (caps.editable && aid === "save" ? this.rowId(rq) : undefined)], {
+    await this.handler.ensureRecordReachable(cls, baseRoute, [id ?? (caps.editable && (aid === "save" || isLookupSearch(aid)) ? this.rowId(rq) : undefined)], {
       ...stored, edits: aid === "save" || aid === "edit" || (aid === "" && mode === "edit"),
     });
     if (caps.creatable && (aid === "new" || aid === "create" || mode === "new")) this.handler.ensureMayCreate(cls, baseRoute);
+    if (isLookupSearch(aid)) {
+      const named = id ?? this.rowId(rq); // a drawer's form: its address is the list's
+      const form = (mode === "new" ? caps.creatable && notStored((await view["creationForm"]!()) as object) : caps.editable && named !== undefined && fromServer(await view["edit"]!(named))) as object | null | false;
+      if (!form) throw new MateuForbiddenException(`no such action '${aid.slice(0, 120)}' on ${cls.name}`);
+      const crudMode = mode === "new" ? "new" : "edit";
+      const shown = structuredCloneObject(form); // what is typed is not saved yet
+      return withOverride({ crudMode }, async () => {
+        this.handler.bindState(shown, withoutHiddenInputs(form.constructor as Function, rq.componentState ?? {}, crudMode), { record: true });
+        return answerLookup(this.handler, rq, shown, [view]);
+      });
+    }
     if (caps.navigable && aid === "view") {
       const rowId = this.rowId(rq);
       if (rowId !== undefined) return this.navigate(`${baseRoute}/${rowId}`, undefined, rq);
@@ -1434,7 +1448,7 @@ export class CrudHandler {
 }
 
 /** A detached deep copy of a record (an in-memory store may hand out the stored instance). */
-function structuredCloneObject<T extends object>(o: T): T {
+export function structuredCloneObject<T extends object>(o: T): T {
   const copy = Object.create(Object.getPrototypeOf(o)) as T;
   for (const [k, v] of Object.entries(o)) {
     (copy as Record<string, unknown>)[k] = Array.isArray(v) ? v.map((x) => (isDataObject(x) ? structuredCloneObject(x) : x)) : isDataObject(v) ? structuredCloneObject(v) : v;

@@ -13,7 +13,9 @@ import static io.mateu.uidl.reflection.GenericClassProvider.getGenericClass;
 
 import io.mateu.core.application.runaction.RunActionCommand;
 import io.mateu.core.application.security.ActionMethods;
+import io.mateu.core.infra.declarative.NestedLookups;
 import io.mateu.core.infra.declarative.orchestrators.crud.SearchableValues;
+import io.mateu.core.infra.declarative.orchestrators.wizard.Wizard;
 import io.mateu.uidl.annotations.Searchable;
 import io.mateu.uidl.data.Dialog;
 import io.mateu.uidl.data.ServerSideComponent;
@@ -54,7 +56,14 @@ public class CodeSearchFieldActionRunner implements ActionRunner {
       Selector optionsSupplier = null;
       Searchable fkAnnotation = null;
       java.lang.reflect.Field field = null;
-      if (fieldName.contains("-")) {
+      var form = instance instanceof Wizard wizard ? wizard.getStep() : instance;
+      var owner = fieldName.contains("-") ? null : form;
+      if (NestedLookups.isNested(instance, fieldName, httpRequest)) {
+        var nested = NestedLookups.find(instance, fieldName, httpRequest);
+        field = nested.field();
+        optionsSupplier = nested.selector();
+        owner = nested.isColumn() ? null : nested.owner();
+      } else if (fieldName.contains("-")) {
         var parentFieldName = fieldName.substring(0, fieldName.indexOf('-'));
         var childFieldName = fieldName.substring(fieldName.indexOf('-') + 1);
         var viewModelClass = getViewModelClass(instance, httpRequest);
@@ -84,7 +93,6 @@ public class CodeSearchFieldActionRunner implements ActionRunner {
       extraState.put(SearchableSelection.FIELD, optionsSupplier.fieldId());
       if (multi) {
         httpRequest.setAttribute(SearchableSelection.MULTI, true);
-        var owner = fieldName.contains("-") ? null : instance;
         var ids = owner != null ? SearchableValues.idsOf(field, owner) : List.<Object>of();
         extraState.put(SearchableSelection.MULTI, true);
         extraState.put(SearchableSelection.VALUES, ids);

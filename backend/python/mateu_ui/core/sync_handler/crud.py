@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 from mateu_ui.core import observability
+from contextlib import contextmanager
 from enum import Enum
 import inspect
 import re
@@ -35,7 +36,7 @@ from mateu_ui.uidl import components as fluent
 from mateu_ui.uidl.export import ListingExport
 from mateu_ui.uidl.messages import Message, UserFacingException
 
-from .. import action_enablement, action_guard, nested_forms, subresources
+from .. import action_enablement, action_guard, nested_forms, nested_lookups, subresources
 from ..naming import camel_case
 from ..reflection import class_flag, methods_with, return_type, view_fields
 from ..registry import normalize, type_name
@@ -44,7 +45,7 @@ from ..mapper.crud import _capable
 from ..mapper.crud_modes import crud_form_mode, without_hidden_inputs
 from ..awaiting import awaited
 from ._base import MixinBase
-from mateu_ui.uidl import Restorable, Searchable, UserFacingError
+from mateu_ui.uidl import Lookup, Restorable, Searchable, UserFacingError
 from . import island_lists
 from ..validation import editable
 from .record_not_found import RecordNotFound
@@ -236,16 +237,22 @@ class CrudHandlerMixin(MixinBase):
     def _options_of_the_form(self, crud, element, mode: str, id_: str | None, rq: RunActionRq, pinned: dict) -> UIIncrement:
         """The options the server fetches for a field of the record's form. What the user cannot change of the record
         is the stored one's to say, as in any other call its form makes."""
-        import copy
-
-        from .. import page_scope
-
         wanted = (rq.parameters or {}).get("_sourceId")
         action_guard.ensure_class_access(self.mapper, element)
         self._check_rest_source_access(element, "options", wanted)
         source = self.mapper.resolve_rest_source(element, "options", wanted)
         if source is None:
             return UIIncrement(app_data={"_restfetch": {}})
+        with self._form_on_screen(crud, element, mode, id_, rq):
+            return self._proxied_answer(source, rq, pinned)
+
+    @contextmanager
+    def _form_on_screen(self, crud, element, mode: str, id_: str | None, rq: RunActionRq):
+        """The record's form as the caller has it: a copy of the stored record with what they typed."""
+        import copy
+
+        from .. import page_scope
+
         stored = self.get_or_new(crud, element, id_) if id_ is not None else None
         if stored is None and mode != "new" and (named := self._row_id(rq)):
             stored = awaited(crud.get(named))  # a drawer's form: its address is the list's
@@ -257,7 +264,7 @@ class CrudHandlerMixin(MixinBase):
             self.bind_state(record, without_hidden_inputs(element, rq.component_state or {}, stored is None), record=True, by=crud)
             if stored is None:
                 page_scope.of_new(record)
-            return self._proxied_answer(source, rq, pinned)
+            yield record
 
     def _edits_list(self, element, list_action, may_save: bool) -> bool:
         field, _, suffix = list_action
@@ -312,8 +319,9 @@ class CrudHandlerMixin(MixinBase):
         )
         writes = aid in ("create", "save", SAVE_AND_NEXT)
         real_id = _real_id(lambda known: _id_of(crud, awaited(crud.get(known))))
-        if aid is not None and aid.startswith(("action-on-view-", nested_forms.NESTED_ACTION_PREFIX, RESTFETCH)):
-            of_a_form = aid.startswith((nested_forms.NESTED_ACTION_PREFIX, RESTFETCH))
+        nested_lookup = aid is not None and nested_lookups.is_one(aid)
+        if aid is not None and (nested_lookup or aid.startswith(("action-on-view-", nested_forms.NESTED_ACTION_PREFIX, RESTFETCH))):
+            of_a_form = nested_lookup or aid.startswith((nested_forms.NESTED_ACTION_PREFIX, RESTFETCH))
             self._ensure_page_reachable(crud_type, base_route, id_, mode == "new", of_a_form, rq, real_id)
         self.ensure_record_reachable(
             crud_type, base_route, id_ if id_ is not None else self._row_id(rq) if names_a_record else None,
@@ -325,6 +333,12 @@ class CrudHandlerMixin(MixinBase):
         if aid == RESTFETCH:
             return self._options_of_the_form(crud, element, mode, id_, rq, scope_seals.sealed(fixed))
         # A Lookup() field on the entity form searches its options through the crud view.
+        if aid and nested_lookup:
+            # one of a nested form is searched on the record as it is on screen
+            with self._form_on_screen(crud, element, mode, id_, rq) as record:
+                if aid.startswith("search-"):
+                    return self.field_search(crud, rq, record)
+                return self.field_code_search(element, rq, record)
         if aid and aid.startswith("search-"):
             return self.field_search(crud, rq)
         # A Searchable() field on the entity form opens its selector dialog.
@@ -1301,13 +1315,20 @@ class CrudHandlerMixin(MixinBase):
             return self.navigate(f"{base_route.rstrip('/')}/{id_}", "Saved", rq)
         return self.navigate(base_route, "Saved", rq)
 
-    def field_search(self, instance, rq: RunActionRq) -> UIIncrement:
+    def field_search(self, instance, rq: RunActionRq, form=None, only=None) -> UIIncrement:
         """Answers a lookup field's ``search-<fieldId>`` action: the view's ``options(field_name)``
         options for that field, filtered by the typed text (case-insensitive containment on the
         label) and paged, returned as a data-only fragment keyed by the field (mirrors Java's
-        SearchFieldActionRunner)."""
+        SearchFieldActionRunner). A field of a nested form gets the ones of the object holding it, or
+        else the view's for its whole id. ``form`` is the object on screen when it is not the view,
+        ``only`` the fields of it that are drawn."""
         field_id = (rq.action_id or "")[len("search-"):]
-        options = self.mapper._supplied_options(instance, field_id)
+        options = []
+        if "-" in field_id:
+            found = self._nested_field(instance if form is None else form, rq, field_id, Lookup, only)
+            options = self.mapper._supplied_options(found.owner, camel_case(found.field.name))
+        if not options:
+            options = self.mapper._supplied_options(instance, field_id)
         if not options:
             return self.error(f"no lookup options supplier found for field {field_id}")
 

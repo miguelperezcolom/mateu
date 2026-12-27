@@ -47,6 +47,19 @@ internal sealed partial class SyncHandler
         if (profile.CanCreate && (rq.ActionId is "new" or "create" || mode == "new")) EnsureMayCreate(profile.ListingType, baseRoute);
 
         // Reference fields on the detail/edit/create forms keep working like on cruds.
+        if (NamesNestedLookup(rq.ActionId))
+        {
+            var creating = mode == "new" && profile.CanCreate;
+            if (creating) EnsureMayCreate(profile.ListingType, baseRoute);
+            var named = id ?? CapabilityRowId(rq, profile);
+            EnsureRecordReachable(profile.ListingType, baseRoute, [AsTyped(named, profile.IdType)], FindIn(profile, listing));
+            var form = creating ? CapabilityCreationForm(profile, listing)
+                : profile.CanEdit && named is not null ? CapabilityEdit(profile, listing, named)
+                : throw ActionGuard.NoSuchAction(rq.ActionId!);
+            var shown = CopyOf(form, form.GetType()); // what is typed is not saved yet
+            BindState(shown, ReflectionMapper.WritableOnSave(shown.GetType(), rq.ComponentState, creating), record: true, creating: creating);
+            return NestedLookup(shown, listing, rq);
+        }
         if (rq.ActionId?.StartsWith("search-") == true) return FieldSearch(listing, rq);
         if (rq.ActionId?.StartsWith("codesearch-") == true) return FieldCodeSearch(profile.EditorType, rq);
         // A listing that opted into an export answers it with the whole filtered result set.
