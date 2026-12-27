@@ -26,7 +26,8 @@ components out. The Rust server emits that JSON:
   can never be run from outside.
 
 The macros read your types when the program compiles, so a misspelled option is a compile error that
-points at it. The sources are in
+points at it. A type has one `#[actions]` block (its other methods go in any `impl`), and the crate has
+to be called `mateu` in your `Cargo.toml`. The sources are in
 [`backend/rust`](https://github.com/miguelperezcolom/mateu/tree/master/backend/rust).
 
 ## Install
@@ -163,6 +164,43 @@ The field's type gives the control: `String`, the integers and decimals, `bool`,
 `Option<T>` may be left empty. Options such as `required`, `min`, `max`, `length` and `pattern` are
 checked in the browser **and again in the server** before a `#[button]` runs.
 
+**What the server cannot read is an error of that field**, never another value: `300` in a `u8`, or one
+bad element in a `Vec<u8>`, stops the button with "Not a valid value". A `pattern` has to be one the
+server can read as well: it has no look-around (`(?=…)`), and `build()` says so. Check that in the
+action, with a `UserError`.
+
+**Integers above 2^53** (9 007 199 254 740 992) are more than a browser can hold: it has the nearest one
+it can. In the form of a stored record (a `Crud`, an editable view) a number nobody touched keeps its
+value. One that is typed, or that is in a page with nothing stored, is rounded, and so is an `id`: the
+record it opens is another one, or none. **Make those ids a `String`.**
+
+### Dates
+
+With the feature `chrono`, its `NaiveDate`, `NaiveDateTime` and `NaiveTime` are fields:
+
+```toml
+mateu = { git = "https://github.com/miguelperezcolom/mateu", features = ["chrono"] }
+chrono = "0.4"
+```
+
+```rust
+use chrono::{NaiveDate, NaiveTime};
+use mateu::prelude::*;
+
+#[ui("/stay", title = "Stay")]
+#[derive(Default)]
+struct Stay {
+    #[field(required)]
+    arrival: Option<NaiveDate>,
+    breakfast_at: NaiveTime,
+}
+```
+
+Without it, a `String` with `#[field(date)]`, `#[field(date_time)]` or `#[field(time)]` has the same
+control and holds the text, such as `2026-05-11`. The server does not check that text: parse it. A type
+of another crate (`rust_decimal::Decimal`) goes inside a type of yours that implements
+`mateu::FieldValue`.
+
 ## Actions
 
 An action takes `&self` or `&mut self`, may be `async`, and returns what should happen: a `Message`, a
@@ -202,6 +240,33 @@ impl Order {
 The fields of `self` are filled from what the browser holds, except what the caller may not write.
 The text of a `UserError` is for the user; any other error is logged and the user reads a reference.
 Answer `Effect::Refresh` when the page should be drawn again with what the action changed.
+
+In a method that returns `Result<_, ActionError>`, `?` takes any `std::error::Error`, such as those of
+`sqlx` or `reqwest`. An `anyhow::Error`, a `Box<dyn Error + Send + Sync>` and a `String` are not one:
+pass them through `ActionError::new`. A `UserError` inside an `anyhow::Error` still reaches the user.
+
+```rust
+use mateu::prelude::*;
+
+fn charge() -> anyhow::Result<String> {
+    anyhow::bail!("the bank is closed")
+}
+
+#[ui("/payment", title = "Payment")]
+#[derive(Default)]
+struct Payment {
+    amount: i64,
+}
+
+#[actions]
+impl Payment {
+    #[button]
+    fn pay(&self) -> Result<Message, ActionError> {
+        let receipt = charge().map_err(ActionError::new)?;
+        Ok(Message::success(receipt))
+    }
+}
+```
 
 ## The `Page` trait
 
@@ -439,6 +504,10 @@ fn build() -> Result<Mateu, mateu::BuildError> {
 A **wizard** is a screen whose fields say their `step`; `impl Wizard` titles the steps and may skip
 some; `#[wizard_completion]` ends it.
 
+**With a `#[wizard_completion]`, the last step only shows the result.** The button that ends the wizard
+is on the step before, so give the result a step of its own, as here. With two steps the button would be
+on the first one, and nobody would be asked for the second before `sign_up` runs.
+
 ```rust
 use mateu::prelude::*;
 
@@ -449,19 +518,21 @@ struct SignUp {
     email: String,
     #[field(step = 2)]
     company: String,
+    #[field(step = 3, read_only)]
+    account: String,
 }
 
 impl Wizard for SignUp {
     fn step_title(&self, step: i64) -> Option<String> {
-        ["Account", "Company"].get(step as usize - 1).map(|t| t.to_string())
+        ["Account", "Company", "Done"].get(step as usize - 1).map(|t| t.to_string())
     }
 }
 
 #[actions]
 impl SignUp {
     #[wizard_completion("Sign up")]
-    fn sign_up(&self) -> Message {
-        Message::success("Welcome")
+    fn sign_up(&mut self) {
+        self.account = format!("{} of {}", self.email, self.company);
     }
 }
 ```
@@ -684,6 +755,11 @@ read it, so put no secret in it.
 The signing key is `.secret(…)` or `MATEU_UPLOADS_SECRET`. **Several instances behind a balancer must
 share it**; with none, each process makes its own, and what one instance sealed is not accepted by
 another.
+
+Each answer also says which build it is of (`X-Mateu-Build`), and the page offers to reload when that
+changes. It is made of the screens, so it is the same in every instance of a version and after every
+start. A version that changes only the code behind them keeps it: set `HttpOptions::build_id` if the
+page must notice that too.
 
 ```rust
 use mateu::Mateu;
