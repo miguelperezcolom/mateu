@@ -25,13 +25,13 @@ error[E0277]: `Duration` cannot be a field of a screen
   = note: or implement `mateu::FieldValue` for it, or leave the field out with #[field(ignored)]
   = help: the following other types implement trait `FieldValue`:
             A
+            AuditEntry
+            AuditFilters
             BTreeMap<String, String>
             Box<T>
+            NoFilters
             Option<T>
             String
-            Vec<T>
-            bool
-            f32
           and $N others
 
 error[E0277]: the trait bound `Duration: AnyField` is not satisfied
@@ -42,13 +42,13 @@ error[E0277]: the trait bound `Duration: AnyField` is not satisfied
   |
   = help: the following other types implement trait `FieldValue`:
             A
+            AuditEntry
+            AuditFilters
             BTreeMap<String, String>
             Box<T>
+            NoFilters
             Option<T>
             String
-            Vec<T>
-            bool
-            f32
           and $N others
   = note: required for `Duration` to implement `AnyField`
   = note: required for the cast from `&Duration` to `&dyn AnyField`
@@ -62,13 +62,13 @@ error[E0277]: the trait bound `Duration: AnyField` is not satisfied
   |
   = help: the following other types implement trait `FieldValue`:
             A
+            AuditEntry
+            AuditFilters
             BTreeMap<String, String>
             Box<T>
+            NoFilters
             Option<T>
             String
-            Vec<T>
-            bool
-            f32
           and $N others
   = note: required for `Duration` to implement `AnyField`
   = note: required for the cast from `&mut Duration` to `&mut dyn AnyField`
@@ -98,11 +98,13 @@ error[E0277]: an action cannot ask for a `u8`
 18 |     fn send(&self, _text: u8) {}
    |                           ^^ the trait `FromCall<'_>` is not implemented for `u8`
    |
-   = note: it can ask for: &Call, Event, Clicked<Row>, Selected<Row>, Parameters, Option<Identity>
+   = note: it can ask for: &Call, Event, Clicked<Row>, Selected<Row>, Opened<Row>, Parameters, Option<Identity>
    = help: the following other types implement trait `FromCall<'a>`:
              `&'a Call` implements `FromCall<'a>`
              `Clicked<T>` implements `FromCall<'_>`
              `Event` implements `FromCall<'_>`
+             `MatrixChanges<'a>` implements `FromCall<'a>`
+             `Opened<'a, T>` implements `FromCall<'a>`
              `Option<Identity>` implements `FromCall<'_>`
              `Parameters` implements `FromCall<'_>`
              `Selected<T>` implements `FromCall<'_>`

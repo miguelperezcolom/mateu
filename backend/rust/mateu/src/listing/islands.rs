@@ -150,7 +150,8 @@ impl<'a> Served<'a> {
                 let Some(holder) = fragment.pointer_mut(parent).and_then(Value::as_object_mut) else { continue };
                 let had = holder.get(name).and_then(Value::as_object).filter(|s| !s.is_empty()).cloned();
                 let mut state = had.unwrap_or_else(|| shown.clone());
-                state.extend(obj(carried.clone()));
+                // With its nulls: they empty what the record left in the browser.
+                state.extend(carried.as_object().cloned().unwrap_or_default());
                 holder.insert(name.into(), state.into());
             }
         }

@@ -102,7 +102,7 @@ impl<T: Model + Default> FromCall<'_> for Selected<T> {
 }
 
 /// The record whose page has the button (`#[view_toolbar_button]` of a list), as the store has it.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug)]
 pub struct Opened<'a, T>(pub &'a T);
 impl<T> std::ops::Deref for Opened<'_, T> {
     type Target = T;
