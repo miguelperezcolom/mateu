@@ -69,7 +69,7 @@ function SingleLineTable({ m, defs, rows, live, cellOf, linkColumn, titleId, sor
   useMoreColumns(frameRef)
   return (
     <div ref={frameRef} className="mateu-table-frame" style={{ gridArea: 'table' }}>
-    <div ref={tableRef} onClick={pressRow} style={{ ...(m.contentHeight ? { maxHeight: m.contentHeight } : {}) }} className={['mateu-listing-table', m.looks, m.contentHeight ? 'mateu-listing-scroll' : '', frozen.start + frozen.end > 0 ? 'mateu-listing-frozen' : ''].filter(Boolean).join(' ')}>
+    <div ref={tableRef} role="presentation" onClick={pressRow} style={{ ...(m.contentHeight ? { maxHeight: m.contentHeight } : {}) }} className={['mateu-listing-table', m.looks, m.contentHeight ? 'mateu-listing-scroll' : '', frozen.start + frozen.end > 0 ? 'mateu-listing-frozen' : ''].filter(Boolean).join(' ')}>
       <DataTable
         aria-labelledby={m.title ? titleId : undefined}
         data={displayRows as never[]}

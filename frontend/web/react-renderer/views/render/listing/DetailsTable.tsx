@@ -29,7 +29,7 @@ export function DetailsTable({ rows, defs: allDefs, metaOf = () => undefined, de
   })
   const template = ['min-content', ...defs.map(() => 'minmax(max-content, 1fr)'), ...(actionsOf ? ['min-content'] : [])].join(' ')
   return (
-    <div onClick={pressRow} style={{ gridArea: 'table' }} className={extra.length > 0 ? 'mateu-lines-table' : undefined}>
+    <div role="presentation" onClick={pressRow} style={{ gridArea: 'table' }} className={extra.length > 0 ? 'mateu-lines-table' : undefined}>
       <Table aria-labelledby={labelledBy} gridTemplateColumns={template}>
         <Table.Head>
           <Table.Row>
