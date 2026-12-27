@@ -29,6 +29,8 @@ TRYBUILD=overwrite cargo test --test macros  # after a change in the macros' err
 | `mateu/src/core/{drawing,view,header,forms,fields,parts,app}.rs` | From a page to components. `Drawing` is the context, passed and cloned; there are no globals. |
 | `mateu/src/core/{access,state,seals,validation,expression,rows}.rs` | Who may what, the state both ways, and what is checked. |
 | `mateu/src/core/way.rs` | The levels down to a page and what the browser is told of them, for the routes in code and in YAML. |
+| `mateu/src/core/reach.rs` | Which addresses open a page or a record, and whether the caller may open one of them. |
+| `mateu/src/core/same_rows.rs` | Which stored row each posted one is, when a record is saved. |
 | `mateu/src/core/routes.rs` | `Route`: the routes written in code, and their tabs. |
 | `mateu/src/listing/{mod,erased}.rs` | `Crud`, `List` and what else a list can be, typed and with their types erased. |
 | `mateu/src/listing/{lists,records,search,columns,audit,islands}.rs` | A request over a list: where it is, a record's form, the rows, the grid, the history, and a list inside a page. |
@@ -60,6 +62,10 @@ works in its own folder and reads the core; it changes the core only to fix it.
   `fixtures/definitions.rs::server_of` gives the YAML cases their own server.
 - A passing case leaves `KNOWN_GAPS` (`fixtures/mod.rs`), which is empty now. The run fails if it is still there.
 
+- `tests/corpora/` walks the access tables all the backends share (`conformance/who-sees-what`, `lists-in-tabs`). The
+  head of each file names the TypeScript test it follows and every case it leaves out, with the reason.
+- Not read by any page yet: the query of an address (`?ownerId=…`). It says nothing of any field.
+
 ## Decisions
 
 - **Only what is declared runs.** A method is an action if it has an attribute. `#[handler]` is for the ones a
@@ -72,7 +78,21 @@ works in its own folder and reads the core; it changes the core only to fix it.
   a balancer need the same `.secret()` (or `MATEU_UPLOADS_SECRET`); with none, each process makes its own.
 - **What a list is about comes from its address or from the seal of the page that embeds it** (`_seal`: one list, one
   field of one page, one caller, eight hours), never from the request. A list with no route is refused without it.
-  A page's field the user can write does not feed a list: its first value does, or none.
+  What a field of the page says is as good as the field: one the user can write is theirs to choose, one they
+  cannot is the page's (or the record's). On a record's form a value just typed feeds no list until it is saved.
+  A list that code shows in a dialog (`Component::view`) is about what the code gave it, unless that is what the
+  user typed: then it goes with no seal and is refused.
+- **The seal says the parent, and the store says whose a record is.** With a valid seal for parent 7, somebody can ask
+  for a record of parent 8 by its id. As in TypeScript, `get(id)`, `save` and `delete` are called with the list's fields
+  filled from the seal, and nothing else is checked: only the store knows the parent of a record. A `get` that looks
+  at the id alone answers it, so a `get` with a parent has to filter by it.
+- **A closed address closes what it opens.** A request can name a page by its type, or a record in its state, its
+  parameters or its route. Each is checked against every address that would open it (`core/reach.rs`), and a record by
+  the id the store gives it too, since `07` may find 7. An action over ticked rows is the list's, not the record's.
+- **A row keeps what its form does not say.** The rows of a list in a record are laid over the stored ones. When
+  nobody can tell which one a row is, the save is refused and nothing is lost. An `id` the caller sees avoids it.
+- **A definition over a screen in code does not start.** A `viewModel` with a layout, or a file with the name of the
+  screen's route, stops `build()`: its rules would be ignored.
 - **The store says what a record is.** A form is laid over the stored record, and the buttons of a list get the
   selected rows and the open record as `get` answers them; the browser only says which ones. A plain `List` has no
   `get`: its selected rows are the posted ones, to be looked up again by the action.

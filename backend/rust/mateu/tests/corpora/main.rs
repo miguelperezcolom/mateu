@@ -2,6 +2,7 @@
 //! says which TypeScript test walks its table; `journey` and `forged-scope` are in `tests/lists.rs`.
 
 mod addresses;
+mod kinds;
 mod locks;
 mod parts;
 mod places;

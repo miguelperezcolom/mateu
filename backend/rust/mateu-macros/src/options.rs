@@ -356,13 +356,13 @@ fn assigned(value: &Expr) -> TokenStream {
         && name.to_string().contains(|c: char| c.is_lowercase())
     {
         // A type, as in `menu_item(view = Orders)`.
-        return quote_spanned!(ours(value.span())=> Some(<#path as ::mateu::Model>::describe));
+        return quote_spanned!(value.span()=> Some(<#path as ::mateu::Model>::describe));
     }
     let span = match value {
         Expr::Unary(ExprUnary { op: UnOp::Neg(_), expr, .. }) => expr.span(),
         _ => value.span(),
     };
-    quote_spanned!(ours(span)=> ::mateu::__private::Assign::assign(#value))
+    quote_spanned!(span=> ::mateu::__private::Assign::assign(#value))
 }
 
 fn pair(value: &Expr) -> syn::Result<TokenStream> {
