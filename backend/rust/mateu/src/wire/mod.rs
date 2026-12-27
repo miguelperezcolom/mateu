@@ -4,6 +4,7 @@
 
 // The macros take `Vec<Struct>`-shaped types from the generator as they come.
 #[allow(clippy::all)]
+#[rustfmt::skip]
 mod generated;
 
 pub use generated::*;

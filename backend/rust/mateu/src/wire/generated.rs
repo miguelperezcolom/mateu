@@ -2444,3 +2444,4 @@ wire_object! { VirtualListDto "VirtualList" {
 wire_object! { WorkflowDto "Workflow" {
     value "value": String,
 } }
+
