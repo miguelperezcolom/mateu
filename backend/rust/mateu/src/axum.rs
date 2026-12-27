@@ -7,20 +7,27 @@ use axum::body::{Body, to_bytes};
 use axum::extract::{Request as Incoming, State};
 use axum::http::{HeaderName, HeaderValue, StatusCode};
 
-/// The routes of the protocol, to merge with the application's own.
+/// The routes of the protocol, to merge with the application's own. With a web renderer (`HttpOptions::ui`, `MATEU_UI`)
+/// its page and its files too, at every address nothing else answers.
 ///
 /// The caller is the [`Identity`] your authentication layer leaves in the request's extensions. With none, the
 /// request is anonymous: Mateu reads no token and believes no header.
 pub fn router(mateu: Mateu) -> Router {
+    let has_page = mateu.renderer().is_some();
+    routes(mateu, has_page)
+}
+
+fn routes(mateu: Mateu, all: bool) -> Router {
     let base = mateu.http_options().base_url.trim_matches('/').to_string();
-    let http = Http::new(mateu);
     let base = if base.is_empty() { base } else { format!("/{base}") };
-    Router::new().route(&format!("{base}/mateu/v3/{{*rest}}"), axum::routing::any(serve)).with_state(http)
+    let router = Router::new().route(&format!("{base}/mateu/v3/{{*rest}}"), axum::routing::any(serve));
+    let router = if all { router.fallback(serve) } else { router };
+    router.with_state(Http::new(mateu))
 }
 
 /// Serves the pages at an address, and nothing else.
 pub async fn serve_at(mateu: Mateu, address: &str) -> std::io::Result<()> {
-    axum::serve(tokio::net::TcpListener::bind(address).await?, router(mateu)).await
+    axum::serve(tokio::net::TcpListener::bind(address).await?, routes(mateu, true)).await
 }
 
 async fn serve(State(http): State<Http>, incoming: Incoming) -> axum::response::Response {

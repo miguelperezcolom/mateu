@@ -59,6 +59,7 @@ struct Parts {
     detailed_errors: bool,
     http: crate::http::HttpOptions,
     definitions: definitions::Definitions,
+    renderer: Option<crate::http::Renderer>,
 }
 
 impl std::fmt::Debug for Mateu {
@@ -156,7 +157,10 @@ impl MateuBuilder {
         let env = |name: &str| std::env::var(name).ok();
         let log = self.log.unwrap_or_else(|| Box::new(|line| eprintln!("[mateu] {line}")));
         let definitions = definitions::Definitions::load(self.definitions, &registry, &*log)?;
+        let ui = self.http.ui.clone().or_else(|| env("MATEU_UI").filter(|v| !v.trim().is_empty()).map(Into::into));
+        let renderer = ui.map(|at| crate::http::Renderer::at(&at).map_err(|why| BuildError(format!("the web renderer at {}: {why}", at.display()))));
         Ok(Mateu(Arc::new(Parts {
+            renderer: renderer.transpose()?,
             definitions,
             registry,
             sealer: Sealer::new(self.secret.or_else(|| env("MATEU_UPLOADS_SECRET"))),
@@ -183,6 +187,21 @@ impl Mateu {
     }
     pub(crate) fn sealer(&self) -> &Sealer {
         &self.0.sealer
+    }
+    pub(crate) fn renderer(&self) -> Option<&crate::http::Renderer> {
+        self.0.renderer.as_ref()
+    }
+    /// The title of the application and the colours it opens in.
+    pub(crate) fn window(&self) -> (String, Option<String>) {
+        let scheme = |name: Option<&str>| app::one_of(name, &["light", "dark"]);
+        if let Some(page) = self.registry().app() {
+            let options = page.app.as_ref();
+            let title = options.and_then(|a| a.title.clone()).unwrap_or_else(|| naming::humanize(page.name));
+            return (title, scheme(options.and_then(|a| a.default_color_scheme.as_deref())));
+        }
+        let shell = self.definitions().specs.page_of("").map(|p| &p.layout).filter(|l| l["type"] == "AppShell");
+        let of = |name: &str| shell.and_then(|s| s[name].as_str());
+        (of("title").unwrap_or("Mateu").into(), scheme(of("defaultColorScheme")))
     }
     pub(crate) fn http_options(&self) -> &crate::http::HttpOptions {
         &self.0.http

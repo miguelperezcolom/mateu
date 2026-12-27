@@ -58,6 +58,11 @@ pub use mateu_macros::{Choices, actions, model, ui};
 pub use model::{AnyField, Facets, FieldValue, Model, Running};
 pub use wizard::{SkipButton, Wizard};
 
+/// The examples of the README, compiled and run with the tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;
+
 pub mod prelude {
     pub use crate::component::*;
     pub use crate::effect::{ActionError, Call, Clicked, Effect, Event, Message, PageBanner, Parameters, Selected, UiCommand, UserError};

@@ -28,7 +28,11 @@ TRYBUILD=overwrite cargo test --test macros  # after a change in the macros' err
 | `mateu/src/core/{request,sync,increment}.rs` | A request over a page: filled, drawn or run. |
 | `mateu/src/core/{drawing,view,header,forms,fields,parts,app}.rs` | From a page to components. `Drawing` is the context, passed and cloned; there are no globals. |
 | `mateu/src/core/{access,state,seals,validation,expression,rows}.rs` | Who may what, the state both ways, and what is checked. |
-| `mateu/src/http/`, `axum.rs` | The protocol over HTTP with no server, and the adapter. |
+| `mateu/src/definitions/{files,access,specs}.rs` | The YAML files, their access keys, and a page as one caller sees it. |
+| `mateu/src/definitions/{routes,sources,url,proxy}.rs` | The route table and the trail; the catalogue of sources and the calls the server makes. |
+| `mateu/src/definitions/{nodes,steps,header,templates,shell}.rs` | From a YAML node to the wire. |
+| `mateu/src/{editable,collection}.rs` | A view with its edition; a collection beside the detail of one of its rows. |
+| `mateu/src/http/`, `axum.rs` | The protocol over HTTP with no server, and the adapter. `http/{page,renderer}.rs`: the web page and its files. |
 
 ## Who adds what, where
 
@@ -38,8 +42,8 @@ works in its own folder and reads the core; it changes the core only to fix it.
 | Family | Code | Entry points | Fixtures and gaps |
 |---|---|---|---|
 | Lists: CRUD, listings, matrix, subresources, routed tabs | `listing/` | `listing::before(exchange)`, `AnyListing` | `tests/conformance/fixtures/listings.rs` |
-| Wizard and archetypes | `wizard/` | `wizard::for_type(exchange, page)`, `AnyWizard` | `fixtures/definitions.rs` |
-| YAML pages, routes and sources; templates, dashboards | `definitions/` | `definitions::before(exchange)`, `definitions::composed(page)` | `fixtures/definitions.rs` |
+| Wizard and archetypes | `wizard/`, `editable.rs`, `collection.rs` | `wizard::for_type(exchange, page)`, `editable::before`, `collection::for_type` | `fixtures/definitions.rs` |
+| YAML pages, routes and sources; templates, dashboards | `definitions/` | `definitions::routed` (first of all), `before`, `finished` (every answer), `composed` | `fixtures/definitions.rs` |
 
 - **The user's trait and the core's are two.** `trait Crud { type Row; … }` is typed; `AnyListing` is object-safe, and
   `impl<T: Crud> AnyListing for T` joins them. The page's `facets().listing` gives it back.
@@ -67,4 +71,15 @@ works in its own folder and reads the core; it changes the core only to fix it.
 - **A panic in a page is an error of that request.** The user reads a reference; the log has the rest.
 - **Identity is the host's.** Mateu reads no token and believes no header: the authentication layer leaves an
   `Identity` in the request's extensions.
+- **The definitions are read once, in `build()`, and a mistake in them stops it.** The other backends read them while
+  they run and refuse what depends on a broken file. Here nothing is served until the file is right, which is simpler
+  and never opens what it should close. No request reaches the file system: a page is looked for among the files read.
+- **`yaml-rust2` reads the YAML.** serde_yaml is archived, and its forks (serde_norway, serde_yaml_ng) had their last
+  release in 2024. yaml-rust2 is maintained (0.13.2, November 2026), is pure Rust, reads YAML 1.2 and needs Rust 1.85.
+  serde-saphyr needs 1.89, and saphyr's API is still moving (0.5.0 is of December 2026). Only `definitions/files.rs`
+  knows which one it is.
+- **The crate makes no HTTP calls.** `MateuBuilder::fetcher` takes the application's client. What is called comes from
+  the definition, with what the caller may not see or change taken from the page and not from the request.
+- **The scripts of a jar are sent as they are in it.** What a jar has inside is what a gzip has: only its header and its
+  end are added. The files of a folder are not compressed.
 - `#![forbid(unsafe_code)]`, few dependencies, and every version is the one the release stamps (`0.0.0-dev` here).

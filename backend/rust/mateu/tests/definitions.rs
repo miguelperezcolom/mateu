@@ -250,7 +250,8 @@ async fn a_call_of_the_browser_is_not_the_servers() {
 
 #[test]
 fn a_folder_with_a_mistake_does_not_start() {
-    let cases: [(&str, &[(&str, &str)], &str); 11] = [
+    type Case<'c> = (&'c str, &'c [(&'c str, &'c str)], &'c str);
+    let cases: [Case; 11] = [
         ("yaml", &[("routes.yaml", "routes:\n  - {route: a, access: {roles: [x]}\n")], "routes.yaml: line"),
         ("gate", &[("a.yaml", "{type: Form, eyesOnly: {role: admin}}")], "a.yaml: 'eyesOnly' takes roles"),
         ("layout", &[("routes.yaml", "routes: [{route: a, layout: none.yaml}]")], "none.yaml"),

@@ -8,6 +8,7 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
+readme = "README.md"
 keywords = ["ui", "backend-driven-ui", "forms", "admin-panel", "axum"]
 categories = ["web-programming", "gui"]
 
@@ -21,6 +22,7 @@ base64 = "0.22"
 getrandom = "0.3"
 hmac = "0.12"
 mateu-macros.workspace = true
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
 regex-lite = "0.1"
 serde.workspace = true
 serde_json.workspace = true

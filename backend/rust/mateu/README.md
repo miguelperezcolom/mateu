@@ -1,0 +1,89 @@
+# Mateu for Rust
+
+Declare Rust structs, get the UI. A struct is a screen, its fields are the form and its methods are the buttons. The
+server answers JSON that any [Mateu](https://mateu.io) renderer draws (web, mobile, IDE): there is no frontend code.
+
+```rust
+use mateu::prelude::*;
+
+#[ui("/hello", title = "Hello")]
+#[derive(Default)]
+struct Hello {
+    #[field(required)]
+    name: String,
+}
+
+#[actions]
+impl Hello {
+    #[button]
+    fn greet(&self) -> Message {
+        Message::new(format!("Hello {}", self.name))
+    }
+}
+
+let server = Mateu::new().page::<Hello>().build().unwrap();
+```
+
+With axum (the default feature), serve it alone or beside your own routes:
+
+```rust,no_run
+# async fn run(server: mateu::Mateu) -> std::io::Result<()> {
+let app = mateu::axum::router(server).route("/health", axum::routing::get(|| async { "ok" }));
+axum::serve(tokio::net::TcpListener::bind("127.0.0.1:8080").await?, app).await
+# }
+```
+
+`mateu::http::Http` is the same with no server: it takes a method, a path, headers and bytes.
+
+## The web page
+
+The page is a renderer, a jar on Maven Central (`io.mateu:mateu-vaadin`, `mateu-redwood`…). Point `MATEU_UI`, or
+`HttpOptions::ui`, at the jar or at the `static/` folder in it. Without it the server answers the API only.
+
+## Who is asking
+
+Mateu reads no token and believes no header. Your authentication layer leaves a `mateu::Identity` in the request's
+extensions, and `eyes_only`, `read_only_unless` and `disabled_unless` are checked against it. They decide what is shown
+and what is run from these screens; the services behind them must still authorize their own operations.
+
+## Screens written in YAML
+
+`Mateu::new().definitions("specs/ui")`, or `MATEU_SPECS_DIR`, serves the pages, routes, menus and data sources of a
+folder: `routes.yaml`, `sources.yaml`, `types.yaml`, `components.yaml`, `partials/`, `environments/` and a file for each
+page. The files are read once, when the application is built. One that cannot be read, or that says something that would
+be ignored, is an error there: what it says may be who can open a page.
+
+A source with `proxy: true` is called by the server, so that its headers never reach the browser. The crate has no HTTP
+client: give it yours.
+
+```rust
+use mateu::definitions::{Fetch, Fetched};
+
+async fn call(fetch: Fetch) -> Result<Fetched, String> {
+    // With reqwest: a client with `redirect(Policy::none())`, because the headers may carry secrets.
+#   let _ = fetch;
+    Ok(Fetched { status: 200, body: "[]".into() })
+}
+
+let server = mateu::Mateu::new()
+    .fetcher(call)
+    .secrets(|name| (name == "API_KEY").then(|| "from your vault".to_string()))
+    .build();
+```
+
+`${secret.API_KEY}` that `secrets` does not know is read from `MATEU_SECRET_API_KEY`.
+
+## Settings
+
+| Environment | In the code | What |
+|---|---|---|
+| `MATEU_UI` | `HttpOptions::ui` | The web renderer: its jar or its `static/` folder. |
+| `MATEU_UPLOADS_SECRET` | `.secret(…)` | What signs the values the browser keeps for the server. Several instances must share it. |
+| `MATEU_CORS_ALLOWED_ORIGINS` | `HttpOptions::cors_origins` | The other origins that may call this server. |
+| `MATEU_BUILD_ID` | `HttpOptions::build_id` | What tells one deployment from another. |
+| `MATEU_ERRORS_DETAILED` | `.detailed_errors(…)` | Shows unexpected errors to the user: for development only. |
+| `MATEU_SPECS_DIR` | `.definitions(…)` | The folder of the YAML definitions. |
+| `MATEU_ENVIRONMENT` | `.environment(…)` | The environment whose file says where the sources are. |
+| `MATEU_SELF_BASE_URL` | `.self_base_url(…)` | The address of this server, for the calls it makes to itself. |
+
+Rust 1.88 or later. Apache-2.0.
