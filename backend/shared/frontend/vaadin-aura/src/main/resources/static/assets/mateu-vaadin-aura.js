@@ -1,5 +1,5 @@
 const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./vendor-ol.js","./rolldown-runtime.js","./marked.esm.js","./vendor.js","./mateu-chat.js","./vendor-lit.js","./messageToast.js","./vendor-vaadin.js","./AxiosMateuApiClient.js","./chromeTexts.js","./authToken.js","./sessionGuard.js","./expression.js","./safeNavigate.js","./dirtyGuard.js","./confirmDialog.js","./focusTrap.js","./interpolation.js","./uiLocale.js","./neutralChrome.js","./mateu-workflow.js","./mateu-form-editor.js","./mateu-planning-board.js","./mateu-gantt.js","./mateu-matrix-grid.js","./mateu-signature-pad.js","./mateu-camera-capture.js","./reattach.js","./mateu-agent-operating.js","./webMcpHost.js","./vendor-chartjs.js","./vendor-diagrams.js","./signInFlow.js","./mateu-sign-out-corner.js","./mateu-agent-connect-dialog.js","./mateu-mobile-qr-dialog.js","./vendor-editor.js","./mateu-multilingual-field.js","./vcf-date-range-picker.js"])))=>i.map(i=>d[i]);
-/* mateu sources 6686aad9e2350b8f */
+/* mateu sources d5d9c6a6df51f209 */
 import{t as e}from"./rolldown-runtime.js";import{C as t,E as n,V as r,_ as i,b as a,g as o,h as s,k as c,m as l,v as u,w as d,x as f,y as p,z as m}from"./vendor-vaadin.js";import{A as h,C as g,D as _,M as v,O as y,P as b,T as x,_ as ee,a as S,b as te,c as ne,h as C,i as w,n as re,o as T,p as ie,r as ae,s as E,t as oe,u as se,v as ce,w as D,y as le}from"./vendor-lit.js";import{$ as ue,A as de,B as fe,C as pe,D as me,E as he,F as ge,G as _e,H as ve,I as ye,J as be,K as xe,L as Se,M as Ce,N as we,O as Te,P as Ee,Q as De,R as Oe,S as ke,T as Ae,U as je,V as Me,W as Ne,X as Pe,Y as Fe,Z as Ie,_ as Le,_t as Re,a as ze,at as Be,b as Ve,bt as He,c as Ue,ct as We,d as Ge,dt as Ke,et as qe,f as Je,ft as Ye,g as Xe,gt as O,h as Ze,ht as Qe,i as $e,it as et,j as tt,k as nt,l as rt,lt as it,m as at,mt as ot,n as st,nt as ct,o as lt,ot as ut,p as dt,pt as ft,q as pt,r as mt,rt as ht,st as gt,t as _t,tt as vt,u as yt,ut as bt,v as xt,vt as St,w as Ct,x as wt,xt as Tt,y as Et,yt as Dt,z as Ot}from"./AxiosMateuApiClient.js";import{A as kt,B as At,C as jt,D as Mt,E as Nt,F as Pt,H as Ft,I as It,L as Lt,M as Rt,N as zt,O as Bt,P as Vt,R as Ht,S as Ut,T as Wt,U as Gt,V as Kt,_ as qt,c as Jt,f as Yt,i as Xt,j as Zt,k as Qt,l as $t,n as en,o as tn,r as nn,s as rn,t as an,w as on,x as sn,z as cn}from"./messageToast.js";import{i as ln,n as un,o as dn}from"./vendor.js";import{i as k,n as fn,r as A,t as pn}from"./chromeTexts.js";import{C as mn,D as hn,E as gn,O as _n,S as vn,T as yn,_ as bn,a as xn,b as Sn,c as Cn,d as wn,f as Tn,g as En,h as Dn,m as j,o as On,r as kn,t as An,v as jn,w as Mn,x as Nn,y as Pn}from"./authToken.js";import{n as M,r as Fn,t as In}from"./safeNavigate.js";import{n as Ln,t as N}from"./dirtyGuard.js";import{a as Rn,c as zn,i as Bn,l as Vn,n as Hn,o as Un,r as P,s as Wn,t as Gn,u as Kn}from"./interpolation.js";import{n as qn,r as Jn,t as Yn}from"./expression.js";import{t as Xn}from"./confirmDialog.js";import{t as Zn}from"./uiLocale.js";import{t as Qn}from"./focusTrap.js";import{n as $n,t as er}from"./sessionGuard.js";(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),t.credentials=e.crossOrigin===`use-credentials`?`include`:e.crossOrigin===`anonymous`?`omit`:`same-origin`,t}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();var tr=`:root,mateu-ui,mateu-ux{--lumo-header-text-color:var(--vaadin-text-color);--lumo-body-text-color:var(--vaadin-text-color);--lumo-secondary-text-color:var(--vaadin-text-color-secondary);--lumo-tertiary-text-color:color-mix(in srgb, var(--vaadin-text-color-secondary) 80%, transparent);--lumo-disabled-text-color:var(--vaadin-text-color-disabled);--lumo-base-color:var(--vaadin-background-color);--lumo-contrast:var(--vaadin-text-color);--lumo-contrast-5pct:color-mix(in srgb, var(--vaadin-text-color) 5%, transparent);--lumo-contrast-10pct:color-mix(in srgb, var(--vaadin-text-color) 10%, transparent);--lumo-contrast-20pct:color-mix(in srgb, var(--vaadin-text-color) 20%, transparent);--lumo-contrast-30pct:color-mix(in srgb, var(--vaadin-text-color) 30%, transparent);--lumo-contrast-40pct:color-mix(in srgb, var(--vaadin-text-color) 40%, transparent);--lumo-contrast-50pct:color-mix(in srgb, var(--vaadin-text-color) 50%, transparent);--lumo-contrast-60pct:color-mix(in srgb, var(--vaadin-text-color) 60%, transparent);--lumo-contrast-70pct:color-mix(in srgb, var(--vaadin-text-color) 70%, transparent);--lumo-contrast-80pct:color-mix(in srgb, var(--vaadin-text-color) 80%, transparent);--lumo-contrast-90pct:color-mix(in srgb, var(--vaadin-text-color) 90%, transparent);--lumo-shade-10pct:color-mix(in srgb, var(--aura-shadow-color) 50%, transparent);--lumo-shade-20pct:var(--aura-shadow-color);--lumo-shade-30pct:#0000004d;--lumo-shade-40pct:#0006;--lumo-shade-50pct:#00000080;--lumo-tint-10pct:#ffffff1a;--lumo-primary-color:var(--aura-accent-color);--lumo-primary-color-10pct:color-mix(in srgb, var(--aura-accent-color) 10%, transparent);--lumo-primary-color-50pct:color-mix(in srgb, var(--aura-accent-color) 50%, transparent);--lumo-primary-text-color:var(--aura-accent-text-color);--lumo-primary-contrast-color:var(--aura-accent-contrast-color);--lumo-error-color:var(--aura-red);--lumo-error-color-10pct:color-mix(in srgb, var(--aura-red) 10%, transparent);--lumo-error-color-50pct:color-mix(in srgb, var(--aura-red) 50%, transparent);--lumo-error-text-color:var(--aura-red-text);--lumo-error-contrast-color:#fff;--lumo-success-color:var(--aura-green);--lumo-success-color-10pct:color-mix(in srgb, var(--aura-green) 10%, transparent);--lumo-success-color-50pct:color-mix(in srgb, var(--aura-green) 50%, transparent);--lumo-success-text-color:var(--aura-green-text);--lumo-success-contrast-color:#fff;--lumo-warning-color:var(--aura-yellow);--lumo-warning-color-10pct:color-mix(in srgb, var(--aura-yellow) 14%, transparent);--lumo-warning-color-50pct:color-mix(in srgb, var(--aura-yellow) 50%, transparent);--lumo-warning-text-color:var(--aura-yellow-text);--lumo-warning-contrast-color:oklch(20% .02 90);--lumo-required-field-indicator-color:var(--aura-red-text);--lumo-font-family:var(--aura-font-family);--lumo-font-family-monospace:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;--lumo-font-size-xxs:round(var(--aura-font-size-xs) * .9, .0625rem);--lumo-font-size-xs:var(--aura-font-size-xs);--lumo-font-size-s:var(--aura-font-size-s);--lumo-font-size-m:var(--aura-font-size-m);--lumo-font-size-l:var(--aura-font-size-l);--lumo-font-size-xl:var(--aura-font-size-xl);--lumo-font-size-xxl:round(var(--aura-font-size-xl) * 1.3, .0625rem);--lumo-font-size-xxxl:round(var(--aura-font-size-xl) * 1.75, .0625rem);--mateu-page-title-size:round(var(--aura-font-size-xl) * 1.2, .0625rem);--lumo-line-height-xs:1.25;--lumo-line-height-s:1.375;--lumo-line-height-m:var(--aura-base-line-height);--lumo-border-radius-s:var(--vaadin-radius-s);--lumo-border-radius-m:var(--vaadin-radius-m);--lumo-border-radius-l:var(--vaadin-radius-l);--lumo-space-xs:var(--vaadin-gap-xs);--lumo-space-s:var(--vaadin-gap-s);--lumo-space-m:var(--vaadin-gap-m);--lumo-space-l:var(--vaadin-gap-l);--lumo-space-xl:var(--vaadin-gap-xl);--lumo-size-s:calc(var(--aura-line-height-s) + 2 * var(--vaadin-padding-xs) + 2px);--lumo-size-m:calc(var(--aura-line-height-m) + 2 * var(--vaadin-padding-block-container) + 2px);--lumo-size-l:calc(var(--aura-line-height-m) + 2 * var(--vaadin-padding-s) + 2px);--lumo-icon-size-s:1.25em;--lumo-icon-size-m:1.5em;--lumo-icon-size-l:2.25em;--lumo-icon-size:var(--lumo-icon-size-m);--lumo-box-shadow-xs:var(--aura-shadow-xs);--lumo-box-shadow-s:var(--aura-shadow-s);--lumo-box-shadow-m:var(--aura-shadow-m);--lumo-box-shadow-l:0 16px 32px -6px var(--aura-shadow-color);--lumo-box-shadow-xl:0 24px 48px -8px var(--aura-shadow-color);--lumo-clickable-cursor:pointer}:root[theme~=dark],mateu-ui[theme~=dark],mateu-ux[theme~=dark]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark}:root[theme~=light],mateu-ui[theme~=light],mateu-ux[theme~=light]{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light}body{color:var(--vaadin-text-color);background-color:#0000}`,nr=`:where(h1){margin-block:.67em}:where(h2){margin-block:.83em}:where(h3){margin-block:1em}:where(h4){margin-block:1.33em}:where(h5){margin-block:1.67em}:where(h6){margin-block:2.33em}:host(mateu-filter-bar) .bar{background:var(--vaadin-background-color);border:1px solid var(--vaadin-border-color);box-shadow:var(--aura-shadow-xs)}.mateu-hero{--vaadin-button-text-color:var(--mateu-hero-ink,#fff);--vaadin-button-background:var(--mateu-hero-control-background,#ffffff24);--vaadin-button-border-color:var(--mateu-hero-control-border,#ffffff5c)}`,rr=`:root[data-mateu-density=compact],:root[data-mateu-density=compact][theme],:root[data-mateu-density=compact] :is(mateu-ui,mateu-ux),:root[data-mateu-density=compact] :is(mateu-ui,mateu-ux)[theme]{--aura-base-size:12;--vaadin-form-layout-row-spacing:.2rem;--vaadin-form-layout-label-spacing:.05rem;--vaadin-card-gap:.15rem;--mateu-label-font-size:var(--lumo-font-size-xs);--mateu-label-padding-bottom:1px;--mateu-label-line-height:1.1;--mateu-compact:1}`;function ir(e){let t=window.Vaadin=window.Vaadin||{},n=t.suppressPostFinalizeStylesWarning;t.suppressPostFinalizeStylesWarning=!0;try{e(m,v)}finally{t.suppressPostFinalizeStylesWarning=n}}var ar=(e,t)=>e(`vaadin-card`,t`
         :host(.mateu-section) {
           border-width: 0 !important;
@@ -3115,7 +3115,6 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
             position: relative;
             background: var(--lumo-base-color, #fff);
             border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.08));
-            border-left: 3px solid var(--mateu-kanban-card-accent, transparent);
             border-radius: var(--lumo-border-radius-m, 8px);
             padding: .55rem .65rem;
             display: flex;
@@ -3135,6 +3134,8 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
         .card.clickable:hover, .card.movable:hover {
             border-color: var(--lumo-primary-color, #1a73e8);
         }
+        /* the author's colour: a dot beside the title, never a bar on the edge */
+        .dot { display: inline-block; flex: none; width: .5rem; height: .5rem; margin-inline-end: .35rem; vertical-align: .05em; background: var(--mateu-kanban-card-accent); border-radius: 50%; }
         .card-title {
             font-weight: 600;
             color: var(--lumo-body-text-color, #222);
@@ -3228,7 +3229,7 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
                  @dragstart="${n=>this.onDragStart(n,e,t)}"
                  @dragend="${()=>this.onDragEnd()}"
                  @click="${()=>this.clickCard(e)}" @keydown="${G(()=>this.clickCard(e))}">
-                <span class="card-title">${e.title}</span>
+                <span class="card-title">${K2(e.color)?_`<span class="dot" aria-hidden="true"></span>`:D}${e.title}</span>
                 ${e.description?_`<span class="card-desc">${e.description}</span>`:D}
                 ${e.badge?_`<span class="badge">${e.badge}</span>`:D}
                 ${r?_`
@@ -3657,7 +3658,6 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            border-left: 3px solid var(--mateu-cal-accent, var(--lumo-primary-color, #1a73e8));
         }
         .grid.week .chip, .grid.day .chip, .agenda .chip { white-space: normal; }
         /* a month's cell is narrow: an event takes a second line before it is cut */
@@ -3667,7 +3667,7 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
         }
         @media (max-width: 640px) {
             .grid.month .cell { padding: 2px 1px; }
-            .grid.month .chip { padding-inline: 2px 1px; border-left-width: 2px; font-size: .6875rem; } /* design-token-ok: seven columns on a phone, under the smallest token */
+            .grid.month .chip { padding-inline: 2px; font-size: .6875rem; } /* design-token-ok: seven columns on a phone, under the smallest token */
             .grid.month .label { hyphens: auto; font-size: .6875rem; } /* design-token-ok: seven columns on a phone, under the smallest token */
         }
         .time { font-variant-numeric: tabular-nums; opacity: .8; margin-right: .25rem; }
@@ -3720,7 +3720,7 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
         ${z}
     `}clickEvent(e,t){e.actionId&&(t?.stopPropagation(),this.dispatchEvent(new CustomEvent(`action-requested`,{detail:{actionId:e.actionId,parameters:{_clickedEvent:e}},bubbles:!0,composed:!0})))}clickDay(e){this.dayActionId&&this.dispatchEvent(new CustomEvent(`action-requested`,{detail:{actionId:this.dayActionId,parameters:{_date:e}},bubbles:!0,composed:!0}))}chip(e,t){let n=t?A4(e):``;return _`
             <span role=${C(s2(!!e.actionId))} tabindex=${C(c2(!!e.actionId))} class="chip ${e.actionId?`clickable`:``}"
-                  style="${e.color?`--mateu-cal-accent: ${e.color};`:``}"
+                  style="${K2(e.color)?`--mateu-cal-accent: ${K2(e.color)}; --mateu-cal-chip: color-mix(in srgb, ${K2(e.color)} 18%, transparent); --mateu-cal-chip-text: var(--lumo-body-text-color, #1a1a1a);`:``}"
                   title="${(n?n+` `:``)+(e.title??``)}"
                   @click="${t=>this.clickEvent(e,t)}"
                   @keydown="${G(t=>this.clickEvent(e,t))}">${n?_`<span class="time">${n}</span>`:D}${e.title}</span>`}dayCell(e,t,n=!0){let r=k4(this.days,e),i=!!this.dayActionId,a=D4(this.events,e),o=R4(e,Zn())+(r?.label?`, `+r.label:``)+(a.length?`, `+K4(a.length):``);return _`
@@ -3970,13 +3970,14 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
             gap: .1rem;
             padding: .5rem .75rem;
             border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1));
-            border-top: 3px solid var(--mateu-org-accent, var(--lumo-primary-color, #1a73e8));
             border-radius: var(--lumo-border-radius-m, 8px);
             background: var(--lumo-base-color, #fff);
             min-width: 7rem;
             box-shadow: 0 1px 2px rgba(0,0,0,.05);
             text-align: center;
         }
+        /* the author's colour: a dot beside the name, never a bar on the edge */
+        .dot { display: inline-block; flex: none; width: .5rem; height: .5rem; border-radius: 50%; margin-inline-end: .35rem; vertical-align: .05em; background: var(--mateu-org-accent); }
         .node.clickable { cursor: pointer; }
         .node.clickable:hover { border-color: var(--lumo-primary-color, #1a73e8); }
         .avatar {
@@ -4050,7 +4051,6 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
             box-sizing: border-box;
             padding: .5rem .75rem;
             border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1));
-            border-left: var(--mateu-org-accent-width, 3px) solid var(--mateu-org-accent, var(--lumo-primary-color, #1a73e8));
             border-radius: var(--lumo-border-radius-m, 8px);
             background: var(--lumo-base-color, #fff);
             box-shadow: var(--lumo-box-shadow-xs, 0 1px 2px rgba(0,0,0,.05));
@@ -4069,8 +4069,7 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
             gap: .3rem;
             width: min(100%, 22rem);
             padding: 1rem 1.25rem;
-            border-left-width: 1px;
-            border-top: var(--mateu-org-focus-accent-width, 4px) solid var(--mateu-org-accent, var(--lumo-primary-color, #1a73e8));
+            border-color: var(--lumo-primary-color, #1a73e8);
             box-shadow: var(--lumo-box-shadow-s, 0 2px 8px rgba(0,0,0,.08));
         }
         .card.focused:focus-visible {
@@ -4142,16 +4141,16 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
                 ${o.left?_`<span class="line bar left" aria-hidden="true"></span>`:D}
                 ${o.right?_`<span class="line bar right" aria-hidden="true"></span>`:D}
                 <div role=${C(s2(!!e.actionId))} tabindex=${C(c2(!!e.actionId))} class="node ${e.actionId?`clickable`:``}"
-                     style="${e.color?`--mateu-org-accent: ${e.color};`:``}"
+                     style="${this.accent(e)}"
                      @click="${()=>this.clickNode(e)}" @keydown="${G(()=>this.clickNode(e))}">
                     ${i?_`<span class="avatar">${a?_`<img src="${i}" alt="">`:i}</span>`:D}
-                    <span class="title">${e.title}</span>
+                    <span class="title">${this.dot(e)}${e.title}</span>
                     ${e.subtitle?_`<span class="subtitle">${e.subtitle}</span>`:D}
                 </div>
                 ${s.length?_`<span class="down" aria-hidden="true"></span>
                         <ul>${s.map((e,t)=>this.renderNode(e,t,s.length,!1))}</ul>`:D}
             </li>
-        `}willUpdate(e){(e.has(`root`)||e.has(`focusId`))&&(this.focusedNode=e3(this.root,this.focusId),this.ancestorsExpanded=!1)}updated(){this.moveKeyboardFocus&&(this.moveKeyboardFocus=!1,this.renderRoot.querySelector(`.card.focused`)?.focus())}moveFocus(e){this.focusedNode=e,this.ancestorsExpanded=!1,this.moveKeyboardFocus=!0,I(k(`orgFocused`,{name:e.title??``}))}renderAvatar(e){let t=e.avatar;return Z4(t)?_`<span class="avatar"><img src="${t}" alt=""></span>`:_`<span class="avatar" aria-hidden="true">${t||a3(e.title)}</span>`}renderTitle(e){return e.actionId?_`<button type="button" class="title link" @click="${()=>this.clickNode(e)}">${e.title}</button>`:_`<span class="title">${e.title}</span>`}accent(e){return e.color?`--mateu-org-accent: ${e.color};`:``}renderCard(e,t){let n=[e.title,e.subtitle].filter(Boolean).join(`, `),r=e.children?.length??0;return _`
+        `}willUpdate(e){(e.has(`root`)||e.has(`focusId`))&&(this.focusedNode=e3(this.root,this.focusId),this.ancestorsExpanded=!1)}updated(){this.moveKeyboardFocus&&(this.moveKeyboardFocus=!1,this.renderRoot.querySelector(`.card.focused`)?.focus())}moveFocus(e){this.focusedNode=e,this.ancestorsExpanded=!1,this.moveKeyboardFocus=!0,I(k(`orgFocused`,{name:e.title??``}))}renderAvatar(e){let t=e.avatar;return Z4(t)?_`<span class="avatar"><img src="${t}" alt=""></span>`:_`<span class="avatar" aria-hidden="true">${t||a3(e.title)}</span>`}renderTitle(e){return e.actionId?_`<button type="button" class="title link" @click="${()=>this.clickNode(e)}">${this.dot(e)}${e.title}</button>`:_`<span class="title">${this.dot(e)}${e.title}</span>`}dot(e){return K2(e.color)?_`<span class="dot" aria-hidden="true"></span>`:D}accent(e){let t=K2(e.color);return t?`--mateu-org-accent: ${t};`:``}renderCard(e,t){let n=[e.title,e.subtitle].filter(Boolean).join(`, `),r=e.children?.length??0;return _`
             <div class="card ${t}" style="${this.accent(e)}">
                 <button type="button" class="hit" aria-label="${k(`orgFocusOn`,{name:n})}"
                         @click="${()=>this.moveFocus(e)}"></button>
@@ -4455,7 +4454,6 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
             display: flex; gap: 1rem; align-items: flex-start;
             padding: var(--lumo-space-l, 1.5rem);
             border-radius: var(--lumo-border-radius-l, 14px);
-            border-left: 4px solid var(--accent, var(--lumo-primary-color, #1a73e8));
             background: var(--bg, var(--lumo-primary-color-10pct, rgba(26,115,232,.08)));
         }
         .icon { font-size: 1.7rem; line-height: 1; }
@@ -5297,7 +5295,6 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
         .caption { display: block; font-weight: 400; font-size: var(--lumo-font-size-xs, 0.8125rem); }
         tbody th { font-weight: 600; white-space: nowrap; }
         tr.differs { background: var(--lumo-warning-color-10pct, rgba(255, 196, 0, 0.12)); }
-        tr.differs th { box-shadow: inset 3px 0 0 var(--lumo-warning-color, #c48b00); }
         .badge { display: inline-block; margin-inline-start: var(--lumo-space-xs, 0.25rem); padding: 0 var(--lumo-space-xs, 0.25rem);
             border-radius: var(--lumo-border-radius-s, 4px); font-size: var(--lumo-font-size-xxs, 0.75rem); font-weight: 500;
             color: var(--lumo-warning-text-color, #7a5600); background: var(--lumo-warning-color-10pct, rgba(255, 196, 0, 0.18)); }
@@ -12513,16 +12510,12 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
         .row-line-value > span {
             display: inline !important;
         }
-        /* @RowStatus tones: a coloured left edge + a light wash of the tone on every cell */
+        /* @RowStatus tones: a light wash of the tone on every cell */
         vaadin-grid::part(mateu-row-success) { background-color: var(--lumo-success-color-10pct, rgba(43,160,90,.10)); }
         vaadin-grid::part(mateu-row-warning) { background-color: var(--mateu-warning-10pct, rgba(255,191,0,.14)); }
         vaadin-grid::part(mateu-row-danger) { background-color: var(--lumo-error-color-10pct, rgba(231,24,24,.10)); }
         vaadin-grid::part(mateu-row-info) { background-color: var(--lumo-primary-color-10pct, rgba(0,108,226,.10)); }
         vaadin-grid::part(mateu-row-neutral) { background-color: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
-        vaadin-grid::part(first-column-cell mateu-row-success) { box-shadow: inset 3px 0 0 var(--lumo-success-color, #2ba05a); }
-        vaadin-grid::part(first-column-cell mateu-row-warning) { box-shadow: inset 3px 0 0 #e5a400; }
-        vaadin-grid::part(first-column-cell mateu-row-danger) { box-shadow: inset 3px 0 0 var(--lumo-error-color, #e71818); }
-        vaadin-grid::part(first-column-cell mateu-row-info) { box-shadow: inset 3px 0 0 var(--lumo-primary-color, #006ce2); }
         /* parent-span grouping: a stronger rule above each group's first row */
         vaadin-grid::part(mateu-group-start) {
             border-top: 2px solid var(--lumo-contrast-30pct, rgba(0, 0, 0, 0.3));
