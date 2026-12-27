@@ -38,6 +38,7 @@ pub mod effect;
 pub mod hooks;
 pub mod http;
 pub mod listing;
+pub mod matrix;
 pub mod meta;
 mod model;
 #[doc(hidden)]
@@ -47,6 +48,7 @@ pub mod wizard;
 
 pub use component::Component;
 pub use context::{Identity, RequestContext};
+pub use core::routes::Route;
 pub use core::{BuildError, Mateu, MateuBuilder};
 pub use effect::{ActionError, Call, Effect, Forbidden, FromCall, IntoEffect, Message, PageBanner, UiCommand, UserError};
 pub use hooks::{AppPage, AppShell, LookupPage, MenuEntry, Page};
@@ -55,8 +57,11 @@ pub use model::{AnyField, Facets, FieldValue, Model, Running};
 
 pub mod prelude {
     pub use crate::component::*;
-    pub use crate::effect::{ActionError, Call, Clicked, Effect, Event, Message, PageBanner, Parameters, Selected, UiCommand, UserError};
+    pub use crate::effect::{ActionError, Call, Clicked, Effect, Event, Message, Opened, PageBanner, Parameters, Selected, UiCommand, UserError};
     pub use crate::hooks::{AppPage, AppShell, LookupPage, MenuEntry, Page};
+    pub use crate::listing::{
+        AuditEntry, AuditFilters, Audited, Bar, Creatable, Crud, Deletable, Editable, Found, Hero, List, ListLook, Navigable, NoFilters, Offer, Query, Sort,
+    };
     pub use crate::{Choices, FieldValue, Identity, Mateu, RequestContext, actions, model, parts, ui, wire};
 }
 
@@ -87,7 +92,7 @@ pub mod __private {
         String => String: |s| s, Option<String>: Some;
         bool => bool: |b| b, Option<bool>: Some, Option<Value>: |b: bool| Some(Value::from(b));
         i32 => i64: i64::from, Option<i64>: |n: i32| Some(i64::from(n)), f64: f64::from, Option<f64>: |n: i32| Some(f64::from(n)),
-            Option<u32>: |n: i32| u32::try_from(n).ok(), Option<Value>: |n: i32| Some(Value::from(n));
+            Option<u32>: |n: i32| u32::try_from(n).ok(), u32: |n: i32| u32::try_from(n).unwrap_or(0), Option<Value>: |n: i32| Some(Value::from(n));
         i64 => i64: |n| n, Option<i64>: Some;
         f64 => f64: |n| n, Option<f64>: Some, Option<Value>: |n: f64| Some(Value::from(n));
         &[&str] => Vec<String>: |list: &[&str]| list.iter().map(|s| s.to_string()).collect();

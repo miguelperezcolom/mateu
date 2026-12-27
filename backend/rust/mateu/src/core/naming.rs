@@ -63,6 +63,26 @@ pub fn humanize_constant(name: &str) -> String {
 }
 
 /// `split_line` → `splitLine`: the id of a method named in an option.
+/// `Internet gateways` and `internetGateways` as they go in a route: `internet-gateways`.
+pub fn kebab(name: &str) -> String {
+    let mut out = String::new();
+    let mut lower = false;
+    for c in name.trim().chars() {
+        if !c.is_alphanumeric() {
+            if !out.ends_with('-') && !out.is_empty() {
+                out.push('-');
+            }
+        } else {
+            if c.is_uppercase() && lower && !out.ends_with('-') {
+                out.push('-');
+            }
+            out.extend(c.to_lowercase());
+        }
+        lower = c.is_lowercase() || c.is_numeric();
+    }
+    out.trim_end_matches('-').into()
+}
+
 pub fn action_id(method: &str) -> String {
     let mut parts = method.split('_');
     let head = parts.next().unwrap_or_default();

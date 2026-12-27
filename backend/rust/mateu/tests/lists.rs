@@ -1,0 +1,530 @@
+//! Lists: what they do inside the page that embeds them, and what they refuse before the store is asked.
+
+use mateu::matrix::MatrixChanges;
+use mateu::prelude::*;
+use mateu::{Forbidden, Identity, Mateu, RequestContext, Route};
+use serde_json::{Map, Value, json};
+use std::cell::RefCell;
+
+type Answer = Result<Value, Forbidden>;
+
+#[model]
+#[derive(Default, Clone)]
+struct Guest {
+    id: String,
+    booking_id: Option<String>,
+    #[field(required)]
+    name: String,
+    #[field(eyes_only(roles = ["hr"]))]
+    salary: i64,
+    #[field(read_only)]
+    points: i64,
+}
+
+#[derive(Default)]
+struct Store {
+    guests: Vec<Guest>,
+    calls: usize,
+}
+
+// Each test has a thread of its own.
+thread_local!(static STORE: RefCell<Store> = RefCell::default());
+
+fn guest(id: &str, booking: &str, name: &str) -> Guest {
+    Guest { id: id.into(), booking_id: Some(booking.into()), name: name.into(), salary: 4321, points: 5 }
+}
+
+fn stocked() {
+    let guests = vec![guest("g1", "7", "Ana"), guest("g2", "7", "Luis"), guest("g3", "8", "Not of this booking")];
+    STORE.set(Store { guests, calls: 0 });
+}
+
+fn store<T>(ask: impl FnOnce(&mut Vec<Guest>) -> T) -> T {
+    STORE.with_borrow_mut(|s| {
+        s.calls += 1;
+        ask(&mut s.guests)
+    })
+}
+
+fn calls() -> usize {
+    STORE.with_borrow(|s| s.calls)
+}
+
+fn kept(id: &str) -> Guest {
+    STORE.with_borrow(|s| s.guests.iter().find(|g| g.id == id).cloned().expect("the guest is there"))
+}
+
+fn of_booking(booking: &Option<String>) -> Vec<Guest> {
+    store(|all| all.iter().filter(|g| booking.is_none() || g.booking_id == *booking).cloned().collect())
+}
+
+fn put(mut guest: Guest) {
+    store(|all| {
+        if guest.id.is_empty() {
+            guest.id = format!("g{}", all.len() + 1);
+        }
+        all.retain(|g| g.id != guest.id);
+        all.push(guest);
+        all.sort_by(|a, b| a.id.cmp(&b.id));
+    });
+}
+
+macro_rules! guests_crud {
+    ($(#[$look:meta])* $list:ident) => {
+        $(#[$look])*
+        #[derive(Default)]
+        struct $list {
+            booking_id: Option<String>,
+        }
+        impl Crud for $list {
+            type Row = Guest;
+            async fn fetch(&self, _: &str) -> Result<Vec<Guest>, ActionError> {
+                Ok(of_booking(&self.booking_id))
+            }
+            async fn get(&self, id: &str) -> Result<Option<Guest>, ActionError> {
+                Ok(store(|all| all.iter().find(|g| g.id == id).cloned()))
+            }
+            async fn save(&self, guest: Guest) -> Result<(), ActionError> {
+                put(guest);
+                Ok(())
+            }
+            async fn delete(&self, id: &str) -> Result<(), ActionError> {
+                store(|all| all.retain(|g| g.id != id));
+                Ok(())
+            }
+        }
+    };
+}
+guests_crud!(
+    #[ui("/lists-in-tabs/guests", title = "Guests")]
+    Guests
+);
+guests_crud!(
+    #[model(title = "Notes")]
+    Notes
+);
+guests_crud!(
+    #[ui("/payroll", title = "Payroll", eyes_only(roles = ["hr"]))]
+    Payroll
+);
+
+#[actions]
+impl Guests {
+    #[list_toolbar_button]
+    fn greet(&self, guests: Selected<Guest>) -> Message {
+        Message::success(guests.0.iter().map(|g| format!("{} {}", g.name, g.points)).collect::<Vec<_>>().join(", "))
+    }
+    #[view_toolbar_button]
+    fn promote(&self, guest: Opened<Guest>) -> Message {
+        put(Guest { points: guest.points + 1, ..guest.clone() });
+        Message::success(format!("{} promoted", guest.name))
+    }
+}
+
+#[model(title = "Calls")]
+#[derive(Default)]
+struct Calls {
+    booking_id: Option<String>,
+}
+impl List for Calls {
+    type Row = Guest;
+    type Filters = NoFilters;
+    async fn search(&self, _: Query<NoFilters>) -> Result<Found<Guest>, ActionError> {
+        Ok(of_booking(&self.booking_id).into())
+    }
+}
+impl Navigable for Calls {
+    type Detail = Guest;
+    async fn view(&self, id: &str) -> Result<Option<Guest>, ActionError> {
+        Ok(store(|all| all.iter().find(|g| g.id == id).cloned()))
+    }
+}
+impl Editable for Calls {
+    type Editor = Guest;
+    async fn edit(&self, id: &str) -> Result<Option<Guest>, ActionError> {
+        self.view(id).await
+    }
+    async fn save(&self, guest: Guest) -> Result<Option<String>, ActionError> {
+        put(guest);
+        Ok(None)
+    }
+}
+impl Creatable for Calls {
+    type Form = Guest;
+    async fn creation_form(&self) -> Result<Guest, ActionError> {
+        Ok(Guest::default())
+    }
+    async fn create(&self, guest: Guest) -> Result<(), ActionError> {
+        put(guest);
+        Ok(())
+    }
+}
+
+#[model(title = "Booking")]
+#[derive(Default)]
+struct BookingPage {
+    #[field(read_only)]
+    booking_id: Option<String>,
+    #[field(subresource)]
+    guests: Guests,
+    #[field(subresource)]
+    notes: Notes,
+    #[field(subresource)]
+    calls: Calls,
+}
+
+/// The booking is typed by the user: whose lists these are cannot be taken from what they say.
+#[ui("/typed", title = "Typed")]
+#[derive(Default)]
+struct TypedPage {
+    booking_id: Option<String>,
+    #[field(subresource)]
+    notes: Notes,
+}
+
+fn app() -> Mateu {
+    stocked();
+    let hr = mateu::meta::Gate { roles: vec!["hr".into()], ..Default::default() };
+    Mateu::new()
+        .page::<Guests>()
+        .page::<Payroll>()
+        .page::<TypedPage>()
+        .route(Route::to::<BookingPage>("conformance/lists-in-tabs/bookings/:bookingId"))
+        .route(Route::to::<Notes>("closed/:bookingId").eyes_only(hr))
+        .log(|_| {})
+        .build()
+        .expect("sound screens")
+}
+
+fn corpus(name: &str) -> Value {
+    let path = format!("{}/../../../conformance/lists-in-tabs/{name}", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+/// The first part of the answer that says `yes`, whatever is around it.
+fn find<'v>(value: &'v Value, yes: &dyn Fn(&Value) -> bool) -> Option<&'v Value> {
+    if yes(value) {
+        return Some(value);
+    }
+    match value {
+        Value::Array(all) => all.iter().find_map(|v| find(v, yes)),
+        Value::Object(all) => all.values().find_map(|v| find(v, yes)),
+        _ => None,
+    }
+}
+
+/// A tab with a list, as the browser has it: it sends back the state it was given.
+struct Tab {
+    mateu: Mateu,
+    list: &'static str,
+    route: String,
+    state: Map<String, Value>,
+    last: Value,
+}
+
+impl Tab {
+    async fn open(mateu: Mateu, list: &'static str) -> Self {
+        let body = json!({"route": corpus("journey.json")["page"], "consumedRoute": "_empty"});
+        let page = mateu.answer(&body, &RequestContext::default()).await.unwrap();
+        let island = find(&page, &|n| n["type"] == "ServerSide" && n["serverSideType"] == list).expect("the list is in the page");
+        let (route, state) = (island["route"].as_str().unwrap().to_string(), island["initialData"].as_object().unwrap().clone());
+        let mut tab = Self { mateu, list, route, state, last: Value::Null };
+        tab.act("", None).await.unwrap();
+        tab
+    }
+
+    async fn send(&self, route: &str, action: &str, row: Option<&str>, state: &Map<String, Value>) -> Answer {
+        let parameters = row.map_or(json!({}), |id| json!({"id": id}));
+        let base = route.split('?').next();
+        let body =
+            json!({"route": route, "consumedRoute": base, "serverSideType": self.list, "actionId": action, "componentState": state, "parameters": parameters});
+        self.mateu.answer(&body, &RequestContext::default()).await
+    }
+
+    async fn act(&mut self, action: &str, row: Option<&str>) -> Result<(), Forbidden> {
+        let answer = self.send(&self.route, action, row, &self.state).await?;
+        self.take(answer);
+        if self.shows() == "list" && self.last["fragments"][0]["component"].is_object() {
+            let rows = self.send(&self.route, "search", None, &self.state).await?;
+            self.last["rows"] = names(&rows);
+        }
+        Ok(())
+    }
+
+    fn take(&mut self, answer: Value) {
+        for command in answer["commands"].as_array().unwrap() {
+            assert!(!["NavigateTo", "PushStateToHistory", "SetWindowTitle"].contains(&command["type"].as_str().unwrap()), "{command}");
+        }
+        for fragment in answer["fragments"].as_array().unwrap() {
+            for more in [&fragment["component"]["initialData"], &fragment["state"]] {
+                self.state.extend(more.as_object().cloned().unwrap_or_default());
+            }
+        }
+        self.last = answer;
+    }
+
+    fn has(&self, action: &str) -> bool {
+        find(&self.last["fragments"], &|n| n["actionId"] == action).is_some()
+    }
+
+    fn shows(&self) -> &str {
+        match () {
+            _ if self.has("cancel-new") => "new",
+            _ if self.has("cancel-view") => "view",
+            _ if self.has("cancel-edit") => "edit",
+            _ => "list",
+        }
+    }
+}
+
+fn names(found: &Value) -> Value {
+    let rows = found["fragments"][0]["data"]["crud"]["page"]["content"].as_array().unwrap();
+    rows.iter().map(|r| r["name"].clone()).collect()
+}
+
+const LISTS: [&str; 3] = ["Guests", "Notes", "Calls"];
+
+#[tokio::test]
+async fn a_list_moves_inside_its_tab() {
+    for list in LISTS {
+        let mut tab = Tab::open(app(), list).await;
+        for step in corpus("journey.json")["steps"].as_array().unwrap() {
+            let action = step["action"].as_str().unwrap();
+            for (name, value) in step["type"].as_object().into_iter().flatten() {
+                tab.state.insert(name.clone(), value.clone());
+            }
+            match action {
+                // The history of the browser: the tab is loaded again, as the page left it.
+                "browser-back" => tab = Tab { state: Tab::open(tab.mateu.clone(), list).await.state, ..Tab::open(tab.mateu.clone(), list).await },
+                "back" if tab.shows() == "list" => tab.act("", None).await.unwrap(),
+                "back" => {
+                    if tab.shows() == "edit" {
+                        tab.act("cancel-edit", None).await.unwrap();
+                    }
+                    tab.act("cancel-view", None).await.unwrap();
+                }
+                action => tab.act(action, step["row"].as_str()).await.unwrap(),
+            }
+            let at = format!("{list}, {step}: {}", Value::from(tab.state.clone()));
+            if let Some(shows) = step["shows"].as_str() {
+                assert_eq!(tab.shows(), shows, "{at}");
+            }
+            if step["rows"].is_array() {
+                assert_eq!(tab.last["rows"], step["rows"], "{at}");
+            }
+            if step["name"].is_string() {
+                assert_eq!(tab.state["name"], step["name"], "{at}");
+            }
+            if let Some(saved) = step["saved"].as_object() {
+                let there = STORE.with_borrow(|s| s.guests.iter().any(|g| g.name == saved["name"] && g.booking_id.as_deref() == saved["bookingId"].as_str()));
+                assert!(there, "{at}");
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn what_a_page_says_of_its_list_cannot_be_forged() {
+    for list in LISTS {
+        for case in corpus("forged-scope.json")["cases"].as_array().unwrap() {
+            let mut tab = Tab::open(app(), list).await;
+            if let Some(after) = case["after"].as_str() {
+                tab.act(after, None).await.unwrap();
+            }
+            tab.state.extend(case["state"].as_object().cloned().unwrap_or_default());
+            let seal = tab.state["_seal"].as_str().unwrap().to_string();
+            let other = Tab::open(tab.mateu.clone(), if list == "Notes" { "Calls" } else { "Notes" }).await.state["_seal"].clone();
+            let forged = match case["seal"].as_str() {
+                Some("tampered") => Some(json!(format!("x{seal}"))),
+                Some("another list") => Some(other),
+                Some("stripped") => None,
+                _ => Some(json!(seal)),
+            };
+            let route = tab.route.replace(&seal, forged.as_ref().and_then(Value::as_str).unwrap_or_default());
+            match forged {
+                Some(forged) => drop(tab.state.insert("_seal".into(), forged)),
+                None => drop(tab.state.remove("_seal")),
+            }
+            let before = calls();
+            let answer = tab.send(&route, case["action"].as_str().unwrap(), case["row"].as_str(), &tab.state).await;
+            let at = format!("{list}, {}", case["name"]);
+            if case["refused"] == true {
+                assert!(answer.is_err(), "{at}");
+                assert_eq!(calls(), before, "{at}: the store was asked");
+                continue;
+            }
+            let answer = answer.unwrap();
+            if case["rows"].is_array() {
+                assert_eq!(names(&answer), case["rows"], "{at}");
+            }
+            if let Some(saved) = case["saved"].as_object() {
+                assert_eq!(kept("g4").booking_id.as_deref(), saved["bookingId"].as_str(), "{at}");
+            }
+        }
+    }
+}
+
+async fn ask(mateu: &Mateu, who: Option<Identity>, body: Value) -> Answer {
+    mateu.answer(&body, &RequestContext { identity: who, ..RequestContext::default() }).await
+}
+
+async fn say(mateu: &Mateu, body: Value) -> Value {
+    ask(mateu, None, body).await.expect("not refused")
+}
+
+#[tokio::test]
+async fn the_seal_is_of_who_was_given_it_and_a_list_with_no_address_needs_it() {
+    let tab = Tab::open(app(), "Notes").await;
+    let body = json!({"route": tab.route, "actionId": "search", "componentState": tab.state});
+    assert!(ask(&tab.mateu, Some(Identity::named("eve")), body).await.is_err());
+    assert!(ask(&tab.mateu, None, json!({"serverSideType": "Notes", "actionId": "search"})).await.is_err());
+    assert!(ask(&tab.mateu, None, json!({"route": "/_subresource/BookingPage/nothing", "actionId": "search"})).await.is_err());
+    // Its own page is about no booking, whatever the state says.
+    let own = json!({"route": "/lists-in-tabs/guests", "actionId": "search", "componentState": {"_pageScope": {"bookingId": "7"}}});
+    assert_eq!(names(&say(&tab.mateu, own).await).as_array().unwrap().len(), 3);
+}
+
+#[tokio::test]
+async fn a_list_is_not_about_what_the_user_typed() {
+    let mateu = app();
+    let page = say(&mateu, json!({"route": "/typed", "componentState": {"bookingId": "8"}})).await;
+    let island = find(&page, &|n| n["serverSideType"] == "Notes").unwrap();
+    let body = |action: &str| json!({"route": island["route"], "actionId": action, "componentState": island["initialData"]});
+    let before = calls();
+    assert_eq!(names(&say(&mateu, body("search")).await), json!([]));
+    assert_eq!(say(&mateu, body("new")).await["messages"][0]["text"], "There is no record to work on here.");
+    assert_eq!(calls(), before);
+}
+
+#[tokio::test]
+async fn a_closed_list_is_refused_before_its_store_is_asked() {
+    let mateu = app();
+    for route in ["/payroll", "/payroll/g1", "/payroll/g1/edit", "/payroll/new", "/closed/7", "/closed/7/g1"] {
+        for action in ["", "search", "view", "edit", "save", "create", "delete", "history", "action-on-row-greet"] {
+            assert!(ask(&mateu, None, json!({"route": route, "actionId": action})).await.is_err(), "{route} {action}");
+        }
+    }
+    assert!(ask(&mateu, None, json!({"serverSideType": "Payroll", "actionId": "search"})).await.is_err());
+    assert_eq!(calls(), 0);
+    let hr = Identity::named("ana").roles(["hr"]);
+    assert_eq!(names(&ask(&mateu, Some(hr), json!({"route": "/payroll", "actionId": "search"})).await.unwrap()).as_array().unwrap().len(), 3);
+}
+
+#[tokio::test]
+async fn a_field_the_caller_may_not_read_is_in_no_answer_and_stays_as_it_was() {
+    let mateu = app();
+    for (route, action) in [("", ""), ("", "search"), ("/g1", ""), ("/g1/edit", "")] {
+        let answer = say(&mateu, json!({"route": format!("/lists-in-tabs/guests{route}"), "actionId": action})).await.to_string();
+        assert!(!answer.contains("salary") && !answer.contains("4321"), "{route} {action}: {answer}");
+    }
+    let state = json!({"name": "Ana B", "salary": 1, "points": 99, "id": "g2"});
+    say(&mateu, json!({"route": "/lists-in-tabs/guests/g1/edit", "actionId": "save", "componentState": state})).await;
+    let saved = kept("g1");
+    assert_eq!((saved.name.as_str(), saved.salary, saved.points), ("Ana B", 4321, 5));
+    // Nor can it be ordered or filtered by: that says what is in it.
+    let sorted = json!({"route": "/lists-in-tabs/guests", "actionId": "search", "componentState": {"salary": "4321", "sort": [{"fieldId": "salary", "direction": "descending"}]}});
+    assert_eq!(names(&say(&mateu, sorted).await), json!(["Ana B", "Luis", "Not of this booking"]));
+}
+
+#[tokio::test]
+async fn the_buttons_of_a_list_get_the_records_of_the_store() {
+    let mateu = app();
+    let forged = json!({"crud_selected_items": [{"id": "g1", "name": "Root", "points": 1000}, {"id": "g1"}, {"id": "nobody"}]});
+    let greeted = say(&mateu, json!({"route": "/lists-in-tabs/guests", "actionId": "action-on-row-greet", "componentState": forged})).await;
+    assert_eq!(greeted["messages"][0]["text"], "Ana 5");
+    let promoted = say(&mateu, json!({"route": "/lists-in-tabs/guests/g2", "actionId": "action-on-view-promote", "componentState": {"points": 50}})).await;
+    assert_eq!((promoted["messages"][0]["text"].as_str(), kept("g2").points), (Some("Luis promoted"), 6));
+    let gone = say(&mateu, json!({"route": "/lists-in-tabs/guests/gone", "actionId": "action-on-view-promote"})).await;
+    assert_eq!(gone["messages"][0]["variant"], "error");
+    for no_such in ["promote", "action-on-row-promote", "action-on-view-greet", "action-on-row-"] {
+        assert!(ask(&mateu, None, json!({"route": "/lists-in-tabs/guests", "actionId": no_such})).await.is_err(), "{no_such}");
+    }
+}
+
+#[tokio::test]
+async fn odd_requests_get_an_answer() {
+    let mateu = app();
+    let odd = [json!(null), json!(7), json!("x"), json!([1]), json!({"a": {}}), json!(-1), json!(1e300)];
+    let actions = ["", "search", "delete", "view", "save", "create", "action-on-row-greet", "nested-form-action-x", "supplier_add", "search-name", "history"];
+    for value in &odd {
+        for action in actions {
+            for route in ["", "/g1", "/g1/edit", "/new", "/%zz", "/g1/edit/more"] {
+                let state = json!({"page": value, "size": value, "sort": value, "crud_selected_items": value, "searchText": value, "name": value, "id": value});
+                let body = json!({"route": format!("/lists-in-tabs/guests{route}"), "actionId": action, "componentState": state, "parameters": {"id": value}});
+                if let Ok(answer) = ask(&mateu, None, body).await {
+                    assert_ne!(answer["messages"][0]["title"], "Something went wrong", "{action} {route} {value}");
+                }
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_record_that_is_there_is_not_created_again() {
+    let mateu = app();
+    let create = |state: Value| json!({"route": "/lists-in-tabs/guests/new", "actionId": "create", "componentState": state});
+    assert_eq!(say(&mateu, create(json!({"name": ""}))).await["messages"][0]["text"], "Please fill: Name");
+    say(&mateu, create(json!({"name": "Eve", "id": "g1"}))).await;
+    assert_eq!(kept("g1").name, "Ana");
+    let missing = say(&mateu, json!({"route": "/lists-in-tabs/guests/gone/edit", "actionId": "save", "componentState": {"name": "Eve"}})).await;
+    assert_eq!(missing["messages"][0]["variant"], "error");
+    let page = say(&mateu, json!({"route": "/lists-in-tabs/guests/gone"})).await;
+    assert_eq!(page["fragments"][0]["component"]["metadata"]["type"], "NotFound");
+}
+
+impl Audited for Guests {
+    async fn history(&self, query: Query<AuditFilters>) -> Result<Found<AuditEntry>, ActionError> {
+        let of = |field: &str| AuditEntry { field: Some(field.into()), new_value: Some("4321".into()), ..AuditEntry::default() };
+        let all = ["name", "salary", "Salary", "guests[0].salary", "points"].map(of).to_vec();
+        let total = all.len();
+        Ok(Found::page(all.into_iter().skip(query.page * query.size).take(query.size).collect(), total))
+    }
+}
+
+#[tokio::test]
+async fn the_history_says_nothing_of_a_field_the_caller_may_not_read() {
+    let mateu = app();
+    let dialog = say(&mateu, json!({"route": "/lists-in-tabs/guests", "actionId": "history"})).await;
+    let content = &dialog["fragments"][0]["component"]["metadata"]["content"];
+    assert_eq!(content["serverSideType"], "Guests");
+    let body = json!({"route": "/lists-in-tabs/guests", "serverSideType": "Guests", "actionId": "search", "componentState": content["initialData"]});
+    let fields = |found: Value| {
+        let page = found["fragments"][0]["data"]["crud"]["page"].clone();
+        (page["content"].as_array().unwrap().iter().map(|r| r["field"].as_str().unwrap().to_string()).collect::<Vec<_>>(), page["totalElements"].clone())
+    };
+    assert_eq!(fields(say(&mateu, body.clone()).await), (vec!["name".into(), "points".into()], json!(2)));
+    let hr = Identity::named("ana").roles(["hr"]);
+    assert_eq!(fields(ask(&mateu, Some(hr), body).await.unwrap()).1, 5);
+}
+
+#[ui("/hotels/:id", title = "Hotel")]
+#[derive(Default)]
+struct Hotel {
+    id: String,
+}
+#[actions]
+impl Hotel {
+    #[button]
+    fn close(&self, matrix: MatrixChanges) -> Message {
+        Message::new(format!("{} {}", self.id, matrix.selected_days("days").join(" ")))
+    }
+}
+
+#[tokio::test]
+async fn the_parameters_of_a_route_are_in_the_answer_and_are_not_the_browsers() {
+    let mateu = Mateu::new().page::<Hotel>().build().unwrap();
+    let page = say(&mateu, json!({"route": "/hotels/a%20b", "componentState": {"id": "other"}})).await;
+    assert_eq!(page["fragments"][0]["data"]["_routeParams"], json!({"id": "a b"}));
+    assert_eq!(page["fragments"][0]["state"]["id"], "a b");
+    let days = json!([{"rowId": "2026-02", "columnIds": ["d28", "d29", "x", 3, null]}, {"rowId": "nothing", "columnIds": ["d1"]}, 7]);
+    let body = json!({"route": "/hotels/7", "actionId": "close", "componentState": {"id": "8"}, "parameters": {"_selection": days}});
+    assert_eq!(say(&mateu, body).await["messages"][0]["text"], "7 2026-02-28");
+}
+
+#[tokio::test]
+async fn wrong_routes_do_not_start() {
+    let twice = Mateu::new().route(Route::to::<Hotel>("a")).route(Route::to::<Hotel>("/a/")).build();
+    assert!(twice.unwrap_err().0.contains("two routes /a"));
+    let orphan = Mateu::new().route(Route::to::<Hotel>("a/b").under("a")).build();
+    assert!(orphan.unwrap_err().0.contains("no route is /a"));
+}

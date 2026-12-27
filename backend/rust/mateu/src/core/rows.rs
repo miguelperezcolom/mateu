@@ -75,10 +75,17 @@ pub fn is_untouched(row: &Json) -> bool {
     row.iter().all(|(k, v)| k.starts_with('_') || blank(v) || initial.get(k) == Some(v))
 }
 
+const CHANGES: [&str; 5] = ["_add", "_remove", "_move-up", "_move-down", "_selected"];
+
+/// Whether an action may be one of the buttons of `row_action`.
+pub fn changes_rows(action: &str) -> bool {
+    CHANGES.iter().any(|change| action.ends_with(change))
+}
+
 /// The buttons over a list whose rows are edited in place: they change what the browser holds, and nothing else.
 pub fn row_action(drawing: &Drawing, page: &'static TypeMeta, rq: &Rq) -> Option<Increment> {
     let id = rq.action_id.strip_prefix(NESTED_ACTION).unwrap_or(&rq.action_id);
-    let (list, change) = ["_add", "_remove", "_move-up", "_move-down", "_selected"].iter().find_map(|s| Some((id.strip_suffix(s)?, *s)))?;
+    let (list, change) = CHANGES.iter().find_map(|s| Some((id.strip_suffix(s)?, *s)))?;
     let mut owner = page;
     let mut found: Option<&FieldMeta> = None;
     for segment in list.split('-') {

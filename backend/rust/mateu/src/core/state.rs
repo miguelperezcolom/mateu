@@ -9,7 +9,7 @@ use super::rows;
 use super::validation::is_blank;
 use crate::Model;
 use crate::component::Json;
-use crate::meta::{FieldMeta, Kind, TypeMeta};
+use crate::meta::{FieldMeta, TypeMeta};
 use serde_json::{Value, json};
 
 pub const SEAL: &str = "_pageSeal";
@@ -88,7 +88,7 @@ impl Drawing<'_> {
 
     fn state_at(&self, page: &dyn Model, depth: usize) -> Json {
         let mut out = Json::new();
-        for field in page.meta().fields.iter().filter(|f| access::may_read(self.who(), f) && !matches!(f.kind, Kind::Component)) {
+        for field in page.meta().fields.iter().filter(|f| access::may_read(self.who(), f) && !f.has_no_value()) {
             let Some(value) = page.field(field.id) else { continue };
             let wire = if field.row().is_some() {
                 let rows = value.rows().unwrap_or_default();
@@ -119,7 +119,7 @@ impl Drawing<'_> {
 
     /// The values of the fields the caller cannot change, by their key in the state.
     fn locked_values(&self, page: &dyn Model, prefix: &str, shut: bool, depth: usize, out: &mut Json) {
-        for field in page.meta().fields.iter().filter(|f| access::may_read(self.who(), f) && !matches!(f.kind, Kind::Component)) {
+        for field in page.meta().fields.iter().filter(|f| access::may_read(self.who(), f) && !f.has_no_value()) {
             let Some(value) = page.field(field.id) else { continue };
             let key = format!("{prefix}{}", field.id);
             let shut = shut || self.shut(page, field);
@@ -160,6 +160,12 @@ impl Drawing<'_> {
 
     /// The record the route names: a seal of one is no good for another.
     fn address(&self, page: &TypeMeta) -> String {
+        if let Some(record) = &self.record {
+            return record.clone();
+        }
+        if !self.scope.is_empty() {
+            return Value::from(self.scope.clone()).to_string();
+        }
         match self.mateu.registry().at(&self.route) {
             Some((at, parameters)) if at.is(page) && !parameters.is_empty() => Value::from(parameters).to_string(),
             _ => String::new(),
@@ -176,11 +182,39 @@ impl Drawing<'_> {
         unread
     }
 
+    /// Lays what the browser posted over a record the store gave. What the caller cannot change stays as the store has
+    /// it, but in the rows of a list they edit: there it is the row they saw, whatever its place is now. `fresh`: a
+    /// record that is not stored yet, whose values are the ones its form was drawn with.
+    pub fn bind_record(&self, record: &mut dyn Model, state: &Json, fresh: bool) -> Vec<Unread> {
+        let mut kept = Json::new();
+        self.locked_values(record, "", false, 0, &mut kept);
+        let address = self.address(record.meta());
+        let seal = state.get(SEAL).and_then(Value::as_str);
+        let drawn = seal.and_then(|s| self.mateu.sealer().open(&self.about(record.meta(), &address), s)).unwrap_or_default();
+        for (key, value) in drawn {
+            if fresh || self.is_open_list(record, &key) {
+                kept.insert(key, value);
+            }
+        }
+        let mut unread = vec![];
+        self.bind_at(record, state, &kept, "", false, 0, &mut unread);
+        unread
+    }
+
+    fn is_open_list(&self, page: &dyn Model, key: &str) -> bool {
+        let (head, rest) = key.split_once('-').map_or((key, None), |(head, rest)| (head, Some(rest)));
+        let Some(field) = page.meta().field(head).filter(|f| !self.shut(page, f)) else { return false };
+        match rest {
+            None => field.row().is_some(),
+            Some(rest) => page.field(head).and_then(|f| f.model()).is_some_and(|nested| self.is_open_list(nested, rest)),
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn bind_at(&self, page: &mut dyn Model, state: &Json, sealed: &Json, prefix: &str, shut: bool, depth: usize, unread: &mut Vec<Unread>) {
         let meta = page.meta();
         let mut written: Vec<&FieldMeta> = vec![];
-        for field in meta.fields.iter().filter(|f| access::may_read(self.who(), f) && !matches!(f.kind, Kind::Component)) {
+        for field in meta.fields.iter().filter(|f| access::may_read(self.who(), f) && !f.has_no_value()) {
             let key = format!("{prefix}{}", field.id);
             let shut = shut || !self.may_write(meta, field);
             if let Some(nested) = field.nested() {
@@ -286,7 +320,7 @@ impl Drawing<'_> {
 }
 
 fn field_is_plain(field: &FieldMeta) -> bool {
-    field.nested().is_none() && field.row().is_none() && !matches!(field.kind, Kind::Component)
+    field.nested().is_none() && field.row().is_none() && !field.has_no_value()
 }
 
 /// Whether it is what an empty form posts: then the value that is not there still is not.

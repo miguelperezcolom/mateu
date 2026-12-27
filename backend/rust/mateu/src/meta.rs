@@ -5,6 +5,7 @@
 
 use crate::Model;
 use serde_json::Value;
+use std::sync::OnceLock;
 
 /// How a value is edited and written on the wire.
 #[derive(Debug, Clone)]
@@ -24,6 +25,8 @@ pub enum Kind {
     Map,
     Component,
     Json,
+    /// A `Bar`: a block on a scale, in a list.
+    Bar,
 }
 
 pub type Describe = fn() -> &'static TypeMeta;
@@ -84,6 +87,11 @@ pub struct TypeMeta {
     pub menu_group: Vec<MenuGroup>,
     pub eyes_only: Option<Gate>,
     pub read_only_unless: Option<Gate>,
+    /// Of a row: the totals under or over the list.
+    pub summary: Option<Summary>,
+    /// Of a row: the tone of the whole row.
+    pub tone_when: Vec<ToneWhen>,
+    pub(crate) list: OnceLock<bool>,
 }
 
 impl TypeMeta {
@@ -135,7 +143,19 @@ impl TypeMeta {
             menu_group: vec![],
             eyes_only: None,
             read_only_unless: None,
+            summary: None,
+            tone_when: vec![],
+            list: OnceLock::new(),
         }
+    }
+
+    /// Whether it is a `Crud` or a `List`: in a page, a list of its own and not a part of the form.
+    pub fn is_list(&self) -> bool {
+        *self.list.get_or_init(|| {
+            let made = (self.create)();
+            let facets = made.facets();
+            facets.crud.is_some() || facets.listing.is_some()
+        })
     }
 
     pub fn field(&self, id: &str) -> Option<&FieldMeta> {
@@ -345,9 +365,22 @@ impl FieldMeta {
     /// The type of a nested form.
     pub fn nested(&self) -> Option<&'static TypeMeta> {
         match self.kind {
-            Kind::Model(describe) => Some(describe()),
+            Kind::Model(describe) => Some(describe()).filter(|t| !t.is_list()),
             _ => None,
         }
+    }
+
+    /// The type of a list the page embeds: it has its own state, and nothing of it is the page's.
+    pub fn embedded_list(&self) -> Option<&'static TypeMeta> {
+        match self.kind {
+            Kind::Model(describe) => Some(describe()).filter(|t| t.is_list()),
+            _ => None,
+        }
+    }
+
+    /// Drawn, with no value in the page's state.
+    pub fn has_no_value(&self) -> bool {
+        matches!(self.kind, Kind::Component) || self.embedded_list().is_some()
     }
 
     /// The type of the rows of a list of structs.

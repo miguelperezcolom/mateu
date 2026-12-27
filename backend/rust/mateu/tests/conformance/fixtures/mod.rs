@@ -44,7 +44,7 @@ macro_rules! areas {
     };
 }
 
-areas! { actions app components forms header listings nested definitions }
+areas! { actions app components forms header listings nested definitions routed }
 
 /// What does not pass yet, each area with its own.
 pub const KNOWN_GAPS: &[&[&str]] = &[listings::KNOWN_GAPS, definitions::KNOWN_GAPS];

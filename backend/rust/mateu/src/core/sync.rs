@@ -14,16 +14,23 @@ use super::state::{Unread, nested_state};
 use super::validation;
 use crate::Model;
 use crate::component::{Json, Prop};
-use crate::effect::{ActionError, Call, Effect, Event, Forbidden, UserError};
+use crate::effect::{ActionError, Call, Effect, Event, Forbidden, Record, UserError};
 use crate::meta::{ActionMeta, FieldMeta, TypeMeta};
 use serde_json::{Value, json};
 
 const NOT_AVAILABLE: &str = "This action is not available.";
+const NO_LONGER_POSSIBLE: &str = "This is no longer possible. Reload the page and try again.";
 const ON_ROW: &str = "action-on-row-";
 const ISLANDS: &str = "_islands";
 
 fn no_such(action: &str, page: &TypeMeta) -> ActionError {
     Forbidden(format!("no such action '{}' on {}", action.chars().take(120).collect::<String>(), page.name)).into()
+}
+
+/// What came of an action: an answer already, or what its method asked for.
+pub enum Acted {
+    Answer(Increment),
+    Effect(Effect),
 }
 
 /// What an action found: the page it is of, and the part of the page that has it.
@@ -49,42 +56,58 @@ impl Exchange<'_> {
         access::ensure_may_open(self.request.identity.as_ref(), meta)?;
         let state = with_islands(&self.rq.component_state, meta);
         let mut page = (meta.create)();
+        self.locate(&mut drawing, meta);
         let unread = drawing.bind(&mut *page, &state);
-        self.name_the_record(&mut *page);
+        for (name, value) in &drawing.scope {
+            if let Some(field) = page.field_mut(name) {
+                field.assign(value);
+            }
+        }
         page.open(self.request);
         if self.rq.is_load() {
+            self.with_lists(&mut drawing, &*page).await?;
             return Ok(drawing.page_answer(&*page, self.rq));
         }
         self.run(&mut drawing, page, &state, &unread).await
     }
 
     /// `hotels/:id`: the page's `id` is the route's, whatever the browser says.
-    fn name_the_record(&self, page: &mut dyn Model) {
-        let Some((at, parameters)) = self.mateu.registry().at(&self.rq.route) else { return };
-        if at.is(page.meta()) {
-            for (name, value) in parameters {
-                if let Some(field) = page.field_mut(&name) {
-                    field.assign(&value);
-                }
-            }
+    fn locate(&self, drawing: &mut Drawing<'_>, page: &TypeMeta) {
+        if let Some(place) = self.place_of(page) {
+            (drawing.scope, drawing.titles) = (place.parameters, place.titles);
+        } else if let Some((at, parameters)) = self.mateu.registry().at(&self.rq.route)
+            && at.is(page)
+        {
+            drawing.scope = parameters;
         }
     }
 
     async fn run(&self, drawing: &mut Drawing<'_>, mut page: Box<dyn Model>, state: &Json, unread: &[Unread]) -> Result<Increment, ActionError> {
+        match self.act(drawing, &mut *page, state, unread).await? {
+            Acted::Answer(answer) => Ok(answer),
+            Acted::Effect(effect) => {
+                self.with_lists(drawing, &*page).await?;
+                Ok(self.answer(drawing, &*page, effect))
+            }
+        }
+    }
+
+    /// Runs what the request names of `page`, already filled.
+    pub async fn act(&self, drawing: &mut Drawing<'_>, page: &mut dyn Model, state: &Json, unread: &[Unread]) -> Result<Acted, ActionError> {
         let (rq, meta) = (self.rq, page.meta());
         let id = rq.action_id.as_str();
         if let Some(answer) = rows::row_action(drawing, meta, rq) {
-            return Ok(answer);
+            return Ok(Acted::Answer(answer));
         }
         if let Some(field) = id.strip_prefix("search-") {
-            return self.lookup(drawing, &*page, field);
+            return self.lookup(drawing, page, field).map(Acted::Answer);
         }
-        let target = self.target(drawing, &*page)?;
-        let of = part(&*page, &target.path).ok_or_else(|| no_such(id, meta))?;
+        let target = self.target(drawing, page)?;
+        let of = part(page, &target.path).ok_or_else(|| no_such(id, meta))?;
         self.ensure_offered(drawing, of, &target, state)?;
         let action = target.action;
         if (action.toolbar.is_some() || action.button.is_some()) && action.for_grid().is_none() {
-            let broken = drawing.violations(&*page, unread);
+            let broken = drawing.violations(page, unread);
             if !broken.is_empty() {
                 return Err(UserError::titled(validation::TITLE, validation::described(&broken)).into());
             }
@@ -93,11 +116,30 @@ impl Exchange<'_> {
         let is_field_action = id.contains("fieldaction-");
         let (method, path, prefix) = (action.id, target.path.clone(), target.prefix.clone());
         drop(target);
-        let acting = part_mut(&mut *page, &path).ok_or_else(|| no_such(id, meta))?;
+        let acting = part_mut(page, &path).ok_or_else(|| no_such(id, meta))?;
         let effect = acting.run(method, &call).await.ok_or_else(|| no_such(id, meta))??;
         drawing.nested_path = prefix;
-        let effect = if is_field_action && matches!(effect, Effect::None) { Effect::Refresh } else { effect };
-        Ok(self.answer(drawing, &*page, effect))
+        Ok(Acted::Effect(if is_field_action && matches!(effect, Effect::None) { Effect::Refresh } else { effect }))
+    }
+
+    /// Runs a button of a list. `stored` is the state with what the store says of the records it is about, which
+    /// decides; what the browser says of them only chooses the text of the refusal.
+    pub async fn run_of_list(
+        &self,
+        drawing: &Drawing<'_>,
+        list: &mut dyn Model,
+        action: &'static ActionMeta,
+        stored: &Json,
+        record: Option<Record>,
+    ) -> Result<Effect, ActionError> {
+        let target = Target { page: list.meta(), action, path: vec![], prefix: String::new() };
+        if let Err(refused) = self.ensure_offered(drawing, list, &target, stored) {
+            self.ensure_offered(drawing, list, &target, &self.rq.component_state)?;
+            return Err(if refused.find::<Forbidden>().is_some() { refused } else { UserError::new(NO_LONGER_POSSIBLE).into() });
+        }
+        let mut call = self.call(&target, stored);
+        call.record = record;
+        list.run(action.id, &call).await.ok_or_else(|| no_such(action.id, target.page))?
     }
 
     /// The method the id names, among those the page has and shows to the caller.
@@ -199,6 +241,7 @@ impl Exchange<'_> {
                 control_id: rq.control_id.clone(),
             },
             selected: selection(state, &nested, target),
+            record: None,
         }
     }
 

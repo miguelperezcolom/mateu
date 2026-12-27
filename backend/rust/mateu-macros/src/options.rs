@@ -70,6 +70,8 @@ pub const PAGE: Table = &[
     ("menu_group", Many("MenuGroup", &["path"])),
     ("eyes_only", Struct("Gate", GATE)),
     ("read_only_unless", Struct("Gate", GATE)),
+    ("summary", Struct("Summary", &["by"])),
+    ("tone_when", Many("ToneWhen", &["expression", "tone"])),
 ];
 
 pub const FIELD: Table = &[

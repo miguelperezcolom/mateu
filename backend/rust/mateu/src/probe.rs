@@ -118,5 +118,11 @@ macro_rules! facet {
 }
 
 facet!(app: WithApp / NoApp, AppPage => AppPage);
-facet!(listing: WithListing / NoListing, crate::listing::AnyListing => crate::listing::AnyListing);
+facet!(listing: WithListing / NoListing, crate::listing::List => crate::listing::AnyListing);
+facet!(crud: WithCrud / NoCrud, crate::listing::Crud => crate::listing::AnyCrud);
+facet!(navigable: WithNavigable / NoNavigable, crate::listing::Navigable => crate::listing::AnyNavigable);
+facet!(editable: WithEditable / NoEditable, crate::listing::Editable => crate::listing::AnyEditable);
+facet!(creatable: WithCreatable / NoCreatable, crate::listing::Creatable => crate::listing::AnyCreatable);
+facet!(deletable: WithDeletable / NoDeletable, crate::listing::Deletable => crate::listing::AnyDeletable);
+facet!(audited: WithAudited / NoAudited, crate::listing::Audited => crate::listing::AnyAudited);
 facet!(wizard: WithWizard / NoWizard, crate::wizard::AnyWizard => crate::wizard::AnyWizard);
