@@ -9,16 +9,21 @@ authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
 readme = "README.md"
+# They read ../../../conformance, which only the repository has.
+exclude = ["tests/"]
 keywords = ["ui", "backend-driven-ui", "forms", "admin-panel", "axum"]
 categories = ["web-programming", "gui"]
 
 [features]
 default = ["axum"]
 axum = ["dep:axum", "dep:tokio"]
+# `NaiveDate`, `NaiveDateTime` and `NaiveTime` as fields.
+chrono = ["dep:chrono"]
 
 [dependencies]
 axum = { version = "0.8", optional = true, default-features = false, features = ["tokio", "http1"] }
 base64 = "0.22"
+chrono = { version = "0.4", optional = true, default-features = false, features = ["std"] }
 getrandom = "0.3"
 hmac = "0.12"
 mateu-macros.workspace = true
@@ -34,6 +39,10 @@ yaml-rust2 = { version = "0.13", default-features = false }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
 axum = { version = "0.8", default-features = false, features = ["tokio", "http1"] }
 trybuild = "1"
+anyhow = "1"
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lints]
 workspace = true

@@ -167,10 +167,8 @@ impl MateuBuilder {
         for page in self.pages.into_iter().chain(routes.screens()) {
             registry.register(page)?;
             registry.learn(page)?;
-            if let Some(problem) = validation::unreadable_pattern(page) {
-                return Err(BuildError(problem));
-            }
         }
+        registry.told_apart()?;
         let env = |name: &str| std::env::var(name).ok();
         let log = self.log.unwrap_or_else(|| Box::new(|line| eprintln!("[mateu] {line}")));
         let definitions = definitions::Definitions::load(self.definitions, &registry, &*log)?;
@@ -227,8 +225,9 @@ impl Mateu {
     pub(crate) fn http_options(&self) -> &crate::http::HttpOptions {
         &self.0.http
     }
+    /// One line each time: what a request says cannot look like another one.
     pub(crate) fn log(&self, line: &str) {
-        (self.0.log)(line);
+        (self.0.log)(&line.replace('\r', "\\r").replace('\n', "\\n"));
     }
     pub(crate) fn shows_errors(&self) -> bool {
         self.0.detailed_errors

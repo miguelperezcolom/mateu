@@ -279,9 +279,9 @@ impl Written {
                 Some(value) => {
                     check_choice(&written, "", value)?;
                     let value = assigned(value);
-                    quote!(m.#name = Some(#value);)
+                    quote!(m.#name = ::core::option::Option::Some(#value);)
                 }
-                None => quote_spanned!(ours(span)=> m.#name = Some(::core::default::Default::default());),
+                None => quote_spanned!(ours(span)=> m.#name = ::core::option::Option::Some(::core::default::Default::default());),
             },
             Kind(kind) => {
                 self.bare()?;
@@ -290,7 +290,7 @@ impl Written {
             }
             Struct(ty, positional) => {
                 let built = self.build(&written, ty, positional)?;
-                quote!(m.#name = Some(#built);)
+                quote!(m.#name = ::core::option::Option::Some(#built);)
             }
             Many(ty, positional) => {
                 let built = self.build(&written, ty, positional)?;
@@ -356,13 +356,30 @@ fn assigned(value: &Expr) -> TokenStream {
         && name.to_string().contains(|c: char| c.is_lowercase())
     {
         // A type, as in `menu_item(view = Orders)`.
-        return quote_spanned!(value.span()=> Some(<#path as ::mateu::Model>::describe));
+        return quote_spanned!(value.span()=> ::core::option::Option::Some(<#path as ::mateu::Model>::describe));
     }
     let span = match value {
         Expr::Unary(ExprUnary { op: UnOp::Neg(_), expr, .. }) => expr.span(),
         _ => value.span(),
     };
+    let value = wide(value);
     quote_spanned!(span=> ::mateu::__private::Assign::assign(#value))
+}
+
+/// A number with no type is an `i32`: one that does not fit is written with its own.
+fn wide(value: &Expr) -> Expr {
+    let mut value = value.clone();
+    let inner = match &mut value {
+        Expr::Unary(ExprUnary { op: UnOp::Neg(_), expr, .. }) => &mut **expr,
+        other => other,
+    };
+    if let Expr::Lit(ExprLit { lit: Lit::Int(n), .. }) = inner
+        && n.suffix().is_empty()
+        && n.base10_parse::<i64>().is_ok_and(|n| i32::try_from(n).is_err())
+    {
+        *n = syn::LitInt::new(&format!("{}i64", n.base10_digits()), n.span());
+    }
+    value
 }
 
 fn pair(value: &Expr) -> syn::Result<TokenStream> {

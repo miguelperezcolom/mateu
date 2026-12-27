@@ -446,6 +446,12 @@ impl<E: std::error::Error + Send + Sync + 'static> From<E> for ActionError {
 }
 
 impl ActionError {
+    /// From what is not a `std::error::Error`: `load().map_err(ActionError::new)?` for one of `anyhow`, a boxed error or a
+    /// text. It goes to the log; what is for the user is a `UserError`.
+    pub fn new(error: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> Self {
+        Self(error.into())
+    }
+
     /// The error, or one that caused it, of type `E`.
     pub fn find<E: std::error::Error + 'static>(&self) -> Option<&E> {
         let mut error: Option<&(dyn std::error::Error + 'static)> = Some(&*self.0);

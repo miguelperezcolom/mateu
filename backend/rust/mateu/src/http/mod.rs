@@ -99,11 +99,19 @@ fn language(header: Option<&str>) -> Option<String> {
     (!first.is_empty() && first != "*").then(|| first.into())
 }
 
+/// The functions of a type are shown by their address, which is another one each time the process starts.
+fn without_addresses(text: &str) -> String {
+    let mut parts = text.split("0x");
+    let first = parts.next().unwrap_or_default().to_string();
+    parts.fold(first, |out, part| out + "0x" + part.trim_start_matches(|c: char| c.is_ascii_hexdigit()))
+}
+
+/// The same for the same screens, in every instance and after every start.
 fn digest(mateu: &Mateu) -> String {
     let mut sha = Sha256::new();
     sha.update(env!("CARGO_PKG_VERSION"));
-    for page in mateu.registry().pages() {
-        sha.update(format!("{page:?}").replace("0x", ""));
+    for page in mateu.registry().types() {
+        sha.update(without_addresses(&format!("{page:?}")));
     }
     for (name, page) in mateu.definitions().specs.pages() {
         sha.update(format!("{name}{}", page.file));

@@ -335,21 +335,29 @@ impl Exchange<'_> {
         }
     }
 
-    /// `search-supplier`, or `search-lines-product` for a column: a page of the options that match.
+    /// `search-supplier`, or `search-lines-product` for a column: a page of the options that match. Of a form inside,
+    /// `search-supplier-city`: that form's own `lookup` answers.
     fn lookup(&self, drawing: &Drawing, page: &dyn Model, named: &str) -> Result<Increment, ActionError> {
-        let meta = page.meta();
-        let refused = || no_such(&self.rq.action_id, meta);
+        let refused = || no_such(&self.rq.action_id, page.meta());
+        let (mut meta, mut rest, mut path) = (page.meta(), named, vec![]);
+        while let Some((segment, after)) = rest.split_once('-')
+            && let Some(nested) = meta.field(segment).filter(|f| drawing.visible(f)).and_then(FieldMeta::nested)
+        {
+            path.push(segment.to_string());
+            (meta, rest) = (nested, after);
+        }
         let is_open = |f: &&FieldMeta| f.lookup && drawing.visible(f);
-        let plain = meta.field(named).filter(is_open);
+        let plain = meta.field(rest).filter(is_open);
         let column = || {
-            let (list, column) = named.rsplit_once('-')?;
+            let (list, column) = rest.rsplit_once('-')?;
             meta.field(list).filter(|f| drawing.visible(f))?.row()?.field(column).filter(is_open)
         };
         let field = plain.or_else(column).ok_or_else(refused)?;
         let number = |name: &str| self.rq.parameters.get(name).and_then(Value::as_u64).map(|n| n as usize);
         let (number, size) = (number("page").unwrap_or(0), number("size").filter(|s| *s > 0).unwrap_or(10).min(1000));
         let text = self.rq.parameter("searchText").unwrap_or_default().to_lowercase();
-        let found = page.hooks().lookup(field.id, &text, number, size);
+        let fresh = (meta.create)();
+        let found = part(page, &path).unwrap_or(&*fresh).hooks().lookup(field.id, &text, number, size);
         let data = json!({named: {"searchSignature": text, "pageSize": size, "pageNumber": number, "totalElements": found.total, "content": found.options}});
         Ok(Increment::fragment(json!({"targetComponentId": self.rq.initiator, "data": data, "action": "Replace"})))
     }

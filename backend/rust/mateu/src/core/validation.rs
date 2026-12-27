@@ -8,6 +8,7 @@ use super::state::Unread;
 use crate::Model;
 use crate::meta::{FieldMeta, TypeMeta};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 
 pub const TITLE: &str = "There are validation errors";
 const OPEN_LENGTH: i64 = 2_147_483_647;
@@ -136,11 +137,30 @@ impl Drawing<'_> {
     /// Everything wrong in the form, as the user reads it. `unread`: what `bind` could not read.
     pub fn violations(&self, page: &dyn Model, unread: &[Unread]) -> Vec<String> {
         let mut out = vec![];
-        self.add_violations(page, "", 0, unread, &mut out);
+        let mut left: HashMap<&str, bool> = unread.iter().map(|u| (u.key.as_str(), u.blank)).collect();
+        self.add_violations(page, "", 0, &mut left, &mut out);
+        // In a form or a row that is changed on its own: what it had would be saved as if it were what was typed.
+        let still = unread.iter().filter(|u| !u.blank && left.contains_key(u.key.as_str()));
+        out.extend(still.filter_map(|u| Some(format!("{}: {}", self.name_of(page.meta(), &u.key)?, self.t(NOT_READ)))));
         out
     }
 
-    fn add_violations(&self, page: &dyn Model, prefix: &str, depth: usize, unread: &[Unread], out: &mut Vec<String>) {
+    /// What the user calls the field of a key: `supplier-name`, `lines[0].quantity`.
+    fn name_of(&self, owner: &TypeMeta, key: &str) -> Option<String> {
+        let id = key.split(['-', '[']).next()?;
+        let field = owner.field(id).filter(|f| f.hidden_when().is_none())?;
+        let label = field.label.clone().unwrap_or_else(|| humanize(field.id));
+        match key[id.len()..].split_at_checked(1) {
+            Some(("-", rest)) => self.name_of(field.nested()?, rest),
+            Some(("[", rest)) => {
+                let (row, rest) = rest.split_once("].")?;
+                Some(format!("{label} {} · {}", row.parse::<usize>().ok()? + 1, self.name_of(field.row()?, rest)?))
+            }
+            _ => Some(label),
+        }
+    }
+
+    fn add_violations(&self, page: &dyn Model, prefix: &str, depth: usize, unread: &mut HashMap<&str, bool>, out: &mut Vec<String>) {
         // A page that says its own rules says them all; what could not be read is wrong whatever they are.
         let checked = page.hooks().validations().is_none();
         for field in self.validated(page.meta()).filter(|f| f.hidden_when().is_none()) {
@@ -228,7 +248,7 @@ pub fn unreadable_pattern(page: &TypeMeta) -> Option<String> {
     page.fields.iter().find_map(|f| {
         let pattern = &f.pattern.as_ref()?.regexp;
         let error = regex_lite::Regex::new(pattern).err()?;
-        Some(format!("{}.{}: the pattern {pattern} cannot be read: {error}", page.name, f.id))
+        Some(format!("{}.{}: the server cannot read the pattern {pattern}: {error}. Check that in the action or in `save`, with a UserError", page.name, f.id))
     })
 }
 
@@ -236,6 +256,6 @@ pub fn described(broken: &[String]) -> String {
     broken.iter().map(|b| format!("• {b}")).collect::<Vec<_>>().join("\n")
 }
 
-fn why_unread(unread: &[Unread], key: &str) -> Option<&'static str> {
-    unread.iter().find(|u| u.key == key).map(|u| if u.blank { REQUIRED } else { NOT_READ })
+fn why_unread(unread: &mut HashMap<&str, bool>, key: &str) -> Option<&'static str> {
+    unread.remove(key).map(|blank| if blank { REQUIRED } else { NOT_READ })
 }

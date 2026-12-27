@@ -41,6 +41,8 @@ pub struct Choice {
 #[derive(Debug)]
 pub struct TypeMeta {
     pub name: &'static str,
+    /// The name with its module, for the messages.
+    pub path: &'static str,
     pub create: fn() -> Box<dyn Model>,
     pub fields: Vec<FieldMeta>,
     pub actions: Vec<ActionMeta>,
@@ -98,6 +100,7 @@ impl TypeMeta {
     pub fn new(name: &'static str, create: fn() -> Box<dyn Model>) -> Self {
         Self {
             name,
+            path: name,
             create,
             fields: vec![],
             actions: vec![],

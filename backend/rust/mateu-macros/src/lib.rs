@@ -67,7 +67,7 @@ fn page(args: TokenStream, item: TokenStream, routed: bool) -> syn::Result<Token
     })
     .parse2(args)?;
     let route = match (routed, &route) {
-        (true, Some(route)) => quote!(m.route = Some(#route.into());),
+        (true, Some(route)) => quote!(m.route = ::core::option::Option::Some(#route.into());),
         (true, None) => return Err(syn::Error::new_spanned(&item.ident, "#[ui] needs the route: #[ui(\"/orders\")]")),
         (false, Some(route)) => return Err(syn::Error::new_spanned(route, "a #[model] has no route; use #[ui] for a screen")),
         (false, None) => quote!(),
@@ -108,24 +108,35 @@ fn page(args: TokenStream, item: TokenStream, routed: bool) -> syn::Result<Token
         let ty = &field.ty;
         let kind = quote_spanned!(ty.span()=> <#ty as ::mateu::FieldValue>::kind());
         let nullable = quote_spanned!(ty.span()=> <#ty as ::mateu::FieldValue>::NULLABLE);
-        metas.push(quote! {{
-            #[allow(unused_mut)]
-            let mut m = ::mateu::meta::FieldMeta::new(#id, #kind, #nullable);
-            #(#sets)*
-            m
-        }});
-        idents.push((id, ident));
+        let cfg = conditions(&field.attrs);
+        metas.push(quote! {
+            #cfg
+            m.fields.push({
+                #[allow(unused_mut)]
+                let mut m = ::mateu::meta::FieldMeta::new(#id, #kind, #nullable);
+                #(#sets)*
+                m
+            });
+        });
+        idents.push((id, ident, cfg));
     }
     errors.finish()?;
     Ok(assemble(&item, route, options, metas, idents))
 }
 
-fn assemble(item: &ItemStruct, route: TokenStream, options: Vec<TokenStream>, metas: Vec<TokenStream>, idents: Vec<(String, syn::Ident)>) -> TokenStream {
+fn assemble(
+    item: &ItemStruct,
+    route: TokenStream,
+    options: Vec<TokenStream>,
+    metas: Vec<TokenStream>,
+    idents: Vec<(String, syn::Ident, TokenStream)>,
+) -> TokenStream {
     let name = &item.ident;
     let type_name = name.to_string();
-    let ids: Vec<_> = idents.iter().map(|(id, _)| id).collect();
+    let ids: Vec<_> = idents.iter().map(|(id, _, _)| id).collect();
     let facets: Vec<_> = FACETS.iter().map(|f| format_ident!("{f}")).collect();
-    let members: Vec<_> = idents.iter().map(|(_, ident)| ident).collect();
+    let members: Vec<_> = idents.iter().map(|(_, ident, _)| ident).collect();
+    let cfgs: Vec<_> = idents.iter().map(|(_, _, cfg)| cfg).collect();
     quote! {
         #item
 
@@ -139,9 +150,10 @@ fn assemble(item: &ItemStruct, route: TokenStream, options: Vec<TokenStream>, me
                     META.get_or_init(|| {
                         #[allow(unused_mut)]
                         let mut m = ::mateu::meta::TypeMeta::new(#type_name, || ::std::boxed::Box::new(<#name as ::core::default::Default>::default()));
+                        m.path = ::core::concat!(::core::module_path!(), "::", #type_name);
                         #route
                         #(#options)*
-                        m.fields = ::std::vec![#(#metas),*];
+                        #(#metas)*
                         m.actions = (&Probe::<#name>::NEW).actions();
                         m.says_its_name = (&Probe::<#name>::NEW).says_its_name();
                         m
@@ -152,14 +164,14 @@ fn assemble(item: &ItemStruct, route: TokenStream, options: Vec<TokenStream>, me
                 }
                 fn field(&self, id: &str) -> ::core::option::Option<&dyn ::mateu::AnyField> {
                     match id {
-                        #(#ids => Some(&self.#members),)*
-                        _ => None,
+                        #(#cfgs #ids => ::core::option::Option::Some(&self.#members),)*
+                        _ => ::core::option::Option::None,
                     }
                 }
                 fn field_mut(&mut self, id: &str) -> ::core::option::Option<&mut dyn ::mateu::AnyField> {
                     match id {
-                        #(#ids => Some(&mut self.#members),)*
-                        _ => None,
+                        #(#cfgs #ids => ::core::option::Option::Some(&mut self.#members),)*
+                        _ => ::core::option::Option::None,
                     }
                 }
                 fn hooks(&self) -> &dyn ::mateu::Page {
@@ -196,16 +208,16 @@ fn assemble(item: &ItemStruct, route: TokenStream, options: Vec<TokenStream>, me
                     ::mateu::__private::model_to_wire(self)
                 }
                 fn from_wire(_: &::mateu::__private::Value) -> ::core::option::Option<Self> {
-                    None
+                    ::core::option::Option::None
                 }
                 fn blank() -> ::core::option::Option<Self> {
-                    Some(::core::default::Default::default())
+                    ::core::option::Option::Some(::core::default::Default::default())
                 }
                 fn model(&self) -> ::core::option::Option<&dyn ::mateu::Model> {
-                    Some(self)
+                    ::core::option::Option::Some(self)
                 }
                 fn model_mut(&mut self) -> ::core::option::Option<&mut dyn ::mateu::Model> {
-                    Some(self)
+                    ::core::option::Option::Some(self)
                 }
             }
         };
@@ -292,20 +304,24 @@ fn action_table(args: TokenStream, item: TokenStream) -> syn::Result<TokenStream
             ReturnType::Type(_, ty) => ty.to_token_stream(),
         };
         let is_context = is(&["app_context"]);
-        let choices = if is_context { quote!(m.returns = Some(<#returned as ::mateu::FieldValue>::kind());) } else { quote!() };
-        metas.push(quote! {{
-            #[allow(unused_mut)]
-            let mut m = ::mateu::meta::ActionMeta::new(#id);
-            #(#sets)*
-            #choices
-            m
-        }});
+        let choices = if is_context { quote!(m.returns = ::core::option::Option::Some(<#returned as ::mateu::FieldValue>::kind());) } else { quote!() };
+        let cfg = conditions(&f.attrs);
+        metas.push(quote! {
+            #cfg
+            all.push({
+                #[allow(unused_mut)]
+                let mut m = ::mateu::meta::ActionMeta::new(#id);
+                #(#sets)*
+                #choices
+                m
+            });
+        });
         if is_read {
             if receiver.mutability.is_some() || f.sig.asyncness.is_some() || arguments.next().is_some() {
                 errors.push(syn::Error::new_spanned(&f.sig, "a value the page shows is read with `fn(&self)`, neither async nor with arguments"));
                 continue;
             }
-            reads.push(quote_spanned!(f.sig.output.span()=> #id => Some(::mateu::FieldValue::to_wire(&self.#name())),));
+            reads.push(quote_spanned!(f.sig.output.span()=> #cfg #id => ::core::option::Option::Some(::mateu::FieldValue::to_wire(&self.#name())),));
             continue;
         }
         let mut names = vec![];
@@ -316,15 +332,16 @@ fn action_table(args: TokenStream, item: TokenStream) -> syn::Result<TokenStream
             let ty = &argument.ty;
             takes.push(quote_spanned! {ty.span()=>
                 let #bound = match <#ty as ::mateu::FromCall<'_>>::from_call(call) {
-                    Ok(value) => value,
-                    Err(error) => return Some(Err(error)),
+                    ::core::result::Result::Ok(value) => value,
+                    ::core::result::Result::Err(error) => return ::core::option::Option::Some(::core::result::Result::Err(error)),
                 };
             });
             names.push(bound);
         }
         let wait = f.sig.asyncness.map(|_| quote!(.await));
-        let effect = quote_spanned!(f.sig.output.span()=> Some(::mateu::IntoEffect::into_effect(returned)));
+        let effect = quote_spanned!(f.sig.output.span()=> ::core::option::Option::Some(::mateu::IntoEffect::into_effect(returned)));
         runs.push(quote! {
+            #cfg
             #id => {
                 #(#takes)*
                 let returned = self.#name(#(#names),*)#wait;
@@ -337,22 +354,27 @@ fn action_table(args: TokenStream, item: TokenStream) -> syn::Result<TokenStream
         #item
 
         #[allow(clippy::unit_arg, clippy::let_unit_value, unused_variables)]
-        impl ::mateu::__private::Actions for #ty {
+        impl ::mateu::__private::OneActionsBlockForEachType for #ty {
             fn actions() -> ::std::vec::Vec<::mateu::meta::ActionMeta> {
-                ::std::vec![#(#metas),*]
+                #[allow(unused_mut, clippy::vec_init_then_push)]
+                {
+                    let mut all = ::std::vec::Vec::new();
+                    #(#metas)*
+                    all
+                }
             }
             fn run<'a>(&'a mut self, id: &'a str, call: &'a ::mateu::Call) -> ::mateu::Running<'a> {
                 ::std::boxed::Box::pin(async move {
                     match id {
                         #(#runs)*
-                        _ => None,
+                        _ => ::core::option::Option::None,
                     }
                 })
             }
             fn read(&self, id: &str) -> ::core::option::Option<::mateu::__private::Value> {
                 match id {
                     #(#reads)*
-                    _ => None,
+                    _ => ::core::option::Option::None,
                 }
             }
         }
@@ -379,7 +401,7 @@ fn choice_table(item: TokenStream) -> syn::Result<TokenStream> {
             return Err(syn::Error::new_spanned(&variant.fields, "a choice carries no data"));
         }
         let mut value = screaming(&variant.ident.to_string());
-        let mut label = quote!(None);
+        let mut label = quote!(::core::option::Option::None);
         for attribute in variant.attrs.iter().filter(|a| a.path().is_ident("choice")) {
             attribute.parse_args_with(|input: syn::parse::ParseStream| {
                 while !input.is_empty() {
@@ -392,7 +414,7 @@ fn choice_table(item: TokenStream) -> syn::Result<TokenStream> {
                         }
                         input.parse::<Token![=]>()?;
                         let text: LitStr = input.parse()?;
-                        label = quote!(Some(#text));
+                        label = quote!(::core::option::Option::Some(#text));
                     }
                     if !input.is_empty() {
                         input.parse::<Token![,]>()?;
@@ -414,10 +436,16 @@ fn choice_table(item: TokenStream) -> syn::Result<TokenStream> {
                 match self { #(Self::#variants => ::mateu::__private::Value::from(#values),)* }
             }
             fn from_wire(value: &::mateu::__private::Value) -> ::core::option::Option<Self> {
-                match value.as_str()? { #(#values => Some(Self::#variants),)* _ => None }
+                match value.as_str()? { #(#values => ::core::option::Option::Some(Self::#variants),)* _ => ::core::option::Option::None }
             }
         }
     })
+}
+
+/// The `#[cfg]` of a field or a method, for what is written about it.
+fn conditions(attributes: &[syn::Attribute]) -> TokenStream {
+    let ours = attributes.iter().filter(|a| a.path().is_ident("cfg"));
+    quote!(#(#ours)*)
 }
 
 fn camel(ident: &syn::Ident) -> String {

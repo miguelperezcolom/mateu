@@ -10,8 +10,8 @@ use crate::{AppPage, Page, RequestContext};
 use serde_json::Value;
 use std::marker::PhantomData;
 
-/// The methods of a type, written by `#[actions]`.
-pub trait Actions {
+/// The methods of a type, written by `#[actions]`. Its name is what the compiler says of a second block.
+pub trait OneActionsBlockForEachType {
     fn actions() -> Vec<ActionMeta>;
     fn run<'a>(&'a mut self, id: &'a str, call: &'a Call) -> Running<'a>;
     fn read(&self, id: &str) -> Option<Value>;
@@ -28,7 +28,7 @@ pub trait WithActions<T> {
     fn run<'a>(&self, value: &'a mut T, id: &'a str, call: &'a Call) -> Running<'a>;
     fn read(&self, value: &T, id: &str) -> Option<Value>;
 }
-impl<T: Actions> WithActions<T> for Probe<T> {
+impl<T: OneActionsBlockForEachType> WithActions<T> for Probe<T> {
     fn actions(&self) -> Vec<ActionMeta> {
         T::actions()
     }

@@ -1,0 +1,10 @@
+error[E0119]: conflicting implementations of trait `mateu::probe::OneActionsBlockForEachType` for type `Orders`
+  --> tests/macros/two_blocks.rs:17:1
+   |
+ 9 | #[actions]
+   | ---------- first implementation here
+...
+17 | #[actions]
+   | ^^^^^^^^^^ conflicting implementation for `Orders`
+   |
+   = note: this error originates in the attribute macro `actions` (in Nightly builds, run with -Z macro-backtrace for more info)
