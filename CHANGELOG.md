@@ -8,6 +8,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **Vaadin with Lumo.** Three optional looks for a page or an embedded app:
+  `lagoon` for everyday forms, `ledger` for dense tables and `lectura` for long
+  records. Set `data-mateu-look` on `html`, `mateu-ui` or `mateu-ux`. Each
+  follows the existing light and dark modes and compact view.
+
 ## [3.6.0] - 2026-12-27
 How every page looks and behaves, reviewed in every renderer: tabs for the parts of a record, centred fields, tables that end with their rows, and Mateu's own question before unsaved changes are lost.
 

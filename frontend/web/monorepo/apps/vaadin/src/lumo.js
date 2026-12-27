@@ -15,6 +15,9 @@ import utilityCss from '@vaadin/vaadin-lumo-styles/dist/utility.css?inline';
 // Mateu's look: a token layer over Lumo (outlined fields, softer corners, slate neutrals). Injected
 // LAST, after the scoped token firewall below — see the comment at the top of mateu-look.css.
 import mateuLookCss from './mateu-look.css?inline';
+import lagoonCss from './lagoon.css?inline';
+import lecturaCss from './lectura.css?inline';
+import ledgerCss from './ledger.css?inline';
 // App-wide compact density (data-mateu-density="compact" on <html>, libs/mateu density.ts).
 import densityCss from './density-lumo.css?inline';
 import '@vaadin/icons/vaadin-iconset.js';
@@ -31,6 +34,16 @@ registerLateStyles((registerStyles, css) => {
   registerStyles(
       'vaadin-grid',
       css`
+        [part~='body-cell'] {
+          font-variant-numeric: var(--mateu-grid-numerals, inherit);
+        }
+        /* A separate line survives hover and leaves the keyboard outline intact. */
+        [part~='selected-row-cell'][part~='first-column-cell'] ::slotted(vaadin-grid-cell-content) {
+          box-shadow: var(--mateu-grid-selection-mark, revert);
+        }
+        :host([dir='rtl']) [part~='selected-row-cell'][part~='first-column-cell'] ::slotted(vaadin-grid-cell-content) {
+          box-shadow: var(--mateu-grid-selection-mark-rtl, revert);
+        }
         [part~='header-cell'] {
           background-image: linear-gradient(
               var(--mateu-grid-header-overlay, transparent), var(--mateu-grid-header-overlay, transparent));
@@ -91,7 +104,8 @@ document.head.appendChild(scopedSheet);
 
 const lookSheet = document.createElement('style');
 lookSheet.setAttribute('data-mateu-look', '');
-lookSheet.textContent = mateuLookCss;
+// Named looks only match hosts that opt in. Keep compact density last.
+lookSheet.textContent = mateuLookCss + '\n' + lagoonCss + '\n' + ledgerCss + '\n' + lecturaCss;
 // after BOTH Lumo sheets (the global one is in <body>), so it wins every equal-specificity tie
 document.body.appendChild(lookSheet);
 
