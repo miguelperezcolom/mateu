@@ -32,6 +32,7 @@ A single-module app (screens in the app itself) just builds the app.
 | static bundle | `mvn mateu-bundle:dev` (rebuilds + reloads on every save; read the `mateu-dev: serving …` line for the port; the next lines give the iOS simulator / Android emulator URLs for the RN app, and with `-Dmateu.dev.host=0.0.0.0` a LAN URL + QR for a phone) — or the finished bundle: `mvn package && npx serve -s target/mateu-bundle` | http://localhost:3000 |
 | .NET | `MATEU_UI=<mateu-vaadin jar or its static/> dotnet run` | http://localhost:8080 |
 | Python | `MATEU_UI=<mateu-vaadin jar or its static/> uvicorn main:app --port 8080` | http://localhost:8080 |
+| Rust (preview) | `MATEU_UI=<mateu-vaadin jar or its static/> cargo run` | http://localhost:8080 |
 
 .NET/Python answer only the wire API unless `MATEU_UI` points at the web renderer
 (`curl -LO https://repo1.maven.org/maven2/io/mateu/mateu-vaadin/<version>/mateu-vaadin-<version>.jar`).

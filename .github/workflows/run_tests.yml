@@ -64,6 +64,7 @@ jobs:
       slds: ${{ steps.scopes.outputs.slds }}
       python: ${{ steps.scopes.outputs.python }}
       typescript: ${{ steps.scopes.outputs.typescript }}
+      rust: ${{ steps.scopes.outputs.rust }}
     steps:
       # the merge commit and its first parent (the base it was merged onto): their diff is the PR's
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -722,6 +723,79 @@ jobs:
         run: cd backend/typescript && npm run check:entries
       - name: The starter builds and answers
         run: cd starters/typescript && npm ci --ignore-scripts --no-audit --no-fund && npm test
+
+  # The Rust port (backend/rust, crates `mateu` and `mateu-macros`, PREVIEW), with the compiler pinned in
+  # backend/rust/rust-toolchain.toml. `cargo test` includes the wire conformance corpus, the README's
+  # examples and the test that the generated wire types are not stale.
+  rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 30 || 25 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/self-hosted-setup
+      # read from where they are declared, so neither number is written twice
+      - name: The pinned compiler and the oldest supported one
+        id: pin
+        run: |
+          set -euo pipefail
+          channel=$(sed -nE 's/^channel = "([^"]+)"$/\1/p' backend/rust/rust-toolchain.toml)
+          msrv=$(sed -nE 's/^rust-version = "([^"]+)"$/\1/p' backend/rust/Cargo.toml)
+          [ -n "$channel" ] && [ -n "$msrv" ] || { echo "::error::no toolchain channel or rust-version"; exit 1; }
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "msrv=$msrv" >> "$GITHUB_OUTPUT"
+      # installs rustup too, on a runner that has none
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: ${{ steps.pin.outputs.msrv }}
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: ${{ steps.pin.outputs.channel }}
+          components: rustfmt, clippy
+
+      # a self-hosted runner keeps its own ~/.cargo between runs
+      - name: Cache the crates and the build
+        if: runner.environment != 'self-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            backend/rust/target
+            starters/rust/target
+          key: ${{ runner.os }}-cargo-${{ steps.pin.outputs.channel }}-${{ hashFiles('backend/rust/Cargo.lock', 'starters/rust/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-${{ steps.pin.outputs.channel }}-
+
+      - name: Format
+        working-directory: backend/rust
+        run: cargo fmt --all --check
+      - name: Clippy
+        working-directory: backend/rust
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests (incl. the wire conformance corpus)
+        working-directory: backend/rust
+        run: cargo test --workspace --locked
+      - name: The library builds without its default features
+        working-directory: backend/rust
+        run: cargo check -p mateu --no-default-features --locked
+      - name: The crates build with the oldest Rust they declare
+        working-directory: backend/rust
+        env:
+          RUSTUP_TOOLCHAIN: ${{ steps.pin.outputs.msrv }}
+        run: cargo check -p mateu-macros -p mateu --locked
+      # its own workspace, outside the folder of the toolchain file
+      - name: The starter builds and answers
+        working-directory: starters/rust
+        env:
+          RUSTUP_TOOLCHAIN: ${{ steps.pin.outputs.channel }}
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --locked
 
   # The oldest versions the package's lower bounds admit: a bound nobody installs is a bound
   # nobody tests, and `>=` is a promise.
@@ -1392,6 +1466,7 @@ jobs:
       - python
       - python-lowest-deps
       - typescript
+      - rust
       - renderer-vb
       - renderer-vaadin-aura
       - backend-tests

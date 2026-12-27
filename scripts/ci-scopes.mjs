@@ -36,6 +36,7 @@ export const GROUPS = [
   'slds', // renderer-slds
   'python', // python, python-lowest-deps
   'typescript', // typescript
+  'rust', // rust
 ]
 
 const ALL = GROUPS
@@ -66,6 +67,7 @@ export const RULES = [
   ['backend/python/', ['python']],
   ['backend/dotnet/', ['java']],
   ['backend/typescript/', ['typescript']],
+  ['backend/rust/', ['rust']],
 
   // the native apps
   ['frontend/app/intellij-plugin/', ['intellij', 'frontend']], // frontend-lib checks the visual editor's notices in it

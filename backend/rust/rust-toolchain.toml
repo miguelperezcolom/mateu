@@ -1,0 +1,6 @@
+# The compiler of CI and of the release: fmt, clippy and the macros' error snapshots (tests/macros/*.stderr)
+# change between releases, so they are pinned. The oldest one the crates support is `rust-version` in Cargo.toml.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

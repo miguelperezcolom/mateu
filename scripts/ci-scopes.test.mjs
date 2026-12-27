@@ -52,6 +52,7 @@ test('each port runs its own suite only', () => {
   assert.deepEqual(on(['backend/python/mateu_ui/core/mapper/x.py']), ['python'])
   assert.deepEqual(on(['backend/dotnet/src/Mateu.Core/X.cs']), ['java'])
   assert.deepEqual(on(['backend/typescript/src/x.ts']), ['typescript'])
+  assert.deepEqual(on(['backend/rust/mateu/src/x.rs']), ['rust'])
 })
 
 test('native apps and renderer apps', () => {
