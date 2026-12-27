@@ -163,6 +163,9 @@ impl Drawing<'_> {
         if let Some(record) = &self.record {
             return record.clone();
         }
+        if !self.scope.is_empty() {
+            return Value::from(self.scope.clone()).to_string();
+        }
         match self.mateu.registry().at(&self.route) {
             Some((at, parameters)) if at.is(page) && !parameters.is_empty() => Value::from(parameters).to_string(),
             _ => String::new(),

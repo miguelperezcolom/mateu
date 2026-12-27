@@ -150,7 +150,7 @@ async fn actual(mateu: &Mateu, case: &str, page: &str) -> Result<Value, String> 
     };
     let context = RequestContext { correlation_id: "abc123".into(), ..RequestContext::default() };
     let action = body["actionId"].as_str().unwrap_or_default().to_string();
-    let body = fixtures::listings::sealed(mateu, body);
+    let body = fixtures::routed::sealed(mateu, body).await;
     let answer = mateu.answer(&body, &context).await.unwrap_or_else(|refused| mateu.error(refused.into(), &action, "abc123"));
     let (mut said, mut typed) = (answer.clone(), through_the_types(&answer)?);
     without_kpi_types(&mut said);

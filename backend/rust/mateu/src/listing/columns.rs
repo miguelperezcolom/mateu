@@ -255,7 +255,7 @@ impl Served<'_> {
                 Node::new("VerticalLayout", json!({"spacing": true, "horizontalAlignment": "STRETCH", "fullWidth": true})).children(vec![head, grid]).done()
             }
             None if records => {
-                let page = Node::new("Page", json!({"noBreadcrumbs": on(self.embedded)})).children(vec![grid]);
+                let page = Node::new("Page", json!({})).children(vec![grid]);
                 if compact.is_some() { page.done() } else { page.style(FULL_WIDTH).done() }
             }
             None => {

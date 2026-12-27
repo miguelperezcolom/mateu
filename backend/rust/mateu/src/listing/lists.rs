@@ -2,6 +2,7 @@
 
 use super::columns::HISTORY;
 use super::erased::Abilities;
+use super::islands::Island;
 use super::records::Form;
 use super::search::wire_row;
 use super::{Offer, id_in, text_of};
@@ -46,7 +47,8 @@ pub struct Served<'a> {
     pub params: Json,
     /// What the page that embeds it says it is about, as it was sealed.
     pub scope: Json,
-    pub embedded: bool,
+    /// Its place in a page that embeds it.
+    pub island: Option<Island>,
     /// The titles already on the screen.
     pub titles: Vec<String>,
 }
@@ -60,12 +62,22 @@ enum At {
 impl<'a> Served<'a> {
     pub fn new(ex: Exchange<'a>, meta: &'static TypeMeta, base: &str) -> Self {
         let base = format!("/{}", normalize_route(base));
-        Self { ex, meta, base, params: Json::new(), scope: Json::new(), embedded: false, titles: vec![] }
+        Self { ex, meta, base, params: Json::new(), scope: Json::new(), island: None, titles: vec![] }
     }
 
     fn of(ex: Exchange<'a>) -> Result<Option<Self>, ActionError> {
         let (registry, rq) = (ex.mateu.registry(), ex.rq);
-        let named = rq.server_side_type.as_deref().and_then(|n| registry.by_name(n));
+        if let Some(list) = Self::in_a_page(ex)? {
+            return Ok(Some(list));
+        }
+        let named = rq.server_side_type.as_deref().and_then(|n| registry.by_name(n).or_else(|| registry.part(n)));
+        if let Some(page) = named.or_else(|| ex.routed()).filter(|p| p.is_list())
+            && let Some(place) = ex.place_of(page)
+        {
+            let mut list = Self::new(ex, page, &place.path);
+            (list.params, list.titles) = (place.parameters, place.titles);
+            return Ok(Some(list));
+        }
         let under = registry.resolve_by_prefix(&rq.route).filter(|(page, _)| page.is_list() && named.is_none_or(|n| n.is(page)));
         if let Some((page, prefix)) = under {
             let mut list = Self::new(ex, page, &prefix);
@@ -87,7 +99,7 @@ impl<'a> Served<'a> {
     }
 
     pub fn hides(&self, title: &str) -> bool {
-        self.embedded || self.titles.iter().any(|t| t.trim().eq_ignore_ascii_case(title.trim()))
+        self.island.is_some() || self.titles.iter().any(|t| t.trim().eq_ignore_ascii_case(title.trim()))
     }
 
     /// The route a list is drawn for: its own when it has records to open.
@@ -101,7 +113,8 @@ impl<'a> Served<'a> {
 
     fn place(&self) -> At {
         let path = format!("/{}", self.ex.rq.path());
-        let rest = path.strip_prefix(self.base.trim_end_matches('/')).and_then(|r| r.strip_prefix('/')).unwrap_or_default();
+        let inner = self.island.as_ref().map(|i| i.inner.as_str()).or(path.strip_prefix(self.base.trim_end_matches('/')));
+        let rest = inner.and_then(|r| r.strip_prefix('/')).unwrap_or_default();
         let mut segments = rest.split('/').map(crate::core::registry::decoded);
         match (segments.next().filter(|s| !s.is_empty()), segments.next().as_deref()) {
             (None, _) => At::List,
@@ -123,7 +136,7 @@ impl<'a> Served<'a> {
     pub fn shown(&self, title: &str, component: Value, state: Option<Json>, data: Option<Json>) -> Increment {
         let target = &self.ex.rq.initiator;
         let mut out = Increment::fragment(json!({"targetComponentId": target, "component": component, "state": state, "data": data, "action": "Replace"}));
-        if !self.embedded {
+        if self.island.is_none() {
             out.commands.push(json!({"targetComponentId": target, "type": "SetWindowTitle", "data": title}));
         }
         out
@@ -141,7 +154,7 @@ impl<'a> Served<'a> {
     }
 
     /// The list, about what its route and its page say; nothing of it is the browser's to say.
-    fn made(&self) -> Box<dyn Model> {
+    pub fn made(&self) -> Box<dyn Model> {
         let mut list = (self.meta.create)();
         for (name, value) in self.params.iter().chain(&self.scope) {
             if let Some(field) = list.field_mut(name) {
@@ -159,8 +172,22 @@ impl<'a> Served<'a> {
         state
     }
 
-    pub async fn run(&self) -> Result<Increment, ActionError> {
+    async fn run(&self) -> Result<Increment, ActionError> {
+        let answer = self.answered().await?;
+        match &self.island {
+            Some(island) => self.kept_inside(island, answer).await,
+            None => Ok(answer),
+        }
+    }
+
+    pub async fn answered(&self) -> Result<Increment, ActionError> {
         access::ensure_may_open(self.ex.request.identity.as_ref(), self.meta)?;
+        if let Some(island) = &self.island
+            && let Some(why) = &island.without
+            && !(self.ex.rq.is_load() && island.inner.is_empty())
+        {
+            return Ok(self.of_nothing(why));
+        }
         self.ex.ensure_open_route(&self.base)?;
         let mut list = self.made();
         let id = self.ex.rq.action_id.as_str();
@@ -223,7 +250,7 @@ impl<'a> Served<'a> {
             if abilities.create != Offer::On {
                 return Err(refused().into());
             }
-            return Ok(self.draw_form(list, &*self.blank(list).await?, &form));
+            return self.draw_form(list, &*self.blank(list).await?, &form).await;
         };
         let in_place = self.meta.record_page.as_ref().is_some_and(|p| p.edit_in_place) && abilities.edit;
         if form.mode == RecordMode::View && (in_place || !abilities.view) {
@@ -233,7 +260,7 @@ impl<'a> Served<'a> {
             return Err(refused().into());
         }
         match self.find(list, &id, form.mode == RecordMode::Edit).await? {
-            Some(record) => Ok(self.draw_form(list, &*record, &form)),
+            Some(record) => self.draw_form(list, &*record, &form).await,
             None => Ok(self.not_found(&id)),
         }
     }
@@ -295,7 +322,7 @@ impl<'a> Served<'a> {
                 Acted::Effect(effect) => {
                     let (rest, refresh) = without_refresh(effect);
                     let told = self.ex.answer(&drawing, &*record, rest);
-                    if refresh { self.draw_form(list, &*record, &form).and(told) } else { told }
+                    if refresh { self.draw_form(list, &*record, &Form { touched: true, ..form }).await?.and(told) } else { told }
                 }
             });
         }
@@ -324,7 +351,7 @@ impl<'a> Served<'a> {
             At::List => id_in(state),
         };
         let mode = if in_place { RecordMode::Edit } else { RecordMode::View };
-        let form = Form { mode, id: id.clone(), in_place };
+        let form = Form { mode, id: id.clone(), in_place, touched: false };
         let mut record = None;
         if let Some(id) = &id {
             self.ensure_reachable(id, false)?;
@@ -346,7 +373,11 @@ impl<'a> Served<'a> {
             Some(id) => self.find(list, id, in_place).await?,
             None => None,
         };
-        Ok(again.map_or_else(|| self.go(&self.base), |r| self.draw_form(list, &*r, &form)).and(told))
+        let drawn = match again {
+            Some(record) => self.draw_form(list, &*record, &form).await?,
+            None => self.go(&self.base),
+        };
+        Ok(drawn.and(told))
     }
 
     /// The state with the selected rows as the store has them: the browser only says which they are. A listing with

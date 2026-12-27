@@ -5,13 +5,7 @@ use mateu::prelude::*;
 use matrices::*;
 
 /// Not answered yet. A case is only ever taken out of here: one that passes and is still listed fails the run.
-pub const KNOWN_GAPS: &[&str] = &["page-back-link-chain", "page-back-link-chain-nested", "page-back-link-code-shell", "routed-tabs-crud-listing", "routed-tabs-crud-new", "routed-tabs-crud-search", "routed-tabs-deep-link", "routed-tabs-default-child", "routed-tabs-hidden-tab", "routed-tabs-key-in-url", "routed-tabs-keys", "routed-tabs-master", "routed-tabs-master-on-tab", "routed-tabs-segment-tab", "routed-tabs-tab", "subresource-inline-trap", "subresource-listing", "subresource-only", "subresource-page", "subresource-search"];
-
-/// The request, with a real seal of this server where the corpus has `<seal>`.
-pub fn sealed(_mateu: &mateu::Mateu, request: serde_json::Value) -> serde_json::Value {
-    request
-}
-
+pub const KNOWN_GAPS: &[&str] = &[];
 
 fn say<T: ToString>(value: T) -> String {
     value.to_string()

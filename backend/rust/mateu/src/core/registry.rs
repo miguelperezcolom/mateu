@@ -21,6 +21,8 @@ pub struct Registry {
     by_route: BTreeMap<String, Page>,
     mounts: Vec<String>,
     app: Option<Page>,
+    /// The types the screens are made of: known by name, and never opened by it.
+    parts: BTreeMap<&'static str, Page>,
 }
 
 impl Registry {
@@ -43,6 +45,39 @@ impl Registry {
             if !route.is_empty() {
                 self.mounts.push(route);
             }
+        }
+        Ok(())
+    }
+
+    /// A list a page embeds, or the page or record that embeds it.
+    pub(crate) fn part(&self, name: &str) -> Option<Page> {
+        self.parts.get(name).copied()
+    }
+
+    /// Notes what a screen is made of. A list a page embeds has a field for each thing the page says of it.
+    pub(crate) fn learn(&mut self, page: Page) -> Result<(), BuildError> {
+        if self.parts.insert(page.name, page).is_some() {
+            return Ok(());
+        }
+        for field in &page.fields {
+            if let Some(list) = field.embedded_list() {
+                let context = field.subresource.iter().flat_map(|s| &s.context);
+                if let Some(wrong) = context.into_iter().find(|c| c.split_once('=').is_none_or(|(to, _)| list.field(to.trim()).is_none())) {
+                    let text = format!("{}.{}: the context \"{wrong}\" is not `a field of {} = a field of the page`", page.name, field.id, list.name);
+                    return Err(BuildError(text));
+                }
+                self.learn(list)?;
+            }
+            if let Some(nested) = field.nested() {
+                self.learn(nested)?;
+            }
+        }
+        if page.is_list() {
+            let list = (page.create)();
+            let facets = list.facets();
+            let records =
+                [facets.crud.map(|c| c.row()), facets.navigable.map(|n| n.record()), facets.editable.map(|e| e.record()), facets.creatable.map(|c| c.record())];
+            records.into_iter().flatten().try_for_each(|record| self.learn(record))?;
         }
         Ok(())
     }
@@ -102,7 +137,7 @@ impl Registry {
 }
 
 /// The values of `hotels/:id` in `hotels/42`.
-fn parameters(pattern: &str, path: &str) -> Option<Json> {
+pub(crate) fn parameters(pattern: &str, path: &str) -> Option<Json> {
     if !pattern.contains(':') || pattern.split('/').count() != path.split('/').count() {
         return None;
     }

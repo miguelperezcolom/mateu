@@ -147,6 +147,9 @@ impl Drawing<'_> {
     /// Nothing for a component that is not there.
     pub fn map_field(&self, field: &FieldMeta, page: &dyn Model, read_only: bool) -> Option<Value> {
         let id = format!("{}{}", self.prefix, field.id);
+        if field.embedded_list().is_some() {
+            return self.island_of_list(field, page, &[]);
+        }
         if field.row().is_some() {
             return Some(self.map_grid_field(field, page, read_only));
         }

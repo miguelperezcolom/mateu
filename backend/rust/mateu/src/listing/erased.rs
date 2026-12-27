@@ -142,10 +142,14 @@ impl<T: Editable> AnyEditable for T {
 }
 
 pub trait AnyCreatable: Send + Sync {
+    fn record(&self) -> &'static TypeMeta;
     fn creation_form(&self) -> Pending<'_, Record>;
     fn create(&self, form: Record) -> Pending<'_, ()>;
 }
 impl<T: Creatable> AnyCreatable for T {
+    fn record(&self) -> &'static TypeMeta {
+        T::Form::describe()
+    }
     fn creation_form(&self) -> Pending<'_, Record> {
         Box::pin(async move { Ok(boxed(Creatable::creation_form(self).await?)) })
     }

@@ -27,14 +27,16 @@ pub struct Form {
     pub id: Option<String>,
     /// The page of the record is its form.
     pub in_place: bool,
+    /// It has what the browser posted.
+    pub touched: bool,
 }
 
 impl Form {
     pub fn new() -> Self {
-        Self { mode: RecordMode::New, id: None, in_place: false }
+        Self { mode: RecordMode::New, id: None, in_place: false, touched: false }
     }
     pub fn of(mode: RecordMode, id: &str) -> Self {
-        Self { mode, id: Some(id.into()), in_place: false }
+        Self { mode, id: Some(id.into()), in_place: false, touched: false }
     }
 }
 
@@ -56,7 +58,7 @@ fn written(drawing: &Drawing, record: &TypeMeta, posted: &Json) -> Json {
 impl<'a> Served<'a> {
     pub fn drawing_of(&self, form: &Form) -> Drawing<'a> {
         let mut drawing = self.drawing();
-        drawing.mode = Some(form.mode);
+        (drawing.mode, drawing.touched) = (Some(form.mode), form.touched);
         drawing.record = Some(format!("{}/{}", self.meta.name, form.id.as_deref().unwrap_or("new")));
         drawing
     }
@@ -199,8 +201,9 @@ impl<'a> Served<'a> {
         }
     }
 
-    pub fn draw_form(&self, list: &dyn Model, record: &dyn Model, form: &Form) -> Increment {
+    pub async fn draw_form(&self, list: &dyn Model, record: &dyn Model, form: &Form) -> Result<Increment, ActionError> {
         let mut drawing = self.drawing_of(form);
+        self.ex.with_lists(&mut drawing, record).await?;
         let meta = record.meta();
         drawing.owners = vec![meta];
         let viewing = form.mode == RecordMode::View;
@@ -210,7 +213,6 @@ impl<'a> Served<'a> {
         actions.extend(buttons);
         let props = json!({
             "title": title, "toolbar": toolbar, "titleIsText": on(titled_by_data(record)), "toc": on(meta.toc || self.meta.toc),
-            "noBreadcrumbs": on(self.embedded),
         });
         let page = Node::new("Page", props).children(drawing.form_cards(record, viewing)).style(FORM).done();
         let mut initial = drawing.state_of(record);
@@ -224,7 +226,7 @@ impl<'a> Served<'a> {
             "pageWidth": meta.page_width.as_ref().or(self.meta.page_width.as_ref()), "pageType": if viewing { "detail" } else { "form" },
             "confirmOnNavigationIfDirty": on(!viewing), "validations": if viewing { vec![] } else { drawing.client_validations(record) },
         }));
-        self.shown(&title, component.into(), Some(state), drawing.lookup_labels(record))
+        Ok(self.shown(&title, component.into(), Some(state), drawing.lookup_labels(record)))
     }
 
     fn route_of(&self, form: &Form) -> String {

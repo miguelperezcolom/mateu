@@ -56,31 +56,39 @@ impl Exchange<'_> {
         access::ensure_may_open(self.request.identity.as_ref(), meta)?;
         let state = with_islands(&self.rq.component_state, meta);
         let mut page = (meta.create)();
+        self.locate(&mut drawing, meta);
         let unread = drawing.bind(&mut *page, &state);
-        self.name_the_record(&mut *page);
+        for (name, value) in &drawing.scope {
+            if let Some(field) = page.field_mut(name) {
+                field.assign(value);
+            }
+        }
         page.open(self.request);
         if self.rq.is_load() {
+            self.with_lists(&mut drawing, &*page).await?;
             return Ok(drawing.page_answer(&*page, self.rq));
         }
         self.run(&mut drawing, page, &state, &unread).await
     }
 
     /// `hotels/:id`: the page's `id` is the route's, whatever the browser says.
-    fn name_the_record(&self, page: &mut dyn Model) {
-        let Some((at, parameters)) = self.mateu.registry().at(&self.rq.route) else { return };
-        if at.is(page.meta()) {
-            for (name, value) in parameters {
-                if let Some(field) = page.field_mut(&name) {
-                    field.assign(&value);
-                }
-            }
+    fn locate(&self, drawing: &mut Drawing<'_>, page: &TypeMeta) {
+        if let Some(place) = self.place_of(page) {
+            (drawing.scope, drawing.titles) = (place.parameters, place.titles);
+        } else if let Some((at, parameters)) = self.mateu.registry().at(&self.rq.route)
+            && at.is(page)
+        {
+            drawing.scope = parameters;
         }
     }
 
     async fn run(&self, drawing: &mut Drawing<'_>, mut page: Box<dyn Model>, state: &Json, unread: &[Unread]) -> Result<Increment, ActionError> {
         match self.act(drawing, &mut *page, state, unread).await? {
             Acted::Answer(answer) => Ok(answer),
-            Acted::Effect(effect) => Ok(self.answer(drawing, &*page, effect)),
+            Acted::Effect(effect) => {
+                self.with_lists(drawing, &*page).await?;
+                Ok(self.answer(drawing, &*page, effect))
+            }
         }
     }
 

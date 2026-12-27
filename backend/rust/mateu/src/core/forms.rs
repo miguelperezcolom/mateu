@@ -5,6 +5,7 @@ use super::build::{Node, meta_mut, metadata, on, said, vertical};
 use super::drawing::Drawing;
 use super::fields::{NESTED_ACTION, stereotype};
 use super::naming::{action_id, humanize};
+use super::view::title_of;
 use crate::Model;
 use crate::meta::{FieldMeta, Kind, Section, Tab, TypeMeta};
 use serde_json::{Value, json};
@@ -50,17 +51,21 @@ pub fn sections<'t>(fields: impl IntoIterator<Item = &'t FieldMeta>) -> Vec<Grou
 }
 
 struct TabGroup<'t> {
-    name: &'t str,
+    name: String,
     tab: Option<&'t Tab>,
+    key: Option<String>,
     fields: Vec<&'t FieldMeta>,
+    /// The lists whose place is this tab.
+    lists: Vec<&'t FieldMeta>,
 }
 
 fn tab_groups<'t>(fields: &[&'t FieldMeta]) -> Vec<TabGroup<'t>> {
     let mut out: Vec<TabGroup> = vec![];
     for field in fields {
-        let name = field.tab.as_ref().map(|t| t.name.as_str()).or(out.last().map(|g| g.name)).unwrap_or("Tab");
+        let name = field.tab.as_ref().map(|t| t.name.as_str()).map(String::from).or(out.last().map(|g| g.name.clone())).unwrap_or("Tab".into());
         if out.last().is_none_or(|g| g.name != name) {
-            out.push(TabGroup { name, tab: field.tab.as_ref(), fields: vec![] });
+            let key = field.tab.as_ref().and_then(|t| said(t.key.as_deref())).map(String::from);
+            out.push(TabGroup { name, tab: field.tab.as_ref(), key, fields: vec![], lists: vec![] });
         }
         if let Some(group) = out.last_mut() {
             group.fields.push(field);
@@ -91,7 +96,7 @@ impl Drawing<'_> {
         let read_only = read_only || owner.read_only;
         let column_width = owner.compact.then_some("7em");
         let fields: Vec<_> = owner.fields.iter().filter(|f| self.visible(f) && (read_only || !f.version)).collect();
-        if fields.iter().all(|f| f.section.is_none()) && fields.iter().any(|f| f.tab.is_some()) {
+        if fields.iter().all(|f| f.section.is_none()) && fields.iter().any(|f| f.tab.is_some() || f.subresource.is_some()) {
             return vec![section_card_around(self.tabbed_body(&fields, page, read_only), None)];
         }
         let groups = sections(fields.iter().copied());
@@ -136,40 +141,56 @@ impl Drawing<'_> {
     }
 
     fn tabbed_section(&self, fields: &[&FieldMeta], page: &dyn Model, read_only: bool) -> Option<Value> {
-        fields.iter().any(|f| f.tab.is_some()).then(|| stacked(self.tabbed_body(fields, page, read_only)))
+        fields.iter().any(|f| f.tab.is_some() || f.subresource.is_some()).then(|| stacked(self.tabbed_body(fields, page, read_only)))
     }
 
     /// The fields before the first tab, then the tabs.
     fn tabbed_body(&self, fields: &[&FieldMeta], page: &dyn Model, read_only: bool) -> Vec<Value> {
+        let (mut lists, fields): (Vec<_>, Vec<_>) = fields.iter().copied().partition(|f| f.subresource.is_some() && f.embedded_list().is_some());
+        lists.retain(|f| self.offers_list(f) && !page.hooks().is_hidden(f.id));
         let first = fields.iter().position(|f| f.tab.is_some()).unwrap_or(fields.len());
         let (loose, tabbed) = fields.split_at(first);
         let mut out = vec![];
         if !loose.is_empty() {
             out.push(self.form_layout(self.map_fields(loose, page, read_only), self.form_columns(page.meta())));
         }
-        if !tabbed.is_empty() {
-            out.push(self.tabs(tab_groups(tabbed), page, read_only));
+        let mut groups = tab_groups(tabbed);
+        for list in lists {
+            let (key, name) = self.tab_of_list(list);
+            let is_it = |g: &TabGroup| g.key.as_ref() == Some(&key) || g.name.eq_ignore_ascii_case(&name);
+            let there = groups.iter().position(is_it).unwrap_or_else(|| {
+                groups.push(TabGroup { name, tab: None, key: Some(key), fields: vec![], lists: vec![] });
+                groups.len() - 1
+            });
+            groups[there].lists.push(list);
+        }
+        groups.iter_mut().for_each(|g| g.lists.sort_by_key(|f| f.subresource.as_ref().map(|s| s.order)));
+        groups.retain(|g| self.mateu.shows(g.tab.and_then(|t| t.show.as_deref())));
+        if !groups.is_empty() {
+            out.push(self.tabs(groups, page, read_only));
         }
         out
     }
 
     fn tabs(&self, groups: Vec<TabGroup>, page: &dyn Model, read_only: bool) -> Value {
         let columns = self.form_columns(page.meta());
-        let key = |g: &TabGroup| g.tab.and_then(|t| said(t.key.as_deref()).map(String::from));
-        let groups: Vec<_> = groups.into_iter().filter(|g| self.mateu.shows(g.tab.and_then(|t| t.show.as_deref()))).collect();
-        let keys: Vec<_> = groups.iter().map(key).collect();
+        let keys: Vec<_> = groups.iter().map(|g| g.key.clone()).collect();
         let routed = self.routed_tab(&keys.iter().map(Option::as_deref).collect::<Vec<_>>());
         let hooks = page.hooks();
         let tone = |name: &str| hooks.tone_of(name).filter(|t| t != "none");
         let tabs = groups.iter().map(|g| {
-            let (key, label) = (key(g), self.t(g.name));
+            let (key, label) = (g.key.clone(), self.t(&g.name));
             let lazy = g.fields.iter().any(|f| f.tab.as_ref().is_some_and(|t| t.load.as_deref() == Some("ON_OPEN")));
             // The nested forms of a tab that loads when it opens are asked for then.
             let (levels, now): (Vec<_>, Vec<_>) = g.fields.iter().partition(|f| lazy && f.nested().is_some() && !f.inline);
             let mut content = vec![];
             if !now.is_empty() || levels.is_empty() {
                 let mapped = self.within_tab(key.as_deref()).map_fields(&now, page, read_only);
-                content.push(self.form_layout(without_repeated_label(mapped, &label), columns));
+                let mut mapped = without_repeated_label(mapped, &label);
+                let title = self.t(&title_of(page));
+                let around: &[&str] = if g.lists.len() == 1 && g.fields.is_empty() { &[&label, &title] } else { &[&title] };
+                mapped.extend(g.lists.iter().filter_map(|f| self.island_of_list(f, page, around)));
+                content.push(self.form_layout(mapped, columns));
             }
             content.extend(levels.iter().map(|f| self.lazy_level(f, page)));
             let active = match &routed {
@@ -178,12 +199,17 @@ impl Drawing<'_> {
             };
             let props = json!({
                 "label": label, "active": on(active), "routeKey": key, "shortcut": g.tab.and_then(|t| said(t.shortcut.as_deref())), "lazy": on(lazy),
-                "tone": key.as_deref().and_then(tone).or_else(|| tone(&label)),
+                "badge": self.rows_in(&g.lists), "tone": key.as_deref().and_then(tone).or_else(|| tone(&label)),
             });
             Node::new("Tab", props).children(if content.len() > 1 { vec![vertical(content)] } else { content }).done()
         });
         let props = json!({"groupRelationship": "alternative", "adaptable": on(page.meta().auto_layout)});
         Node::new("TabLayout", props).children(tabs.collect()).style("width: 100%;").done()
+    }
+
+    fn rows_in(&self, lists: &[&FieldMeta]) -> Option<String> {
+        let counts: Vec<_> = lists.iter().filter_map(|f| self.counts.get(f.id)?.as_u64()).collect();
+        (!counts.is_empty()).then(|| counts.iter().sum::<u64>().to_string())
     }
 
     /// The content of a tab that the browser asks for when it opens.

@@ -65,12 +65,5 @@ pub struct Exchange<'a> {
     pub rq: &'a Rq,
 }
 
-impl Exchange<'_> {
-    /// Refuses a route closed to the caller.
-    pub fn ensure_open_route(&self, _route: &str) -> Result<(), ActionError> {
-        Ok(())
-    }
-}
-
 /// `None`: it is not for this family, the next one is asked.
 pub type Answer = Result<Option<Increment>, ActionError>;

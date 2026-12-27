@@ -48,6 +48,7 @@ pub mod wizard;
 
 pub use component::Component;
 pub use context::{Identity, RequestContext};
+pub use core::routes::Route;
 pub use core::{BuildError, Mateu, MateuBuilder};
 pub use effect::{ActionError, Call, Effect, Forbidden, FromCall, IntoEffect, Message, PageBanner, UiCommand, UserError};
 pub use hooks::{AppPage, AppShell, LookupPage, MenuEntry, Page};

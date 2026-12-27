@@ -35,6 +35,7 @@
 pub mod audit;
 mod columns;
 mod erased;
+mod islands;
 mod lists;
 mod records;
 mod search;

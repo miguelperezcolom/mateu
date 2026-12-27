@@ -105,6 +105,10 @@ pub fn page_type(page: &dyn Model) -> &str {
 }
 
 impl Drawing<'_> {
+    fn already_says(&self, title: &str) -> bool {
+        self.titles.iter().any(|t| self.t(t).trim().eq_ignore_ascii_case(title.trim()))
+    }
+
     /// A page drawn by hand, or by what its fields are.
     pub fn tree_of(&self, page: &dyn Model) -> Option<Component> {
         page.hooks().component().or_else(|| crate::definitions::composed(page))
@@ -158,7 +162,7 @@ impl Drawing<'_> {
             let head = metadata(
                 "Page",
                 json!({
-                    "title": (!self.island).then_some(&title), "pageTitle": self.t(&tab_title(page)),
+                    "title": (!self.island && !self.already_says(&title)).then_some(&title), "pageTitle": self.t(&tab_title(page)),
                     "subtitle": self.opt_t(hooks.subtitle().or(meta.subtitle.clone()).as_deref()), "toolbar": toolbar, "buttons": buttons,
                     "toc": on(meta.toc), "banners": self.banners(page), "badges": self.badges(page), "kpis": self.key_figures(page), "fabs": fabs,
                     "pageType": page_type, "pageWidth": page_width, "favicon": meta.favicon, "timestamp": self.timestamp(page),

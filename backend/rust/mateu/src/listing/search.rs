@@ -338,3 +338,15 @@ impl Served<'_> {
         Ok(self.answer(list, row, Shown { rows, page: asked.page, size, total, summary, groups }))
     }
 }
+
+/// How many rows a list has.
+pub async fn total_of(list: &dyn Model) -> Result<usize, ActionError> {
+    let facets = list.facets();
+    if let Some(crud) = facets.crud {
+        return Ok(crud.fetch("").await?.len());
+    }
+    let Some(listing) = facets.listing else { return Ok(0) };
+    let filters = (listing.filters().create)();
+    let found = listing.search(Query { text: String::new(), filters, page: 0, size: 10, sort: vec![] }).await?;
+    Ok(found.total.unwrap_or(found.rows.len()))
+}

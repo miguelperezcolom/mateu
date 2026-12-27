@@ -148,11 +148,25 @@ impl Exchange<'_> {
     }
 
     fn shell(&self, page: &'static TypeMeta, home: Option<&str>) -> Increment {
+        let mount = match normalize_route(page.route.as_deref().unwrap_or_default()) {
+            "" => String::new(),
+            route => format!("/{route}"),
+        };
+        self.shell_at(page, home, &mount, None, &Json::new())
+    }
+
+    /// The app of `page` at `mount`, with a menu that is not its own when there is one.
+    pub fn shell_at(&self, page: &'static TypeMeta, home: Option<&str>, mount: &str, menu: Option<Vec<Value>>, about: &Json) -> Increment {
         let drawing = self.drawing();
-        let model = (page.create)();
+        let mut model = (page.create)();
+        for (name, value) in about {
+            if let Some(field) = model.field_mut(name) {
+                field.assign(value);
+            }
+        }
         let facets = model.facets();
         let shell = facets.app.and_then(AppPage::shell);
-        let (component, title) = drawing.app(page, &*model, facets.app, shell.as_ref(), home);
+        let (component, title) = drawing.app(page, &*model, facets.app, shell.as_ref(), home, mount, menu);
         let mut out = Increment::fragment(json!({"targetComponentId": self.rq.initiator, "component": component, "action": "Replace"}));
         if shell.is_none() {
             out.commands.push(json!({"targetComponentId": self.rq.initiator, "type": "SetWindowTitle", "data": title}));
@@ -162,6 +176,7 @@ impl Exchange<'_> {
 }
 
 impl Drawing<'_> {
+    #[allow(clippy::too_many_arguments)]
     fn app(
         &self,
         page: &'static TypeMeta,
@@ -169,20 +184,21 @@ impl Drawing<'_> {
         own: Option<&dyn AppPage>,
         shell: Option<&AppShell>,
         home: Option<&str>,
+        mount: &str,
+        menu: Option<Vec<Value>>,
     ) -> (Value, String) {
         let default = App::default();
         let options = page.app.as_ref().unwrap_or(&default);
         let registry = self.mateu.registry();
-        let mount = match normalize_route(page.route.as_deref().unwrap_or_default()) {
-            "" => String::new(),
-            route => format!("/{route}"),
-        };
         let mut items = match (shell, own.and_then(AppPage::menu)) {
             (Some(shell), _) => shell.menu.iter().map(|e| self.menu_entry(e)).collect(),
             (None, Some(menu)) => menu.iter().map(|e| self.menu_entry(e)).collect(),
             (None, None) => self.declared_menu(page),
         };
-        mounted(&mut items, &mount, page.name, "");
+        if let Some(menu) = menu {
+            items = menu;
+        }
+        mounted(&mut items, mount, page.name, "");
         let text = |v: &Value, name: &str| said(v[name].as_str()).map(String::from);
         let code = shell.and_then(|s| serde_json::to_value(&s.wire).ok()).unwrap_or(json!({}));
         let title = self.t(&text(&code, "title").or(options.title.clone()).unwrap_or_else(|| humanize(page.name)));
@@ -192,10 +208,10 @@ impl Drawing<'_> {
         let chromeless = flag(&code, "chromeless", options.chromeless);
         let command_center = on(chromeless.is_some() || flag(&code, "commandCenterEnabled", options.command_center).is_some());
         let to_parent = shell.is_some_and(|s| s.back_link_to_parent) || options.back_link.as_deref().is_some_and(|b| b.eq_ignore_ascii_case("PARENT"));
-        let parent = registry.above(&mount).filter(|_| to_parent);
+        let parent = registry.above(mount).filter(|_| to_parent);
         let mut selectors: Vec<Value> = array(&code, "contextSelectors").iter().map(|s| self.selector(s)).collect();
         selectors.extend(self.declared_selectors(page, own));
-        let mut actions: Vec<Value> = array(&code, "contextActions").iter().map(|a| self.header_action(a, &mount)).collect();
+        let mut actions: Vec<Value> = array(&code, "contextActions").iter().map(|a| self.header_action(a, mount)).collect();
         actions.extend(own.map(AppPage::header_actions).unwrap_or_default().iter().map(|a| obj(serde_json::to_value(a).unwrap_or_default()).into()));
         let has = |which: fn(&dyn AppPage) -> bool| on(own.is_some_and(which));
         let (notifications, search) = (has(|a| a.has_notifications()), has(|a| a.has_global_search()));
@@ -214,19 +230,19 @@ impl Drawing<'_> {
         }
         let home_type = registry.resolve(None, &home_route).filter(|p| !p.is(page) && !is_terminal(&home_route)).map_or(page.name, |p| p.name);
         let idle = shell
-            .and_then(|s| idle_session(s.idle_timeout_minutes, s.idle_warning_seconds, s.idle_sign_out_url.as_deref(), &mount))
-            .or_else(|| idle_session(options.idle_timeout_minutes, options.idle_warning_seconds, options.idle_sign_out_url.as_deref(), &mount));
+            .and_then(|s| idle_session(s.idle_timeout_minutes, s.idle_warning_seconds, s.idle_sign_out_url.as_deref(), mount))
+            .or_else(|| idle_session(options.idle_timeout_minutes, options.idle_warning_seconds, options.idle_sign_out_url.as_deref(), mount));
         let props = json!({
             "title": title,
             "subtitle": self.opt_t(text(&code, "subtitle").or(options.subtitle.clone()).as_deref()),
             "variant": text(&code, "variant").unwrap_or_else(|| variant(options.variant.as_deref(), &items)),
-            "route": shell.is_none().then_some(&mount),
+            "route": shell.is_none().then_some(mount),
             "rootRoute": mount,
             "fabs": self.fabs(page),
             "totalMenuOptions": count(&items),
             "menu": items,
             "homeRoute": home_route,
-            "homeConsumedRoute": text(&code, "homeConsumedRoute").unwrap_or(mount.clone()),
+            "homeConsumedRoute": text(&code, "homeConsumedRoute").unwrap_or(mount.into()),
             "homeBaseUrl": text(&code, "homeBaseUrl").unwrap_or_default(),
             "homeUriPrefix": text(&code, "homeUriPrefix"),
             "homeServerSideType": text(&code, "homeServerSideType").unwrap_or(home_type.into()),
@@ -266,7 +282,7 @@ impl Drawing<'_> {
             "uploadUrl": text(&code, "uploadUrl"),
             "followLabel": text(&code, "followLabel"),
             "followingLabel": text(&code, "followingLabel"),
-            "shortcuts": array(&code, "shortcuts").iter().filter_map(|s| shortcut(s, &mount)).collect::<Vec<_>>(),
+            "shortcuts": array(&code, "shortcuts").iter().filter_map(|s| shortcut(s, mount)).collect::<Vec<_>>(),
             "headerValues": array(&code, "headerValues"),
         });
         let mut widgets: Vec<Value> = shell.map(|s| &s.widgets[..]).unwrap_or_default().iter().map(|w| self.map_component(w)).collect();

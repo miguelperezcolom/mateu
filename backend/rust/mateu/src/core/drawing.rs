@@ -41,6 +41,12 @@ pub struct Drawing<'a> {
     pub record: Option<String>,
     /// The parameters of the routes the page is under: what the lists it embeds are about.
     pub scope: Json,
+    /// What is already written around the page: it does not say it again.
+    pub titles: Vec<String>,
+    /// How many rows the lists of the page have, by field, when it says it.
+    pub counts: Json,
+    /// The record has what the browser posted, not only what the store says.
+    pub touched: bool,
 }
 
 /// A nested form's value, or a new one where there is none.
@@ -76,6 +82,9 @@ impl<'a> Drawing<'a> {
             island: false,
             record: None,
             scope: Json::new(),
+            titles: vec![],
+            counts: Json::new(),
+            touched: false,
         }
     }
 
