@@ -349,7 +349,7 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
     };
     if asked && each_row {
         let rows = state.get("crud_selected_items").and_then(Value::as_array).cloned().unwrap_or_default();
-        let states = rows.iter().map(|row| over(&state, row.as_object().unwrap_or(&Json::new()))).collect();
+        let states = rows.iter().map(|row| over(&state, row.as_object().unwrap_or(&Json::new())));
         return Ok(proxy.for_each(call, states).await);
     }
     Ok(proxy.answer(call, &over(&state, &Json::new())).await)

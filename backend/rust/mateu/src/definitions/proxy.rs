@@ -145,14 +145,14 @@ impl Proxy<'_> {
     }
 
     /// One call for each of the rows, and how many failed.
-    pub async fn for_each(&self, call: &Json, states: Vec<Json>) -> Increment {
-        let mut failures = vec![];
-        for state in &states {
-            failures.extend(self.fetch(call, state).await.err());
+    pub async fn for_each(&self, call: &Json, states: impl ExactSizeIterator<Item = Json>) -> Increment {
+        let (mut failures, count) = (vec![], states.len());
+        for state in states {
+            failures.extend(self.fetch(call, &state).await.err());
         }
         let failed = failures.len();
         match failures.into_iter().next() {
-            Some(first) => first.increment(&format!("{failed} of {} failed", states.len())),
+            Some(first) => first.increment(&format!("{failed} of {count} failed")),
             None => data("_restfetch", json!({})),
         }
     }

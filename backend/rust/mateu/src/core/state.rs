@@ -14,6 +14,7 @@ use crate::component::Json;
 use crate::effect::UserError;
 use crate::meta::{FieldMeta, TypeMeta};
 use serde_json::{Value, json};
+use std::collections::HashSet;
 
 pub const SEAL: &str = "_pageSeal";
 const MAX_DEPTH: usize = 16;
@@ -63,25 +64,43 @@ pub fn flattened(state: &Json, page: &TypeMeta) -> Json {
     fn texts(page: Option<&TypeMeta>, key: &str) -> bool {
         page.and_then(|p| p.field(key)).is_some_and(|f| f.multilingual.is_some())
     }
-    fn flatten(state: &Json, page: Option<&TypeMeta>) -> Json {
-        let mut out = Json::new();
-        for (key, value) in state {
-            match value {
-                Value::Object(inner) if !texts(page, key) => {
-                    let mut inner = flatten(inner, page.and_then(|p| p.field(key)).and_then(FieldMeta::nested));
-                    inner.retain(|_, v| !v.is_null());
-                    let under: Vec<_> = inner.iter().map(|(k, v)| (format!("{key}-{k}"), v.clone())).collect();
-                    out.insert(key.clone(), inner.into());
-                    out.extend(under);
-                }
-                value => {
-                    out.insert(key.clone(), value.clone());
-                }
+    // A form inside has short keys of its own as well, for the tab that shows it alone. They are made of what it holds,
+    // not of what was already written flat: that would double the answer at each level.
+    fn under(prefix: &str, inner: &Json, page: Option<&TypeMeta>, depth: usize, out: &mut Json) {
+        for (key, value) in inner.iter().filter(|(_, v)| !v.is_null()) {
+            let name = format!("{prefix}{key}");
+            if depth > 0 {
+                out.insert(name.clone(), clean(value));
+            }
+            if let Value::Object(inner) = value
+                && !texts(page, key)
+                && depth < MAX_DEPTH
+            {
+                under(&format!("{name}-"), inner, page.and_then(|p| p.field(key)).and_then(FieldMeta::nested), depth + 1, out);
             }
         }
+    }
+    fn clean(value: &Value) -> Value {
+        match value {
+            Value::Object(inner) => inner.iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.clone(), clean(v))).collect::<Json>().into(),
+            value => value.clone(),
+        }
+    }
+    fn form(inner: &Json, page: Option<&TypeMeta>, depth: usize) -> Json {
+        let mut out = Json::new();
+        for (key, value) in inner.iter().filter(|(_, v)| depth == 0 || !v.is_null()) {
+            let nested = page.and_then(|p| p.field(key)).and_then(FieldMeta::nested);
+            let value = match value {
+                Value::Object(inner) if nested.is_some() && depth < MAX_DEPTH => form(inner, nested, depth + 1).into(),
+                Value::Object(_) if !texts(page, key) => clean(value),
+                value => value.clone(),
+            };
+            out.insert(key.clone(), value);
+        }
+        under("", inner, page, 0, &mut out);
         out
     }
-    flatten(state, Some(page))
+    form(state, Some(page), 0)
 }
 
 fn locked_columns(drawing: &Drawing, row: &dyn Model) -> bool {
@@ -311,6 +330,10 @@ impl Drawing<'_> {
             (vec![Json::new(); count], vec![None; count], (0..count).map(kept_at).collect())
         } else {
             let Some(posted) = state.get(field.id).and_then(Value::as_array) else { return };
+            if posted.iter().any(|row| !row.is_object() && !row.is_null()) {
+                read.unread.push(Unread { key: key.into(), blank: false });
+                return;
+            }
             let posted = posted.iter().filter_map(Value::as_object).filter(|r| !(in_place && rows::is_untouched(r)));
             let posted: Vec<Json> = posted.cloned().collect();
             if read.stored {
@@ -322,12 +345,11 @@ impl Drawing<'_> {
                 let kept = over.iter().map(|one| one.and_then(kept_at)).collect();
                 (posted, over, kept)
             } else {
-                let mut taken = vec![];
+                let mut taken = HashSet::new();
                 let mut drawn = |row: &Json| {
                     let number = row.get("_rowNumber")?.as_u64()? as usize;
-                    let kept = kept_at(number).filter(|_| !taken.contains(&number))?;
-                    taken.push(number);
-                    Some(kept)
+                    let kept = kept_at(number)?;
+                    taken.insert(number).then_some(kept)
                 };
                 let kept = posted.iter().map(&mut drawn).collect();
                 let over = vec![None; posted.len()];

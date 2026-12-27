@@ -775,10 +775,10 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         working-directory: backend/rust
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - name: Tests (incl. the wire conformance corpus)
         working-directory: backend/rust
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --all-features --locked
       - name: The library builds without its default features
         working-directory: backend/rust
         run: cargo check -p mateu --no-default-features --locked
@@ -786,7 +786,7 @@ jobs:
         working-directory: backend/rust
         env:
           RUSTUP_TOOLCHAIN: ${{ steps.pin.outputs.msrv }}
-        run: cargo check -p mateu-macros -p mateu --locked
+        run: cargo check -p mateu-macros -p mateu --all-features --locked
       # its own workspace, outside the folder of the toolchain file
       - name: The starter builds and answers
         working-directory: starters/rust

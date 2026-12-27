@@ -22,7 +22,8 @@ error[E0277]: `Duration` cannot be a field of a screen
   |           ^^^^^^^^^^^^^^^^^^^ the trait `FieldValue` is not implemented for `Duration`
   |
   = note: use a text, a number, a bool, an Option or a Vec of them, an enum with #[derive(Choices)], a #[model] struct or a Component
-  = note: or implement `mateu::FieldValue` for it, or leave the field out with #[field(ignored)]
+  = note: dates are `chrono`'s with the feature `chrono` of mateu, or a String with #[field(date)]
+  = note: for a type of your own, implement `mateu::FieldValue`; one of another crate goes inside a type of yours; #[field(ignored)] leaves the field out
   = help: the following other types implement trait `FieldValue`:
             A
             AuditEntry

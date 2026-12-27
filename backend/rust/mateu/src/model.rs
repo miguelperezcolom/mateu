@@ -60,7 +60,8 @@ pub struct Facets<'a> {
 #[diagnostic::on_unimplemented(
     message = "`{Self}` cannot be a field of a screen",
     note = "use a text, a number, a bool, an Option or a Vec of them, an enum with #[derive(Choices)], a #[model] struct or a Component",
-    note = "or implement `mateu::FieldValue` for it, or leave the field out with #[field(ignored)]"
+    note = "dates are `chrono`'s with the feature `chrono` of mateu, or a String with #[field(date)]",
+    note = "for a type of your own, implement `mateu::FieldValue`; one of another crate goes inside a type of yours; #[field(ignored)] leaves the field out"
 )]
 pub trait FieldValue: Sized + Send + Sync + 'static {
     /// Whether "no value" is one of its values.
@@ -106,6 +107,9 @@ impl<T: FieldValue> AnyField for T {
         FieldValue::to_wire(self)
     }
     fn assign(&mut self, value: &Value) -> bool {
+        if is_rounded(value) && looks_the_same(&FieldValue::to_wire(self), value) {
+            return true;
+        }
         match T::from_wire(value) {
             Some(value) => {
                 *self = value;
@@ -128,6 +132,26 @@ impl<T: FieldValue> AnyField for T {
     }
     fn component(&self) -> Option<&Component> {
         FieldValue::component(self)
+    }
+}
+
+/// Whether it has an integer a browser cannot hold: above 2^53 it has only the nearest one, and sends that.
+fn is_rounded(value: &Value) -> bool {
+    match value {
+        Value::Number(n) => n.as_f64().is_some_and(|n| n.fract() == 0.0 && n.abs() >= 9_007_199_254_740_992.0),
+        Value::Array(items) => items.iter().any(is_rounded),
+        Value::Object(members) => members.values().any(is_rounded),
+        _ => false,
+    }
+}
+
+/// Whether a browser that was sent `own` sends `posted` back when nobody touched it.
+fn looks_the_same(own: &Value, posted: &Value) -> bool {
+    match (own, posted) {
+        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+        (Value::Array(a), Value::Array(b)) => a.len() == b.len() && a.iter().zip(b).all(|(a, b)| looks_the_same(a, b)),
+        (Value::Object(a), Value::Object(b)) => a.len() == b.len() && a.iter().all(|(k, a)| b.get(k).is_some_and(|b| looks_the_same(a, b))),
+        _ => own == posted,
     }
 }
 
@@ -199,10 +223,11 @@ macro_rules! numbers {
                 Kind::Number
             }
             fn to_wire(&self) -> Value {
-                plain_number(f64::from(*self))
+                // By its text: the f64 nearest to an f32 has digits that nobody wrote.
+                plain_number(self.to_string().parse().unwrap_or(f64::NAN))
             }
             fn from_wire(value: &Value) -> Option<Self> {
-                number(value).map(|n| n as $ty)
+                number(value).map(|n| n as $ty).filter(|n| n.is_finite())
             }
         }
     )*};
@@ -292,8 +317,8 @@ impl<T: FieldValue> FieldValue for Vec<T> {
     fn from_wire(value: &Value) -> Option<Self> {
         match value {
             Value::Null => Some(vec![]),
-            Value::Array(items) => Some(items.iter().filter_map(T::from_wire).collect()),
-            Value::String(text) => Some(text.split(',').filter(|s| !s.is_empty()).filter_map(|s| T::from_wire(&Value::from(s))).collect()),
+            Value::Array(items) => items.iter().map(T::from_wire).collect(),
+            Value::String(text) => text.split(',').filter(|s| !s.is_empty()).map(|s| T::from_wire(&Value::from(s))).collect(),
             _ => None,
         }
     }
@@ -327,7 +352,7 @@ impl FieldValue for BTreeMap<String, String> {
     fn from_wire(value: &Value) -> Option<Self> {
         match value {
             Value::Null => Some(Self::new()),
-            Value::Object(texts) => Some(texts.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect()),
+            Value::Object(texts) => texts.iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect(),
             _ => None,
         }
     }

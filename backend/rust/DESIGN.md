@@ -19,6 +19,7 @@ TRYBUILD=overwrite cargo test --test macros  # after a change in the macros' err
 | `mateu-macros/src/options.rs` | Every option of every attribute, in one table per place (page, field, method). |
 | `mateu-macros/src/lib.rs` | `#[ui]`, `#[model]`, `#[actions]`, `Choices`: they write the metadata and `impl Model`. |
 | `mateu/src/meta.rs` | The metadata: one struct per option group. An option is a line in `options.rs` and a member here. |
+| `mateu/src/dates.rs` | The dates of `chrono` as fields (feature `chrono`). |
 | `mateu/src/model.rs` | `Model` (a page with its type erased), `FieldValue` (what a field can be), `Facets`. |
 | `mateu/src/hooks.rs` | `Page` and `AppPage`: what a type says about itself at run time. Every method has a default. |
 | `mateu/src/probe.rs` | How the macros find out whether a type implements an optional trait. |
@@ -100,7 +101,18 @@ works in its own folder and reads the core; it changes the core only to fix it.
   selected rows and the open record as `get` answers them; the browser only says which ones. A plain `List` has no
   `get`: its selected rows are the posted ones, to be looked up again by the action.
 - **A value that cannot be read is not saved as another.** `""` or `300` in a `u8` is an error of that field when a
-  button runs. An `#[action]` checks nothing, as in the other backends: the field has its first value there.
+  button runs, and so is a list with one element that cannot be read. An `#[action]` checks nothing, as in the other
+  backends: the field has its first value there.
+- **An integer above 2^53 comes back rounded, and what was stored wins.** The wire is not changed: a posted number that
+  is the nearest one a browser has to the stored value is that value, untouched. Typed ones and ids are the
+  application's to keep as texts.
+- **The work of a request is in proportion to its size.** The stored rows are indexed to tell which one each posted row
+  is (`same_rows.rs`), with a limit after which the save is refused. The state is written flat from what it holds and
+  never from what is flat already, down to 16 levels.
+- **A type is named on the wire by its name, with no module.** Two lists, or two types with a list inside, with one
+  name stop `build()`. Two plain forms can share it: no request says it.
+- **The build id is a digest of the metadata of every type and of the pages in YAML**, with no address in it: it is the
+  same in each instance.
 - **A panic in a page is an error of that request.** The user reads a reference; the log has the rest.
 - **Identity is the host's.** Mateu reads no token and believes no header: the authentication layer leaves an
   `Identity` in the request's extensions.

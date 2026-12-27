@@ -59,6 +59,7 @@ pub trait AnyEditableView: Send + Sync {
     fn load<'a>(&'a self, request: &'a RequestContext) -> Pending<'a, Box<dyn Model>>;
     fn save<'a>(&'a self, record: Box<dyn Model>, request: &'a RequestContext) -> Pending<'a, ()>;
     fn read_only(&self) -> bool;
+    fn record(&self) -> &'static TypeMeta;
 }
 
 impl<T: EditableView> AnyEditableView for T {
@@ -75,6 +76,9 @@ impl<T: EditableView> AnyEditableView for T {
     }
     fn read_only(&self) -> bool {
         EditableView::read_only(self)
+    }
+    fn record(&self) -> &'static TypeMeta {
+        T::Record::describe()
     }
 }
 
@@ -129,7 +133,7 @@ impl Page<'_> {
             "save" => {
                 self.ensure_editable()?;
                 let drawing = self.drawing(true);
-                let made = self.filled(record, &drawing);
+                let made = self.filled(record, &drawing)?;
                 let broken = drawing.violations(&*made.page, &made.unread);
                 if !broken.is_empty() {
                     return Err(UserError::titled(TITLE, described(&broken)).into());
@@ -144,7 +148,7 @@ impl Page<'_> {
             _ => {
                 let editing = !self.read_only && under.ends_with("/edit");
                 let mut drawing = self.drawing(editing);
-                let mut made = self.filled(record, &drawing);
+                let mut made = self.filled(record, &drawing)?;
                 Ok(match self.exchange.run(&mut drawing, &mut made).await? {
                     Outcome::Answer(answer) => answer,
                     Outcome::Effect(effect) => {
@@ -168,16 +172,16 @@ impl Page<'_> {
     }
 
     /// What the browser posted over the record as it is now: what the caller cannot change needs no seal here.
-    fn filled(&self, mut record: Box<dyn Model>, drawing: &Drawing) -> Made {
+    fn filled(&self, mut record: Box<dyn Model>, drawing: &Drawing) -> Result<Made, ActionError> {
         let mut state: Json = self.exchange.rq.component_state.clone();
         state.remove(SEAL);
         for field in record.meta().fields.iter().filter(|f| !drawing.visible(f) && !f.state_only) {
             let under = format!("{}-", field.id);
             state.retain(|k, _| k != field.id && !k.starts_with(&under));
         }
-        let unread = drawing.bind(&mut *record, &state);
+        let unread = drawing.bind_record(&mut *record, &state, false)?;
         record.open(self.exchange.request);
-        Made { page: record, state, unread }
+        Ok(Made { page: record, state, unread })
     }
 
     /// `touched`: it has what the browser posted.

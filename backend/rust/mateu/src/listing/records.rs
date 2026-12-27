@@ -113,10 +113,19 @@ impl<'a> Served<'a> {
         let facets = list.facets();
         let creating = form.id.is_none();
         let (mut record, unread) = self.on_screen(list, form, posted).await?;
-        let stored = match &form.id {
-            Some(id) => self.find(list, id, true).await?.map(|r| r.field_values(&self.parent_names())),
+        let was = match &form.id {
+            Some(id) => self.find(list, id, true).await?,
             None => None,
         };
+        // With another id it would be written over the record that has it.
+        if let (Some(crud), Some(was)) = (facets.crud, &was)
+            && let Some(chosen) = crud.id_of(&*record)
+            && crud.id_of(&**was).as_ref() != Some(&chosen)
+            && crud.get(&chosen).await?.is_some()
+        {
+            return Err(UserError::new(TAKEN).into());
+        }
+        let stored = was.map(|r| r.field_values(&self.parent_names()));
         if let Some(crud) = facets.crud.filter(|_| creating)
             && let Some(chosen) = crud.id_of(&*record)
             && crud.get(&chosen).await?.is_some()

@@ -74,7 +74,7 @@ impl<'a> Served<'a> {
             let owner = ex.mateu.registry().part(host).ok_or_else(|| refused("no such list"))?;
             ex.ensure_open_page(owner)?;
             // Who may open the record that has the list, only its own list knows.
-            of_a_page = ex.mateu.registry().by_name(host).is_some();
+            of_a_page = ex.mateu.registry().by_name(host).is_some_and(|page| page.is(owner));
             let drawing = Drawing::new(ex.mateu, ex.request, &rq.route);
             let of = owner.field(field).filter(|f| drawing.offers_list(f)).and_then(FieldMeta::embedded_list);
             (of.ok_or_else(|| refused("no such list"))?, Some(format!("{host}.{field}")), format!("_subresource/{host}/{field}"))

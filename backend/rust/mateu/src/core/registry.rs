@@ -1,10 +1,11 @@
 //! The screens, by type name and by route.
 
 use super::BuildError;
+use super::validation::unreadable_pattern;
 use super::way::parameters;
 use crate::component::Json;
 use crate::meta::TypeMeta;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 /// A route with no slashes around it; the names that stand for "none" are none.
 pub fn normalize_route(route: &str) -> &str {
@@ -24,6 +25,14 @@ pub struct Registry {
     app: Option<Page>,
     /// The types the screens are made of: known by name, and never opened by it.
     parts: BTreeMap<&'static str, Page>,
+    /// Every type there is in the screens.
+    types: Vec<Page>,
+    known: HashSet<usize>,
+}
+
+/// Whether a request can name it: a list, or what has one inside.
+fn is_named(page: Page) -> bool {
+    page.is_list() || page.fields.iter().any(|f| f.embedded_list().is_some())
 }
 
 impl Registry {
@@ -57,8 +66,21 @@ impl Registry {
 
     /// Notes what a screen is made of. A list a page embeds has a field for each thing the page says of it.
     pub(crate) fn learn(&mut self, page: Page) -> Result<(), BuildError> {
-        if self.parts.insert(page.name, page).is_some() {
+        if !self.known.insert(std::ptr::from_ref(page) as usize) {
             return Ok(());
+        }
+        self.types.push(page);
+        if let Some(problem) = unreadable_pattern(page) {
+            return Err(BuildError(problem));
+        }
+        // Two forms can have one name: no request says it. Two lists, or two types with a list, would answer for each other.
+        if is_named(page)
+            && let Some(there) = self.parts.insert(page.name, page)
+        {
+            return Err(BuildError(format!(
+                "two types with a list are called {}: {} and {}. A request names them by it, rename one",
+                page.name, there.path, page.path
+            )));
         }
         for field in &page.fields {
             if let Some(list) = field.embedded_list() {
@@ -69,14 +91,29 @@ impl Registry {
                 }
                 self.learn(list)?;
             }
-            if let Some(nested) = field.nested() {
-                self.learn(nested)?;
-            }
+            field.nested().or(field.row()).map_or(Ok(()), |inside| self.learn(inside))?;
+        }
+        if let Some(view) = (page.create)().facets().editable_view {
+            self.learn(view.record())?;
         }
         if page.is_list() {
             page.records().into_iter().try_for_each(|record| self.learn(record))?;
         }
         Ok(())
+    }
+
+    /// A list and a screen are looked for by the same name.
+    pub(crate) fn told_apart(&self) -> Result<(), BuildError> {
+        let clash = self.parts.values().find_map(|part| Some((part, self.by_name(part.name).filter(|page| !page.is(part) && part.is_list())?)));
+        match clash {
+            Some((part, page)) => Err(BuildError(format!("a list and a screen are called {}: {} and {}, rename one", part.name, part.path, page.path))),
+            None => Ok(()),
+        }
+    }
+
+    /// Every type of the screens, in the order they were found.
+    pub fn types(&self) -> &[Page] {
+        &self.types
     }
 
     pub fn pages(&self) -> impl Iterator<Item = Page> {
