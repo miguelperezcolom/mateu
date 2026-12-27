@@ -1,0 +1,219 @@
+//! Pages built in code.
+
+use mateu::prelude::*;
+use serde_json::json;
+
+/// `drawn!(Page => component)`: a page whose content is a component, with no style of its own.
+macro_rules! drawn {
+    ($page:ident => $component:expr) => {
+        impl Page for $page {
+            fn component(&self) -> Option<Component> {
+                Some($component.into())
+            }
+            fn component_style(&self) -> Option<String> {
+                None
+            }
+        }
+    };
+}
+
+#[ui("/conformance/notice", title = "Notice")]
+#[derive(Default)]
+struct NoticePage {}
+drawn!(NoticePage => Notice::new("2 complaints pending").theme("warning").action_label("Review").action_id("review").slim(true));
+
+#[ui("/conformance/field-hints", title = "Field hints")]
+#[derive(Default)]
+struct FieldHintsPage {}
+drawn!(FieldHintsPage => FormField::new("amount")
+    .label("Amount")
+    .data_type("number")
+    .placeholder("0.00")
+    .description("Including taxes")
+    .autofocus(true)
+    .step(0.5)
+    .slider_min(10)
+    .slider_max(50));
+
+#[ui("/conformance/status-list", title = "Status list")]
+#[derive(Default)]
+struct StatusListPage {}
+
+impl Page for StatusListPage {
+    fn component(&self) -> Option<Component> {
+        let report = wire::StatusItemDto::new()
+            .id("ses")
+            .icon("✓")
+            .title("Traveller report")
+            .description("Sent automatically on check-in")
+            .status("Automatic")
+            .status_color("success");
+        let key = wire::StatusItemDto::new()
+            .id("key")
+            .icon("🔑")
+            .title("Encode key card")
+            .description("Digital key add-on")
+            .action_label("Encode")
+            .action_id("encodeKey");
+        Some(StatusList::new(vec![report, key]).id("statusList").into())
+    }
+}
+
+#[ui("/conformance/generic-components", title = "Components")]
+#[derive(Default)]
+struct GenericComponentsPage {}
+
+fn crumb(text: &str, link: &str) -> wire::BreadcrumbDto {
+    wire::BreadcrumbDto::new().text(text).link(link)
+}
+
+drawn!(GenericComponentsPage => VerticalLayout::new(parts![
+    Breadcrumbs::new(vec![crumb("Home", "/"), crumb("Orders", "/orders")]).current_item_text("Order 42"),
+    Icon::new("vaadin:plus-circle"),
+    Notification::new("Saved", "The order was saved"),
+    Element::new("order-chart").attributes(json!({"id": "chart", "kind": "bar"})).on(json!({"click": "drill"})).content("loading"),
+    Tooltip::new("Total including taxes", Text::new("1250 EUR")),
+    Details::new(Text::new("More"), Text::new("Delivery notes")).opened(true),
+    SplitLayout::new(Text::new("Master"), Text::new("Detail")).orientation("vertical").variant("small"),
+    ConfirmDialog::new("Delete order?")
+        .content(Text::new("This cannot be undone"))
+        .can_cancel(true)
+        .confirm_text("Delete")
+        .confirm_action_id("deleteOrder")
+        .cancel_action_id("keepOrder"),
+]));
+
+#[ui("/conformance/more-components", title = "More components")]
+#[derive(Default)]
+struct MoreComponentsPage {}
+
+fn text(text: &str) -> Text {
+    Text::new(text)
+}
+
+fn entry(label: &str, path: &str) -> wire::MenuOptionDto {
+    wire::MenuOptionDto::new().label(label).path(path).route(path).visible(true)
+}
+
+fn column(id: &str, label: &str, data_type: &str) -> GridColumn {
+    GridColumn::new(label).id(id).data_type(data_type)
+}
+
+drawn!(MoreComponentsPage => VerticalLayout::new(parts![
+    BoardLayout::new(parts![BoardLayoutRow::new(parts![
+        BoardLayoutItem::new(text("Sales")).board_cols(2),
+        BoardLayoutItem::new(text("Stock")).board_cols(1),
+    ])])
+    .id("board"),
+    CarouselLayout::new(parts![text("Slide 1"), text("Slide 2")]).id("carousel").auto(true).duration(4000).dots(true).r#loop(true),
+    Container::new(text("Contained")),
+    FullWidth::new(text("Wide")),
+    Scroller::new(text("Scrolled")).style("height: 10rem"),
+    FormItem::new(parts![text("Field")]).id("item"),
+    FormSubSection::new("Address", parts![text("Street")]),
+    MasterDetailLayout::new(text("Master"), text("Detail")).id("md").orientation("horizontal"),
+    ContextMenu::new(vec![entry("Orders", "/orders")], text("Right click me")).activate_on_left_click(true),
+    Directory::new(vec![
+        wire::MenuOptionDto::new().label("Sales").path("/sales").visible(true).submenus(vec![entry("Orders", "/sales/orders")]),
+    ]),
+    MenuBar::new(vec![entry("Home", "/home"), entry("Help", "/help")]),
+    Grid::new(parts![
+        column("name", "Name", "string"),
+        GridGroupColumn::new("Occupancy", parts![column("adults", "Adults", "integer"), column("children", "Children", "integer")]).id("occupancy"),
+    ])
+    .id("grid")
+    .page(json!({"content": [{"name": "Ada", "adults": 2, "children": 1}], "totalElements": 1}))
+    .row_stripes(true),
+    Chat::new("/chat/sse"),
+    MessageList::new(vec![wire::MessageListItemDto::new().text("Hello").user_name("Ada")]).id("messages"),
+    MessageInput::new("send").id("input"),
+    NotFound::new("Not here").message("That page does not exist").back_route("/").back_label("Home"),
+    VirtualList::new(parts![text("Row 1"), text("Row 2")]),
+    CookieConsent::new("We use cookies").dismiss("OK").position("Bottom"),
+    FormEditor::new("{}"),
+    Workflow::new("<bpmn/>"),
+]));
+
+#[ui("/conformance/calendar-views", title = "Restrictions")]
+#[derive(Default)]
+struct CalendarViewsPage {}
+
+impl Page for CalendarViewsPage {
+    fn component(&self) -> Option<Component> {
+        let event = wire::CalendarEventDto::new().id("min-stay").title("Min stay 2").date("2027-03-12").action_id("openRestriction");
+        let rolling = Calendar::new("2027-03-10")
+            .view("rolling")
+            .views(["rolling", "past", "year", "month"].map(String::from))
+            .events(vec![event])
+            .days(vec![wire::CalendarDayDto::new().date("2027-03-12").label("Min 2").tone("warning")])
+            .day_action_id("openDay")
+            .rolling_days(7)
+            .past_days(14)
+            .view_action_id("switchCalendarView");
+        Some(Form::new("Restrictions").content(parts![rolling, Calendar::new("2027-01-01").view("year")]).into())
+    }
+    fn component_style(&self) -> Option<String> {
+        None
+    }
+}
+
+#[model]
+#[derive(Clone)]
+struct SupplierIsland {
+    #[field(lookup)]
+    supplier: String,
+}
+fresh!(SupplierIsland { supplier = "a2" });
+
+impl Page for SupplierIsland {
+    fn lookup_label(&self, _: &str, value: &serde_json::Value) -> Option<String> {
+        (value == "a2").then(|| "Acme".into())
+    }
+}
+
+#[ui("/conformance/island-data", title = "Island")]
+#[derive(Default)]
+struct IslandDataPage {}
+drawn!(IslandDataPage => Component::view(SupplierIsland::default()));
+
+#[ui("/conformance/fluent-crudl-options", title = "Fluent listing options")]
+#[derive(Default)]
+struct FluentCrudlOptionsPage {}
+drawn!(FluentCrudlOptionsPage => Listing::new("orders")
+    .id("orders")
+    .title("Orders")
+    .listing_type("card")
+    .columns([json!({"id": "customer", "label": "Customer", "dataType": "string"})])
+    .toolbar(parts![Button::new("Export", "export")])
+    .size(3)
+    .initial_page(2)
+    .header(parts![Text::new("Head")])
+    .footer(parts![Text::new("Foot")])
+    .pre_search(parts![Text::new("Search to start")])
+    .detail_path("notes")
+    .use_button_for_detail(true)
+    .lazy_column_rendering(true)
+    .lazy_loading(true)
+    .infinite_scrolling(true)
+    .vaadin_grid_cell_background("#fafafa")
+    .vaadin_grid_cell_padding("4px")
+    .on_row_selection_changed_action_id("rowsChanged")
+    .content_height("20rem")
+    .search_on_enter(false)
+    .auto_focus_on_search_text(false)
+    .group_by("status")
+    .group_actions(parts![Button::new("Close group", "closeGroup")])
+    .row_status_field("status")
+    .drag_type("order")
+    .rows_selection_enabled(true));
+
+cases! {
+    "notice" => NoticePage,
+    "field-hints" => FieldHintsPage,
+    "status-list" => StatusListPage,
+    "generic-components" => GenericComponentsPage,
+    "more-components" => MoreComponentsPage,
+    "calendar-views" => CalendarViewsPage,
+    "island-data" => IslandDataPage,
+    "fluent-crudl-options" => FluentCrudlOptionsPage,
+}

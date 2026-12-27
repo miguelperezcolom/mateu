@@ -1,0 +1,14 @@
+[package]
+name = "wire-gen"
+description = "Generates mateu/src/wire/generated.rs from backend/shared/uidl/wire-schema.json."
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

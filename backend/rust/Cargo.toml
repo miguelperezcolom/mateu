@@ -1,0 +1,21 @@
+[workspace]
+members = ["mateu", "mateu-macros", "wire-gen"]
+resolver = "3"
+
+[workspace.package]
+# Mateu's own version (Maven, npm, NuGet, PyPI and these crates move together): the release job stamps it.
+version = "0.0.0-dev"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["Miguel Pérez Colom"]
+repository = "https://github.com/miguelperezcolom/mateu"
+homepage = "https://mateu.io"
+
+[workspace.dependencies]
+mateu-macros = { path = "mateu-macros", version = "=0.0.0-dev" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

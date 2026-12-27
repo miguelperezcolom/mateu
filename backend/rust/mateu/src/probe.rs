@@ -1,0 +1,122 @@
+//! How a macro asks whether a type implements an optional trait.
+//!
+//! `(&Probe::<T>::NEW).app(value)` resolves to `WithApp` when `T: AppPage`, and one reference later to `NoApp`
+//! otherwise: method lookup tries the first before the second. It works because the macro writes `T`'s name.
+
+use crate::effect::Call;
+use crate::meta::ActionMeta;
+use crate::model::Running;
+use crate::{AppPage, Page, RequestContext};
+use serde_json::Value;
+use std::marker::PhantomData;
+
+/// The methods of a type, written by `#[actions]`.
+pub trait Actions {
+    fn actions() -> Vec<ActionMeta>;
+    fn run<'a>(&'a mut self, id: &'a str, call: &'a Call) -> Running<'a>;
+    fn read(&self, id: &str) -> Option<Value>;
+}
+
+pub struct Probe<T>(PhantomData<T>);
+
+impl<T> Probe<T> {
+    pub const NEW: Self = Self(PhantomData);
+}
+
+pub trait WithActions<T> {
+    fn actions(&self) -> Vec<ActionMeta>;
+    fn run<'a>(&self, value: &'a mut T, id: &'a str, call: &'a Call) -> Running<'a>;
+    fn read(&self, value: &T, id: &str) -> Option<Value>;
+}
+impl<T: Actions> WithActions<T> for Probe<T> {
+    fn actions(&self) -> Vec<ActionMeta> {
+        T::actions()
+    }
+    fn run<'a>(&self, value: &'a mut T, id: &'a str, call: &'a Call) -> Running<'a> {
+        value.run(id, call)
+    }
+    fn read(&self, value: &T, id: &str) -> Option<Value> {
+        value.read(id)
+    }
+}
+pub trait NoActions<T> {
+    fn actions(&self) -> Vec<ActionMeta> {
+        vec![]
+    }
+    fn run<'a>(&self, _: &'a mut T, _: &'a str, _: &'a Call) -> Running<'a> {
+        Box::pin(async { None })
+    }
+    fn read(&self, _: &T, _: &str) -> Option<Value> {
+        None
+    }
+}
+impl<T> NoActions<T> for &Probe<T> {}
+
+struct Plain;
+impl Page for Plain {}
+
+pub trait WithHooks<T> {
+    fn hooks<'a>(&self, value: &'a T) -> &'a dyn Page;
+    fn open(&self, value: &mut T, request: &RequestContext);
+}
+impl<T: Page> WithHooks<T> for Probe<T> {
+    fn hooks<'a>(&self, value: &'a T) -> &'a dyn Page {
+        value
+    }
+    fn open(&self, value: &mut T, request: &RequestContext) {
+        value.opened(request)
+    }
+}
+pub trait NoHooks<T> {
+    fn hooks<'a>(&self, _: &'a T) -> &'a dyn Page {
+        &Plain
+    }
+    fn open(&self, _: &mut T, _: &RequestContext) {}
+}
+impl<T> NoHooks<T> for &Probe<T> {}
+
+pub trait WithText<T> {
+    fn says_its_name(&self) -> bool;
+    fn text(&self, value: &T) -> Option<String>;
+}
+impl<T: std::fmt::Display> WithText<T> for Probe<T> {
+    fn says_its_name(&self) -> bool {
+        true
+    }
+    fn text(&self, value: &T) -> Option<String> {
+        Some(value.to_string())
+    }
+}
+pub trait NoText<T> {
+    fn says_its_name(&self) -> bool {
+        false
+    }
+    fn text(&self, _: &T) -> Option<String> {
+        None
+    }
+}
+impl<T> NoText<T> for &Probe<T> {}
+
+/// A member of `Facets`: the trait a user implements, and its probe.
+macro_rules! facet {
+    ($member:ident: $with:ident / $without:ident, $user:path => $erased:path) => {
+        pub trait $with<T> {
+            fn $member<'a>(&self, value: &'a T) -> Option<&'a dyn $erased>;
+        }
+        impl<T: $user> $with<T> for Probe<T> {
+            fn $member<'a>(&self, value: &'a T) -> Option<&'a dyn $erased> {
+                Some(value)
+            }
+        }
+        pub trait $without<T> {
+            fn $member<'a>(&self, _: &'a T) -> Option<&'a dyn $erased> {
+                None
+            }
+        }
+        impl<T> $without<T> for &Probe<T> {}
+    };
+}
+
+facet!(app: WithApp / NoApp, AppPage => AppPage);
+facet!(listing: WithListing / NoListing, crate::listing::AnyListing => crate::listing::AnyListing);
+facet!(wizard: WithWizard / NoWizard, crate::wizard::AnyWizard => crate::wizard::AnyWizard);

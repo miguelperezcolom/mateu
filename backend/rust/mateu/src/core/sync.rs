@@ -1,0 +1,359 @@
+//! A request over a page: it is made, filled, and drawn or one of its actions run.
+
+use super::access;
+use super::build::obj;
+use super::drawing::Drawing;
+use super::expression::Expression;
+use super::fields::NESTED_ACTION;
+use super::header::{enablement, triggered};
+use super::increment::Increment;
+use super::naming::action_id;
+use super::request::{Exchange, Rq};
+use super::rows;
+use super::state::nested_state;
+use super::validation;
+use crate::Model;
+use crate::component::{Json, Prop};
+use crate::effect::{ActionError, Call, Effect, Event, Forbidden, UserError};
+use crate::meta::{ActionMeta, FieldMeta, TypeMeta};
+use serde_json::{Value, json};
+
+const NOT_AVAILABLE: &str = "This action is not available.";
+const ON_ROW: &str = "action-on-row-";
+const ISLANDS: &str = "_islands";
+
+fn no_such(action: &str, page: &TypeMeta) -> ActionError {
+    Forbidden(format!("no such action '{}' on {}", action.chars().take(120).collect::<String>(), page.name)).into()
+}
+
+/// What an action found: the page it is of, and the part of the page that has it.
+struct Target<'t> {
+    page: &'t TypeMeta,
+    action: &'t ActionMeta,
+    /// The nested forms down to it, and the same as the start of its keys: `supplier-`.
+    path: Vec<String>,
+    prefix: String,
+}
+
+impl Exchange<'_> {
+    pub fn drawing(&self) -> Drawing<'_> {
+        Drawing::new(self.mateu, self.request, &self.rq.route)
+    }
+
+    /// The answer of an ordinary page.
+    pub async fn page(&self, page: &'static TypeMeta) -> Result<Increment, ActionError> {
+        self.page_in(page, self.drawing()).await
+    }
+
+    async fn page_in(&self, meta: &'static TypeMeta, mut drawing: Drawing<'_>) -> Result<Increment, ActionError> {
+        access::ensure_may_open(self.request.identity.as_ref(), meta)?;
+        let state = with_islands(&self.rq.component_state, meta);
+        let mut page = (meta.create)();
+        let blanks = drawing.bind(&mut *page, &state);
+        self.name_the_record(&mut *page);
+        page.open(self.request);
+        if self.rq.is_load() {
+            return Ok(drawing.page_answer(&*page, self.rq));
+        }
+        self.run(&mut drawing, page, &state, &blanks).await
+    }
+
+    /// `hotels/:id`: the page's `id` is the route's, whatever the browser says.
+    fn name_the_record(&self, page: &mut dyn Model) {
+        let Some((at, parameters)) = self.mateu.registry().at(&self.rq.route) else { return };
+        if at.is(page.meta()) {
+            for (name, value) in parameters {
+                if let Some(field) = page.field_mut(&name) {
+                    field.assign(&value);
+                }
+            }
+        }
+    }
+
+    async fn run(&self, drawing: &mut Drawing<'_>, mut page: Box<dyn Model>, state: &Json, blanks: &[String]) -> Result<Increment, ActionError> {
+        let (rq, meta) = (self.rq, page.meta());
+        let id = rq.action_id.as_str();
+        if let Some(answer) = rows::row_action(drawing, meta, rq) {
+            return Ok(answer);
+        }
+        if let Some(field) = id.strip_prefix("search-") {
+            return self.lookup(drawing, &*page, field);
+        }
+        let target = self.target(drawing, &*page)?;
+        let of = part(&*page, &target.path).ok_or_else(|| no_such(id, meta))?;
+        self.ensure_offered(drawing, of, &target, state)?;
+        let action = target.action;
+        if (action.toolbar.is_some() || action.button.is_some()) && action.for_grid().is_none() {
+            let broken = drawing.violations(&*page, blanks);
+            if !broken.is_empty() {
+                return Err(UserError::titled(validation::TITLE, validation::described(&broken)).into());
+            }
+        }
+        let call = self.call(&target, state);
+        let is_field_action = id.contains("fieldaction-");
+        let (method, path, prefix) = (action.id, target.path.clone(), target.prefix.clone());
+        drop(target);
+        let acting = part_mut(&mut *page, &path).ok_or_else(|| no_such(id, meta))?;
+        let effect = acting.run(method, &call).await.ok_or_else(|| no_such(id, meta))??;
+        drawing.nested_path = prefix;
+        let effect = if is_field_action && matches!(effect, Effect::None) { Effect::Refresh } else { effect };
+        Ok(self.answer(drawing, &*page, effect))
+    }
+
+    /// The method the id names, among those the page has and shows to the caller.
+    fn target<'t>(&self, drawing: &Drawing, page: &'t dyn Model) -> Result<Target<'t>, ActionError> {
+        let id = self.rq.action_id.as_str();
+        let refused = || no_such(id, page.meta());
+        let mut owner: &'static TypeMeta = page.meta();
+        let mut path = vec![];
+        let mut rest = id;
+        if let Some(nested) = id.strip_prefix(NESTED_ACTION) {
+            rest = nested;
+            while owner.action(rest).is_none()
+                && let Some((segment, after)) = rest.split_once('-')
+                && let Some(field) = owner.field(segment)
+            {
+                let nested = field.nested().filter(|_| drawing.visible(field)).ok_or_else(refused)?;
+                path.push(segment.to_string());
+                (owner, rest) = (nested, after);
+            }
+            if path.is_empty() {
+                return Err(refused());
+            }
+        }
+        let prefix: String = path.iter().map(|p| format!("{p}-")).collect();
+        let method = match rest.strip_prefix("fieldaction-") {
+            Some(named) => {
+                let buttons = owner.fields.iter().filter(|f| drawing.visible(f)).flat_map(|f| f.field_action.iter().map(move |a| (f, action_id(&a.method))));
+                buttons.filter(|(f, method)| named == format!("{}-{method}", f.id)).map(|(_, method)| method).next().ok_or_else(refused)?
+            }
+            None => rest.to_string(),
+        };
+        let action = owner.action(&method).ok_or_else(refused)?;
+        let declared = action.handler || action.action.is_some() || action.button.is_some() || action.toolbar.is_some() || action.fab.is_some();
+        if !declared && !triggered(owner).contains(&method) {
+            return Err(refused());
+        }
+        Ok(Target { page: owner, action, path, prefix })
+    }
+
+    fn ensure_offered(&self, drawing: &Drawing, of: &dyn Model, target: &Target, state: &Json) -> Result<(), ActionError> {
+        let id = target.action.id;
+        access::ensure_may_run(self.request.identity.as_ref(), target.action)?;
+        if of.hooks().is_hidden(id) {
+            return Err(no_such(id, target.page));
+        }
+        if of.hooks().is_disabled(id) {
+            return Err(UserError::new(NOT_AVAILABLE).into());
+        }
+        let mut when = enablement(target.action);
+        if when.enabled_when.is_none()
+            && let Some(tree) = of.hooks().component()
+        {
+            tree.walk(&mut |c| {
+                if when.enabled_when.is_none() && c.wire_type() == "Button" && c.text("actionId") == Some(id) {
+                    when.enabled_when = c.text("enabledWhen").map(String::from);
+                    when.disabled_reason = c.text("disabledReason").map(String::from);
+                }
+            });
+        }
+        let Some(condition) = when.enabled_when.filter(|w| !w.trim().is_empty() && !is_of_the_browser(w)) else { return Ok(()) };
+        // Outside the subset, only the browser decides.
+        let Ok(condition_read) = Expression::parse(&condition) else { return Ok(()) };
+        let nested = if target.path.is_empty() { state.clone() } else { nested_at(state, &target.path) };
+        let selection = selection(state, &nested, target);
+        let mut held = state.clone();
+        if target.path.is_empty() {
+            held = drawing.checked_state(of, state);
+        }
+        let scope = obj(json!({"state": held, "appState": self.rq.app_state, "selection": selection, "selectionCount": selection.len()}));
+        let enabled = condition_read.holds(&scope).unwrap_or_else(|why| {
+            self.mateu.log(&format!(
+                "refused: '{id}' of {} is enabled when \"{condition}\", which cannot be evaluated over what the page holds ({why})",
+                target.page.name
+            ));
+            false
+        });
+        if enabled {
+            return Ok(());
+        }
+        let reason = when.disabled_reason.map(|r| filled(&r, &scope)).filter(|r| !r.trim().is_empty());
+        Err(UserError::new(reason.unwrap_or_else(|| NOT_AVAILABLE.into())).into())
+    }
+
+    fn call(&self, target: &Target, state: &Json) -> Call {
+        let rq = self.rq;
+        let text = |name: &str| rq.parameter(name).map(String::from);
+        let nested = nested_at(state, &target.path);
+        Call {
+            action_id: rq.action_id.clone(),
+            parameters: rq.parameters.clone(),
+            component_state: access::readable(self.request.identity.as_ref(), target.page, nested.clone()),
+            app_state: rq.app_state.clone(),
+            identity: self.request.identity.clone(),
+            event: Event {
+                field_id: text("_fieldId"),
+                value: rq.parameters.get("_value").cloned().unwrap_or_default(),
+                language: text("_language"),
+                trigger: rq.trigger.clone(),
+                control_id: rq.control_id.clone(),
+            },
+            selected: selection(state, &nested, target),
+        }
+    }
+
+    /// What an action answered, for the browser.
+    pub fn answer(&self, drawing: &Drawing, page: &dyn Model, effect: Effect) -> Increment {
+        let rq = self.rq;
+        match effect {
+            Effect::None => Increment::default(),
+            Effect::Refresh => drawing.page_answer(page, rq),
+            Effect::Message(message) => Increment::message(message.wire()),
+            Effect::Command(command) => Increment::command(command.wire(&rq.initiator)),
+            Effect::Banners { banners, append } => Increment {
+                banners: banners
+                    .iter()
+                    .map(|b| {
+                        json!({
+                            "theme": b.theme, "title": b.title, "description": b.description, "hasIcon": true,
+                            "hasCloseButton": b.closeable.then_some(true), "timeoutSeconds": Some(b.timeout_seconds).filter(|s| *s > 0),
+                        })
+                    })
+                    .collect(),
+                append_banners: append,
+                ..Increment::default()
+            },
+            Effect::Show(mut component) => {
+                let is_panel = component.wire_type() == "ActionPanel";
+                if is_panel {
+                    component.put("inline", Prop::Json(false.into()));
+                }
+                let over = is_panel || matches!(component.wire_type(), "Drawer" | "Dialog");
+                let mut wire = drawing.map_component(&component);
+                if is_panel {
+                    over_the_page(&mut wire, rq);
+                }
+                Increment::fragment(json!({"targetComponentId": rq.initiator, "component": wire, "action": if over { "Add" } else { "Replace" }}))
+            }
+            Effect::Many(effects) => effects.into_iter().map(|e| self.answer(drawing, page, e)).fold(Increment::default(), Increment::and),
+        }
+    }
+
+    /// `search-supplier`, or `search-lines-product` for a column: a page of the options that match.
+    fn lookup(&self, drawing: &Drawing, page: &dyn Model, named: &str) -> Result<Increment, ActionError> {
+        let meta = page.meta();
+        let refused = || no_such(&self.rq.action_id, meta);
+        let is_open = |f: &&FieldMeta| f.lookup && drawing.visible(f);
+        let plain = meta.field(named).filter(is_open);
+        let column = || {
+            let (list, column) = named.rsplit_once('-')?;
+            meta.field(list).filter(|f| drawing.visible(f))?.row()?.field(column).filter(is_open)
+        };
+        let field = plain.or_else(column).ok_or_else(refused)?;
+        let number = |name: &str| self.rq.parameters.get(name).and_then(Value::as_u64).map(|n| n as usize);
+        let (number, size) = (number("page").unwrap_or(0), number("size").filter(|s| *s > 0).unwrap_or(10).min(1000));
+        let text = self.rq.parameter("searchText").unwrap_or_default().to_lowercase();
+        let found = page.hooks().lookup(field.id, &text, number, size);
+        let data = json!({named: {"searchSignature": text, "pageSize": size, "pageNumber": number, "totalElements": found.total, "content": found.options}});
+        Ok(Increment::fragment(json!({"targetComponentId": self.rq.initiator, "data": data, "action": "Replace"})))
+    }
+
+    /// `_level/Hotel/conditions`: a nested form asked for on its own, by a tab that opens.
+    pub async fn level(&self) -> Result<Option<Increment>, ActionError> {
+        let parts: Vec<_> = self.rq.path().split('/').collect();
+        let ["_level", host, key] = parts[..] else { return Ok(None) };
+        let who = self.request.identity.as_ref();
+        let refused = || Forbidden(format!("no such level '{key}'"));
+        let mut drawing = self.drawing();
+        let mut owner = self.mateu.registry().by_name(host).ok_or_else(refused)?;
+        access::ensure_may_open(who, owner)?;
+        for segment in key.split('-') {
+            let field = owner.field(segment).filter(|f| drawing.visible(f)).ok_or_else(refused)?;
+            owner = field.nested().ok_or_else(refused)?;
+        }
+        if self.rq.server_side_type.as_deref().is_some_and(|t| t != owner.name) {
+            return Err(refused().into());
+        }
+        drawing.island = true;
+        self.page_in(owner, drawing).await.map(Some)
+    }
+}
+
+fn part<'m>(page: &'m dyn Model, path: &[String]) -> Option<&'m dyn Model> {
+    path.iter().try_fold(page, |at, field| at.field(field)?.model())
+}
+
+fn part_mut<'m>(page: &'m mut dyn Model, path: &[String]) -> Option<&'m mut dyn Model> {
+    path.iter().try_fold(page, |at, field| at.field_mut(field)?.model_mut())
+}
+
+fn nested_at(state: &Json, path: &[String]) -> Json {
+    path.iter().fold(state.clone(), |at, field| nested_state(&at, field).unwrap_or_default())
+}
+
+/// The rows selected in the list the action is for.
+fn selection(state: &Json, nested: &Json, target: &Target) -> Vec<Value> {
+    let rows =
+        |state: &Json, key: &str| state.get(key).and_then(Value::as_array).map(|rows| rows.iter().filter(|r| r.is_object()).cloned().collect::<Vec<_>>());
+    if let Some(grid) = target.action.for_grid() {
+        let key = format!("{grid}_selected_items");
+        return rows(state, &format!("{}{key}", target.prefix)).or_else(|| rows(nested, &key)).unwrap_or_default();
+    }
+    let mut keys: Vec<_> = state.keys().filter(|k| k.ends_with("_selected_items")).collect();
+    keys.sort();
+    rows(state, "crud_selected_items").or_else(|| keys.into_iter().find_map(|k| rows(state, k))).unwrap_or_default()
+}
+
+/// `data` and `appData` are only in the browser.
+fn is_of_the_browser(condition: &str) -> bool {
+    condition.split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '$' | '.'))).any(|word| {
+        let head = word.split('.').next().unwrap_or_default();
+        head == "data" || head == "appData"
+    })
+}
+
+/// `${state.name}` in a reason.
+fn filled(text: &str, scope: &Json) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some((before, after)) = rest.split_once("${") {
+        let Some((expression, tail)) = after.split_once('}') else { break };
+        out.push_str(before);
+        out.push_str(&Expression::parse(expression).and_then(|e| e.text(scope)).unwrap_or_default());
+        rest = tail;
+    }
+    out + rest
+}
+
+/// The state of the tabs that loaded on their own, where the page has it.
+fn with_islands(state: &Json, page: &TypeMeta) -> Json {
+    let mut out = state.clone();
+    let Some(Value::Object(islands)) = out.remove(ISLANDS) else { return out };
+    for (key, posted) in islands {
+        let Value::Object(mut posted) = posted else { continue };
+        let known = key.split('-').try_fold(page, |at, segment| at.field(segment)?.nested()).is_some();
+        if known {
+            let under = format!("{key}-");
+            out.retain(|k, _| *k != key && !k.starts_with(&under));
+            posted.retain(|k, _| !k.starts_with('_'));
+            out.insert(key, posted.into());
+        }
+    }
+    out
+}
+
+/// A panel of actions over the page: opened from a row, its actions are about that row.
+fn over_the_page(panel: &mut Value, rq: &Rq) {
+    let row = rq.action_id.strip_prefix(ON_ROW).and_then(|_| rq.parameters.get("_clickedRow"));
+    let metadata = &mut panel["metadata"];
+    metadata["overlay"] = true.into();
+    let Some(row) = row else { return };
+    for item in metadata["categories"].as_array_mut().into_iter().flatten().flat_map(|c| c["actions"].as_array_mut().into_iter().flatten()) {
+        if let Some(id) = item["actionId"].as_str().filter(|id| !id.trim().is_empty() && !id.starts_with(ON_ROW)) {
+            item["actionId"] = format!("{ON_ROW}{id}").into();
+        }
+        let mut parameters = item["parameters"].as_object().cloned().unwrap_or_default();
+        parameters.insert("_clickedRow".into(), row.clone());
+        item["parameters"] = parameters.into();
+    }
+}

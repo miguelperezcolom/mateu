@@ -1,0 +1,289 @@
+//! A page's state: what is sent of it, and how it is read back.
+//!
+//! The browser holds the state between two requests. What the caller may not change comes back in a seal, and its
+//! posted value is not looked at; what they may not see is neither sent nor read.
+
+use super::access;
+use super::drawing::Drawing;
+use super::rows;
+use super::validation::is_blank;
+use crate::Model;
+use crate::component::Json;
+use crate::meta::{FieldMeta, Kind, TypeMeta};
+use serde_json::{Value, json};
+
+pub const SEAL: &str = "_pageSeal";
+const MAX_DEPTH: usize = 16;
+
+pub fn random_id() -> String {
+    let mut bytes = [0u8; 16];
+    if getrandom::fill(&mut bytes).is_err() {
+        return super::build::new_id();
+    }
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// A nested form's part of the state: its own object, and the values under `supplier-`.
+pub fn nested_state(state: &Json, id: &str) -> Option<Json> {
+    let mut out = state.get(id).and_then(Value::as_object).cloned().unwrap_or_default();
+    let mut any = state.contains_key(id);
+    let prefix = format!("{id}-");
+    for (key, value) in state {
+        if let Some(rest) = key.strip_prefix(&prefix) {
+            out.insert(rest.into(), value.clone());
+            any = true;
+        }
+    }
+    any.then_some(out)
+}
+
+/// The values of nested forms, also under their own keys: `supplier-name`.
+pub fn flattened(state: &Json, page: &TypeMeta) -> Json {
+    fn texts(page: Option<&TypeMeta>, key: &str) -> bool {
+        page.and_then(|p| p.field(key)).is_some_and(|f| f.multilingual.is_some())
+    }
+    fn flatten(state: &Json, page: Option<&TypeMeta>) -> Json {
+        let mut out = Json::new();
+        for (key, value) in state {
+            match value {
+                Value::Object(inner) if !texts(page, key) => {
+                    let mut inner = flatten(inner, page.and_then(|p| p.field(key)).and_then(FieldMeta::nested));
+                    inner.retain(|_, v| !v.is_null());
+                    let under: Vec<_> = inner.iter().map(|(k, v)| (format!("{key}-{k}"), v.clone())).collect();
+                    out.insert(key.clone(), inner.into());
+                    out.extend(under);
+                }
+                value => {
+                    out.insert(key.clone(), value.clone());
+                }
+            }
+        }
+        out
+    }
+    flatten(state, Some(page))
+}
+
+fn locked_columns(drawing: &Drawing, row: &dyn Model) -> bool {
+    row.meta().fields.iter().any(|f| drawing.shut(row, f) && access::may_read(drawing.who(), f))
+}
+
+impl Drawing<'_> {
+    /// Whether the caller cannot change the field here and now.
+    pub fn shut(&self, page: &dyn Model, field: &FieldMeta) -> bool {
+        !self.editable(page.meta(), field) || self.read_only(page, field, false) || field.disabled.as_deref() == Some("") || page.hooks().is_disabled(field.id)
+    }
+
+    /// What the caller may see of a page's fields.
+    pub fn state_of(&self, page: &dyn Model) -> Json {
+        self.state_at(page, 0)
+    }
+
+    fn state_at(&self, page: &dyn Model, depth: usize) -> Json {
+        let mut out = Json::new();
+        for field in page.meta().fields.iter().filter(|f| access::may_read(self.who(), f) && !matches!(f.kind, Kind::Component)) {
+            let Some(value) = page.field(field.id) else { continue };
+            let wire = if field.row().is_some() {
+                let rows = value.rows().unwrap_or_default();
+                let numbered = rows.first().is_some_and(|r| !self.shut(page, field) && locked_columns(self, *r));
+                let row = |(i, r): (usize, &&dyn Model)| {
+                    let mut row = self.state_at(*r, depth + 1);
+                    if numbered {
+                        row.insert("_rowNumber".into(), i.into());
+                    }
+                    Value::from(row)
+                };
+                rows.iter().enumerate().map(row).collect()
+            } else if field.nested().is_some() {
+                match value.model() {
+                    Some(nested) if depth < MAX_DEPTH => self.state_at(nested, depth + 1).into(),
+                    _ => continue,
+                }
+            } else {
+                value.to_wire()
+            };
+            if field.multilingual.is_some() && wire.as_object().is_none_or(Json::is_empty) {
+                continue;
+            }
+            out.insert(field.id.into(), wire);
+        }
+        out
+    }
+
+    /// The values of the fields the caller cannot change, by their key in the state.
+    fn locked_values(&self, page: &dyn Model, prefix: &str, shut: bool, depth: usize, out: &mut Json) {
+        for field in page.meta().fields.iter().filter(|f| access::may_read(self.who(), f) && !matches!(f.kind, Kind::Component)) {
+            let Some(value) = page.field(field.id) else { continue };
+            let key = format!("{prefix}{}", field.id);
+            let shut = shut || self.shut(page, field);
+            if field.nested().is_some() {
+                if let Some(nested) = value.model()
+                    && depth < MAX_DEPTH
+                {
+                    self.locked_values(nested, &format!("{key}-"), shut, depth + 1, out);
+                }
+            } else if let Some(rows) = value.rows().filter(|_| field.row().is_some()) {
+                let rows: Vec<Json> = rows
+                    .iter()
+                    .map(|r| {
+                        let mut row = Json::new();
+                        self.locked_values(*r, "", shut, depth + 1, &mut row);
+                        row
+                    })
+                    .collect();
+                if shut || rows.iter().any(|r| !r.is_empty()) {
+                    out.insert(key, rows.into_iter().map(Value::from).collect());
+                }
+            } else if shut {
+                out.insert(key, value.to_wire());
+            }
+        }
+    }
+
+    fn about<'t>(&'t self, page: &'t TypeMeta, address: &'t str) -> [&'t str; 4] {
+        ["page", page.name, self.who().map_or("", |w| &w.name), address]
+    }
+
+    /// The seal of the values the caller cannot change; none when there are none.
+    pub fn sealed(&self, page: &dyn Model) -> Option<String> {
+        let mut values = Json::new();
+        self.locked_values(page, "", false, 0, &mut values);
+        (!values.is_empty()).then(|| self.mateu.sealer().seal(&self.about(page.meta(), &self.address(page.meta())), &values))
+    }
+
+    /// The record the route names: a seal of one is no good for another.
+    fn address(&self, page: &TypeMeta) -> String {
+        match self.mateu.registry().at(&self.route) {
+            Some((at, parameters)) if at.is(page) && !parameters.is_empty() => Value::from(parameters).to_string(),
+            _ => String::new(),
+        }
+    }
+
+    /// Fills a new page with the state the browser posted. Answers the keys of the values that came empty and whose
+    /// field cannot be.
+    pub fn bind(&self, page: &mut dyn Model, state: &Json) -> Vec<String> {
+        let sealed = state.get(SEAL).and_then(Value::as_str);
+        let address = self.address(page.meta());
+        let sealed = sealed.and_then(|s| self.mateu.sealer().open(&self.about(page.meta(), &address), s)).unwrap_or_default();
+        let mut blanks = vec![];
+        self.bind_at(page, state, &sealed, "", false, 0, &mut blanks);
+        blanks
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn bind_at(&self, page: &mut dyn Model, state: &Json, sealed: &Json, prefix: &str, shut: bool, depth: usize, blanks: &mut Vec<String>) {
+        let meta = page.meta();
+        let mut written: Vec<&FieldMeta> = vec![];
+        for field in meta.fields.iter().filter(|f| access::may_read(self.who(), f) && !matches!(f.kind, Kind::Component)) {
+            let key = format!("{prefix}{}", field.id);
+            let shut = shut || !self.may_write(meta, field);
+            if let Some(nested) = field.nested() {
+                let posted = nested_state(state, field.id).unwrap_or_default();
+                let under = format!("{key}-");
+                let has_seal = sealed.keys().any(|k| k.starts_with(&under));
+                if depth >= MAX_DEPTH || (posted.is_empty() || shut) && !has_seal {
+                    if !shut && state.get(field.id) == Some(&Value::Null) {
+                        self.assign(page, field, &Value::Null);
+                    }
+                    continue;
+                }
+                let absent = page.field(field.id).is_some_and(|f| f.model().is_none());
+                if absent && !has_seal && says_nothing(&posted, &self.state_of(&*(nested.create)())) {
+                    continue;
+                }
+                if let Some(nested) = page.field_mut(field.id).and_then(|f| f.model_mut()) {
+                    self.bind_at(nested, &posted, sealed, &under, shut, depth + 1, blanks);
+                }
+            } else if field.row().is_some() {
+                self.bind_rows(page, field, state, sealed.get(&key), &key, shut, depth, blanks);
+            } else if let Some(value) = sealed.get(&key) {
+                self.assign(page, field, value);
+            } else if let Some(value) = state.get(field.id).filter(|_| !shut) {
+                if self.assign(page, field, value) {
+                    written.push(field);
+                } else if is_blank(value) {
+                    blanks.push(key);
+                }
+            }
+        }
+        // The page itself can say that a field is locked, once it knows its other values.
+        let closed: Vec<_> = written.into_iter().filter(|f| page.hooks().is_read_only(f.id) || page.hooks().is_disabled(f.id)).collect();
+        if !closed.is_empty() {
+            let fresh = (meta.create)();
+            for field in closed {
+                if let Some(value) = fresh.field(field.id) {
+                    self.assign(page, field, &value.to_wire());
+                }
+            }
+        }
+    }
+
+    fn may_write(&self, owner: &TypeMeta, field: &FieldMeta) -> bool {
+        self.editable(owner, field) && !field.generated_value && field.disabled.as_deref() != Some("")
+    }
+
+    fn assign(&self, page: &mut dyn Model, field: &FieldMeta, value: &Value) -> bool {
+        page.field_mut(field.id).is_some_and(|slot| slot.assign(value))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn bind_rows(
+        &self,
+        page: &mut dyn Model,
+        field: &FieldMeta,
+        state: &Json,
+        sealed: Option<&Value>,
+        key: &str,
+        shut: bool,
+        depth: usize,
+        blanks: &mut Vec<String>,
+    ) {
+        let sealed = sealed.and_then(Value::as_array);
+        let in_place = rows::edited_in_place(self, field);
+        let empty = Json::new();
+        // Each row of the page, with what the seal keeps of it.
+        let bound: Vec<(Json, &Json)> = if shut {
+            let Some(sealed) = sealed else { return };
+            sealed.iter().filter_map(Value::as_object).map(|r| (Json::new(), r)).collect()
+        } else {
+            let Some(posted) = state.get(field.id).and_then(Value::as_array) else { return };
+            let mut taken = vec![];
+            let mut kept = |row: &Json| {
+                let number = row.get("_rowNumber")?.as_u64()? as usize;
+                let kept = sealed?.get(number)?.as_object().filter(|_| !taken.contains(&number))?;
+                taken.push(number);
+                Some(kept)
+            };
+            let posted = posted.iter().filter_map(Value::as_object).filter(|r| !(in_place && rows::is_untouched(r)));
+            posted.map(|r| (r.clone(), kept(r).unwrap_or(&empty))).collect()
+        };
+        if let Some(rows) = page.field_mut(field.id) {
+            rows.set_rows(bound.len(), &mut |i, row| {
+                let mut missing = vec![];
+                self.bind_at(row, &bound[i].0, bound[i].1, "", shut, depth + 1, &mut missing);
+                blanks.extend(missing.iter().map(|column| format!("{key}[{i}].{column}")));
+            });
+        }
+    }
+
+    /// The state as the page has it: for the conditions the server checks, where what the caller cannot change must
+    /// not be what they say it is.
+    pub fn checked_state(&self, page: &dyn Model, posted: &Json) -> Json {
+        let mut out = posted.clone();
+        for field in page.meta().fields.iter().filter(|f| field_is_plain(f) && self.shut(page, f)) {
+            if let Some(value) = page.field(field.id) {
+                out.insert(field.id.into(), value.to_wire());
+            }
+        }
+        out
+    }
+}
+
+fn field_is_plain(field: &FieldMeta) -> bool {
+    field.nested().is_none() && field.row().is_none() && !matches!(field.kind, Kind::Component)
+}
+
+/// Whether it is what an empty form posts: then the value that is not there still is not.
+fn says_nothing(posted: &Json, fresh: &Json) -> bool {
+    let nothing = |v: &Value| matches!(v, Value::Null | Value::Bool(false)) || *v == json!("") || *v == json!(0);
+    posted.iter().filter(|(k, _)| !k.starts_with('_')).all(|(k, v)| nothing(v) || fresh.get(k) == Some(v))
+}
