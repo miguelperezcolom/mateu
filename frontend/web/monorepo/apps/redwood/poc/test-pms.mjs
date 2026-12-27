@@ -1416,7 +1416,7 @@ test('calendario: el átomo trae las cuatro vistas precomputadas, celdas con eti
   assert.equal(d30.ariaLabel, 'Friday, October 30, Avail 3, 2 events')
   assert.deepEqual(a.weekHeads, ['Mon 26', 'Tue 27', 'Wed 28', 'Thu 29', 'Fri 30', 'Sat 31', 'Sun 1'])
   assert.equal(a.weekCells[3].events[0].text, '09:00–18:00 Convention')
-  assert.deepEqual(a.weekCells[3].events[0].style, { borderLeftColor: '#2c6e8f' }, ':style de JET: objeto')
+  assert.deepEqual(a.weekCells[3].events[0].style, { backgroundColor: 'color-mix(in srgb, #2c6e8f 18%, transparent)' }, ':style de JET: objeto')
   assert.equal(a.weekCells[3].events[0].clickable, 'true')
   assert.equal(a.dayHead, 'Wednesday, October 28')
   assert.deepEqual(a.agenda.map((d) => d.date), ['2026-10-29', '2026-10-30', '2026-10-31'])

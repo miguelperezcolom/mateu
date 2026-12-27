@@ -2,6 +2,7 @@
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
 import { callerHolds, isLocked, leftEnabled, leftOpen, mayReadField, mayReadIn, readableState } from "../fieldAccess.js";
+import { ofNestedForm } from "../nestedState.js";
 import { gridRows, readable } from "../heldValues.js";
 import { shuts } from "../editableNow.js";
 import { contentSlotComponent, withServerResolution } from "../microfrontends.js";
@@ -1272,7 +1273,10 @@ export class Mapper {
       }
       if (f.type.kind === "component") continue;
       if (f.type.kind === "class") {
-        if (value !== null && value !== undefined) out[f.name] = this.formInitialData((value as object).constructor as Function, value as object);
+        if (value !== null && value !== undefined) {
+          const held = (value as object).constructor as Function;
+          out[f.name] = ofNestedForm(this.formInitialData(held, value as object), held);
+        }
         continue;
       }
       if (value === null || value === undefined) {

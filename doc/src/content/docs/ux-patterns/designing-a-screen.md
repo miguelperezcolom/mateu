@@ -93,6 +93,7 @@ each line is a [rule](/ux-patterns/ux-rules/#graphic-design) with its source.
 - [ ] **Equal gaps** for equal things, and one left edge. `GD-03` `GD-04`
 - [ ] **Figures** to the right, with digits of the same width, and with their unit. `GD-05` `GD-06`
 - [ ] **Colour** only where it means something, and never alone. `GD-07` `GD-08`
+- [ ] **Badges** only for the exception, and no coloured bars on the edges. `GD-15` `GD-16`
 - [ ] **Density** for someone who is here all day. `GD-09`
 - [ ] **Few borders**, and no box inside a box. `GD-10`
 - [ ] **Icons** from one set. `GD-11`

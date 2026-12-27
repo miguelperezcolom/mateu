@@ -3500,6 +3500,33 @@ class WireConformanceTest {
     public int days = 3;
   }
 
+  /** A nested data object with a lookup, held by {@link StockSupplier}. */
+  @SuppressWarnings("unused")
+  public static class StockAddress {
+    public String street = "Main st";
+    @Lookup public String town = "PMI";
+  }
+
+  /** A nested data object with a lookup and another object with one. */
+  @SuppressWarnings("unused")
+  public static class StockSupplier {
+    public String name = "Acme";
+    @Lookup public String city = "PMI";
+    public StockAddress address = new StockAddress();
+  }
+
+  /**
+   * Lookups in nested forms (nested-lookup): the page declares the search of each under its whole
+   * id ({@code search-supplier-address-town}).
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/nested-lookup")
+  @Title("Nested lookup")
+  public static class NestedLookupForm {
+    public String reference = "ST-1";
+    public StockSupplier supplier = new StockSupplier();
+  }
+
   /** An {@code @Inline} nested object whose fields carry client-rule annotations. */
   @SuppressWarnings("unused")
   public static class ContactInfo {
@@ -3648,6 +3675,7 @@ class WireConformanceTest {
           java.util.Map.entry("page-back-link-chain-nested", BackLinkChainDeliveryTab.class),
           java.util.Map.entry("page-back-link-code-shell", BackLinkChainTab.class),
           java.util.Map.entry("inline-form-action", InlineForm.class),
+          java.util.Map.entry("nested-lookup", NestedLookupForm.class),
           java.util.Map.entry("field-action-run", FieldActionsForm.class),
           java.util.Map.entry("crud-nested-form", PurchaseOrdersCrud.class),
           // the record form's own component: its serverSideType is the ENTITY
@@ -3853,6 +3881,7 @@ class WireConformanceTest {
           "definition-path-params-seeded",
           "inline-form",
           "inline-form-action",
+          "nested-lookup",
           "field-actions",
           "field-action-run",
           "multilingual-field",
@@ -4060,6 +4089,7 @@ class WireConformanceTest {
             PageNoBreadcrumbs.class,
             PageBreadcrumbs.class,
             InlineForm.class,
+            NestedLookupForm.class,
             BulkProductsCrud.class,
             BulkBooks.class,
             UnlabeledBulkBooks.class,

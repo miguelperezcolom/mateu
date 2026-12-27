@@ -3,7 +3,7 @@ import { customElement, property } from 'lit/decorators.js';
 
 /**
  * Dependency-free call-to-action block: an icon, title, description and an optional CTA button. The
- * theme (info|success|warning|danger) tints the background and accent; the CTA dispatches the
+ * theme (info|success|warning|danger) tints the background and the button; the CTA dispatches the
  * standard action-requested event. DS-neutral, dark-mode aware.
  */
 @customElement('mateu-callout-card')
@@ -22,7 +22,6 @@ export class MateuCalloutCard extends LitElement {
             display: flex; gap: 1rem; align-items: flex-start;
             padding: var(--lumo-space-l, 1.5rem);
             border-radius: var(--lumo-border-radius-l, 14px);
-            border-left: 4px solid var(--accent, var(--lumo-primary-color, #1a73e8));
             background: var(--bg, var(--lumo-primary-color-10pct, rgba(26,115,232,.08)));
         }
         .icon { font-size: 1.7rem; line-height: 1; }

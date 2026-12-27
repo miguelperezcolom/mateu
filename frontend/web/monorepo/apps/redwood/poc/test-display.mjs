@@ -175,7 +175,10 @@ test('Kanban: a live board draws its cards from the loaded items, a pending move
   const card = k.columns[0].cards[0]
   assert.equal(card.route, 'tasks/1')
   assert.equal(card.clickable, true)
-  assert.deepEqual(card.cardStyle, { borderInlineStartColor: '#dc2626' })
+  assert.equal(card.cardStyle, undefined)
+  assert.equal(card.hasDot, true)
+  assert.equal(card.dotClass, 'mateu-color-dot')
+  assert.deepEqual(card.dotStyle, { backgroundColor: '#dc2626' })
   // a pending move is on screen before the action answers; dropping it puts the card back
   setPendingKanbanMove(key, { cardId: '1', fromColumnId: 'backlog', toColumnId: 'done', toIndex: 1 })
   assert.deepEqual(kanbanAtomOf(md, (x) => x, ctx).columns.map((c) => c.cards.map((x) => x.title)), [[], ['Mount', 'Varnish']])

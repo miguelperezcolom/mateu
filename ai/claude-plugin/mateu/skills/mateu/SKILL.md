@@ -122,6 +122,9 @@ or a `List.of(...)` of several in one round trip. There is no `Navigation` type.
   UUID when null).
 - Override the inferred control with `@Stereotype(FieldStereotype.textarea|email|password|money|…)`;
   `@Status`/`@StatusMapping` for coloured state badges; `@Lookup` for relations.
+- **Badges are for exceptions.** If most rows would carry the same one ("Active"), leave it as text.
+- **No dialog over a dialog.** Inside a dialog or a drawer, open the next form as a page or as another
+  step; only a short question (discard changes?) may stand on top.
 - Keep business logic **out** of the view model: call use cases / services. The class
   orchestrates UI; the domain stays clean.
 

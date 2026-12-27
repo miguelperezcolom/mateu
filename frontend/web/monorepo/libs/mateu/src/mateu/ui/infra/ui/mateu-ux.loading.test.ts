@@ -24,6 +24,7 @@ import { ComponentType } from '@mateu/shared/apiClients/dtos/ComponentType'
 import { ComponentMetadataType } from '@mateu/shared/apiClients/dtos/ComponentMetadataType'
 import { UIFragmentAction } from '@mateu/shared/apiClients/dtos/UIFragmentAction'
 import { clearStructureCache, setStructureCacheEnabled } from '@infra/routeStructureCache'
+import { rememberShape } from './pageShape'
 import { clearStaticFragments } from '@infra/staticViewCache'
 import { appState } from '@domain/state'
 
@@ -204,6 +205,40 @@ describe('the loading skeleton', () => {
         el.dispatchEvent(new CustomEvent('backend-succeeded-event'))
         await el.updateComplete
         expect((el.shadowRoot ?? el).querySelector('.route-skeleton')).toBeNull()
+    })
+
+    it('takes the shape the route had the last time; one never seen gets plain lines', async () => {
+        const variants = async (route: string) => {
+            document.body.innerHTML = ''
+            vi.useFakeTimers()
+            const el = await mount({ route })
+            el.dispatchEvent(new CustomEvent('backend-called-event'))
+            await vi.advanceTimersByTimeAsync(500)
+            await el.updateComplete
+            vi.useRealTimers()
+            return [...(el.shadowRoot ?? el).querySelectorAll('.route-skeleton mateu-skeleton')].map((s) => s.getAttribute('variant'))
+        }
+        // learnt from what the server answered, not told
+        for (const [route, type] of [['/orders', 'Crud'], ['/orders/new', 'FormField']]) {
+            document.body.innerHTML = ''
+            const el = await mount({ route })
+            el.applyFragment(fragment({ id: 'p', type: ComponentType.ClientSide, metadata: { type }, children: [] }))
+        }
+        clearStructureCache()
+        expect(await variants('/orders')).toEqual(['text', 'grid'])
+        expect(await variants('/orders/new')).toEqual(['text', 'form'])
+        expect(await variants('/never-seen')).toEqual(['text', 'text'])
+    })
+
+    it('the app\'s frame, which loads first, takes the shape of the page last opened at that address', async () => {
+        rememberShape(`address|${window.location.pathname}`, { metadata: { type: 'Crud' } })
+        const el = await mount({ route: '/frame' })
+        vi.useFakeTimers()
+        el.dispatchEvent(new CustomEvent('backend-called-event'))
+        await vi.advanceTimersByTimeAsync(500)
+        await el.updateComplete
+        const variants = [...(el.shadowRoot ?? el).querySelectorAll('.route-skeleton mateu-skeleton')].map((s) => s.getAttribute('variant'))
+        expect(variants).toEqual(['text', 'grid'])
     })
 
     it('a load it paints a skeleton for tells the caller so (no veil on top), and a cancelled load ends it', async () => {

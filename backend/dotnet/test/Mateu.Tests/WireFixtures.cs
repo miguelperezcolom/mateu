@@ -1952,6 +1952,30 @@ public class DeliveryInfo
     public int Days { get; set; } = 3;
 }
 
+/// <summary>The town: a lookup two forms down.</summary>
+public class StockAddress
+{
+    public string? Street { get; set; } = "Main st";
+    [Lookup] public string? Town { get; set; } = "PMI";
+}
+
+/// <summary>A nested data object with a lookup and another object with one.</summary>
+public class StockSupplier
+{
+    public string? Name { get; set; } = "Acme";
+    [Lookup] public string? City { get; set; } = "PMI";
+    public StockAddress Address { get; set; } = new();
+}
+
+/// <summary>Lookups in nested forms (nested-lookup): the page declares the search of each under its
+/// whole id (search-supplier-address-town).</summary>
+[UI("conformance/nested-lookup"), Title("Nested lookup")]
+public class NestedLookupForm
+{
+    public string? Reference { get; set; } = "ST-1";
+    public StockSupplier Supplier { get; set; } = new();
+}
+
 /// <summary>An [Inline] nested object whose properties carry client-rule attributes.</summary>
 public class ContactInfo
 {

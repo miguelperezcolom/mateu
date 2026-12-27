@@ -21,6 +21,27 @@ object SurfaceColors {
     /** A loading placeholder block: visibly there, never content-strong. */
     val placeholder: Color = JBColor.lazy { mix(UIUtil.getPanelBackground(), UIUtil.getLabelForeground(), 0.12) }
 
+    /** The soft background of something with a colour of its own (a calendar event, a callout):
+     *  that colour faintly over the panel, so the label colour still reads in any theme. */
+    fun wash(color: Color): Color = JBColor.lazy { mix(UIUtil.getPanelBackground(), Color(color.rgb), 0.17) }
+
     /** [base] moved [amount] (0..1) of the way to [toward]. */
     fun mix(base: Color, toward: Color, amount: Double): Color = ColorUtil.mix(base, toward, amount)
+}
+
+/** A wire colour in any CSS form this plugin reads; unreadable or fully transparent → null. */
+internal fun wireColor(value: String): Color? = ElementStyles.color(value)?.takeIf { it.alpha > 0 }
+
+/** An author's colour as a small round dot beside a title. A bare component: it has no accessible
+ *  context, so a screen reader never meets it. */
+internal class ColorDot(val color: Color) : javax.swing.JComponent() {
+    override fun getPreferredSize() = java.awt.Dimension(com.intellij.util.ui.JBUI.scale(14), com.intellij.util.ui.JBUI.scale(8))
+    override fun paintComponent(g: java.awt.Graphics) {
+        val g2 = g.create() as java.awt.Graphics2D
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+        g2.color = color
+        val d = com.intellij.util.ui.JBUI.scale(8)
+        g2.fillOval(0, (height - d) / 2, d, d)
+        g2.dispose()
+    }
 }

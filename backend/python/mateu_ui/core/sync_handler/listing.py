@@ -25,7 +25,7 @@ from mateu_ui.uidl import (
     SortSpec,
 )
 
-from .. import action_guard, idempotency_keys, page_scope, scope_seals, step_up, subresources
+from .. import action_guard, idempotency_keys, nested_lookups, page_scope, scope_seals, step_up, subresources
 from ..mapper import (
     capability_class,
     crud_element_type,
@@ -187,10 +187,33 @@ class ListingHandlerMixin(MixinBase):
 
         real_id = _real_id(id_found)
 
+        def form_shown():
+            """The record's form with what was typed; a copy: nothing is saved here."""
+            import copy
+
+            from ..mapper.crud_modes import without_hidden_inputs
+
+            mode, id_ = self.parse_crud_route(base_route, rq.route)
+            if mode == "new" and creatable:
+                self.ensure_may_create(cls, base_route)
+                form = self._invoke(view.creation_form, rq)
+            else:
+                row_id = id_ if id_ is not None else self._keyed_id(
+                    rq, [k for k in (record_id_field(editor_type), record_id_field(row_type), "id") if k])
+                self.ensure_record_reachable(cls, base_route, row_id, real_id=real_id)
+                form = self._invoke(view.edit, row_id, rq) if editable and row_id is not None else None
+            if form is None:
+                action_guard.no_such_action(cls, aid)
+            form = copy.deepcopy(form)
+            new = mode == "new"
+            state = without_hidden_inputs(type(form), rq.component_state or {}, new)
+            self.bind_state(form, state, record=True, creating=new, by=view)
+            return form
+
         if aid and aid.startswith("search-"):
-            return self.field_search(view, rq)
+            return self.field_search(view, rq, form_shown() if nested_lookups.is_one(aid) else None)
         if aid and aid.startswith("codesearch-"):
-            return self.field_code_search(cls, rq)
+            return self.field_code_search(cls, rq, form_shown() if nested_lookups.is_one(aid) else None)
         if aid == "search":
             return self.listing_search(view, rq)
         # A selector dialog's row pick: write (id, label) back into the host field.

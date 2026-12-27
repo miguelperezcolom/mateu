@@ -12,6 +12,7 @@ import {
 } from '@infra/ui/calendarModel.ts';
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { uiLocale } from '@infra/ui/uiLocale.ts'
+import { cssColorOf } from './cssColor'
 
 /**
  * Dependency-free calendar with seven views — the month grid (Mon–Sun), the week (seven columns,
@@ -162,7 +163,6 @@ export class MateuCalendar extends LitElement {
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            border-left: 3px solid var(--mateu-cal-accent, var(--lumo-primary-color, #1a73e8));
         }
         .grid.week .chip, .grid.day .chip, .agenda .chip { white-space: normal; }
         /* a month's cell is narrow: an event takes a second line before it is cut */
@@ -172,7 +172,7 @@ export class MateuCalendar extends LitElement {
         }
         @media (max-width: 640px) {
             .grid.month .cell { padding: 2px 1px; }
-            .grid.month .chip { padding-inline: 2px 1px; border-left-width: 2px; font-size: .6875rem; } /* design-token-ok: seven columns on a phone, under the smallest token */
+            .grid.month .chip { padding-inline: 2px; font-size: .6875rem; } /* design-token-ok: seven columns on a phone, under the smallest token */
             .grid.month .label { hyphens: auto; font-size: .6875rem; } /* design-token-ok: seven columns on a phone, under the smallest token */
         }
         .time { font-variant-numeric: tabular-nums; opacity: .8; margin-right: .25rem; }
@@ -252,7 +252,7 @@ export class MateuCalendar extends LitElement {
         const time = withTime ? timeRangeOf(ev) : ''
         return html`
             <span role=${ifDefined(buttonRole(!!ev.actionId))} tabindex=${ifDefined(tabStop(!!ev.actionId))} class="chip ${ev.actionId ? 'clickable' : ''}"
-                  style="${ev.color ? `--mateu-cal-accent: ${ev.color};` : ''}"
+                  style="${cssColorOf(ev.color) ? `--mateu-cal-accent: ${cssColorOf(ev.color)}; --mateu-cal-chip: color-mix(in srgb, ${cssColorOf(ev.color)} 18%, transparent); --mateu-cal-chip-text: var(--lumo-body-text-color, #1a1a1a);` : ''}"
                   title="${(time ? time + ' ' : '') + (ev.title ?? '')}"
                   @click="${(e: Event) => this.clickEvent(ev, e)}"
                   @keydown="${onActivate((e) => this.clickEvent(ev, e))}">${time ? html`<span class="time">${time}</span>` : nothing}${ev.title}</span>`

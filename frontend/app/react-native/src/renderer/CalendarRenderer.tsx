@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { TouchableOpacity } from '../ui/Touchable';
 import { Text } from '../ui/Text';
 import { useViewController } from './MateuViewHost';
-import { theme, themed } from '../theme';
+import { colorWash, theme, themed } from '../theme';
 import { buttonA11y } from '../a11y/a11y';
 import { isPhoneWidth } from '../core/phoneLayout';
 import { uiLocale } from '../core/money';
@@ -96,7 +96,7 @@ export function CalendarRenderer({ component }: { component: unknown }) {
   const eventChip = (e: CalendarEventMeta, key: string, compact = false) => {
     const time = timeRange(e);
     const body = (
-      <View style={[styles.chip, compact && styles.chipCompact, { borderLeftColor: e.color ?? theme.primary }]}>
+      <View style={[styles.chip, compact && styles.chipCompact, { backgroundColor: colorWash(e.color) }]}>
         {!compact && !!time && <Text style={styles.chipTime}>{time}</Text>}
         <Text numberOfLines={compact ? 1 : 2} style={[styles.chipTitle, compact && styles.chipTitleCompact]}>{e.title ?? ''}</Text>
       </View>
@@ -357,8 +357,8 @@ const styles = themed(() => StyleSheet.create({
   agendaDate: { width: 48, alignItems: 'center', paddingVertical: 4, borderRadius: theme.radiusSm },
   agendaEvents: { flex: 1, gap: 4 },
   // events
-  chip: { borderLeftWidth: 3, backgroundColor: theme.background, borderRadius: theme.radiusSm, paddingHorizontal: 8, paddingVertical: 6 },
-  chipCompact: { paddingHorizontal: 3, paddingVertical: 1, borderLeftWidth: 2 },
+  chip: { borderRadius: theme.radiusSm, paddingHorizontal: 8, paddingVertical: 6 },
+  chipCompact: { paddingHorizontal: 3, paddingVertical: 1 },
   chipTime: { fontSize: 11, color: theme.muted },
   chipTitle: { fontWeight: '600', color: theme.ink },
   chipTitleCompact: { fontSize: 11, fontWeight: '500' },

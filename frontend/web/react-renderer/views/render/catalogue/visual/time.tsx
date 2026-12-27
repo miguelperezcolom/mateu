@@ -75,9 +75,9 @@ export function Calendar({ component, metadata }: CatalogueProps) {
     const color = colorOf(e.color, 'var(--borderColor-accent-emphasis)')
     const label = `${timeRange(e) ? timeRange(e) + ' ' : ''}${e.title ?? ''}`
     return e.actionId ? (
-      <button key={i} type="button" className="mv-cal-ev mv-clickable" style={{ borderLeftColor: color }} aria-label={eventA11yLabel(e)}
+      <button key={i} type="button" className="mv-cal-ev mv-clickable" style={{ '--mv-ev': color } as React.CSSProperties} aria-label={eventA11yLabel(e)}
         onClick={(ev) => { ev.stopPropagation(); pressEvent(e) }}>{label}</button>
-    ) : <div key={i} className="mv-cal-ev" style={{ borderLeftColor: color }} title={label}>{label}</div>
+    ) : <div key={i} className="mv-cal-ev" style={{ '--mv-ev': color } as React.CSSProperties} title={label}>{label}</div>
   }
   const dayProps = (date: string, className: string) => dayActionable
     ? { ...activate(() => pressDay(date)), 'aria-label': dayA11yLabel(m, date), className: className + ' mv-clickable' }

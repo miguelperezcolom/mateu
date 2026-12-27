@@ -29,6 +29,7 @@ import {appPageWidthAround, hasWelcomeBanner, insideMediatorApp, isAppShell, isR
 import {MESSAGE_PAGE_STYLES, pageOwnsViewport, pageTemplateOf} from "@infra/ui/layout/messagePage.ts";
 import {trackFabAnchor} from "@infra/ui/layout/fabRail.ts";
 import {dropBackendStructures, getCachedStructure, putCachedStructure, structureCacheKey} from "@infra/routeStructureCache.ts";
+import {rememberShape, shapeSeenAt} from "@infra/ui/pageShape.ts";
 import {cachedLayoutGuard, SeedTracker} from "@infra/http/cachedLayoutRecovery.ts";
 import {withoutResolvedMicroFrontends} from "@infra/resolvedMicroFrontends.ts";
 import {getStaticFragment, putStaticFragment} from "@infra/staticViewCache.ts";
@@ -36,6 +37,14 @@ import {mergeOntoScreen} from "@infra/ui/fragmentMerge.ts";
 import { linkStyles } from "@infra/ui/linkStyles.ts";
 import { badge } from "@infra/ui/badgeStyles.ts";
 import {actionIsForCurrentView, staleCheck, uxIdentity, ViewGeneration} from "@infra/ui/staleViewGuard.ts";
+
+/** Whether the page this document was opened on has been shown (one per document). */
+let openedPageShown = false
+
+const shapeKeyOf = (ux: MateuUx): string => `${ux.baseUrl ?? ''}|${ux.consumedRoute ?? ''}|${ux.route ?? ''}`
+
+/** The page behind this address, for the app's own frame: it loads first and does not know what it will hold. */
+const addressKey = (): string => `address|${window.location.pathname}`
 
 @customElement('mateu-ux')
 export class MateuUx extends ConnectedElement {
@@ -758,6 +767,12 @@ export class MateuUx extends ConnectedElement {
                 const routeScope = (fragment.data as { _routeParams?: unknown } | undefined)?._routeParams
                 putCachedStructure(cacheKey, fragment.component, hash,
                     routeScope && typeof routeScope === 'object' ? routeScope as Record<string, unknown> : undefined)
+                rememberShape(shapeKeyOf(this), fragment.component)
+                // the page the document was opened on (later ones may land before the address moves)
+                if (!openedPageShown && this.hasAttribute('data-content-view')) {
+                    openedPageShown = true
+                    rememberShape(addressKey(), fragment.component)
+                }
                 this.lastAuthoritativeKey = cacheKey
                 this.currentStructureHash = hash
                 // A @StaticView: cache the WHOLE fragment (structure + state + data) for the session
@@ -850,13 +865,15 @@ export class MateuUx extends ConnectedElement {
 
     render(): TemplateResult {
         if (!this.fragment?.component && this.showSkeleton) {
-            // A page-shaped placeholder: a title bar and a few field pairs. Deliberately generic —
-            // nothing is known about the route yet, and a wrong-shaped skeleton is worse than a
-            // neutral one.
+            // A title bar and what this browser saw here the last time: rows, or a few field pairs.
+            // A route never seen gets plain lines — a wrong-shaped skeleton is worse than a neutral one.
+            const shape = shapeSeenAt(shapeKeyOf(this)) ?? (openedPageShown ? undefined : shapeSeenAt(addressKey()))
             return html`
-                <div class="route-skeleton" aria-busy="true" aria-live="polite">
+                <div class="route-skeleton ${shape ?? ''}" aria-busy="true" aria-live="polite">
                     <mateu-skeleton variant="text" count="1"></mateu-skeleton>
-                    <mateu-skeleton variant="form" count="4"></mateu-skeleton>
+                    ${shape === 'listing' ? html`<mateu-skeleton variant="grid" count="8"></mateu-skeleton>`
+                        : shape === 'form' ? html`<mateu-skeleton variant="form" count="4"></mateu-skeleton>`
+                        : html`<mateu-skeleton variant="text" count="6"></mateu-skeleton>`}
                 </div>
             `
         }
@@ -970,6 +987,7 @@ export class MateuUx extends ConnectedElement {
             padding: var(--lumo-space-m, 1rem);
             max-width: 40rem;
         }
+        .route-skeleton.listing { max-width: none; }
         .route-skeleton mateu-skeleton:first-child {
             max-width: 16rem;
             margin-block-end: var(--lumo-space-l, 1.5rem);

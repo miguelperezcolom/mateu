@@ -64,6 +64,16 @@ export function cssColorOf(color) {
   const c = str(color).trim()
   return c && !toneOf(c) && CSS_COLOR.test(c) ? c : ''
 }
+// an author's colour as a round dot (a tone paints it through its class, a CSS colour inline)
+const colorDotOf = (color) => {
+  const tone = toneOf(color)
+  const css = cssColorOf(color)
+  return {
+    hasDot: !!(tone || css),
+    dotClass: 'mateu-color-dot' + (tone ? ' mateu-tone-' + tone : ''),
+    dotStyle: css ? { backgroundColor: css } : {},
+  }
+}
 const badgeClassOf = (color) => BADGE_CLASSES[toneOf(color) || 'contrast'] || BADGE_CLASSES.contrast
 
 // ── Kanban (JET has no board): columns of oj-panel, cards as oj-action-card when they act ───────
@@ -105,7 +115,8 @@ export function kanbanAtomOf(m, interp = (x) => x, ctx = null, id = '') {
             badge: text(card.badge),
             hasBadge: !!card.badge,
             badgeClass: badgeClassOf(card.color),
-            cardStyle: cssColorOf(card.color) ? { borderInlineStartColor: cssColorOf(card.color) } : {},
+            // the author's colour: a dot beside the title, never a bar on the edge
+            ...colorDotOf(card.color),
             cardClass: 'mateu-kanban-card' + (toneOf(card.color) ? ' mateu-tone-' + toneOf(card.color) : '') + (movable ? ' mateu-kanban-movable' : ''),
             route: route || '',
             movable,
@@ -199,8 +210,8 @@ export function orgChartAtomOf(m, interp = (x) => x) {
     nodes.push({
       depth,
       rowStyle: { paddingInlineStart: (depth * 2) + 'rem' },
-      // the node's accent colour (it was dropped): a bar along the card's start edge
-      cardStyle: cssColorOf(node.color) ? { borderInlineStart: '4px solid ' + cssColorOf(node.color) } : {},
+      // the node's accent colour: a dot beside the name, never a bar on the edge
+      ...colorDotOf(node.color),
       rowClass: 'mateu-org-node' + (depth ? ' mateu-org-child' : '') + (last ? ' mateu-org-last' : ''),
       title: interp(str(node.title)),
       subtitle: interp(str(node.subtitle)),

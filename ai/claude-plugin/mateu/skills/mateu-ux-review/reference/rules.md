@@ -129,6 +129,7 @@ architecture (`IA`), UX (the groups about parts and tasks) and graphic design (`
 | NAV-07 | The browser tab names the screen, so several open tabs can be told apart. |
 | NAV-08 | People who use it all day have a faster way: search, shortcuts, saved views. |
 | NAV-09 | A menu entry that opens a submenu says so: it carries an arrow, and an entry that goes straight to a page does not. |
+| NAV-10 | A dialog or a drawer never opens another form over itself; only a short question, such as whether to discard changes, may stand on top. |
 
 ## Messages and errors
 
@@ -201,3 +202,5 @@ architecture (`IA`), UX (the groups about parts and tasks) and graphic design (`
 | GD-12 | It was looked at in light and in dark, when the renderer has both, and reads equally well: no surface left in the other theme. |
 | GD-13 | Empty space looks intended: it separates or frames something, and does not look like something failed to load. |
 | GD-14 | Labels are quieter than their values, and secondary text is quieter than the main text but still readable. |
+| GD-15 | A badge marks the exception: when most rows carry the same one, it is plain text. |
+| GD-16 | No card, row or event has a coloured bar on its edge: a colour with a meaning is a soft background or a dot beside the text. Only the selected one may carry a mark. |

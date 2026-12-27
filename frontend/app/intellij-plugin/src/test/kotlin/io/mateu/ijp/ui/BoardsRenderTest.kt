@@ -151,6 +151,24 @@ class BoardsRenderTest : BasePlatformTestCase() {
         assertEquals("2026-10-15", server.requests.last().path("parameters").path("_date").asText())
     }
 
+    fun testAnEventsColourIsASoftBackgroundAndNeverALeftBar() {
+        val view = render(context(), """{"type":"Calendar","month":"2026-10-15","view":"list","events":[
+            {"id":"a","title":"Red","date":"2026-10-15","color":"rgb(255, 0, 0)"},
+            {"id":"b","title":"Odd","date":"2026-10-16","color":"var(--x)"}]}""")
+        fun chip(title: String) = all(view).filterIsInstance<JComponent>()
+            .first { c -> c.components.any { it is JLabel && it.text == title } }
+        val panel = com.intellij.util.ui.UIUtil.getPanelBackground()
+        assertEquals(SurfaceColors.mix(panel, java.awt.Color.RED, 0.17).rgb, chip("Red").background.rgb)
+        // unreadable: the default accent wash
+        assertEquals(SurfaceColors.mix(panel, com.intellij.ui.JBColor(0x2763B1, 0x589DF6), 0.17).rgb, chip("Odd").background.rgb)
+        for (title in listOf("Red", "Odd")) {
+            val c = chip(title)
+            assertTrue(c.isOpaque)
+            val insets = c.border.getBorderInsets(c)
+            assertEquals("no bar on the edge", insets.right, insets.left)
+        }
+    }
+
     fun testTheViewSwitcherRedrawsThePeriod() {
         val view = render(context(), calendar)
         val buttons = all(view).filterIsInstance<AbstractButton>().filter { it.accessibleContext.accessibleName?.endsWith(" view") == true }.toList()

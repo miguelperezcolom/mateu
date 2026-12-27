@@ -100,8 +100,12 @@ internal sealed partial class SyncHandler
                 var model = PageScope.FromServer(editing ? view.LoadEditor() : view.LoadView());
                 // what its user cannot edit of it is what was loaded, whatever the request says
                 PageScope.OfRecord(CopyOf(model, model.GetType()), whole: !editing);
+                // what is typed is not saved by looking an option up: the view may hand out what it stores
+                if (rq.ActionId.StartsWith("search-", StringComparison.Ordinal) || rq.ActionId.StartsWith("codesearch-", StringComparison.Ordinal))
+                    model = CopyOf(model, model.GetType());
                 BindState(model, rq.ComponentState, record: true);
                 // a [Lookup] field searches its options through the view (or the model) that supplies them
+                if (NamesNestedLookup(rq.ActionId)) return NestedLookup(model, LookupHost(view, model), rq);
                 if (rq.ActionId.StartsWith("search-", StringComparison.Ordinal))
                     return FieldSearch(LookupHost(view, model), rq);
                 if (rq.ActionId.StartsWith("codesearch-", StringComparison.Ordinal))

@@ -112,9 +112,9 @@ fun renderCalendar(ctx: AppContext, metadata: JsonNode): JComponent {
         if (model.dayActionable) ({ ctx.runAction(model.dayActionId, Calendars.dayParameters(date)) }) else null
 
     fun eventChip(e: Calendars.Event, compact: Boolean): JComponent {
-        val color = runCatching { Color.decode(e.color) }.getOrNull() ?: FOCUS_INK
+        val color = wireColor(e.color) ?: FOCUS_INK
         val action = e.actionId.takeIf { it.isNotBlank() }?.let { id -> { ctx.runAction(id, null) } }
-        val chip = box(Calendars.eventA11yName(e), null, JBUI.Borders.empty(1, 4), action, JBUI.Borders.customLine(color, 0, 3, 0, 0))
+        val chip = box(Calendars.eventA11yName(e), SurfaceColors.wash(color), JBUI.Borders.empty(1, 4), action, JBUI.Borders.empty(2))
         val time = Calendars.timeRange(e)
         if (!compact && time.isNotBlank()) chip.add(muted(time, 11f))
         chip.add(JBLabel(plain(e.title)).apply { if (compact) font = font.deriveFont(JBUI.scaleFontSize(11f).toFloat()) })

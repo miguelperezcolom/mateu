@@ -8,6 +8,7 @@ import { tx } from '@mr/i18n/texts'
 import { columnGeometry } from './geometry'
 import { linesOfRow } from './lines'
 import { RowLines } from './RowLines'
+import { pressRow } from './rowPress'
 import { aggregatable, GroupCell, type BodyProps } from '../CrudRenderer'
 
 /**
@@ -58,7 +59,7 @@ export function LinesTable({ m, first, extra, rows, live, cellOf, linkColumn, ti
     : ''
   const padding = metadata['compact'] === true ? 'condensed' : undefined
   return (
-    <div style={{ gridArea: 'table', ...(m.contentHeight ? { maxHeight: m.contentHeight } : {}) }}
+    <div role="presentation" onClick={pressRow} style={{ gridArea: 'table', ...(m.contentHeight ? { maxHeight: m.contentHeight } : {}) }}
       className={['mateu-listing-table', 'mateu-lines-table', m.looks, m.contentHeight ? 'mateu-listing-scroll' : ''].filter(Boolean).join(' ')}>
       <Table aria-labelledby={m.title ? titleId : undefined} gridTemplateColumns={template} cellPadding={padding}>
         <Table.Head>

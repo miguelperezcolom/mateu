@@ -186,7 +186,9 @@ test('OrgChart: `tree` (the default) shows every level; `focus` is Spectra\'s hi
     const tree = orgChartAtomOf({ root })
     assert.equal(tree.isOrgChart, true)
     assert.deepEqual(tree.nodes.map((n) => [n.title, n.depth]), [['Elena', 0], ['Marco', 1], ['Aiko', 2]])
-    assert.deepEqual(tree.nodes[0].cardStyle, { borderInlineStart: '4px solid #2563eb' })
+    assert.equal(tree.nodes[0].cardStyle, undefined)
+    assert.equal(tree.nodes[0].hasDot, true)
+    assert.deepEqual(tree.nodes[0].dotStyle, { backgroundColor: '#2563eb' })
     assert.equal(orgChartAtomOf({ display: 'focus', root }).isOrgHierarchy, true)
   } finally { setOrgHierarchyProviderFactory(null) }
 })

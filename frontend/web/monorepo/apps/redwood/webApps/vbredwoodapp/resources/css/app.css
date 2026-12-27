@@ -1404,8 +1404,9 @@ td .mateu-row-menu { margin-block: -0.5rem; }
 
 /* required and empty on a field that is not a JET component (bridge.showFieldErrors) */
 .mateu-field-error {
-  border-left: 2px solid rgb(var(--oj-palette-danger-rgb-100, 179 31 48));
-  padding-left: 0.5rem;
+  background: color-mix(in srgb, rgb(var(--oj-palette-danger-rgb-100, 179 31 48)) 8%, transparent);
+  border-radius: 4px;
+  padding-inline: 0.5rem;
 }
 .mateu-field-error::after {
   content: attr(data-error);
@@ -1657,10 +1658,6 @@ oj-gantt.mateu-planning { width: 100%; min-width: 12rem; height: 34rem; }
 #mateuTable tr.mateu-row-tone-danger > td { background: rgba(200, 60, 40, .10); }
 #mateuTable tr.mateu-row-tone-info > td { background: rgba(34, 126, 158, .10); }
 #mateuTable tr.mateu-row-tone-neutral > td { background: rgba(22, 21, 19, .04); }
-#mateuTable tr.mateu-row-tone-success > td:first-child { box-shadow: inset 3px 0 0 #508232; }
-#mateuTable tr.mateu-row-tone-warning > td:first-child { box-shadow: inset 3px 0 0 #ac630c; }
-#mateuTable tr.mateu-row-tone-danger > td:first-child { box-shadow: inset 3px 0 0 #c74634; }
-#mateuTable tr.mateu-row-tone-info > td:first-child { box-shadow: inset 3px 0 0 #227e9e; }
 /* SPAN grouping (groupDisplay "span", listing.mjs spanCellRows): no heading rows; a group's first
    row (not the page's first) carries a stronger top rule than the rows inside it */
 #mateuTable tr.mateu-row-group-start > td { border-top: 2px solid var(--oj-core-border-color, rgba(22, 21, 19, .3)); }
@@ -1869,7 +1866,7 @@ oj-sp-dashboard-landing-page .mateu-sp-scoreboard { margin-inline-start: -1px; }
 .mateu-cal-num { margin-left: auto; font-size: 0.75rem; color: var(--oj-core-text-color-secondary, #6f6a66); }
 .mateu-cal-today .mateu-cal-num { background: var(--oj-core-text-color-primary, #161513); color: #fff; border-radius: 50%; width: 1.3rem; height: 1.3rem;
   display: inline-flex; align-items: center; justify-content: center; }
-.mateu-cal-chip { display: block; font-size: 0.75rem; padding: 0.1rem 0.35rem; border-radius: 4px; border-left: 3px solid #227e9e;
+.mateu-cal-chip { display: block; font-size: 0.75rem; padding: 0.1rem 0.35rem; border-radius: 4px;
   background: rgba(34, 126, 158, 0.10); color: var(--oj-core-text-color-primary, #161513); text-decoration: none;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mateu-cal-week .mateu-cal-chip, .mateu-cal-day .mateu-cal-chip, .mateu-cal-agenda .mateu-cal-chip { white-space: normal; }
@@ -2057,7 +2054,10 @@ oj-sp-guided-process.mateu-wizard-completed .oj-sp-guided-process-step-count {
 .mateu-kanban-col { flex: 0 0 18rem; padding: var(--oj-core-spacing-2x, 8px); display: flex; flex-direction: column; gap: var(--oj-core-spacing-2x, 8px); }
 .mateu-kanban-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 8px;
   border-top: 3px solid var(--mateu-tone, var(--oj-core-divider-color, #ddd)); }
-.mateu-kanban-card { width: 100%; border-inline-start: 3px solid var(--mateu-tone, transparent); }
+/* an author's colour (kanban card, org node): a dot beside the title, never a bar on the edge */
+.mateu-color-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; margin-inline-end: .35rem;
+  vertical-align: .05em; background: var(--mateu-tone, transparent); }
+.mateu-kanban-card { width: 100%; }
 /* a movable board (moveActionId): drag a card (kanbanDom, dnd.mjs) or move it with its ⋯ select */
 .mateu-kanban-item { position: relative; }
 .mateu-kanban-item[draggable="true"] { cursor: grab; }
@@ -2107,7 +2107,8 @@ oj-sp-guided-process.mateu-wizard-completed .oj-sp-guided-process-step-count {
 .mateu-testimonial blockquote { margin: 0 0 8px; }
 .mateu-rating { width: 7rem; height: 1.25rem; }
 
-.mateu-callout { border-inline-start: 4px solid var(--mateu-tone, var(--oj-core-brand-color, #2b6a9e)); margin-block-end: var(--oj-core-spacing-2x, 8px); }
+.oj-panel.mateu-callout { background-color: color-mix(in srgb, var(--mateu-tone, var(--oj-core-brand-color, #2b6a9e)) 10%, var(--oj-core-bg-color-content, #fff));
+  margin-block-end: var(--oj-core-spacing-2x, 8px); }
 .mateu-callout-icon { font-size: 28px; color: var(--mateu-tone, var(--oj-core-brand-color, #2b6a9e)); }
 
 .mateu-comments, .mateu-messages, .mateu-files, .mateu-processes, .mateu-directory-links, .mateu-workflow-steps { list-style: none; margin: 0; padding: 0; }
@@ -2349,7 +2350,6 @@ body:has(.mateu-chromeless) .mateu-fabs { bottom: 108px; }
 .mateu-rm-caption { display: block; font-weight: 400; font-size: var(--oj-typography-body-xs-font-size); }
 .mateu-rm-rowhead { font-weight: 600; white-space: nowrap; }
 .mateu-rm-differs { background: color-mix(in srgb, var(--oj-core-warning-3, #c48b00) 10%, transparent); }
-.mateu-rm-differs > .mateu-rm-rowhead { box-shadow: inset 3px 0 0 var(--oj-core-warning-3, #c48b00); }
 .mateu-rm-badge { margin-inline-start: var(--oj-core-spacing-1x); }
 .mateu-rm-diff-only .mateu-rm-same { display: none; }
 .mateu-rm-diff-only oj-bind-for-each > .mateu-rm-same { display: none; }

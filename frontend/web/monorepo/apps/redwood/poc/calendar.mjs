@@ -121,7 +121,8 @@ export function calendarAtomOf(m, id, today = new Date().toISOString().slice(0, 
       actionId: e.actionId || '',
       clickable: e.actionId ? 'true' : 'false',
       // an OBJECT: JET's :style does not apply a CSS string
-      style: e.color ? { borderLeftColor: e.color } : {},
+      // the event's colour is a soft wash behind the chip (body-colour text), never a bar on its edge
+      style: e.color ? { backgroundColor: `color-mix(in srgb, ${e.color} 18%, transparent)` } : {},
     }
   }
   const cellOf = (date, withTime) => {

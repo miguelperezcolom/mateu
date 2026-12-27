@@ -47,7 +47,7 @@ from ..naming import (
 from mateu_ui.uidl import GroupActionVisibility
 
 from ..reflection import methods_with, view_fields
-from .. import held_values, multilingual
+from .. import action_guard, held_values, multilingual, nested_lookups
 from .. import summary_bands
 from mateu_ui.uidl.markers import Multilingual
 from mateu_ui.uidl.placement import Lookup
@@ -64,13 +64,23 @@ from ._common import (
 
 
 class SearchHandlerMixin(MixinBase):
-    def field_code_search(self, host_type, rq: RunActionRq) -> UIIncrement:
+    def _nested_field(self, form, rq: RunActionRq, field_id: str, marker: type, only=None) -> nested_lookups.Found:
+        """The field ``field_id`` names in one of ``form``'s nested forms; refused when it is not drawn."""
+        found = nested_lookups.find(self.mapper, form, field_id, marker, only)
+        if found is None:
+            action_guard.no_such_action(type(form), rq.action_id)
+        return found
+
+    def field_code_search(self, host_type, rq: RunActionRq, form=None, only=None) -> UIIncrement:
         """Opens a ``Searchable()`` field's selector dialog: the selector Listing (with its Select
         column, own actions and OnLoad search) rides as the content of a Dialog emitted as an Add
         fragment; the host field id travels in the selector's initial data so the row pick can
         address it back (mirrors Java's CodeSearchFieldActionRunner)."""
         field_id = (rq.action_id or "")[len("codesearch-"):]
         selector_type = None
+        if "-" in field_id:
+            holder = form if form is not None else host_type()
+            selector_type = self._nested_field(holder, rq, field_id, Searchable, only).field.marker(Searchable).selector
         for f in view_fields(host_type):
             if camel_case(f.name) == field_id and f.has(Searchable):
                 selector_type = f.marker(Searchable).selector

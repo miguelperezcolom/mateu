@@ -9,6 +9,7 @@ import static io.mateu.core.infra.reflection.read.ValueProvider.getValue;
 import static io.mateu.uidl.reflection.GenericClassProvider.getGenericClass;
 
 import io.mateu.core.domain.FieldAccess;
+import io.mateu.core.infra.declarative.RepeatedForms;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
@@ -48,6 +49,12 @@ final class WizardStateSerializer {
   }
 
   static Map<String, Object> toMap(Object instance, HttpRequest httpRequest) {
+    return toMap(instance, httpRequest, List.of());
+  }
+
+  private static Map<String, Object> toMap(
+      Object instance, HttpRequest httpRequest, List<Class<?>> holders) {
+    var within = RepeatedForms.within(holders, instance);
     var map = fromJson(toJson(instance));
     // a field the caller may not read travels in no spelling: neither under its own name nor, for
     // a nested object, as the nested map or the flattened keys built from it below
@@ -85,11 +92,11 @@ final class WizardStateSerializer {
               if (value != null) {
                 if (value instanceof Class || value instanceof Enum<?> || isBasic(value)) {
                   map.put(field.getName(), value);
-                } else {
+                } else if (!RepeatedForms.isFreeForm(value)) { // which is already there, whole
                   // with its nulls: a key that is not there means "as the class makes it", so an
                   // emptied field without its key got its initial value back when the step was
                   // rebuilt
-                  var nestedMap = toMap(value, httpRequest);
+                  var nestedMap = toMap(value, httpRequest, within);
                   // Replace the Jackson-serialized husk kept under the field name (it still
                   // carries {} entries for the nested instance's holder fields) with the CLEANED
                   // nested map. Hydration rebuilds each non-current step from this nested map, so
@@ -97,6 +104,9 @@ final class WizardStateSerializer {
                   // step's rehydration and reset it to its field initializers — which is why
                   // cross-step wizard values died on every action.
                   map.put(field.getName(), nestedMap);
+                  if (!RepeatedForms.isRepeated(value, within)) {
+                    return;
+                  }
                   // Flattened for the forms that read a nested field by its plain name — but never
                   // over one of the OWNER's own fields: a step field named like a field inside its
                   // step (`ArtworkStep artwork` holding `String artwork`) had its nested map

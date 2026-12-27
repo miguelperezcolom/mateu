@@ -14,6 +14,7 @@ import { isExternalRoute } from '../core/rowOpen';
 import { openExternal } from './openExternal';
 import { announce } from '../a11y/a11y';
 import { useViewController } from './MateuViewHost';
+import { ColorDot } from '../ui/ColorDot';
 import { ComponentRenderer } from './ComponentRenderer';
 import { RichText } from './FieldWidgets';
 import { AddOn, ChecklistItem, Chip, Comment, EmptyState, EntityHeader, Fact, FaqItem, Feature, FileItem, FoldoutPanelInfo, FunnelStage, GanttTask, HeatCell, HeroSection, KanbanCard, KanbanColumn, LedgerLine, Meter, OfferCard, OrgNode, PaymentMethod, PricingPlan, ProcessItem, QueueGroup, ResourceItem, Skeleton, Stat, StatusItem, Step, Testimonial, TimelineItem } from '../api/metadata';
@@ -433,10 +434,13 @@ function OrgNodeRow({ node, depth }: { node: OrgNode; depth: number }) {
   const controller = useViewController();
   const isImg = isImageAvatar(node.avatar);
   const row = (
-    <View style={[styles.orgRow, { marginLeft: depth * 18, borderLeftColor: node.color ?? theme.primary }]}>
+    <View style={[styles.orgRow, { marginLeft: depth * 18 }]}>
       {!!node.avatar && !isImg && <Text style={styles.orgAvatar}>{node.avatar}</Text>}
       <View>
-        <Text style={styles.orgTitle}>{node.title ?? ''}</Text>
+        <View style={styles.orgTitleRow}>
+          <ColorDot color={node.color} />
+          <Text style={styles.orgTitle}>{node.title ?? ''}</Text>
+        </View>
         {!!node.subtitle && <Text style={styles.orgSubtitle}>{node.subtitle}</Text>}
       </View>
     </View>
@@ -539,7 +543,7 @@ function OrgFocusCard({ node, variant, onFocus }: { node: OrgNode; variant: 'anc
     <Text style={big ? styles.orgFocusTitle : styles.orgTitle}>{node.title ?? ''}</Text>
   );
   const body = (
-    <View style={[styles.orgCard, big && styles.orgCardFocused, { borderLeftColor: accent }, big && { borderColor: accent }]}>
+    <View style={[styles.orgCard, big && styles.orgCardFocused, big && { borderColor: accent }]}>
       {isImageAvatar(node.avatar) ? (
         <Image
           source={{ uri: node.avatar }}
@@ -556,7 +560,10 @@ function OrgFocusCard({ node, variant, onFocus }: { node: OrgNode; variant: 'anc
         </View>
       )}
       <View style={{ flex: 1 }}>
-        {title}
+        <View style={styles.orgTitleRow}>
+          <ColorDot color={node.color} />
+          {title}
+        </View>
         {!!node.subtitle && <Text style={styles.orgSubtitle}>{node.subtitle}</Text>}
         {variant === 'child' && reports > 0 && <Text style={styles.orgSubtitle}>{reportsLabel(reports)}</Text>}
       </View>
@@ -710,7 +717,7 @@ export function CalloutCardRenderer({ component }: { component: unknown }) {
   const icon = m['icon'] as string | undefined;
   const actionId = m['actionId'] as string | undefined;
   return (
-    <View style={[styles.callout, { backgroundColor: bg, borderLeftColor: accent }]}>
+    <View style={[styles.callout, { backgroundColor: bg }]}>
       {!!icon && !icon.includes(':') && <Text style={styles.calloutIcon}>{icon}</Text>}
       <View style={styles.calloutBody}>
         {!!m['title'] && <Text style={styles.calloutTitle}>{m['title'] as string}</Text>}
@@ -1446,7 +1453,7 @@ const styles = themed(() => StyleSheet.create({
   planCtaTextFeatured: { color: theme.onFill },
   // OrgChart (indented tree)
   org: { gap: 6 },
-  orgRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderLeftWidth: 3, paddingLeft: 8, paddingVertical: 6, backgroundColor: theme.background, borderRadius: theme.radiusSm },
+  orgRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: theme.border, paddingLeft: 8, paddingVertical: 6, backgroundColor: theme.background, borderRadius: theme.radiusSm },
   orgAvatar: { fontSize: 16 },
   orgTitle: { fontWeight: '600', color: theme.ink },
   orgSubtitle: { fontSize: 12, color: theme.faint },
@@ -1454,8 +1461,9 @@ const styles = themed(() => StyleSheet.create({
   orgFocus: { gap: 8 },
   orgMore: { alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: theme.background },
   orgMoreText: { fontSize: 14, fontWeight: '600', color: theme.primary },
-  orgCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderWidth: 1, borderColor: theme.border, borderLeftWidth: 3, borderRadius: theme.radiusSm, backgroundColor: theme.white },
-  orgCardFocused: { padding: 16, borderWidth: 2, borderLeftWidth: 4 },
+  orgCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderWidth: 1, borderColor: theme.border, borderRadius: theme.radiusSm, backgroundColor: theme.white },
+  orgCardFocused: { padding: 16, borderWidth: 2 },
+  orgTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   orgConnector: { width: 2, height: 12, marginLeft: 27, backgroundColor: theme.border },
   orgBadge: { alignItems: 'center', justifyContent: 'center' },
   orgBadgeText: { color: theme.onFill, fontWeight: '700', fontSize: 14 },
@@ -1501,7 +1509,7 @@ const styles = themed(() => StyleSheet.create({
   faqChevron: { color: theme.faint, fontSize: 16 },
   faqA: { paddingHorizontal: 14, paddingBottom: 14 },
   // CalloutCard
-  callout: { flexDirection: 'row', gap: 12, padding: 16, borderRadius: 14, borderLeftWidth: 4 },
+  callout: { flexDirection: 'row', gap: 12, padding: 16, borderRadius: 14 },
   calloutIcon: { fontSize: 24 },
   calloutBody: { flex: 1, gap: 4 },
   calloutTitle: { fontWeight: '700', fontSize: 16, color: theme.ink },

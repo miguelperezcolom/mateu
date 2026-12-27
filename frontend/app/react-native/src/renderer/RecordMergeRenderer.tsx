@@ -132,7 +132,7 @@ const styles = themed(() => StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: theme.minTouch },
   switchLabel: { color: theme.ink, fontSize: 14 },
   card: { borderWidth: 1, borderColor: theme.border, borderRadius: theme.radiusMd, padding: 10, backgroundColor: theme.white },
-  cardDiffers: { borderLeftWidth: 4, borderLeftColor: theme.warning, backgroundColor: theme.warningBg },
+  cardDiffers: { backgroundColor: theme.warningBg },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   fieldLabel: { fontWeight: '700', color: theme.ink, fontSize: 14 },
   badge: { color: theme.warning, fontSize: 11, fontWeight: '600', borderWidth: 1, borderColor: theme.warning, borderRadius: theme.radiusSm, paddingHorizontal: 4 },

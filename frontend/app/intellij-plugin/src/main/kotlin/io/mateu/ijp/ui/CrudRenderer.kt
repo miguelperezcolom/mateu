@@ -198,14 +198,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                 ListingTones.rowTone(metadata, node)?.let { t ->
                     val tone = ToneColors.toneOf(t)
                     c.background = ToneColors.background(tone)
-                    (c as? JComponent)?.let { jc ->
-                        jc.isOpaque = true
-                        // the coloured left edge of a toned row
-                        if (column == 0) jc.border = javax.swing.BorderFactory.createCompoundBorder(
-                            javax.swing.BorderFactory.createMatteBorder(0, JBUI.scale(3), 0, 0, ToneColors.solid(tone).first),
-                            jc.border,
-                        )
-                    }
+                    (c as? JComponent)?.isOpaque = true
                 }
             }
             return c

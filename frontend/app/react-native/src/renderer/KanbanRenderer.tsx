@@ -23,6 +23,7 @@ import { isExternalRoute } from '../core/rowOpen';
 import { theme, themed } from '../theme';
 import { Text } from '../ui/Text';
 import { useViewController } from './MateuViewHost';
+import { ColorDot } from '../ui/ColorDot';
 import { openExternal } from './openExternal';
 
 type Dict = Record<string, unknown>;
@@ -40,8 +41,11 @@ interface Drag {
 
 function CardBody({ card, movable, onPick, style }: { card: BoardCard; movable: boolean; onPick?: () => void; style?: object }) {
   return (
-    <View style={[styles.card, { borderLeftColor: card.color ?? theme.border }, style]}>
-      <Text style={[styles.cardTitle, movable && styles.cardTitleMovable]}>{card.title ?? ''}</Text>
+    <View style={[styles.card, style]}>
+      <View style={[styles.cardHead, movable && styles.cardTitleMovable]}>
+        <ColorDot color={card.color} />
+        <Text style={styles.cardTitle}>{card.title ?? ''}</Text>
+      </View>
       {!!card.description && <Text style={styles.cardDesc}>{card.description}</Text>}
       {!!card.badge && <Text style={styles.badge}>{card.badge}</Text>}
       {movable && onPick && (
@@ -377,10 +381,11 @@ const styles = themed(() => StyleSheet.create({
   count: { fontSize: 12, color: theme.onPrimaryContainer, backgroundColor: theme.primaryContainer, borderRadius: 999, paddingHorizontal: 8, overflow: 'hidden' },
   list: { flex: 1 },
   listContent: { gap: 8, paddingBottom: 8, flexGrow: 1 },
-  card: { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderLeftWidth: 4, borderRadius: theme.radiusMd, padding: 12, gap: 4 },
+  card: { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderRadius: theme.radiusMd, padding: 12, gap: 4 },
   cardPress: { borderRadius: theme.radiusMd },
   cardLifted: { opacity: 0.35 },
-  cardTitle: { fontWeight: '600', color: theme.ink },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  cardTitle: { fontWeight: '600', color: theme.ink, flexShrink: 1 },
   cardTitleMovable: { paddingRight: 32 },
   cardDesc: { fontSize: 12, color: theme.muted },
   move: { position: 'absolute', top: -2, right: -2, margin: 0 },

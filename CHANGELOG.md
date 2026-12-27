@@ -8,12 +8,37 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.7.0] - 2026-12-27
+Plainer screens: colour as a background or a dot, never as a bar on the edge; rows that open wherever you click them, and a loading placeholder with the page's own shape.
+
 ### Added
 
 - **Vaadin with Lumo.** Three optional looks for a page or an embedded app:
   `lagoon` for everyday forms, `ledger` for dense tables and `lectura` for long
   records. Set `data-mateu-look` on `html`, `mateu-ui` or `mateu-ux`. Each
   follows the existing light and dark modes and compact view.
+
+### Changed
+
+- No renderer draws a coloured bar on the edge of a card, a row or an event any more. A calendar event has a
+  soft background of its colour, in Vaadin too, where only the bar had it; a toned row keeps its light
+  background; the colour of a kanban card or of an org chart's node is a dot beside its name.
+- Primer and SLDS: a click on any part of a listing's row opens its record, as in Vaadin and UI5; before, only
+  its link did. Checkboxes, the row's own actions and rows being edited keep doing their job.
+- Vaadin: while a page loads for the first time, its placeholder has the shape the page had the last time in
+  that browser, rows or fields; a page never opened gets plain lines. Before, it was always a form's.
+
+### Fixed
+
+- A lookup in a nested form gets its options, at any depth, in all four backends: on a page, a record, an editable
+  view and a wizard step. They come from the nested object, or else from where a field of the page gets them. A
+  selector (Java, .NET and Python) opens there too. TypeScript answers a page's own lookups as well, which it did not.
+- Free-form data in a page's state travels once, as it is; only declared nested forms travel by their fields too.
+
+### Docs
+
+- Three more rules for screens: badges only for the exception, no form over an open dialog, and no coloured
+  bars on the edges. The AI plugin follows them too.
 
 ## [3.6.0] - 2026-12-27
 How every page looks and behaves, reviewed in every renderer: tabs for the parts of a record, centred fields, tables that end with their rows, and Mateu's own question before unsaved changes are lost.

@@ -46,6 +46,8 @@ describe('mateu-calendar (DOM)', () => {
         const conf = fourth.querySelectorAll('.chip')[0] as HTMLElement
         expect(conf.getAttribute('role')).toBe('button')
         expect(conf.getAttribute('style')).toContain('--mateu-cal-accent: #f00')
+        // the event's colour is the background of its chip, not a bar on its edge
+        expect(conf.getAttribute('style')).toContain('--mateu-cal-chip: color-mix(in srgb, #f00 18%, transparent)')
         expect((fourth.querySelectorAll('.chip')[1] as HTMLElement).hasAttribute('role')).toBe(false)
         // no dayActionId: the cells are not buttons
         expect(fourth.querySelector('.day-button')).toBeNull()

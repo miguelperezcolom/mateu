@@ -73,7 +73,7 @@ internal sealed partial class ReflectionMapper
             // Saving validates the form on the client first.
             // the entity's nested data objects' actions (nested-form-action-<field>-<method>) lead,
             // as Java's ActionMapper advertises them on the entity's record form
-            [.. NestedFormActions(element), .. FieldActions(element), .. toolbar.Where(b => !b.ActionId!.StartsWith(ActionOnViewPrefix))
+            [.. NestedFormActions(element, entity), .. FieldActions(element), .. toolbar.Where(b => !b.ActionId!.StartsWith(ActionOnViewPrefix))
                 .Select(b => new ActionDto(b.ActionId!, ValidationRequired: b.ActionId is "create" or "save")),
                 .. mode == "view" ? ViewToolbarActions(crudType) : []],
             [], "width: 100%;", null, null)

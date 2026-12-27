@@ -1,4 +1,5 @@
 // A plain view → its ServerSideComponent (Java's ReflectionPageMapper / Python's map_view).
+import { nestedLookupActions } from "../lookups.js";
 import { mayReadField, readableState } from "../fieldAccess.js";
 import { inferredTree } from "../pageInference.js";
 import { dedupeTitle } from "../routedTabs.js";
@@ -164,7 +165,7 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
     .filter((m) => offered(mapper, m, instance) && m.markers["button"] === undefined && m.markers["toolbar"] === undefined)
     .map((m) => actionOf(camelCase(m.name), cls, { validationRequired: false }));
   fieldActions = [...declared.filter((a) => fieldActions.every((b) => b["id"] !== a["id"])), ...fieldActions];
-  const nestedActions = nestedFormActions(mapper, cls, instance);
+  const nestedActions = [...nestedFormActions(mapper, cls, instance), ...nestedLookupActions(mapper, cls, instance)];
   if (nestedActions.length) fieldActions = [...nestedActions, ...fieldActions.filter((a) => nestedActions.every((b) => b["id"] !== a["id"]))];
   actions = [...fieldActions, ...actions.filter((a) => fieldActions.every((b) => b["id"] !== a["id"]))];
   if (classMarker(cls, "autoSave")) {

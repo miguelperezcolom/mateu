@@ -218,6 +218,7 @@ how to work them out.
 | NAV-07 | The browser tab names the screen, so several open tabs can be told apart. | [WCAG 2.4.2][w-title] | **Automated** — shared `shell-header` | [Accessibility](/ux-patterns/accessibility/) |
 | NAV-08 | People who use it all day have a faster way: search, shortcuts, saved views. | [NN/g][nn-ten], [NN/g][nn-complex] | **Automated** for the command palette — shared `shell-header`; the rest is looked at | [Global search](/ux-patterns/global-search/) |
 | NAV-09 | A menu entry that opens a submenu says so: it carries an arrow, and an entry that goes straight to a page does not. | [NN/g][nn-menu] | **Automated** — shared `shell-menu`; the Primer, UI5 and SLDS conformance probes | [Navigation](/ux-patterns/navigation/#top-navigation-bar) |
+| NAV-10 | A dialog or a drawer never opens another form over itself; only a short question, such as whether to discard changes, may stand on top. | [KDE][kde-dialog], [Apple][ap-modal] | **Automatable** — count the open dialogs | [Drawer](/ux-patterns/drawer/) |
 
 ## Messages and errors
 
@@ -297,6 +298,8 @@ How it looks, once what goes where is settled. The renderer's design system deci
 | GD-12 | It was looked at in light and in dark, when the renderer has both, and reads equally well: no surface left in the other theme. | [NN/g][nn-dark] | **Partly** — matrix measures contrast in both; a panel left light is looked at | [Color scheme](/ux-patterns/color-scheme/) |
 | GD-13 | Empty space looks intended: it separates or frames something, and does not look like something failed to load. | [Carbon][ca-space], [NN/g][nn-princ] | **Judgement** | [Empty states and skeletons](/ux-patterns/empty-states-and-skeletons/) |
 | GD-14 | Labels are quieter than their values, and secondary text is quieter than the main text but still readable. | [Refactoring UI][ref-ui], [WCAG 1.4.3][w-contrast] | **Partly** — matrix measures the contrast; the weight is looked at | [Entity header](/ux-patterns/entity-header/) |
+| GD-15 | A badge marks the exception: when most rows carry the same one, it is plain text. | [NN/g][nn-hier], [Carbon][ca-color] | **Automatable** — count the badges by value | [Status list](/ux-patterns/status-list/) |
+| GD-16 | No card, row or event has a coloured bar on its edge: a colour with a meaning is a soft background or a dot beside the text. Only the selected one may carry a mark. | [NN/g][nn-aesth] | **Automatable** — Mateu's renderers draw none | [Kanban](/ux-patterns/kanban/) |
 
 ## Sources
 
@@ -392,6 +395,8 @@ rules on a running app, and tells what Mateu should fix from what the app should
 [w-name]: https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html
 [w-status]: https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html
 [apg-dialog]: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
+[kde-dialog]: https://develop.kde.org/hig/components/navigation/dialog/
+[ap-modal]: https://developer.apple.com/design/human-interface-guidelines/modality
 [pf-button]: https://www.patternfly.org/components/button/design-guidelines/
 [pf-table]: https://www.patternfly.org/components/table/design-guidelines/
 [pf-filter]: https://www.patternfly.org/patterns/filters/design-guidelines/

@@ -172,7 +172,6 @@ export class MateuRecordMerge extends LitElement {
         .caption { display: block; font-weight: 400; font-size: var(--lumo-font-size-xs, 0.8125rem); }
         tbody th { font-weight: 600; white-space: nowrap; }
         tr.differs { background: var(--lumo-warning-color-10pct, rgba(255, 196, 0, 0.12)); }
-        tr.differs th { box-shadow: inset 3px 0 0 var(--lumo-warning-color, #c48b00); }
         .badge { display: inline-block; margin-inline-start: var(--lumo-space-xs, 0.25rem); padding: 0 var(--lumo-space-xs, 0.25rem);
             border-radius: var(--lumo-border-radius-s, 4px); font-size: var(--lumo-font-size-xxs, 0.75rem); font-weight: 500;
             color: var(--lumo-warning-text-color, #7a5600); background: var(--lumo-warning-color-10pct, rgba(255, 196, 0, 0.18)); }
