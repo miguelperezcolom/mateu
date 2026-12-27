@@ -168,7 +168,7 @@ const jobsOf = (workflow) => {
 }
 
 for (const [workflow, idToken, attestations] of [
-    ['buid-and-publish.yml', ['pypi', 'nuget', 'npm', 'npm-server', 'provenance'], ['provenance']],
+    ['buid-and-publish.yml', ['pypi', 'nuget', 'npm', 'npm-server', 'crates', 'provenance'], ['provenance']],
     ['desktop.yml', [], []],
     ['mobile.yml', [], []],
     ['publish-plugins.yml', [], []],
@@ -181,7 +181,7 @@ for (const [workflow, idToken, attestations] of [
             assert.equal(/id-token: write/.test(block), idToken.includes(job), `${workflow} ${job} id-token`)
             assert.equal(/attestations: write/.test(block), attestations.includes(job), `${workflow} ${job} attestations`)
             if (idToken.includes(job)) {
-                assert.doesNotMatch(block, /actions\/checkout|npm (ci|install|run|pack)|gradlew|mvn |dotnet (build|pack|restore)|python -m build/, `${job} runs no build`)
+                assert.doesNotMatch(block, /actions\/checkout|npm (ci|install|run|pack)|gradlew|mvn |dotnet (build|pack|restore)|python -m build|cargo (build|check|test|package)/, `${job} runs no build`)
             }
         }
     })
@@ -250,15 +250,29 @@ test('latest-mark moves "Latest" only after the installers, the APK and the chec
 // Central has the release, so a Central refusal that needs a commit never leaves the ports with a
 // number Java does not have.
 test('PyPI, NuGet and npm publish only after the Maven Central deploy succeeded', () => {
-    for (const [job, build] of [['pypi', 'pypi-build'], ['nuget', 'nuget-pack'], ['npm', 'npm-build'], ['npm-server', 'npm-server-build']]) {
+    for (const [job, build] of [['pypi', 'pypi-build'], ['nuget', 'nuget-pack'], ['npm', 'npm-build'], ['npm-server', 'npm-server-build'], ['crates', 'crates-build']]) {
         assert.deepEqual(needsOf('buid-and-publish.yml', job).sort(), ['all', build].sort(), job)
         assert.doesNotMatch(jobBlock('buid-and-publish.yml', job), /\n {4}if: .*always\(\)/, `${job} is skipped when all fails`)
     }
 })
 
+// The Rust crates: packaged with no token, published without compiling, skipped until crates.io trusts us.
+test('crates.io: nothing compiles beside the token, and the publish is skipped while not configured', () => {
+    const build = withoutComments(jobBlock('buid-and-publish.yml', 'crates-build'))
+    assert.doesNotMatch(build, /secrets\.|id-token: write|contents: write/)
+    const publish = withoutComments(jobBlock('buid-and-publish.yml', 'crates'))
+    assert.doesNotMatch(publish, /actions\/checkout|secrets\./)
+    assert.match(publish, /TRUSTED: \$\{\{ vars\.CRATES_TRUSTED_PUBLISHING \}\}/)
+    assert.match(publish, /::warning::crates\.io publish skipped/)
+    for (const line of publish.split('\n').filter((l) => /cargo publish/.test(l))) assert.match(line, /--no-verify/)
+    assert.match(publish, /for crate in mateu-macros mateu; do/)
+    const steps = publish.split('\n      - ').slice(1).filter((s) => !s.startsWith('name: Choose the credential'))
+    for (const step of steps) assert.match(step, /if: steps\.auth\.outputs\.mode (== 'trusted'|!= 'none')/, step.split('\n')[0])
+})
+
 // GA review M7: every package of a framework release, whatever its major
 test('every package build job is gated on the same framework-release rule', () => {
-    for (const job of ['all', 'pypi-build', 'nuget-pack', 'npm-build', 'sbom', 'redwood-embedded']) {
+    for (const job of ['all', 'pypi-build', 'nuget-pack', 'npm-build', 'crates-build', 'sbom', 'redwood-embedded']) {
         assert.equal(jobIf('buid-and-publish.yml', job), "startsWith(github.event.release.tag_name, 'v')", job)
         assert.equal(runs(jobIf('buid-and-publish.yml', job), 'v4.0.0'), true, `${job} runs for v4.0.0`)
     }
