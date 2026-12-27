@@ -34,11 +34,13 @@ for (const f of fixtures) {
   await page.goto(BASE + f.route)
   await page.waitForSelector('#mateu-main', { timeout: 15000 }).catch(() => {})
   // the first screen can take seconds on a loaded runner (cold backend, renderer bundle): wait for its content
-  await page.waitForFunction(() => (document.querySelector('#mateu-main')?.innerText ?? '').trim().length >= 5,
+  // (the boot's own "Loading…" is not content: taking it for the screen left a slow first answer 2.5 s to arrive)
+  await page.waitForFunction(() => { const t = (document.querySelector('#mateu-main')?.innerText ?? '').trim(); return t.length >= 5 && t !== 'Loading…' },
     null, { timeout: 15000 }).catch(() => {})
   await page.waitForTimeout(2500)
   const unsupported = await page.$$eval('mateu-unsupported', (els) => [...new Set(els.map((e) => e.getAttribute('data-type')))])
-  const blank = (await page.locator('#mateu-main').innerText().catch(() => '')).trim().length < 5
+  const text = (await page.locator('#mateu-main').innerText().catch(() => '')).trim()
+  const blank = text.length < 5 || text === 'Loading…'
   if (blank) errs.push(`blank; ${[...waiting].map(([q, why]) => `${q.method()} ${new URL(q.url()).pathname}: ${why}`).join(', ') || 'every request was answered'}`)
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${String(f.name).replace(/[^a-z0-9-]+/gi, '_')}.png`), fullPage: true })
   results.push({ name: f.name, level: f.level, ok: unsupported.length === 0 && !blank && errs.length === 0, unsupported, blank, errs: errs.slice(0, 3) })
