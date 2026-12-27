@@ -41,6 +41,11 @@ import {actionIsForCurrentView, staleCheck, uxIdentity, ViewGeneration} from "@i
 /** Whether the page this document was opened on has been shown (one per document). */
 let openedPageShown = false
 
+const shapeKeyOf = (ux: MateuUx): string => `${ux.baseUrl ?? ''}|${ux.consumedRoute ?? ''}|${ux.route ?? ''}`
+
+/** The page behind this address, for the app's own frame: it loads first and does not know what it will hold. */
+const addressKey = (): string => `address|${window.location.pathname}`
+
 @customElement('mateu-ux')
 export class MateuUx extends ConnectedElement {
     manageActionRequestedEvent(_event: CustomEvent<unknown>): void {
@@ -214,15 +219,6 @@ export class MateuUx extends ConnectedElement {
             serverSideType: this.serverSideType,
             initialState: this.initialState,
         })
-    }
-
-    private shapeKey(): string {
-        return `${this.baseUrl ?? ''}|${this.consumedRoute ?? ''}|${this.route ?? ''}`
-    }
-
-    /** The page behind this address, for the app's own frame: it loads first and does not know what it will hold. */
-    private addressKey(): string {
-        return `address|${window.location.pathname}`
     }
 
     private focusNewContent() {
@@ -771,11 +767,11 @@ export class MateuUx extends ConnectedElement {
                 const routeScope = (fragment.data as { _routeParams?: unknown } | undefined)?._routeParams
                 putCachedStructure(cacheKey, fragment.component, hash,
                     routeScope && typeof routeScope === 'object' ? routeScope as Record<string, unknown> : undefined)
-                rememberShape(this.shapeKey(), fragment.component)
+                rememberShape(shapeKeyOf(this), fragment.component)
                 // the page the document was opened on (later ones may land before the address moves)
                 if (!openedPageShown && this.hasAttribute('data-content-view')) {
                     openedPageShown = true
-                    rememberShape(this.addressKey(), fragment.component)
+                    rememberShape(addressKey(), fragment.component)
                 }
                 this.lastAuthoritativeKey = cacheKey
                 this.currentStructureHash = hash
@@ -871,7 +867,7 @@ export class MateuUx extends ConnectedElement {
         if (!this.fragment?.component && this.showSkeleton) {
             // A title bar and what this browser saw here the last time: rows, or a few field pairs.
             // A route never seen gets plain lines — a wrong-shaped skeleton is worse than a neutral one.
-            const shape = shapeSeenAt(this.shapeKey()) ?? (openedPageShown ? undefined : shapeSeenAt(this.addressKey()))
+            const shape = shapeSeenAt(shapeKeyOf(this)) ?? (openedPageShown ? undefined : shapeSeenAt(addressKey()))
             return html`
                 <div class="route-skeleton ${shape ?? ''}" aria-busy="true" aria-live="polite">
                     <mateu-skeleton variant="text" count="1"></mateu-skeleton>
