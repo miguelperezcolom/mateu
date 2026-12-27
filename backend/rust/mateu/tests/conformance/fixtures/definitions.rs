@@ -1,13 +1,23 @@
 //! Wizards, archetypes, templates and the pages written in YAML.
 
 use mateu::prelude::*;
+use std::path::Path;
 
 /// Not answered yet. A case is only ever taken out of here: one that passes and is still listed fails the run.
-pub const KNOWN_GAPS: &[&str] = &["app-page-width", "app-source-no-such-role", "app-source-proxied", "definition-actions", "definition-path-params", "definition-path-params-seeded", "definition-proxied-bulk", "definition-proxied-listing", "definition-triggers", "density-app", "trail-deep-path", "yaml-component-ref", "yaml-display-components", "yaml-environment", "yaml-eyes-only", "yaml-field-types", "yaml-form-field-attributes", "yaml-layout-attributes", "yaml-menus-buttons", "yaml-partial", "yaml-slot-layouts", "yaml-template"];
+pub const KNOWN_GAPS: &[&str] = &[];
 
 /// The server of the cases that have one of their own: no pages in code, and the definitions of `specs/ui`.
-pub fn server_of(_case: &str) -> Option<mateu::Mateu> {
-    None
+pub fn server_of(case: &str) -> Option<Mateu> {
+    let case = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../conformance/cases").join(case);
+    let specs = case.join("specs/ui");
+    if !specs.is_dir() {
+        return None;
+    }
+    let server = Mateu::new().definitions(specs).log(|_| {});
+    let request = std::fs::read_to_string(case.join("request.json")).unwrap_or_default();
+    let environment = serde_json::from_str::<serde_json::Value>(&request).ok().and_then(|r| r["environment"].as_str().map(String::from));
+    let server = environment.into_iter().fold(server, |server, name| server.environment(name));
+    Some(server.build().unwrap_or_else(|e| panic!("{}: {e}", case.display())))
 }
 
 cases! {

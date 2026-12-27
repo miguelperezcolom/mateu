@@ -144,7 +144,9 @@ async fn actual(mateu: &Mateu, case: &str, page: &str) -> Result<Value, String> 
         None => json!({"serverSideType": page}),
         Some(request) => {
             let mut body = request.as_object().cloned().unwrap_or_default();
-            body.entry("serverSideType").or_insert(page.into());
+            if !page.is_empty() {
+                body.entry("serverSideType").or_insert(page.into());
+            }
             body.into()
         }
     };
@@ -181,9 +183,10 @@ fn dump(case: &str, actual: &Value, expected: &Value) {
 }
 
 async fn check(mateu: &Mateu, case: &str) -> Result<(), String> {
-    let page = fixtures::page_of(case).ok_or("no fixture")?;
-    let expected = normalise(&read(&corpus().join(case).join("expected.json")).ok_or("no expected.json")?);
     let own = fixtures::definitions::server_of(case);
+    // What is written in YAML has no type: its route is all that names it.
+    let page = if own.is_some() { "" } else { fixtures::page_of(case).ok_or("no fixture")? };
+    let expected = normalise(&read(&corpus().join(case).join("expected.json")).ok_or("no expected.json")?);
     let actual = actual(own.as_ref().unwrap_or(mateu), case, page).await?;
     match normalise::difference(&actual, &expected, "$") {
         None => Ok(()),

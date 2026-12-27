@@ -21,11 +21,11 @@ fn is_terminal(route: &str) -> bool {
     route.ends_with("_no_home_route") || route.ends_with("_page")
 }
 
-fn joined(head: &str, tail: &str) -> String {
+pub(crate) fn joined(head: &str, tail: &str) -> String {
     format!("{}/{}", head.trim_end_matches('/'), tail.trim_start_matches('/'))
 }
 
-fn below<'r>(mount: &str, route: &'r str) -> &'r str {
+pub(crate) fn below<'r>(mount: &str, route: &'r str) -> &'r str {
     match route.strip_prefix(mount) {
         Some("") if !mount.is_empty() => "/",
         Some(rest) if rest.starts_with('/') => rest,
@@ -37,7 +37,7 @@ fn submenus(item: &Value) -> &[Value] {
     item["submenus"].as_array().map_or(&[], Vec::as_slice)
 }
 
-fn count(items: &[Value]) -> usize {
+pub(crate) fn count(items: &[Value]) -> usize {
     items.iter().map(|i| 1 + count(submenus(i))).sum()
 }
 
@@ -45,7 +45,7 @@ fn first_route(items: &[Value]) -> Option<&str> {
     items.iter().find_map(|item| if submenus(item).is_empty() { item["route"].as_str().filter(|r| !r.is_empty()) } else { first_route(submenus(item)) })
 }
 
-fn variant(declared: Option<&str>, items: &[Value]) -> String {
+pub(crate) fn variant(declared: Option<&str>, items: &[Value]) -> String {
     if let Some(declared) = declared.filter(|v| *v != "AUTO") {
         return declared.into();
     }
@@ -62,7 +62,7 @@ fn variant(declared: Option<&str>, items: &[Value]) -> String {
     .into()
 }
 
-fn page_width(name: Option<&str>) -> Option<&str> {
+pub(crate) fn page_width(name: Option<&str>) -> Option<&str> {
     match name?.trim() {
         "FIXED" | "fixed" => Some("fixed"),
         "FULL_WIDTH" | "fullWidth" => Some("fullWidth"),
@@ -71,11 +71,11 @@ fn page_width(name: Option<&str>) -> Option<&str> {
     }
 }
 
-fn one_of(value: Option<&str>, names: &[&str]) -> Option<String> {
+pub(crate) fn one_of(value: Option<&str>, names: &[&str]) -> Option<String> {
     value.map(|v| v.trim().to_lowercase()).filter(|v| names.contains(&v.as_str()))
 }
 
-fn idle_session(minutes: Option<f64>, warning: Option<i64>, sign_out: Option<&str>, mount: &str) -> Option<Value> {
+pub(crate) fn idle_session(minutes: Option<f64>, warning: Option<i64>, sign_out: Option<&str>, mount: &str) -> Option<Value> {
     let timeout = minutes.filter(|m| *m > 0.0 && m.is_finite())? * 60.0;
     let warning = warning.filter(|w| *w != 0).unwrap_or(60) as f64;
     let sign_out = said(sign_out).unwrap_or(if mount.is_empty() { "/" } else { mount });
@@ -88,7 +88,7 @@ fn idle_session(minutes: Option<f64>, warning: Option<i64>, sign_out: Option<&st
 
 impl Registry {
     /// The nearest page above a route, and its name.
-    fn above(&self, route: &str) -> Option<(String, String)> {
+    pub(crate) fn above(&self, route: &str) -> Option<(String, String)> {
         let mut path = route.trim_end_matches('/');
         while let Some((head, _)) = path.rsplit_once('/').filter(|(head, _)| !head.is_empty()) {
             path = head;
@@ -382,7 +382,7 @@ fn array<'v>(of: &'v Value, name: &str) -> &'v [Value] {
 }
 
 /// A key that goes somewhere or does something; `None` for one that does neither.
-fn shortcut(shortcut: &Value, mount: &str) -> Option<Value> {
+pub(crate) fn shortcut(shortcut: &Value, mount: &str) -> Option<Value> {
     let text = |name: &str| said(shortcut[name].as_str()).map(str::trim);
     let (key, code, route, action) = (text("key"), text("code"), text("route"), text("actionId"));
     if (key.is_none() && code.is_none()) || (route.is_none() && action.is_none()) {

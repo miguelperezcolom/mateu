@@ -205,6 +205,11 @@ impl Drawing<'_> {
         self.button_metadata(props, false)
     }
 
+    /// A list written as data, whose parts are already drawn.
+    pub fn listing_metadata(&self, props: Json) -> Json {
+        metadata("Crud", self.listing(props))
+    }
+
     fn listing(&self, mut props: Json) -> Json {
         let texts = |v: Option<&Value>| {
             v.and_then(Value::as_array).map(|l| l.iter().filter_map(Value::as_str).map(String::from).collect::<Vec<_>>()).unwrap_or_default()

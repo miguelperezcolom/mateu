@@ -1,7 +1,7 @@
 //! From a request to its answer. See DESIGN.md for the map.
 
 pub(crate) mod access;
-mod app;
+pub(crate) mod app;
 pub(crate) mod build;
 pub(crate) mod drawing;
 mod errors;
@@ -58,6 +58,7 @@ struct Parts {
     log: Box<Log>,
     detailed_errors: bool,
     http: crate::http::HttpOptions,
+    definitions: definitions::Definitions,
 }
 
 impl std::fmt::Debug for Mateu {
@@ -75,6 +76,7 @@ pub struct MateuBuilder {
     log: Option<Box<Log>>,
     detailed_errors: Option<bool>,
     http: crate::http::HttpOptions,
+    definitions: definitions::Options,
 }
 
 impl MateuBuilder {
@@ -113,6 +115,36 @@ impl MateuBuilder {
         self
     }
 
+    /// The folder with the pages, routes and sources written in YAML (`MATEU_SPECS_DIR`). It is read once, here.
+    pub fn definitions(mut self, folder: impl Into<std::path::PathBuf>) -> Self {
+        self.definitions.folder = Some(folder.into());
+        self
+    }
+    /// The environment whose file says where the sources are (`MATEU_ENVIRONMENT`).
+    pub fn environment(mut self, name: impl Into<String>) -> Self {
+        self.definitions.environment = Some(name.into());
+        self
+    }
+    /// The address of this server, for the calls it makes to itself (`MATEU_SELF_BASE_URL`): `http://localhost:8080`.
+    pub fn self_base_url(mut self, url: impl Into<String>) -> Self {
+        self.definitions.self_base_url = Some(url.into());
+        self
+    }
+    /// The values of `${secret.X}`; what it does not know is read from `MATEU_SECRET_X`. The browser never gets them.
+    pub fn secrets(mut self, secrets: impl Fn(&str) -> Option<String> + Send + Sync + 'static) -> Self {
+        self.definitions.secrets = Some(Box::new(secrets));
+        self
+    }
+    /// What makes the calls of the sources with `proxy: true`, with the HTTP client of your choice. It must not follow
+    /// redirects: the headers may carry secrets.
+    pub fn fetcher<F>(mut self, fetcher: impl Fn(definitions::Fetch) -> F + Send + Sync + 'static) -> Self
+    where
+        F: Future<Output = Result<definitions::Fetched, String>> + Send + 'static,
+    {
+        self.definitions.fetcher = Some(Box::new(move |fetch| Box::pin(fetcher(fetch))));
+        self
+    }
+
     pub fn build(self) -> Result<Mateu, BuildError> {
         let mut registry = Registry::default();
         for page in self.pages {
@@ -122,12 +154,15 @@ impl MateuBuilder {
             }
         }
         let env = |name: &str| std::env::var(name).ok();
+        let log = self.log.unwrap_or_else(|| Box::new(|line| eprintln!("[mateu] {line}")));
+        let definitions = definitions::Definitions::load(self.definitions, &registry, &*log)?;
         Ok(Mateu(Arc::new(Parts {
+            definitions,
             registry,
             sealer: Sealer::new(self.secret.or_else(|| env("MATEU_UPLOADS_SECRET"))),
             translate: self.translate,
             show: self.show,
-            log: self.log.unwrap_or_else(|| Box::new(|line| eprintln!("[mateu] {line}"))),
+            log,
             detailed_errors: self.detailed_errors.unwrap_or_else(|| env("MATEU_ERRORS_DETAILED").is_some_and(|v| v.eq_ignore_ascii_case("true"))),
             http: self.http,
         })))
@@ -142,6 +177,9 @@ impl Mateu {
 
     pub fn registry(&self) -> &Registry {
         &self.0.registry
+    }
+    pub(crate) fn definitions(&self) -> &definitions::Definitions {
+        &self.0.definitions
     }
     pub(crate) fn sealer(&self) -> &Sealer {
         &self.0.sealer
@@ -182,10 +220,16 @@ impl Mateu {
     async fn handle(&self, rq: &Rq, request: &RequestContext) -> Result<Increment, ActionError> {
         let page = Exchange { mateu: self, request, rq }.of_the_page();
         let rq = page.as_ref().unwrap_or(rq);
-        let exchange = Exchange { mateu: self, request, rq };
         if access::has_unsafe_segments(&rq.route) || rq.consumed_route.as_deref().is_some_and(access::has_unsafe_segments) {
             return Err(Forbidden("route with a dot segment or a backslash".into()).into());
         }
+        let routed = definitions::routed(Exchange { mateu: self, request, rq })?;
+        let exchange = Exchange { mateu: self, request, rq: routed.as_ref().unwrap_or(rq) };
+        self.dispatch(exchange).await.map(|answer| definitions::finished(exchange, answer))
+    }
+
+    async fn dispatch(&self, exchange: Exchange<'_>) -> Result<Increment, ActionError> {
+        let (rq, request) = (exchange.rq, exchange.request);
         if let Some(answer) = exchange.app()? {
             return Ok(answer);
         }

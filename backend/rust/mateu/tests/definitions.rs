@@ -1,0 +1,275 @@
+//! What a definition closes is closed: routes, parts of a page, calls and secrets.
+
+use mateu::definitions::{Fetch, Fetched};
+use mateu::prelude::*;
+use mateu::{BuildError, MateuBuilder};
+use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+/// A folder of definitions of its own, gone with the test.
+struct Folder(PathBuf);
+
+impl Folder {
+    fn with(name: &str, files: &[(&str, &str)]) -> Self {
+        let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("definitions-{name}"));
+        let _ = std::fs::remove_dir_all(&root);
+        for (file, text) in files {
+            let path = root.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        Self(root)
+    }
+    fn server(&self) -> MateuBuilder {
+        Mateu::new().definitions(&self.0).log(|_| {})
+    }
+    fn refused(&self) -> String {
+        let BuildError(why) = self.server().build().unwrap_err();
+        why
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn who(roles: &[&str]) -> RequestContext {
+    RequestContext { identity: Some(Identity::named("ada").roles(roles.iter().copied())), ..RequestContext::default() }
+}
+
+async fn ask(mateu: &Mateu, context: &RequestContext, body: Value) -> Result<Value, String> {
+    mateu.answer(&body, context).await.map_err(|refused| refused.to_string())
+}
+
+const ROUTES: &str = "
+routes:
+  - {route: open, layout: open.yaml}
+  - route: staff
+    layout: secret/staff.yaml
+    access: {roles: [staff]}
+    children:
+      - {route: ':id', layout: member.yaml}
+  - {route: locked, layout: open.yaml, readOnlyUnless: {roles: [boss]}}
+";
+const PAGE: &str = "{type: Form, title: Open, content: [{type: FormField, id: name, label: Name}]}";
+
+fn office(name: &str) -> Folder {
+    Folder::with(name, &[("routes.yaml", ROUTES), ("open.yaml", PAGE), ("secret/staff.yaml", PAGE), ("member.yaml", PAGE), ("loose.yaml", PAGE)])
+}
+
+#[tokio::test]
+async fn a_route_is_closed_whatever_reaches_it() {
+    let folder = office("routes");
+    let mateu = folder.server().build().unwrap();
+    let anybody = RequestContext::default();
+    for route in ["/open", "/loose", "/open?x=1"] {
+        assert!(ask(&mateu, &anybody, json!({"route": route})).await.unwrap()["fragments"][0]["component"].is_object(), "{route}");
+    }
+    for route in [
+        "/staff",
+        "staff/",
+        "/staff/7",
+        "/staff?x=1",
+        "/staff/7/deeper",
+        "/secret/staff",
+        "/Secret/Staff",
+        "/member",
+        "/locked",
+        "/open/../staff",
+        "/open/%2e%2e/staff",
+    ] {
+        assert!(ask(&mateu, &anybody, json!({"route": route})).await.is_err(), "{route}");
+    }
+    for route in ["/staff", "/staff/7", "/secret/staff"] {
+        assert!(ask(&mateu, &who(&["staff"]), json!({"route": route})).await.is_ok(), "{route}");
+    }
+    assert!(ask(&mateu, &who(&["boss"]), json!({"route": "/locked"})).await.is_ok());
+}
+
+#[tokio::test]
+async fn a_catalogue_or_a_file_outside_is_no_page() {
+    let folder = office("catalogue");
+    let mateu = folder.server().build().unwrap();
+    for route in ["/routes", "/../routes", "/%2e%2e/x", "/nothing", "/%ff", "/open/%zz", "//", "/:id"] {
+        let answer = ask(&mateu, &RequestContext::default(), json!({"route": route})).await;
+        assert!(answer.is_err() || answer.as_ref().unwrap()["messages"][0]["variant"] == "error", "{route}: {answer:?}");
+    }
+}
+
+#[tokio::test]
+async fn the_gates_of_an_interface_hold_for_its_files() {
+    let files = [
+        ("admin.yaml", "{type: UI, basePath: /admin, home: people, access: {roles: [admin]}, routes: [admin-routes.yaml]}"),
+        ("admin-routes.yaml", "type: Routes\nbasePath: admin\nroutes:\n  - {route: people, layout: people.yaml}\n"),
+        ("people.yaml", PAGE),
+    ];
+    let folder = Folder::with("interface", &files);
+    let mateu = folder.server().build().unwrap();
+    for route in ["/admin", "/admin/people", "/people"] {
+        assert!(ask(&mateu, &who(&["staff"]), json!({"route": route})).await.is_err(), "{route}");
+        assert!(ask(&mateu, &who(&["admin"]), json!({"route": route})).await.is_ok(), "{route}");
+    }
+    let from_the_shell = json!({"route": "/people", "consumedRoute": "/admin"});
+    assert!(ask(&mateu, &who(&["staff"]), from_the_shell).await.is_err());
+}
+
+#[ui("/payroll", title = "Payroll")]
+#[derive(Default)]
+struct Payroll {
+    month: String,
+}
+
+#[tokio::test]
+async fn a_screen_in_code_is_open_where_its_routes_say() {
+    let routes = "routes:\n  - {route: 'hr/:month', viewModel: Payroll, access: {roles: [hr]}}\n";
+    let folder = Folder::with("bound", &[("routes.yaml", routes)]);
+    let mateu = folder.server().page::<Payroll>().build().unwrap();
+    for body in
+        [json!({"route": "/hr/may"}), json!({"route": "/payroll"}), json!({"serverSideType": "Payroll"}), json!({"serverSideType": "Payroll", "route": "/x"})]
+    {
+        assert!(ask(&mateu, &who(&["staff"]), body.clone()).await.is_err(), "{body}");
+    }
+    let answer = ask(&mateu, &who(&["hr"]), json!({"route": "/hr/may"})).await.unwrap();
+    assert_eq!(answer["fragments"][0]["state"]["month"], "may");
+    assert_eq!(answer["fragments"][0]["data"]["_routeParams"], json!({"month": "may"}));
+}
+
+const PARTS: &str = "
+layout:
+  type: VerticalLayout
+  content:
+    - {type: Partial, ref: pay, eyesOnly: {roles: [hr]}}
+    - {type: FormField, id: grade, readOnlyUnless: {roles: [hr]}}
+    - {type: Button, label: Erase, actionId: erase}
+    - {type: Button, label: Archive, actionId: archive}
+    - {type: RouteLink, label: Staff, route: staff}
+    - {type: Text, text: hello, access: hr}
+actions:
+  - {id: erase, access: {roles: [hr]}, restAction: {source: {url: 'https://x.example/${state.grade}', method: DELETE, proxy: true, headers: {K: '${secret.KEY}'}}}}
+  - {id: raise, restAction: {source: {url: 'https://x.example/${state.grade}/${state.salary}', proxy: true, headers: {K: '${secret.KEY}'}}}}
+";
+
+fn parts(name: &str) -> Folder {
+    let files = [
+        (
+            "routes.yaml",
+            "routes:\n  - {route: page, layout: page.yaml, state: {grade: 3, salary: 1000}}\n  - {route: staff, layout: page.yaml, access: {roles: [hr]}}\n",
+        ),
+        ("page.yaml", PARTS),
+        ("partials/pay.yaml", "content: [{type: FormField, id: salary}]"),
+        ("actions.yaml", "actions: [{id: archive, access: {roles: [hr]}}]"),
+    ];
+    Folder::with(name, &files)
+}
+
+#[tokio::test]
+async fn what_the_caller_may_not_see_does_not_travel() {
+    let folder = parts("parts");
+    let mateu = folder.server().build().unwrap();
+    let body = json!({"route": "/page", "componentState": {"salary": 5}});
+    let answer = ask(&mateu, &who(&["staff"]), body.clone()).await.unwrap();
+    let text = answer.to_string();
+    for hidden in ["\"salary\"", "1000", "hello", "RouteLink", "KEY", "erase\",\"restAction"] {
+        assert!(!text.contains(hidden), "{hidden} in {text}");
+    }
+    let children = answer["fragments"][0]["component"]["children"][0]["children"].as_array().unwrap();
+    let of = |id: &str| children.iter().find(|c| c["metadata"]["fieldId"] == id || c["metadata"]["actionId"] == id).unwrap();
+    assert_eq!(of("grade")["metadata"]["readOnly"], true);
+    assert_eq!((&of("erase")["metadata"]["disabled"], &of("archive")["metadata"]["disabled"]), (&json!(true), &json!(true)));
+    let whole = ask(&mateu, &who(&["hr"]), body).await.unwrap();
+    assert_eq!(whole["fragments"][0]["component"]["children"][0]["children"].as_array().unwrap().len(), 6);
+    assert!(!whole.to_string().contains("secret.KEY"));
+}
+
+type Calls = Arc<Mutex<Vec<Fetch>>>;
+
+fn recording(answer: Fetched) -> (Calls, impl Fn(Fetch) -> std::future::Ready<Result<Fetched, String>> + Send + Sync + 'static) {
+    let calls = Calls::default();
+    let into = calls.clone();
+    (calls, move |fetch| {
+        into.lock().unwrap().push(fetch);
+        std::future::ready(Ok(answer.clone()))
+    })
+}
+
+fn fetch(id: &str, state: Value) -> Value {
+    json!({"route": "/page", "actionId": "__restfetch__", "componentState": state, "parameters": {"_sourceKind": "action", "_sourceId": id}})
+}
+
+#[tokio::test]
+async fn the_server_calls_only_what_the_page_declares_with_what_the_page_says() {
+    let folder = parts("calls");
+    let (calls, fetcher) = recording(Fetched { status: 200, body: r#"{"done": true}"#.into() });
+    let mateu = folder.server().fetcher(fetcher).secrets(|name| (name == "KEY").then(|| "s3cret".into())).build().unwrap();
+    let state = json!({"grade": "../9", "salary": 9, "url": "https://evil.example"});
+    let answer = ask(&mateu, &who(&["staff"]), fetch("raise", state.clone())).await.unwrap();
+    assert_eq!(answer["appData"], json!({"_restfetch": {"done": true}}));
+    // The grade is read-only and the salary hidden for the caller: the call has the ones of the page.
+    let made = calls.lock().unwrap().remove(0);
+    assert_eq!((made.method.as_str(), made.url.as_str()), ("GET", "https://x.example/3/1000"));
+    assert!(made.headers.contains(&("K".into(), "s3cret".into())));
+    assert!(!answer.to_string().contains("s3cret"));
+
+    let answer = ask(&mateu, &who(&["staff"]), fetch("erase", state.clone())).await.unwrap();
+    assert_eq!(answer["appData"], json!({"_restfetch": {}}));
+    assert!(calls.lock().unwrap().is_empty(), "an action refused to the caller was run");
+
+    ask(&mateu, &who(&["hr"]), fetch("raise", state)).await.unwrap();
+    assert_eq!(calls.lock().unwrap().remove(0).url, "https://x.example/..%2F9/9");
+}
+
+#[tokio::test]
+async fn a_failed_call_says_what_the_service_says() {
+    let folder = parts("failed");
+    let body = r#"{"message": "No\u0000 room", "errors": [{"field": "/a/b", "message": "taken"}, 5, {"loc": ["body", "c"], "msg": "bad"}]}"#;
+    let (_, fetcher) = recording(Fetched { status: 422, body: body.into() });
+    let mateu = folder.server().fetcher(fetcher).build().unwrap();
+    let answer = ask(&mateu, &who(&["hr"]), fetch("raise", json!({}))).await.unwrap();
+    let expected = json!({"status": 422, "message": "Request failed (HTTP 422)", "detail": "No room", "fieldErrors": {"a.b": "taken", "c": "bad"}});
+    assert_eq!(answer["appData"]["_restfetchError"], expected);
+}
+
+#[tokio::test]
+async fn a_call_of_the_browser_is_not_the_servers() {
+    let page = "{type: Form, actions: [{id: go, restAction: {source: people}}, {id: up, restAction: {source: guarded}}], content: []}";
+    let sources = "sources:\n  - {name: people, source: {url: 'https://x.example'}}\n  - {name: guarded, stepUp: true, source: {url: 'https://x.example'}}\n";
+    let folder = Folder::with("direct", &[("page.yaml", page), ("sources.yaml", sources)]);
+    let (calls, fetcher) = recording(Fetched { status: 200, body: String::new() });
+    let mateu = folder.server().fetcher(fetcher).build().unwrap();
+    for id in ["go", "up"] {
+        assert!(ask(&mateu, &RequestContext::default(), fetch(id, json!({}))).await.is_err(), "{id}");
+    }
+    for odd in [json!({"route": 7, "actionId": "__restfetch__"}), json!({"route": "/page", "actionId": "__restfetch__", "parameters": {"_sourceId": {}}})] {
+        assert_eq!(ask(&mateu, &RequestContext::default(), odd).await.unwrap()["appData"], json!({"_restfetch": {}}));
+    }
+    assert!(calls.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_folder_with_a_mistake_does_not_start() {
+    let cases: [(&str, &[(&str, &str)], &str); 11] = [
+        ("yaml", &[("routes.yaml", "routes:\n  - {route: a, access: {roles: [x]}\n")], "routes.yaml: line"),
+        ("gate", &[("a.yaml", "{type: Form, eyesOnly: {role: admin}}")], "a.yaml: 'eyesOnly' takes roles"),
+        ("layout", &[("routes.yaml", "routes: [{route: a, layout: none.yaml}]")], "none.yaml"),
+        ("partial", &[("a.yaml", "{type: Form, content: [{type: Partial, ref: none}]}")], "a.yaml: there is no partial 'none'"),
+        ("outside", &[("a.yaml", "{type: Form, content: [{type: Partial, ref: ../../../a.yaml}]}")], "there is no partial"),
+        (
+            "cycle",
+            &[("a.yaml", "{type: Form, content: [{type: Partial, ref: p}]}"), ("partials/p.yaml", "content: [{type: Partial, ref: p}]")],
+            "inside itself",
+        ),
+        ("component", &[("a.yaml", "{type: Form, content: [{type: ComponentRef, ref: x}]}")], "is not a component"),
+        ("step-up", &[("a.yaml", "{type: Form, actions: [{id: x, stepUp: true}]}")], "'stepUp' only counts"),
+        ("delta", &[("a.yaml", "{viewModel: Payroll, layoutDelta: {hide: [month]}}")], "not supported"),
+        ("twice", &[("sources.yaml", "sources: [{name: s}]"), ("b.yaml", "{type: Sources, sources: [{name: s}]}")], "declared twice"),
+        ("type", &[("a.yaml", "{type: Form, content: [{type: FormField, id: a, fieldType: money}]}")], "is not a field type"),
+    ];
+    for (name, files, expected) in cases {
+        let why = Folder::with(&format!("wrong-{name}"), files).refused();
+        assert!(why.contains(expected), "{name}: {why}");
+    }
+    assert!(Mateu::new().definitions("/nowhere/at/all").build().is_err());
+}

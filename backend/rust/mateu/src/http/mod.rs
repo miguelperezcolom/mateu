@@ -92,6 +92,9 @@ fn digest(mateu: &Mateu) -> String {
     for page in mateu.registry().pages() {
         sha.update(format!("{page:?}").replace("0x", ""));
     }
+    for (name, page) in mateu.definitions().specs.pages() {
+        sha.update(format!("{name}{}", page.file));
+    }
     sha.finalize().iter().take(8).map(|b| format!("{b:02x}")).collect()
 }
 
