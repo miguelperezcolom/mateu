@@ -10,7 +10,7 @@ use super::increment::Increment;
 use super::naming::action_id;
 use super::request::{Exchange, Rq};
 use super::rows;
-use super::state::nested_state;
+use super::state::{Unread, nested_state};
 use super::validation;
 use crate::Model;
 use crate::component::{Json, Prop};
@@ -49,13 +49,13 @@ impl Exchange<'_> {
         access::ensure_may_open(self.request.identity.as_ref(), meta)?;
         let state = with_islands(&self.rq.component_state, meta);
         let mut page = (meta.create)();
-        let blanks = drawing.bind(&mut *page, &state);
+        let unread = drawing.bind(&mut *page, &state);
         self.name_the_record(&mut *page);
         page.open(self.request);
         if self.rq.is_load() {
             return Ok(drawing.page_answer(&*page, self.rq));
         }
-        self.run(&mut drawing, page, &state, &blanks).await
+        self.run(&mut drawing, page, &state, &unread).await
     }
 
     /// `hotels/:id`: the page's `id` is the route's, whatever the browser says.
@@ -70,7 +70,7 @@ impl Exchange<'_> {
         }
     }
 
-    async fn run(&self, drawing: &mut Drawing<'_>, mut page: Box<dyn Model>, state: &Json, blanks: &[String]) -> Result<Increment, ActionError> {
+    async fn run(&self, drawing: &mut Drawing<'_>, mut page: Box<dyn Model>, state: &Json, unread: &[Unread]) -> Result<Increment, ActionError> {
         let (rq, meta) = (self.rq, page.meta());
         let id = rq.action_id.as_str();
         if let Some(answer) = rows::row_action(drawing, meta, rq) {
@@ -84,7 +84,7 @@ impl Exchange<'_> {
         self.ensure_offered(drawing, of, &target, state)?;
         let action = target.action;
         if (action.toolbar.is_some() || action.button.is_some()) && action.for_grid().is_none() {
-            let broken = drawing.violations(&*page, blanks);
+            let broken = drawing.violations(&*page, unread);
             if !broken.is_empty() {
                 return Err(UserError::titled(validation::TITLE, validation::described(&broken)).into());
             }

@@ -4,6 +4,7 @@ use super::access;
 use super::drawing::Drawing;
 use super::naming::humanize;
 use super::rows;
+use super::state::Unread;
 use crate::Model;
 use crate::meta::{FieldMeta, TypeMeta};
 use serde_json::{Value, json};
@@ -11,6 +12,7 @@ use serde_json::{Value, json};
 pub const TITLE: &str = "There are validation errors";
 const OPEN_LENGTH: i64 = 2_147_483_647;
 const REQUIRED: &str = "Cannot be empty";
+const NOT_READ: &str = "Not a valid value";
 const MAX_DEPTH: usize = 8;
 
 fn plain(n: f64) -> String {
@@ -126,34 +128,33 @@ impl Drawing<'_> {
         self.validated(row).filter(|f| f.hidden.is_none() && !f.hidden_in_list)
     }
 
-    /// Everything wrong in the form, as the user reads it. `blanks`: the numbers and dates that came empty for a
-    /// field whose type cannot be.
-    pub fn violations(&self, page: &dyn Model, blanks: &[String]) -> Vec<String> {
+    /// Everything wrong in the form, as the user reads it. `unread`: what `bind` could not read.
+    pub fn violations(&self, page: &dyn Model, unread: &[Unread]) -> Vec<String> {
         let mut out = vec![];
-        self.add_violations(page, "", 0, blanks, &mut out);
+        self.add_violations(page, "", 0, unread, &mut out);
         out
     }
 
-    fn add_violations(&self, page: &dyn Model, prefix: &str, depth: usize, blanks: &[String], out: &mut Vec<String>) {
-        if page.hooks().validations().is_some() {
-            return;
-        }
+    fn add_violations(&self, page: &dyn Model, prefix: &str, depth: usize, unread: &[Unread], out: &mut Vec<String>) {
+        // A page that says its own rules says them all; what could not be read is wrong whatever they are.
+        let checked = page.hooks().validations().is_none();
         for field in self.validated(page.meta()).filter(|f| f.hidden_when().is_none()) {
             let id = format!("{prefix}{}", field.id);
             if field.inline && field.nested().is_some() {
                 if let Some(nested) = page.field(field.id).and_then(|f| f.model())
                     && depth < MAX_DEPTH
                 {
-                    self.add_violations(nested, &format!("{id}-"), depth + 1, blanks, out);
+                    self.add_violations(nested, &format!("{id}-"), depth + 1, unread, out);
                 }
                 continue;
             }
             let label = field.label.clone().unwrap_or_else(|| humanize(field.id));
             let Some(value) = page.field(field.id) else { continue };
-            if blanks.contains(&id) {
-                out.push(format!("{label}: {}", self.t(REQUIRED)));
+            if let Some(why) = why_unread(unread, &id) {
+                out.push(format!("{label}: {}", self.t(why)));
                 continue;
             }
+            let broken = |field: &FieldMeta, value: &Value| if checked { broken(field, value) } else { vec![] };
             out.extend(broken(field, &value.to_wire()).iter().map(|m| format!("{label}: {}", self.t(m))));
             let (Some(row), Some(rows)) = (field.row(), value.rows()) else { continue };
             if !rows::edited_in_place(self, field) {
@@ -163,7 +164,8 @@ impl Drawing<'_> {
                 for cell in self.row_cells(row) {
                     let value = item.field(cell.id).map(|f| f.to_wire()).unwrap_or_default();
                     let name = cell.label.clone().unwrap_or_else(|| humanize(cell.id));
-                    out.extend(broken(cell, &value).iter().map(|m| format!("{label} {} · {name}: {}", i + 1, self.t(m))));
+                    let wrong = why_unread(unread, &format!("{id}[{i}].{}", cell.id)).map_or_else(|| broken(cell, &value), |why| vec![why.into()]);
+                    out.extend(wrong.iter().map(|m| format!("{label} {} · {name}: {}", i + 1, self.t(m))));
                 }
             }
         }
@@ -227,4 +229,8 @@ pub fn unreadable_pattern(page: &TypeMeta) -> Option<String> {
 
 pub fn described(broken: &[String]) -> String {
     broken.iter().map(|b| format!("• {b}")).collect::<Vec<_>>().join("\n")
+}
+
+fn why_unread(unread: &[Unread], key: &str) -> Option<&'static str> {
+    unread.iter().find(|u| u.key == key).map(|u| if u.blank { REQUIRED } else { NOT_READ })
 }

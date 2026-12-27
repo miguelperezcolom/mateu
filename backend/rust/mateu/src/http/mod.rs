@@ -6,7 +6,7 @@ pub use security::SecurityHeaders;
 
 use crate::Mateu;
 use crate::context::{Identity, RequestContext};
-use crate::effect::{Forbidden, UserError};
+use crate::effect::Forbidden;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -153,9 +153,10 @@ impl Http {
             base_url: self.base_url.clone(),
             correlation_id: correlation_id.clone(),
         };
-        let answer = match serde_json::from_slice::<Value>(&request.body) {
-            Ok(body) if body.is_object() => self.mateu.answer(&body, &context).await,
-            _ => Ok(self.mateu.error(UserError::new("The request is not valid").into(), "", &correlation_id)),
+        let body = if request.body.trim_ascii().is_empty() { b"{}" } else { &request.body[..] };
+        let answer = match serde_json::from_slice::<Value>(body) {
+            Ok(body) => self.mateu.answer(&body, &context).await,
+            Err(why) => Ok(self.mateu.error(why.into(), "", &correlation_id)),
         };
         let response = match answer {
             Ok(answer) if streamed => Response::new(200)

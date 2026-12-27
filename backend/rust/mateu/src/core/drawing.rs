@@ -189,3 +189,25 @@ fn count_visible(page: &TypeMeta, visiting: &mut Vec<&'static str>) -> usize {
 pub fn is_technical_id(field: &FieldMeta) -> bool {
     field.id == "id" && !field.editable_only_when_creating && !field.generated_value
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    #[test]
+    fn the_shared_corpus_of_tab_paths() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../conformance/client/tab-paths.json");
+        let corpus: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let (mateu, request) = (Mateu::new().build().unwrap(), RequestContext::default());
+        let keys = |value: &'_ Value| value.as_array().unwrap().iter().map(|k| k.as_str().map(String::from)).collect::<Vec<_>>();
+        for case in corpus["selected"].as_array().unwrap() {
+            let drawing =
+                keys(&case["ancestors"]).iter().fold(Drawing::new(&mateu, &request, case["path"].as_str().unwrap()), |d, key| d.within_tab(key.as_deref()));
+            let own = keys(&case["keys"]);
+            let selected = drawing.routed_tab(&own.iter().map(Option::as_deref).collect::<Vec<_>>());
+            let at = selected.and_then(|s| own.iter().position(|k| k.as_ref() == Some(&s))).map_or(-1, |i| i as i64);
+            assert_eq!(at, case["expected"].as_i64().unwrap(), "{}", case["name"]);
+        }
+    }
+}

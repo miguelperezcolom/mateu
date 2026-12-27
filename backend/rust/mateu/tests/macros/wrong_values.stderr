@@ -1,0 +1,108 @@
+error[E0277]: this option does not take a `{integer}`
+ --> tests/macros/wrong_values.rs:6:21
+  |
+6 |     #[field(label = 3)]
+  |                     ^ the trait `mateu::__private::Assign<String>` is not implemented for `{integer}`
+  |
+  = help: the following other types implement trait `mateu::__private::Assign<T>`:
+            `f64` implements `mateu::__private::Assign<Option<f64>>`
+            `f64` implements `mateu::__private::Assign<Option<mateu::__private::Value>>`
+            `f64` implements `mateu::__private::Assign<f64>`
+            `i32` implements `mateu::__private::Assign<Option<f64>>`
+            `i32` implements `mateu::__private::Assign<Option<i64>>`
+            `i32` implements `mateu::__private::Assign<Option<mateu::__private::Value>>`
+            `i32` implements `mateu::__private::Assign<Option<u32>>`
+            `i32` implements `mateu::__private::Assign<f64>`
+          and $N others
+
+error[E0277]: `Duration` cannot be a field of a screen
+ --> tests/macros/wrong_values.rs:8:11
+  |
+8 |     when: std::time::Duration,
+  |           ^^^^^^^^^^^^^^^^^^^ the trait `FieldValue` is not implemented for `Duration`
+  |
+  = note: use a text, a number, a bool, an Option or a Vec of them, an enum with #[derive(Choices)], a #[model] struct or a Component
+  = note: or implement `mateu::FieldValue` for it, or leave the field out with #[field(ignored)]
+  = help: the following other types implement trait `FieldValue`:
+            A
+            BTreeMap<String, String>
+            Box<T>
+            Option<T>
+            String
+            Vec<T>
+            bool
+            f32
+          and $N others
+
+error[E0277]: the trait bound `Duration: AnyField` is not satisfied
+ --> tests/macros/wrong_values.rs:3:1
+  |
+3 | #[ui("/a", title = "A")]
+  | ^^^^^^^^^^^^^^^^^^^^^^^^ the trait `FieldValue` is not implemented for `Duration`
+  |
+  = help: the following other types implement trait `FieldValue`:
+            A
+            BTreeMap<String, String>
+            Box<T>
+            Option<T>
+            String
+            Vec<T>
+            bool
+            f32
+          and $N others
+  = note: required for `Duration` to implement `AnyField`
+  = note: required for the cast from `&Duration` to `&dyn AnyField`
+  = note: this error originates in the attribute macro `ui` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: the trait bound `Duration: AnyField` is not satisfied
+ --> tests/macros/wrong_values.rs:3:1
+  |
+3 | #[ui("/a", title = "A")]
+  | ^^^^^^^^^^^^^^^^^^^^^^^^ the trait `FieldValue` is not implemented for `Duration`
+  |
+  = help: the following other types implement trait `FieldValue`:
+            A
+            BTreeMap<String, String>
+            Box<T>
+            Option<T>
+            String
+            Vec<T>
+            bool
+            f32
+          and $N others
+  = note: required for `Duration` to implement `AnyField`
+  = note: required for the cast from `&mut Duration` to `&mut dyn AnyField`
+  = note: this error originates in the attribute macro `ui` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: an action cannot return `Duration`
+  --> tests/macros/wrong_values.rs:14:20
+   |
+14 |     fn save(&self) -> std::time::Duration {
+   |                    ^ the trait `IntoEffect` is not implemented for `Duration`
+   |
+   = note: it can return: (), Effect, Message, UiCommand, a Component, a String (shown as a message), a Vec or an Option of them, or a Result of any
+   = help: the following other types implement trait `IntoEffect`:
+             &str
+             ()
+             Effect
+             Option<T>
+             PageBanner
+             Result<T, E>
+             String
+             UiCommand
+           and $N others
+
+error[E0277]: an action cannot ask for a `u8`
+  --> tests/macros/wrong_values.rs:18:27
+   |
+18 |     fn send(&self, _text: u8) {}
+   |                           ^^ the trait `FromCall<'_>` is not implemented for `u8`
+   |
+   = note: it can ask for: &Call, Event, Clicked<Row>, Selected<Row>, Parameters, Option<Identity>
+   = help: the following other types implement trait `FromCall<'a>`:
+             `&'a Call` implements `FromCall<'a>`
+             `Clicked<T>` implements `FromCall<'_>`
+             `Event` implements `FromCall<'_>`
+             `Option<Identity>` implements `FromCall<'_>`
+             `Parameters` implements `FromCall<'_>`
+             `Selected<T>` implements `FromCall<'_>`

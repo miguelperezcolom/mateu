@@ -32,7 +32,7 @@ macro_rules! cases {
 
 macro_rules! areas {
     ($($area:ident)*) => {
-        $(mod $area;)*
+        $(pub mod $area;)*
         /// The name of the page a case is about.
         pub fn page_of(case: &str) -> Option<&'static str> {
             None$(.or_else(|| $area::page_of(case)))*

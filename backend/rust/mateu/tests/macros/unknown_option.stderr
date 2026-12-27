@@ -1,0 +1,29 @@
+error: unknown option `titel`: did you mean `title`?
+ --> tests/macros/unknown_option.rs:3:12
+  |
+3 | #[ui("/a", titel = "A")]
+  |            ^^^^^
+
+error: unknown option `requird`: did you mean `required`?
+ --> tests/macros/unknown_option.rs:6:13
+  |
+6 |     #[field(requird)]
+  |             ^^^^^^^
+
+error: `date` takes no value
+ --> tests/macros/unknown_option.rs:8:13
+  |
+8 |     #[field(date = "today")]
+  |             ^^^^
+
+error: expected one of: any, none, one, many
+  --> tests/macros/unknown_option.rs:16:26
+   |
+16 |     #[button(selection = "several")]
+   |                          ^^^^^^^^^
+
+error: cannot find attribute `buton` in this scope
+  --> tests/macros/unknown_option.rs:14:7
+   |
+14 |     #[buton]
+   |       ^^^^^

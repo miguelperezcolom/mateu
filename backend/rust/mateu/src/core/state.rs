@@ -15,6 +15,14 @@ use serde_json::{Value, json};
 pub const SEAL: &str = "_pageSeal";
 const MAX_DEPTH: usize = 16;
 
+/// A posted value the field could not take: the page keeps the one it starts with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Unread {
+    /// `lines[0].quantity` for a row.
+    pub key: String,
+    pub blank: bool,
+}
+
 pub fn random_id() -> String {
     let mut bytes = [0u8; 16];
     if getrandom::fill(&mut bytes).is_err() {
@@ -158,19 +166,18 @@ impl Drawing<'_> {
         }
     }
 
-    /// Fills a new page with the state the browser posted. Answers the keys of the values that came empty and whose
-    /// field cannot be.
-    pub fn bind(&self, page: &mut dyn Model, state: &Json) -> Vec<String> {
+    /// Fills a new page with the state the browser posted. Answers what could not be read.
+    pub fn bind(&self, page: &mut dyn Model, state: &Json) -> Vec<Unread> {
         let sealed = state.get(SEAL).and_then(Value::as_str);
         let address = self.address(page.meta());
         let sealed = sealed.and_then(|s| self.mateu.sealer().open(&self.about(page.meta(), &address), s)).unwrap_or_default();
-        let mut blanks = vec![];
-        self.bind_at(page, state, &sealed, "", false, 0, &mut blanks);
-        blanks
+        let mut unread = vec![];
+        self.bind_at(page, state, &sealed, "", false, 0, &mut unread);
+        unread
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn bind_at(&self, page: &mut dyn Model, state: &Json, sealed: &Json, prefix: &str, shut: bool, depth: usize, blanks: &mut Vec<String>) {
+    fn bind_at(&self, page: &mut dyn Model, state: &Json, sealed: &Json, prefix: &str, shut: bool, depth: usize, unread: &mut Vec<Unread>) {
         let meta = page.meta();
         let mut written: Vec<&FieldMeta> = vec![];
         for field in meta.fields.iter().filter(|f| access::may_read(self.who(), f) && !matches!(f.kind, Kind::Component)) {
@@ -191,17 +198,17 @@ impl Drawing<'_> {
                     continue;
                 }
                 if let Some(nested) = page.field_mut(field.id).and_then(|f| f.model_mut()) {
-                    self.bind_at(nested, &posted, sealed, &under, shut, depth + 1, blanks);
+                    self.bind_at(nested, &posted, sealed, &under, shut, depth + 1, unread);
                 }
             } else if field.row().is_some() {
-                self.bind_rows(page, field, state, sealed.get(&key), &key, shut, depth, blanks);
+                self.bind_rows(page, field, state, sealed.get(&key), &key, shut, depth, unread);
             } else if let Some(value) = sealed.get(&key) {
                 self.assign(page, field, value);
             } else if let Some(value) = state.get(field.id).filter(|_| !shut) {
                 if self.assign(page, field, value) {
                     written.push(field);
-                } else if is_blank(value) {
-                    blanks.push(key);
+                } else {
+                    unread.push(Unread { key, blank: is_blank(value) });
                 }
             }
         }
@@ -235,7 +242,7 @@ impl Drawing<'_> {
         key: &str,
         shut: bool,
         depth: usize,
-        blanks: &mut Vec<String>,
+        unread: &mut Vec<Unread>,
     ) {
         let sealed = sealed.and_then(Value::as_array);
         let in_place = rows::edited_in_place(self, field);
@@ -260,7 +267,7 @@ impl Drawing<'_> {
             rows.set_rows(bound.len(), &mut |i, row| {
                 let mut missing = vec![];
                 self.bind_at(row, &bound[i].0, bound[i].1, "", shut, depth + 1, &mut missing);
-                blanks.extend(missing.iter().map(|column| format!("{key}[{i}].{column}")));
+                unread.extend(missing.into_iter().map(|u: Unread| Unread { key: format!("{key}[{i}].{}", u.key), ..u }));
             });
         }
     }

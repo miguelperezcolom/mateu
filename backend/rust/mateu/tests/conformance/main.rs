@@ -150,6 +150,7 @@ async fn actual(mateu: &Mateu, case: &str, page: &str) -> Result<Value, String> 
     };
     let context = RequestContext { correlation_id: "abc123".into(), ..RequestContext::default() };
     let action = body["actionId"].as_str().unwrap_or_default().to_string();
+    let body = fixtures::listings::sealed(mateu, body);
     let answer = mateu.answer(&body, &context).await.unwrap_or_else(|refused| mateu.error(refused.into(), &action, "abc123"));
     let (mut said, mut typed) = (answer.clone(), through_the_types(&answer)?);
     without_kpi_types(&mut said);
@@ -182,7 +183,8 @@ fn dump(case: &str, actual: &Value, expected: &Value) {
 async fn check(mateu: &Mateu, case: &str) -> Result<(), String> {
     let page = fixtures::page_of(case).ok_or("no fixture")?;
     let expected = normalise(&read(&corpus().join(case).join("expected.json")).ok_or("no expected.json")?);
-    let actual = actual(mateu, case, page).await?;
+    let own = fixtures::definitions::server_of(case);
+    let actual = actual(own.as_ref().unwrap_or(mateu), case, page).await?;
     match normalise::difference(&actual, &expected, "$") {
         None => Ok(()),
         Some(at) => {
