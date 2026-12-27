@@ -168,7 +168,7 @@ export class MateuCommandCenter extends LitElement {
     private navigateTo(route: string, label: string) {
         // leaving the screen asks about unsaved changes like the menu, the palette and the
         // breadcrumbs do (W-3) — «stay» keeps the palette where it was
-        if (!dirtyGuard.confirmLeave()) return
+        if (!dirtyGuard.confirmLeave(() => this.navigateTo(route, label))) return
         pushRecentRoute(this.app?.serverSideType ?? '', { route, label })
         this.close()
         for (const type of ['route-changed', 'navigate-to-requested']) {

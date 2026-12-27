@@ -6,8 +6,7 @@ import { currentSwitcherOption, filterSwitcherOptions, switcherPick, switcherRou
 import { fetchExternalJson } from "@infra/http/externalOptions.ts";
 import { contextOptionsOf } from "@infra/ui/appSources.ts";
 import { interpolate, templateResolver } from "@infra/ui/interpolation.ts";
-import { navigateToRoute } from "@infra/ui/rowRoute.ts";
-import { dirtyGuard } from "@infra/ui/dirtyGuard.ts";
+import { leaveToRoute } from "@infra/ui/rowRoute.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import { activatableFocusStyles } from "@infra/a11y/focusStyles.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
@@ -69,8 +68,7 @@ export class MateuRecordSwitcher extends LitElement {
         const route = switcherRoute(switcher, value, this.state ?? {},
             (template, state) => interpolate(template, state, this.data))
         if (route) {
-            if (!dirtyGuard.confirmLeave()) return
-            navigateToRoute(this, route)
+            leaveToRoute(this, route)
             return
         }
         this.dispatchEvent(new CustomEvent('action-requested', {

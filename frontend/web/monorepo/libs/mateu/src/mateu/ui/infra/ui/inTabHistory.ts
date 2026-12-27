@@ -50,16 +50,20 @@ export const noteTabShows = (key: string, showsList: boolean, win: Win = window)
     }
 }
 
+/** Whether a popstate is the one our own `history.back()` fired. Asked before anything else, once per popstate. */
+export const isOwnTabPop = (): boolean => {
+    if (swallow === 0) return false
+    swallow--
+    return true
+}
+
 /**
  * A popstate: `ours` when it is the one our own `history.back()` fired (nothing to load); `left`
  * when the user left a tab's entry (Back from a record): the page is drawn again, its list with it;
  * `none` for any other move.
  */
 export const noteTabPop = (state: unknown): 'ours' | 'left' | 'none' => {
-    if (swallow > 0) {
-        swallow--
-        return 'ours'
-    }
+    if (isOwnTabPop()) return 'ours'
     const key = state && typeof state === 'object' ? (state as Record<string, unknown>)[TAB_ENTRY] : undefined
     let left = false
     for (const k of [...open]) if (k !== key) { open.delete(k); left = true }

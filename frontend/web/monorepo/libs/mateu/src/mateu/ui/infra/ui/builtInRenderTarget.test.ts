@@ -7,6 +7,7 @@ vi.mock('@infra/http/AxiosMateuApiClient', () => ({ mateuApiClient: { runAction:
 import { contentViewFor, GENERATED_HOST_ID, GENERATED_SCREEN_ID, overlayOf, renderScreenInShell } from './builtInRenderTarget'
 import { UIFragmentAction } from '@mateu/shared/apiClients/dtos/UIFragmentAction'
 import { dirtyGuard } from './dirtyGuard'
+import { leaveQuestion } from './leaveQuestion.testkit'
 
 /**
  * The shell's own render target for a generated screen: it finds the content area the chat
@@ -174,7 +175,7 @@ describe('renderScreenInShell', () => {
         const { ux, chat } = shell()
         runAction.mockResolvedValue({ fragments: [fragment] })
         dirtyGuard.markDirty()
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const confirm = leaveQuestion().mockReturnValue(false)
         try {
             await renderScreenInShell(chat, { yaml: 'type: Text', target: 'content' })
             expect(confirm).toHaveBeenCalledTimes(1)

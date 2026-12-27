@@ -21,7 +21,7 @@ import { shellActionFor } from "@infra/ui/shellFlows.ts";
 import { notify } from "@application/Notifier.ts";
 import { icon } from "@infra/ui/renderers/neutralIcon.ts";
 import { fabPosition, onFabRail } from "@infra/ui/layout/fabRail.ts";
-import { navigateToRoute } from "@infra/ui/rowRoute.ts";
+import { leaveToRoute } from "@infra/ui/rowRoute.ts";
 import { dirtyGuard } from "@infra/ui/dirtyGuard.ts";
 import { isLazyRoute } from "@infra/ui/mateu-when-visible.ts";
 import MenuOption from "@mateu/shared/apiClients/dtos/componentmetadata/MenuOption";
@@ -54,8 +54,7 @@ const runHeaderAction = async (metadata: App, container: MateuApp, action: AppHe
     // a data-authored shell's button: navigate in the app, or run one of the shell's flows / an
     // action-catalogue entry in the browser (like a menu RuleLink) — else the app class's action
     if (action.route) {
-        if (!dirtyGuard.confirmLeave()) return
-        navigateToRoute(container, action.route)
+        leaveToRoute(container, action.route)
         return
     }
     const actionId = action.actionId
@@ -308,8 +307,7 @@ export const renderBackLink = (metadata: App, container: MateuApp) =>
            style="align-self: center; margin-left: 10px; white-space: nowrap; font-size: var(--lumo-font-size-s, .875rem);"
            @click="${(e: Event) => {
                e.preventDefault()
-               if (!dirtyGuard.confirmLeave()) return
-               navigateToRoute(container, metadata.backRoute!)
+               leaveToRoute(container, metadata.backRoute!)
            }}">← ${metadata.backLabel ?? chromeText('back')}</a>` : nothing
 
 /**
@@ -365,6 +363,11 @@ export const renderMobileQrButton = (metadata: App, container: MateuApp) =>
         },
     }) : nothing
 
+const leaveAndSignOut = () => {
+    if (!dirtyGuard.confirmLeave(leaveAndSignOut)) return
+    void signOut()
+}
+
 /**
  * "Sign out", when the BUILT-IN sign-in (infra/auth, the page's <meta name="mateu-auth">) holds a
  * session: it drops the tokens and ends the IdP's or the framework's session.
@@ -374,10 +377,7 @@ export const renderSignOutButton = () =>
         icon: 'vaadin:sign-out',
         label: chromeText('signOut'),
         cssClasses: 'mateu-sign-out',
-        onClick: () => {
-            if (!dirtyGuard.confirmLeave()) return
-            void signOut()
-        },
+        onClick: leaveAndSignOut,
     }) : nothing
 
 /**

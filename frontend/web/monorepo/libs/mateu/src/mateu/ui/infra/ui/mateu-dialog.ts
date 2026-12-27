@@ -63,7 +63,7 @@ export class MateuDialog extends ComponentElement {
      * calls close() directly and never asks.
      */
     requestClose = () => {
-        if (dirtyGuard.confirmDiscard(this)) this.close()
+        if (dirtyGuard.confirmDiscard(this, this.close)) this.close()
     }
 
     close = () => {

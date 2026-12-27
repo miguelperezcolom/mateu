@@ -9,7 +9,7 @@ import {Subscription} from "rxjs";
 import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
 import {dirtyGuard} from "@infra/ui/dirtyGuard.ts";
 import {installHistoryIndex, isListingEntry, notePopState, stay} from "@infra/ui/historyIndex.ts";
-import { noteTabPop } from "@infra/ui/inTabHistory.ts";
+import { isOwnTabPop, noteTabPop } from "@infra/ui/inTabHistory.ts";
 import {registerNeutralNotifier} from "@infra/notify/neutralNotifier.ts";
 import { installActionOriginTracker } from "@infra/ui/actionOrigin.ts";
 import {mountConnectivityBanner} from "@infra/ui/mateu-connectivity-banner.ts";
@@ -202,17 +202,19 @@ export class MateuUi extends LitElement {
             const moved = notePopState(e.state, window)
             if (!moved) return
             // our own step back off a tab's entry (inTabHistory.ts): the screen is already right
-            const tabMove = noteTabPop(e.state)
-            if (tabMove === 'ours') {
+            if (isOwnTabPop()) {
                 this._lastUrl = window.location.href
                 return
             }
             // If the form is dirty and the user cancels, go back to where we were — undoing the
             // move in its own direction (historyIndex.ts), not pushing a copy of our URL.
-            if (!dirtyGuard.confirmLeave()) {
+            // Leaving after all makes the same move again.
+            const by = moved.to === undefined ? 0 : moved.to - moved.from.idx
+            if (!dirtyGuard.confirmLeave(by ? () => window.history.go(by) : undefined)) {
                 stay(moved.to === undefined ? { from: { idx: moved.from.idx, href: this._lastUrl || moved.from.href } } : moved, window)
                 return
             }
+            const tabMove = noteTabPop(e.state)
             const w = e.target as Window
             // Back from a record opened in a tab: the page again, with the tab's list
             if (tabMove === 'left') {

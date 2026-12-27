@@ -1058,7 +1058,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
 
     /** A stale part's Reload: the page is out of date, so it is opened again — asking first when it has unsaved edits. */
     reloadStalePage() {
-        if (!dirtyGuard.confirmLeave()) return
+        if (!dirtyGuard.confirmLeave(() => this.reloadStalePage())) return
         window.location.reload()
     }
 
@@ -1505,12 +1505,16 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     && isLeaveAction(detail.actionId, serverSideComponent.actions?.map(a => a.id) ?? [])
                     && !isConflictDialogAnswer(detail.parameters)) {
                     const overlay = enclosingOverlay(origin)
-                    if (!(overlay ? dirtyGuard.confirmDiscard(overlay) : dirtyGuard.confirmLeave())) {
-                        flow?.settle('cancelled')
-                        return
-                    }
                     // a bubbling leave action must not be asked about again by the ancestor
                     detail._leaveChecked = true
+                    detail._originElement = origin
+                    const carriedFrom = (detail as { _initiatorElement?: MateuComponent })._initiatorElement ?? _pendingInitiatorComponent
+                    const leave = () => this.manageActionRequestedEvent(new CustomEvent('action-requested', {
+                        detail: carriedFrom && carriedFrom !== this ? { ...detail, _initiatorElement: carriedFrom } : detail,
+                        bubbles: true, composed: true,
+                    }))
+                    const stay = () => flow?.settle('cancelled')
+                    if (!(overlay ? dirtyGuard.confirmDiscard(overlay, leave, stay) : dirtyGuard.confirmLeave(leave, stay))) return
                 }
 
                 // What the user asks for waits while a matrix grid of this page holds a value it refuses: a save

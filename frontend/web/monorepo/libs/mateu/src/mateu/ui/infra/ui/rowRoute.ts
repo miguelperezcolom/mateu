@@ -161,7 +161,7 @@ export function navigateToRoute(from: HTMLElement, route: string): void {
  * menu click or a breadcrumb. A whole URL opens in another tab and loses nothing.
  */
 export function leaveToRoute(from: HTMLElement, route: string): boolean {
-    if (!isExternalRoute(route) && !dirtyGuard.confirmLeave()) return false
+    if (!isExternalRoute(route) && !dirtyGuard.confirmLeave(() => leaveToRoute(from, route))) return false
     navigateToRoute(from, route)
     return true
 }

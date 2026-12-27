@@ -67,7 +67,7 @@ export class MateuUserMenu extends LitElement {
 
     private signOut = () => {
         this.close(false)
-        if (!dirtyGuard.confirmLeave()) return
+        if (!dirtyGuard.confirmLeave(this.signOut)) return
         void signOut()
     }
 

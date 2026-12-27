@@ -19,6 +19,7 @@ import { dirtyGuard } from './dirtyGuard'
  */
 
 import { markReadable, markUnreadable } from './unreadableInputs'
+import { leaveQuestion } from './leaveQuestion.testkit'
 const toasts: ToastMessage[] = []
 const sent: CustomEvent[] = []
 const recordSent = (e: Event) => sent.push(e as CustomEvent)
@@ -215,7 +216,7 @@ describe('a leave action on a screen with unsaved changes (dirtyGuard)', () => {
     it('Cancel asks the navigation question first: "stay" sends nothing, "leave" sends it and clears the flag', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'cancel-edit' }] }))
         dirtyGuard.markDirty()
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const confirm = leaveQuestion().mockReturnValue(false)
         request(el, 'cancel-edit')
         expect(confirm).toHaveBeenCalledWith(dirtyGuard.message)
         expect(sent).toHaveLength(0)
@@ -230,7 +231,7 @@ describe('a leave action on a screen with unsaved changes (dirtyGuard)', () => {
     it('covers the ids the server treats as leave actions, and no others', async () => {
         const ids = ['cancel', 'cancel-new', 'cancel-create', 'cancel-view', 'back', 'backToList']
         const el = await mount(serverSide({ actions: [...ids, 'save', 'cancelBooking', 'backup'].map(id => ({ id })) }))
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const confirm = leaveQuestion().mockReturnValue(false)
         for (const id of ids) {
             dirtyGuard.markDirty()
             request(el, id)
@@ -247,7 +248,7 @@ describe('a leave action on a screen with unsaved changes (dirtyGuard)', () => {
         const wizard = await mount(serverSide({ confirmOnNavigationIfDirty: true,
             actions: [{ id: 'next' }, { id: 'skip' }, { id: '*' }] }))
         dirtyGuard.markDirty()
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const confirm = leaveQuestion().mockReturnValue(false)
         request(wizard, 'back')
         request(wizard, 'goToStep')
         expect(confirm).not.toHaveBeenCalled()
@@ -264,7 +265,7 @@ describe('a leave action on a screen with unsaved changes (dirtyGuard)', () => {
     it('the conflict dialog\'s Reload (cancel-edit marked _conflictDialog) does not ask again: the user chose to drop the edits there', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'cancel-edit' }] }))
         dirtyGuard.markDirty()
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const confirm = leaveQuestion().mockReturnValue(false)
         request(el, 'cancel-edit', { parameters: { _conflictDialog: true } })
         expect(confirm).not.toHaveBeenCalled()
         expect(sent).toHaveLength(1)
@@ -272,7 +273,7 @@ describe('a leave action on a screen with unsaved changes (dirtyGuard)', () => {
 
     it('does not ask when nothing was edited', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'cancel-edit' }] }))
-        const confirm = vi.spyOn(window, 'confirm')
+        const confirm = leaveQuestion()
         request(el, 'cancel-edit')
         expect(confirm).not.toHaveBeenCalled()
         expect(sent).toHaveLength(1)
@@ -287,7 +288,7 @@ describe('a leave action on a screen with unsaved changes (dirtyGuard)', () => {
         document.body.appendChild(drawer)
         const button = document.createElement('button')
         drawer.appendChild(button)
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const confirm = leaveQuestion().mockReturnValue(false)
         // the page behind is dirty but the drawer is not: the drawer's Cancel closes it, no question
         dirtyGuard.markDirty()
         request(crud, 'cancel-new', { _originElement: button })
@@ -319,7 +320,7 @@ describe('a leave action on a screen with unsaved changes (dirtyGuard)', () => {
         const inner = await mount(serverSide({ id: 'inner', serverSideType: 'x.Inner' }), {}, holder)
         holder.addEventListener('action-requested', (e) => outer.manageActionRequestedEvent(e as CustomEvent))
         dirtyGuard.markDirty()
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+        const confirm = leaveQuestion().mockReturnValue(true)
         request(inner, 'cancel-edit')
         expect(confirm).toHaveBeenCalledTimes(1)
         expect(sent).toHaveLength(1)

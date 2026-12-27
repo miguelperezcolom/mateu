@@ -1,4 +1,5 @@
 import { chromeText } from '@infra/ui/chromeTexts.ts'
+import { openConfirmDialog } from '@infra/ui/confirmDialog.ts'
 /**
  * Centralised dirty-state guard.
  *
@@ -30,6 +31,10 @@ class DirtyGuard {
      */
     private _overlays = new Map<EventTarget, { dirty: boolean, hold: boolean }>()
     private _installed = false
+    /** The question is on screen: whatever else would ask waits for its answer. */
+    private _asking = false
+    /** Shows the question (a test answers it in its place). */
+    ask = openConfirmDialog
 
     private _message?: string
     private _discardMessage?: string
@@ -122,15 +127,47 @@ class DirtyGuard {
 
     /**
      * Single decision point for user-initiated navigation away from a form.
-     * Returns true when navigation may proceed. If the form is dirty it asks the
-     * user to confirm; confirming clears the dirty state so a follow-up guarded
-     * navigation in the same gesture does not prompt twice.
+     * Returns true when navigation may proceed now. With unsaved changes it asks, in Mateu's own
+     * dialog, and returns false: `again` — the caller's same step — runs once the user chose to
+     * leave, when there is nothing unsaved any more. A caller that cannot run its step later gives
+     * no `again` and is answered on the spot, by the browser's own window.
      */
-    confirmLeave(): boolean {
+    confirmLeave(again?: () => void, onStay?: () => void): boolean {
         if (!this.dirty) return true
-        const proceed = window.confirm(this.message)
-        if (proceed) this.markClean()
-        return proceed
+        return this._ask(this.message, () => this.markClean(), again, onStay)
+    }
+
+    /** {@link confirmLeave} for a caller that can wait for the answer. */
+    mayLeave(): Promise<boolean> {
+        return new Promise(resolve => {
+            if (this.confirmLeave(() => resolve(true), () => resolve(false))) resolve(true)
+        })
+    }
+
+    private _ask(message: string, forget: () => void,
+                 again?: () => void, onStay?: () => void): boolean {
+        if (!again) {
+            const proceed = window.confirm(message)
+            if (proceed) forget()
+            return proceed
+        }
+        if (this._asking) {
+            onStay?.()
+            return false
+        }
+        this._asking = true
+        this.ask({
+            header: chromeText('unsavedChangesTitle'), message,
+            confirmationText: chromeText('discardChanges'), denialText: chromeText('keepEditing'), destructive: true,
+        }, () => {
+            this._asking = false
+            forget()
+            again()
+        }, undefined, () => {
+            this._asking = false
+            onStay?.()
+        })
+        return false
     }
 
     /** Does THIS overlay (dialog/drawer) hold unsaved changes? */
@@ -140,15 +177,14 @@ class DirtyGuard {
 
     /**
      * The user closes an overlay (✕, Esc, the backdrop, a Cancel inside it): when ITS form holds
-     * unsaved changes, ask first. True = it may close (nothing to lose, or the user chose to
-     * discard — the overlay's scope is dropped); false = keep it open with what was typed.
+     * unsaved changes, ask first. True = it may close; false = keep it open with what was typed
+     * until the user chooses to discard: the overlay's scope is dropped and `again` runs
+     * (see {@link confirmLeave}).
      * A close the SERVER commands (CloseModal after a save) never comes through here.
      */
-    confirmDiscard(overlay: EventTarget): boolean {
+    confirmDiscard(overlay: EventTarget, again?: () => void, onStay?: () => void): boolean {
         if (!this.overlayDirty(overlay)) return true
-        const proceed = window.confirm(this.discardMessage)
-        if (proceed) this._overlays.delete(overlay)
-        return proceed
+        return this._ask(this.discardMessage, () => this._overlays.delete(overlay), again, onStay)
     }
 
     /**

@@ -1,5 +1,5 @@
 
-import{C as e,D as t,M as n,a as r,o as i,s as a,w as o}from"./vendor-lit.js";import{ct as s,ft as c,mt as l,yt as u}from"./mateu-vaadin.js";import{i as d,r as f}from"./chromeTexts.js";import{t as p}from"./uiLocale.js";var m=(e,t,n,r)=>{if(t.length){let n=Math.max(e.startIdx,Math.min(r-1,e.endIdx+t.length));return{...e,mode:`resize`,resourceId:e.originResourceId,endIdx:n}}let i=e.endIdx-e.startIdx,a=Math.max(0,Math.min(r-1-i,e.startIdx+(t.days??0))),o=n.indexOf(e.resourceId),s=Math.max(0,Math.min(n.length-1,o+(t.rows??0)));return{...e,mode:`move`,startIdx:a,endIdx:a+i,resourceId:n[s]??e.resourceId}},h=e=>!!e&&(e.resourceId!==e.originResourceId||e.startIdx!==e.originStartIdx||e.endIdx!==e.originEndIdx),g,_=(e,t)=>({startIdx:Math.min(e,t),endIdx:Math.max(e,t)}),v=(e,t,n,r)=>e===`start`?{startIdx:Math.min(r,n),endIdx:n}:{startIdx:t,endIdx:Math.max(r,t)},y=class extends e{static{g=this}constructor(...e){super(...e),this.resources=[],this.blocks=[],this.attributeColumns=[],this.resize=null,this.range=null,this.drag=null,this.pending=null,this.activeBlockId=null,this.dragStartX=0,this.dragStartY=0,this.laneRects=[],this.onDragKeydown=e=>{e.key===`Escape`&&(this.drag||this.resize||this.range)&&(e.stopPropagation(),this.endDrag())}}static{this.styles=[l,n`
+import{C as e,D as t,M as n,a as r,o as i,s as a,w as o}from"./vendor-lit.js";import{_t as s,ct as c,ft as l,mt as u}from"./mateu-vaadin.js";import{i as d,r as f}from"./chromeTexts.js";import{t as p}from"./uiLocale.js";var m=(e,t,n,r)=>{if(t.length){let n=Math.max(e.startIdx,Math.min(r-1,e.endIdx+t.length));return{...e,mode:`resize`,resourceId:e.originResourceId,endIdx:n}}let i=e.endIdx-e.startIdx,a=Math.max(0,Math.min(r-1-i,e.startIdx+(t.days??0))),o=n.indexOf(e.resourceId),s=Math.max(0,Math.min(n.length-1,o+(t.rows??0)));return{...e,mode:`move`,startIdx:a,endIdx:a+i,resourceId:n[s]??e.resourceId}},h=e=>!!e&&(e.resourceId!==e.originResourceId||e.startIdx!==e.originStartIdx||e.endIdx!==e.originEndIdx),g,_=(e,t)=>({startIdx:Math.min(e,t),endIdx:Math.max(e,t)}),v=(e,t,n,r)=>e===`start`?{startIdx:Math.min(r,n),endIdx:n}:{startIdx:t,endIdx:Math.max(r,t)},y=class extends e{static{g=this}constructor(...e){super(...e),this.resources=[],this.blocks=[],this.attributeColumns=[],this.resize=null,this.range=null,this.drag=null,this.pending=null,this.activeBlockId=null,this.dragStartX=0,this.dragStartY=0,this.laneRects=[],this.onDragKeydown=e=>{e.key===`Escape`&&(this.drag||this.resize||this.range)&&(e.stopPropagation(),this.endDrag())}}static{this.styles=[u,n`
         :host {
             display: block;
             width: 100%;
@@ -216,9 +216,9 @@ import{C as e,D as t,M as n,a as r,o as i,s as a,w as o}from"./vendor-lit.js";im
                 `)}
                 ${o}
             </div>
-        `}isWeekend(e){return e.getDay()===0||e.getDay()===6}renderRow(e,n,r,i){let a=100/n.days,l=this.blocks.filter(t=>t.resourceId===e.id&&t.start&&t.end),u=this.drag?.moved&&this.drag.targetResourceId===e.id?this.drag:null,d=this.pending&&h(this.pending)&&this.pending.resourceId===e.id?this.pending:null;return t`
+        `}isWeekend(e){return e.getDay()===0||e.getDay()===6}renderRow(e,n,r,i){let a=100/n.days,s=this.blocks.filter(t=>t.resourceId===e.id&&t.start&&t.end),u=this.drag?.moved&&this.drag.targetResourceId===e.id?this.drag:null,d=this.pending&&h(this.pending)&&this.pending.resourceId===e.id?this.pending:null;return t`
             <div class="label" title="${e.label??``}">
-                <span class="res-name">${e.icon?c(e.icon):o}${e.label}</span>
+                <span class="res-name">${e.icon?l(e.icon):o}${e.label}</span>
                 ${this.attributeColumns.map((n,r)=>t`<span class="attr">${(e.attributes??[])[r]??``}</span>`)}
             </div>
             <div class="lane" data-resource-id="${e.id}">
@@ -230,7 +230,7 @@ import{C as e,D as t,M as n,a as r,o as i,s as a,w as o}from"./vendor-lit.js";im
                     ${r.map(e=>t`<div class="cell ${this.isWeekend(e)?`weekend`:``}"></div>`)}
                 </div>
                 ${i==null?o:t`<div class="today-line" style="left: ${(i+.5)*a}%;"></div>`}
-                ${l.map(e=>{let r=g.daysBetween(n.from,g.parse(e.start)),i=g.daysBetween(n.from,g.parse(e.end));if(i<0||r>=n.days)return o;let l=Math.max(0,r),u=Math.min(n.days-1,i),d=this.drag?.moved&&this.drag.blockId===e.id,f=this.resize?.blockId===e.id?this.resize:null,p=f?Math.max(0,f.startIdx):l,m=f?Math.min(n.days-1,f.endIdx):u,h=e.summary??`${e.label??``} · ${e.start} → ${e.end}${e.status?` · ${e.status}`:``}`;return t`
+                ${s.map(e=>{let r=g.daysBetween(n.from,g.parse(e.start)),i=g.daysBetween(n.from,g.parse(e.end));if(i<0||r>=n.days)return o;let s=Math.max(0,r),u=Math.min(n.days-1,i),d=this.drag?.moved&&this.drag.blockId===e.id,f=this.resize?.blockId===e.id?this.resize:null,p=f?Math.max(0,f.startIdx):s,m=f?Math.min(n.days-1,f.endIdx):u,h=e.summary??`${e.label??``} · ${e.start} → ${e.end}${e.status?` · ${e.status}`:``}`;return t`
                         <div class="block ${this.selectActionId?`clickable`:``} ${this.moveActionId?`draggable`:``} ${d?`dragging`:``}"
                              title="${h}"
                              tabindex="0" role="button"
@@ -238,7 +238,7 @@ import{C as e,D as t,M as n,a as r,o as i,s as a,w as o}from"./vendor-lit.js";im
                              aria-describedby="${this.moveActionId||this.resizeActionId?`planning-keys`:o}"
                              @keydown="${t=>this.onBlockKeydown(t,e)}"
                              @focus="${()=>{this.activeBlockId=e.id}}"
-                             style="left: ${p*a}%; width: ${(m-p+1)*a}%; ${e.color?`--mateu-planning-block: ${e.color}; ${s(e.color)?`--mateu-planning-block-ink: ${s(e.color)};`:``}`:``}"
+                             style="left: ${p*a}%; width: ${(m-p+1)*a}%; ${e.color?`--mateu-planning-block: ${e.color}; ${c(e.color)?`--mateu-planning-block-ink: ${c(e.color)};`:``}`:``}"
                              @dblclick="${this.openActionId?()=>this.emit(this.openActionId,{_blockId:e.id}):o}"
                              @pointerdown="${t=>this.onBlockPointerDown(t,e,r)}"
                              @pointermove="${e=>this.onBlockPointerMove(e)}"
@@ -247,7 +247,7 @@ import{C as e,D as t,M as n,a as r,o as i,s as a,w as o}from"./vendor-lit.js";im
                         >${this.resizeActionId?t`<span class="handle start"
                                 @pointerdown="${t=>this.onHandlePointerDown(t,e,`start`,r,i)}"
                                 @pointermove="${e=>this.onHandlePointerMove(e)}"
-                                @pointerup="${e=>this.onHandlePointerUp(e)}"></span>`:o}${e.icon?c(e.icon):o}${e.label}${this.resizeActionId?t`<span class="handle end"
+                                @pointerup="${e=>this.onHandlePointerUp(e)}"></span>`:o}${e.icon?l(e.icon):o}${e.label}${this.resizeActionId?t`<span class="handle end"
                                 @pointerdown="${t=>this.onHandlePointerDown(t,e,`end`,r,i)}"
                                 @pointermove="${e=>this.onHandlePointerMove(e)}"
                                 @pointerup="${e=>this.onHandlePointerUp(e)}"></span>`:o}</div>
@@ -262,4 +262,4 @@ import{C as e,D as t,M as n,a as r,o as i,s as a,w as o}from"./vendor-lit.js";im
                          style="left: ${u.targetStartIdx*a}%; width: ${Math.min(u.duration,n.days-u.targetStartIdx)*a}%;"></div>
                 `:o}
             </div>
-        `}};u([i({type:Array})],y.prototype,`resources`,void 0),u([i({type:Array})],y.prototype,`blocks`,void 0),u([i()],y.prototype,`from`,void 0),u([i()],y.prototype,`to`,void 0),u([i()],y.prototype,`moveActionId`,void 0),u([i()],y.prototype,`selectActionId`,void 0),u([i({type:Array})],y.prototype,`attributeColumns`,void 0),u([i()],y.prototype,`resizeActionId`,void 0),u([i()],y.prototype,`openActionId`,void 0),u([i()],y.prototype,`rangeSelectActionId`,void 0),u([r()],y.prototype,`resize`,void 0),u([r()],y.prototype,`range`,void 0),u([r()],y.prototype,`drag`,void 0),u([r()],y.prototype,`pending`,void 0),u([r()],y.prototype,`activeBlockId`,void 0),y=g=u([a(`mateu-planning-board`)],y);export{y as MateuPlanningBoard,m as nudged,h as pendingChanged,_ as rangeOf,v as resizedDays};
+        `}};s([i({type:Array})],y.prototype,`resources`,void 0),s([i({type:Array})],y.prototype,`blocks`,void 0),s([i()],y.prototype,`from`,void 0),s([i()],y.prototype,`to`,void 0),s([i()],y.prototype,`moveActionId`,void 0),s([i()],y.prototype,`selectActionId`,void 0),s([i({type:Array})],y.prototype,`attributeColumns`,void 0),s([i()],y.prototype,`resizeActionId`,void 0),s([i()],y.prototype,`openActionId`,void 0),s([i()],y.prototype,`rangeSelectActionId`,void 0),s([r()],y.prototype,`resize`,void 0),s([r()],y.prototype,`range`,void 0),s([r()],y.prototype,`drag`,void 0),s([r()],y.prototype,`pending`,void 0),s([r()],y.prototype,`activeBlockId`,void 0),y=g=s([a(`mateu-planning-board`)],y);export{y as MateuPlanningBoard,m as nudged,h as pendingChanged,_ as rangeOf,v as resizedDays};

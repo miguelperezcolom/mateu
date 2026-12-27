@@ -10,6 +10,7 @@ vi.mock('@infra/http/externalOptions.ts', async (importOriginal) => ({
 import './mateu-record-switcher'
 import type { MateuRecordSwitcher } from './mateu-record-switcher'
 import { dirtyGuard } from './dirtyGuard'
+import { leaveQuestion } from './leaveQuestion.testkit'
 
 /**
  * The page header's record/context switcher: a native select for a short list, a filtering
@@ -148,7 +149,7 @@ describe('mateu-record-switcher (DOM)', () => {
         ])
         events = []
         dirtyGuard.markDirty()
-        vi.spyOn(window, 'confirm').mockReturnValue(false)
+        leaveQuestion().mockReturnValue(false)
         select.value = '2'
         select.dispatchEvent(new Event('change'))
         expect(events).toEqual([])

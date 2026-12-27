@@ -8,6 +8,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-27
+How every page looks and behaves, reviewed in every renderer: tabs for the parts of a record, centred fields, tables that end with their rows, and Mateu's own question before unsaved changes are lost.
+
 ### Changed
 
 - **Vaadin (Lumo and Aura).** A listing's table ends where its rows end, with the window's height as its
@@ -16,6 +19,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - The parts of a `MasterDetailView` are tabs under the title, in every renderer; before, they were buttons
   among the page's actions. IntelliJ, React Native and the web renderers each use their own tabs.
   In Redwood, choosing one also changed nothing; now it shows it.
+- **Vaadin (Lumo and Aura).** Leaving with unsaved changes asks in Mateu's own dialog, in the app's
+  language, with *Keep editing* as the safe answer; before, it was the browser's window. Closing or
+  reloading the browser's tab still asks with the browser's.
 - A record's fields are centred under its header. Every page type has the same side gutter and title size.
 - Lumo: fields and checkboxes have a visible edge, a required field shows an asterisk, and form rows are
   closer together.
@@ -64,8 +70,6 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Redwood: a matrix's frame ends with its last column, and each layer's row names its row ("Double room · Sold").
 - Redwood: a dashboard's title, figures and panels share one left edge.
 - Redwood: on a phone a matrix shows three whole days beside its row names (two at 320), the layer under the name.
-### Fixed
-
 - .NET: an action of a record's page that names a class without an address of its own took longer the more
   pages the application had: with some 800 pages, over a second. It takes a tenth of that.
 

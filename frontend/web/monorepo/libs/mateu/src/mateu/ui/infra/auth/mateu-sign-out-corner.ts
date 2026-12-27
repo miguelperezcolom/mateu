@@ -46,7 +46,7 @@ export class MateuSignOutCorner extends LitElement {
     }
 
     private signOut = () => {
-        if (!dirtyGuard.confirmLeave()) return
+        if (!dirtyGuard.confirmLeave(this.signOut)) return
         void signOut()
     }
 

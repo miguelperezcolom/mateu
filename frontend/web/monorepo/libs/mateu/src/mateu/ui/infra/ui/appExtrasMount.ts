@@ -47,7 +47,7 @@ export const runAppShortcut = (shortcut: AppShortcut, from?: HTMLElement) => {
     const host = (from ?? owner) as Host | null
     if (!host || !app) return
     if (shortcut.route) {
-        if (!dirtyGuard.confirmLeave()) return
+        if (!dirtyGuard.confirmLeave(() => runAppShortcut(shortcut, from))) return
         navigateToRoute(host, shortcut.route)
     } else if (shortcut.actionId) {
         void dispatchAppHeaderAction(app, owner ?? host, shortcut.actionId).catch(() => undefined)
