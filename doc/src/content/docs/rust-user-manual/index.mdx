@@ -1,0 +1,709 @@
+---
+title: "Rust (preview)"
+description: "Build Mateu apps with a Rust server — a struct is a screen, its fields are the form and its methods are the actions."
+---
+
+Mateu has a **Rust server-side implementation** — the fifth, after Java (the reference),
+[C#](/csharp-user-manual/), [Python](/python-user-manual/) and [TypeScript](/typescript-user-manual/).
+You declare structs, and the **existing renderers** (web and native) draw them with **no frontend
+code and no client changes**.
+
+:::caution[Preview]
+The Rust server is new. It emits the same wire as the other servers for the surface below, held to
+the shared [conformance corpus](/reference/parity/#the-conformance-gate), but it does not cover
+everything the Java server does. [What is not in yet](#not-in-yet) is listed at the end. Its API may
+change before it stops being a preview.
+:::
+
+## How it works
+
+Every Mateu renderer speaks one protocol: `POST /{baseUrl}/mateu/v3/sync/{route}` in, a JSON tree of
+components out. The Rust server emits that JSON:
+
+- a **struct** with `#[ui("/route")]` is a screen;
+- its **fields** are the form, and their types decide the controls;
+- the **methods** you mark in its `#[actions]` block are the actions. A method without an attribute
+  can never be run from outside.
+
+The macros read your types when the program compiles, so a misspelled option is a compile error that
+points at it. The sources are in
+[`backend/rust`](https://github.com/miguelperezcolom/mateu/tree/master/backend/rust).
+
+## Install
+
+You need Rust 1.88 or later. The server is the `mateu` crate. While it is not on crates.io, use it
+from the repository:
+
+```toml
+[dependencies]
+mateu = { git = "https://github.com/miguelperezcolom/mateu" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+```
+
+Once published, the crate's versions move in lockstep with the Java artifacts. The `axum` feature is
+on by default.
+
+## A first app
+
+```rust
+use mateu::prelude::*;
+
+#[ui("/hello", title = "Hello")]
+#[derive(Default)]
+struct Hello {
+    #[field(required)]
+    name: String,
+}
+
+#[actions]
+impl Hello {
+    #[button]
+    fn greet(&self) -> Message {
+        Message::new(format!("Hello {}", self.name))
+    }
+}
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mateu = Mateu::new().page::<Hello>().build()?;
+    mateu::axum::serve_at(mateu, "127.0.0.1:8080").await?;
+    Ok(())
+}
+```
+
+A screen needs a value to start from: derive or implement `Default`.
+
+To see it in a browser, download the web renderer (a jar on Maven Central) and point `MATEU_UI` at
+it, or at the `static/` folder inside it:
+
+```bash
+curl -LO https://repo1.maven.org/maven2/io/mateu/mateu-vaadin/MATEU_VERSION/mateu-vaadin-MATEU_VERSION.jar
+MATEU_UI=mateu-vaadin-MATEU_VERSION.jar cargo run
+```
+
+Without it the server answers the API only. The
+[`starters/rust`](https://github.com/miguelperezcolom/mateu/tree/master/starters/rust) folder is a
+small app with a menu, a home page and a form.
+
+## Serving it
+
+`mateu::axum::serve_at` serves the screens and nothing else. `mateu::axum::router` gives you an axum
+`Router` to merge with your own routes:
+
+```rust
+use mateu::Mateu;
+
+async fn run(mateu: Mateu) -> std::io::Result<()> {
+    let app = mateu::axum::router(mateu).route("/health", axum::routing::get(|| async { "ok" }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:8080").await?;
+    axum::serve(listener, app).await
+}
+```
+
+(This one needs `axum` 0.8 in your own dependencies.) With another web server, `mateu::http::Http`
+takes a method, a path, headers and bytes, and answers a status, headers and bytes.
+
+How the pages are served is in `HttpOptions`:
+
+```rust
+use mateu::Mateu;
+use mateu::http::HttpOptions;
+
+fn build() -> Result<Mateu, mateu::BuildError> {
+    Mateu::new()
+        .http(HttpOptions {
+            base_url: "/admin".into(),
+            cors_origins: Some(vec!["https://app.example.com".into()]),
+            ..HttpOptions::default()
+        })
+        .build()
+}
+```
+
+**CORS is off** unless you list the origins, there or in `MATEU_CORS_ALLOWED_ORIGINS`. An unexpected
+error reaches the user as a reference, and the log has the rest; `MATEU_ERRORS_DETAILED=true` shows
+the text, for development only.
+
+## Forms
+
+```rust
+use mateu::prelude::*;
+
+#[derive(Debug, Default, Choices)]
+enum Colour {
+    #[default]
+    Green,
+    Blue,
+}
+
+#[ui("/person", title = "Person")]
+#[derive(Default)]
+struct Person {
+    #[field(required, section = "Identity")]
+    name: String,
+    #[field(min = 18, max = 99)]
+    age: u8,
+    nickname: Option<String>,
+    favourite_colour: Colour,
+    #[field(tab = "Notes", multiline, length(max = 500))]
+    notes: String,
+}
+
+#[actions]
+impl Person {
+    #[button]
+    fn save(&self) -> Message {
+        Message::success(format!("{} saved", self.name))
+    }
+}
+```
+
+The field's type gives the control: `String`, the integers and decimals, `bool`, an enum with
+`#[derive(Choices)]`, `Vec` of rows (a grid), another struct with `#[model]` (a nested form).
+`Option<T>` may be left empty. Options such as `required`, `min`, `max`, `length` and `pattern` are
+checked in the browser **and again in the server** before a `#[button]` runs.
+
+## Actions
+
+An action takes `&self` or `&mut self`, may be `async`, and returns what should happen: a `Message`, a
+`String` (shown as a message), a `UiCommand`, a component (a `Drawer` or a `Dialog` opens over the
+page), an `Effect`, a `Vec` of them, or a `Result` of any of these.
+
+```rust
+use mateu::prelude::*;
+
+#[ui("/order", title = "Order")]
+#[derive(Default)]
+struct Order {
+    #[field(required)]
+    reference: String,
+    #[field(read_only)]
+    status: String,
+}
+
+#[actions]
+impl Order {
+    #[button]
+    async fn confirm(&mut self) -> Result<Effect, UserError> {
+        if self.reference.starts_with('X') {
+            return Err(UserError::new("This order cannot be confirmed"));
+        }
+        self.status = "Confirmed".into();
+        Ok(Effect::Many(vec![Message::success("Order confirmed").into(), Effect::Refresh]))
+    }
+
+    #[toolbar]
+    fn help(&self) -> Drawer {
+        Drawer::new("Help", Text::new("An order is confirmed once."))
+    }
+}
+```
+
+The fields of `self` are filled from what the browser holds, except what the caller may not write.
+The text of a `UserError` is for the user; any other error is logged and the user reads a reference.
+Answer `Effect::Refresh` when the page should be drawn again with what the action changed.
+
+## The `Page` trait
+
+What a screen decides while it runs goes in `impl Page`. Every method has a default.
+
+```rust
+use mateu::prelude::*;
+
+#[ui("/invoice", title = "Invoice")]
+#[derive(Default)]
+struct Invoice {
+    total: i64,
+    closed: bool,
+}
+
+impl Page for Invoice {
+    fn opened(&mut self, _request: &RequestContext) {
+        // load what the page starts with
+    }
+    fn subtitle(&self) -> Option<String> {
+        Some(format!("Total: {}", self.total))
+    }
+    fn is_read_only(&self, field: &str) -> bool {
+        field == "total" && self.closed
+    }
+}
+```
+
+## CRUD
+
+`impl Crud for` a screen gives the listing (search, sort, paging), the record view, the forms to
+create and change, and delete. The rows are a `#[model]`, identified by their field `id`.
+
+```rust
+use mateu::prelude::*;
+use std::sync::Mutex;
+
+#[model]
+#[derive(Default, Clone)]
+struct Product {
+    #[field(editable_only_when_creating, required)]
+    id: String,
+    #[field(required)]
+    name: String,
+    price: f64,
+}
+
+static STORE: Mutex<Vec<Product>> = Mutex::new(Vec::new());
+
+#[ui("/products", title = "Products")]
+#[derive(Default)]
+struct Products;
+
+impl Crud for Products {
+    type Row = Product;
+    async fn fetch(&self, _text: &str) -> Result<Vec<Product>, ActionError> {
+        Ok(STORE.lock().unwrap().clone())
+    }
+    async fn get(&self, id: &str) -> Result<Option<Product>, ActionError> {
+        Ok(STORE.lock().unwrap().iter().find(|p| p.id == id).cloned())
+    }
+    async fn save(&self, product: Product) -> Result<(), ActionError> {
+        let mut store = STORE.lock().unwrap();
+        store.retain(|p| p.id != product.id);
+        store.push(product);
+        Ok(())
+    }
+    async fn delete(&self, id: &str) -> Result<(), ActionError> {
+        STORE.lock().unwrap().retain(|p| p.id != id);
+        Ok(())
+    }
+}
+```
+
+## Listings with their own search
+
+`impl List` when your code does the searching. Its filters are a `#[model]` (`NoFilters` for none),
+and it says what else it does by implementing `Navigable` (a row opens its detail), `Editable`,
+`Creatable` or `Deletable`.
+
+```rust
+use mateu::prelude::*;
+
+#[model]
+#[derive(Default, Clone)]
+struct Book {
+    id: String,
+    title: String,
+}
+
+#[model]
+#[derive(Default)]
+struct BookFilters {
+    title: Option<String>,
+}
+
+#[ui("/books", title = "Books")]
+#[derive(Default)]
+struct Books;
+
+impl List for Books {
+    type Row = Book;
+    type Filters = BookFilters;
+    async fn search(&self, query: Query<BookFilters>) -> Result<Found<Book>, ActionError> {
+        let mut books = vec![Book { id: "1".into(), title: "Dune".into() }];
+        books.retain(|b| b.title.contains(&query.text));
+        if let Some(title) = &query.filters.title {
+            books.retain(|b| &b.title == title);
+        }
+        Ok(books.into())
+    }
+    fn searchable(&self) -> bool {
+        true
+    }
+}
+
+impl Navigable for Books {
+    type Detail = Book;
+    async fn view(&self, id: &str) -> Result<Option<Book>, ActionError> {
+        Ok(Some(Book { id: id.into(), title: "Dune".into() }))
+    }
+}
+```
+
+Return a `Vec` and Mateu sorts and pages it; return `Found::page(rows, total)` when you page in your
+store (`query.page`, `query.size`, `query.sort`). A method marked `#[list_toolbar_button]` acts on the
+selected rows (`Selected<Book>`), and `#[view_toolbar_button]` on the record that is open
+(`Opened<Book>`). The selected rows come from the browser: look the records up again, and authorize the
+operation in your own code.
+
+## Lists inside a page, and routes with tabs
+
+A field marked `subresource` embeds a list. The list's own fields, such as the id of its parent, are
+filled by the page or the route, never by the browser, and travel signed (see
+[Several instances](#several-instances)).
+
+```rust
+use mateu::prelude::*;
+
+#[model]
+#[derive(Default)]
+struct Guest {
+    id: String,
+    name: String,
+}
+
+#[model(title = "Guests")]
+#[derive(Default)]
+struct Guests {
+    booking_id: Option<String>,
+}
+
+impl Crud for Guests {
+    type Row = Guest;
+    async fn fetch(&self, _text: &str) -> Result<Vec<Guest>, ActionError> {
+        // only the guests of self.booking_id
+        Ok(vec![])
+    }
+    async fn get(&self, _id: &str) -> Result<Option<Guest>, ActionError> {
+        Ok(None)
+    }
+    async fn save(&self, _guest: Guest) -> Result<(), ActionError> {
+        Ok(())
+    }
+    async fn delete(&self, _id: &str) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+
+#[ui("/bookings/:bookingId", title = "Booking")]
+#[derive(Default)]
+struct Booking {
+    #[field(read_only)]
+    booking_id: Option<String>,
+    #[field(subresource)]
+    guests: Guests,
+}
+```
+
+Routes with tabs are declared in code with `Route`, and are given to the builder:
+
+```rust
+use mateu::prelude::*;
+use mateu::Route;
+
+#[model(app(title = "Customer", variant = "TABS"))]
+#[derive(Default)]
+struct Customer {
+    customer_id: Option<String>,
+}
+
+#[model(title = "Orders")]
+#[derive(Default)]
+struct Orders {
+    customer_id: Option<String>,
+}
+
+fn build() -> Result<Mateu, mateu::BuildError> {
+    Mateu::new()
+        .route(Route::to::<Customer>("customers/:customerId").child(Route::to::<Orders>("orders")))
+        .build()
+}
+```
+
+## The app shell
+
+A screen with `app = "…"` is the shell: its methods marked `#[menu_item]` are the menu.
+
+```rust
+use mateu::prelude::*;
+
+#[ui("/home", title = "Home")]
+#[derive(Default)]
+struct Home {}
+
+#[ui("", app = "My app")]
+#[derive(Default)]
+struct Shell {}
+
+#[actions]
+impl Shell {
+    #[menu_item("Home", view = Home)]
+    fn home(&self) {}
+}
+
+fn build() -> Result<Mateu, mateu::BuildError> {
+    Mateu::new().page::<Shell>().page::<Home>().build()
+}
+```
+
+`impl AppPage` builds the shell or the menu in code.
+
+## Wizards, editable views and collections
+
+A **wizard** is a screen whose fields say their `step`; `impl Wizard` titles the steps and may skip
+some; `#[wizard_completion]` ends it.
+
+```rust
+use mateu::prelude::*;
+
+#[ui("/signup", title = "Sign up")]
+#[derive(Default)]
+struct SignUp {
+    #[field(required, step = 1)]
+    email: String,
+    #[field(step = 2)]
+    company: String,
+}
+
+impl Wizard for SignUp {
+    fn step_title(&self, step: i64) -> Option<String> {
+        ["Account", "Company"].get(step as usize - 1).map(|t| t.to_string())
+    }
+}
+
+#[actions]
+impl SignUp {
+    #[wizard_completion("Sign up")]
+    fn sign_up(&self) -> Message {
+        Message::success("Welcome")
+    }
+}
+```
+
+An **editable view** shows a record and edits it: you write how it is loaded and saved.
+
+```rust
+use mateu::prelude::*;
+
+#[model]
+#[derive(Default)]
+struct Profile {
+    #[field(required)]
+    name: String,
+    city: String,
+}
+
+#[ui("/profile", title = "Profile")]
+#[derive(Default)]
+struct ProfileView;
+
+impl EditableView for ProfileView {
+    type Record = Profile;
+    async fn load(&self, _request: &RequestContext) -> Result<Profile, ActionError> {
+        Ok(Profile { name: "Ada".into(), city: "London".into() })
+    }
+    async fn save(&self, _profile: Profile, _request: &RequestContext) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+```
+
+A **collection with its detail** (`impl CollectionDetail`) is a list of rows, or a tree, beside the
+detail of the one you pick.
+
+```rust
+use mateu::prelude::*;
+
+#[ui("/hotels", title = "Hotels")]
+#[derive(Default)]
+struct Hotels;
+
+impl CollectionDetail for Hotels {
+    type Row = (String, String);
+    async fn rows(&self, _search: &str, _request: &RequestContext) -> Result<Vec<Self::Row>, ActionError> {
+        Ok(vec![("h1".into(), "Mirador Palace".into())])
+    }
+    fn id_of(&self, row: &Self::Row) -> String {
+        row.0.clone()
+    }
+    fn title_of(&self, row: &Self::Row) -> String {
+        row.1.clone()
+    }
+    fn detail(&self, row: &Self::Row) -> Component {
+        Text::new(row.1.clone()).into()
+    }
+}
+```
+
+**Dashboards** are screens whose fields are components, such as `MetricCard`:
+
+```rust
+use mateu::prelude::*;
+
+#[ui("/dashboard", title = "Ops dashboard")]
+struct Dashboard {
+    revenue: Component,
+}
+
+impl Default for Dashboard {
+    fn default() -> Self {
+        Self { revenue: MetricCard::new("Revenue", "1.2").unit("M€").trend("up").into() }
+    }
+}
+```
+
+The components of the prelude have builders; any other component of the wire is a type of
+`mateu::wire`, and `Component::from` takes it.
+
+## The date matrix
+
+A grid of cells by date, to look at, select and edit, is `mateu::matrix::MatrixGrid`. The action reads
+what the user changed or selected from a `MatrixChanges` argument.
+
+```rust
+use mateu::matrix::{MatrixCell, MatrixChanges, MatrixColumn, MatrixEditor, MatrixGrid, MatrixRow, MatrixSection};
+use mateu::prelude::*;
+
+#[ui("/allotment", title = "Allotment")]
+#[derive(Default)]
+struct Allotment {}
+
+impl Page for Allotment {
+    fn component(&self) -> Option<Component> {
+        let row = MatrixRow::of("dbl", "Double room", [10, 8].map(MatrixCell::of))
+            .editable(true)
+            .editor(MatrixEditor::integer(0, None));
+        let grid = MatrixGrid::new("allotment")
+            .edit_mode("batch")
+            .columns(vec![MatrixColumn::of("2026-05-11", "Mon 11"), MatrixColumn::of("2026-05-12", "Tue 12")])
+            .sections(vec![MatrixSection::new().rows(vec![row])]);
+        Some(grid.into())
+    }
+}
+
+#[actions]
+impl Allotment {
+    #[toolbar]
+    fn save(&self, matrix: MatrixChanges) -> Message {
+        let changed = matrix.edits("allotment").into_iter().map(|e| format!("{}@{}={}", e.row, e.column, e.value));
+        Message::success(changed.collect::<Vec<_>>().join(", "))
+    }
+}
+```
+
+## Screens written in YAML
+
+`definitions("specs/ui")`, or `MATEU_SPECS_DIR`, serves the pages, routes, menus and data sources of a
+folder (`routes.yaml`, `sources.yaml`, `types.yaml`, `components.yaml`, `partials/`, `environments/`
+and a file for each page), as the other servers do.
+
+**The files are read once, when the application is built.** A change needs a restart, and a file that
+cannot be read, or that says something that would be ignored, stops the start: what it says may be who
+can open a page.
+
+A source with `proxy: true` is called by the server, so that its headers never reach the browser. The
+crate has **no HTTP client**: give it your application's with `fetcher`. This one uses `reqwest`:
+
+```rust
+use mateu::Mateu;
+use mateu::definitions::{Fetch, Fetched};
+
+async fn call(client: reqwest::Client, fetch: Fetch) -> Result<Fetched, String> {
+    let method = fetch.method.parse::<reqwest::Method>().map_err(|e| e.to_string())?;
+    let mut request = client.request(method, &fetch.url).timeout(fetch.timeout);
+    for (name, value) in &fetch.headers {
+        request = request.header(name, value);
+    }
+    if let Some(body) = fetch.body {
+        request = request.body(body);
+    }
+    let response = request.send().await.map_err(|e| e.to_string())?;
+    let status = response.status().as_u16();
+    let body = response.text().await.map_err(|e| e.to_string())?;
+    Ok(Fetched { status, body })
+}
+
+fn build() -> Result<Mateu, Box<dyn std::error::Error>> {
+    // no redirects: the headers may carry secrets, and would go wherever the answer said
+    let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build()?;
+    let mateu = Mateu::new()
+        .definitions("specs/ui")
+        .fetcher(move |fetch| call(client.clone(), fetch))
+        .build()?;
+    Ok(mateu)
+}
+```
+
+`${secret.X}` comes from `.secrets(…)` or `MATEU_SECRET_X` and never reaches the browser. A relative
+url of a source needs `.self_base_url(…)` or `MATEU_SELF_BASE_URL`; `.environment(…)` or
+`MATEU_ENVIRONMENT` picks the file that re-points the sources.
+
+## Who is asking, and who may do what
+
+Mateu **never authenticates**: it reads no token and believes no header. Your authentication leaves a
+`mateu::Identity` in the request's extensions:
+
+```rust
+use axum::extract::Request;
+use axum::middleware::{self, Next};
+use axum::response::Response;
+use mateu::{Identity, Mateu};
+
+/// Stands for your own check of a session or a token.
+fn verified_user(_request: &Request) -> Option<String> {
+    None
+}
+
+async fn who(mut request: Request, next: Next) -> Response {
+    if let Some(user) = verified_user(&request) {
+        request.extensions_mut().insert(Identity::named(user).roles(["staff"]));
+    }
+    next.run(request).await
+}
+
+fn app(mateu: Mateu) -> axum::Router {
+    mateu::axum::router(mateu).layer(middleware::from_fn(who))
+}
+```
+
+With no identity the caller is anonymous. `eyes_only`, `read_only_unless` and `disabled_unless` are
+checked against it:
+
+```rust
+use mateu::prelude::*;
+
+#[ui("/salary", title = "Salary", eyes_only(roles = ["hr"]))]
+#[derive(Default)]
+struct Salary {
+    amount: i64,
+    #[field(read_only_unless(roles = ["manager"]))]
+    bonus: i64,
+}
+```
+
+**Mateu hides menus and fields; your application's backend is what authorizes, in its use cases.**
+What a screen shows or refuses is a help, not the protection of your data: the service that saves or
+reads has to check the caller itself. See [Who secures what](/deploy/who-secures-what/).
+
+:::caution[Before anybody else can reach it]
+This UI is open to anybody until your application [asks for a sign-in](/deploy/sign-in/#ask-for-a-sign-in).
+:::
+
+## Several instances
+
+Some values the browser keeps for the server, such as the parent of an embedded list or a locked
+field, travel in a **seal**: it is **signed, not encrypted**. The browser cannot change it, but can
+read it, so put no secret in it.
+
+The signing key is `.secret(…)` or `MATEU_UPLOADS_SECRET`. **Several instances behind a balancer must
+share it**; with none, each process makes its own, and what one instance sealed is not accepted by
+another.
+
+```rust
+use mateu::Mateu;
+
+fn build() -> Result<Mateu, Box<dyn std::error::Error>> {
+    let mateu = Mateu::new().secret(std::env::var("APP_UI_SECRET")?).build()?;
+    Ok(mateu)
+}
+```
+
+## Not in yet
+
+Compared with the [parity matrix](/reference/parity/), this preview does not have:
+
+- **MCP** (the authoring plane and the live push of screens);
+- **micro frontends** (remote menus and embedded views of another service);
+- **static bundles** (the export to plain files);
+- **server-side sign-in** (the browser session kept by your backend);
+- **offline** use;
+- a **test harness** for your screens;
+- **parts that load later** (a part of a page fetched after it is shown);
+- **large-file uploads**, **long-running tasks with progress**, the **PWA / mobile manifest** and
+  **observability**.

@@ -7,7 +7,7 @@ Mateu is a way to define **business UIs once, agnostically**:
 
 - **one model**, authored as **YAML**, in the **visual editor** (IntelliJ / VS Code), or in **code** —
   Java (Spring Boot MVC & WebFlux, Quarkus, Micronaut, Helidon MP), C# (ASP.NET Core) or Python
-  (FastAPI). All of them produce the same model;
+  (FastAPI); also TypeScript (Node) and Rust (axum), both in preview. All of them produce the same model;
 - **rendered anywhere**: on the web with Vaadin or Oracle Redwood (also embedded in Visual Builder
   apps), on phones with the Mateu mobile app, on the desktop inside IntelliJ;
 - **served by any backend, or by none**: a server in any of those languages, or a static bundle on a
@@ -126,7 +126,7 @@ validated on both sides), in any renderer:
    for a bundle with no backend) and follow [Quickstart: YAML](https://mateu.io/define/yaml/quickstart/).
 
 Or clone a starter for your runtime: [`starters/`](starters) has Spring MVC, WebFlux, Quarkus,
-Micronaut, Helidon MP, .NET, Python, YAML and static — CI builds and boots each one. Java
+Micronaut, Helidon MP, .NET, Python, TypeScript and Rust (preview), YAML and static — CI builds and checks each one. Java
 quickstart: https://mateu.io/java-user-manual/start-here/quickstart/.
 
 ### With an AI assistant

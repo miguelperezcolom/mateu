@@ -36,8 +36,8 @@ in the same change.
 | An app with no declared home lands on its first menu item; an app under a sub-path accepts mount-absolute routes; the chrome language follows `Accept-Language`; an error toast stays until dismissed; a `List<Enum>` with no stereotype is a multi-select | ✅ | ✅ | ✅ |
 | Page suppliers — `TitleSupplier`, `SubtitleSupplier`, `ToneSupplier` (case `tones`), `PageTitleSupplier` (+ `@PageTitle`), `BannerSupplier`, `HeaderBadgesSupplier`, `ToolbarSupplier`, `ButtonsSupplier`, `PageWidthSupplier` (the page width also on `PageDto`), `CommandSupplier` — and field suppliers — `LabelSupplier`, `DescriptionSupplier`, `StyleSupplier`, `StereotypeSupplier`, `ColspanSupplier`, `DisabledSupplier` (a field rule and the buttons), `RequiredSupplier`, `ReadOnlySupplier`, `VisibilitySupplier`; plus the `Hydratable` / `PostHydrationHandler` hooks (cases `page-suppliers`, `page-title`, `field-suppliers`) | ✅ | ✅ | ✅ |
 | Header overline + title placeholder (`@Overline`/`@TitlePlaceholder` and their suppliers `OverlineSupplier`/`TitlePlaceholderSupplier`, in both ports) | ✅ | ✅ | ✅ |
-| App-wide page width (`@App(pageWidth)` / `AppShell.pageWidth` → `AppDto.pageWidth`; .NET `[App(PageWidth)]`, Python `@app(page_width=)`, TypeScript `@app({ pageWidth })`), between a page's own width and the inference; a record page (crud view/edit/new, editable view) carries the record's `@Toc` / `@PageWidth` (case `app-page-width`) | ✅ | ✅ | ✅ |
-| App-wide density (`@App(density = COMPACT, densityToggle)` / `AppShell.density` → `AppDto.density`, `densityToggle`; .NET `[App(Density, DensityToggle)]`, Python `@app(density=, density_toggle=)`, TypeScript `@app({ density, densityToggle })`) (case `density-app`) | ✅ | ✅ | ✅ |
+| App-wide page width (`@App(pageWidth)` / `AppShell.pageWidth` → `AppDto.pageWidth`; .NET `[App(PageWidth)]`, Python `@app(page_width=)`, TypeScript `@app({ pageWidth })`, Rust `app(page_width = …)`), between a page's own width and the inference; a record page (crud view/edit/new, editable view) carries the record's `@Toc` / `@PageWidth` (case `app-page-width`) | ✅ | ✅ | ✅ |
+| App-wide density (`@App(density = COMPACT, densityToggle)` / `AppShell.density` → `AppDto.density`, `densityToggle`; .NET `[App(Density, DensityToggle)]`, Python `@app(density=, density_toggle=)`, TypeScript `@app({ density, densityToggle })`, Rust `app(density = …, density_toggle)`) (case `density-app`) | ✅ | ✅ | ✅ |
 | Tabs, stereotypes, shortcuts, compact, dirty guard. An action's shortcut is in both ports (`[Shortcut]`, `@shortcut`), and so is a tab's (`@Tab(shortcut = "alt+1")` → `[Tab(Shortcut = …)]` / `Tab(shortcut=…)`; case `tab-shortcuts`) | ✅ | ✅ | ✅ |
 | Redwood pattern gaps (2026-10-10): display records (`Toggle` + `WizardDisplay`/`CrudDisplay`/`GeneralOverviewDisplay`), wizard drafts/skip/early completion/`beforeStepNavigate` (ports: steps by number), edit-drawer save-and-next + error banner, `GeneralOverview` info slot, foldout `summary`, `DataManagement` docked panels, header `RecordSwitcherSupplier`, `@Section` edit/add/view-more, hero tone, `Announce` command, smart-search pre-search content — see [Page templates](/ux-patterns/page-templates/#display-options-one-tri-state-grammar) | ✅ | ✅ | ✅ |
 | Adaptive layout inference (radios, folding, tabs) | ✅ | ✅ | ✅ |
@@ -464,6 +464,27 @@ interfaces in `suppliers.ts` are for the compiler only), with no request argumen
 `isReadOnly` / `isHidden`, because a bare `label(field)` would collide with a lookup's
 `label(field, id)` and `style()` with a component tree's. `Auditable` likewise: a view is audited by
 declaring `history(searchText, filters, pageable)`.
+
+### Rust (preview)
+
+A fifth server, [Rust](/rust-user-manual/) (crate `mateu`, `backend/rust`), emits the same wire and
+runs the same conformance corpus: every case passes except the six of the parts that load later
+(`deferred-*`), which are pending. It is a **preview**: it is not a column of the table above yet.
+What it supports today: forms (sections, tabs, zones, field types, validation on both legs, nested and
+inline forms, grid fields); actions with their messages, commands, drawers and dialogs; page
+decorations (subtitle, banners, badges, KPIs, FABs, toolbar, triggers); `Crud` and capability
+listings, lists inside a page, routed tabs and the audit trail; the date matrix; app shells and menus;
+wizards, editable views, foldouts, collections with their detail and dashboards; pages, routes, menus
+and data sources written in YAML, with the REST proxy (the application gives the HTTP client); the
+security defaults (CORS off, only declared actions run, `eyes_only` / `read_only_unless` /
+`disabled_unless` against the identity the host authenticated); an axum adapter. Not yet: MCP, micro
+frontends, the static bundle exporter, server-side sign-in, offline use, the test harness, parts that
+load later, large-file uploads, long-running tasks with progress, the PWA / mobile manifest and
+observability. YAML definitions are read once, at start-up.
+
+Port idiom (Rust): a screen is a struct read by macros at compile time; what it decides while it runs
+is a trait it implements (`Page`, `Crud`, `List`, `Wizard`, `EditableView`, `CollectionDetail`), and
+routes with tabs are `Route` values given to the builder.
 
 ## Renderers
 
