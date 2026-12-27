@@ -79,3 +79,21 @@ pub struct Exchange<'a> {
 
 /// `None`: it is not for this family, the next one is asked.
 pub type Answer = Result<Option<Increment>, ActionError>;
+
+#[cfg(test)]
+mod tests {
+    use super::final_address;
+    use serde_json::Value;
+
+    /// `final` of `who-sees-what/addresses.json`, as `addresses.test.ts`.
+    #[test]
+    fn an_address_is_read_in_one_way() {
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../conformance/who-sees-what/addresses.json");
+        let table: Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
+        let cases = table["final"].as_array().unwrap();
+        assert_eq!(cases.len(), 13);
+        for case in cases {
+            assert_eq!(final_address(case[0].as_str().unwrap()), case[1].as_str().unwrap());
+        }
+    }
+}
