@@ -171,6 +171,9 @@ fn assemble(item: &ItemStruct, route: TokenStream, options: Vec<TokenStream>, me
                 fn facets(&self) -> ::mateu::Facets<'_> {
                     ::mateu::Facets { #(#facets: (&Probe::<#name>::NEW).#facets(self)),* }
                 }
+                fn steps(&mut self) -> ::core::option::Option<&mut dyn ::mateu::wizard::Wizard> {
+                    (&Probe::<#name>::NEW).steps(self)
+                }
                 fn text(&self) -> ::core::option::Option<::std::string::String> {
                     (&Probe::<#name>::NEW).text(self)
                 }
@@ -238,7 +241,7 @@ pub fn actions(args: proc_macro::TokenStream, item: proc_macro::TokenStream) -> 
 
 /// The traits a screen may implement besides `Page`: the members of `mateu::Facets`, each with its probe in
 /// `mateu/src/probe.rs`.
-const FACETS: &[&str] = &["app", "listing", "wizard"];
+const FACETS: &[&str] = &["app", "listing", "wizard", "editable", "collection"];
 
 /// Shown, not run: these answer a value while the page is drawn.
 const READS: &[&str] = &["banner", "kpi", "app_context"];

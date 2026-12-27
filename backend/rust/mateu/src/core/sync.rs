@@ -26,6 +26,19 @@ fn no_such(action: &str, page: &TypeMeta) -> ActionError {
     Forbidden(format!("no such action '{}' on {}", action.chars().take(120).collect::<String>(), page.name)).into()
 }
 
+/// A page as a request finds it, before it is drawn or one of its actions run.
+pub struct Made {
+    pub page: Box<dyn Model>,
+    pub state: Json,
+    pub unread: Vec<Unread>,
+}
+
+/// What running an action comes to: an answer already, or an effect that the page's family may draw in its own way.
+pub enum Outcome {
+    Answer(Increment),
+    Effect(Effect),
+}
+
 /// What an action found: the page it is of, and the part of the page that has it.
 struct Target<'t> {
     page: &'t TypeMeta,
@@ -46,21 +59,29 @@ impl Exchange<'_> {
     }
 
     async fn page_in(&self, meta: &'static TypeMeta, mut drawing: Drawing<'_>) -> Result<Increment, ActionError> {
+        let mut made = self.made(meta, &drawing)?;
+        if self.rq.is_load() {
+            return Ok(drawing.page_answer(&*made.page, self.rq));
+        }
+        Ok(match self.run(&mut drawing, &mut made).await? {
+            Outcome::Answer(answer) => answer,
+            Outcome::Effect(effect) => self.answer(&drawing, &*made.page, effect),
+        })
+    }
+
+    pub fn made(&self, meta: &'static TypeMeta, drawing: &Drawing<'_>) -> Result<Made, ActionError> {
         access::ensure_may_open(self.request.identity.as_ref(), meta)?;
         let state = with_islands(&self.rq.component_state, meta);
         let mut page = (meta.create)();
         let unread = drawing.bind(&mut *page, &state);
-        self.name_the_record(&mut *page);
+        self.name_the_record(&mut *page, &self.rq.route);
         page.open(self.request);
-        if self.rq.is_load() {
-            return Ok(drawing.page_answer(&*page, self.rq));
-        }
-        self.run(&mut drawing, page, &state, &unread).await
+        Ok(Made { page, state, unread })
     }
 
     /// `hotels/:id`: the page's `id` is the route's, whatever the browser says.
-    fn name_the_record(&self, page: &mut dyn Model) {
-        let Some((at, parameters)) = self.mateu.registry().at(&self.rq.route) else { return };
+    pub fn name_the_record(&self, page: &mut dyn Model, route: &str) {
+        let Some((at, parameters)) = self.mateu.registry().at(route) else { return };
         if at.is(page.meta()) {
             for (name, value) in parameters {
                 if let Some(field) = page.field_mut(&name) {
@@ -70,21 +91,22 @@ impl Exchange<'_> {
         }
     }
 
-    async fn run(&self, drawing: &mut Drawing<'_>, mut page: Box<dyn Model>, state: &Json, unread: &[Unread]) -> Result<Increment, ActionError> {
+    pub async fn run(&self, drawing: &mut Drawing<'_>, made: &mut Made) -> Result<Outcome, ActionError> {
+        let Made { page, state, unread } = made;
         let (rq, meta) = (self.rq, page.meta());
         let id = rq.action_id.as_str();
         if let Some(answer) = rows::row_action(drawing, meta, rq) {
-            return Ok(answer);
+            return Ok(Outcome::Answer(answer));
         }
         if let Some(field) = id.strip_prefix("search-") {
-            return self.lookup(drawing, &*page, field);
+            return self.lookup(drawing, &**page, field).map(Outcome::Answer);
         }
-        let target = self.target(drawing, &*page)?;
-        let of = part(&*page, &target.path).ok_or_else(|| no_such(id, meta))?;
+        let target = self.target(drawing, &**page)?;
+        let of = part(&**page, &target.path).ok_or_else(|| no_such(id, meta))?;
         self.ensure_offered(drawing, of, &target, state)?;
         let action = target.action;
         if (action.toolbar.is_some() || action.button.is_some()) && action.for_grid().is_none() {
-            let broken = drawing.violations(&*page, unread);
+            let broken = drawing.violations(&**page, unread);
             if !broken.is_empty() {
                 return Err(UserError::titled(validation::TITLE, validation::described(&broken)).into());
             }
@@ -93,11 +115,19 @@ impl Exchange<'_> {
         let is_field_action = id.contains("fieldaction-");
         let (method, path, prefix) = (action.id, target.path.clone(), target.prefix.clone());
         drop(target);
-        let acting = part_mut(&mut *page, &path).ok_or_else(|| no_such(id, meta))?;
+        let acting = part_mut(&mut **page, &path).ok_or_else(|| no_such(id, meta))?;
         let effect = acting.run(method, &call).await.ok_or_else(|| no_such(id, meta))??;
         drawing.nested_path = prefix;
-        let effect = if is_field_action && matches!(effect, Effect::None) { Effect::Refresh } else { effect };
-        Ok(self.answer(drawing, &*page, effect))
+        Ok(Outcome::Effect(if is_field_action && matches!(effect, Effect::None) { Effect::Refresh } else { effect }))
+    }
+
+    /// Runs a method that the page's family has found to be one of its own, with the checks of any other.
+    pub async fn run_own(&self, drawing: &Drawing<'_>, made: &mut Made, action: &'static ActionMeta) -> Result<Effect, ActionError> {
+        let meta = made.page.meta();
+        let target = Target { page: meta, action, path: vec![], prefix: String::new() };
+        self.ensure_offered(drawing, &*made.page, &target, &made.state)?;
+        let call = self.call(&target, &made.state);
+        made.page.run(action.id, &call).await.ok_or_else(|| no_such(action.id, meta))?
     }
 
     /// The method the id names, among those the page has and shows to the caller.

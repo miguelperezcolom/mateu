@@ -5,8 +5,9 @@ use super::build::{Node, meta_mut, metadata, on, said, vertical};
 use super::drawing::Drawing;
 use super::fields::{NESTED_ACTION, stereotype};
 use super::naming::{action_id, humanize};
+use super::validation::is_blank;
 use crate::Model;
-use crate::meta::{FieldMeta, Kind, Section, Tab, TypeMeta};
+use crate::meta::{FieldMeta, FoldoutDetail, Kind, Section, Tab, TypeMeta};
 use serde_json::{Value, json};
 
 const FOLD_WEIGHT: i64 = 16;
@@ -88,6 +89,7 @@ impl Drawing<'_> {
     /// The whole form of a screen.
     pub fn form_cards(&self, page: &dyn Model, read_only: bool) -> Vec<Value> {
         let owner = page.meta();
+        let is_record = read_only;
         let read_only = read_only || owner.read_only;
         let column_width = owner.compact.then_some("7em");
         let fields: Vec<_> = owner.fields.iter().filter(|f| self.visible(f) && (read_only || !f.version)).collect();
@@ -100,6 +102,11 @@ impl Drawing<'_> {
         let titled = groups.len() > 1;
         if !owner.zones.is_empty() && titled {
             return vec![self.zones(&owner.zones, &groups, page, read_only)];
+        }
+        if let Some(foldout) = owner.foldout_detail.as_ref().filter(|_| is_record && titled)
+            && let Some(drawn) = self.foldout(foldout, &groups, page, columns)
+        {
+            return vec![drawn];
         }
         if owner.folded_layout && titled {
             let column = |g: &Group| {
@@ -133,6 +140,53 @@ impl Drawing<'_> {
             })
             .collect();
         if titled { vec![Node::new("VerticalLayout", json!({"spacing": true})).children(cards).style("width: 100%;").done()] } else { cards }
+    }
+
+    /// A record to be read: an overview, and a panel for each of the other sections that say something.
+    fn foldout(&self, foldout: &FoldoutDetail, groups: &[Group], page: &dyn Model, columns: i64) -> Option<Value> {
+        let says = |f: &&FieldMeta| {
+            page.field(f.id)
+                .is_some_and(|v| v.model().is_some() || v.component().is_some() || v.rows().is_some_and(|r| !r.is_empty()) || !is_blank(&v.to_wire()))
+        };
+        let shown: Vec<_> = groups.iter().map(|g| Group { section: g.section, fields: g.fields.iter().copied().filter(says).collect() }).collect();
+        let shown: Vec<_> = shown.iter().filter(|g| !g.fields.is_empty()).collect();
+        let named = |title: &String| (0..shown.len()).filter(|i| shown[*i].title() == Some(title)).collect::<Vec<_>>();
+        let overview: Vec<usize> = if foldout.overview.is_empty() { vec![0] } else { foldout.overview.iter().flat_map(named).collect() };
+        shown.first()?;
+        let mut head = vec![];
+        for group in overview.iter().map(|i| shown[*i]) {
+            if let Some(title) = said(group.title()).filter(|_| overview.len() > 1) {
+                head.push(Node::new("Text", json!({"text": self.t(title), "container": "h5"})).style("margin: 0.5rem 0 0 0;").done());
+            }
+            let mut fields = self.map_fields(&group.fields, page, true);
+            fields.iter_mut().for_each(|f| shown_as("propertyRow", f));
+            let list = Node::new("VerticalLayout", json!({"horizontalAlignment": "STRETCH"})).children(fields).style("width: 100%;").done();
+            head.push(vertical(vec![list]));
+        }
+        let slotted = |mut part: Value, slot: String| {
+            part["slot"] = slot.into();
+            part
+        };
+        let mut children = vec![slotted(stacked(head), "overview".into())];
+        let mut panels = vec![];
+        for group in shown.iter().enumerate().filter(|(i, _)| !overview.contains(i)).map(|(_, g)| g) {
+            let (toolbar, footer) = self.inline_triggers(&group.fields, page);
+            let mut content = vec![vertical(vec![self.form_layout(self.map_fields(&group.fields, page, true), columns)])];
+            let row = |buttons| Node::new("HorizontalLayout", json!({})).children(buttons).style("justify-content: flex-end; width: 100%;").done();
+            if !toolbar.is_empty() {
+                content.insert(0, row(toolbar));
+            }
+            if !footer.is_empty() {
+                content.push(row(footer));
+            }
+            children.push(slotted(stacked(content), format!("panel-{}", panels.len())));
+            panels.push(json!({
+                "title": self.opt_t(group.title()), "open": !group.title().is_some_and(|t| foldout.folded.iter().any(|f| f == t)),
+                "width": panel_width(group),
+            }));
+        }
+        let props = json!({"panels": panels, "orientation": foldout.orientation.as_deref().unwrap_or("vertical")});
+        Some(Node::new("FoldoutLayout", props).id("_foldout").children(children).done())
     }
 
     fn tabbed_section(&self, fields: &[&FieldMeta], page: &dyn Model, read_only: bool) -> Option<Value> {
@@ -296,6 +350,11 @@ impl Drawing<'_> {
         Node::new("VerticalLayout", json!({"spacing": true})).children(blocks).style("width: 100%;").done()
     }
 
+    /// Fields in a card with no title.
+    pub fn plain_card(&self, fields: Vec<Value>, columns: i64, labels_aside: bool) -> Value {
+        self.section_card(None, fields, CardOptions { labels_aside, max_columns: columns, ..CardOptions::default() })
+    }
+
     fn section_card(&self, section: Option<&Section>, mut fields: Vec<Value>, options: CardOptions) -> Value {
         let CardOptions { labels_aside, max_columns, mut titled, column_width, mut toolbar, mut footer, body } = options;
         let title = section.map(|s| s.caption.as_str()).filter(|t| !t.is_empty());
@@ -451,6 +510,19 @@ impl Drawing<'_> {
             }
         }
         (toolbar, footer)
+    }
+}
+
+/// By what the section says; else wide for a list, and the wider the more fields there are.
+fn panel_width(group: &Group) -> &'static str {
+    let (narrow, medium, wide) = ("20rem", "28rem", "44rem");
+    match group.section.and_then(|s| s.panel_width.as_deref()) {
+        Some("NARROW") => narrow,
+        Some("MEDIUM") => medium,
+        Some("WIDE") => wide,
+        _ if group.fields.iter().any(|f| matches!(f.kind, Kind::List(_) | Kind::Map | Kind::Component)) => wide,
+        _ if group.fields.len() <= 4 => narrow,
+        _ => medium,
     }
 }
 

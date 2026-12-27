@@ -120,7 +120,7 @@ fn parameters(pattern: &str, path: &str) -> Option<Json> {
 }
 
 /// Percent-decoding of one segment; what is not UTF-8 stays as it came.
-fn decoded(segment: &str) -> String {
+pub(crate) fn decoded(segment: &str) -> String {
     let mut out = Vec::new();
     let bytes = segment.as_bytes();
     let mut i = 0;

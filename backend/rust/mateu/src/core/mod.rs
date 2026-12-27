@@ -17,14 +17,14 @@ pub(crate) mod request;
 pub(crate) mod rows;
 pub(crate) mod seals;
 pub(crate) mod state;
-mod sync;
+pub(crate) mod sync;
 pub(crate) mod validation;
 pub(crate) mod view;
 
 use crate::context::RequestContext;
 use crate::effect::{ActionError, Forbidden, UserError};
 use crate::meta::TypeMeta;
-use crate::{Model, definitions, listing, wizard};
+use crate::{Model, collection, definitions, editable, listing, wizard};
 use increment::Increment;
 use registry::Registry;
 use request::{Exchange, Rq};
@@ -195,6 +195,9 @@ impl Mateu {
         if let Some(answer) = listing::before(exchange).await? {
             return Ok(answer);
         }
+        if let Some(answer) = editable::before(exchange).await? {
+            return Ok(answer);
+        }
         if let Some(answer) = definitions::before(exchange).await? {
             return Ok(answer);
         }
@@ -203,6 +206,9 @@ impl Mateu {
         };
         access::ensure_may_open(request.identity.as_ref(), page)?;
         if let Some(answer) = wizard::for_type(exchange, page).await? {
+            return Ok(answer);
+        }
+        if let Some(answer) = collection::for_type(exchange, page).await? {
             return Ok(answer);
         }
         exchange.page(page).await

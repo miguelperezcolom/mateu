@@ -30,10 +30,12 @@ extern crate self as mateu;
 
 #[cfg(feature = "axum")]
 pub mod axum;
+pub mod collection;
 pub mod component;
 pub mod context;
 pub mod core;
 pub mod definitions;
+pub mod editable;
 pub mod effect;
 pub mod hooks;
 pub mod http;
@@ -45,19 +47,23 @@ pub mod probe;
 pub mod wire;
 pub mod wizard;
 
+pub use collection::{CollectionBadge, CollectionDetail};
 pub use component::Component;
 pub use context::{Identity, RequestContext};
 pub use core::{BuildError, Mateu, MateuBuilder};
+pub use editable::EditableView;
 pub use effect::{ActionError, Call, Effect, Forbidden, FromCall, IntoEffect, Message, PageBanner, UiCommand, UserError};
 pub use hooks::{AppPage, AppShell, LookupPage, MenuEntry, Page};
 pub use mateu_macros::{Choices, actions, model, ui};
 pub use model::{AnyField, Facets, FieldValue, Model, Running};
+pub use wizard::{SkipButton, Wizard};
 
 pub mod prelude {
     pub use crate::component::*;
     pub use crate::effect::{ActionError, Call, Clicked, Effect, Event, Message, PageBanner, Parameters, Selected, UiCommand, UserError};
     pub use crate::hooks::{AppPage, AppShell, LookupPage, MenuEntry, Page};
     pub use crate::{Choices, FieldValue, Identity, Mateu, RequestContext, actions, model, parts, ui, wire};
+    pub use crate::{CollectionBadge, CollectionDetail, EditableView, SkipButton, Wizard};
 }
 
 /// For the macros' output only.

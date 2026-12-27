@@ -24,6 +24,8 @@ pub trait Model: Any + Send + Sync {
     /// Its `Page::opened`.
     fn open(&mut self, request: &RequestContext);
     fn facets(&self) -> Facets<'_>;
+    /// Its `Wizard`, to move between its steps.
+    fn steps(&mut self) -> Option<&mut dyn crate::wizard::Wizard>;
     /// Its `Display`, when it has one.
     fn text(&self) -> Option<String>;
     fn run<'a>(&'a mut self, id: &'a str, call: &'a Call) -> Running<'a>;
@@ -43,7 +45,9 @@ impl std::fmt::Debug for dyn Model {
 pub struct Facets<'a> {
     pub app: Option<&'a dyn AppPage>,
     pub listing: Option<&'a dyn crate::listing::AnyListing>,
-    pub wizard: Option<&'a dyn crate::wizard::AnyWizard>,
+    pub wizard: Option<&'a dyn crate::wizard::Wizard>,
+    pub editable: Option<&'a dyn crate::editable::AnyEditableView>,
+    pub collection: Option<&'a dyn crate::collection::AnyCollection>,
 }
 
 /// A type a field can have. Implement it (or derive `Choices` for an enum) to use your own.

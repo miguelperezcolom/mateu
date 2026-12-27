@@ -34,6 +34,8 @@ pub struct Drawing<'a> {
     /// The nested form whose action is being answered.
     pub nested_path: String,
     pub mode: Option<RecordMode>,
+    /// The step of a wizard being drawn: the fields of the others are not in the page.
+    pub step: Option<i64>,
     /// A tab's content asked for on its own.
     pub island: bool,
 }
@@ -68,6 +70,7 @@ impl<'a> Drawing<'a> {
             tab_keys: vec![],
             nested_path: String::new(),
             mode: None,
+            step: None,
             island: false,
         }
     }
@@ -113,7 +116,8 @@ impl<'a> Drawing<'a> {
             Some(RecordMode::New) => field.hidden_in_create || is_technical_id(field),
             None => false,
         };
-        !elsewhere && !by_mode && access::may_read(self.who(), field)
+        let another_step = self.step.is_some_and(|s| s != field.step.unwrap_or(1));
+        !elsewhere && !by_mode && !another_step && access::may_read(self.who(), field)
     }
 
     pub fn nested_value<'m>(&self, page: &'m dyn Model, field: &FieldMeta) -> Option<Held<'m>> {

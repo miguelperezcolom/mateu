@@ -44,7 +44,7 @@ impl Offered {
     }
 }
 
-fn wire_action(id: &str, meta: Option<&ActionMeta>, validates: bool) -> Json {
+pub fn wire_action(id: &str, meta: Option<&ActionMeta>, validates: bool) -> Json {
     let options = meta.and_then(|m| m.action.clone()).unwrap_or_default();
     let texts = [&options.confirmation_title, &options.confirmation_message, &options.confirmation_text, &options.confirmation_denial_text];
     let positive = |n: Option<i64>| n.filter(|n| *n > 0);
@@ -104,7 +104,7 @@ pub fn page_type(page: &dyn Model) -> &str {
 impl Drawing<'_> {
     /// A page drawn by hand, or by what its fields are.
     pub fn tree_of(&self, page: &dyn Model) -> Option<Component> {
-        page.hooks().component().or_else(|| crate::definitions::composed(page))
+        page.hooks().component().or_else(|| crate::definitions::composed(page, self.who()))
     }
 
     pub fn view(&self, page: &dyn Model) -> Value {
@@ -245,6 +245,11 @@ impl Drawing<'_> {
         out
     }
 
+    /// The actions a page of another family offers besides its own.
+    pub fn inner_actions(&self, page: &dyn Model) -> Vec<Json> {
+        self.member_actions(page).0
+    }
+
     fn field_actions(&self, owner: &TypeMeta) -> Offered {
         let fields: Vec<_> = owner.fields.iter().filter(|f| self.visible(f)).collect();
         let mut out = Offered::default();
@@ -347,18 +352,25 @@ impl Drawing<'_> {
         (!out.is_empty()).then_some(out)
     }
 
+    /// The answer that puts `component` on the screen, with the state and the title of `page`.
+    pub fn fragment(&self, page: &dyn Model, component: Value, rq: &Rq) -> Increment {
+        let state = component["initialData"].as_object().filter(|s| !s.is_empty()).map(|s| flattened(s, page.meta()));
+        let mut out = Increment::fragment(json!({
+            "targetComponentId": rq.initiator, "component": component, "state": state, "data": self.lookup_labels(page), "action": "Replace",
+        }));
+        out.commands.push(json!({"targetComponentId": rq.initiator, "type": "SetWindowTitle", "data": self.t(&title_of(page))}));
+        out
+    }
+
     /// The answer that puts the page on the screen.
     pub fn page_answer(&self, page: &dyn Model, rq: &Rq) -> Increment {
         let mut drawing = self.clone();
         drawing.host_route = rq.consumed_route.clone().unwrap_or_else(|| "_empty".into());
         let component = drawing.view(page);
-        let names_window = !self.island && (page.hooks().component().is_none() && crate::definitions::composed(page).is_none() || page.meta().title.is_some());
-        let state = component["initialData"].as_object().filter(|s| !s.is_empty()).map(|s| flattened(s, page.meta()));
-        let mut out = Increment::fragment(json!({
-            "targetComponentId": rq.initiator, "component": component, "state": state, "data": self.lookup_labels(page), "action": "Replace",
-        }));
-        if names_window {
-            out.commands.push(json!({"targetComponentId": rq.initiator, "type": "SetWindowTitle", "data": self.t(&title_of(page))}));
+        let names_window = !self.island && (self.tree_of(page).is_none() || page.meta().title.is_some());
+        let mut out = self.fragment(page, component, rq);
+        if !names_window {
+            out.commands.clear();
         }
         out.commands.extend(page.hooks().commands().iter().map(|c| c.wire(&rq.initiator)));
         out
