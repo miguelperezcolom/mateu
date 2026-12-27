@@ -923,6 +923,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // The row editing actions of a list property (grid "+", Edit, Save, Remove, move…).
         if (FieldCrudTarget(type, rq.ActionId) is { } fieldCrud)
             return HandleFieldCrud(fieldCrud.Property, fieldCrud.FieldId, fieldCrud.Suffix, rq);
+        if (NamesNestedLookup(rq.ActionId)) return NestedLookup(instance, instance, rq);
         if (rq.ActionId?.StartsWith("search-") == true) return FieldSearch(instance, rq);
         if (rq.ActionId?.StartsWith("codesearch-") == true) return FieldCodeSearch(type, rq);
         // The notification inbox's app-level actions — dispatched with the app's serverSideType,

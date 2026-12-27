@@ -26,6 +26,13 @@ internal sealed partial class SyncHandler
         // wire; SyncHandler.Contract's MapView)
         var route = rq.ConsumedRoute ?? "_empty";
 
+        if (NamesNestedLookup(rq.ActionId))
+            return NestedLookup(wizard, wizard, rq, ReflectionMapper.EditableProperties(type)
+                .Where(p => (p.Find<StepAttribute>()?.Step ?? 1) == step));
+
+        if (rq.ActionId?.StartsWith("search-", StringComparison.Ordinal) == true) return FieldSearch(wizard, rq);
+        if (rq.ActionId?.StartsWith("codesearch-", StringComparison.Ordinal) == true) return FieldCodeSearch(type, rq);
+
         // A completed run (the result step of a CompletionActionLabel wizard) is final: no way
         // back into it, no second completion — even if the wire names back/next anyway.
         var w = (Wizard)wizard;

@@ -88,7 +88,8 @@ internal sealed partial class SyncHandler
         var writes = rq.ActionId is "create" or "save" or "save-and-next";
         var named = id ?? (rq.ActionId == "save-and-next" || (rq.ActionId is "view" or "edit" or "cancel-edit" && EditInDrawer(crud)) ? RowId(rq, element) : null);
         EnsureRecordReachable(crudType, baseRoute, [named], FindIn(crud), edits: writes || rq.ActionId == "edit" || (string.IsNullOrEmpty(rq.ActionId) && mode == "edit"));
-        var ofAForm = rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true;
+        var ofAForm = NamesNestedLookup(rq.ActionId)
+            || rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true;
         if (ofAForm || rq.ActionId?.StartsWith(ReflectionMapper.ActionOnViewPrefix, StringComparison.Ordinal) == true)
             EnsurePageReachable(crudType, element, baseRoute, id, mode == "new", ofAForm, rq, FindIn(crud));
         if (rq.ActionId == "new" || mode == "new" || (writes && named is null)) EnsureMayCreate(crudType, baseRoute);
@@ -98,20 +99,25 @@ internal sealed partial class SyncHandler
         if (FieldCrudTarget(element, rq.ActionId) is { } fieldCrud)
             return HandleFieldCrud(fieldCrud.Property, fieldCrud.FieldId, fieldCrud.Suffix, rq);
         // A [Lookup] field on the entity form searches its options through the crud view.
-        if (rq.ActionId?.StartsWith("search-") == true) return FieldSearch(crud, rq);
+        if (rq.ActionId?.StartsWith("search-") == true && !NamesNestedLookup(rq.ActionId)) return FieldSearch(crud, rq);
         // A [Searchable] field on the entity form opens its selector dialog.
-        if (rq.ActionId?.StartsWith("codesearch-") == true) return FieldCodeSearch(element, rq);
+        if (rq.ActionId?.StartsWith("codesearch-") == true && !NamesNestedLookup(rq.ActionId)) return FieldCodeSearch(element, rq);
         // A nested data object of the ENTITY (its record form's sub-form): Java's record form is
         // the entity's own server-side component, so the method runs on the entity's nested object
         // hydrated from the form's flattened state (RunMethodActionRunner). A detached copy: an
         // in-memory Get may hand out the stored instance itself, and an action must persist nothing.
-        if (rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
+        // Its lookups are searched on the same object.
+        if (NamesNestedLookup(rq.ActionId)
+            || rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
         {
-            var stored = id is null ? null : GetOrNew(crud, crudType, element, id);
+            // a drawer's form: its address is the list's
+            var record = id ?? (mode != "new" && NamesNestedLookup(rq.ActionId) ? RowId(rq, element) : null);
+            var stored = record is null ? null : GetOrNew(crud, crudType, element, record);
             var entity = stored is null ? New(element) : CopyOf(stored, element);
             if (stored is not null) PageScope.OfRecord(stored);
-            PageScope.OnScreen(entity, unsaved: id is null);
-            BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null), record: true);
+            PageScope.OnScreen(entity, unsaved: record is null);
+            BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: record is null), record: true);
+            if (NamesNestedLookup(rq.ActionId)) return NestedLookup(entity, crud, rq);
             return RunNestedFormAction(element, entity, rq, null);
         }
 

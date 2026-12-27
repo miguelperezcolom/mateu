@@ -257,7 +257,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // renderer drops the row click), the [Lookup] search actions — then the [Button] methods.
         // The nested data objects' actions (nested-form-action-<field>-<method>) lead (Java's
         // ActionMapper adds the nested forms' actions first).
-        var actions = NestedFormActions(type);
+        var actions = NestedFormActions(type, instance);
         if (suppliedBars)
             foreach (var b in toolbar.Concat(buttons))
                 if (!string.IsNullOrEmpty(b.ActionId) && actions.All(x => x.Id != b.ActionId)
