@@ -154,7 +154,7 @@
  "tpl-empty-states|light-1440|text-spacing|label-truncated": "h2 \"Component gallery\"",
  "tpl-foldout-horizontal|light-1440|text-spacing|label-truncated": "h2 \"Component gallery\"",
  "tpl-foldout|light-1440|text-spacing|label-truncated": "h2 \"Component gallery\"",
- "tpl-general-overview|light-1440|cut|label-truncated": "h2 \"Component gallery\"",
+ "tpl-general-overview|light-1440|text-spacing|label-truncated": "h2 \"Component gallery\"",
  "tpl-general-overview|light-390|cut|label-truncated": "h2 \"General overview\"",
  "tpl-guided-process|light-1440|a11y|aria-required-children": "1× <vaadin-tabs slot=\"tabs\" style=\"align-self: stretch; min-width: 0;\" class=\"\" orientation=\"horizontal",
  "tpl-guided-process|light-1440|text-spacing|label-truncated": "h2 \"Component gallery\"",
