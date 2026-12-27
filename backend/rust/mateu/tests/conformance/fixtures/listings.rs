@@ -2,9 +2,10 @@
 
 use backoffice::*;
 use mateu::prelude::*;
+use matrices::*;
 
 /// Not answered yet. A case is only ever taken out of here: one that passes and is still listed fails the run.
-pub const KNOWN_GAPS: &[&str] = &["matrix-editor", "matrix-editor-save", "matrix-layers", "matrix-layers-save", "matrix-layers-window", "matrix-selection", "matrix-selection-action", "matrix-selection-action-parameters", "matrix-spreadsheet", "page-back-link-chain", "page-back-link-chain-nested", "page-back-link-code-shell", "routed-tabs-crud-listing", "routed-tabs-crud-new", "routed-tabs-crud-search", "routed-tabs-deep-link", "routed-tabs-default-child", "routed-tabs-hidden-tab", "routed-tabs-key-in-url", "routed-tabs-keys", "routed-tabs-master", "routed-tabs-master-on-tab", "routed-tabs-segment-tab", "routed-tabs-tab", "subresource-inline-trap", "subresource-listing", "subresource-only", "subresource-page", "subresource-search"];
+pub const KNOWN_GAPS: &[&str] = &["page-back-link-chain", "page-back-link-chain-nested", "page-back-link-code-shell", "routed-tabs-crud-listing", "routed-tabs-crud-new", "routed-tabs-crud-search", "routed-tabs-deep-link", "routed-tabs-default-child", "routed-tabs-hidden-tab", "routed-tabs-key-in-url", "routed-tabs-keys", "routed-tabs-master", "routed-tabs-master-on-tab", "routed-tabs-segment-tab", "routed-tabs-tab", "subresource-inline-trap", "subresource-listing", "subresource-only", "subresource-page", "subresource-search"];
 
 /// The request, with a real seal of this server where the corpus has `<seal>`.
 pub fn sealed(_mateu: &mateu::Mateu, request: serde_json::Value) -> serde_json::Value {
@@ -622,6 +623,246 @@ mod backoffice {
     use serde_json::Value;
 }
 
+/// Date matrices: a strip of months, sub-rows with editors, a sheet of rates and a stock with layers.
+mod matrices {
+    use super::say;
+    use mateu::matrix::*;
+    use mateu::prelude::*;
+    use mateu::{Component, component as c, parts};
+
+    macro_rules! matrix_page {
+        ($page:ident, $grid:expr $(, $toolbar:expr)?) => {
+            impl Page for $page {
+                fn component(&self) -> Option<Component> {
+                    let title = <$page as mateu::Model>::describe().title.clone().unwrap_or_default();
+                    Some(c::Form::new(title)$(.toolbar($toolbar))?.content(parts![$grid]).into())
+                }
+                fn component_style(&self) -> Option<String> {
+                    None
+                }
+            }
+        };
+    }
+
+    fn save_button() -> Vec<Component> {
+        parts![c::Button::new("Save", "save")]
+    }
+
+    /// Past before 4 May, closed 10–14 May, on request 20 May, an event 1 June.
+    fn strip_cell(day: &str) -> MatrixCell {
+        const WEEKENDS: [&str; 18] = [
+            "05-02", "05-03", "05-09", "05-10", "05-16", "05-17", "05-23", "05-24", "05-30", "05-31", "06-06", "06-07", "06-13", "06-14", "06-20",
+            "06-21", "06-27", "06-28",
+        ];
+        // The strip declares no layers: this value must not travel.
+        let mut cell = MatrixCell::of_layers([("cost", &"LEAK")]);
+        if day < "2026-05-04" {
+            return cell.past(true);
+        }
+        if ("2026-05-10"..="2026-05-14").contains(&day) {
+            cell = cell.tone("danger").tooltip("Closed");
+        } else if WEEKENDS.contains(&&day[5..]) {
+            cell = cell.tone("neutral");
+        }
+        match day {
+            "2026-05-20" => cell.mark("warning").tooltip("On request"),
+            "2026-06-01" => cell.icon("star").tooltip("Trade fair"),
+            _ => cell,
+        }
+    }
+
+    #[ui("/conformance/matrix-selection", title = "Inventory")]
+    #[derive(Default)]
+    pub struct InventoryStripPage {}
+    matrix_page!(InventoryStripPage, {
+        let season = |label, season| {
+            let parameters = [(say("season"), Value::from(season))].into_iter().collect::<std::collections::BTreeMap<_, _>>();
+            MatrixSelectionAction::of("moveToSeason", label).parameters(parameters).group("Season")
+        };
+        let asks = MatrixConfirmation::new().message("Close sales on {count} days?").confirmation_text("Stop sell");
+        MatrixGrid::month_day_strip("inventory", (2026, 5)..=(2026, 6), strip_cell)
+            .row_header_label("Month")
+            .legend(vec![
+                MatrixLegendItem::fill("Closed", "danger"),
+                MatrixLegendItem::fill("Weekend", "neutral"),
+                MatrixLegendItem::mark("On request", "warning"),
+            ])
+            .selection_actions(vec![
+                MatrixSelectionAction::of("stopSell", "Stop sell").icon("lock").confirmation(asks),
+                MatrixSelectionAction::of("openSell", "Open sell"),
+                season("High season", "high"),
+                season("Low season", "low"),
+            ])
+    });
+
+    #[actions]
+    impl InventoryStripPage {
+        #[action]
+        fn stop_sell(&self, matrix: MatrixChanges) -> Message {
+            let days = matrix.selected_days("inventory");
+            let (Some(first), Some(last)) = (days.first(), days.last()) else { return Message::new("Nothing selected") };
+            Message::new(format!("Stop sell: {} days, {first} to {last}", days.len()))
+        }
+        #[action]
+        fn open_sell(&self, matrix: MatrixChanges) -> Message {
+            Message::new(format!("Open sell: {}", matrix.selection("inventory").len()))
+        }
+        #[action]
+        fn move_to_season(&self, matrix: MatrixChanges) -> Message {
+            let season = matrix.parameter("season").unwrap_or_default();
+            Message::new(format!("Season {season}: {} days", matrix.selected_days("inventory").len()))
+        }
+    }
+
+    fn texts(edits: Vec<MatrixEdit>) -> String {
+        edits.iter().map(|e| format!("{}@{}={}", e.row, e.column, e.value)).collect::<Vec<_>>().join(", ")
+    }
+
+    #[ui("/conformance/matrix-editor", title = "Allotment")]
+    #[derive(Default)]
+    pub struct AllotmentPage {}
+    matrix_page!(
+        AllotmentPage,
+        {
+            let day = |id, label| MatrixColumn::of(id, label).group("May 2026");
+            let of = |value: i32| MatrixCell::of(value);
+            let room = MatrixRow::of("dbl", "Double room", [10, 10, 8, 8].map(of)).emphasis(true).children(vec![
+                MatrixRow::of("dbl-allot", "Allotment", [of(10), of(10), of(8).mark("info").tooltip("Changed by the hotel on 2 May"), of(8)])
+                    .editable(true)
+                    .editor(MatrixEditor::integer(0, None)),
+                MatrixRow::of("dbl-release", "Release (days)", [7, 7, 7, 3].map(of)).editable(true).editor(MatrixEditor::integer(0, 30)),
+                MatrixRow::of("dbl-free", "Free", [of(2), of(0), of(-1).tone("danger").tooltip("One room overbooked"), of(3)]),
+            ]);
+            MatrixGrid::new("allotment")
+                .row_header_label("Room type")
+                .edit_mode("batch")
+                .selection("range")
+                .selection_actions(vec![MatrixSelectionAction::of("closeSales", "Close sales")])
+                .tone_rules(vec![MatrixToneRule::of("value < 0", "danger"), MatrixToneRule::of("value === 0", "warning")])
+                .legend(vec![MatrixLegendItem::fill("Overbooked", "danger"), MatrixLegendItem::mark("Changed by the hotel", "info")])
+                .columns(vec![
+                    day("2026-05-11", "Mon 11").past(true),
+                    day("2026-05-12", "Tue 12"),
+                    day("2026-05-13", "Wed 13"),
+                    day("2026-05-14", "Thu 14"),
+                ])
+                .sections(vec![MatrixSection::new().id("rooms").title("Rooms").header("Contract 2026 · net rates").rows(vec![room])])
+        },
+        save_button()
+    );
+
+    #[actions]
+    impl AllotmentPage {
+        #[action]
+        fn save(&self, matrix: MatrixChanges) -> Message {
+            let edits = matrix.edits("allotment");
+            Message::new(format!("Saved {}: {}", edits.len(), texts(edits)))
+        }
+        #[action]
+        fn close_sales(&self, matrix: MatrixChanges) -> Message {
+            Message::new(format!("Closed {}", matrix.selection("allotment").len()))
+        }
+    }
+
+    #[ui("/conformance/matrix-spreadsheet", title = "Rates")]
+    #[derive(Default)]
+    pub struct RatesSheetPage {}
+    matrix_page!(
+        RatesSheetPage,
+        {
+            let rate = |id, label, code, board, bar| {
+                let attributes = [(say("code"), say(code)), (say("board"), say(board))].into_iter().collect::<std::collections::BTreeMap<_, _>>();
+                MatrixRow::of(id, label, [MatrixCell::of(bar), MatrixCell::of("")]).editable(true).attributes(attributes)
+            };
+            MatrixGrid::new("rates")
+                .row_header_label("Room")
+                .edit_mode("batch")
+                .selection("range")
+                .row_filter(true)
+                .add_column_action_id("addRatePlan")
+                .add_column_label("Add rate plan")
+                .attribute_columns(vec![MatrixColumn::of("code", "Code"), MatrixColumn::of("board", "Board")])
+                .columns(vec![
+                    MatrixColumn::of("bar", "BAR").editor(MatrixEditor::number().min(0.0).step(0.5)),
+                    MatrixColumn::of("note", "Note").editor(MatrixEditor::text()),
+                ])
+                .sections(vec![MatrixSection::new().rows(vec![
+                    rate("dbl-bb", "Double", "DBL", "BB", "120.00"),
+                    rate("dbl-hb", "Double", "DBL", "HB", "150.00"),
+                    rate("sgl-bb", "Single", "SGL", "BB", "90.00"),
+                ])])
+        },
+        save_button()
+    );
+
+    #[actions]
+    impl RatesSheetPage {
+        #[action]
+        fn save(&self, matrix: MatrixChanges) -> Message {
+            Message::new(format!("Saved {}", matrix.edits("rates").len()))
+        }
+        #[action]
+        fn add_rate_plan(&self) -> Message {
+            Message::new("Add rate plan")
+        }
+    }
+
+    #[ui("/conformance/matrix-layers", title = "Stock")]
+    #[derive(Default)]
+    pub struct StockLayersPage {}
+    matrix_page!(
+        StockLayersPage,
+        {
+            // No layer declares the cost: it must not travel.
+            let stock = |allotment: i32, sold: i32, rate: &str| {
+                MatrixCell::of_layers([
+                    ("allotment", &allotment),
+                    ("sold", &sold),
+                    ("available", &(allotment - sold)),
+                    ("rate", &rate),
+                    ("cost", &"LEAK"),
+                ])
+            };
+            let day = |id, label| MatrixColumn::of(id, label).group("May 2026");
+            // The plain value is the first layer's.
+            let plain = MatrixCell::of_layers([("sold", &"2"), ("available", &"2"), ("rate", &"80.00")]).value("4");
+            MatrixGrid::new("stock")
+                .row_header_label("Room type")
+                .edit_mode("batch")
+                .layers(vec![
+                    MatrixLayer::of("allotment", "Allotment").editable(true).editor(MatrixEditor::integer(0, None)),
+                    MatrixLayer::of("sold", "Sold"),
+                    MatrixLayer::of("available", "Available").hidden(true),
+                    MatrixLayer::of("rate", "Rate").editable(true).hidden(true).editor(MatrixEditor::number().min(0.0)),
+                ])
+                .window_action_id("moveWindow")
+                .window_start("2026-05-11")
+                .window_label("11–13 May 2026")
+                .columns(vec![day("2026-05-11", "Mon 11"), day("2026-05-12", "Tue 12"), day("2026-05-13", "Wed 13")])
+                .sections(vec![MatrixSection::new().rows(vec![
+                    MatrixRow::of("dbl", "Double room", [stock(10, 6, "120.00"), stock(10, 8, "120.00"), stock(8, 8, "135.00")]).editable(true),
+                    MatrixRow::of("sgl", "Single room", [plain, stock(4, 1, "80.00"), stock(4, 0, "80.00")]).editable(true),
+                ])])
+        },
+        save_button()
+    );
+
+    #[actions]
+    impl StockLayersPage {
+        #[action]
+        fn save(&self, matrix: MatrixChanges) -> Message {
+            let edits = |layer| texts(matrix.layer_edits("stock", layer));
+            Message::new(format!("Saved allotment: {}; rate: {}", edits("allotment"), edits("rate")))
+        }
+        #[action]
+        fn move_window(&self, matrix: MatrixChanges) -> Message {
+            Message::new(format!("Window {} from {}", matrix.window_step(), matrix.window_start().unwrap_or(say("null"))))
+        }
+    }
+
+    use serde_json::Value;
+}
+
 cases! {
     "crud" => ProductsCrud,
     "crud-new" => ProductsCrud,
@@ -662,4 +903,13 @@ cases! {
     "bar-cells-search" => TraceListing,
     "listing-frozen-columns" => WideOrdersListing,
     "grid-layouts" => SwitchableProductsListing,
+    "matrix-selection" => InventoryStripPage,
+    "matrix-selection-action" => InventoryStripPage,
+    "matrix-selection-action-parameters" => InventoryStripPage,
+    "matrix-editor" => AllotmentPage,
+    "matrix-editor-save" => AllotmentPage,
+    "matrix-spreadsheet" => RatesSheetPage,
+    "matrix-layers" => StockLayersPage,
+    "matrix-layers-save" => StockLayersPage,
+    "matrix-layers-window" => StockLayersPage,
 }

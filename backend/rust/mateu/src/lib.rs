@@ -38,6 +38,7 @@ pub mod effect;
 pub mod hooks;
 pub mod http;
 pub mod listing;
+pub mod matrix;
 pub mod meta;
 mod model;
 #[doc(hidden)]
