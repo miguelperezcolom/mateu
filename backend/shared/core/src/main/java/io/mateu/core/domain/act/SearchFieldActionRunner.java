@@ -7,6 +7,7 @@ import static io.mateu.uidl.reflection.GenericClassProvider.getGenericClass;
 
 import io.mateu.core.application.runaction.RunActionCommand;
 import io.mateu.core.application.security.ActionMethods;
+import io.mateu.core.infra.declarative.NestedLookups;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Lookup;
 import io.mateu.uidl.data.Data;
@@ -49,9 +50,14 @@ public class SearchFieldActionRunner implements ActionRunner {
       // search-field-childfield (nested/inline grid) or search-field (plain @Lookup field).
       String fieldName = actionId.substring("search-".length());
       var target = parseSearchTarget(fieldName);
+      var askedFor = fieldName;
       LookupOptionsSupplier optionsSupplier = null;
       Lookup fkAnnotation = null;
-      if (target.child() != null) {
+      if (NestedLookups.isNested(instance, fieldName, httpRequest)) {
+        var nested = NestedLookups.find(instance, fieldName, httpRequest);
+        optionsSupplier = nested.optionsSupplier();
+        askedFor = nested.askedFor();
+      } else if (target.child() != null) {
         var parentFieldName = target.parent();
         var childFieldName = target.child();
         var viewModelClass = getViewModelClass(instance, httpRequest);
@@ -79,7 +85,7 @@ public class SearchFieldActionRunner implements ActionRunner {
       }
       var cleanSearchText = searchText.toLowerCase();
 
-      var listingData = optionsSupplier.search(fieldName, cleanSearchText, pageable, httpRequest);
+      var listingData = optionsSupplier.search(askedFor, cleanSearchText, pageable, httpRequest);
       if (listingData == null || listingData.page() == null) {
         throw new RuntimeException(
             "no data returned when searching for " + fieldName + " with " + cleanSearchText + "");

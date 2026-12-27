@@ -3,6 +3,7 @@ package io.mateu.core.infra.declarative.orchestrators.wizard;
 import static io.mateu.core.infra.reflection.read.FieldByNameProvider.getFieldByName;
 
 import io.mateu.core.application.security.ActionMethods;
+import io.mateu.core.infra.declarative.NestedLookups;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Lookup;
 import io.mateu.uidl.data.Data;
@@ -18,7 +19,12 @@ final class WizardLookupHandler {
     String fieldName = actionId.substring(actionId.indexOf('-') + 1);
     LookupOptionsSupplier optionsSupplier;
     var stepClass = orchestrator.currentStepField().getType();
-    if (fieldName.contains("-")) {
+    var askedFor = fieldName;
+    if (NestedLookups.isNested(orchestrator, fieldName, httpRequest)) {
+      var nested = NestedLookups.find(orchestrator, fieldName, httpRequest);
+      optionsSupplier = nested.optionsSupplier();
+      askedFor = nested.askedFor();
+    } else if (fieldName.contains("-")) {
       var parentFieldName = fieldName.substring(0, fieldName.indexOf('-'));
       var childFieldName = fieldName.substring(fieldName.indexOf('-') + 1);
       var parentField = getFieldByName(stepClass, parentFieldName);
@@ -38,12 +44,15 @@ final class WizardLookupHandler {
       var fkAnnotation = MetaAnnotations.find(field, Lookup.class);
       optionsSupplier = MateuBeanProvider.getBean(fkAnnotation.search());
     }
+    if (optionsSupplier == null) {
+      throw new RuntimeException("no lookup options supplier found for field " + fieldName);
+    }
     Pageable pageable = httpRequest.getParameters(Pageable.class);
     String searchText = (String) httpRequest.runActionRq().parameters().get("searchText");
     if (searchText == null) {
       searchText = "";
     }
-    var listingData = optionsSupplier.search(fieldName, searchText, pageable, httpRequest);
+    var listingData = optionsSupplier.search(askedFor, searchText, pageable, httpRequest);
     return new Data(Map.of(fieldName, listingData.page()));
   }
 }

@@ -9,12 +9,18 @@ import static io.mateu.core.infra.reflection.read.ValueProvider.getValue;
 
 import java.lang.reflect.Modifier;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 final class FormViewSerializer {
 
   static Map<String, Object> toMap(Object instance) {
+    return toMap(instance, List.of());
+  }
+
+  private static Map<String, Object> toMap(Object instance, List<Class<?>> holders) {
+    var within = RepeatedForms.within(holders, instance);
     var map = fromJson(toJson(instance));
     // Callable/Supplier/Component holder fields are UI, not data — drop the entries Jackson
     // produced for them (a lambda serializes as {}) so they never reach the component state.
@@ -53,9 +59,9 @@ final class FormViewSerializer {
               if (value != null) {
                 if (value instanceof Class || isBasic(value)) {
                   map.put(field.getName(), value);
-                } else {
+                } else if (!RepeatedForms.isFreeForm(value)) { // which is already there, whole
                   var cleanedNested =
-                      toMap(value).entrySet().stream()
+                      toMap(value, within).entrySet().stream()
                           .filter(entry -> entry.getValue() != null)
                           .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
                   // Replace the Jackson-serialized husk kept under the field name (it still
@@ -67,6 +73,9 @@ final class FormViewSerializer {
                   if (value instanceof io.mateu.uidl.data.Amount) {
                     // one field, edited as a whole by its widget: no flattened copies — a stale
                     // `total-value` beside the edited `total` would win when the state is read back
+                    return;
+                  }
+                  if (!RepeatedForms.isRepeated(value, within)) {
                     return;
                   }
                   map.putAll(

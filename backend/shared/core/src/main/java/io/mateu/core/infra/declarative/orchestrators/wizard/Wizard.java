@@ -65,6 +65,14 @@ public abstract class Wizard
     }
   }
 
+  /** A selector field of the step is answered as in any form. */
+  @Override
+  public boolean supportsAction(String actionId) {
+    return ActionHandler.super.supportsAction(actionId)
+        && !actionId.startsWith("codesearch-")
+        && !actionId.startsWith("code-");
+  }
+
   @Override
   public Object handleAction(String actionId, HttpRequest httpRequest) {
     return WizardActionDispatcher.dispatch(actionId, this, httpRequest);
