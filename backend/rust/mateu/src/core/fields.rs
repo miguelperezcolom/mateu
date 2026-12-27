@@ -47,6 +47,7 @@ pub fn column_data_type(kind: &Kind) -> &'static str {
         Kind::DateTime => "dateTime",
         Kind::Date => "date",
         Kind::Time => "time",
+        Kind::Bar => "bar",
         _ => "string",
     }
 }

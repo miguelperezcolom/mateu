@@ -17,7 +17,7 @@ pub(crate) mod request;
 pub(crate) mod rows;
 pub(crate) mod seals;
 pub(crate) mod state;
-mod sync;
+pub(crate) mod sync;
 pub(crate) mod validation;
 pub(crate) mod view;
 

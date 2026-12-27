@@ -238,7 +238,7 @@ pub fn actions(args: proc_macro::TokenStream, item: proc_macro::TokenStream) -> 
 
 /// The traits a screen may implement besides `Page`: the members of `mateu::Facets`, each with its probe in
 /// `mateu/src/probe.rs`.
-const FACETS: &[&str] = &["app", "listing", "wizard"];
+const FACETS: &[&str] = &["app", "listing", "wizard", "crud", "navigable", "editable", "creatable", "deletable", "audited"];
 
 /// Shown, not run: these answer a value while the page is drawn.
 const READS: &[&str] = &["banner", "kpi", "app_context"];

@@ -44,6 +44,12 @@ pub struct Facets<'a> {
     pub app: Option<&'a dyn AppPage>,
     pub listing: Option<&'a dyn crate::listing::AnyListing>,
     pub wizard: Option<&'a dyn crate::wizard::AnyWizard>,
+    pub crud: Option<&'a dyn crate::listing::AnyCrud>,
+    pub navigable: Option<&'a dyn crate::listing::AnyNavigable>,
+    pub editable: Option<&'a dyn crate::listing::AnyEditable>,
+    pub creatable: Option<&'a dyn crate::listing::AnyCreatable>,
+    pub deletable: Option<&'a dyn crate::listing::AnyDeletable>,
+    pub audited: Option<&'a dyn crate::listing::AnyAudited>,
 }
 
 /// A type a field can have. Implement it (or derive `Choices` for an enum) to use your own.
@@ -352,6 +358,6 @@ impl FieldValue for Component {
 
 /// A struct as an object of its fields.
 pub fn model_to_wire(model: &dyn Model) -> Value {
-    let fields = model.meta().fields.iter().filter(|f| !matches!(f.kind, Kind::Component));
+    let fields = model.meta().fields.iter().filter(|f| !f.has_no_value());
     fields.filter_map(|f| Some((f.id.to_string(), model.field(f.id)?.to_wire()))).collect::<Map<_, _>>().into()
 }

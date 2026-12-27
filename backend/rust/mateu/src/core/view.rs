@@ -28,9 +28,12 @@ const MAX_NESTED: usize = 6;
 
 /// The actions of a page, in the order the browser gets them, each once.
 #[derive(Default)]
-struct Offered(Vec<Json>);
+pub struct Offered(Vec<Json>);
 
 impl Offered {
+    pub fn into_actions(self) -> Vec<Value> {
+        self.0.into_iter().map(Value::from).collect()
+    }
     fn has(&self, id: &str) -> bool {
         self.0.iter().any(|a| a["id"] == id)
     }
@@ -44,7 +47,7 @@ impl Offered {
     }
 }
 
-fn wire_action(id: &str, meta: Option<&ActionMeta>, validates: bool) -> Json {
+pub fn wire_action(id: &str, meta: Option<&ActionMeta>, validates: bool) -> Json {
     let options = meta.and_then(|m| m.action.clone()).unwrap_or_default();
     let texts = [&options.confirmation_title, &options.confirmation_message, &options.confirmation_text, &options.confirmation_denial_text];
     let positive = |n: Option<i64>| n.filter(|n| *n > 0);
@@ -78,7 +81,7 @@ pub fn title_of(page: &dyn Model) -> String {
 }
 
 /// Whether the title is the record's own text.
-fn titled_by_data(page: &dyn Model) -> bool {
+pub fn titled_by_data(page: &dyn Model) -> bool {
     page.meta().title.is_none() && page.hooks().title().is_none() && page.text().is_some_and(|t| !t.is_empty())
 }
 
@@ -233,7 +236,7 @@ impl Drawing<'_> {
     }
 
     /// The actions of the fields, of the nested forms, and the ones with no button.
-    fn member_actions(&self, page: &dyn Model) -> Offered {
+    pub fn member_actions(&self, page: &dyn Model) -> Offered {
         let mut out = Offered(self.nested_actions(page, 0, &mut vec![page.meta()]));
         out.0.iter_mut().for_each(|a| a["id"] = format!("{NESTED_ACTION}{}", a["id"].as_str().unwrap_or_default()).into());
         for action in self.offered(page.meta(), |a| a.action.is_some() && a.button.is_none() && a.toolbar.is_none()) {

@@ -17,6 +17,7 @@ pub struct Call {
     pub identity: Option<Identity>,
     pub event: Event,
     pub(crate) selected: Vec<Value>,
+    pub(crate) record: Option<Record>,
 }
 
 impl Call {
@@ -24,6 +25,16 @@ impl Call {
     pub fn selected_in<T: Model + Default>(&self, list: &str) -> Vec<T> {
         let rows = self.component_state.get(&format!("{list}_selected_items")).and_then(Value::as_array);
         rows.into_iter().flatten().filter_map(Value::as_object).map(row_of).collect()
+    }
+}
+
+/// The record of a `#[view_toolbar_button]`, as the store has it.
+#[doc(hidden)]
+#[derive(Clone)]
+pub struct Record(pub(crate) std::sync::Arc<dyn Model>);
+impl std::fmt::Debug for Record {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
     }
 }
 
@@ -41,7 +52,7 @@ pub struct Event {
 /// An argument an action can ask for.
 #[diagnostic::on_unimplemented(
     message = "an action cannot ask for a `{Self}`",
-    note = "it can ask for: &Call, Event, Clicked<Row>, Selected<Row>, Parameters, Option<Identity>"
+    note = "it can ask for: &Call, Event, Clicked<Row>, Selected<Row>, Opened<Row>, Parameters, Option<Identity>"
 )]
 pub trait FromCall<'a>: Sized {
     fn from_call(call: &'a Call) -> Result<Self, ActionError>;
@@ -90,14 +101,48 @@ impl<T: Model + Default> FromCall<'_> for Selected<T> {
     }
 }
 
+/// The record whose page has the button (`#[view_toolbar_button]` of a list), as the store has it.
+#[derive(Debug, Clone, Copy)]
+pub struct Opened<'a, T>(pub &'a T);
+impl<T> std::ops::Deref for Opened<'_, T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        self.0
+    }
+}
+impl<'a, T: Model> FromCall<'a> for Opened<'a, T> {
+    fn from_call(call: &'a Call) -> Result<Self, ActionError> {
+        let record = call.record.as_ref().and_then(|r| r.0.as_any().downcast_ref());
+        record.map(Self).ok_or_else(|| UserError::new(crate::listing::NO_LONGER_EXISTS).into())
+    }
+}
+
 fn row_of<T: Model + Default>(row: &Map<String, Value>) -> T {
     let mut out = T::default();
-    for (id, value) in row {
-        if let Some(field) = out.field_mut(id) {
-            field.assign(value);
+    fill(&mut out, row, 0);
+    out
+}
+
+fn fill(row: &mut dyn Model, values: &Map<String, Value>, depth: usize) {
+    const DEEPEST: usize = 16;
+    for (id, value) in values {
+        let Some(field) = row.field_mut(id) else { continue };
+        if field.assign(value) && !value.is_array() || depth > DEEPEST {
+            continue;
+        }
+        match value {
+            Value::Object(inner) => {
+                if let Some(nested) = field.model_mut() {
+                    fill(nested, inner, depth + 1);
+                }
+            }
+            Value::Array(rows) if field.rows().is_some() => {
+                let rows: Vec<_> = rows.iter().filter_map(Value::as_object).collect();
+                field.set_rows(rows.len(), &mut |i, row| fill(row, rows[i], depth + 1));
+            }
+            _ => {}
         }
     }
-    out
 }
 
 /// What an action answers.

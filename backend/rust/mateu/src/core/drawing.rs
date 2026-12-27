@@ -4,6 +4,7 @@
 use super::access;
 use super::naming::humanize;
 use super::registry::normalize_route;
+use crate::component::Json;
 use crate::context::{Identity, RequestContext};
 use crate::meta::{FieldMeta, Kind, TypeMeta};
 use crate::{Mateu, Model};
@@ -36,6 +37,10 @@ pub struct Drawing<'a> {
     pub mode: Option<RecordMode>,
     /// A tab's content asked for on its own.
     pub island: bool,
+    /// Whose the record being drawn is and its id: its seal is no good for another.
+    pub record: Option<String>,
+    /// The parameters of the routes the page is under: what the lists it embeds are about.
+    pub scope: Json,
 }
 
 /// A nested form's value, or a new one where there is none.
@@ -69,6 +74,8 @@ impl<'a> Drawing<'a> {
             nested_path: String::new(),
             mode: None,
             island: false,
+            record: None,
+            scope: Json::new(),
         }
     }
 
