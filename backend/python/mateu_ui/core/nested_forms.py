@@ -137,18 +137,29 @@ def nested_value(instance, f, create: bool = True):
     return value
 
 
-def flatten_state(state: dict) -> dict:
-    """The fragment state of a form: every nested map (a nested form's values) is kept, nulls
-    dropped, AND repeated under ``<field>-<key>`` — recursively (Java's FormViewSerializer)."""
+class FormState(dict):
+    """The values of a declared nested form, and the class it is a form of."""
+
+    def __init__(self, values: dict, owner: type):
+        super().__init__(values)
+        self.owner = owner
+
+
+def flatten_state(state: dict, holders: tuple = ()) -> dict:
+    """The fragment state of a form: a declared nested form's values are kept nested, nulls
+    dropped, AND repeated under ``<field>-<key>``, the ids its fields bind to — recursively (Java's
+    FormViewSerializer). Anything else travels whole, once: free-form data has no fields of its
+    own, and an object of a class that already holds it is not drawn as a form again."""
     out: dict = {}
     for key, value in state.items():
         if type(value).__name__ == "Texts":
             out[key] = dict(value)  # a multilingual text: whole, never flattened
-        elif isinstance(value, dict) and all(isinstance(k, str) for k in value):
-            cleaned = {k: v for k, v in flatten_state(value).items() if v is not None}
+        elif isinstance(value, FormState):
+            cleaned = {k: v for k, v in flatten_state(value, (*holders, value.owner)).items() if v is not None}
             out[key] = cleaned
-            for k, v in cleaned.items():
-                out[f"{key}-{k}"] = v
+            if value.owner not in holders:
+                for k, v in cleaned.items():
+                    out[f"{key}-{k}"] = v
         else:
             out[key] = value
     return out
@@ -236,6 +247,7 @@ def split_action(action_id: str) -> tuple[str, str] | None:
 
 
 __all__ = [
+    "FormState",
     "NESTED_ACTION_PREFIX",
     "action_path",
     "action_segments",

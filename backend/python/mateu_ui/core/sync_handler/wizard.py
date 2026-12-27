@@ -50,6 +50,11 @@ class WizardHandlerMixin(MixinBase):
         if list_action is not None:
             # a grid field of the step: its row editing never leaves the step
             return self.handle_list_field_action(type_, *list_action, rq)
+        if rq.action_id and rq.action_id.startswith(("search-", "codesearch-")):
+            on_step = [f for f in view_fields(type_) if (f.marker(Step).step if f.has(Step) else 1) == step]
+            if rq.action_id.startswith("search-"):
+                return self.field_search(wizard, rq, only=on_step)
+            return self.field_code_search(type_, rq, wizard, on_step)
         completion = completion_method(type_)
         if completion is not None and rq.action_id == camel_case(completion[0]):
             # The completion action (from the penultimate step, or earlier from its

@@ -482,6 +482,8 @@ class WizardMapperMixin(MixinBase):
             else:
                 value = getattr(instance, f.name, None)
                 initial[camel_case(f.name)] = (
+                    nested_forms.FormState(self.form_initial_data(type(value), value), type(value))
+                    if value is not None and nested_forms.is_nested_form_field(f) else
                     self.readable(value, hint=f.type) if isinstance(value, (list, tuple, set, frozenset, dict))
                     or nested_forms.is_nested_form_type(type(value)) else _field_value(value)
                 )
@@ -518,6 +520,7 @@ class WizardMapperMixin(MixinBase):
                 # Back leaves the step as it is: no validation. Java advertises a catch-all that
                 # claims it; unadvertised, Back did nothing in the web client.
                 *([] if result_step else [Action(id="back", validation_required=False)]),
+                *self.nested_lookup_actions(cls, instance, [f for f, s in step_fields if s == current]),
                 *self.field_actions(cls, [f for f, s in step_fields if s == current]),
             ],
             triggers=[],

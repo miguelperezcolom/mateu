@@ -149,7 +149,8 @@ class LayoutMapperMixin(MixinBase):
             if value is not None and nested_forms.is_nested_form_field(f):
                 # a nested data object rides as a nested map (the fragment state also repeats it
                 # flattened under the prefixed ids — nested_forms.flatten_state)
-                initial_data[camel_case(f.name)] = self.form_initial_data(type(value), value)
+                initial_data[camel_case(f.name)] = nested_forms.FormState(
+                    self.form_initial_data(type(value), value), type(value))
                 continue
             if isinstance(value, dict) and f.has(Multilingual):
                 # a multilingual text: language → text (Java leaves an empty one out)
