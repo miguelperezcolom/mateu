@@ -53,6 +53,51 @@ the *same wire* rendered default vs. branded — the proof that brand is a layer
 Nothing in the definition changed between the two — only the token layer. **Proven at scale:** Wefox ran
 on Mateu with its own corporate design system in production.
 
+### Optional looks for Vaadin with Lumo
+
+Pick a look for the work people do most often. These are the same orders in
+the same space, with the first row selected. Each look supports light and dark
+mode, uses tabular figures in grid cells and marks selection at the leading edge.
+The default appearance stays in place until you opt in.
+
+| Look | Light | Dark |
+| --- | --- | --- |
+| **Lagoon** · everyday forms and lists. Teal actions, soft corners and a contrasting focus ring. | ![Lagoon purchase orders in light mode](/images/docs/branding/lagoon-light.png) | ![Lagoon purchase orders in dark mode](/images/docs/branding/lagoon-dark.png) |
+| **Ledger** · repeated lookups. Indigo actions, shorter rows and 2rem medium controls fit more records in view. | ![Ledger purchase orders in light mode](/images/docs/branding/ledger-light.png) | ![Ledger purchase orders in dark mode](/images/docs/branding/ledger-dark.png) |
+| **Lectura** · long records and reports. Warm surfaces, a local serif font stack and generous line spacing. | ![Lectura purchase orders in light mode](/images/docs/branding/lectura-light.png) | ![Lectura purchase orders in dark mode](/images/docs/branding/lectura-dark.png) |
+
+Set one value on the application host (`mateu-ui` or `mateu-ux`) to leave other
+apps on the page alone. The examples below can share a page.
+
+```html
+<mateu-ui baseUrl="/contacts" data-mateu-look="lagoon"></mateu-ui>
+<mateu-ui baseUrl="/orders" data-mateu-look="ledger"></mateu-ui>
+<mateu-ui baseUrl="/reports" data-mateu-look="lectura"></mateu-ui>
+```
+
+On a dedicated page, set `<html data-mateu-look="ledger">` to include overlays
+mounted outside the app. A local look takes precedence inside the host.
+Use `data-mateu-look="classic"` on a host to keep stock Lumo. To revert, restore
+the previous value or remove the attribute to follow the surrounding page.
+Compact view is independent and still overrides control sizes and spacing.
+
+Customise a single preset with the same token overrides as the default look:
+
+```css
+html mateu-ui[data-mateu-look="ledger"] {
+  --vaadin-grid-cell-padding: 0.25rem 0.75rem;
+  --mateu-grid-header-color: var(--lumo-primary-text-color);
+}
+```
+
+Custom elements can use `--mateu-subtle-background`, `--mateu-border-color` and
+`--vaadin-focus-ring-color`. Lagoon also exposes paired attention colours:
+`var(--mateu-lagoon-attention, var(--mateu-subtle-background))` for the
+background and `var(--mateu-lagoon-attention-text, var(--lumo-body-text-color))`
+for the label. Always name the state. Align amounts at the end of their column
+and include the currency in the heading or value. The app controls column
+widths, units, labels and page structure.
+
 ### The Aura renderer: brand it with Aura's tokens
 
 [`mateu-vaadin-aura`](/design-systems/vaadin-aura/) themes the same renderer with Vaadin's Aura, and
