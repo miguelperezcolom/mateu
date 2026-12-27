@@ -125,4 +125,21 @@ facet!(editable: WithEditable / NoEditable, crate::listing::Editable => crate::l
 facet!(creatable: WithCreatable / NoCreatable, crate::listing::Creatable => crate::listing::AnyCreatable);
 facet!(deletable: WithDeletable / NoDeletable, crate::listing::Deletable => crate::listing::AnyDeletable);
 facet!(audited: WithAudited / NoAudited, crate::listing::Audited => crate::listing::AnyAudited);
-facet!(wizard: WithWizard / NoWizard, crate::wizard::AnyWizard => crate::wizard::AnyWizard);
+facet!(wizard: WithWizard / NoWizard, crate::wizard::Wizard => crate::wizard::Wizard);
+facet!(editable_view: WithEditableView / NoEditableView, crate::editable::AnyEditableView => crate::editable::AnyEditableView);
+facet!(collection: WithCollection / NoCollection, crate::collection::AnyCollection => crate::collection::AnyCollection);
+
+pub trait WithSteps<T> {
+    fn steps<'a>(&self, value: &'a mut T) -> Option<&'a mut dyn crate::wizard::Wizard>;
+}
+impl<T: crate::wizard::Wizard> WithSteps<T> for Probe<T> {
+    fn steps<'a>(&self, value: &'a mut T) -> Option<&'a mut dyn crate::wizard::Wizard> {
+        Some(value)
+    }
+}
+pub trait NoSteps<T> {
+    fn steps<'a>(&self, _: &'a mut T) -> Option<&'a mut dyn crate::wizard::Wizard> {
+        None
+    }
+}
+impl<T> NoSteps<T> for &Probe<T> {}

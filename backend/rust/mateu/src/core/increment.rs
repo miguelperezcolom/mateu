@@ -13,6 +13,7 @@ pub struct Increment {
     pub append_banners: bool,
     pub app_state: Option<Json>,
     pub app_data: Option<Json>,
+    pub rest_sources: Vec<Value>,
 }
 
 impl Increment {
@@ -34,6 +35,7 @@ impl Increment {
         self.append_banners |= other.append_banners;
         self.app_state = self.app_state.or(other.app_state);
         self.app_data = self.app_data.or(other.app_data);
+        self.rest_sources.extend(other.rest_sources);
         self
     }
 
@@ -53,6 +55,9 @@ impl Increment {
         }
         if let Some(data) = self.app_data {
             out["appData"] = data.into();
+        }
+        if !self.rest_sources.is_empty() {
+            out["restSources"] = self.rest_sources.into();
         }
         out
     }

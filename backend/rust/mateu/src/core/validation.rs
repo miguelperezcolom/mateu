@@ -60,11 +60,16 @@ fn constraints(field: &FieldMeta, prefix: &str) -> Vec<Constraint> {
                 let text = format!("{value}['{}']", main_language(&texts.languages).replace('\'', ""));
                 format!("{value} != null && {text} != null && /\\S/.test({text})")
             }
-            None => format!("{value} != null && {value} !== '' && ({value}.length === undefined || {value}.length > 0)"),
+            None => required_condition(&value),
         };
         add(condition, &None, REQUIRED.into());
     }
     out
+}
+
+/// The browser's condition for a value to be there.
+pub fn required_condition(value: &str) -> String {
+    format!("{value} != null && {value} !== '' && ({value}.length === undefined || {value}.length > 0)")
 }
 
 fn main_language(languages: &[String]) -> &str {

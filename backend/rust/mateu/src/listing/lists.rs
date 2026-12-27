@@ -16,7 +16,7 @@ use crate::core::increment::Increment;
 use crate::core::registry::normalize_route;
 use crate::core::request::{Answer, Exchange};
 use crate::core::rows;
-use crate::core::sync::Acted;
+use crate::core::sync::Outcome;
 use crate::effect::{ActionError, Effect, Forbidden, Record, UserError};
 use crate::meta::TypeMeta;
 use serde_json::{Value, json};
@@ -318,8 +318,8 @@ impl<'a> Served<'a> {
             let (mut record, unread) = self.on_screen(list, &form, state).await?;
             let mut drawing = self.drawing_of(&form);
             return Ok(match self.ex.act(&mut drawing, &mut *record, state, &unread).await? {
-                Acted::Answer(answer) => answer,
-                Acted::Effect(effect) => {
+                Outcome::Answer(answer) => answer,
+                Outcome::Effect(effect) => {
                     let (rest, refresh) = without_refresh(effect);
                     let told = self.ex.answer(&drawing, &*record, rest);
                     if refresh { self.draw_form(list, &*record, &Form { touched: true, ..form }).await?.and(told) } else { told }
@@ -328,8 +328,8 @@ impl<'a> Served<'a> {
         }
         let mut drawing = self.drawing();
         Ok(match self.ex.act(&mut drawing, list, state, &[]).await? {
-            Acted::Answer(answer) => answer,
-            Acted::Effect(effect) => {
+            Outcome::Answer(answer) => answer,
+            Outcome::Effect(effect) => {
                 let (rest, refresh) = without_refresh(effect);
                 let told = self.ex.answer(&drawing, list, rest);
                 if refresh { self.search(list, state).await?.and(told) } else { told }

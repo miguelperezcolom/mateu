@@ -40,9 +40,9 @@ pub fn humanize_type(name: &str) -> String {
     out
 }
 
-/// `OUT_OF_STOCK`, `OutOfStock`, `out-of-stock` → `Out of stock`.
-pub fn humanize_constant(name: &str) -> String {
-    let text: Vec<char> = name.chars().map(|c| if matches!(c, '.' | '_' | '-') { ' ' } else { c }).collect();
+/// The words of a name in lower case, with a space between them.
+fn words(name: &str, separators: &[char]) -> String {
+    let text: Vec<char> = name.chars().map(|c| if separators.contains(&c) { ' ' } else { c }).collect();
     let mut out = String::new();
     for (i, &c) in text.iter().enumerate() {
         if i > 0 {
@@ -59,7 +59,20 @@ pub fn humanize_constant(name: &str) -> String {
             out.extend(c.to_lowercase());
         }
     }
+    out
+}
+
+/// `OUT_OF_STOCK`, `OutOfStock`, `out-of-stock` → `Out of stock`.
+pub fn humanize_constant(name: &str) -> String {
+    let out = words(name, &['.', '_', '-']);
     if out.chars().count() > 1 { capital(&out) } else { out }
+}
+
+/// `Save draft` → `saveDraft`: the id of a button that has only a label.
+pub fn label_id(label: &str) -> String {
+    let words = words(label, &['.']);
+    let mut parts = words.split(' ');
+    parts.next().unwrap_or_default().to_string() + &parts.map(capital).collect::<String>()
 }
 
 /// `split_line` → `splitLine`: the id of a method named in an option.
@@ -105,6 +118,8 @@ mod tests {
         assert_eq!(humanize_constant("OUT_OF_STOCK"), "Out of stock");
         assert_eq!(humanize_constant("OutOfStock"), "Out of stock");
         assert_eq!(humanize_constant("S"), "s");
+        assert_eq!(label_id("Save draft"), "saveDraft");
+        assert_eq!(label_id("Go home.now"), "goHomeNow");
         assert_eq!(action_id("split_line"), "splitLine");
         assert_eq!(action_id("splitLine"), "splitLine");
     }

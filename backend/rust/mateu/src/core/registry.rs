@@ -1,6 +1,7 @@
 //! The screens, by type name and by route.
 
 use super::BuildError;
+use super::way::parameters;
 use crate::component::Json;
 use crate::meta::TypeMeta;
 use std::collections::BTreeMap;
@@ -136,24 +137,6 @@ impl Registry {
     }
 }
 
-/// The values of `hotels/:id` in `hotels/42`.
-pub(crate) fn parameters(pattern: &str, path: &str) -> Option<Json> {
-    if !pattern.contains(':') || pattern.split('/').count() != path.split('/').count() {
-        return None;
-    }
-    let mut out = Json::new();
-    for (expected, given) in pattern.split('/').zip(path.split('/')) {
-        match expected.strip_prefix(':') {
-            Some(name) if !given.is_empty() => {
-                out.insert(name.into(), decoded(given).into());
-            }
-            _ if expected == given => {}
-            _ => return None,
-        }
-    }
-    Some(out)
-}
-
 /// Percent-decoding of one segment; what is not UTF-8 stays as it came.
 pub(crate) fn decoded(segment: &str) -> String {
     let mut out = Vec::new();
@@ -173,18 +156,4 @@ pub(crate) fn decoded(segment: &str) -> String {
         }
     }
     String::from_utf8(out).unwrap_or_else(|_| segment.into())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn route_parameters() {
-        assert_eq!(parameters("hotels/:id", "hotels/a%20b").unwrap()["id"], "a b");
-        assert_eq!(parameters("hotels/:id", "hotels/%zz").unwrap()["id"], "%zz");
-        assert!(parameters("hotels/:id", "hotels").is_none());
-        assert!(parameters("hotels/:id", "guests/1").is_none());
-        assert_eq!(normalize_route("/_empty"), "");
-    }
 }

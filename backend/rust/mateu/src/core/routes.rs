@@ -3,14 +3,14 @@
 use super::BuildError;
 use super::access;
 use super::increment::Increment;
-use super::naming::humanize_constant;
-use super::registry::{normalize_route, parameters};
+use super::registry::normalize_route;
 use super::request::Exchange;
+use super::way::{self, Level, Stop, parameters_of, path_of, segment_label};
+use crate::Model;
 use crate::component::Json;
 use crate::effect::{ActionError, Forbidden};
 use crate::meta::{Describe, Gate, TypeMeta};
-use crate::{Mateu, Model};
-use serde_json::{Value, json};
+use serde_json::json;
 
 /// A route, and the ones under it: the children of an `app` are its tabs.
 ///
@@ -102,7 +102,7 @@ impl Route {
         self
     }
 
-    fn meta(&self) -> &'static TypeMeta {
+    pub(crate) fn meta(&self) -> &'static TypeMeta {
         (self.view)()
     }
     fn last(&self) -> &str {
@@ -111,19 +111,25 @@ impl Route {
     fn is_app(&self) -> bool {
         self.meta().app.is_some()
     }
-    fn is_record(&self) -> bool {
-        self.kind.as_deref().map_or_else(|| self.last().starts_with(':'), |k| k == "record")
+    pub(crate) fn said_title(&self) -> Option<&str> {
+        self.title.as_deref()
+    }
+}
+
+impl Stop for Route {
+    fn pattern(&self) -> &str {
+        &self.path
+    }
+    fn parent(&self) -> Option<&str> {
+        self.parent.as_deref()
+    }
+    fn kind(&self) -> Option<&str> {
+        self.kind.as_deref()
     }
 }
 
 #[derive(Debug, Default)]
 pub struct Routes(Vec<Route>);
-
-/// One route of the way down to a page, as the request has it.
-pub struct Link<'r> {
-    pub route: &'r Route,
-    pub path: String,
-}
 
 /// Where a request finds a page.
 #[derive(Default)]
@@ -155,57 +161,21 @@ impl Routes {
         self.0.iter().filter_map(|r| r.parent.as_deref()).find(|p| self.0.iter().all(|r| r.path != *p))
     }
 
-    fn at(&self, path: &str) -> Option<&Route> {
-        self.0.iter().find(|r| r.path == path).or_else(|| self.0.iter().find(|r| parameters(&r.path, path).is_some()))
-    }
-
-    /// From the screen at the top to the deepest one the route names.
-    pub fn chain(&self, route: &str) -> Vec<Link<'_>> {
-        let path = normalize_route(route.split(['?', '#']).next().unwrap_or_default());
-        let segments: Vec<&str> = path.split('/').collect();
-        let Some(mut found) = (1..=segments.len()).rev().find_map(|n| self.at(&segments[..n].join("/"))) else { return vec![] };
-        let mut out = vec![];
-        while out.len() <= self.0.len() {
-            let depth = found.path.split('/').count();
-            out.push(Link { route: found, path: format!("/{}", segments[..depth.min(segments.len())].join("/")) });
-            let Some(above) = found.parent.as_deref().and_then(|p| self.0.iter().find(|r| r.path == p)) else { break };
-            found = above;
-        }
-        out.reverse();
-        out
+    pub fn chain(&self, route: &str) -> Vec<Level<'_, Route>> {
+        way::chain(&self.0, route)
     }
 }
 
 fn is_exactly(route: &str, path: &str) -> bool {
-    normalize_route(route.split(['?', '#']).next().unwrap_or_default()) == path.trim_matches('/')
-}
-
-fn parameters_of(chain: &[Link]) -> Json {
-    chain.iter().filter_map(|l| parameters(&l.route.path, l.path.trim_matches('/'))).flatten().collect()
+    path_of(route) == path.trim_matches('/')
 }
 
 fn own_title(page: &TypeMeta) -> Option<&str> {
     page.title.as_deref().filter(|t| !t.trim().is_empty())
 }
 
-fn segment_label(segment: &str) -> String {
-    humanize_constant(&segment.replace(['-', '_'], " "))
-}
-
 fn tab_label(route: &Route) -> String {
     own_title(route.meta()).map_or_else(|| segment_label(route.last()), String::from)
-}
-
-impl Mateu {
-    /// The values of the parameters of a route, whoever wrote it.
-    pub(crate) fn parameters(&self, route: &str) -> Json {
-        let chain = self.routes().chain(route);
-        if !chain.is_empty() {
-            return parameters_of(&chain);
-        }
-        let registry = self.registry();
-        registry.resolve_by_prefix(route).and_then(|(_, prefix)| registry.at(&prefix)).map(|(_, parameters)| parameters).unwrap_or_default()
-    }
 }
 
 impl Exchange<'_> {
@@ -213,10 +183,13 @@ impl Exchange<'_> {
     pub fn ensure_open_route(&self, route: &str) -> Result<(), ActionError> {
         let who = self.request.identity.as_ref();
         for link in self.mateu.routes().chain(route) {
-            access::ensure_may_open(who, link.route.meta())?;
-            if !access::holds(who, link.route.eyes_only.as_ref()) {
+            access::ensure_may_open(who, link.of.meta())?;
+            if !access::holds(who, link.of.eyes_only.as_ref()) {
                 return Err(Forbidden(format!("route {} denied by its eyes_only", link.path)).into());
             }
+        }
+        if self.mateu.definitions().specs.routes.refuses(who, route) {
+            return Err(Forbidden("route refused by routes.yaml".into()).into());
         }
         if let Some((page, _)) = self.mateu.registry().at(route) {
             access::ensure_may_open(who, page)?;
@@ -224,15 +197,29 @@ impl Exchange<'_> {
         Ok(())
     }
 
-    /// Where the routes written in code have `page` on the way to what is asked for.
+    /// Where the routes have `page` on the way to what is asked for.
     pub fn place_of(&self, page: &TypeMeta) -> Option<Place> {
+        self.place_in_yaml(page).or_else(|| self.place_in_code(page))
+    }
+
+    /// What the route fixes is as much the server's word as its parameters are.
+    fn place_in_yaml(&self, page: &TypeMeta) -> Option<Place> {
+        let mut levels = self.mateu.definitions().specs.routes.levels(&self.rq.route);
+        let at = levels.iter().rposition(|l| l.of.view_model.as_deref() == Some(page.name))?;
+        levels.truncate(at + 1);
+        let mut parameters = parameters_of(&levels);
+        parameters.extend(levels[at].of.fixed.clone());
+        Some(Place { path: levels[at].path.clone(), parameters, titles: vec![] })
+    }
+
+    fn place_in_code(&self, page: &TypeMeta) -> Option<Place> {
         let mut chain = self.mateu.routes().chain(&self.rq.route);
-        let at = chain.iter().rposition(|l| l.route.meta().is(page))?;
+        let at = chain.iter().rposition(|l| l.of.meta().is(page))?;
         chain.truncate(at + 1);
         let mut out = Place { path: chain[at].path.clone(), parameters: parameters_of(&chain), titles: vec![] };
-        if at > 0 && !chain[at].route.own_level && is_exactly(&self.rq.route, &out.path) {
-            out.titles.push(tab_label(chain[at].route));
-            out.titles.extend(own_title(chain[at - 1].route.meta()).map(String::from));
+        if at > 0 && !chain[at].of.own_level && is_exactly(&self.rq.route, &out.path) {
+            out.titles.push(tab_label(chain[at].of));
+            out.titles.extend(own_title(chain[at - 1].of.meta()).map(String::from));
         }
         Some(out)
     }
@@ -241,91 +228,38 @@ impl Exchange<'_> {
     pub fn routed(&self) -> Option<&'static TypeMeta> {
         let chain = self.mateu.routes().chain(&self.rq.route);
         let named = self.rq.server_side_type.as_deref();
-        chain.last().filter(|_| named.is_none()).map(|l| l.route.meta())
+        chain.last().filter(|_| named.is_none()).map(|l| l.of.meta())
     }
 
     /// The screen with tabs that is on the way to the page and the browser does not have yet.
     pub fn master(&self) -> Option<Increment> {
         let rq = self.rq;
         let chain = self.mateu.routes().chain(&rq.route);
-        let from = chain.iter().rposition(|l| l.route.own_level).unwrap_or(0);
+        let from = chain.iter().rposition(|l| l.of.own_level).unwrap_or(0);
         let has = rq.consumed_route.as_deref().map(normalize_route).filter(|c| !c.is_empty()).map(|c| format!("/{c}"));
         let pending = chain[from.min(chain.len())..].iter().find(|l| has.as_deref().is_none_or(|has| l.path.len() > has.len() && l.path.starts_with(has)))?;
-        if !rq.is_load() || !pending.route.is_app() {
+        if !rq.is_load() || !pending.of.is_app() {
             return None;
         }
         let who = self.request.identity.as_ref();
         let requested = format!("/{}", rq.path());
         let tabs: Vec<(&Route, String)> = (self.mateu.routes().0.iter())
-            .filter(|r| r.parent.as_deref() == Some(&pending.route.path) && !r.own_level && self.mateu.shows(r.show.as_deref()))
+            .filter(|r| r.parent.as_deref() == Some(&pending.of.path) && !r.own_level && self.mateu.shows(r.show.as_deref()))
             .filter(|r| access::holds(who, r.eyes_only.as_ref()) && access::holds(who, r.meta().eyes_only.as_ref()))
-            .map(|r| (r, format!("{}{}", pending.path, &r.path[pending.route.path.len()..])))
+            .map(|r| (r, format!("{}{}", pending.path, &r.path[pending.of.path.len()..])))
             .collect();
         let drawing = self.drawing();
         let item = |(route, path): &(&Route, String)| {
             let selected = requested == *path || requested.starts_with(&format!("{path}/"));
             json!({"label": drawing.t(&tab_label(route)), "route": path, "visible": true, "selected": selected.then_some(true), "submenus": []})
         };
-        let default = pending.route.default_child.as_deref().map(|d| format!("{}/{}", pending.path, normalize_route(d)));
+        let default = pending.of.default_child.as_deref().map(|d| format!("{}/{}", pending.path, normalize_route(d)));
         let home = if requested != pending.path {
             Some(requested.clone())
         } else {
             tabs.iter().find(|(_, path)| Some(path) == default.as_ref()).or(tabs.first()).map(|(_, path)| path.clone())
         };
         let menu = (!tabs.is_empty()).then(|| tabs.iter().map(item).collect());
-        Some(self.shell_at(pending.route.meta(), home.as_deref(), &pending.path, menu, &parameters_of(&chain)))
-    }
-
-    /// The answer with what the browser is to know of the route: its parameters, and the levels down to it.
-    pub fn located(&self, mut answer: Increment) -> Increment {
-        let route = &self.rq.route;
-        let chain = self.mateu.routes().chain(route);
-        let parameters = self.mateu.parameters(route);
-        let back_link = |l: &Link| l.route.meta().app.as_ref().and_then(|a| a.back_link.as_deref()).is_some_and(|b| b.eq_ignore_ascii_case("PARENT"));
-        let goes_back = chain.split_last().is_some_and(|(_, above)| above.iter().any(back_link));
-        let whole = chain.len() > 1 && chain.last().is_some_and(|l| is_exactly(route, &l.path));
-        let level = |l: &Link| {
-            let page = l.route.meta();
-            let title = l.route.title.as_deref().or(own_title(page)).or(page.app.as_ref().and_then(|a| a.title.as_deref()));
-            let record = l.route.is_record();
-            let label = title.map(String::from).or_else(|| (!record).then(|| segment_label(l.route.last())));
-            super::build::obj(json!({"route": l.path, "label": label, "kind": if record { "record" } else { "collection" }}))
-        };
-        let trail: Vec<Json> = if whole && !goes_back { chain.iter().map(level).collect() } else { vec![] };
-        for fragment in answer.fragments.iter_mut().filter(|f| f["component"].is_object()) {
-            if goes_back {
-                without_breadcrumbs(&mut fragment["component"], 0);
-            }
-            if parameters.is_empty() && trail.is_empty() {
-                continue;
-            }
-            if fragment["data"].is_null() {
-                fragment["data"] = json!({});
-            }
-            if !parameters.is_empty() {
-                fragment["data"]["_routeParams"] = parameters.clone().into();
-            }
-            if !trail.is_empty() {
-                fragment["data"]["_trail"] = json!(trail);
-            }
-        }
-        answer
-    }
-}
-
-fn without_breadcrumbs(node: &mut Value, depth: usize) {
-    const DEEPEST: usize = 200;
-    if depth > DEEPEST {
-        return;
-    }
-    match node {
-        Value::Array(nodes) => nodes.iter_mut().for_each(|n| without_breadcrumbs(n, depth + 1)),
-        Value::Object(members) => {
-            if let Some(page) = members.get_mut("metadata").filter(|m| m["type"] == "Page") {
-                page["noBreadcrumbs"] = true.into();
-            }
-            members.iter_mut().filter(|(k, _)| *k != "initialData").for_each(|(_, n)| without_breadcrumbs(n, depth + 1));
-        }
-        _ => {}
+        Some(self.shell_at(pending.of.meta(), home.as_deref(), &pending.path, menu, &parameters_of(&chain)))
     }
 }

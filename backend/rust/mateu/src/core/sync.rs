@@ -27,8 +27,15 @@ fn no_such(action: &str, page: &TypeMeta) -> ActionError {
     Forbidden(format!("no such action '{}' on {}", action.chars().take(120).collect::<String>(), page.name)).into()
 }
 
-/// What came of an action: an answer already, or what its method asked for.
-pub enum Acted {
+/// A page as a request finds it, before it is drawn or one of its actions run.
+pub struct Made {
+    pub page: Box<dyn Model>,
+    pub state: Json,
+    pub unread: Vec<Unread>,
+}
+
+/// What running an action comes to: an answer already, or an effect that the page's family may draw in its own way.
+pub enum Outcome {
     Answer(Increment),
     Effect(Effect),
 }
@@ -53,54 +60,55 @@ impl Exchange<'_> {
     }
 
     async fn page_in(&self, meta: &'static TypeMeta, mut drawing: Drawing<'_>) -> Result<Increment, ActionError> {
+        let mut made = self.made(meta, &mut drawing)?;
+        if self.rq.is_load() {
+            self.with_lists(&mut drawing, &*made.page).await?;
+            return Ok(drawing.page_answer(&*made.page, self.rq));
+        }
+        Ok(match self.run(&mut drawing, &mut made).await? {
+            Outcome::Answer(answer) => answer,
+            Outcome::Effect(effect) => {
+                self.with_lists(&mut drawing, &*made.page).await?;
+                self.answer(&drawing, &*made.page, effect)
+            }
+        })
+    }
+
+    pub fn made(&self, meta: &'static TypeMeta, drawing: &mut Drawing<'_>) -> Result<Made, ActionError> {
         access::ensure_may_open(self.request.identity.as_ref(), meta)?;
         let state = with_islands(&self.rq.component_state, meta);
         let mut page = (meta.create)();
-        self.locate(&mut drawing, meta);
+        self.locate(drawing, meta, &self.rq.route);
         let unread = drawing.bind(&mut *page, &state);
-        for (name, value) in &drawing.scope {
-            if let Some(field) = page.field_mut(name) {
-                field.assign(value);
-            }
-        }
+        assign(&mut *page, &drawing.scope);
         page.open(self.request);
-        if self.rq.is_load() {
-            self.with_lists(&mut drawing, &*page).await?;
-            return Ok(drawing.page_answer(&*page, self.rq));
-        }
-        self.run(&mut drawing, page, &state, &unread).await
+        Ok(Made { page, state, unread })
     }
 
     /// `hotels/:id`: the page's `id` is the route's, whatever the browser says.
-    fn locate(&self, drawing: &mut Drawing<'_>, page: &TypeMeta) {
+    pub fn locate(&self, drawing: &mut Drawing<'_>, page: &TypeMeta, route: &str) {
         if let Some(place) = self.place_of(page) {
             (drawing.scope, drawing.titles) = (place.parameters, place.titles);
-        } else if let Some((at, parameters)) = self.mateu.registry().at(&self.rq.route)
+        } else if let Some((at, parameters)) = self.mateu.registry().at(route)
             && at.is(page)
         {
             drawing.scope = parameters;
         }
     }
 
-    async fn run(&self, drawing: &mut Drawing<'_>, mut page: Box<dyn Model>, state: &Json, unread: &[Unread]) -> Result<Increment, ActionError> {
-        match self.act(drawing, &mut *page, state, unread).await? {
-            Acted::Answer(answer) => Ok(answer),
-            Acted::Effect(effect) => {
-                self.with_lists(drawing, &*page).await?;
-                Ok(self.answer(drawing, &*page, effect))
-            }
-        }
+    /// Runs what the request names of a page.
+    pub async fn run(&self, drawing: &mut Drawing<'_>, made: &mut Made) -> Result<Outcome, ActionError> {
+        self.act(drawing, &mut *made.page, &made.state, &made.unread).await
     }
 
-    /// Runs what the request names of `page`, already filled.
-    pub async fn act(&self, drawing: &mut Drawing<'_>, page: &mut dyn Model, state: &Json, unread: &[Unread]) -> Result<Acted, ActionError> {
+    pub async fn act(&self, drawing: &mut Drawing<'_>, page: &mut dyn Model, state: &Json, unread: &[Unread]) -> Result<Outcome, ActionError> {
         let (rq, meta) = (self.rq, page.meta());
         let id = rq.action_id.as_str();
         if let Some(answer) = rows::row_action(drawing, meta, rq) {
-            return Ok(Acted::Answer(answer));
+            return Ok(Outcome::Answer(answer));
         }
         if let Some(field) = id.strip_prefix("search-") {
-            return self.lookup(drawing, page, field).map(Acted::Answer);
+            return self.lookup(drawing, page, field).map(Outcome::Answer);
         }
         let target = self.target(drawing, page)?;
         let of = part(page, &target.path).ok_or_else(|| no_such(id, meta))?;
@@ -119,7 +127,7 @@ impl Exchange<'_> {
         let acting = part_mut(page, &path).ok_or_else(|| no_such(id, meta))?;
         let effect = acting.run(method, &call).await.ok_or_else(|| no_such(id, meta))??;
         drawing.nested_path = prefix;
-        Ok(Acted::Effect(if is_field_action && matches!(effect, Effect::None) { Effect::Refresh } else { effect }))
+        Ok(Outcome::Effect(if is_field_action && matches!(effect, Effect::None) { Effect::Refresh } else { effect }))
     }
 
     /// Runs a button of a list. `stored` is the state with what the store says of the records it is about, which
@@ -140,6 +148,15 @@ impl Exchange<'_> {
         let mut call = self.call(&target, stored);
         call.record = record;
         list.run(action.id, &call).await.ok_or_else(|| no_such(action.id, target.page))?
+    }
+
+    /// Runs a method that the page's family has found to be one of its own, with the checks of any other.
+    pub async fn run_own(&self, drawing: &Drawing<'_>, made: &mut Made, action: &'static ActionMeta) -> Result<Effect, ActionError> {
+        let meta = made.page.meta();
+        let target = Target { page: meta, action, path: vec![], prefix: String::new() };
+        self.ensure_offered(drawing, &*made.page, &target, &made.state)?;
+        let call = self.call(&target, &made.state);
+        made.page.run(action.id, &call).await.ok_or_else(|| no_such(action.id, meta))?
     }
 
     /// The method the id names, among those the page has and shows to the caller.
@@ -319,6 +336,15 @@ impl Exchange<'_> {
         }
         drawing.island = true;
         self.page_in(owner, drawing).await.map(Some)
+    }
+}
+
+/// Gives the fields of a page these values.
+pub fn assign(page: &mut dyn Model, values: &Json) {
+    for (name, value) in values {
+        if let Some(field) = page.field_mut(name) {
+            field.assign(value);
+        }
     }
 }
 

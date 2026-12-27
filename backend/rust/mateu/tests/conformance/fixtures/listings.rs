@@ -4,9 +4,6 @@ use backoffice::*;
 use mateu::prelude::*;
 use matrices::*;
 
-/// Not answered yet. A case is only ever taken out of here: one that passes and is still listed fails the run.
-pub const KNOWN_GAPS: &[&str] = &[];
-
 fn say<T: ToString>(value: T) -> String {
     value.to_string()
 }

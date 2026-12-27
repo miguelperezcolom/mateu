@@ -1,14 +1,385 @@
 //! Pages, routes, menus and data sources written in YAML, and the pages composed from what their fields are.
+//!
+//! The files are read once, when the application is built: one that cannot be read, or says something that would be
+//! ignored, stops it there, because what it says may be who can open a page.
 
-use crate::core::request::{Answer, Exchange};
-use crate::{Component, Model};
+mod access;
+mod archetypes;
+mod files;
+mod header;
+mod nodes;
+mod proxy;
+mod routes;
+mod shell;
+mod sources;
+mod specs;
+mod steps;
+mod templates;
+mod url;
 
-/// Asked after the lists and before the pages in code.
-pub async fn before(_exchange: Exchange<'_>) -> Answer {
-    Ok(None)
+pub(crate) use archetypes::composed;
+pub(crate) use proxy::Fetcher;
+pub use proxy::{Fetch, Fetched, Fetching};
+
+use crate::BuildError;
+use crate::component::Json;
+use crate::core::access::{ensure_may_open, may_read};
+use crate::core::build::{obj, on, said};
+use crate::core::increment::Increment;
+use crate::core::naming::humanize_constant;
+use crate::core::registry::{Registry, normalize_route};
+use crate::core::request::{Answer, Exchange, Rq};
+use crate::core::validation::required_condition;
+use crate::core::way::{filled, text_of};
+use crate::effect::{ActionError, Forbidden};
+use crate::meta::TypeMeta;
+use proxy::{Proxy, data};
+pub(crate) use routes::Entry;
+use routes::{Match, norm};
+use serde_json::{Value, json};
+use sources::{call_of, is_proxied, named_in};
+use specs::{Asked, Seen, Specs};
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+const REST_FETCH: &str = "__restfetch__";
+const APP_SOURCE: &str = "_appsource";
+/// What the parameters of a call say of the call, not of the page.
+const OF_THE_CALL: [&str; 3] = ["_sourceKind", "_sourceId", "_forEachSelectedRow"];
+
+type Secrets = dyn Fn(&str) -> Option<String> + Send + Sync;
+
+/// Where the definitions are and what their calls need.
+#[derive(Default)]
+pub(crate) struct Options {
+    pub folder: Option<PathBuf>,
+    pub environment: Option<String>,
+    pub self_base_url: Option<String>,
+    pub secrets: Option<Box<Secrets>>,
+    pub fetcher: Option<Box<Fetcher>>,
 }
 
-/// The content of a page whose fields are components and ask for a template (a dashboard, a welcome page).
-pub fn composed(_page: &dyn Model) -> Option<Component> {
-    None
+pub(crate) struct Definitions {
+    pub specs: Specs,
+    self_base_url: Option<String>,
+    secrets: Option<Box<Secrets>>,
+    fetcher: Option<Box<Fetcher>>,
+}
+
+impl Definitions {
+    pub fn load(options: Options, registry: &Registry, log: &(dyn Fn(&str) + Send + Sync)) -> Result<Self, BuildError> {
+        let env = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
+        let folder = options.folder.or_else(|| env("MATEU_SPECS_DIR").map(PathBuf::from));
+        let environment = options.environment.or_else(|| env("MATEU_ENVIRONMENT"));
+        let mut warnings = vec![];
+        let specs = folder.map(|f| Specs::load(&f, environment.as_deref(), &mut warnings)).transpose()?.unwrap_or_default();
+        for (name, page) in specs.pages() {
+            let of_a_screen = page.view_model.as_deref().is_some_and(|v| registry.by_name(v).is_some());
+            if of_a_screen || !page.file["layoutDelta"].is_null() {
+                let why = "a definition over a screen in code (viewModel with a layout or a layoutDelta) is not supported in Rust yet: bind the screen with viewModel in routes.yaml";
+                return Err(BuildError(format!("{name}: {why}")));
+            }
+        }
+        if options.fetcher.is_none() && specs.sources.has_proxied() {
+            warnings.push("some sources are called by the server (proxy: true) and nothing makes the calls: set MateuBuilder::fetcher".into());
+        }
+        warnings.iter().for_each(|w| log(w));
+        Ok(Self { specs, self_base_url: options.self_base_url.or_else(|| env("MATEU_SELF_BASE_URL")), secrets: options.secrets, fetcher: options.fetcher })
+    }
+
+    fn secret(&self, name: &str) -> Option<String> {
+        let of_the_environment = || {
+            let name = if name.starts_with("MATEU_SECRET_") { name.into() } else { format!("MATEU_SECRET_{name}") };
+            std::env::var(name).ok()
+        };
+        self.secrets.as_ref().and_then(|secrets| secrets(name)).or_else(of_the_environment)
+    }
+}
+
+fn denied(what: &str) -> ActionError {
+    Forbidden(what.into()).into()
+}
+
+/// What the routes say before anything else is asked: whether the caller may come in, and the screen in code a route
+/// opens, with what it starts with.
+pub(crate) fn routed(exchange: Exchange<'_>) -> Result<Option<Rq>, ActionError> {
+    let (rq, registry) = (exchange.rq, exchange.mateu.registry());
+    let (who, routes) = (exchange.request.identity.as_ref(), &exchange.mateu.definitions().specs.routes);
+    if routes.entries.is_empty() {
+        return Ok(None);
+    }
+    let absolute = rq.consumed_route.as_deref().and_then(|c| routes.under_mount(&rq.route, c));
+    let route = absolute.as_deref().unwrap_or(&rq.route);
+    if routes.refuses(who, route) || routes.refuses_file(who, route) {
+        return Err(denied("route refused by routes.yaml"));
+    }
+    let at = routes.at(route);
+    let wanted = rq.server_side_type.as_deref().and_then(|t| registry.by_name(t));
+    let bound = at.as_ref().and_then(|m| registry.by_name(m.entry.view_model.as_deref()?));
+    // A screen the routes open is open where they say, whatever other name or route reaches it.
+    let by_route = [registry.resolve(None, route), registry.resolve_by_prefix(route).map(|(page, _)| page)];
+    for page in [wanted, bound].into_iter().chain(by_route).flatten() {
+        let here = segments_above(route).any(|prefix| routes.at(prefix).is_some_and(|m| m.entry.view_model.as_deref() == Some(page.name)));
+        if !here && routes.opening(page.name).any(|e| routes.refuses(who, &e.route)) {
+            return Err(denied("the routes that open this screen are not for the caller"));
+        }
+    }
+    let Some(page) = bound.filter(|page| wanted.is_none_or(|w| w.is(page))) else {
+        return Ok(absolute.map(|route| Rq { route, ..rq.clone() }));
+    };
+    let mut out = Rq { route: route.into(), server_side_type: Some(page.name.into()), ..rq.clone() };
+    if let Some(at) = at {
+        out.component_state = at.state(&out.component_state);
+    }
+    Ok(Some(out))
+}
+
+/// A route and each of the ones it hangs from.
+fn segments_above(route: &str) -> impl Iterator<Item = &str> {
+    std::iter::successors(Some(norm(route)), |r| r.rsplit_once('/').map(|(head, _)| head))
+}
+
+/// Asked after the lists and before the pages in code.
+pub(crate) async fn before(exchange: Exchange<'_>) -> Answer {
+    let rq = exchange.rq;
+    match rq.action_id.as_str() {
+        REST_FETCH => return rest_fetch(exchange).await.map(Some),
+        APP_SOURCE => return app_source(exchange).await.map(Some),
+        _ => {}
+    }
+    let in_code = rq.server_side_type.as_deref().and_then(|t| exchange.mateu.registry().by_name(t));
+    if in_code.is_some() || exchange.mateu.registry().at(&rq.route).is_some() {
+        return Ok(None);
+    }
+    if let Some(answer) = exchange.shell_around()? {
+        return Ok(Some(answer));
+    }
+    exchange.definition()
+}
+
+/// What every answer carries of the definitions: the sources it names.
+pub(crate) fn finished(exchange: Exchange<'_>, mut answer: Increment) -> Increment {
+    let specs = &exchange.mateu.definitions().specs;
+    // The shell carries all the sources: this is for a page with no shell around.
+    let (mut refs, mut carried) = (BTreeSet::new(), specs.sources.is_empty());
+    if !carried {
+        answer.fragments.iter().for_each(|f| named_in(f, &mut refs, &mut carried));
+    }
+    if !carried && !refs.is_empty() {
+        answer.rest_sources = specs.sources.wire(Some(&refs));
+    }
+    answer
+}
+
+impl<'a> Exchange<'a> {
+    fn seen(&self, route: &str) -> Result<Option<Box<Seen<'a>>>, ActionError> {
+        match self.mateu.definitions().specs.seen(route, self.request.identity.as_ref()) {
+            Asked::Nothing => Ok(None),
+            Asked::Refused => Err(denied("the definition of the route is not for the caller")),
+            Asked::Page(page) => Ok(Some(page)),
+        }
+    }
+
+    /// A page of an application written in YAML, asked for from outside it: the shell answers, open on that page.
+    fn shell_around(&self) -> Answer {
+        let rq = self.rq;
+        let terminal = ["_no_home_route", "_page"].iter().any(|t| rq.route.trim_end_matches('/').ends_with(t));
+        if !rq.is_load() || rq.server_side_type.is_some() || rq.consumed_route.as_deref() != Some("_empty") || terminal {
+            return Ok(None);
+        }
+        let mount = self.mateu.definitions().specs.routes.mount_of(&rq.route);
+        let inside = normalize_route(norm(&rq.route)).strip_prefix(&mount.base).unwrap_or_default().trim_matches('/');
+        if inside.is_empty() {
+            return Ok(None);
+        }
+        let root = self.seen(&mount.base)?.filter(|p| p.layout["type"] == "AppShell");
+        Ok(root.map(|shell| self.authored_shell(&shell.layout, Some(&format!("/{inside}")))))
+    }
+
+    fn authored_shell(&self, shell: &Value, start: Option<&str>) -> Increment {
+        let mount = self.mateu.definitions().specs.routes.mount_of(&self.rq.route);
+        let mut component = self.drawing().authored_shell(shell, &mount, start);
+        if shell::goes_back(shell)
+            && let Some((route, label)) = self.mateu.registry().above(&format!("/{}", mount.base))
+        {
+            component["metadata"]["backRoute"] = route.into();
+            component["metadata"]["backLabel"] = label.into();
+        }
+        Increment::fragment(json!({"targetComponentId": self.rq.initiator, "component": component, "action": "Replace"}))
+    }
+
+    /// A page that is only its definition.
+    fn definition(&self) -> Answer {
+        let rq = self.rq;
+        let definitions = self.mateu.definitions();
+        let Some(seen) = self.seen(&rq.route)? else { return Ok(None) };
+        if seen.layout["type"] == "AppShell" {
+            return Ok(Some(self.authored_shell(&seen.layout, None)));
+        }
+        let file = seen.page.map_or(&Value::Null, |p| &p.file);
+        let at = definitions.specs.routes.at(&rq.route);
+        let entry = at.as_ref().map(|m| m.entry);
+        let shown = |state: Json| -> Json { state.into_iter().filter(|(k, _)| !seen.hidden.contains(k)).collect() };
+        let client = shown(rq.component_state.clone());
+        let drawing = self.drawing();
+        let mut actions: Vec<Value> = seen.actions.iter().map(|a| nodes::action(&drawing, a)).collect();
+        if seen.calls.iter().any(|d| is_proxied(&definitions.specs.sources.resolve(&d.call))) {
+            actions.push(json!({"id": REST_FETCH, "validationRequired": false}));
+        }
+        let seeds = entry.is_some_and(|e| e.data.is_some() || e.more || !(e.state.is_empty() && e.defaults.is_empty() && e.fixed.is_empty()));
+        let query = query_of(&rq.route);
+        let page_type = said(file["pageType"].as_str());
+        let wraps = seeds || !query.is_empty() || page_type.is_some() || !actions.is_empty() || !seen.triggers.is_empty();
+        let state = match &at {
+            Some(at) if wraps => shown(at.state(&query.into_iter().filter(|(k, _)| !at.params.contains_key(k)).chain(client).collect())),
+            _ => client,
+        };
+        let title = self.window_title(&seen.layout, &state, entry);
+        let mut component = drawing.authored(&seen.layout);
+        if wraps {
+            let id: String = norm(&rq.route).chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect();
+            let whole = seen.layout["type"] == "Form" && seen.layout["template"]["type"] == "MessagePage";
+            let dirty = if seen.layout["confirmOnNavigationIfDirty"].is_null() { file } else { &seen.layout };
+            let mut validations = vec![];
+            required(&seen.layout, &mut validations);
+            component = obj(json!({
+                "type": "ServerSide", "id": format!("page_{id}"), "serverSideType": "", "route": rq.consumed_route.as_deref().unwrap_or("_empty"),
+                "pageWidth": whole.then_some("edgeToEdge"), "children": [component], "initialData": state,
+                "pageType": page_type.unwrap_or_else(|| templates::page_type(&seen.layout)), "actions": actions,
+                "triggers": seen.triggers.iter().map(nodes::trigger).collect::<Vec<_>>(), "style": "max-width:900px;margin: auto;",
+                "validations": validations, "confirmOnNavigationIfDirty": on(dirty["confirmOnNavigationIfDirty"] == true),
+            }))
+            .into();
+        }
+        let mut out = Increment::fragment(json!({
+            "targetComponentId": rq.initiator, "component": component, "state": (wraps && !state.is_empty()).then_some(state), "action": "Replace",
+        }));
+        out.commands.push(json!({"targetComponentId": rq.initiator, "type": "SetWindowTitle", "data": title}));
+        Ok(Some(out))
+    }
+
+    fn window_title(&self, layout: &Value, state: &Json, entry: Option<&Entry>) -> String {
+        let route = &self.rq.route;
+        let params = self.mateu.definitions().specs.routes.params(route);
+        let value = |name: &str| match name.strip_prefix("route.") {
+            Some(name) => params.get(name).map(text_of),
+            None => state.get(name.strip_prefix("state.").unwrap_or(name)).map(text_of),
+        };
+        if let Some(title) = said(layout["title"].as_str()).and_then(|t| filled(t, value)) {
+            return title;
+        }
+        let route = entry.map_or(route.as_str(), |e| &e.route);
+        let named = |s: &&str| !s.trim().is_empty() && !s.starts_with([':', '{']) && !s.chars().all(|c| c.is_ascii_digit());
+        norm(route).split('/').rev().find(named).map_or_else(|| route.into(), humanize_constant)
+    }
+}
+
+/// The parameters of the address after its `?`.
+fn query_of(route: &str) -> Json {
+    let decoded = |text: &str| crate::core::registry::decoded(&text.replace('+', " "));
+    let pairs = route.split_once('?').map(|(_, q)| q).unwrap_or_default().split('&').filter(|p| !p.is_empty());
+    pairs.map(|p| p.split_once('=').unwrap_or((p, ""))).map(|(name, value)| (decoded(name), decoded(value).into())).collect()
+}
+
+/// What the browser checks of the fields that must be filled.
+fn required(node: &Value, out: &mut Vec<Value>) {
+    match node {
+        Value::Array(items) => items.iter().for_each(|n| required(n, out)),
+        Value::Object(members) => {
+            if let Some(id) = node["id"].as_str().filter(|_| node["type"] == "FormField" && node["required"] == true) {
+                out.push(json!({"condition": required_condition(&format!("state['{id}']")), "fieldId": id, "message": "Cannot be empty"}));
+            }
+            members.values().for_each(|n| required(n, out));
+        }
+        _ => {}
+    }
+}
+
+fn proxied<'c>(exchange: &Exchange<'_>, call: &'c Json, name: &str) -> Result<&'c Json, ActionError> {
+    if call.get("stepUp").is_some() {
+        exchange.mateu.log(&format!("The source of {name} declares stepUp, and the Rust backend cannot ask the user for that confirmation yet"));
+        return Err(denied("a source that asks for stepUp"));
+    }
+    if is_proxied(call) { Ok(call) } else { Err(denied(&format!("{name} is not a call of the server"))) }
+}
+
+/// The call of a page the server makes. The request only says which one.
+async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
+    let (rq, definitions) = (exchange.rq, exchange.mateu.definitions());
+    let (kind, id) = (rq.parameter("_sourceKind").unwrap_or_default(), rq.parameter("_sourceId").unwrap_or_default());
+    let name = format!("{kind}/{id}");
+    let nothing = || data("_restfetch", json!({}));
+    let at = definitions.specs.routes.at(&rq.route);
+    let in_code = exchange.mateu.registry().resolve(rq.server_side_type.as_deref(), &rq.route);
+    let mut said_by_the_page = at.as_ref().map(|m| m.entry.fixed.clone()).unwrap_or_default();
+    let mut each_row = false;
+    let call = if let Some(page) = in_code {
+        options_of(exchange, page, kind, id)?
+    } else if let Some(seen) = exchange.seen(&rq.route)?.filter(|_| kind != "data") {
+        let seeds = at.as_ref().map(|m: &Match<'_>| m.state(&Json::new())).unwrap_or_default();
+        for field in &seen.locked {
+            said_by_the_page.insert(field.clone(), seeds.get(field).cloned().unwrap_or_default());
+        }
+        let action = seen.actions.iter().find(|a| a["id"] == id).filter(|_| kind == "action");
+        each_row = action.is_some_and(|a| a["restAction"]["forEachSelectedRow"] == true);
+        seen.calls.iter().find(|d| d.kind == kind && d.id == id).map(|d| d.call.clone())
+    } else {
+        at.as_ref().filter(|_| kind == "data").and_then(|m| call_of(m.entry.data.as_ref()?))
+    };
+    let Some(call) = call.map(|c| definitions.specs.sources.resolve(&c)) else { return Ok(nothing()) };
+    let call = proxied(&exchange, &call, &name)?;
+    let mut state = rq.component_state.clone();
+    state.extend(rq.parameters.iter().filter(|(k, _)| !OF_THE_CALL.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())));
+    // What the page fixes, or keeps the caller from changing, is what the page says: not what the browser does.
+    let over = |state: &Json, row: &Json| {
+        let mut out = state.clone();
+        out.extend(row.clone());
+        out.extend(said_by_the_page.clone());
+        out
+    };
+    let proxy = Proxy { mateu: exchange.mateu, route: at.map(|m| m.params).unwrap_or_default() };
+    let asked = match rq.parameters.get("_forEachSelectedRow") {
+        Some(Value::String(text)) => text.eq_ignore_ascii_case("true"),
+        other => other == Some(&Value::Bool(true)),
+    };
+    if asked && each_row {
+        let rows = state.get("crud_selected_items").and_then(Value::as_array).cloned().unwrap_or_default();
+        let states = rows.iter().map(|row| over(&state, row.as_object().unwrap_or(&Json::new()))).collect();
+        return Ok(proxy.for_each(call, states).await);
+    }
+    Ok(proxy.answer(call, &over(&state, &Json::new())).await)
+}
+
+/// What a field of a screen in code takes its options from, for a caller who may see both.
+fn options_of(exchange: Exchange<'_>, page: &'static TypeMeta, kind: &str, id: &str) -> Result<Option<Json>, ActionError> {
+    let who = exchange.request.identity.as_ref();
+    ensure_may_open(who, page)?;
+    let Some(field) = page.fields.iter().find(|f| f.id == id && kind == "options") else { return Ok(None) };
+    let Some(options) = &field.rest_options else { return Ok(None) };
+    if !may_read(who, field) {
+        return Err(denied(&format!("field {id} denied")));
+    }
+    let headers: Json = options.headers.iter().map(|(k, v)| (k.clone(), v.as_str().into())).collect();
+    Ok(call_of(&json!({
+        "ref": options.source, "url": options.url, "method": options.method, "headers": headers, "proxy": options.proxy,
+        "itemsPath": options.items_path, "valuePath": options.value_path, "labelPath": options.label_path,
+    })))
+}
+
+/// A call the shell declares, by what it is for.
+async fn app_source(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
+    let (rq, definitions) = (exchange.rq, exchange.mateu.definitions());
+    let mount = definitions.specs.routes.mount_of(&rq.route);
+    if definitions.specs.routes.refuses(exchange.request.identity.as_ref(), &mount.base) {
+        return Err(denied("route refused by routes.yaml"));
+    }
+    let shell = exchange.seen(&mount.base)?.filter(|s| s.layout["type"] == "AppShell");
+    let (role, field) = (rq.parameter("_appSource").unwrap_or_default(), rq.parameter("_field").unwrap_or_default());
+    let Some(call) = shell.and_then(|s| shell::declared_source(&s.layout, role, field)) else {
+        return Ok(data("_restfetchError", json!({"status": 404, "message": "The app shell declares no such source"})));
+    };
+    let call = definitions.specs.sources.resolve(&call);
+    let call = proxied(&exchange, &call, &format!("the source '{role}' of the shell"))?;
+    let state = rq.parameters.iter().filter(|(k, _)| !k.starts_with('_')).map(|(k, v)| (k.clone(), v.clone())).collect();
+    Ok(Proxy { mateu: exchange.mateu, route: definitions.specs.routes.params(&rq.route) }.answer(call, &state).await)
 }

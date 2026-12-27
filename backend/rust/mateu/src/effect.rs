@@ -164,6 +164,17 @@ pub enum Effect {
 }
 
 impl Effect {
+    /// Whether the page is to be drawn again, and the rest of what happens.
+    pub(crate) fn without_refresh(self) -> (bool, Self) {
+        match self {
+            Self::Refresh => (true, Self::None),
+            Self::Many(effects) => {
+                let (again, rest): (Vec<_>, Vec<_>) = effects.into_iter().map(Self::without_refresh).unzip();
+                (again.contains(&true), Self::Many(rest))
+            }
+            other => (false, other),
+        }
+    }
     pub fn navigate(route: impl Into<String>) -> Self {
         Self::Command(UiCommand::navigate_to(route))
     }
@@ -296,6 +307,9 @@ impl Message {
         self
     }
 
+    pub(crate) fn is_error(&self) -> bool {
+        self.variant == Some("error")
+    }
     pub(crate) fn wire(&self) -> Value {
         let variant = self.variant.unwrap_or("success");
         let persistence = self.persistence.clone().unwrap_or_else(|| if variant == "error" { "sticky" } else { "toast" }.into());

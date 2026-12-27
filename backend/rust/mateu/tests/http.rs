@@ -46,10 +46,10 @@ const GREET: &str = r#"{"serverSideType":"Hello","actionId":"greet"}"#;
 async fn a_page_is_answered_as_json_or_as_an_event() {
     let sync = open().answer(post("/mateu/v3/sync/hello?x=1", PAGE)).await;
     assert_eq!((sync.status, header(&sync, "content-type")), (200, Some("application/json")));
-    assert!(sync.body.contains("\"Hello\""));
+    assert!(sync.text().contains("\"Hello\""));
     let sse = open().answer(post("/mateu/v3/sse/hello", PAGE)).await;
     assert_eq!((sse.status, header(&sse, "content-type")), (200, Some("text/event-stream")));
-    assert!(sse.body.starts_with("data: {") && sse.body.ends_with("}\n\n"));
+    assert!(sse.text().starts_with("data: {") && sse.text().ends_with("}\n\n"));
 }
 
 #[tokio::test]
@@ -72,7 +72,7 @@ async fn a_body_that_is_not_a_request_is_an_error_the_user_reads() {
     for body in ["{", "nope", "\u{0}", &deep] {
         let answer = open().answer(post("/mateu/v3/sync/hello", body)).await;
         assert_eq!(answer.status, 200);
-        assert!(answer.body.contains("An unexpected error occurred. Reference: "), "{}", answer.body);
+        assert!(answer.text().contains("An unexpected error occurred. Reference: "), "{}", answer.text());
     }
     assert_eq!(open().answer(post("/mateu/v3/sync/hello", [0xff, 0xfe])).await.status, 200);
     for body in ["", "[]", "null", "3"] {
@@ -84,16 +84,16 @@ async fn a_body_that_is_not_a_request_is_an_error_the_user_reads() {
 async fn a_refusal_is_a_403_that_does_not_say_why() {
     let answer = open().answer(post("/mateu/v3/sync/hello", r#"{"serverSideType":"Hello","actionId":"drop_tables"}"#)).await;
     assert_eq!(answer.status, 403);
-    assert!(answer.body.contains("Forbidden") && !answer.body.contains("drop"));
+    assert!(answer.text().contains("Forbidden") && !answer.text().contains("drop"));
 }
 
 #[tokio::test]
 async fn the_caller_is_who_the_host_says() {
     let mut request = post("/mateu/v3/sync/hello", GREET);
     request.headers.push(("authorization".into(), "Bearer eyJhbGciOiJub25lIn0.eyJzdWIiOiJhZG1pbiJ9.".into()));
-    assert!(open().answer(request.clone()).await.body.contains("by nobody"));
+    assert!(open().answer(request.clone()).await.text().contains("by nobody"));
     request.identity = Some(Identity::named("grace"));
-    assert!(open().answer(request).await.body.contains("by grace"));
+    assert!(open().answer(request).await.text().contains("by grace"));
 }
 
 #[tokio::test]

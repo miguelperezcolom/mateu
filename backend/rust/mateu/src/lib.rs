@@ -30,10 +30,12 @@ extern crate self as mateu;
 
 #[cfg(feature = "axum")]
 pub mod axum;
+pub mod collection;
 pub mod component;
 pub mod context;
 pub mod core;
 pub mod definitions;
+pub mod editable;
 pub mod effect;
 pub mod hooks;
 pub mod http;
@@ -46,14 +48,22 @@ pub mod probe;
 pub mod wire;
 pub mod wizard;
 
+pub use collection::{CollectionBadge, CollectionDetail};
 pub use component::Component;
 pub use context::{Identity, RequestContext};
 pub use core::routes::Route;
 pub use core::{BuildError, Mateu, MateuBuilder};
+pub use editable::EditableView;
 pub use effect::{ActionError, Call, Effect, Forbidden, FromCall, IntoEffect, Message, PageBanner, UiCommand, UserError};
 pub use hooks::{AppPage, AppShell, LookupPage, MenuEntry, Page};
 pub use mateu_macros::{Choices, actions, model, ui};
 pub use model::{AnyField, Facets, FieldValue, Model, Running};
+pub use wizard::{SkipButton, Wizard};
+
+/// The examples of the README, compiled and run with the tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;
 
 pub mod prelude {
     pub use crate::component::*;
@@ -63,6 +73,7 @@ pub mod prelude {
         AuditEntry, AuditFilters, Audited, Bar, Creatable, Crud, Deletable, Editable, Found, Hero, List, ListLook, Navigable, NoFilters, Offer, Query, Sort,
     };
     pub use crate::{Choices, FieldValue, Identity, Mateu, RequestContext, actions, model, parts, ui, wire};
+    pub use crate::{CollectionBadge, CollectionDetail, EditableView, SkipButton, Wizard};
 }
 
 /// For the macros' output only.
