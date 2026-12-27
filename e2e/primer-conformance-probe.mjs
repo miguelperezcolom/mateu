@@ -25,6 +25,10 @@ const results = []
 for (const f of fixtures) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   const errs = []
+  const waiting = new Map() // what the page asked for and has not got, said when it stays blank
+  page.on('request', (q) => waiting.set(q, 'no answer'))
+  page.on('requestfinished', (q) => waiting.delete(q))
+  page.on('requestfailed', (q) => waiting.set(q, q.failure()?.errorText ?? 'failed'))
   page.on('pageerror', (e) => errs.push(e.message.slice(0, 200)))
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)) })
   await page.goto(BASE + f.route)
@@ -35,6 +39,7 @@ for (const f of fixtures) {
   await page.waitForTimeout(2500)
   const unsupported = await page.$$eval('mateu-unsupported', (els) => [...new Set(els.map((e) => e.getAttribute('data-type')))])
   const blank = (await page.locator('#mateu-main').innerText().catch(() => '')).trim().length < 5
+  if (blank) errs.push(`blank; ${[...waiting].map(([q, why]) => `${q.method()} ${new URL(q.url()).pathname}: ${why}`).join(', ') || 'every request was answered'}`)
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${String(f.name).replace(/[^a-z0-9-]+/gi, '_')}.png`), fullPage: true })
   results.push({ name: f.name, level: f.level, ok: unsupported.length === 0 && !blank && errs.length === 0, unsupported, blank, errs: errs.slice(0, 3) })
   await page.close()
