@@ -20,6 +20,8 @@
 // `fontFamily`: set it (after loading the font with expo-font) to have text pick it up; undefined
 // falls back to the system font, which is the platform-native choice.
 
+import normalizeColor from '@react-native/normalize-colors';
+
 export type Scheme = 'light' | 'dark';
 
 const DEFAULT_ACCENT = '#2563EB';
@@ -149,6 +151,19 @@ export function mix(a: string, b: string, weight: number): string {
   const x = parseHex(a) ?? [0, 0, 0];
   const y = parseHex(b) ?? [0, 0, 0];
   return toHex([0, 1, 2].map((i) => x[i] + (y[i] - x[i]) * weight) as RGB);
+}
+
+/** Any CSS colour (hex, rgb(), hsl(), a name) as `#RRGGBB`; unreadable or fully transparent → null. */
+export function solidColor(color: string | null | undefined): string | null {
+  const rgba = color ? normalizeColor(color.trim()) : null;
+  if (rgba === null || (rgba & 0xff) === 0) return null;
+  return toHex([rgba >>> 24, (rgba >>> 16) & 0xff, (rgba >>> 8) & 0xff]);
+}
+
+/** The soft background of something that has a colour of its own (a calendar event): that colour
+ *  — the accent when it has none, or one that cannot be read — faintly over the surface. */
+export function colorWash(color?: string | null): string {
+  return mix(theme.surface, solidColor(color) ?? theme.primary, 0.17);
 }
 
 /**

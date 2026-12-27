@@ -153,8 +153,8 @@ fun renderCalloutCard(r: ComponentRenderer, metadata: JsonNode): JComponent {
         }, 0)
     }
     val panel = JPanel(BorderLayout())
-    panel.border = JBUI.Borders.compound(JBUI.Borders.customLine(accent, 0, 4, 0, 0), JBUI.Borders.empty(14))
-    panel.background = Color(accent.red, accent.green, accent.blue, 24)
+    panel.border = JBUI.Borders.empty(14)
+    panel.background = SurfaceColors.wash(accent)
     panel.isOpaque = true
     panel.add(body, BorderLayout.CENTER)
     return panel

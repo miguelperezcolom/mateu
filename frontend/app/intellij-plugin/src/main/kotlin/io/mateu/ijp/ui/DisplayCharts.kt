@@ -299,11 +299,13 @@ private fun orgFocusCard(
 ): JComponent {
     val title = node.text("title")
     val subtitle = node.text("subtitle")
-    val accent = runCatching { Color.decode(node.text("color")) }.getOrNull() ?: JBUI.CurrentTheme.Link.Foreground.ENABLED
+    val own = wireColor(node.text("color"))
+    val accent = own ?: JBUI.CurrentTheme.Link.Foreground.ENABLED
     val card = JPanel(BorderLayout(JBUI.scale(10), 0))
     card.isOpaque = false
     card.border = JBUI.Borders.compound(
-        JBUI.Borders.customLine(accent, if (big) 2 else 1, if (big) 4 else 3, if (big) 2 else 1, if (big) 2 else 1),
+        // a plain uniform border: the focused card's in the accent, the others' neutral
+        if (big) JBUI.Borders.customLine(accent, 2) else JBUI.Borders.customLine(com.intellij.ui.JBColor.border(), 1),
         JBUI.Borders.empty(if (big) 12 else 6, 8),
     )
     val size = JBUI.scale(if (big) 48 else 30)
@@ -326,14 +328,19 @@ private fun orgFocusCard(
     val body = verticalPanel(0)
     val actionId = node.text("actionId")
     val titleFont = { f: Font -> f.deriveFont(Font.BOLD, if (big) f.size2D + 3f else f.size2D) }
-    if (actionId.isNotBlank()) {
-        val link = com.intellij.ui.components.ActionLink(plain(title)) { r.ctx.runAction(actionId, null) }
-        link.font = titleFont(link.font)
-        link.accessibleName(title)
-        body.addStacked(link, 2)
+    val heading: JComponent = if (actionId.isNotBlank()) {
+        com.intellij.ui.components.ActionLink(plain(title)) { r.ctx.runAction(actionId, null) }.apply {
+            font = titleFont(font)
+            accessibleName(title)
+        }
     } else {
-        body.addStacked(JBLabel(plain(title)).apply { font = titleFont(font) }, 2)
+        JBLabel(plain(title)).apply { font = titleFont(font) }
     }
+    body.addStacked(if (own == null) heading else JPanel(BorderLayout()).apply {
+        isOpaque = false
+        add(ColorDot(own), BorderLayout.WEST)
+        add(heading, BorderLayout.CENTER)
+    }, 2)
     if (subtitle.isNotBlank()) body.addStacked(JBLabel(plain(subtitle)).apply { foreground = ToneColors.secondaryText() }, 0)
     val reports = OrgChartModel.children(node).size
     if (showReports && reports > 0) {

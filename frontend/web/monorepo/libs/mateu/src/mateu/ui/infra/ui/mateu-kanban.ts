@@ -152,7 +152,6 @@ export class MateuKanban extends LitElement {
             position: relative;
             background: var(--lumo-base-color, #fff);
             border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.08));
-            border-left: 3px solid var(--mateu-kanban-card-accent, transparent);
             border-radius: var(--lumo-border-radius-m, 8px);
             padding: .55rem .65rem;
             display: flex;
@@ -172,6 +171,8 @@ export class MateuKanban extends LitElement {
         .card.clickable:hover, .card.movable:hover {
             border-color: var(--lumo-primary-color, #1a73e8);
         }
+        /* the author's colour: a dot beside the title, never a bar on the edge */
+        .dot { display: inline-block; flex: none; width: .5rem; height: .5rem; margin-inline-end: .35rem; vertical-align: .05em; background: var(--mateu-kanban-card-accent); border-radius: 50%; }
         .card-title {
             font-weight: 600;
             color: var(--lumo-body-text-color, #222);
@@ -535,7 +536,7 @@ export class MateuKanban extends LitElement {
                  @dragstart="${(e: DragEvent) => this.onDragStart(e, card, column)}"
                  @dragend="${() => this.onDragEnd()}"
                  @click="${() => this.clickCard(card)}" @keydown="${onActivate(() => this.clickCard(card))}">
-                <span class="card-title">${card.title}</span>
+                <span class="card-title">${cssColorOf(card.color) ? html`<span class="dot" aria-hidden="true"></span>` : nothing}${card.title}</span>
                 ${card.description ? html`<span class="card-desc">${card.description}</span>` : nothing}
                 ${card.badge ? html`<span class="badge">${card.badge}</span>` : nothing}
                 ${movable ? html`

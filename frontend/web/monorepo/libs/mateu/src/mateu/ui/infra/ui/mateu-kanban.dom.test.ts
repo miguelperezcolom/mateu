@@ -59,6 +59,7 @@ describe('mateu-kanban', () => {
         const el = await mount({ columns: [{ id: 'c', title: 'C', color: 'red;background:url(x)', cards: [{ id: 'k', title: 'K', color: 'tomato' }] }] })
         expect(el.shadowRoot!.querySelector('.column')!.getAttribute('style')).toBe('')
         expect(el.shadowRoot!.querySelector('.card')!.getAttribute('style')).toContain('--mateu-kanban-card-accent: tomato')
+        expect(el.shadowRoot!.querySelectorAll('.card-title .dot[aria-hidden=true]').length).toBe(1)
     })
 
     it('puts the card back when the move action fails', async () => {

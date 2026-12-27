@@ -45,7 +45,7 @@ drawn as before. Booleans use `"true"`/`"false"`, numbers their decimal text.
 ### Tone by rule — `@ToneWhen`
 
 `@ToneWhen(expr, tone)` on a **field** tones that cell; on the **row class** it tones the whole row
-(the coloured edge and light wash `@RowStatus` draws). Rules are expressions over the row, `row.<field>`,
+(the light wash `@RowStatus` draws). Rules are expressions over the row, `row.<field>`,
 evaluated in the browser by the same sandboxed evaluator as every other Mateu rule; the first rule
 that holds wins, then the column's value tones (`tones:` / `@Status`), then `@RowStatus`. A toned
 status column keeps its badge in that tone; any other cell draws its text in the tone's colour, so the

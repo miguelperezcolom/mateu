@@ -7,6 +7,7 @@ import {
   CALENDAR_WORD_LANGUAGES, calendarWords, drillOf, monthName, moreLabel, pastDaysOf, rollingDaysOf, stripCellHeading,
   stripEntries, viewLabel, yearMonths, STRIP_ENTRIES, WEEKDAY_INITIALS,
 } from './calendar.ts';
+import { applyTheme, colorWash, mix, theme } from '../theme.ts';
 
 const meta: CalendarMeta = {
   month: '2026-10-29',
@@ -232,4 +233,15 @@ test('the year view does not fire dayActionId: its day cells only drill down', a
   const year = source.slice(source.indexOf('const yearView'), source.indexOf('const stripCell'));
   assert.ok(year.length > 0);
   assert.ok(!year.includes('pressDay') && !year.includes('dayBox('), 'no day action in the year view');
+});
+
+test("an event's colour is a soft wash over the surface, in any CSS form, in both schemes", () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    applyTheme(scheme);
+    const red = mix(theme.surface, '#FF0000', 0.17);
+    for (const c of ['#ff0000', '#f00', 'red', 'rgb(255, 0, 0)', 'hsl(0, 100%, 50%)']) assert.equal(colorWash(c), red, c);
+    const plain = mix(theme.surface, theme.primary, 0.17);
+    for (const c of [undefined, null, '', 'var(--x)', 'nonsense', 'transparent']) assert.equal(colorWash(c), plain, String(c));
+  }
+  applyTheme('light');
 });

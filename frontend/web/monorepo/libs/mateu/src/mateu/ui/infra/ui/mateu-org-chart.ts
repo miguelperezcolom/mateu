@@ -8,6 +8,7 @@ import { announce } from '@infra/a11y/announcer.ts';
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts';
 import { isImageAddress } from "./avatarAddress";
 import { focusView, initialFocus, initialsOf, isFocusDisplay, MAX_VISIBLE_ANCESTORS, treeConnectors, visibleAncestors } from '@infra/ui/orgChartModel.ts';
+import { cssColorOf } from './cssColor'
 
 /**
  * Dependency-free top-down org chart: each node is a card; its children sit in a row below,
@@ -93,13 +94,14 @@ export class MateuOrgChart extends LitElement {
             gap: .1rem;
             padding: .5rem .75rem;
             border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1));
-            border-top: 3px solid var(--mateu-org-accent, var(--lumo-primary-color, #1a73e8));
             border-radius: var(--lumo-border-radius-m, 8px);
             background: var(--lumo-base-color, #fff);
             min-width: 7rem;
             box-shadow: 0 1px 2px rgba(0,0,0,.05);
             text-align: center;
         }
+        /* the author's colour: a dot beside the name, never a bar on the edge */
+        .dot { display: inline-block; flex: none; width: .5rem; height: .5rem; border-radius: 50%; margin-inline-end: .35rem; vertical-align: .05em; background: var(--mateu-org-accent); }
         .node.clickable { cursor: pointer; }
         .node.clickable:hover { border-color: var(--lumo-primary-color, #1a73e8); }
         .avatar {
@@ -173,7 +175,6 @@ export class MateuOrgChart extends LitElement {
             box-sizing: border-box;
             padding: .5rem .75rem;
             border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1));
-            border-left: var(--mateu-org-accent-width, 3px) solid var(--mateu-org-accent, var(--lumo-primary-color, #1a73e8));
             border-radius: var(--lumo-border-radius-m, 8px);
             background: var(--lumo-base-color, #fff);
             box-shadow: var(--lumo-box-shadow-xs, 0 1px 2px rgba(0,0,0,.05));
@@ -192,8 +193,7 @@ export class MateuOrgChart extends LitElement {
             gap: .3rem;
             width: min(100%, 22rem);
             padding: 1rem 1.25rem;
-            border-left-width: 1px;
-            border-top: var(--mateu-org-focus-accent-width, 4px) solid var(--mateu-org-accent, var(--lumo-primary-color, #1a73e8));
+            border-color: var(--lumo-primary-color, #1a73e8);
             box-shadow: var(--lumo-box-shadow-s, 0 2px 8px rgba(0,0,0,.08));
         }
         .card.focused:focus-visible {
@@ -283,10 +283,10 @@ export class MateuOrgChart extends LitElement {
                 ${lines.left ? html`<span class="line bar left" aria-hidden="true"></span>` : nothing}
                 ${lines.right ? html`<span class="line bar right" aria-hidden="true"></span>` : nothing}
                 <div role=${ifDefined(buttonRole(!!node.actionId))} tabindex=${ifDefined(tabStop(!!node.actionId))} class="node ${node.actionId ? 'clickable' : ''}"
-                     style="${node.color ? `--mateu-org-accent: ${node.color};` : ''}"
+                     style="${this.accent(node)}"
                      @click="${() => this.clickNode(node)}" @keydown="${onActivate(() => this.clickNode(node))}">
                     ${avatar ? html`<span class="avatar">${isImg ? html`<img src="${avatar}" alt="">` : avatar}</span>` : nothing}
-                    <span class="title">${node.title}</span>
+                    <span class="title">${this.dot(node)}${node.title}</span>
                     ${node.subtitle ? html`<span class="subtitle">${node.subtitle}</span>` : nothing}
                 </div>
                 ${children.length
@@ -329,12 +329,17 @@ export class MateuOrgChart extends LitElement {
 
     private renderTitle(node: OrgNode) {
         return node.actionId
-            ? html`<button type="button" class="title link" @click="${() => this.clickNode(node)}">${node.title}</button>`
-            : html`<span class="title">${node.title}</span>`
+            ? html`<button type="button" class="title link" @click="${() => this.clickNode(node)}">${this.dot(node)}${node.title}</button>`
+            : html`<span class="title">${this.dot(node)}${node.title}</span>`
+    }
+
+    private dot(node: OrgNode) {
+        return cssColorOf(node.color) ? html`<span class="dot" aria-hidden="true"></span>` : nothing
     }
 
     private accent(node: OrgNode) {
-        return node.color ? `--mateu-org-accent: ${node.color};` : ''
+        const color = cssColorOf(node.color)
+        return color ? `--mateu-org-accent: ${color};` : ''
     }
 
     /** An ancestor or a child: the card moves the focus to it, its name runs its action. */

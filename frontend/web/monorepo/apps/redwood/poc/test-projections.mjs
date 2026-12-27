@@ -51,7 +51,8 @@ test('a wire colour is a theme tone or a CSS colour: tones get the tone class, C
   const [doing, done] = k.columns
   assert.deepEqual(doing.headerStyle, { borderTopColor: '#123456' })
   assert.equal(doing.headerClass, 'mateu-kanban-head')
-  assert.deepEqual(doing.cards[0].cardStyle, { borderInlineStartColor: 'rgb(1,2,3)' })
+  assert.deepEqual(doing.cards[0].dotStyle, { backgroundColor: 'rgb(1,2,3)' })
+  assert.equal(doing.cards[1].dotClass, 'mateu-color-dot mateu-tone-warning')
   assert.equal(doing.cards[1].cardClass, 'mateu-kanban-card mateu-tone-warning')
   assert.ok(doing.cards[1].hasBadge && /warning/.test(doing.cards[1].badgeClass))
   assert.equal(done.headerClass, 'mateu-kanban-head mateu-tone-success')

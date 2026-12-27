@@ -112,12 +112,13 @@ export function Kanban({ component, metadata: m }: CatalogueProps) {
                 const clickable = !!card.actionId || !!cardRouteOf(m['cardRoute'] as string | undefined, card)
                 return (
                   <article key={card.id ?? i} className={'mv-card' + (dragging?.cardId === card.id ? ' mv-dragging' : '')}
-                    style={{ borderLeftColor: colorOf(card.color, 'var(--borderColor-default)'), boxShadow: over && over.columnId === col.id && over.index === i ? '0 -3px 0 var(--borderColor-accent-emphasis)' : undefined }}
+                    style={{ boxShadow: over && over.columnId === col.id && over.index === i ? '0 -3px 0 var(--borderColor-accent-emphasis)' : undefined }}
                     draggable={!!moveActionId}
                     onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', card.id ?? ''); setDragging({ cardId: card.id ?? '', columnId: col.id ?? '' }) }}
                     onDragEnd={() => { setDragging(null); setOver(null) }}
                     onDragOver={moveActionId ? (e) => { e.preventDefault(); e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); const idx = e.clientY < r.top + r.height / 2 ? i : i + 1; if (!over || over.columnId !== col.id || over.index !== idx) setOver({ columnId: col.id ?? '', index: idx }) } : undefined}>
                     <div style={{ display: 'flex', gap: 'var(--base-size-4)', alignItems: 'flex-start' }}>
+                      {card.color && <span className="mv-dot" aria-hidden="true" style={{ background: colorOf(card.color, 'var(--borderColor-default)') }} />}
                       {clickable
                         ? <button type="button" className="mv-card-title mv-link" onClick={() => open(card)}>{card.title}</button>
                         : <span className="mv-card-title">{card.title}</span>}
@@ -163,12 +164,12 @@ function OrgCard({ node, onClick, focused }: { node: OrgNode; onClick?: () => vo
     <>
       {avatar}
       <span style={{ display: 'grid' }}>
-        <Text weight="semibold" size="small">{node.title}</Text>
+        <Text weight="semibold" size="small">{node.color && <span className="mv-dot" aria-hidden="true" style={{ marginInlineEnd: 'var(--base-size-4)', background: colorOf(node.color, 'var(--borderColor-accent-emphasis)') }} />}{node.title}</Text>
         {node.subtitle && <Text size="small" className="mv-muted">{node.subtitle}</Text>}
       </span>
     </>
   )
-  const style: React.CSSProperties = { borderTopColor: colorOf(node.color, 'var(--borderColor-accent-emphasis)'), boxShadow: focused ? '0 0 0 2px var(--borderColor-accent-emphasis)' : undefined }
+  const style: React.CSSProperties = { boxShadow: focused ? '0 0 0 2px var(--borderColor-accent-emphasis)' : undefined }
   return press
     ? <button type="button" className="mv-org-node mv-clickable" style={style} aria-label={orgNodeLabel(node)} onClick={press}>{inner}</button>
     : <div className="mv-org-node" style={style}>{inner}</div>

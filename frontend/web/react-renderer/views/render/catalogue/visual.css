@@ -27,7 +27,7 @@
 .mv-cal-day.mv-out { background: var(--bgColor-muted); }
 .mv-cal-num { font: var(--text-body-shorthand-small); align-self: flex-start; min-width: 1.5rem; height: 1.5rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; }
 .mv-cal-num.mv-today { background: var(--bgColor-accent-emphasis); color: var(--fgColor-onEmphasis); font-weight: var(--base-text-weight-semibold); }
-.mv-cal-ev { font: var(--text-body-shorthand-small); padding: 1px var(--base-size-4); border-radius: var(--borderRadius-small); border-left: 3px solid; background: var(--bgColor-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; border-top: 0; border-right: 0; border-bottom: 0; color: var(--fgColor-default); font-family: inherit; }
+.mv-cal-ev { font: var(--text-body-shorthand-small); padding: 1px var(--base-size-4); border-radius: var(--borderRadius-small); border: 0; background: color-mix(in srgb, var(--mv-ev, var(--fgColor-muted)) 16%, var(--bgColor-default)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; color: var(--fgColor-default); font-family: inherit; }
 /* a day's label stays inside its cell: a long one ("Inspection day") wraps instead of running into
    the next day at phone width */
 .mv-cal-label { font-size: 10px; padding: 0 var(--base-size-4); border-radius: var(--borderRadius-small); align-self: flex-start; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
@@ -75,7 +75,10 @@ button.mv-cal-more { color: var(--fgColor-accent); }
 .mv-col.mv-drop { border-color: var(--borderColor-accent-emphasis); box-shadow: inset 0 0 0 1px var(--borderColor-accent-emphasis); }
 .mv-col-head { display: flex; align-items: center; gap: var(--base-size-8); padding: var(--base-size-8) var(--base-size-12); font-weight: var(--base-text-weight-semibold); }
 .mv-col-body { display: flex; flex-direction: column; gap: var(--base-size-8); padding: 0 var(--base-size-8) var(--base-size-8); overflow-y: auto; }
-.mv-card { background: var(--bgColor-default); border: var(--borderWidth-thin) solid var(--borderColor-default); border-left-width: 3px; border-radius: var(--borderRadius-medium); padding: var(--base-size-8); box-shadow: var(--shadow-resting-small); display: grid; gap: var(--base-size-4); }
+.mv-card { background: var(--bgColor-default); border: var(--borderWidth-thin) solid var(--borderColor-default); border-radius: var(--borderRadius-medium); padding: var(--base-size-8); box-shadow: var(--shadow-resting-small); display: grid; gap: var(--base-size-4); }
+/* the author's colour: a dot beside the title, never a bar on the edge */
+.mv-dot { display: inline-block; flex: none; width: .5rem; height: .5rem; border-radius: 50%; }
+.mv-card .mv-dot { margin-top: .4em; }
 .mv-card-title { flex: 1; font: var(--text-body-shorthand-medium); font-weight: var(--base-text-weight-semibold); color: var(--fgColor-default); text-align: left; background: none; border: 0; padding: 0; min-width: 0; overflow-wrap: anywhere; }
 .mv-link { cursor: pointer; }
 .mv-link:hover { color: var(--fgColor-accent); text-decoration: underline; }
@@ -162,7 +165,7 @@ button.mv-cal-more { color: var(--fgColor-accent); }
 .mv-org li:first-child::after { border-radius: var(--borderRadius-medium) 0 0 0; }
 .mv-org ul ul::before { content: ''; position: absolute; top: 0; left: 50%; border-left: var(--borderWidth-thin) solid var(--borderColor-default); height: var(--base-size-16); }
 .mv-org > ul { padding-top: 0; }
-.mv-org-node { display: inline-flex; align-items: center; gap: var(--base-size-8); padding: var(--base-size-8) var(--base-size-12); border: var(--borderWidth-thin) solid var(--borderColor-default); border-top-width: 3px; border-radius: var(--borderRadius-medium); background: var(--bgColor-default); text-align: left; font: inherit; color: var(--fgColor-default); }
+.mv-org-node { display: inline-flex; align-items: center; gap: var(--base-size-8); padding: var(--base-size-8) var(--base-size-12); border: var(--borderWidth-thin) solid var(--borderColor-default); border-radius: var(--borderRadius-medium); background: var(--bgColor-default); text-align: left; font: inherit; color: var(--fgColor-default); }
 
 /* pickers, resource grid */
 .mv-tiles { display: grid; gap: var(--base-size-8); }

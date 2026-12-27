@@ -85,18 +85,16 @@ th.mateu-frozen-cell { z-index: 2; }
 .mateu-cell-icon__label { color: var(--fgColor-default); }
 .mateu-cell-toned { font-weight: 600; }
 .mateu-row-look { display: contents; }
-/* a toned row (rowToneWhen / @RowStatus): a coloured left edge and a light wash — the row is
+/* a toned row (rowToneWhen / @RowStatus): a light wash — the row is
    whatever the design system's table writes (a <tr>, a record's <tbody>, a ui5-table-row) */
-:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone]) { --mateu-row-tone: var(--fgColor-muted); --mateu-row-wash: var(--bgColor-muted, transparent); }
-:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone=success]) { --mateu-row-tone: var(--fgColor-success); --mateu-row-wash: var(--bgColor-success-muted, transparent); }
-:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone=warning]) { --mateu-row-tone: var(--fgColor-attention); --mateu-row-wash: var(--bgColor-attention-muted, transparent); }
-:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone=danger]) { --mateu-row-tone: var(--fgColor-danger); --mateu-row-wash: var(--bgColor-danger-muted, transparent); }
-:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone=info]) { --mateu-row-tone: var(--fgColor-accent); --mateu-row-wash: var(--bgColor-accent-muted, transparent); }
+:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone]) { --mateu-row-wash: var(--bgColor-muted, transparent); }
+:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone=success]) { --mateu-row-wash: var(--bgColor-success-muted, transparent); }
+:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone=warning]) { --mateu-row-wash: var(--bgColor-attention-muted, transparent); }
+:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone=danger]) { --mateu-row-wash: var(--bgColor-danger-muted, transparent); }
+:is(tr, .mateu-record, ui5-table-row):has([data-mateu-row-tone=info]) { --mateu-row-wash: var(--bgColor-accent-muted, transparent); }
 tr:has([data-mateu-row-tone]) > :is(td, th) { background: var(--mateu-row-wash); }
-tr:has([data-mateu-row-tone]) > :is(td, th):first-child { box-shadow: inset 4px 0 0 var(--mateu-row-tone); }
 .mateu-record:has([data-mateu-row-tone]) > tr > :is(td, th) { background: var(--mateu-row-wash); }
-.mateu-record:has([data-mateu-row-tone]) > tr > :is(td, th):first-child { box-shadow: inset 4px 0 0 var(--mateu-row-tone); }
-ui5-table-row:has([data-mateu-row-tone]) { background: var(--mateu-row-wash); box-shadow: inset 4px 0 0 var(--mateu-row-tone); }
+ui5-table-row:has([data-mateu-row-tone]) { background: var(--mateu-row-wash); }
 /* a span group's first row (never the page's first): a stronger rule above it */
 tr:has([data-mateu-group-start]) > :is(td, th),
 .mateu-record:has([data-mateu-group-start]) > tr:first-child > :is(td, th),
@@ -123,12 +121,11 @@ ui5-table-row:has([data-mateu-group-start]) { border-top: 2px solid var(--border
 .mateu-lines-card { display: grid; gap: var(--base-size-4, .25rem); padding: var(--base-size-12, .75rem); border: 1px solid var(--borderColor-default); border-radius: var(--borderRadius-medium, .375rem); background: var(--bgColor-default); }
 .mateu-lines-card__main { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--base-size-8, .5rem); }
 .mateu-lines-card__fields { display: flex; flex-wrap: wrap; gap: var(--base-size-4, .25rem) var(--base-size-12, .75rem); }
-.mateu-lines-card:has([data-mateu-row-tone]) { background: var(--mateu-row-wash); box-shadow: inset 4px 0 0 var(--mateu-row-tone); }
-.mateu-lines-card:has([data-mateu-row-tone]) { --mateu-row-tone: var(--fgColor-muted); }
-.mateu-lines-card:has([data-mateu-row-tone=success]) { --mateu-row-tone: var(--fgColor-success); --mateu-row-wash: var(--bgColor-success-muted, transparent); }
-.mateu-lines-card:has([data-mateu-row-tone=warning]) { --mateu-row-tone: var(--fgColor-attention); --mateu-row-wash: var(--bgColor-attention-muted, transparent); }
-.mateu-lines-card:has([data-mateu-row-tone=danger]) { --mateu-row-tone: var(--fgColor-danger); --mateu-row-wash: var(--bgColor-danger-muted, transparent); }
-.mateu-lines-card:has([data-mateu-row-tone=info]) { --mateu-row-tone: var(--fgColor-accent); --mateu-row-wash: var(--bgColor-accent-muted, transparent); }
+.mateu-lines-card:has([data-mateu-row-tone]) { background: var(--mateu-row-wash); }
+.mateu-lines-card:has([data-mateu-row-tone=success]) { --mateu-row-wash: var(--bgColor-success-muted, transparent); }
+.mateu-lines-card:has([data-mateu-row-tone=warning]) { --mateu-row-wash: var(--bgColor-attention-muted, transparent); }
+.mateu-lines-card:has([data-mateu-row-tone=danger]) { --mateu-row-wash: var(--bgColor-danger-muted, transparent); }
+.mateu-lines-card:has([data-mateu-row-tone=info]) { --mateu-row-wash: var(--bgColor-accent-muted, transparent); }
 
 /* @DragRows: the whole row is the drag source (rowDrag.ts) */
 [data-mateu-drag-row] { cursor: grab; }

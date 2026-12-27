@@ -1,7 +1,7 @@
 /**
  * What a listing draws by value and by rule (wave 1 §2–§3) on the phone: a cell's icon, its status
  * chip or its (toned) text — the decision is crudListing.cellLook (core/toneRules, corpus
- * tone-rules.json) — a row's tone as the coloured edge + light wash, and the summary band of a
+ * tone-rules.json) — a row's tone as a light wash, and the summary band of a
  * search answer (core/listingSummary).
  */
 import React from 'react';
@@ -65,11 +65,10 @@ export function CellValue({ col, row, textStyle, numberOfLines = 2 }: {
   );
 }
 
-/** A toned row's look: the coloured left edge and the light wash of `@RowStatus`. */
+/** A toned row's look: the light wash of `@RowStatus` over the whole row. */
 export function rowToneStyle(tone: string | null | undefined): StyleProp<ViewStyle> {
   if (!tone) return null;
-  const { background, ink } = toneColors(toneOf(tone));
-  return { borderLeftWidth: 4, borderLeftColor: ink, backgroundColor: background };
+  return { backgroundColor: toneColors(toneOf(tone)).background };
 }
 
 /** A span group's first row (not the page's first): a stronger rule above it. */

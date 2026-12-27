@@ -1777,10 +1777,10 @@
                                   <div class="mateu-kanban-item" :data-card-id="[[ $current.data.cardId ]]"
                                        :draggable="[[ $current.data.movable ? 'true' : 'false' ]]">
                                   <oj-bind-if test="[[ $current.data.clickable ]]">
-                                    <oj-action-card :class="[[ $current.data.cardClass ]]" :style="[[ $current.data.cardStyle ]]"
+                                    <oj-action-card :class="[[ $current.data.cardClass ]]"
                                       on-oj-action="[[ $listeners.{{blockAction}} ]]">
                                       <div class="oj-sm-padding-3x">
-                                        <div class="oj-typography-body-md oj-typography-bold"><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></div>
+                                        <div class="oj-typography-body-md oj-typography-bold"><oj-bind-if test="[[ $current.data.hasDot ]]"><span :class="[[ $current.data.dotClass ]]" :style="[[ $current.data.dotStyle ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></div>
                                         <div class="oj-typography-body-sm oj-text-color-secondary"><oj-bind-text value="[[ $current.data.description ]]"></oj-bind-text></div>
                                         <oj-bind-if test="[[ $current.data.hasBadge ]]">
                                           <span class="oj-sm-margin-2x-top" :class="[[ $current.data.badgeClass ]]"><oj-bind-text value="[[ $current.data.badge ]]"></oj-bind-text></span>
@@ -1789,8 +1789,8 @@
                                     </oj-action-card>
                                   </oj-bind-if>
                                   <oj-bind-if test="[[ $current.data.plain ]]">
-                                    <div class="oj-panel oj-sm-padding-3x" :class="[[ $current.data.cardClass ]]" :style="[[ $current.data.cardStyle ]]">
-                                      <div class="oj-typography-body-md oj-typography-bold"><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></div>
+                                    <div class="oj-panel oj-sm-padding-3x" :class="[[ $current.data.cardClass ]]">
+                                      <div class="oj-typography-body-md oj-typography-bold"><oj-bind-if test="[[ $current.data.hasDot ]]"><span :class="[[ $current.data.dotClass ]]" :style="[[ $current.data.dotStyle ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></div>
                                       <div class="oj-typography-body-sm oj-text-color-secondary"><oj-bind-text value="[[ $current.data.description ]]"></oj-bind-text></div>
                                       <oj-bind-if test="[[ $current.data.hasBadge ]]">
                                         <span class="oj-sm-margin-2x-top" :class="[[ $current.data.badgeClass ]]"><oj-bind-text value="[[ $current.data.badge ]]"></oj-bind-text></span>
@@ -1893,18 +1893,18 @@
                           <template>
                             <li :class="[[ $current.data.rowClass ]]" :style="[[ $current.data.rowStyle ]]" role="treeitem" :aria-label="[[ $current.data.ariaLabel ]]">
                               <oj-bind-if test="[[ $current.data.clickable ]]">
-                                <oj-action-card class="mateu-org-card" :style="[[ $current.data.cardStyle ]]" on-oj-action="[[ $listeners.{{blockAction}} ]]">
+                                <oj-action-card class="mateu-org-card" on-oj-action="[[ $listeners.{{blockAction}} ]]">
                                   <div class="oj-flex oj-sm-align-items-center oj-sm-padding-2x">
                                     <oj-avatar size="xs" initials="[[ $current.data.initials ]]" src="[[ $current.data.src || null ]]" class="oj-sm-margin-2x-end"></oj-avatar>
-                                    <div><div class="oj-typography-body-md oj-typography-bold"><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></div>
+                                    <div><div class="oj-typography-body-md oj-typography-bold"><oj-bind-if test="[[ $current.data.hasDot ]]"><span :class="[[ $current.data.dotClass ]]" :style="[[ $current.data.dotStyle ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></div>
                                     <div class="oj-typography-body-sm oj-text-color-secondary"><oj-bind-text value="[[ $current.data.subtitle ]]"></oj-bind-text></div></div>
                                   </div>
                                 </oj-action-card>
                               </oj-bind-if>
                               <oj-bind-if test="[[ $current.data.plain ]]">
-                                <div class="oj-panel mateu-org-card oj-flex oj-sm-align-items-center oj-sm-padding-2x" :style="[[ $current.data.cardStyle ]]">
+                                <div class="oj-panel mateu-org-card oj-flex oj-sm-align-items-center oj-sm-padding-2x">
                                   <oj-avatar size="xs" initials="[[ $current.data.initials ]]" src="[[ $current.data.src || null ]]" class="oj-sm-margin-2x-end"></oj-avatar>
-                                  <div><div class="oj-typography-body-md oj-typography-bold"><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></div>
+                                  <div><div class="oj-typography-body-md oj-typography-bold"><oj-bind-if test="[[ $current.data.hasDot ]]"><span :class="[[ $current.data.dotClass ]]" :style="[[ $current.data.dotStyle ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></div>
                                   <div class="oj-typography-body-sm oj-text-color-secondary"><oj-bind-text value="[[ $current.data.subtitle ]]"></oj-bind-text></div></div>
                                 </div>
                               </oj-bind-if>

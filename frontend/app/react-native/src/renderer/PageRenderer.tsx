@@ -49,12 +49,12 @@ interface Props {
   data: unknown;
 }
 
-const BANNER_COLORS: Record<string, { bg: string; border: string }> = themed(() => ({
-  info: { bg: theme.infoBg, border: theme.primary },
-  success: { bg: theme.successBg, border: theme.success },
-  warning: { bg: theme.warningBg, border: theme.warning },
-  danger: { bg: theme.dangerBg, border: theme.danger },
-  error: { bg: theme.dangerBg, border: theme.danger },
+const BANNER_COLORS: Record<string, { bg: string }> = themed(() => ({
+  info: { bg: theme.infoBg },
+  success: { bg: theme.successBg },
+  warning: { bg: theme.warningBg },
+  danger: { bg: theme.dangerBg },
+  error: { bg: theme.dangerBg },
 }));
 
 /** Page banners: the static @Banner list (metadata) + action-returned banners (controller),
@@ -81,7 +81,7 @@ function Banners({ metadata, state }: { metadata: Record<string, unknown>; state
         if (dismissed.includes(i)) return null;
         const colors = BANNER_COLORS[String(banner.theme ?? 'info').toLowerCase()] ?? BANNER_COLORS.info;
         return (
-          <View key={i} style={[styles.banner, { backgroundColor: colors.bg, borderLeftColor: colors.border }]}>
+          <View key={i} style={[styles.banner, { backgroundColor: colors.bg }]}>
             <View style={{ flex: 1 }}>
               {!!banner.title && <Text style={styles.bannerTitle}>{interpolate(banner.title, { state })}</Text>}
               {!!banner.description && <Text style={styles.bannerText}>{interpolate(banner.description, { state })}</Text>}
@@ -345,7 +345,7 @@ const styles = themed(() => StyleSheet.create({
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 14, gap: 8 },
   body: { padding: 16, paddingBottom: 24 },
   banners: { paddingHorizontal: 16, paddingTop: 12, gap: 8 },
-  banner: { flexDirection: 'row', alignItems: 'flex-start', borderRadius: theme.radiusMd, borderLeftWidth: 4, padding: 12, gap: 8 },
+  banner: { flexDirection: 'row', alignItems: 'flex-start', borderRadius: theme.radiusMd, padding: 12, gap: 8 },
   bannerTitle: { fontWeight: '700', fontSize: 14, color: theme.ink, marginBottom: 2 },
   bannerText: { fontSize: 14, color: theme.ink },
   bannerClose: { margin: -6 },
