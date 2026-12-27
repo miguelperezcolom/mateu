@@ -8,6 +8,7 @@ import { NUMERIC, type Dict, type Row } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
 import { linesOfRow, splitDefs } from './lines'
 import { RowLines } from './RowLines'
+import { pressRow } from './rowPress'
 
 /**
  * A listing whose rows carry @Details (`detailPath`): Primer's Table primitives, each row with a
@@ -28,7 +29,7 @@ export function DetailsTable({ rows, defs: allDefs, metaOf = () => undefined, de
   })
   const template = ['min-content', ...defs.map(() => 'minmax(max-content, 1fr)'), ...(actionsOf ? ['min-content'] : [])].join(' ')
   return (
-    <div style={{ gridArea: 'table' }} className={extra.length > 0 ? 'mateu-lines-table' : undefined}>
+    <div onClick={pressRow} style={{ gridArea: 'table' }} className={extra.length > 0 ? 'mateu-lines-table' : undefined}>
       <Table aria-labelledby={labelledBy} gridTemplateColumns={template}>
         <Table.Head>
           <Table.Row>

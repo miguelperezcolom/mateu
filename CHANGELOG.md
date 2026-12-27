@@ -13,6 +13,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - No renderer draws a coloured bar on the edge of a card, a row or an event any more. A calendar event has a
   soft background of its colour, in Vaadin too, where only the bar had it; a toned row keeps its light
   background; the colour of a kanban card or of an org chart's node is a dot beside its name.
+- Primer and SLDS: a click on any part of a listing's row opens its record, as in Vaadin and UI5; before, only
+  its link did. Checkboxes, the row's own actions and rows being edited keep doing their job.
+- Vaadin: while a page loads for the first time, its placeholder has the shape the page had the last time in
+  that browser, rows or fields; a page never opened gets plain lines. Before, it was always a form's.
 
 ### Docs
 

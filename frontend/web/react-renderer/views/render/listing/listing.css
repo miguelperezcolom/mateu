@@ -67,6 +67,8 @@ th.mateu-frozen-cell { z-index: 2; }
 .mateu-lines-table.mateu-row-stripes tbody:nth-of-type(even) > tr > th { background: var(--bgColor-muted); }
 .mateu-lines-table tbody:has(> tr.mateu-lines-row) > tr > td,
 .mateu-lines-table tbody:has(> tr.mateu-lines-row) > tr > th { box-shadow: none !important; } /* SLDS's hover draws a rule above and below EACH row */
+/* a row that opens its record does so from any part of it (rowPress.ts) */
+.mateu-listing-table tbody tr:has(.mateu-cell-link), .mateu-lines-table .mateu-record:has(.mateu-cell-link) { cursor: pointer; }
 .mateu-lines-table tbody:hover > tr > td,
 .mateu-lines-table tbody:hover > tr > th { background-color: var(--control-transparent-bgColor-hover, #818b981a); }
 .mateu-lines-table tbody:has(> tr > td input[type=checkbox]:checked) > tr > td,

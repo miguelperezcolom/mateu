@@ -12,6 +12,7 @@ import { frozenSpecOf, useFrozenColumns } from './listing/frozen'
 import { aggregatable, BodyProps, GroupCell } from './CrudRenderer'
 
 import { tx } from '@mr/i18n/texts'
+import { pressRow } from './listing/rowPress'
 // Split out of CrudRenderer.tsx: a design system with its own markup for it overrides only this file.
 
 /** A table: Primer's DataTable, with server sort, selection, group headers (and their actions) and totals. */
@@ -68,7 +69,7 @@ function SingleLineTable({ m, defs, rows, live, cellOf, linkColumn, titleId, sor
   useMoreColumns(frameRef)
   return (
     <div ref={frameRef} className="mateu-table-frame" style={{ gridArea: 'table' }}>
-    <div ref={tableRef} style={{ ...(m.contentHeight ? { maxHeight: m.contentHeight } : {}) }} className={['mateu-listing-table', m.looks, m.contentHeight ? 'mateu-listing-scroll' : '', frozen.start + frozen.end > 0 ? 'mateu-listing-frozen' : ''].filter(Boolean).join(' ')}>
+    <div ref={tableRef} onClick={pressRow} style={{ ...(m.contentHeight ? { maxHeight: m.contentHeight } : {}) }} className={['mateu-listing-table', m.looks, m.contentHeight ? 'mateu-listing-scroll' : '', frozen.start + frozen.end > 0 ? 'mateu-listing-frozen' : ''].filter(Boolean).join(' ')}>
       <DataTable
         aria-labelledby={m.title ? titleId : undefined}
         data={displayRows as never[]}
