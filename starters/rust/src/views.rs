@@ -1,5 +1,6 @@
 //! The whole UI: a struct is a screen, its fields are the form and its methods are the buttons.
 
+use crate::products::Products;
 use mateu::prelude::*;
 
 /// The app shell: its menu.
@@ -11,6 +12,9 @@ pub struct Shell {}
 impl Shell {
     #[menu_item("Home", view = Home)]
     fn home(&self) {}
+
+    #[menu_item("Products", view = Products)]
+    fn products(&self) {}
 
     #[menu_item("Contact", view = Contact)]
     fn contact(&self) {}
@@ -28,7 +32,7 @@ pub struct Home {
 impl Default for Home {
     fn default() -> Self {
         Self {
-            welcome: "A form with its checks and its button, derived from one struct: open Contact.".into(),
+            welcome: "A list with its search and its forms, derived from one struct: open Products. Contact is a form with a button.".into(),
             next: "Write a struct for your next screen, add it in lib.rs and give Shell a menu item for it.".into(),
         }
     }

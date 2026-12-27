@@ -27,7 +27,7 @@ Code and the tools that read `AGENTS.md` get the same guidance.
 | [`dotnet`](dotnet) | ASP.NET Core 10 (C#, .NET 10 SDK) | `MATEU_UI=mateu-vaadin-<version>.jar dotnet run` ([README](dotnet/README.md): where the jar comes from) | http://localhost:8080 |
 | [`python`](python) | FastAPI (Python 3.11+) | `pip install -r requirements.txt && MATEU_UI=mateu-vaadin-<version>.jar uvicorn main:app --port 8080` ([README](python/README.md)) | http://localhost:8080 |
 | [`typescript`](typescript) | Node 22+ (TypeScript, `@mateu-io/server`) | `npm install && npm start` | sync API on http://localhost:8080; the page too with `MATEU_UI=<mateu-vaadin jar or its static/>` |
-| [`rust`](rust) | axum (Rust 1.88+); a form, no CRUD yet | `MATEU_UI=mateu-vaadin-<version>.jar cargo run` ([README](rust/README.md)) | http://localhost:8080 |
+| [`rust`](rust) | axum (Rust 1.88+); a CRUD and a form | `MATEU_UI=mateu-vaadin-<version>.jar cargo run` ([README](rust/README.md)) | http://localhost:8080 |
 | [`yaml`](yaml) | Spring Boot 4 (MVC) serving YAML only | `mvn spring-boot:run` | http://localhost:8080 |
 | [`static`](static) | none — a static bundle | `mvn mateu-bundle:dev` (live reload; the finished bundle: `mvn package && npx serve -s target/mateu-bundle`) | http://localhost:3000 |
 

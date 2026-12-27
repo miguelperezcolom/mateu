@@ -1,7 +1,7 @@
 # Mateu starter — Rust
 
-A small [Mateu](https://mateu.io) app in Rust: an **app shell** with a menu, a **home page** and a **form** with its
-checks and its button. You declare structs; Mateu derives the screens. There is no frontend code.
+A small [Mateu](https://mateu.io) app in Rust: an **app shell** with a menu, a **home page**, a **CRUD** in memory and
+a **form** with its checks and its button. You declare structs; Mateu derives the screens. There is no frontend code.
 
 ```bash
 cargo run          # the Mateu API on http://localhost:8080

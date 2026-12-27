@@ -13,6 +13,7 @@ its fields are the form and its methods are the buttons. This server answers the
 
 ```
 src/views.rs       the UI: Shell (the menu), Home and Contact (a form)
+src/products.rs    a CRUD: one record struct, one list struct and `impl Crud`
 src/lib.rs         app(): the screens the application has
 src/main.rs        the server, on axum
 tests/starter.rs   the screens, asked for as a renderer does
@@ -25,6 +26,8 @@ tests/starter.rs   the screens, asked for as a renderer does
 1. In `views.rs`, a struct with `#[ui("/route", title = "…")]` and `Default`.
 2. In `lib.rs`, `.page::<views::TheScreen>()`: a screen that is not registered does not exist.
 3. In `Shell`, a method with `#[menu_item("…", view = TheScreen)]`.
+
+A CRUD is a struct with `impl Crud`: `fetch`, `get`, `save` and `delete`. Copy `products.rs` and put your store in it.
 
 ## Rules
 
