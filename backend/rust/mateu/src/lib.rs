@@ -87,7 +87,7 @@ pub mod __private {
         String => String: |s| s, Option<String>: Some;
         bool => bool: |b| b, Option<bool>: Some, Option<Value>: |b: bool| Some(Value::from(b));
         i32 => i64: i64::from, Option<i64>: |n: i32| Some(i64::from(n)), f64: f64::from, Option<f64>: |n: i32| Some(f64::from(n)),
-            Option<u32>: |n: i32| u32::try_from(n).ok(), Option<Value>: |n: i32| Some(Value::from(n));
+            Option<u32>: |n: i32| u32::try_from(n).ok(), u32: |n: i32| u32::try_from(n).unwrap_or(0), Option<Value>: |n: i32| Some(Value::from(n));
         i64 => i64: |n| n, Option<i64>: Some;
         f64 => f64: |n| n, Option<f64>: Some, Option<Value>: |n: f64| Some(Value::from(n));
         &[&str] => Vec<String>: |list: &[&str]| list.iter().map(|s| s.to_string()).collect();
