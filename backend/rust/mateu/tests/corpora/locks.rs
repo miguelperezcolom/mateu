@@ -1,6 +1,10 @@
 //! `lists-in-tabs/{editable-now,page-calls}.json`, as `editableNow.test.ts` and `pageCalls.test.ts`: what the user cannot
 //! change is not the request's to say, for the lists of a page, the calls made for it and its buttons.
 //!
+//! Left out of `editable-now`, by name: the kinds `notice` and `text` (no such fields); the `unlocks` whose `asks` is null
+//! (a page with no signature is not asked to be loaded again); `fails` (there are no setters); `markers` (the list of
+//! TypeScript's decorators); and `yaml`, which is not walked yet.
+//!
 //! The query of an address is read by nobody here, so a request that says something in it is the honest one.
 
 use crate::support::*;

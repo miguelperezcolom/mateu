@@ -10,8 +10,8 @@
 //!   `changing`, `opened`: they are about a page object the request can fill in part. Here what the caller cannot
 //!   change is never read from the request (`locks.rs`), so there is no such page.
 //! - `asked-off`, `asked-inside`, `asked-loaded`: the query of an address is read by nobody.
-//! - `master-detail`, `master-detail-home`, `collection-detail`, `editable-view`: their lists are drawn by the same
-//!   `scope_of`; their pages are in the goldens.
+//! - `master-detail`, `master-detail-home`, `collection-detail`, `editable-view`, `section-path`, `new-record`: not walked
+//!   yet. Their lists are drawn by the same `scope_of`.
 //! - `crud-homeless` and `listing-homeless` outside a sub-resource: a list needs an address to be asked at.
 
 use crate::support::*;
