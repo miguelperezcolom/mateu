@@ -330,7 +330,8 @@ def _call(route: str, action: str, role: str) -> str:
 
 def _restricted_in(text: str, where: str = "", depth: int = 0) -> set[str]:
     """What of the restricted values an answer carries, in the open or inside a file or a token."""
-    text = re.sub(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", "", text)  # a random id may hold any digits
+    # a random id may hold any digits, and so may the hash of a structure that has one
+    text = re.sub(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])", "", text)
     found = {where + v for v in RESTRICTED.findall(text)}
     for encoded in re.findall(r"[A-Za-z0-9+/_-]{12,}={0,2}", text) if depth < 4 else ():
         plain = encoded.rstrip("=").replace("-", "+").replace("_", "/")

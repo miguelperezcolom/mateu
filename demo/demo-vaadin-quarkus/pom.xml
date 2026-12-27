@@ -9,14 +9,14 @@
     <properties>
         <!-- Latest Mateu release on Maven Central. Build against your checkout instead with
              -Dmateu.version=0.0.1-MATEU after installing the backend (see demo/README.md). -->
-        <mateu.version>3.4.0</mateu.version>
+        <mateu.version>3.5.0</mateu.version>
         <compiler-plugin.version>3.16.0</compiler-plugin.version>
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
-        <quarkus.platform.version>3.40.2</quarkus.platform.version>
+        <quarkus.platform.version>3.40.2.1</quarkus.platform.version>
         <skipITs>true</skipITs>
         <surefire-plugin.version>3.7.0</surefire-plugin.version>
     </properties>
