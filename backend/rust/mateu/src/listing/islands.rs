@@ -11,7 +11,7 @@ use crate::core::build::{Node, obj, on};
 use crate::core::drawing::{Drawing, RecordMode};
 use crate::core::increment::Increment;
 use crate::core::registry::normalize_route;
-use crate::core::request::{Exchange, Rq};
+use crate::core::request::{Exchange, Rq, final_address};
 use crate::core::view::title_of;
 use crate::effect::{ActionError, Forbidden};
 use crate::meta::{FieldMeta, Subresource, TypeMeta};
@@ -68,7 +68,7 @@ impl<'a> Served<'a> {
             let mut parts = rest.split('/');
             let (host, field) = (parts.next().unwrap_or_default(), parts.next().unwrap_or_default());
             let owner = ex.mateu.registry().part(host).ok_or_else(|| refused("no such list"))?;
-            access::ensure_may_open(who, owner)?;
+            ex.ensure_open_page(owner)?;
             let drawing = Drawing::new(ex.mateu, ex.request, &rq.route);
             let of = owner.field(field).filter(|f| drawing.offers_list(f)).and_then(FieldMeta::embedded_list);
             (of.ok_or_else(|| refused("no such list"))?, Some(format!("{host}.{field}")), format!("_subresource/{host}/{field}"))
@@ -79,14 +79,19 @@ impl<'a> Served<'a> {
             return Ok(None);
         };
         let seal = rq.component_state.get(SEAL).and_then(Value::as_str).or(marker(&rq.route, SEAL)).unwrap_or_default();
-        let sealed = ex.mateu.sealer().open(&about(list, who), seal).ok_or_else(|| refused("a list without the seal of its page"))?;
-        let of_another = from.is_some_and(|from| sealed.get("from").and_then(Value::as_str) != Some(&from));
-        if of_another || sealed.get("until").and_then(Value::as_u64).is_none_or(|until| until < now()) {
-            return Err(refused("a seal that is not of this list, or is too old"));
+        let sealed = ex.mateu.sealer().open(&about(list, who), seal).filter(|sealed| {
+            let of_another = from.is_some_and(|from| sealed.get("from").and_then(Value::as_str) != Some(&from));
+            !of_another && sealed.get("until").and_then(Value::as_u64).is_some_and(|until| until >= now())
+        });
+        // Of a list with no fields a page can say nothing, and there is nothing to forge.
+        if sealed.is_none() && !list.fields.is_empty() {
+            return Err(refused("a list without the seal of its page"));
         }
+        let sealed = sealed.unwrap_or_default();
         let named = path.strip_prefix(&base).unwrap_or_default();
-        let carried = rq.component_state.get(INNER).and_then(Value::as_str).filter(|_| named.is_empty() && !rq.is_load()).unwrap_or_default();
-        let inner = if named.is_empty() { carried } else { named }.split('?').next().unwrap_or_default().to_string();
+        let carried = rq.component_state.get(INNER).and_then(Value::as_str).filter(|_| named.is_empty() && !rq.is_load());
+        let carried = carried.map(final_address).unwrap_or_default();
+        let inner = if named.is_empty() { &carried } else { named }.split('?').next().unwrap_or_default().to_string();
         if access::has_unsafe_segments(&inner) || !(inner.is_empty() || inner.starts_with('/')) {
             return Err(refused("not a record of the list"));
         }
@@ -159,11 +164,7 @@ impl<'a> Served<'a> {
     }
 
     fn record_fields(&self) -> impl Iterator<Item = &'static str> {
-        let list = (self.meta.create)();
-        let facets = list.facets();
-        let records =
-            [facets.crud.map(|c| c.row()), facets.navigable.map(|n| n.record()), facets.editable.map(|e| e.record()), facets.creatable.map(|c| c.record())];
-        records.into_iter().flatten().flat_map(|r| r.fields.iter().map(|f| f.id)).collect::<Vec<_>>().into_iter()
+        self.meta.records().into_iter().flat_map(|r| r.fields.iter().map(|f| f.id))
     }
 }
 

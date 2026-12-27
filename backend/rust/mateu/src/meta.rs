@@ -158,6 +158,15 @@ impl TypeMeta {
         })
     }
 
+    /// What a list opens: the types of its records and of their forms.
+    pub fn records(&self) -> Vec<&'static TypeMeta> {
+        let list = (self.create)();
+        let facets = list.facets();
+        let all =
+            [facets.crud.map(|c| c.row()), facets.navigable.map(|n| n.record()), facets.editable.map(|e| e.record()), facets.creatable.map(|c| c.record())];
+        all.into_iter().flatten().collect()
+    }
+
     pub fn field(&self, id: &str) -> Option<&FieldMeta> {
         self.fields.iter().find(|f| f.id == id)
     }

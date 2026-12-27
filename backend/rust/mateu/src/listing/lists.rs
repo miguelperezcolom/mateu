@@ -124,13 +124,56 @@ impl<'a> Served<'a> {
         }
     }
 
-    /// Refuses a record whose address is closed to the caller.
-    pub fn ensure_reachable(&self, id: &str, edits: bool) -> Result<(), ActionError> {
-        let mut route = self.at(id);
-        if edits {
-            route.push_str("/edit");
+    fn refused(&self) -> ActionError {
+        Forbidden(format!("the address of a record of {} is not for the caller", self.meta.name)).into()
+    }
+
+    /// Refuses a record whose address is closed to the caller. A store may find record 7 under 07: its own id counts.
+    pub async fn ensure_reachable(&self, list: &dyn Model, id: &str, edits: bool) -> Result<(), ActionError> {
+        if !self.ex.opens_record(self.meta, &self.base, id, edits) {
+            return Err(self.refused());
         }
-        self.ex.ensure_open_route(&route)
+        self.ensure_not_of_another(list, id, edits).await
+    }
+
+    /// The same for an id that may be of no record yet: only one that is there counts.
+    pub async fn ensure_not_of_another(&self, list: &dyn Model, id: &str, edits: bool) -> Result<(), ActionError> {
+        if !self.ex.closes_something() {
+            return Ok(());
+        }
+        // A store that fails says so when it is asked for the record itself.
+        let Ok(Some(record)) = self.find(list, id, false).await else { return Ok(()) };
+        let own = list.facets().crud.map_or_else(|| super::id_of(&*record), |c| c.id_of(&*record));
+        let open = |id: &str| self.ex.opens_record(self.meta, &self.base, id, edits);
+        if open(id) && own.is_none_or(|own| open(&own)) { Ok(()) } else { Err(self.refused()) }
+    }
+
+    pub fn ensure_may_create(&self) -> Result<(), ActionError> {
+        if self.ex.opens_new(self.meta, &self.base) { Ok(()) } else { Err(self.refused()) }
+    }
+
+    /// Every record a request names, wherever it does.
+    fn named(&self) -> Vec<String> {
+        let rq = self.ex.rq;
+        let none = Json::new();
+        let initiator = rq.parameters.get("initiatorState").and_then(Value::as_object).unwrap_or(&none);
+        let said =
+            [rq.component_state.get("_recordId"), rq.component_state.get("id"), rq.parameters.get("id"), initiator.get("_recordId"), initiator.get("id")];
+        let mut out: Vec<String> = said.into_iter().flatten().map(text_of).filter(|id| !id.trim().is_empty()).collect();
+        out.dedup();
+        out
+    }
+
+    /// Before the application's code runs for the page of a record: all the ones the request names have to be open.
+    async fn ensure_page_reachable(&self, list: &dyn Model, id: Option<&str>, is_new: bool) -> Result<(), ActionError> {
+        let named: Vec<String> = id.map(String::from).into_iter().chain(self.named()).collect();
+        if is_new || named.is_empty() {
+            self.ensure_may_create()?;
+        }
+        for id in &named {
+            if is_new { self.ensure_not_of_another(list, id, false).await? } else { self.ensure_reachable(list, id, false).await? }
+        }
+        Ok(())
     }
 
     pub fn shown(&self, title: &str, component: Value, state: Option<Json>, data: Option<Json>) -> Increment {
@@ -189,12 +232,18 @@ impl<'a> Served<'a> {
             return Ok(self.of_nothing(why));
         }
         self.ex.ensure_open_route(&self.base)?;
+        if self.island.is_none() {
+            self.ex.ensure_open_page(self.meta)?;
+        }
         let mut list = self.made();
         let id = self.ex.rq.action_id.as_str();
         let at = self.place();
         if let At::Record(form) = &at {
             let writes = matches!(id, "save" | "create" | "edit") || (id.is_empty() && form.mode == RecordMode::Edit);
-            self.ensure_reachable(form.id.as_deref().unwrap_or("new"), writes && form.id.is_some())?;
+            match &form.id {
+                Some(id) => self.ensure_reachable(&*list, id, writes).await?,
+                None => self.ensure_may_create()?,
+            }
         }
         let state = self.posted();
         if list.facets().audited.is_some() && (id == HISTORY || super::audit::is_of_the_history(self.ex.rq)) {
@@ -211,7 +260,7 @@ impl<'a> Served<'a> {
             }
             ("new", _) => {
                 allowed(abilities.create == Offer::On)?;
-                self.ensure_reachable("new", false)?;
+                self.ensure_may_create()?;
                 Ok(self.go(&self.at("new")))
             }
             ("edit", At::Record(Form { id: Some(record), .. })) => {
@@ -229,7 +278,10 @@ impl<'a> Served<'a> {
                     At::List => None,
                 };
                 allowed(if record.is_some() { abilities.edit } else { abilities.create == Offer::On })?;
-                self.ensure_reachable(record.as_deref().unwrap_or("new"), record.is_some())?;
+                match &record {
+                    Some(id) => self.ensure_reachable(&*list, id, true).await?,
+                    None => self.ensure_may_create()?,
+                }
                 let form = record.map_or_else(Form::new, |r| Form::of(RecordMode::Edit, &r));
                 self.save(&*list, &form, &state).await
             }
@@ -276,7 +328,9 @@ impl<'a> Served<'a> {
             None => selected(state)?.into_iter().map(|(id, _)| id).collect(),
         };
         // All of them or none.
-        ids.iter().try_for_each(|id| self.ensure_reachable(id, false))?;
+        for id in &ids {
+            self.ensure_reachable(list, id, false).await?;
+        }
         match (facets.crud, facets.deletable) {
             (Some(crud), _) => {
                 for id in &ids {
@@ -309,7 +363,13 @@ impl<'a> Served<'a> {
             return self.on_record(list, abilities, action, at, state).await;
         }
         if id.starts_with("search-") || id.contains("fieldaction-") || id.starts_with(NESTED_ACTION) || rows::changes_rows(id) {
+            let (id, is_new) = match &at {
+                At::Record(form) => (form.id.clone(), form.id.is_none()),
+                At::List => (self.named().into_iter().next(), false),
+            };
+            self.ensure_page_reachable(list, id.as_deref(), is_new).await?;
             let form = match at {
+                At::List if abilities.edit && id.is_some() => Form::of(RecordMode::Edit, id.as_deref().unwrap_or_default()),
                 At::Record(form) if form.id.is_some() && abilities.edit => Form { mode: RecordMode::Edit, ..form },
                 At::Record(form) if form.id.is_some() && abilities.view => form,
                 _ if abilities.create == Offer::On => Form::new(),
@@ -350,11 +410,11 @@ impl<'a> Served<'a> {
             At::Record(form) => form.id,
             At::List => id_in(state),
         };
+        self.ensure_page_reachable(list, id.as_deref(), false).await?;
         let mode = if in_place { RecordMode::Edit } else { RecordMode::View };
         let form = Form { mode, id: id.clone(), in_place, touched: false };
         let mut record = None;
         if let Some(id) = &id {
-            self.ensure_reachable(id, false)?;
             if self.find(list, id, in_place).await?.is_some() {
                 record = Some(self.on_screen(list, &form, state).await?.0);
             }
@@ -392,7 +452,6 @@ impl<'a> Served<'a> {
         let drawing = self.drawing();
         let mut stored = vec![];
         for (id, posted) in rows {
-            self.ensure_reachable(&id, false)?;
             if let Some(record) = self.find(list, &id, false).await? {
                 let mut row = wire_row(&drawing, list, &*record);
                 // The values, not their look: they are read back into a record.

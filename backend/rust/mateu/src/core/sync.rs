@@ -322,11 +322,10 @@ impl Exchange<'_> {
     pub async fn level(&self) -> Result<Option<Increment>, ActionError> {
         let parts: Vec<_> = self.rq.path().split('/').collect();
         let ["_level", host, key] = parts[..] else { return Ok(None) };
-        let who = self.request.identity.as_ref();
         let refused = || Forbidden(format!("no such level '{key}'"));
         let mut drawing = self.drawing();
         let mut owner = self.mateu.registry().by_name(host).ok_or_else(refused)?;
-        access::ensure_may_open(who, owner)?;
+        self.ensure_open_page(owner)?;
         for segment in key.split('-') {
             let field = owner.field(segment).filter(|f| drawing.visible(f)).ok_or_else(refused)?;
             owner = field.nested().ok_or_else(refused)?;

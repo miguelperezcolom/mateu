@@ -74,11 +74,7 @@ impl Registry {
             }
         }
         if page.is_list() {
-            let list = (page.create)();
-            let facets = list.facets();
-            let records =
-                [facets.crud.map(|c| c.row()), facets.navigable.map(|n| n.record()), facets.editable.map(|e| e.record()), facets.creatable.map(|c| c.record())];
-            records.into_iter().flatten().try_for_each(|record| self.learn(record))?;
+            page.records().into_iter().try_for_each(|record| self.learn(record))?;
         }
         Ok(())
     }

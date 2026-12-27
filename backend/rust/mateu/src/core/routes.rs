@@ -3,6 +3,7 @@
 use super::BuildError;
 use super::access;
 use super::increment::Increment;
+use super::reach::within;
 use super::registry::normalize_route;
 use super::request::Exchange;
 use super::way::{self, Level, Stop, parameters_of, path_of, segment_label};
@@ -153,6 +154,16 @@ impl Routes {
         children.into_iter().try_for_each(|child| self.add(child, Some(&path)))
     }
 
+    pub fn all(&self) -> &[Route] {
+        &self.0
+    }
+    pub fn patterns(&self) -> impl Iterator<Item = &str> {
+        self.0.iter().map(|r| r.path.as_str())
+    }
+    pub fn opening(&self, page: &TypeMeta) -> impl Iterator<Item = &str> {
+        self.0.iter().filter(|r| r.meta().is(page)).map(|r| r.path.as_str())
+    }
+
     pub fn screens(&self) -> impl Iterator<Item = &'static TypeMeta> {
         self.0.iter().map(Route::meta)
     }
@@ -204,12 +215,14 @@ impl Exchange<'_> {
 
     /// What the route fixes is as much the server's word as its parameters are.
     fn place_in_yaml(&self, page: &TypeMeta) -> Option<Place> {
-        let mut levels = self.mateu.definitions().specs.routes.levels(&self.rq.route);
-        let at = levels.iter().rposition(|l| l.of.view_model.as_deref() == Some(page.name))?;
-        levels.truncate(at + 1);
+        let routes = &self.mateu.definitions().specs.routes;
+        // Another entry may be deeper on the way: the one that closes its records.
+        let at = routes.opening(page.name).filter_map(|e| within(&e.route, path_of(&self.rq.route))).max_by_key(|at| at.len())?;
+        let levels = routes.levels(at);
+        let last = levels.last()?;
         let mut parameters = parameters_of(&levels);
-        parameters.extend(levels[at].of.fixed.clone());
-        Some(Place { path: levels[at].path.clone(), parameters, titles: vec![] })
+        parameters.extend(last.of.fixed.clone());
+        Some(Place { path: last.path.clone(), parameters, titles: vec![] })
     }
 
     fn place_in_code(&self, page: &TypeMeta) -> Option<Place> {

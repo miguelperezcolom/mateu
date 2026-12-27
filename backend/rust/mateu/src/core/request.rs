@@ -30,8 +30,8 @@ impl Rq {
         let origin = &body["origin"];
         let kinds = ["click", "shortcut", "trigger", "event", "agent", "system"];
         Self {
-            route: text("route").unwrap_or_default(),
-            consumed_route: text("consumedRoute"),
+            route: text("route").as_deref().map(final_address).unwrap_or_default(),
+            consumed_route: text("consumedRoute").as_deref().map(final_address),
             action_id: text("actionId").unwrap_or_default(),
             server_side_type: text("serverSideType").filter(|t| !t.is_empty()),
             initiator: text("initiatorComponentId").unwrap_or_default(),
@@ -55,6 +55,18 @@ impl Rq {
     pub fn path(&self) -> &str {
         normalize_route(self.route.split('?').next().unwrap_or_default())
     }
+}
+
+/// An address as everything that reads it takes it: no two slashes go together before the `?`.
+pub fn final_address(address: &str) -> String {
+    let (path, query) = address.split_at(address.find('?').unwrap_or(address.len()));
+    let mut out = String::with_capacity(address.len());
+    for c in path.chars() {
+        if c != '/' || !out.ends_with('/') {
+            out.push(c);
+        }
+    }
+    out + query
 }
 
 /// One request and who it is for: what every family of screens is given to answer.

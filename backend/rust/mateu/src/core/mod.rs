@@ -12,6 +12,7 @@ pub(crate) mod header;
 pub(crate) mod increment;
 pub(crate) mod naming;
 pub(crate) mod parts;
+pub(crate) mod reach;
 pub mod registry;
 pub(crate) mod request;
 pub(crate) mod routes;
@@ -265,6 +266,7 @@ impl Mateu {
         let routed = definitions::routed(Exchange { mateu: self, request, rq })?;
         let exchange = Exchange { mateu: self, request, rq: routed.as_ref().unwrap_or(rq) };
         exchange.ensure_open_route(&exchange.rq.route)?;
+        exchange.ensure_open_pages()?;
         let answer = self.dispatch(exchange).await?;
         Ok(exchange.located(definitions::finished(exchange, answer)))
     }

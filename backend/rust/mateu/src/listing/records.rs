@@ -121,11 +121,11 @@ impl<'a> Served<'a> {
             && let Some(chosen) = crud.id_of(&*record)
             && crud.get(&chosen).await?.is_some()
         {
-            self.ensure_reachable(&chosen, false)?;
+            self.ensure_not_of_another(list, &chosen, false).await?;
             return Err(if crud.can_edit() { UserError::new(TAKEN).into() } else { Forbidden(format!("{} changes no records", self.meta.name)).into() });
         }
         if let Some(id) = facets.creatable.filter(|_| creating).and_then(|_| id_of(&*record)) {
-            self.ensure_reachable(&id, false)?;
+            self.ensure_not_of_another(list, &id, false).await?;
         }
         let drawing = self.drawing_of(form);
         let empty = format!(": {}", drawing.t(REQUIRED));

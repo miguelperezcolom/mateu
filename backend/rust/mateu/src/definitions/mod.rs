@@ -16,6 +16,7 @@ mod specs;
 mod steps;
 mod templates;
 mod url;
+pub(crate) use url::encoded;
 
 pub(crate) use archetypes::composed;
 pub(crate) use proxy::Fetcher;
@@ -116,14 +117,6 @@ pub(crate) fn routed(exchange: Exchange<'_>) -> Result<Option<Rq>, ActionError> 
     let at = routes.at(route);
     let wanted = rq.server_side_type.as_deref().and_then(|t| registry.by_name(t));
     let bound = at.as_ref().and_then(|m| registry.by_name(m.entry.view_model.as_deref()?));
-    // A screen the routes open is open where they say, whatever other name or route reaches it.
-    let by_route = [registry.resolve(None, route), registry.resolve_by_prefix(route).map(|(page, _)| page)];
-    for page in [wanted, bound].into_iter().chain(by_route).flatten() {
-        let here = segments_above(route).any(|prefix| routes.at(prefix).is_some_and(|m| m.entry.view_model.as_deref() == Some(page.name)));
-        if !here && routes.opening(page.name).any(|e| routes.refuses(who, &e.route)) {
-            return Err(denied("the routes that open this screen are not for the caller"));
-        }
-    }
     let Some(page) = bound.filter(|page| wanted.is_none_or(|w| w.is(page))) else {
         return Ok(absolute.map(|route| Rq { route, ..rq.clone() }));
     };
@@ -132,11 +125,6 @@ pub(crate) fn routed(exchange: Exchange<'_>) -> Result<Option<Rq>, ActionError> 
         out.component_state = at.state(&out.component_state);
     }
     Ok(Some(out))
-}
-
-/// A route and each of the ones it hangs from.
-fn segments_above(route: &str) -> impl Iterator<Item = &str> {
-    std::iter::successors(Some(norm(route)), |r| r.rsplit_once('/').map(|(head, _)| head))
 }
 
 /// Asked after the lists and before the pages in code.

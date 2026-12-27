@@ -104,6 +104,10 @@ guests_crud!(
     Notes
 );
 guests_crud!(
+    #[model(title = "Kept notes")]
+    KeptNotes
+);
+guests_crud!(
     #[ui("/payroll", title = "Payroll", eyes_only(roles = ["hr"]))]
     Payroll
 );
@@ -190,7 +194,7 @@ fn app() -> Mateu {
         .page::<Payroll>()
         .page::<TypedPage>()
         .route(Route::to::<BookingPage>("conformance/lists-in-tabs/bookings/:bookingId"))
-        .route(Route::to::<Notes>("closed/:bookingId").eyes_only(hr))
+        .route(Route::to::<KeptNotes>("closed/:bookingId").eyes_only(hr))
         .log(|_| {})
         .build()
         .expect("sound screens")
