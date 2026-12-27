@@ -26,13 +26,16 @@ public final class NestedPrefixes {
    * any depth.
    */
   public static boolean isNestedForm(java.lang.reflect.Field field) {
-    var type = field.getType();
+    return !field.getType().isRecord() && isNestedForm(field, field.getType());
+  }
+
+  /** The same, of the class of what the field holds; a record is drawn as one too. */
+  static boolean isNestedForm(java.lang.reflect.Field field, Class<?> type) {
     return !java.lang.reflect.Modifier.isStatic(field.getModifiers())
         && !type.isPrimitive()
         && !type.isInterface()
         && !type.isEnum()
         && !type.isArray()
-        && !type.isRecord()
         && !io.mateu.core.domain.BasicTypeChecker.isBasic(type)
         && !java.util.Collection.class.isAssignableFrom(type)
         && !java.util.Map.class.isAssignableFrom(type)

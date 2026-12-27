@@ -648,7 +648,7 @@ internal sealed partial class ReflectionMapper
             InitialDataOf(formType, entity),
             // the toolbar's actions, advertised (answered in place — see MapEntityForm): the web
             // client only SENDS what the component advertises
-            [.. FieldActions(formType), .. toolbar.Select(b => new ActionDto(b.ActionId,
+            [.. NestedLookupActions(formType, entity), .. FieldActions(formType), .. toolbar.Select(b => new ActionDto(b.ActionId,
                 ValidationRequired: b.ActionId is "create" or "save"))],
             [], null, null, null)
         {
@@ -1048,8 +1048,7 @@ internal sealed partial class ReflectionMapper
             foreach (var p in props.Where(p => p.Find<MultilingualAttribute>() is { Translatable: true }))
                 actions.Add(new ActionDto(MultilingualSupport.ActionPrefix + Naming.CamelCase(p.Name),
                     ValidationRequired: false) { Idempotent = true });
-        foreach (var p in props.Where(p => p.Find<LookupAttribute>() != null))
-            actions.Add(new ActionDto("search-" + Naming.CamelCase(p.Name), ValidationRequired: false));
+        actions.AddRange(LookupActions(props, ""));
         return actions;
     }
 

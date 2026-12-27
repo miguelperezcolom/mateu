@@ -7,6 +7,7 @@ import static io.mateu.uidl.reflection.GenericClassProvider.getGenericClass;
 
 import io.mateu.core.application.runaction.RunActionCommand;
 import io.mateu.core.application.security.ActionMethods;
+import io.mateu.core.infra.declarative.NestedLookups;
 import io.mateu.uidl.annotations.Searchable;
 import io.mateu.uidl.data.Data;
 import io.mateu.uidl.data.State;
@@ -44,7 +45,12 @@ public class CodeFieldActionRunner implements ActionRunner {
       String fieldName = actionId.substring(actionId.indexOf('-') + 1);
       LookupLabelSupplier optionsSupplier = null;
       Searchable fkAnnotation = null;
-      if (fieldName.contains("-")) {
+      var askedFor = fieldName;
+      if (NestedLookups.isNested(instance, fieldName, httpRequest)) {
+        var nested = NestedLookups.find(instance, fieldName, httpRequest);
+        optionsSupplier = nested.labelSupplier();
+        askedFor = nested.name();
+      } else if (fieldName.contains("-")) {
         var parentFieldName = fieldName.substring(0, fieldName.indexOf('-'));
         var childFieldName = fieldName.substring(fieldName.indexOf('-') + 1);
         var viewModelClass = getViewModelClass(instance, httpRequest);
@@ -69,7 +75,7 @@ public class CodeFieldActionRunner implements ActionRunner {
       var label = "Not found";
       var code = command.httpRequest().getParameters(Map.class).get("code");
       try {
-        label = optionsSupplier.label(fieldName, code, command.httpRequest());
+        label = optionsSupplier.label(askedFor, code, command.httpRequest());
       } catch (Throwable e) {
         log.warn("Lookup label resolution failed for field {} and code {}", fieldName, code, e);
       }

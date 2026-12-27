@@ -191,7 +191,7 @@ internal sealed partial class ReflectionMapper
             Guid.NewGuid().ToString(), type.FullName!, route, [layout], initial,
             // Next validates the step on the client first and Back leaves it as it is (Java's
             // Wizard.actions + its catch-all): unadvertised, neither did anything in the web client.
-            [.. FieldActions(currentProps), .. extraActions,
+            [.. NestedLookupActions(type, instance, currentProps), .. FieldActions(currentProps), .. extraActions,
                 .. (onResult ? Array.Empty<ActionDto>()
                     : [new ActionDto("next", ValidationRequired: true)
                         {

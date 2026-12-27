@@ -9,6 +9,8 @@ import { Wizard } from "../uidl/wizard.js";
 import { isNestedFormField } from "./mapper/mapper.js";
 import type { Mapper } from "./mapper/mapper.js";
 import { pageTypeOf } from "./mapper/pageType.js";
+import { answerLookup, isLookupSearch, nestedLookupActions } from "./lookups.js";
+import { ofNestedForm } from "./nestedState.js";
 import { fieldActionsOf, withActionOptions } from "./mapper/view.js";
 import { camelCase, humanize } from "./naming.js";
 import { methodMarkers, methodsWith, viewFields, type FieldInfo } from "./reflection.js";
@@ -173,7 +175,7 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
     if (!mapper.permitted(f)) continue;
     const value = (wizard as unknown as Json)[f.name];
     const rowType = mapper.gridRowType(f);
-    initial[f.name] = rowType ? gridRows(mapper, f, value) : isNestedFormField(f) && value ? mapper.formInitialData(value.constructor, value) : readable(mapper, f.type, value, (v) => toWire(f.type, v));
+    initial[f.name] = rowType ? gridRows(mapper, f, value) : isNestedFormField(f) && value ? ofNestedForm(mapper.formInitialData(value.constructor, value), value.constructor) : readable(mapper, f.type, value, (v) => toWire(f.type, v));
     if (rowType) initial[f.name + ROW_CLASS] = typeName(rowType);
   }
   const actions: Json[] = [];
@@ -182,7 +184,7 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
     actions.push(withActionOptions({ id: camelCase(completion[0]), validationRequired: true }, methodsWith(cls, "wizardCompletion")[0]?.markers));
   }
   if (!resultStep) actions.push({ id: "skip", validationRequired: false }, { id: "back", validationRequired: false });
-  actions.push(...fieldActionsOf(mapper, cls, currentFields));
+  actions.push(...nestedLookupActions(mapper, cls, wizard, currentFields), ...fieldActionsOf(mapper, cls, currentFields));
   return stripUndefined({
     type: "ServerSide",
     id: newId(),
@@ -300,6 +302,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
   const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
   const render = (s: number) => handler.fragmentResponse(title, mapWizard(handler.mapper, cls, wizard, route, s), rq);
   const aid = rq.actionId ?? "";
+  if (isLookupSearch(aid)) return answerLookup(handler, rq, wizard, [], viewFields(cls).filter((f) => stepOf(f) === step));
   const completion = steps.completion;
   // A step is left forward only with its required fields filled in: the browser checks them first
   // (Next and the completion are validationRequired) and the server checks them again — it is

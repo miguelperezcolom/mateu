@@ -175,7 +175,68 @@ internal sealed partial class ReflectionMapper
     /// the nested class: [Action] methods (not validated, with their shortcut/options), the nested
     /// class's field actions, the [Button]/[Toolbar] methods with no [Action] (validated), the
     /// [Fab]s.</summary>
-    internal List<ActionDto> NestedFormActions(Type type) => NestedFormActions(type, 0, [type]);
+    internal List<ActionDto> NestedFormActions(Type type, object? instance = null) =>
+        [.. NestedFormActions(type, 0, [type]), .. NestedLookupActions(type, instance)];
+
+    /// <summary>The searches of the [Lookup] and [Searchable] fields drawn in the nested forms, under
+    /// their whole ids (<c>search-supplier-address-city</c>): what the fields send. Of
+    /// the properties in <paramref name="only"/> (a wizard's current step) when given.</summary>
+    internal List<ActionDto> NestedLookupActions(Type type, object? instance, IEnumerable<PropertyInfo>? only = null)
+    {
+        var actions = new List<ActionDto>();
+        void Walk(IEnumerable<PropertyInfo> properties, object? holder, string prefix, List<Type> holders)
+        {
+            var shown = properties.Where(p => IsDrawn(p, holder)).ToList();
+            if (prefix.Length > 0) actions.AddRange(LookupActions(shown, prefix));
+            foreach (var p in shown)
+                if (FormHeld(p, holder, holders) is { } form)
+                    Walk(EditableProperties(form), holder is null ? null : p.GetValue(holder),
+                        prefix + Naming.CamelCase(p.Name) + "-", [.. holders, form]);
+        }
+        Walk(only ?? EditableProperties(type), instance, "", [type]);
+        return actions;
+    }
+
+    /// <summary>The searches of <paramref name="properties"/>' lookups and selectors.</summary>
+    private static IEnumerable<ActionDto> LookupActions(IReadOnlyCollection<PropertyInfo> properties, string prefix) =>
+        properties.Where(p => p.Find<LookupAttribute>() is not null).Select(p => "search-" + prefix + Naming.CamelCase(p.Name))
+            .Concat(properties.Where(p => p.Find<SearchableAttribute>() is not null).Select(p => "code-" + prefix + Naming.CamelCase(p.Name)))
+            .Concat(properties.Where(p => p.Find<SearchableAttribute>() is not null).Select(p => "codesearch-" + prefix + Naming.CamelCase(p.Name)))
+            .Select(id => new ActionDto(id, ValidationRequired: false));
+
+    /// <summary>The property <paramref name="fieldId"/> names in the nested forms of <paramref name="form"/>
+    /// and the object holding it; null when no such field is drawn for the caller.</summary>
+    internal (object Owner, PropertyInfo Property)? FindNestedLookup(object form, string fieldId, IEnumerable<PropertyInfo>? only)
+    {
+        var owner = form;
+        var properties = only ?? EditableProperties(form.GetType());
+        List<Type> holders = [form.GetType()];
+        var path = fieldId.Split('-');
+        for (var i = 0; i < path.Length; i++)
+        {
+            var property = properties.FirstOrDefault(p => Naming.CamelCase(p.Name) == path[i]);
+            if (property is null || !IsDrawn(property, owner)) return null;
+            if (i == path.Length - 1) return (owner, property);
+            if (FormHeld(property, owner, holders) is not { } type) return null;
+            owner = NestedValue(property, owner);
+            holders.Add(type);
+            properties = EditableProperties(type);
+        }
+        return null;
+    }
+
+    private bool IsDrawn(PropertyInfo p, object? holder) =>
+        Visible(p)
+        && !(p.Find<HiddenAttribute>() is { } hidden && string.IsNullOrWhiteSpace(hidden.Value))
+        && !(holder is IVisibilitySupplier visibility && visibility.IsHidden(p.Name));
+
+    /// <summary>The class of the form <paramref name="p"/> holds; null when one of that class already holds it.</summary>
+    private Type? FormHeld(PropertyInfo p, object? holder, List<Type> holders)
+    {
+        if (!IsNestedFormProperty(p) || holders.Count > MaxNestedFormDepth + 1) return null;
+        var type = (holder is null ? null : p.GetValue(holder))?.GetType() ?? p.PropertyType;
+        return holders.Contains(type) ? null : type;
+    }
 
     /// <summary>How deep nested forms are walked for their actions (a cycle stops sooner; Java's
     /// ActionMapper.MAX_NESTED_FORM_DEPTH).</summary>

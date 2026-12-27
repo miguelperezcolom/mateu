@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .. import nested_lookups
 from .. import action_enablement
 
 from mateu_ui.dtos import FieldActionRecord
@@ -238,6 +239,14 @@ class FieldMapperMixin(MixinBase):
         return [
             a.model_copy(update={"id": nested_forms.NESTED_ACTION_PREFIX + a.id})
             for a in self._nested_form_actions(cls, instance, 0, (cls,))
+        ] + self.nested_lookup_actions(cls, instance)
+
+    def nested_lookup_actions(self, cls, instance, only=None) -> list[Action]:
+        """The searches of the ``Lookup()`` and ``Searchable()`` fields drawn in the view's nested
+        forms, under their whole ids (``search-supplier-address-city``): what the fields send."""
+        return [
+            Action(id=action_id, validation_required=False)
+            for action_id in nested_lookups.action_ids(self, cls, instance, only)
         ]
 
     def _nested_form_actions(self, cls, instance, depth: int, visiting: tuple) -> list[Action]:

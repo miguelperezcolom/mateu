@@ -4,7 +4,8 @@
 import { inherit, mayWriteField, openedByItsClass, readableState } from "./fieldAccess.js";
 import { bindEach, copyOf, fixedIn, keeps, laid, laidRows, made, ofOtherClass, readable, refuseHalf, refusePart, ROW_CLASS, saidOf, saysNothing, whetherChosen } from "./heldValues.js";
 import { refuseUnreadable } from "./unreadable.js";
-import { nestedStateOf } from "./nestedState.js";
+import { answerLookup, isLookupSearch } from "./lookups.js";
+import { flattenState, nestedStateOf } from "./nestedState.js";
 import { bind, bindingOf, built, declaresNothing, fromServer, later, noParent, sealed, vouched, type Writer } from "./pageScope.js";
 import { entryOf, scopeValuesFor } from "./routedTabs.js";
 import { fixedScope, issue, SEAL_MARKER, sealed as sealedScope, simpleOwnFields } from "./scopeSeals.js";
@@ -954,6 +955,7 @@ export class SyncHandler {
     if (actionId.startsWith("fieldaction-")) return this.runFieldAction(type, instance, instance, actionId, rq, options);
     const ext = await this.ext.action(type, instance, rq, options);
     if (ext) return ext;
+    if (isLookupSearch(actionId)) return answerLookup(this, rq, instance);
     const fn = this.resolveAction(type, actionId, () => this.advertisedIds(type, instance));
     if (!fn) {
       this.logger.warn(`Unknown action '${actionId.slice(0, 120)}' on ${typeName(type)}`);
@@ -1319,19 +1321,6 @@ export function aimedAtTheInitiator(inc: Increment, initiator: string): Incremen
     for (const item of list) if (item && item["targetComponentId"] === "ux_main") item["targetComponentId"] = initiator;
   }
   return inc;
-}
-
-/** A nested data object's map repeated flattened under the prefixed ids its fields bind to. */
-export function flattenState(state: Json): Json {
-  const out: Json = {};
-  for (const [key, value] of Object.entries(state)) {
-    if (value && typeof value === "object" && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype) {
-      const cleaned = Object.fromEntries(Object.entries(flattenState(value as Json)).filter(([, v]) => v !== null && v !== undefined));
-      out[key] = cleaned;
-      for (const [k, v] of Object.entries(cleaned)) out[`${key}-${k}`] = v;
-    } else out[key] = value;
-  }
-  return out;
 }
 
 function safeNew(cls: Function): object | null {

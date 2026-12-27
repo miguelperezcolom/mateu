@@ -31,7 +31,8 @@ public sealed class ScanValuesAsTextTests
         ["is given the properties the caller may read"] =
         [
             "ReflectionMapper.Forms.cs:FoldoutEmpty", "ReflectionMapper.Forms.cs:MapFields", "ReflectionMapper.Islands.cs:MapIslandField",
-            "ReflectionMapper.NestedForms.cs:NestedValue", "SyncHandler.Search.cs:PageRows", "SyncHandler.Search.cs:RowDict",
+            "ReflectionMapper.NestedForms.cs:NestedValue", "ReflectionMapper.NestedForms.cs:FormHeld",
+            "ReflectionMapper.NestedForms.cs:NestedLookupActions", "SyncHandler.Search.cs:PageRows", "SyncHandler.Search.cs:RowDict",
             "SyncHandler.Search.cs:CrudSearch", "SyncHandler.Search.cs:MatchesFilters", "SyncHandler.Search.cs:WithLookupLabels",
             "Archetypes.cs:Component", "Archetypes.cs:ComposeDashboard", "Archetypes.cs:ComposeWelcome",
         ],

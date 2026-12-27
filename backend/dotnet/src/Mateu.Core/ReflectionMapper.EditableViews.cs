@@ -83,7 +83,7 @@ internal sealed partial class ReflectionMapper
         if (embedded) initialData[EmbeddedMarker] = true;
         if (inline) initialData[InlineMarker] = true;
         if (hostSave is not null) initialData[HostSaveMarker] = hostSave;
-        var actions = FieldActions(modelType);
+        List<ActionDto> actions = [.. NestedLookupActions(modelType, model), .. FieldActions(modelType)];
         actions.AddRange(EditableViewActions(viewType, view).Where(a => actions.All(x => x.Id != a.Id)));
         var (triggers, emits) = EventsOf(modelType);
         return new ServerSideComponentDto(

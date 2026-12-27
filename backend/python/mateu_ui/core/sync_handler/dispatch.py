@@ -624,7 +624,7 @@ class DispatchMixin(MixinBase):
         if rq.action_id and rq.action_id.startswith("search-"):
             return self.field_search(instance, rq)
         if rq.action_id and rq.action_id.startswith("codesearch-"):
-            return self.field_code_search(type_, rq)
+            return self.field_code_search(type_, rq, instance)
         if not rq.action_id:
             return self.render(type_, instance, rq, layout_override)
         # 4a'. The header record switcher's pick (_switchRecord, the picked value in _record):
