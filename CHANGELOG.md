@@ -8,6 +8,67 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Changed
+
+- **Vaadin (Lumo and Aura).** A listing's table ends where its rows end, with the window's height as its
+  limit; before, its frame always reached the bottom of the window. A listing that scrolls without end,
+  or shows more than 60 rows at once, keeps the full height.
+- The parts of a `MasterDetailView` are tabs under the title, in every renderer; before, they were buttons
+  among the page's actions. IntelliJ, React Native and the web renderers each use their own tabs.
+  In Redwood, choosing one also changed nothing; now it shows it.
+- A record's fields are centred under its header. Every page type has the same side gutter and title size.
+- Lumo: fields and checkboxes have a visible edge, a required field shows an asterisk, and form rows are
+  closer together.
+- A `ResponsiveGrid` with a set number of columns and no `stackBelow` stacks in one column when it is
+  narrower than 30rem (Vaadin).
+- A wizard's progress bar counts the steps its text counts ("Step 1 of 2" is half of it), in the four
+  backends. The built-in *Back* and *Next* are translated like the other built-in buttons (Java).
+
+### Fixed
+
+- Vaadin: in a matrix on a narrow screen, a fixed column could cover part of a figure (a 12 read as a 2).
+- Vaadin: after *Next* in a wizard the focus stayed on *Back*, and a second Enter went back a step.
+- Lumo: long titles in a listing were cut with no sign of it; the primary button's text in dark mode had
+  too little contrast.
+- Vaadin: an error already corrected stayed readable to screen readers beside the later success.
+- Aura: the button that closes a notification was drawn under its text.
+- Vaadin: in a month's calendar an event takes a second line before it is cut, and on a phone its words are readable.
+- Vaadin: the title of a Gantt or data-management page is drawn, and announced, as every page's; in a narrow
+  panel of a foldout the buttons go under the title; a task's caption is no longer in a typewriter font.
+- Vaadin: charts take the page's colours; in dark mode their labels could hardly be read.
+- Vaadin: a dashboard panel that spans several columns takes the row where they do not fit, instead of
+  widening the page.
+- Vaadin calendar: a day and the events in it are separate buttons for a screen reader; the days of other
+  months no longer stand out in dark mode.
+- Vaadin: a form in a drawer or a dialog starts under its title, without an empty band, and its buttons end
+  the line.
+- React renderers (Primer, SLDS, UI5) and React Native: closing a drawer or a dialog with unsaved text asks first, whichever way it is left; answering "stay" keeps the text.
+- UI5, SLDS: a question with a destructive answer starts on the safe option.
+- SLDS: toasts move to the foot of the page while they would cover the field being filled in; bare buttons reach 4.5:1 on grey; table headings and "select all" stand over their columns; the list view's table joins its header.
+- React renderers, React Native: a validation notice goes away once its step is put right.
+- React renderers, React Native: a dashboard shows its title and its tiles fill their rows at every width.
+- React renderers: a record's form is centred under its full-width header; a matrix fills its card; a page without an app around it keeps its gutter.
+- UI5: no collapsible header with nothing in it; the table toolbar stays inside the page; a metric's unit stands beside its figure; the focused field's popover says the field's own error; cards keep a gutter on a phone.
+- React Native on the web: toggle buttons are `button` with `aria-pressed`; one named progress bar.
+- Primer, SLDS: a table that goes on to the right shows a shadow on that edge until its end; Primer: a yes/no column is centred and clear of the figures before it; SLDS: quiet borders are as light as the tables'.
+- React renderers: on a phone a matrix shows whole columns, never half a figure, and keeps its first column; its layers have room for the tick only when on; a long text opens with three lines.
+- UI5: the wizard's bar no longer repeats its step as a percentage; a list report names itself once ("Items (3)" over the table) and its toolbar lies on the table.
+- React renderers: in a listing edited in place a column is never narrower than its editor (on a phone a date showed two digits), the editors fill their column and figures end the line.
+- Redwood: text still being typed counts as an unsaved change: Escape, a click outside or a navigation asks before losing it.
+- Redwood: on a phone Save, Cancel and the page's main action stay in view instead of in "…", and an app without a menu no longer shows an empty dark band at the bottom of every screen.
+- Redwood: a record's form is centred under its full-width header.
+- Redwood: the fields of a wizard step line up with its progress bar instead of standing in a second box; sections side by side share the size and height of their headings.
+- IntelliJ: a long field label takes a second line instead of losing its required mark; a long checkbox label shows whole in its tooltip.
+- Reference renderer: labels are tied to their controls, required fields are marked and the toolbar wraps on a narrow window.
+- Redwood: a record's read-only values read as values under their labels instead of as outlined fields; its booleans say Yes / No, as in the listing; no empty band under a form's last field.
+- Redwood: a matrix's frame ends with its last column, and each layer's row names its row ("Double room · Sold").
+- Redwood: a dashboard's title, figures and panels share one left edge.
+- Redwood: on a phone a matrix shows three whole days beside its row names (two at 320), the layer under the name.
+### Fixed
+
+- .NET: an action of a record's page that names a class without an address of its own took longer the more
+  pages the application had: with some 800 pages, over a second. It takes a tenth of that.
+
 ## [3.5.0] - 2026-12-26
 
 ### Added

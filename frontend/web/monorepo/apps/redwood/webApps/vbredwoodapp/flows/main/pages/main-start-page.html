@@ -151,7 +151,7 @@
           display-options.redo="off"
           display-options.version-history="off"
           display-options.feedback="off"
-          display-options.footer-actions="off"
+          display-options.footer-actions="on"
           display-options.contextual-info-label="true"></oj-sp-header-create-edit>
       </oj-bind-if>
       <oj-bind-if test="[[ !$application.variables.mateuPageHeader.createEdit ]]">
@@ -340,7 +340,7 @@
           </oj-bind-if>
           <!-- each group keeps its columns (a section's, a FormLayout's maxColumns, a row's
                fields — formSectionsOf byLayout); oj-form-layout drops them as the overlay narrows -->
-          <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row">
+          <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]">
             <oj-bind-for-each data="[[ $current.data.fields ]]">
               <template>
                 <oj-bind-if test="[[ $current.data.isText ]]">
@@ -358,7 +358,7 @@
                     label-hint="[[ $current.data.label ]]"
                     help.instruction="[[ $current.data.help ]]"
                     value="[[ $current.data.value ]]"
-                    rows="4"
+                    rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                     required="[[ $current.data.required ]]"
                     readonly="[[ $current.data.readonly ]]"
                     :data-field-id="[[ $current.data.fieldId ]]"
@@ -404,7 +404,7 @@
                     value="[[ $current.data.value ]]"
                     readonly="[[ $current.data.readonly ]]"
                     :data-field-id="[[ $current.data.fieldId ]]"
-                    on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-switch>
+                    on-value-changed="[[ $listeners.mateuFieldChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                 </oj-bind-if>
                 <oj-bind-if test="[[ $current.data.isSelect ]]">
                   <oj-select-one
@@ -1459,7 +1459,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -2721,7 +2721,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -3044,7 +3044,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -3865,7 +3865,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               value="[[ $current.data.value ]]"
               readonly="[[ $current.data.readonly ]]"
               :data-field-id="[[ $current.data.fieldId ]]"
-              on-value-changed="[[ $listeners.mateuRowFieldChanged ]]"></oj-switch>
+              on-value-changed="[[ $listeners.mateuRowFieldChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
           </oj-bind-if>
           <oj-bind-if test="[[ $current.data.isSelect ]]">
             <oj-select-one class="oj-form-control-full-width"
@@ -3917,7 +3917,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               value="[[ $current.data.value ]]"
                               readonly="[[ $current.data.readonly ]]"
                               :data-field-id="[[ $current.data.fieldId ]]"
-                              on-value-changed="[[ $listeners.mateuRowFieldChanged ]]"></oj-switch>
+                              on-value-changed="[[ $listeners.mateuRowFieldChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                           </oj-bind-if>
                         </div>
                       </template>
@@ -4277,7 +4277,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
           display-options.redo="off"
           display-options.version-history="off"
           display-options.feedback="off"
-          display-options.footer-actions="off"
+          display-options.footer-actions="on"
           display-options.contextual-info-label="true"></oj-sp-header-create-edit>
       </oj-bind-if>
       <oj-bind-if test="[[ !$application.variables.mateuPageHeader.createEdit ]]">
@@ -4320,6 +4320,27 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
       </oj-bind-if>
   </oj-bind-if>
 </oj-bind-if>
+
+<!-- the SECTIONS of a MasterDetailView (mateuPageHeader.sectionTabs): Redwood's tab strip between the
+     header and the content, on the content's edges; the ones that do not fit go to its overflow menu -->
+<oj-bind-for-each data="[[ ($application.variables.mateuPageHeader.sectionTabs || {}).bars || [] ]]">
+  <template>
+    <div class="mateu-section-tabs oj-sm-padding-12x-horizontal oj-sm-padding-4x-top">
+      <oj-tab-bar id="mateuSectionTabs" class="oj-divider-bottom" edge="top" layout="condense" overflow="popup"
+        :aria-label="[[ $application.translations.appBundle.sections ]]"
+        selection="[[ $current.data.selected ]]"
+        on-selection-changed="[[ $listeners.mateuSectionTabChanged ]]">
+        <ul>
+          <oj-bind-for-each data="[[ $current.data.tabs ]]">
+            <template>
+              <li :id="[[ $current.data.id ]]" :class="[[ $current.data.cls ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
+            </template>
+          </oj-bind-for-each>
+        </ul>
+      </oj-tab-bar>
+    </div>
+  </template>
+</oj-bind-for-each>
 
 <!-- only when there is real text: otherwise the div (with its padding) paints an empty
      band above the header of pages without a form -->
@@ -5148,7 +5169,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -6410,7 +6431,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -6733,7 +6754,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -8123,7 +8144,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -9385,7 +9406,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -9708,7 +9729,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -11131,7 +11152,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -12393,7 +12414,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -12716,7 +12737,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -14106,7 +14127,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -15368,7 +15389,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -15691,7 +15712,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -17142,7 +17163,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -18404,7 +18425,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -18727,7 +18748,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -20171,7 +20192,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -21433,7 +21454,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -21756,7 +21777,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -23152,7 +23173,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -24414,7 +24435,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -24737,7 +24758,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -26144,7 +26165,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -27406,7 +27427,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -27729,7 +27750,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -29158,7 +29179,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -30420,7 +30441,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -30743,7 +30764,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -32144,7 +32165,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                              frozen attribute columns, native cell selection, in-cell editing); collapsing,
                              selection, editing, paste, the row filter and the bars are handled by
                              installMatrixGrids (poc/matrix.mjs) -->
-                        <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                           <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                             <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                  grid, no round trip); « / » page the date window (windowActionId) -->
@@ -33406,7 +33427,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                 <oj-text-area
                                     :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                    rows="3" max-rows="-1"
+                                    rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                     label-hint="[[ $current.data.label ]]"
                                     help.instruction="[[ $current.data.help ]]"
                                     placeholder="[[ $current.data.placeholder || '' ]]"
@@ -33729,7 +33750,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     value="[[ $current.data.value ]]"
                                     readonly="[[ $current.data.readonly ]]"
                                     :data-field-id="[[ $current.data.fieldId ]]"
-                                    on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                    on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                               </oj-bind-if>
                             </template>
                           </oj-bind-for-each>
@@ -35148,7 +35169,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                              frozen attribute columns, native cell selection, in-cell editing); collapsing,
                              selection, editing, paste, the row filter and the bars are handled by
                              installMatrixGrids (poc/matrix.mjs) -->
-                        <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                           <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                             <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                  grid, no round trip); « / » page the date window (windowActionId) -->
@@ -36410,7 +36431,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                 <oj-text-area
                                     :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                    rows="3" max-rows="-1"
+                                    rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                     label-hint="[[ $current.data.label ]]"
                                     help.instruction="[[ $current.data.help ]]"
                                     placeholder="[[ $current.data.placeholder || '' ]]"
@@ -36733,7 +36754,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     value="[[ $current.data.value ]]"
                                     readonly="[[ $current.data.readonly ]]"
                                     :data-field-id="[[ $current.data.fieldId ]]"
-                                    on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                    on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                               </oj-bind-if>
                             </template>
                           </oj-bind-for-each>
@@ -38139,7 +38160,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                  frozen attribute columns, native cell selection, in-cell editing); collapsing,
                                  selection, editing, paste, the row filter and the bars are handled by
                                  installMatrixGrids (poc/matrix.mjs) -->
-                            <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                            <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                               <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                                 <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                      grid, no round trip); « / » page the date window (windowActionId) -->
@@ -39401,7 +39422,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                     <oj-text-area
                                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                        rows="3" max-rows="-1"
+                                        rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         placeholder="[[ $current.data.placeholder || '' ]]"
@@ -39724,7 +39745,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                         value="[[ $current.data.value ]]"
                                         readonly="[[ $current.data.readonly ]]"
                                         :data-field-id="[[ $current.data.fieldId ]]"
-                                        on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                        on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                                   </oj-bind-if>
                                 </template>
                               </oj-bind-for-each>
@@ -41595,7 +41616,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                    frozen attribute columns, native cell selection, in-cell editing); collapsing,
                                    selection, editing, paste, the row filter and the bars are handled by
                                    installMatrixGrids (poc/matrix.mjs) -->
-                              <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                              <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                                 <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                                   <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                        grid, no round trip); « / » page the date window (windowActionId) -->
@@ -42857,7 +42878,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                       <oj-text-area
                                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                          rows="3" max-rows="-1"
+                                          rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                           label-hint="[[ $current.data.label ]]"
                                           help.instruction="[[ $current.data.help ]]"
                                           placeholder="[[ $current.data.placeholder || '' ]]"
@@ -43180,7 +43201,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                           value="[[ $current.data.value ]]"
                                           readonly="[[ $current.data.readonly ]]"
                                           :data-field-id="[[ $current.data.fieldId ]]"
-                                          on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                          on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                                     </oj-bind-if>
                                   </template>
                                 </oj-bind-for-each>
@@ -44586,7 +44607,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                    frozen attribute columns, native cell selection, in-cell editing); collapsing,
                                    selection, editing, paste, the row filter and the bars are handled by
                                    installMatrixGrids (poc/matrix.mjs) -->
-                              <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                              <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                                 <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                                   <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                        grid, no round trip); « / » page the date window (windowActionId) -->
@@ -45848,7 +45869,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                       <oj-text-area
                                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                          rows="3" max-rows="-1"
+                                          rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                           label-hint="[[ $current.data.label ]]"
                                           help.instruction="[[ $current.data.help ]]"
                                           placeholder="[[ $current.data.placeholder || '' ]]"
@@ -46171,7 +46192,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                           value="[[ $current.data.value ]]"
                                           readonly="[[ $current.data.readonly ]]"
                                           :data-field-id="[[ $current.data.fieldId ]]"
-                                          on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                          on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                                     </oj-bind-if>
                                   </template>
                                 </oj-bind-for-each>
@@ -47587,7 +47608,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -48849,7 +48870,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -49172,7 +49193,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -50583,7 +50604,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                    frozen attribute columns, native cell selection, in-cell editing); collapsing,
                                    selection, editing, paste, the row filter and the bars are handled by
                                    installMatrixGrids (poc/matrix.mjs) -->
-                              <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                              <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                                 <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                                   <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                        grid, no round trip); « / » page the date window (windowActionId) -->
@@ -51845,7 +51866,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                       <oj-text-area
                                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                          rows="3" max-rows="-1"
+                                          rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                           label-hint="[[ $current.data.label ]]"
                                           help.instruction="[[ $current.data.help ]]"
                                           placeholder="[[ $current.data.placeholder || '' ]]"
@@ -52168,7 +52189,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                           value="[[ $current.data.value ]]"
                                           readonly="[[ $current.data.readonly ]]"
                                           :data-field-id="[[ $current.data.fieldId ]]"
-                                          on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                          on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                                     </oj-bind-if>
                                   </template>
                                 </oj-bind-for-each>
@@ -54034,7 +54055,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                              frozen attribute columns, native cell selection, in-cell editing); collapsing,
                              selection, editing, paste, the row filter and the bars are handled by
                              installMatrixGrids (poc/matrix.mjs) -->
-                        <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                           <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                             <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                  grid, no round trip); « / » page the date window (windowActionId) -->
@@ -55296,7 +55317,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                 <oj-text-area
                                     :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                    rows="3" max-rows="-1"
+                                    rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                     label-hint="[[ $current.data.label ]]"
                                     help.instruction="[[ $current.data.help ]]"
                                     placeholder="[[ $current.data.placeholder || '' ]]"
@@ -55619,7 +55640,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     value="[[ $current.data.value ]]"
                                     readonly="[[ $current.data.readonly ]]"
                                     :data-field-id="[[ $current.data.fieldId ]]"
-                                    on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                    on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                               </oj-bind-if>
                             </template>
                           </oj-bind-for-each>
@@ -57014,7 +57035,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -58276,7 +58297,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -58599,7 +58620,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -60017,7 +60038,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                      frozen attribute columns, native cell selection, in-cell editing); collapsing,
                      selection, editing, paste, the row filter and the bars are handled by
                      installMatrixGrids (poc/matrix.mjs) -->
-                <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                   <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                     <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                          grid, no round trip); « / » page the date window (windowActionId) -->
@@ -61279,7 +61300,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-bind-if test="[[ $current.data.isTextArea ]]">
                         <oj-text-area
                             :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                            rows="3" max-rows="-1"
+                            rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                             label-hint="[[ $current.data.label ]]"
                             help.instruction="[[ $current.data.help ]]"
                             placeholder="[[ $current.data.placeholder || '' ]]"
@@ -61602,7 +61623,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             value="[[ $current.data.value ]]"
                             readonly="[[ $current.data.readonly ]]"
                             :data-field-id="[[ $current.data.fieldId ]]"
-                            on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                            on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                       </oj-bind-if>
                     </template>
                   </oj-bind-for-each>
@@ -63008,7 +63029,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                      frozen attribute columns, native cell selection, in-cell editing); collapsing,
                      selection, editing, paste, the row filter and the bars are handled by
                      installMatrixGrids (poc/matrix.mjs) -->
-                <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                   <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                     <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                          grid, no round trip); « / » page the date window (windowActionId) -->
@@ -64270,7 +64291,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-bind-if test="[[ $current.data.isTextArea ]]">
                         <oj-text-area
                             :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                            rows="3" max-rows="-1"
+                            rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                             label-hint="[[ $current.data.label ]]"
                             help.instruction="[[ $current.data.help ]]"
                             placeholder="[[ $current.data.placeholder || '' ]]"
@@ -64593,7 +64614,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             value="[[ $current.data.value ]]"
                             readonly="[[ $current.data.readonly ]]"
                             :data-field-id="[[ $current.data.fieldId ]]"
-                            on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                            on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                       </oj-bind-if>
                     </template>
                   </oj-bind-for-each>
@@ -66013,7 +66034,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -67275,7 +67296,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -67598,7 +67619,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -69560,7 +69581,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                frozen attribute columns, native cell selection, in-cell editing); collapsing,
                                selection, editing, paste, the row filter and the bars are handled by
                                installMatrixGrids (poc/matrix.mjs) -->
-                          <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                          <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                             <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                               <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                    grid, no round trip); « / » page the date window (windowActionId) -->
@@ -70822,7 +70843,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                   <oj-text-area
                                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                      rows="3" max-rows="-1"
+                                      rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                       label-hint="[[ $current.data.label ]]"
                                       help.instruction="[[ $current.data.help ]]"
                                       placeholder="[[ $current.data.placeholder || '' ]]"
@@ -71145,7 +71166,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                       value="[[ $current.data.value ]]"
                                       readonly="[[ $current.data.readonly ]]"
                                       :data-field-id="[[ $current.data.fieldId ]]"
-                                      on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                      on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                                 </oj-bind-if>
                               </template>
                             </oj-bind-for-each>
@@ -71775,7 +71796,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               </oj-bind-if>
               <!-- each group keeps its columns (a section's, a FormLayout's maxColumns, a row's
                    fields — formSectionsOf byLayout); oj-form-layout drops them as the overlay narrows -->
-              <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row">
+              <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]">
                 <oj-bind-for-each data="[[ $current.data.fields ]]">
                   <template>
                     <oj-bind-if test="[[ $current.data.isText ]]">
@@ -71796,7 +71817,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         help.instruction="[[ $current.data.help ]]"
                         placeholder="[[ $current.data.placeholder || '' ]]"
                         value="[[ $current.data.value ]]"
-                        rows="4"
+                        rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                         required="[[ $current.data.required ]]"
                         readonly="[[ $current.data.readonly ]]"
                         :data-field-id="[[ $current.data.fieldId ]]"
@@ -71847,7 +71868,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         value="[[ $current.data.value ]]"
                         readonly="[[ $current.data.readonly ]]"
                         :data-field-id="[[ $current.data.fieldId ]]"
-                        on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-switch>
+                        on-value-changed="[[ $listeners.mateuFieldChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isSelect ]]">
                       <oj-select-one
@@ -73003,7 +73024,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                frozen attribute columns, native cell selection, in-cell editing); collapsing,
                                selection, editing, paste, the row filter and the bars are handled by
                                installMatrixGrids (poc/matrix.mjs) -->
-                          <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                          <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                             <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                               <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                    grid, no round trip); « / » page the date window (windowActionId) -->
@@ -74265,7 +74286,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                   <oj-text-area
                                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                      rows="3" max-rows="-1"
+                                      rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                       label-hint="[[ $current.data.label ]]"
                                       help.instruction="[[ $current.data.help ]]"
                                       placeholder="[[ $current.data.placeholder || '' ]]"
@@ -74588,7 +74609,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                       value="[[ $current.data.value ]]"
                                       readonly="[[ $current.data.readonly ]]"
                                       :data-field-id="[[ $current.data.fieldId ]]"
-                                      on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                      on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                                 </oj-bind-if>
                               </template>
                             </oj-bind-for-each>
@@ -75218,7 +75239,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               </oj-bind-if>
               <!-- each group keeps its columns (a section's, a FormLayout's maxColumns, a row's
                    fields — formSectionsOf byLayout); oj-form-layout drops them as the overlay narrows -->
-              <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row">
+              <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]">
                 <oj-bind-for-each data="[[ $current.data.fields ]]">
                   <template>
                     <oj-bind-if test="[[ $current.data.isText ]]">
@@ -75239,7 +75260,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         help.instruction="[[ $current.data.help ]]"
                         placeholder="[[ $current.data.placeholder || '' ]]"
                         value="[[ $current.data.value ]]"
-                        rows="4"
+                        rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                         required="[[ $current.data.required ]]"
                         readonly="[[ $current.data.readonly ]]"
                         :data-field-id="[[ $current.data.fieldId ]]"
@@ -75290,7 +75311,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         value="[[ $current.data.value ]]"
                         readonly="[[ $current.data.readonly ]]"
                         :data-field-id="[[ $current.data.fieldId ]]"
-                        on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-switch>
+                        on-value-changed="[[ $listeners.mateuFieldChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isSelect ]]">
                       <oj-select-one
@@ -76432,7 +76453,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                frozen attribute columns, native cell selection, in-cell editing); collapsing,
                                selection, editing, paste, the row filter and the bars are handled by
                                installMatrixGrids (poc/matrix.mjs) -->
-                          <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                          <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                             <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                               <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                    grid, no round trip); « / » page the date window (windowActionId) -->
@@ -77694,7 +77715,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                   <oj-text-area
                                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                      rows="3" max-rows="-1"
+                                      rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                       label-hint="[[ $current.data.label ]]"
                                       help.instruction="[[ $current.data.help ]]"
                                       placeholder="[[ $current.data.placeholder || '' ]]"
@@ -78017,7 +78038,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                       value="[[ $current.data.value ]]"
                                       readonly="[[ $current.data.readonly ]]"
                                       :data-field-id="[[ $current.data.fieldId ]]"
-                                      on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                      on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                                 </oj-bind-if>
                               </template>
                             </oj-bind-for-each>
@@ -78647,7 +78668,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               </oj-bind-if>
               <!-- each group keeps its columns (a section's, a FormLayout's maxColumns, a row's
                    fields — formSectionsOf byLayout); oj-form-layout drops them as the overlay narrows -->
-              <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row">
+              <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]">
                 <oj-bind-for-each data="[[ $current.data.fields ]]">
                   <template>
                     <oj-bind-if test="[[ $current.data.isText ]]">
@@ -78668,7 +78689,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         help.instruction="[[ $current.data.help ]]"
                         placeholder="[[ $current.data.placeholder || '' ]]"
                         value="[[ $current.data.value ]]"
-                        rows="4"
+                        rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                         required="[[ $current.data.required ]]"
                         readonly="[[ $current.data.readonly ]]"
                         :data-field-id="[[ $current.data.fieldId ]]"
@@ -78719,7 +78740,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         value="[[ $current.data.value ]]"
                         readonly="[[ $current.data.readonly ]]"
                         :data-field-id="[[ $current.data.fieldId ]]"
-                        on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-switch>
+                        on-value-changed="[[ $listeners.mateuFieldChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isSelect ]]">
                       <oj-select-one
@@ -79840,7 +79861,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -81102,7 +81123,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -81425,7 +81446,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -82813,7 +82834,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -84075,7 +84096,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -84398,7 +84419,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -85037,7 +85058,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 </oj-bind-for-each>
               </div>
             </oj-bind-if>
-            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row"
+            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]"
               label-edge="[[ $current.data.labelEdge || 'inside' ]]" user-assistance-density="[[ $current.data.assistance || 'efficient' ]]">
               <oj-bind-for-each data="[[ $current.data.fields ]]">
                 <template>
@@ -85092,7 +85113,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       label-hint="[[ $current.data.label ]]"
                       help.instruction="[[ $current.data.help ]]"
                       value="[[ $current.data.value ]]"
-                      rows="4"
+                      rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                       required="[[ $current.data.required ]]"
                       readonly="[[ $current.data.readonly ]]"
                       :data-field-id="[[ $current.data.fieldId ]]"
@@ -85138,7 +85159,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       value="[[ $current.data.value ]]"
                       readonly="[[ $current.data.readonly ]]"
                       :data-field-id="[[ $current.data.fieldId ]]"
-                      on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-switch>
+                      on-value-changed="[[ $listeners.mateuFieldChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                   </oj-bind-if>
                   <oj-bind-if test="[[ $current.data.isSelect ]]">
                     <oj-select-one
@@ -85432,6 +85453,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
           </div>
         </template>
       </oj-bind-for-each>
+      <!-- only with actions: empty, the row left its margin under the last field -->
+      <oj-bind-if test="[[ ($application.variables.mateuFormActions || []).length > 0 ]]">
       <div class="oj-flex oj-sm-margin-6x-top">
         <oj-bind-for-each data="[[ $application.variables.mateuFormActions ]]">
           <template>
@@ -85443,6 +85466,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
           </template>
         </oj-bind-for-each>
       </div>
+      </oj-bind-if>
     </div>
   </oj-sp-guided-process>
 </oj-bind-if>
@@ -85477,7 +85501,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 </oj-bind-for-each>
               </div>
             </oj-bind-if>
-            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row"
+            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]"
               label-edge="[[ $current.data.labelEdge || 'inside' ]]" user-assistance-density="[[ $current.data.assistance || 'efficient' ]]">
               <oj-bind-for-each data="[[ $current.data.fields ]]">
                 <template>
@@ -85532,7 +85556,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       label-hint="[[ $current.data.label ]]"
                       help.instruction="[[ $current.data.help ]]"
                       value="[[ $current.data.value ]]"
-                      rows="4"
+                      rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                       required="[[ $current.data.required ]]"
                       readonly="[[ $current.data.readonly ]]"
                       :data-field-id="[[ $current.data.fieldId ]]"
@@ -85578,7 +85602,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       value="[[ $current.data.value ]]"
                       readonly="[[ $current.data.readonly ]]"
                       :data-field-id="[[ $current.data.fieldId ]]"
-                      on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-switch>
+                      on-value-changed="[[ $listeners.mateuFieldChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                   </oj-bind-if>
                   <oj-bind-if test="[[ $current.data.isSelect ]]">
                     <oj-select-one
@@ -85873,6 +85897,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
           </div>
         </template>
       </oj-bind-for-each>
+      <!-- only with actions: empty, the row left its margin under the last field -->
+      <oj-bind-if test="[[ ($application.variables.mateuFormActions || []).length > 0 ]]">
       <div class="oj-flex oj-sm-margin-6x-top">
         <oj-bind-for-each data="[[ $application.variables.mateuFormActions ]]">
           <template>
@@ -85884,6 +85910,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
           </template>
         </oj-bind-for-each>
       </div>
+      </oj-bind-if>
     </div>
   </div>
 </oj-bind-if>
@@ -86708,7 +86735,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -87970,7 +87997,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -88293,7 +88320,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -89681,7 +89708,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -90943,7 +90970,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -91266,7 +91293,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -92733,7 +92760,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -93995,7 +94022,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -94318,7 +94345,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -95708,7 +95735,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -96970,7 +96997,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -97293,7 +97320,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -98697,7 +98724,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -99959,7 +99986,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -100282,7 +100309,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -101672,7 +101699,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -102934,7 +102961,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -103257,7 +103284,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -104719,7 +104746,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                  frozen attribute columns, native cell selection, in-cell editing); collapsing,
                                  selection, editing, paste, the row filter and the bars are handled by
                                  installMatrixGrids (poc/matrix.mjs) -->
-                            <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                            <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                               <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                                 <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                      grid, no round trip); « / » page the date window (windowActionId) -->
@@ -105981,7 +106008,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-bind-if test="[[ $current.data.isTextArea ]]">
                                     <oj-text-area
                                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                        rows="3" max-rows="-1"
+                                        rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         placeholder="[[ $current.data.placeholder || '' ]]"
@@ -106304,7 +106331,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                         value="[[ $current.data.value ]]"
                                         readonly="[[ $current.data.readonly ]]"
                                         :data-field-id="[[ $current.data.fieldId ]]"
-                                        on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                        on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                                   </oj-bind-if>
                                 </template>
                               </oj-bind-for-each>
@@ -108184,7 +108211,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                          frozen attribute columns, native cell selection, in-cell editing); collapsing,
                          selection, editing, paste, the row filter and the bars are handled by
                          installMatrixGrids (poc/matrix.mjs) -->
-                    <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                    <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                       <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                         <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                              grid, no round trip); « / » page the date window (windowActionId) -->
@@ -109446,7 +109473,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-bind-if test="[[ $current.data.isTextArea ]]">
                             <oj-text-area
                                 :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                rows="3" max-rows="-1"
+                                rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                 label-hint="[[ $current.data.label ]]"
                                 help.instruction="[[ $current.data.help ]]"
                                 placeholder="[[ $current.data.placeholder || '' ]]"
@@ -109769,7 +109796,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 value="[[ $current.data.value ]]"
                                 readonly="[[ $current.data.readonly ]]"
                                 :data-field-id="[[ $current.data.fieldId ]]"
-                                on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                           </oj-bind-if>
                         </template>
                       </oj-bind-for-each>
@@ -111177,7 +111204,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                          frozen attribute columns, native cell selection, in-cell editing); collapsing,
                          selection, editing, paste, the row filter and the bars are handled by
                          installMatrixGrids (poc/matrix.mjs) -->
-                    <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                    <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                       <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                         <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                              grid, no round trip); « / » page the date window (windowActionId) -->
@@ -112439,7 +112466,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-bind-if test="[[ $current.data.isTextArea ]]">
                             <oj-text-area
                                 :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                rows="3" max-rows="-1"
+                                rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                 label-hint="[[ $current.data.label ]]"
                                 help.instruction="[[ $current.data.help ]]"
                                 placeholder="[[ $current.data.placeholder || '' ]]"
@@ -112762,7 +112789,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 value="[[ $current.data.value ]]"
                                 readonly="[[ $current.data.readonly ]]"
                                 :data-field-id="[[ $current.data.fieldId ]]"
-                                on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                           </oj-bind-if>
                         </template>
                       </oj-bind-for-each>
@@ -114152,7 +114179,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -115414,7 +115441,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -115737,7 +115764,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -117127,7 +117154,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -118389,7 +118416,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -118712,7 +118739,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -120115,7 +120142,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -121377,7 +121404,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -121700,7 +121727,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>
@@ -122353,7 +122380,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               </oj-bind-for-each>
             </div>
           </oj-bind-if>
-          <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row"
+          <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]"
               label-edge="[[ $current.data.labelEdge || 'inside' ]]" user-assistance-density="[[ $current.data.assistance || 'efficient' ]]">
             <oj-bind-for-each data="[[ $current.data.fields ]]">
               <template>
@@ -122408,7 +122435,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     label-hint="[[ $current.data.label ]]"
                     help.instruction="[[ $current.data.help ]]"
                     value="[[ $current.data.value ]]"
-                    rows="4"
+                    rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                     required="[[ $current.data.required ]]"
                     readonly="[[ $current.data.readonly ]]"
                     :data-field-id="[[ $current.data.fieldId ]]"
@@ -122454,7 +122481,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     value="[[ $current.data.value ]]"
                     readonly="[[ $current.data.readonly ]]"
                     :data-field-id="[[ $current.data.fieldId ]]"
-                    on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-switch>
+                    on-value-changed="[[ $listeners.mateuFieldChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                 </oj-bind-if>
                 <oj-bind-if test="[[ $current.data.isSelect ]]">
                   <oj-select-one
@@ -122775,7 +122802,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
             <oj-bind-if test="[[ $current.data.hasTitle ]]">
               <h3 class="oj-typography-heading-xs oj-sm-margin-4x-bottom"><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></h3>
             </oj-bind-if>
-            <oj-form-layout max-columns="[[ $current.data.columns ]]" direction="row">
+            <oj-form-layout max-columns="[[ $current.data.columns ]]" direction="row" readonly="[[ !!$current.data.readonly ]]">
               <oj-bind-for-each data="[[ $current.data.fields ]]">
                 <template>
                   <oj-bind-if test="[[ $current.data.isText ]]">
@@ -122793,7 +122820,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       label-hint="[[ $current.data.label ]]"
                       help.instruction="[[ $current.data.help ]]"
                       value="[[ $current.data.value ]]"
-                      rows="4"
+                      rows="[[ $current.data.readonly ? 1 : 4 ]]" max-rows="[[ $current.data.readonly ? -1 : 0 ]]"
                       required="[[ $current.data.required ]]"
                       readonly="[[ $current.data.readonly ]]"
                       :data-field-id="[[ $current.data.fieldId ]]"
@@ -122839,7 +122866,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       value="[[ $current.data.value ]]"
                       readonly="[[ $current.data.readonly ]]"
                       :data-field-id="[[ $current.data.fieldId ]]"
-                      on-value-changed="[[ $listeners.mateuIslandFieldChanged ]]"></oj-switch>
+                      on-value-changed="[[ $listeners.mateuIslandFieldChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                   </oj-bind-if>
                   <oj-bind-if test="[[ $current.data.isSelect ]]">
                     <oj-select-one

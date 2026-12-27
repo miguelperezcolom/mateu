@@ -23,6 +23,8 @@ import { BOX_STYLE, styleOf } from '@mr/render/styleOf'
 import { tx } from '@mr/i18n/texts'
 import type { CatalogueProps } from '../types'
 import { toneBg, toneBorder, toneFg, type Dict } from './common'
+import { useMoreColumns } from '@mr/views/render/listing/moreColumns'
+import { useWholeColumns } from './matrixColumns'
 import { afterCommit, gridKeyIntent, movedFocus } from './matrixKeys'
 
 interface Focus { r: number; c: number }
@@ -93,6 +95,7 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
   const [focus, setFocus] = useState<Focus>({ r: 0, c: 0 })
   const [editing, setEditing] = useState<Editing | null>(null)
   const wantFocus = useRef(false)
+  const box = useRef<HTMLDivElement>(null)
   const cells = useRef(new Map<string, HTMLTableCellElement>())
   const drag = useRef<{ from: CellRef; base: MatrixSelection } | null>(null)
 
@@ -268,6 +271,11 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
   const frozen = 1 + attributeColumns.length
   const attrLeft = (i: number) => `calc(var(--mv-matrix-rowhead-w) + ${i} * var(--mv-matrix-attr-w))`
 
+  // whole columns end at the edge as if they were all: the frame says there are more
+  const frame = useRef<HTMLDivElement>(null)
+  useMoreColumns(frame)
+  useWholeColumns(box, columns.map((c) => c.label).join('|') + visible.join('|') + attributeColumns.length)
+
   const toggles = layerToggles(layers, visible)
   const paging = hasWindow(m)
   /** A row's heading: a layer sub-row names its row on the first sub-row and its layer on each. */
@@ -289,7 +297,7 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
                 <button key={t.id} type="button" className={t.on ? 'mv-matrix-layer mv-matrix-layer-on' : 'mv-matrix-layer'}
                   aria-pressed={t.on} aria-disabled={t.locked || undefined} data-layer={t.id}
                   onClick={() => showLayers(toggleLayer(layers, visible, t.id))}>
-                  <span aria-hidden className="mv-matrix-layer-check">{t.on ? '✓' : ''}</span>{t.label}
+                  {t.on && <span aria-hidden className="mv-matrix-layer-check">✓</span>}{t.label}
                 </button>
               ))}
             </div>
@@ -311,13 +319,14 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFilter(e.target.value)} />
         </div>
       )}
-      <div className="mv-matrix mv-box" onPaste={paste}>
+      <div ref={frame} className="mateu-table-frame mv-matrix-frame">
+      <div ref={box} className="mv-matrix mv-box" onPaste={paste}>
         <table role="grid" aria-label={m.rowHeaderLabel || undefined} aria-multiselectable={selecting ? true : undefined}>
           <thead>
             {hasGroups && (
               <tr>
                 <th className="mv-rowhead" colSpan={frozen} />
-                {groups.map((g, i) => <th key={i} colSpan={g.span} style={{ textAlign: 'center' }}>{g.label}</th>)}
+                {groups.map((g, i) => <th key={i} colSpan={g.span} className="mv-matrix-group"><span>{g.label}</span></th>)}
                 {m.addColumnActionId ? <th /> : null}
               </tr>
             )}
@@ -326,7 +335,7 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
               {attributeColumns.map((c, i) => <th key={c.id ?? i} scope="col" className="mv-matrix-attr" style={{ left: attrLeft(i) }}>{c.label}</th>)}
               {columns.map((c, i) => {
                 const t = cellTone(undefined, c)
-                return <th key={c.id ?? i} scope="col" className={c.past ? 'mv-matrix-past' : undefined}
+                return <th key={c.id ?? i} scope="col" data-c={i} className={c.past ? 'mv-matrix-col mv-matrix-past' : 'mv-matrix-col'}
                   style={{ textAlign: 'right', background: t ? toneBg(t) : undefined, color: t ? toneFg(t) : undefined }}>{c.label}</th>
               })}
               {m.addColumnActionId ? (
@@ -385,7 +394,7 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
                       const editor = cellEditor(row, column)
                       const numeric = isNumericEditor(editor)
                       return (
-                        <td key={c} role="gridcell" className={cls} style={style}>
+                        <td key={c} role="gridcell" data-c={c} className={cls} style={style}>
                           <input autoFocus role={numeric ? 'spinbutton' : undefined} inputMode={numeric ? (editor?.type === 'integer' ? 'numeric' : 'decimal') : undefined}
                             aria-label={`${row.label ?? ''}, ${column.label ?? ''}`} aria-invalid={editing!.invalid || undefined}
                             aria-valuemin={numeric && editor?.min != null ? editor.min : undefined} aria-valuemax={numeric && editor?.max != null ? editor.max : undefined}
@@ -406,7 +415,7 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
                     const link = isActionableLink(m, cell)
                     const focusable = focus.r === r && focus.c === c
                     return (
-                      <td key={c} role="gridcell" className={cls} style={style} aria-label={name} title={cell?.tooltip ?? undefined}
+                      <td key={c} role="gridcell" data-c={c} className={cls} style={style} aria-label={name} title={cell?.tooltip ?? undefined}
                         aria-selected={selecting ? selected : undefined} aria-disabled={cell?.disabled ? true : undefined}
                         aria-readonly={!editable(r, c) || undefined}
                         tabIndex={focusable ? 0 : -1}
@@ -434,6 +443,7 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
             })}
           </tbody>
         </table>
+      </div>
       </div>
       {count > 0 && (
         <div role="toolbar" aria-label={tx('matrixSelection')} className="mv-matrix-selection">

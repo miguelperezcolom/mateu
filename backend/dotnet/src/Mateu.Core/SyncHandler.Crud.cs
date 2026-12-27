@@ -360,8 +360,11 @@ internal sealed partial class SyncHandler
     }
 
     /// <summary>The entries of the routes file whose address is closed to the caller.</summary>
-    private IEnumerable<RouteEntry> ClosedRoutes() =>
-        _routes.Authored().Routes.Where(e => !string.IsNullOrEmpty(e.Route) && !_routes.IsReachable(e.Route, ActionGuard.Authorized));
+    private IEnumerable<RouteEntry> ClosedRoutes()
+    {
+        var closed = _routes.Authored().Routes.Where(e => !string.IsNullOrEmpty(e.Route) && !_routes.IsReachable(e.Route, ActionGuard.Authorized));
+        return Asked.Value is { } asked ? asked.Closed ??= [.. closed] : closed;
+    }
 
     /// <summary><see cref="RecordReachable"/> for many records: <paramref name="closed"/> and the list's addresses
     /// are looked up once. <paramref name="edits"/>: the address they are edited at has to be open too.</summary>

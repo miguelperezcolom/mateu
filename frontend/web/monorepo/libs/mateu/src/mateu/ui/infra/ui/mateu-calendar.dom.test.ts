@@ -48,20 +48,23 @@ describe('mateu-calendar (DOM)', () => {
         expect(conf.getAttribute('style')).toContain('--mateu-cal-accent: #f00')
         expect((fourth.querySelectorAll('.chip')[1] as HTMLElement).hasAttribute('role')).toBe(false)
         // no dayActionId: the cells are not buttons
-        expect(fourth.hasAttribute('role')).toBe(false)
+        expect(fourth.querySelector('.day-button')).toBeNull()
         expect($(el, '.switcher')).toBeNull()
     })
 
     it('an event with an action dispatches it; a click on a plain event reaches the day cell', async () => {
         const el = await mount({ dayActionId: 'openDay' })
         const fourth = cellOf(el, 4)
-        expect(fourth.getAttribute('role')).toBe('button')
-        expect(fourth.getAttribute('aria-label')).toContain('90%, 2 events')
+        const day = (n: number) => cellOf(el, n).querySelector('.day-button') as HTMLButtonElement
+        expect(day(4).getAttribute('aria-label')).toContain('90%, 2 events')
+        // the day's button stands beside its events: a button inside a button is one a screen reader misses
+        expect(fourth.hasAttribute('role')).toBe(false)
+        expect(day(4).children).toHaveLength(0)
         ;(fourth.querySelectorAll('.chip')[0] as HTMLElement).click()
         expect(events).toEqual([{ actionId: 'openEvent', parameters: { _clickedEvent: EVENTS[0] } }])
         ;(fourth.querySelectorAll('.chip')[1] as HTMLElement).click()
         expect(events.at(-1)).toEqual({ actionId: 'openDay', parameters: { _date: '2026-03-04' } })
-        cellOf(el, 20).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+        day(20).click()
         expect(events.at(-1)).toEqual({ actionId: 'openDay', parameters: { _date: '2026-03-20' } })
         ;(fourth.querySelectorAll('.chip')[0] as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }))
         expect(events.filter(e => e.actionId === 'openEvent')).toHaveLength(2)
@@ -210,7 +213,7 @@ describe('mateu-calendar (DOM)', () => {
             expect($(el, '.head .title').textContent).toBe('marzo de 2026')
             expect($$(el, '.switcher button').map(b => b.textContent)).toEqual(['Mes', 'Semana', 'Día', 'Lista'])
             expect($(el, '.switcher').getAttribute('aria-label')).toBe('Vista')
-            expect(cellOf(el, 4).getAttribute('aria-label')).toBe('miércoles, 4 de marzo, 90%, 2 eventos')
+            expect(cellOf(el, 4).querySelector('.day-button')!.getAttribute('aria-label')).toBe('miércoles, 4 de marzo, 90%, 2 eventos')
             $$(el, '.switcher button')[1].click()
             await el.updateComplete
             expect($$(el, '.dow')[0].textContent).toBe('lun 2')

@@ -28,10 +28,15 @@ const NAMING_TYPES = new Set(['Page', 'App', 'HeroSection', 'EntityHeader', 'Wiz
 type Node = { type?: string, id?: string, route?: string, pageType?: string,
     metadata?: { type?: string, title?: unknown, container?: string, text?: unknown }, children?: Node[] }
 
+/** The ids the archetypes that build their page themselves give to its title. */
+export const namesPageById = (id: string | undefined): boolean => id === 'data-management-title' || !!id?.endsWith('page-title')
+
 /** A Text drawn as a page-level heading (h1/h2) with something in it: the page wrote its own title. */
 const isHeadingText = (n: Node) =>
     n.metadata?.type === 'Text'
-    && (n.metadata.container === 'h1' || n.metadata.container === 'h2')
+    // the data-management and gantt archetypes mark their heading by its id: the first got its window
+    // title drawn over it, the second stood against the window's corner
+    && (n.metadata.container === 'h1' || n.metadata.container === 'h2' || namesPageById(n.id))
     && typeof n.metadata.text === 'string' && n.metadata.text.trim() !== ''
 
 const named = (n: Node | undefined, depth = 0): boolean => {
@@ -61,6 +66,24 @@ export const needsComposedHeading = (component: Node | undefined): boolean => {
     return !named(component)
 }
 
+/**
+ * Whether a routed page opens with a heading it wrote itself (a wizard's title, a YAML page's h2)
+ * instead of a page header: it is drawn as a page's title is, at the same height and size.
+ */
+export const opensWithOwnHeading = (component: Node | undefined): boolean => {
+    if (!component || component.type !== 'ServerSide') return false
+    if ((component.route ?? '').includes('_embeddedMediator')) return false
+    let first = component.children?.[0]
+    for (let depth = 0; first && depth < 6; depth++) {
+        if (isHeadingText(first)) return true
+        if (first.type === 'ServerSide' || !LAYOUT_TYPES.has(first.metadata?.type ?? '')) return false
+        first = first.children?.[0]
+    }
+    return false
+}
+
+const LAYOUT_TYPES = new Set(['VerticalLayout', 'HorizontalLayout', 'Div'])
+
 @customElement('mateu-composed-heading')
 export class MateuComposedHeading extends LitElement {
 
@@ -69,8 +92,11 @@ export class MateuComposedHeading extends LitElement {
     static styles = css`
         :host { display: block; }
         h2 {
+            /* where and how large a page's title is drawn everywhere (mateu-content-header) */
             margin: 0 0 var(--lumo-space-m, 1rem) 0;
-            font-size: var(--lumo-font-size-xxl, 1.75rem);
+            padding-block-start: var(--lumo-space-m, 1rem);
+            padding-inline: var(--mateu-edge-header-gutter, 0px);
+            font-size: var(--mateu-page-title-size, var(--lumo-font-size-xl, 1.375rem));
             font-weight: 600;
             color: var(--lumo-header-text-color, inherit);
         }

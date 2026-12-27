@@ -90,6 +90,24 @@ export const buttonA11y = (options: ButtonA11yOptions = {}) => {
     }
 }
 
+/**
+ * A button that stays pressed (a layer on, a view chosen). Android and iOS have a role for it; ARIA
+ * has none — on the web it is a `button` with `aria-pressed`, never also `aria-checked`.
+ */
+export const toggleA11y = (pressed: boolean, options: { disabled?: boolean } = {}) =>
+    Platform.OS === 'web'
+        ? {
+            accessible: true,
+            accessibilityRole: 'button' as const,
+            'aria-pressed': pressed,
+            ...(options.disabled ? { 'aria-disabled': true } : {}),
+        }
+        : {
+            accessible: true,
+            accessibilityRole: 'togglebutton' as const,
+            accessibilityState: { checked: pressed, ...(options.disabled ? { disabled: true } : {}) },
+        }
+
 export interface FieldA11yOptions {
     label?: string
     /** @Help / description — read after the name, as guidance rather than as part of it. */

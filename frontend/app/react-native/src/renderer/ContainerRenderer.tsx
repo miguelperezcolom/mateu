@@ -259,6 +259,19 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
   );
 }
 
+/** A scrollable underlined tab bar over content drawn elsewhere (a page's parts). `selected` -1 = none. */
+export function TabStrip({ labels, selected, onSelect }: { labels: string[]; selected: number; onSelect: (index: number) => void }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabBar} accessibilityRole="tablist">
+      {labels.map((label, i) => (
+        <TouchableOpacity {...buttonA11y({ role: 'tab', selected: i === selected })} key={i} style={[styles.tab, i === selected && styles.tabActive]} onPress={() => onSelect(i)}>
+          <Text style={[styles.tabText, i === selected && styles.tabTextActive]}>{label}</Text>
+        </TouchableOpacity>
+      ))}
+    </ScrollView>
+  );
+}
+
 // ── Accordion ────────────────────────────────────────────────────────────────
 export function AccordionRenderer({ component, state }: { component: unknown; state: Dict }) {
   const panels = childrenOf(component);
@@ -365,7 +378,10 @@ export function ProgressBarRenderer({ metadata, state }: { metadata: Dict; state
       accessibilityValue={metadata['indeterminate'] === true ? undefined : { min: 0, max: 100, now: Math.round(frac * 100) }}
     >
       {!!text && <Text style={styles.progressText}>{text}</Text>}
-      <ProgressBar progress={frac} indeterminate={metadata['indeterminate'] === true} color={progressBarColor(metadata['theme'] as string | undefined)} style={styles.progressTrack} />
+      {/* Paper's bar says it is a progressbar too: the named one above is the only one read */}
+      <View aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <ProgressBar progress={frac} indeterminate={metadata['indeterminate'] === true} color={progressBarColor(metadata['theme'] as string | undefined)} style={styles.progressTrack} />
+      </View>
     </View>
   );
 }

@@ -313,12 +313,20 @@ public abstract class Wizard
           .build();
     }
     return ProgressBar.builder()
-        // the step being filled in counts: an empty bar on the first one said nothing
-        .value(applicablePosition() + 1)
-        .max(applicableSteps())
+        // The step being filled in counts: an empty bar on the first one said nothing. The bar
+        // counts
+        // the steps its text counts ("Step 1 of 2" is half of it): the result screen is none, and
+        // finds the bar full.
+        .value(Math.min(applicablePosition() + 1, stepsCounted()))
+        .max(stepsCounted())
         .text(progressText(httpRequest))
         .style("width: 100%;")
         .build();
+  }
+
+  /** The steps of the process: every one that applies but the result screen. */
+  private int stepsCounted() {
+    return Math.max(1, applicableSteps() - 1);
   }
 
   /** "Step 1 of 3 · Guest": which step of how many, and its name; on the result step, its name. */

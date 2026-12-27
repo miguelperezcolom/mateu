@@ -50,7 +50,7 @@
   --bgColor-sponsors-emphasis: var(--slds-g-color-palette-pink-50, #e3066a);
   /* borders */
   --borderColor-default: var(--slds-g-color-border-1, #c9c9c9);
-  --borderColor-muted: var(--slds-g-color-border-2, #e5e5e5);
+  --borderColor-muted: var(--slds-g-color-border-1, #c9c9c9); /* border-2 is the DARKER one, a control's */
   --borderColor-emphasis: var(--slds-g-color-palette-neutral-50, #747474);
   --borderColor-translucent: var(--slds-g-color-neutral-10-opacity-10, rgba(0, 0, 0, .1));
   --borderColor-accent-emphasis: var(--slds-g-color-border-accent-1, #0176d3);
@@ -66,7 +66,7 @@
   --borderColor-neutral-emphasis: var(--slds-g-color-palette-neutral-50, #747474);
   --borderColor-sponsors-emphasis: var(--slds-g-color-palette-pink-50, #e3066a);
   --focus-outlineColor: var(--slds-g-color-border-accent-1, #0176d3);
-  --avatar-borderColor: var(--slds-g-color-border-2, #e5e5e5);
+  --avatar-borderColor: var(--slds-g-color-border-1, #c9c9c9);
   --underlineNav-borderColor-active: var(--slds-g-color-border-accent-1, #0176d3);
   --control-transparent-bgColor-hover: var(--slds-g-color-surface-container-2, #f3f3f3);
   --overlay-bgColor: var(--slds-g-color-surface-container-1, #fff);
@@ -147,6 +147,11 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 /* an icon takes the colour of what holds it; SLDS's own icon classes (more specific) decide where used */
 .mateu-svg-icon { vertical-align: middle; fill: currentColor; }
 .mateu-rotate-90 { transform: rotate(90deg); transition: transform .1s; }
+/* a bare button is brand text on whatever is behind it: on the page's and a footer's grey the
+   blueprint's blue falls short of 4.5:1 — the link's blue, one step darker, reads on both */
+.mateu-button_text { color: var(--slds-g-link-color, #0b5cab); }
+.mateu-button_text:is(:hover, :focus, :active) { color: var(--slds-g-link-color-hover, #014486); }
+.mateu-button_text:disabled { color: var(--slds-g-color-disabled-2, #939393); }
 .mateu-button_start { justify-content: flex-start; text-align: start; }
 .mateu-button_small { line-height: 1.75rem; padding-inline: .75rem; }
 .mateu-button_large { line-height: 2.5rem; }
@@ -211,12 +216,20 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 
 /* tables */
 .mateu-table-wrap { overflow-x: auto; }
+/* the selection column: "select all" stands over the rows' checkboxes; every heading starts where its
+   values do (the blueprint's sort button brings its own padding, on top of the cell's) */
+.mateu-table-wrap th.mateu-select-cell, .mateu-table-wrap td.mateu-select-cell { width: 3.25rem; padding-inline: 1rem .5rem; text-align: start; }
+.mateu-select-cell .slds-checkbox { display: block; line-height: 1; }
+.mateu-select-cell .slds-checkbox_faux { margin-inline-end: 0; }
+.mateu-table-wrap th.slds-is-sortable { padding-block: 0; }
+.mateu-table-wrap th.slds-is-sortable .mateu-th-button { padding-inline: 0; }
 .mateu-th-button { width: 100%; border: 0; background: transparent; text-align: inherit; cursor: pointer; }
 .mateu-table_condensed td, .mateu-table_condensed th { padding-block: .25rem; }
 .mateu-cell { min-width: 0; }
 .mateu-th-end { flex-direction: row-reverse; }
 .mateu-row_group th, .mateu-row_group td { background: var(--slds-g-color-surface-container-2, #f3f3f3); }
 .mateu-pagination { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: .75rem; }
+.mateu-listing-count { margin-top: .75rem; }
 .mateu-pagination__gap { pointer-events: none; }
 
 /* page header, tabs, nav, tree, timeline, illustration */
@@ -257,8 +270,9 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 .mateu-page-header_nested .slds-page-header__title { font-size: var(--slds-g-font-scale-2, 1.125rem); }
 
 /* toasts: the blueprint's container, above the global header and the layers */
-.mateu-toasts { position: fixed; top: 4.5rem; left: 0; right: 0; z-index: 9600; display: flex; flex-direction: column; align-items: center; gap: .5rem; pointer-events: none; }
+.mateu-toasts { --mateu-toasts-top: 4.5rem; position: fixed; top: var(--mateu-toasts-top); left: 0; right: 0; z-index: 9600; display: flex; flex-direction: column; align-items: center; gap: .5rem; pointer-events: none; }
 .mateu-toasts .slds-notify_toast { pointer-events: auto; min-width: min(30rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); margin: 0; }
+.mateu-toasts--bottom { top: auto; bottom: 1rem; }
 .mateu-toast-actions { margin-top: .25rem; display: flex; gap: 1rem; }
 .mateu-toast-action { color: inherit; text-decoration: underline; padding: 0; line-height: inherit; }
 
@@ -280,11 +294,12 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 .mateu-page > :first-child { gap: var(--slds-g-spacing-3, .75rem) !important; }
 .mateu-page-header-wrap > .mateu-page-header { margin-bottom: 0; }
 /* the list view: the controls on the header's second row, the table joined to the header box */
-.mateu-list-view__controls { width: 100%; }
+.mateu-list-view__controls { width: 100%; padding-block-start: .5rem; }
 .mateu-list-view__controls .mateu-listing-search { justify-content: flex-end; }
 /* Lightning's "Search this list" is a field in that corner, not the whole row (the shared listing stretches it) */
 .mateu-list-view__controls .mateu-listing-search > form[role='search'] { max-width: 28rem; }
-.mateu-list-view > .mateu-page-header { border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: 0; }
+.mateu-list-view.mateu-listing-frame--page > :first-child { margin-block-end: 0; }
+.mateu-list-view > .mateu-page-header { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .mateu-list-view > .mateu-listing-body { margin-block-start: 0; }
 /* the object's icon tile in a page header (a Lightning standard icon: white glyph on its colour) */
 .mateu-object-icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: .25rem; color: #fff; flex: none; }

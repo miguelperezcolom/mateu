@@ -28,6 +28,8 @@ import { useButtonPress } from './useButtonPress';
 import { ActionToolbar } from './ToolbarButton';
 import { FIT_CONTENT, InsideVerticalScroll, PageShowsToolbar, SectionIndex, useEmbeddedChrome, type SectionEntry, type SectionRegistry, useBarTitle, useFitsContent, useScreenHasBack } from './ScrollContext';
 import { uniqueButtons } from './patternGaps';
+import { splitSections } from '../core/pageSections';
+import { TabStrip } from './ContainerRenderer';
 import { bulkBarActionIds, withoutBulkActions } from '../core/bulkBar';
 
 interface ButtonDto {
@@ -114,7 +116,9 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
   // …and «Back to list» stands down when the screen already has a back arrow (RN-26)
   const screenHasBack = useScreenHasBack();
   // …and what a listing of the page draws in its bulk bar (§4) is drawn there, not here
-  const toolbar = chrome === 'NONE' ? [] : withoutBulkActions(withoutRedundantBack(uniqueButtons((metadata['toolbar'] as ButtonDto[]) ?? []), screenHasBack) as unknown as Record<string, unknown>[], bulkBarActionIds(component)) as unknown as ButtonDto[];
+  const allToolbar = chrome === 'NONE' ? [] : withoutBulkActions(withoutRedundantBack(uniqueButtons((metadata['toolbar'] as ButtonDto[]) ?? []), screenHasBack) as unknown as Record<string, unknown>[], bulkBarActionIds(component)) as unknown as ButtonDto[];
+  // the page's parts (a MasterDetailView's) are tabs under the header, not actions of the page
+  const { sections: parts, selected: part, rest: toolbar } = splitSections(allToolbar);
   const buttons = (metadata['buttons'] as ButtonDto[]) ?? [];
   const badges = noHeader ? [] : (metadata['badges'] as { text?: string; color?: string }[]) ?? [];
   const kpis = noHeader ? [] : (metadata['kpis'] as { title?: string; text?: string; tone?: string; dataType?: string; locale?: string }[]) ?? [];
@@ -256,6 +260,14 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
             <ActionToolbar style={styles.toolbar} buttons={toolbar as Record<string, unknown>[]} ctx={ctx} runAction={(id, parameters) => void controller.runAction(id, parameters)} />
           )}
         </View>
+      )}
+
+      {parts.length > 0 && (
+        <TabStrip
+          labels={parts.map((b) => interpolate(b.label ?? '', ctx))}
+          selected={part}
+          onSelect={(i) => i !== part && void controller.runAction(parts[i].actionId as string, (parts[i] as { parameters?: Record<string, unknown> }).parameters)}
+        />
       )}
 
       {headerComponents.length > 0 && (

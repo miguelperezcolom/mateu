@@ -45,8 +45,8 @@ test('the create drawer refuses an empty required field, a bound and a pattern i
   await field(page, 'Code').fill('ab');
   await field(page, 'Code').press('Tab');
   await save.click();
-  await expect(page.getByText('Must be at most 9').first()).toBeVisible();
-  await expect(page.getByText('Invalid format').first()).toBeVisible();
+  await expect(page.getByText('Must be at most 9').filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText('Invalid format').filter({ visible: true }).first()).toBeVisible();
   expect(creates).toHaveLength(0);
 
   // all valid: it is saved and the listing shows it

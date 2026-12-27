@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { declaresSizing, defaultSizingOf, textColumnStartWidth, isCompactColumn, withDefaultColumnSizing } from './columnSizing'
+import { declaresSizing, defaultSizingOf, editorColumnWidth, textColumnStartWidth, isCompactColumn, withDefaultColumnSizing } from './columnSizing'
 
 const col = (metadata: any) => ({ id: metadata.id, metadata: { type: 'GridColumn', ...metadata } })
 
@@ -33,8 +33,11 @@ describe('columnSizing', () => {
         expect(defaultSizingOf({ id: 'notes', dataType: 'string', weight: 0.5 } as any).flexGrow).toBe('0.5')
     })
 
-    it('a text column starts from its header: at least 6rem, a long label at most 40 characters', () => {
+    it('a text column starts from its header: at least 6rem (8rem a link), a long label at most 40 characters', () => {
         expect(textColumnStartWidth('Billing name')).toBe('max(6rem, calc(7.5rem + 3rem))')
+        expect(textColumnStartWidth('Name', true)).toBe('max(8rem, calc(2.5rem + 3rem))')
+        expect(defaultSizingOf({ id: 'name', stereotype: 'link', label: 'Name' } as any).width).toBe('max(8rem, calc(2.5rem + 3rem))')
+        expect(defaultSizingOf({ id: 'name', actionId: 'view', label: 'Name' } as any).width).toBe('max(8rem, calc(2.5rem + 3rem))')
         expect(textColumnStartWidth(undefined)).toBe('max(6rem, calc(0rem + 3rem))')
         expect(textColumnStartWidth('x'.repeat(90))).toBe('max(6rem, calc(25rem + 3rem))')
     })
@@ -94,5 +97,10 @@ describe('columnSizing', () => {
     it('empty or missing columns', () => {
         expect(withDefaultColumnSizing([])).toEqual([])
         expect(withDefaultColumnSizing(undefined as any)).toEqual([])
+    })
+
+    it('a column edited in place has room for its header as well as its editor', () => {
+        expect(editorColumnWidth(6, 'Quantity')).toBe('max(6rem, calc(5rem + 3rem))')
+        expect(editorColumnWidth(9, undefined)).toBe('max(9rem, calc(0rem + 3rem))')
     })
 })

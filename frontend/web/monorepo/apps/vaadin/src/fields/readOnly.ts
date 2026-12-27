@@ -205,7 +205,8 @@ export function renderReadOnlyField(host: MateuField, fieldId: string, value: Fi
                     required="${host.field.required || nothing}"
                     .helperText="${host.helperText()}"
                     data-colspan="${host.field.colspan}"
-            ><vaadin-icon icon="${valueToDisplay?'vaadin:check':'vaadin:minus'}" role="img" aria-label="${chromeText(valueToDisplay ? 'yes' : 'no')}" style="height: var(--lumo-icon-size-m, 1.5rem);"></vaadin-icon>
+                    style="padding-top: 0; padding-bottom: 0;"
+            ><vaadin-icon icon="${valueToDisplay?'vaadin:check':'vaadin:minus'}" role="img" aria-label="${chromeText(valueToDisplay ? 'yes' : 'no')}" style="height: var(--lumo-icon-size-s, 1.25rem); width: var(--lumo-icon-size-s, 1.25rem); vertical-align: middle;"></vaadin-icon>
             </vaadin-custom-field>`
         }
         if (isPasswordField(host.field)) {

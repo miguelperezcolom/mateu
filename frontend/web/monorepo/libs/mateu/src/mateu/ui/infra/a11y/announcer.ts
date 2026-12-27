@@ -21,6 +21,13 @@ const regions = new Map<Politeness, HTMLElement>()
 /** The repeat each region is waiting to put back (see announce). */
 const pendingRepeats = new Map<HTMLElement, ReturnType<typeof setTimeout>>()
 
+/**
+ * How long a message stays: it was said when it arrived, and what is left in the region is read
+ * again by whoever browses the page — "Cannot be empty" beside "Registration complete!".
+ */
+const STAY_MS = 5000
+const staleTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>()
+
 const REGION_STYLE = [
     'position:absolute',
     'width:1px',
@@ -80,6 +87,11 @@ export const announce = (message: string, options: { politeness?: Politeness } =
     // wrote the OLD message over the new one 60 ms later (the newer message was never heard).
     clearTimeout(pendingRepeats.get(region))
     pendingRepeats.delete(region)
+    clearTimeout(staleTimers.get(region))
+    staleTimers.set(region, setTimeout(() => {
+        staleTimers.delete(region)
+        region.textContent = ''
+    }, STAY_MS))
     if (region.textContent === text) {
         region.textContent = ''
         pendingRepeats.set(region, setTimeout(() => {
@@ -95,6 +107,8 @@ export const announce = (message: string, options: { politeness?: Politeness } =
 export const resetAnnouncer = (): void => {
     pendingRepeats.forEach((timer) => clearTimeout(timer))
     pendingRepeats.clear()
+    staleTimers.forEach((timer) => clearTimeout(timer))
+    staleTimers.clear()
     regions.forEach((region) => region.remove())
     regions.clear()
 }

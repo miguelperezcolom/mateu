@@ -48,6 +48,13 @@ describe('the drawer header', () => {
         expect(panel().getAttribute('aria-modal')).toBe('true')
     })
 
+    it('tells the page inside to keep no room for a missing title and to end-align its buttons', async () => {
+        const { root } = await open({ headerTitle: 'New', content: { type: 'ClientSide', id: 'c', children: [], metadata: { type: 'Text', text: 'x' } } })
+        const style = root.querySelector('.content mateu-event-interceptor')!.getAttribute('style')!
+        expect(style).toContain('--mateu-empty-header-space: 0')
+        expect(style).toContain('--mateu-form-buttons-justify: flex-end')
+    })
+
     it('opens on the next frame', async () => {
         const { drawer, panel } = await open({ headerTitle: 'X' })
         await frame()

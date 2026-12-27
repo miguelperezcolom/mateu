@@ -405,7 +405,10 @@ export function formSectionsOf(tree, state, data, opts = {}) {
       // oj-label-value has colspan, and wrapping the control in one misaligns the grid)
       // a DENSE app: the label above the field, and a help line only where it says something
       const dense = appDensity() === 'dense' ? { labelEdge: 'top', assistance: 'reflow' } : null
-      return { ...head, ...dense, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
+      // nothing in it can be edited (a record's view): the layout itself is read-only and JET draws each
+      // field as a value under its label, not as a box that refuses to be edited
+      const readonly = sec.fields.every((f) => !!f.readonly)
+      return { ...head, ...dense, readonly, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
         sectionActions: sec.sectionActions || NO_SECTION_AFFORDANCES,
         hasTitleButtons: !!(sec.titleButtons && sec.titleButtons.length),
         hasFooterButtons: !!(sec.footerButtons && sec.footerButtons.length) }

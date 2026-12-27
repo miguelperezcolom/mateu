@@ -3,6 +3,7 @@ package io.mateu.ijp.ui
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 import com.intellij.ui.components.JBLabel
+import com.intellij.ui.components.JBTabbedPane
 import com.intellij.util.ui.JBUI
 import io.mateu.ijp.api.arr
 import io.mateu.ijp.api.bool
@@ -253,7 +254,7 @@ object PageChrome {
         }
         // Toolbar actions go to the native host toolbar (editor header / tool window title) when the
         // host provides one — the IntelliJ-idiomatic spot; otherwise the inline button row.
-        val toolbar = if (parts.actions) metadata.arr("toolbar") else emptyList()
+        val (sections, toolbar) = (if (parts.actions) metadata.arr("toolbar").toList() else emptyList()).partition(::isSection)
         if (toolbar.isNotEmpty() && !r.ctx.publishToolbar(toolbar)) header.addStacked(buttonRow(r, toolbar), 8)
         // @Fab actions surface as header buttons — the desktop has no floating layer over the editor.
         val fabs = if (parts.actions) metadata.arr("fabs") else emptyList()
@@ -265,7 +266,24 @@ object PageChrome {
         // under the header texts — they were never drawn (drag-rows lost its three drop zones).
         val empty = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode()
         for (c in slotComponents(metadata, "header")) header.addStacked(r.render(c, state ?: empty, data ?: empty), 8)
+        if (sections.isNotEmpty()) header.addStacked(sectionTabs(r, sections, exprCtx), 8)
         return if (header.componentCount > 0) header else null
+    }
+
+    /** A part of the page (a MasterDetailView's `@DetailPart`) travels as a toolbar button that shows it. */
+    private fun isSection(button: JsonNode) = button.text("actionId").startsWith("__md_pick:")
+
+    /** The page's parts as tabs over the content: the primary one is on view (maybe none), choosing another runs its action. */
+    private fun sectionTabs(r: ComponentRenderer, sections: List<JsonNode>, exprCtx: Map<String, Any?>): JComponent {
+        val tabs = JBTabbedPane()
+        for (s in sections) tabs.addTab(plain(Expressions.interpolate(s.text("label"), exprCtx)), JPanel().apply { isOpaque = false; preferredSize = java.awt.Dimension(0, 0) })
+        val current = sections.indexOfFirst { it.text("buttonStyle").equals("primary", ignoreCase = true) }
+        tabs.selectedIndex = current
+        tabs.addChangeListener {
+            val chosen = sections.getOrNull(tabs.selectedIndex)
+            if (chosen != null && tabs.selectedIndex != current) ActionMenus.pressing(r.ctx)(chosen)
+        }
+        return tabs
     }
 
     /** The components a Page/Form carries in `metadata.<slot>` (`header` / `footer`). */

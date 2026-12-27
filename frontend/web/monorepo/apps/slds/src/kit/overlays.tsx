@@ -631,7 +631,7 @@ function DialogRoot({ title, subtitle, onClose, footerButtons, renderHeader, ren
     ? renderFooter({ footerButtons })
     : footerButtons?.length
       ? <DialogFooter>{(footerButtons as P[]).map((b, i) => (
-          <button key={i} type="button" autoFocus={b.autoFocus}
+          <button key={i} type="button" ref={b.ref} autoFocus={b.autoFocus}
             className={cx('slds-button', b.buttonType === 'primary' ? 'slds-button_brand' : b.buttonType === 'danger' ? 'slds-button_destructive' : 'slds-button_neutral')}
             onClick={b.onClick}>{b.content}</button>
         ))}</DialogFooter>
@@ -721,6 +721,9 @@ export function ConfirmProvider({ children }: P) {
   const [pending, setPending] = useState<Pending[]>([])
   const confirm = useCallback((o: ConfirmOptions) => new Promise<boolean>((resolve) => setPending((p) => [...p, { ...o, resolve }])), [])
   const top = pending[pending.length - 1]
+  // what cannot be undone is never one Enter away: the focus starts on the safe answer
+  const destructive = top?.confirmButtonType === 'danger'
+  const start = useRef<HTMLButtonElement>(null)
   const answer = (yes: boolean) => {
     top?.resolve(yes)
     setPending((p) => p.slice(0, -1))
@@ -729,10 +732,10 @@ export function ConfirmProvider({ children }: P) {
     <ConfirmContext.Provider value={confirm}>
       {children}
       {top && (
-        <Dialog title={top.title ?? ''} onClose={() => answer(false)} width="small" role="alertdialog"
+        <Dialog title={top.title ?? ''} onClose={() => answer(false)} width="small" role="alertdialog" initialFocusRef={start}
           footerButtons={[
-            { content: top.cancelButtonContent ?? tx('cancel'), onClick: () => answer(false) },
-            { content: top.confirmButtonContent ?? tx('ok'), buttonType: top.confirmButtonType === 'danger' ? 'danger' : 'primary', onClick: () => answer(true), autoFocus: true },
+            { content: top.cancelButtonContent ?? tx('cancel'), onClick: () => answer(false), ref: destructive ? start : undefined },
+            { content: top.confirmButtonContent ?? tx('ok'), buttonType: destructive ? 'danger' : 'primary', onClick: () => answer(true), ref: destructive ? undefined : start },
           ]}>
           {typeof top.content === 'string' ? <p>{top.content}</p> : top.content}
         </Dialog>

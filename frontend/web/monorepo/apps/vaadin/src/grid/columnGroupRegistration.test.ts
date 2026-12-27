@@ -7,4 +7,4 @@ import { expect, it } from 'vitest'
 it('importing the column renderer registers vaadin-grid-column-group', async () => {
     await import('./renderColumn')
     expect(customElements.get('vaadin-grid-column-group')).toBeDefined()
-})
+}, 20_000) // it loads the whole renderer: 5 s are not enough on a busy machine

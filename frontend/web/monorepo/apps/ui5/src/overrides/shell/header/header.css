@@ -20,7 +20,6 @@
 .mateu-app-pane { position: sticky; top: 3.25rem; height: calc(100vh - 3.25rem); flex: 0 0 auto; z-index: 10; }
 .mateu-app-pane > ui5-side-navigation { height: 100%; }
 .mateu-app-main { flex: 1; min-width: 0; padding: 1rem 2rem 2rem; box-sizing: border-box; outline: none; }
-.mateu-app-main--bare { padding: 0; }
 @media (max-width: 767px) { .mateu-app-main { padding: 1rem; } }
 .mateu-menu-search { padding: 0.5rem; }
 

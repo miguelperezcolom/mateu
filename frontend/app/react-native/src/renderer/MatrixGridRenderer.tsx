@@ -6,7 +6,7 @@ import { Text, TextInput } from '../ui/Text';
 import { materialIconOf } from '../ui/wireIcons';
 import { useViewController } from './MateuViewHost';
 import { theme, themed } from '../theme';
-import { buttonA11y, fieldA11y } from '../a11y/a11y';
+import { buttonA11y, fieldA11y, toggleA11y } from '../a11y/a11y';
 import { confirmationOf } from '../core/actionConfirmation';
 import {
   addColumnLabelOf, attributeValue, cellA11yLabel, cellAtPoint, cellEditor, cellParameters, cellTone, editsOf,
@@ -288,12 +288,8 @@ export function MatrixGridRenderer({ id, metadata, state }: { id?: string; metad
               {toggles.map((t) => (
                 <TouchableOpacity
                   key={t.id}
-                  accessible
-                  accessibilityRole={'togglebutton' as never}
+                  {...toggleA11y(t.on, { disabled: t.locked })}
                   accessibilityLabel={t.label}
-                  accessibilityState={{ checked: t.on, disabled: t.locked }}
-                  aria-checked={t.on}
-                  aria-pressed={t.on}
                   style={[styles.layerToggle, t.on && styles.layerToggleOn]}
                   onPress={() => showLayers(toggleLayer(layers, visible, t.id))}
                 >

@@ -22,6 +22,7 @@ import {
 } from './reduceContexts.mjs'
 import { hostContentBesideHeader, fabsOf, sameProjectedValue, changedOnly, stagedVariables } from './pageProjection.mjs'
 import { globalSearchHitsOf, paletteRowsOfHits } from './globalSearch.mjs'
+import { sectionTabPickedOf } from './core/pageHeader.mjs'
 import { applyLightTheme } from './theme.mjs'
 import { committedValueOf } from './core/rowEditor.mjs'
 import { listingUrlOf, listingUrlPagingOf } from './core/listing.mjs'
@@ -286,11 +287,11 @@ test('a record opened from a listing: its header band as wide as the listing, it
   const host = reg.contexts.__root__
   assert.deepEqual(host.listingFrame, { pageType: 'collection', pageWidth: undefined })
   const layout = pageLayoutOf({ host, bleedingHeader: true, band: true }).vars
-  // header: the listing's full width; body: its fixed column, from the header's left edge
+  // header: the listing's full width; body: its fixed column, centred under it
   assert.equal(layout.mateuHeaderMaxWidth, 'calc(100% - 2 * var(--mateu-page-outer, 24px))')
   assert.equal(layout.mateuBandBoxMargin, '0 auto')
   assert.match(layout.mateuPageMaxWidth, /^min\(1408px/)
-  assert.equal(layout.mateuPageMargin, '-40px auto 0 var(--mateu-page-outer, 24px)')
+  assert.equal(layout.mateuPageMargin, '-40px auto')
   // an edge-to-edge record: an edge header too, never a full one over it
   const edge = pageLayoutOf({ host: { ...host, pageWidth: 'edgeToEdge' }, bleedingHeader: true, band: false }).vars
   assert.equal(edge.mateuHeaderMaxWidth, edge.mateuPageMaxWidth)
@@ -499,6 +500,27 @@ test('after the answer: host re-rendered, touched, or only messages', () => {
   assert.ok(onlyMessagesAnswer({ lastIncrement: { fragments: [], commands: [], messages: [{}] }, events: [] }))
   assert.ok(!onlyMessagesAnswer({ lastIncrement: { fragments: [], commands: [] }, events: [], hostRepainted: true }))
   assert.ok(!onlyMessagesAnswer({ lastIncrement: { fragments: [{}] }, events: [] }))
+})
+
+test('the sections of a MasterDetailView are tabs under the header, none of its actions', () => {
+  const button = (actionId, label, chroming = 'outlined') => ({ actionId, label, chroming })
+  const headerOf = (...hostToolbar) => pageHeaderOf({ host: { tree: null }, hostEntity: null, summary: { title: 'Order', trail: [] }, hostToolbar, showHeader: true, pageWidth: 'fixed', gopOn: false }).header
+  const h = headerOf(button('__md_pick:customer', 'Customer', 'callToAction'), button('__md_pick:items', 'Items'))
+  assert.equal(h.primary.display, 'off', 'no section in the header, nor in a phone\'s bottom bar')
+  assert.deepEqual(h.secondary, [], 'nor in "…"')
+  assert.deepEqual(h.sectionTabs.tabs.map((t) => [t.label, t.actionId]), [['Customer', '__md_pick:customer'], ['Items', '__md_pick:items']])
+  assert.equal(h.sectionTabs.selected, h.sectionTabs.tabs[0].id)
+  // the page's own actions stay where they were; none selected (NoSelection.EMPTY) selects nothing
+  const mixed = headerOf(button('print', 'Print'), button('save', 'Save'), button('__md_pick:items', 'Items'))
+  assert.equal(mixed.primaryId, 'save')
+  assert.deepEqual(mixed.secondary.map((b) => b.id), ['print'])
+  assert.equal(mixed.sectionTabs.selected, null)
+  assert.equal(headerOf(button('save', 'Save')).sectionTabs.on, false, 'a page without sections has no bar')
+  // what a pick runs: the user's, on another section
+  const [customer, items] = h.sectionTabs.tabs
+  assert.equal(sectionTabPickedOf(h.sectionTabs, { value: items.id, updatedFrom: 'internal' }), items)
+  assert.equal(sectionTabPickedOf(h.sectionTabs, { value: items.id, updatedFrom: 'external' }), null)
+  assert.equal(sectionTabPickedOf(h.sectionTabs, { value: customer.id, updatedFrom: 'internal' }), null)
 })
 
 test('the page chains are thin: they take the projection and the plan from the bridge', () => {

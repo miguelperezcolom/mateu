@@ -38,8 +38,8 @@ const BUTTON_VARIANT: Record<string, string> = {
   default: 'slds-button_neutral',
   primary: 'slds-button_brand',
   danger: 'slds-button_destructive',
-  invisible: '',
-  link: '',
+  invisible: 'mateu-button_text',
+  link: 'mateu-button_text',
   outline: 'slds-button_outline-brand',
 }
 

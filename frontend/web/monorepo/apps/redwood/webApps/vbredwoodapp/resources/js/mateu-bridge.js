@@ -6474,7 +6474,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // oj-label-value has colspan, and wrapping the control in one misaligns the grid)
         // a DENSE app: the label above the field, and a help line only where it says something
         const dense = appDensity() === 'dense' ? { labelEdge: 'top', assistance: 'reflow' } : null
-        return { ...head, ...dense, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
+        // nothing in it can be edited (a record's view): the layout itself is read-only and JET draws each
+        // field as a value under its label, not as a box that refuses to be edited
+        const readonly = sec.fields.every((f) => !!f.readonly)
+        return { ...head, ...dense, readonly, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
           sectionActions: sec.sectionActions || NO_SECTION_AFFORDANCES,
           hasTitleButtons: !!(sec.titleButtons && sec.titleButtons.length),
           hasFooterButtons: !!(sec.footerButtons && sec.footerButtons.length) }
@@ -7407,6 +7410,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const m = view.grid
     const refs = view.refs
     const layered = Object.keys(refs).length > 0
+    const narrow = matrixOnPhone()
     const gridId = stateId.replace(/[^A-Za-z0-9_-]/g, '_')
     const columns = m.columns || []
     const attributeColumns = m.attributeColumns || []
@@ -7428,9 +7432,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const keyOfRow = {}
     const expanded = []
     const cellsOf = (row, key, depth) => {
-      // a layer's sub-row names its row once (on the first) and its layer on each
-      const heading = row.layerLabel ? (row.layerFirst ? row.label || '' : row.layerLabel) : (row.label || '')
-      const out = { id: key, label: heading, _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
+      // a layer's sub-row names its row AND its layer, each of them: the grid scrolls inside its frame,
+      // and «Sold» alone could not be told whose it is once the first one was out of sight
+      // (a phone's narrow heading has the layer on a line of its own)
+      const out = { id: key, label: row.layerLabel && narrow ? `${row.rowLabel}\n${row.layerLabel}` : row.label || '', _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
       attributeColumns.forEach((col, i) => { out['a' + i] = (row.attributes || {})[col.id] == null ? '' : String(row.attributes[col.id]) })
       rows.push({ id: row.id, key, label: row.label || '', depth, editable: !!row.editable, editor: row.editor || null, cells: row.cells || [] })
       keyOfRow[row.id] = key
@@ -7575,6 +7580,33 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       lines: spacing.line > 1.3 ? Math.ceil(2 * 12 * spacing.line + 4) + 'px' : '' }
   }
 
+  const windowWidthNow = () => (typeof window !== 'undefined' && window.innerWidth) || 1440
+  /** Whether the window is a phone's, where the ordinary heading column (14rem) left one day in view. */
+  function matrixOnPhone(windowWidth = windowWidthNow()) { return windowWidth < 600 && appDensity() !== 'dense' }
+
+  /** What a phone's page and the grid's border take from the window, a 16px character and a cell's padding. */
+  const PHONE_GUTTERS = 34
+  const PHONE_CHAR = 9
+  const PHONE_CELL_PAD = 16
+
+  /**
+   * A matrix's widths on a phone, in px: the columns as narrow as their widest text allows (80–104px) and
+   * the row heading what is left beside three whole ones (two under 360px), its text on two lines.
+   */
+  function phoneMatrixWidths(spec, windowWidth = windowWidthNow(), spacing = readerTextSpacing()) {
+    const char = PHONE_CHAR + spacing.letter
+    const longest = (texts) => texts.reduce((n, t) => Math.max(n, String(t == null ? '' : t).length), 0)
+    const cells = spec.rows.flatMap((r) => r.cells || [])
+    const text = Math.max(longest(cells.map((c) => c && c.value)), longest(spec.columns.flatMap((c) => String(c.label || '').split(' '))))
+    const column = Math.min(104, Math.max(80, Math.ceil(text * char + PHONE_CELL_PAD + (cells.some((c) => c && c.icon) ? 20 : 0))))
+    const whole = windowWidth < 360 ? 2 : 3
+    const header = Math.min(224, Math.max(104, Math.floor((windowWidth - PHONE_GUTTERS - whole * column) / spec.rowHeaderKeys.length)))
+    // two lines: a layer's under its row's name, or a name that does not fit in one
+    const twoLines = spec.layers.length >= 2
+      || longest(spec.rows.map((r) => r.label).concat(spec.sectionLabels || [])) * char + PHONE_CELL_PAD > header
+    return { header: header + 'px', column: column + 'px', rowHeight: twoLines ? 3.5 : 2.375 }
+  }
+
   /** The data tree the row filter keeps (sections only while one of their rows is kept). */
   function matrixFilteredData(spec, text) {
     if (!String(text == null ? '' : text).trim()) return spec.data
@@ -7703,8 +7735,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a layered grid's sub-rows count once per cell (the selection names cells, not layers)
     const count = matrixSelectedCount(spec.layered ? matrixSelectionOfRows(spec.refs, drawnEntries) : drawnEntries)
     const selectable = spec.selection !== 'none'
+    // the frame ends where the columns end: at the page's whole width it kept a blank band after the last
+    // one. (Its figures stay close enough to be read across; with many columns the page is the limit.)
+    const phone = matrixOnPhone() ? phoneMatrixWidths(spec) : null
+    const headerWidth = dense ? denseWidths.header : phone ? phone.header : '14rem'
+    const cellWidth = dense ? denseWidths.column : phone ? phone.column : '6.5rem'
+    const rowHeight = phone ? phone.rowHeight : 2.375
+    const grouped = spec.columnHeaders.some((h) => h && h.children)
+    const tall = dense ? 2.5 + (grouped ? 1.5 : 0) + displayRows.length * 1.5 > 40 : 3 + (grouped ? 2.25 : 0) + displayRows.length * rowHeight > 36
+    const frameWidth = `(${spec.rowHeaderKeys.length} * ${headerWidth} + ${spec.columns.length} * ${cellWidth} + ${tall ? '1rem' : '2px'})`
     return {
       isMatrix: true,
+      boxClass: phone && spec.layers.length >= 2 ? 'mateu-matrix-stacked' : '',
+      // the bars over the grid end with it, but keep room for their own controls
+      boxStyle: { maxWidth: `max(40rem, calc${frameWidth})` },
       gridId: 'mateuMatrix-' + spec.gridId,
       matrixId: spec.gridId,
       // the key of the grid's state entries (`<id>_selection`, `<id>_edits`): the component's id as sent
@@ -7760,11 +7804,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       })),
       // height to fit (header(s) + visible rows), with a ceiling: the grid scrolls inside
       // (an OBJECT: JET's :style does not accept the CSS string)
-      gridStyle: { width: '100%', height: dense
+      gridStyle: { width: '100%', maxWidth: `calc${frameWidth}`, height: dense
         ? Math.min(40, 2.5 + (spec.columnHeaders.some((h) => h && h.children) ? 1.5 : 0) + displayRows.length * 1.5) + 'rem'
-        : Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
-      rowHeaderWidth: 'width:' + (dense ? denseWidths.header : '14rem'),
-      columnWidth: 'width:' + (dense ? denseWidths.column + (denseWidths.lines ? ';height:' + denseWidths.lines : '') : '6.5rem'),
+        : Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * rowHeight) + 'rem' },
+      rowHeaderWidth: 'width:' + headerWidth + (rowHeight > 2.375 ? `;height:${rowHeight}rem` : ''),
+      columnWidth: 'width:' + cellWidth + (dense && denseWidths.lines ? ';height:' + denseWidths.lines : ''),
       provider: matrixProviderFactory ? matrixProviderFactory(spec) : null,
       // the tone goes on the grid CELL (not on the text): JET asks for the class per context
       cellClassName: (ctx) => {
@@ -9415,12 +9459,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /**
-   * The body of a record under its listing's wider header (recordFrameOf): its own width, starting on the
-   * header's left edge — not on the window's, where it left its title 24px to the right of its fields.
+   * The body of a record under its listing's wider header (recordFrameOf): its own width, centred under
+   * the header, never wider than it — one narrower than its header, against its left edge, left all the
+   * empty room on one side.
    */
   function recordBodyStyleOf(frame, { drawerNav = false } = {}) {
     const left = frame.header === 'edgeToEdge' ? '0px' : pageOuterOf(drawerNav)
-    return { maxWidth: `min(${frame.body === 'fixed' ? '1408px' : '100%'}, calc(100% - 2 * ${left}))`, margin: `0 auto 0 ${left}`, padding: '24px' }
+    return { maxWidth: `min(${frame.body === 'fixed' ? '1408px' : '100%'}, calc(100% - 2 * ${left}))`, margin: '0 auto', padding: '24px' }
   }
 
 
@@ -9652,6 +9697,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     else if (hasGroups) mode = 'topbar'
     return {
       mode,
+      // the bottom tab bar is there for its tabs: an app with no menu (one page behind its url) had an empty
+      // dark band across the window, over the bar where a phone keeps the page's own actions
+      tabs: mode === 'tabs' && items.length > 0,
       title: shell.title || '',
       items,
       menuTree,
@@ -13116,8 +13164,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a box inside another, which is how any screen with tabs or with a
     // table inside looked — whereas a normal record (the form branch) has none. With a
     // title it is a real card and is respected, same as when there are several.
-    if (merged.length === 1 && merged[0].isCard && !cardHasTitle(merged[0])) {
-      merged = [{ ...merged[0], isCard: false, isPlain: true }]
+    // So is the only card of a wizard's step, between its progress bar and its Back / Next: the fields
+    // stood inside a second box, off the edges of both.
+    const cards = merged.filter((block) => block.isCard)
+    const furniture = (block) => block.items.every((atom) => atom.isProgressBar || atom.isProgress || atom.isButtons)
+    if (cards.length === 1 && !cardHasTitle(cards[0]) && merged.every((block) => block === cards[0] || furniture(block))) {
+      merged = merged.map((block, i) => (block !== cards[0] ? block
+        : { ...block, isCard: false, isPlain: true, ...(i ? { blockClass: block.blockClass + ' oj-sm-margin-4x-top' } : {}) }))
     }
     return merged.length ? merged : null
   }
@@ -13601,6 +13654,46 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // (`cancelBooking`) ended up turned into the header's back link.
   const isBackButton = (button) => !!button && (
     BACK_ACTIONS[button.actionId] || /^cancel-/.test(String(button.actionId || '')))
+
+  /** A SECTION of a MasterDetailView (Customer | Items): not one of the page's actions, a tab. */
+  const SECTION_ACTION = '__md_pick:'
+  const isSectionButton = (button) => !!button && String(button.actionId || '').startsWith(SECTION_ACTION)
+
+  /** The page's sections as an oj-tab-bar: the primary one is on screen (none: NoSelection.EMPTY). */
+  function sectionTabsOf(toolbar) {
+    const tabs = (toolbar || []).filter(isSectionButton).map((b, i) => ({
+      id: 'mateuSection-' + i, actionId: b.actionId, route: b.route || '', label: b.label,
+      selected: b.chroming === 'callToAction', cls: b.disabled ? 'oj-disabled' : '' }))
+    const current = tabs.find((t) => t.selected)
+    const selected = current ? current.id : null
+    // `bars`: the page stamps the whole bar anew when it changes (oj-tab-bar does not re-read its items)
+    return { on: tabs.length > 0, selected, tabs, bars: tabs.length ? [{ selected, tabs }] : [] }
+  }
+
+  /** The section a click or Enter on the bar chose, or null (the bar's own echo, the one on screen). */
+  function sectionTabPickedOf(sections, detail) {
+    if (!sections || !detail || (detail.updatedFrom && detail.updatedFrom !== 'internal')) return null
+    if (!detail.value || detail.value === sections.selected) return null
+    return (sections.tabs || []).find((t) => t.id === detail.value) || null
+  }
+
+  /** After a pick: the bar on the section on screen, its tab focused unless the user went elsewhere. */
+  function settleSectionTabs(sectionsNow, doc = typeof document !== 'undefined' ? document : null, wait = setTimeout) {
+    let tries = 20
+    const apply = () => {
+      const sections = sectionsNow()
+      const bar = doc.getElementById('mateuSectionTabs')
+      if (!sections || !sections.on) return
+      const item = bar && sections.selected && doc.getElementById(sections.selected)
+      const tab = item && item.querySelector('[role="tab"]')
+      // a new bar is drawn some ticks after the page: it is waited for, not guessed
+      if (!bar || (sections.selected && !tab)) { if (tries-- > 0) wait(apply, 100); return }
+      if (bar.selection !== sections.selected) bar.selection = sections.selected
+      const active = doc.activeElement
+      if (tab && tab !== active && (!active || active === doc.body || bar.contains(active))) tab.focus({ preventScroll: true })
+    }
+    if (doc) wait(apply, 100)
+  }
 
   /** The toolbar's BACK button, if any: in RDS that is not one more action, it is the
    *  header's `goToParent` affordance — putting it among the secondaries hides it in the
@@ -30802,6 +30895,85 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // The edit IN PROGRESS: what the user has typed in a field that has not committed its value yet.
+  //
+  // An Oracle JET input announces its value (`valueChanged`) on blur or Enter; until then the text lives
+  // only in the native control. Everything that asks before unsaved work is lost listened to that
+  // committed value, so the FIRST field of a form was unprotected while the focus was in it: Esc, the
+  // browser's Back or a reload threw the text away with no question. Here the raw text is compared with
+  // what the control showed when the focus entered it. Nothing is converted or written anywhere: the
+  // draft still takes the committed value, through the component's converter.
+
+  let typing = new Map() // field element → { control, before, committed }
+
+  const SELECT_TAGS = 'oj-select-one,oj-select-many,oj-select-single,oj-select-multiple,oj-c-select-single,oj-c-select-multiple'
+
+  const typedControl = (event) => {
+    try { return event.composedPath()[0] || event.target } catch (_) { return event.target }
+  }
+
+  const isTextControl = (node) => !!node && (node.tagName === 'TEXTAREA'
+    || (node.tagName === 'INPUT' && !/^(checkbox|radio|file|range|color|button|submit)$/i.test(node.type || '')))
+
+  /** The Mateu field a control edits (`data-field-id`), or null: a search box or a filter is not one,
+   *  and what is typed in a select only narrows its options. */
+  const typedFieldOf = (node) => (!isTextControl(node) || !node.closest || node.closest(SELECT_TAGS) ? null : node.closest('[data-field-id]'))
+
+  /** Hears the typing of every field of the document. Once per document. */
+  function installEditTracker(doc = (typeof document !== 'undefined' ? document : null)) {
+    if (!doc || doc.__mateuEditTracker) return
+    doc.__mateuEditTracker = true
+    let shown = null // what the focused control showed when the focus entered it
+    doc.addEventListener('focusin', (event) => {
+      const control = typedControl(event)
+      shown = isTextControl(control) ? { control, text: control.value } : null
+    }, true)
+    doc.addEventListener('input', (event) => {
+      const control = typedControl(event)
+      const field = typedFieldOf(control)
+      const entry = field && typing.get(field)
+      if (!field || (entry && !entry.committed)) return
+      typing.set(field, { control, before: shown && shown.control === control ? shown.text : '' })
+    }, true)
+    // committed: from here on it is the draft's, which has its own flags. But a chain writes the draft, some
+    // time later: Tab and Esc in a row found neither. The chain says when it has it (editTaken); a field
+    // no such chain listens to is let go of by itself
+    doc.addEventListener('valueChanged', (event) => {
+      const field = event.target && event.target.closest && event.target.closest('[data-field-id]')
+      const entry = field && typing.get(field)
+      if (!entry) return
+      entry.committed = true
+      shown = { control: entry.control, text: entry.control.value }
+      setTimeout(() => { if (typing.get(field) === entry) typing.delete(field) }, 1000)
+    }, true)
+  }
+
+  /** A chain has written the committed value in its draft and marked it as unsaved. */
+  function editTaken(event) {
+    const target = event && event.target
+    const field = target && target.closest && target.closest('[data-field-id]')
+    const entry = field && typing.get(field)
+    if (entry && entry.committed) typing.delete(field)
+  }
+
+  /** The fields still on screen whose text differs from what they showed, inside `within` (a selector) if given. */
+  function editsInProgress(within = '') {
+    const fields = []
+    for (const [field, { control, before }] of typing) {
+      if (!field.isConnected || !control.isConnected) typing.delete(field)
+      else if (control.value !== before && (!within || field.closest(within))) fields.push(field)
+    }
+    return fields
+  }
+
+  /** The user chose to discard what was typed: it is not asked about again. */
+  function forgetEditsInProgress() {
+    typing = new Map()
+  }
+
+
+
+
 
 
 
@@ -31119,12 +31291,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function confirmLeaveAction(actionId, vars, win = (typeof window !== 'undefined' ? window : undefined), parameters = undefined) {
     if (!vars) return true
     const top = topOverlayContextOf(vars.mateuRegistry)
-    const dirty = top ? !!top.dirty : (!!vars.mateuDirty || pageMarkedDirty(vars.mateuRegistry))
+    const dirty = typingLeavesUnsavedChanges(vars.mateuRegistry, { overlay: !!top })
+      || (top ? !!top.dirty : (!!vars.mateuDirty || pageMarkedDirty(vars.mateuRegistry)))
     if (!dirty) return true
     if (!isLeaveAction(actionId, screenActionIdsOf(vars.mateuRegistry))) return true
     // the conflict dialog's Reload already said it drops the edits: no second question
     if (isConflictDialogAnswer(parameters)) return true
     if (!win || typeof win.confirm !== 'function' || !win.confirm(chromeText('unsavedLeave'))) return false
+    forgetEditsInProgress()
     if (top) vars.mateuRegistry = withOverlayDirty(vars.mateuRegistry, false)
     else { vars.mateuDirty = false; vars.mateuRegistry = withPageClean(vars.mateuRegistry) }
     return true
@@ -31164,7 +31338,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * replacing the screen asks about. The web's `dirtyGuard.dirty`.
    */
   function hasUnsavedChanges(vars) {
-    return !!vars && (!!vars.mateuDirty || pageMarkedDirty(vars.mateuRegistry) || overlaysHoldUnsavedChanges(vars.mateuRegistry))
+    return !!vars && (!!vars.mateuDirty || pageMarkedDirty(vars.mateuRegistry) || overlaysHoldUnsavedChanges(vars.mateuRegistry)
+      || typingLeavesUnsavedChanges(vars.mateuRegistry) || typingLeavesUnsavedChanges(vars.mateuRegistry, { overlay: true }))
+  }
+
+  const OVERLAY_PANELS = '#mateuDrawerPanel,#mateuModal'
+
+  /**
+   * Is something being typed — not committed by its field yet (editing.mjs) — where an edit leaves
+   * unsaved changes (fieldEditLeavesUnsavedChanges)? `overlay`: in the open drawer or dialog; else in the
+   * page, or in an island of it.
+   */
+  function typingLeavesUnsavedChanges(reg, { overlay = false } = {}) {
+    return editsInProgress().some((field) => !!field.closest(OVERLAY_PANELS) === overlay
+      && fieldEditLeavesUnsavedChanges(reg, { overlay, islandId: overlay ? '' : surfaceOfNode(field) }))
   }
 
   /** The server said the PAGE has unsaved changes (a MarkAsDirty aimed at the host context: the
@@ -31258,6 +31445,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function confirmNavigationAway(vars, win = (typeof window !== 'undefined' ? window : undefined)) {
     if (!hasUnsavedChanges(vars)) return true
     if (!win || typeof win.confirm !== 'function' || !win.confirm(chromeText('unsavedLeave'))) return false
+    forgetEditsInProgress()
     vars.mateuDirty = false
     vars.mateuRegistry = withPageClean(withoutOverlays(vars.mateuRegistry))
     return true
@@ -31532,15 +31720,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // the open create/edit drawer has unsaved edits and hands it to the page as a `mateuDrawerLeave`
   // event (on-mateu-drawer-leave), which asks through the banner.
 
+
   let drawerUnsaved = false
+  // only this template asks before it is left (tree.mjs spectraDrawerOf)
+  const CREATE_EDIT = 'oj-sp-create-edit-drawer-template'
 
   /** The chains say whether the open create/edit drawer has unsaved edits (false on open/close). */
   function noteDrawerUnsaved(flag) {
     drawerUnsaved = !!flag
   }
 
-  function isDrawerUnsaved() {
-    return drawerUnsaved
+  /** Unsaved edits in the open drawer: the committed ones, and the one still being typed. */
+  function isDrawerUnsaved(panel = null) {
+    return drawerUnsaved || (!!panel && !!panel.querySelector && !!panel.querySelector(CREATE_EDIT) && typingInDrawer())
+  }
+
+  /** Is something typed in the drawer that its field has not committed yet? */
+  function typingInDrawer() {
+    return editsInProgress('#mateuDrawerPanel').length > 0
   }
 
   const sameValue = (a, b) => {
@@ -31566,7 +31763,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     doc.__mateuDrawerGuard = true
     doc.addEventListener('ojBeforeClose', (event) => {
       const panel = event.target
-      if (!panel || panel.id !== 'mateuDrawerPanel' || !drawerUnsaved) return
+      if (!panel || panel.id !== 'mateuDrawerPanel' || !isDrawerUnsaved(panel)) return
       event.preventDefault()
       // …and the page's own ojBeforeClose listener (mateuDrawerDismissed) must not hear it: it would
       // drop the overlay the popup is keeping open
@@ -41665,7 +41862,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const previous = previousState ? previousState._route : undefined
     if (flip == null || flip === previous) return null
     const outbound = nextCtx.outbound || {}
-    return composeInnerRoute(mediatorBaseOf(outbound, fallbackRoute), flip)
+    // a page whose `_route` is the WHOLE route (a MasterDetailView: /order → /order/__md/items) answers it
+    // whole again: put after the base it was /order/order/__md/items, one level more with every pick
+    const base = mediatorBaseOf(outbound, fallbackRoute)
+    const root = base.split('?')[0]
+    const within = (r) => root.length > 1 && root.startsWith('/') && (r === root || String(r || '').startsWith(root + '/'))
+    if (within(previous) && within(flip)) return flip
+    return composeInnerRoute(base, flip)
   }
 
   // ── a mount whose @UI is not an App ───────────────────────────────────────────────────────────
@@ -46774,8 +46977,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeader, pageWidth, gopOn, iopOn = false, listing, route }) {
     const showBand = showHeader && pageWidth !== 'edgeToEdge'
     const showListBand = !!listing && pageWidth !== 'edgeToEdge'
-    const primaryBtn = primaryToolbarButton(hostToolbar)
-    const backBtn = backToolbarButton(hostToolbar)
+    // a MasterDetailView's sections are tabs under the header (sectionTabs), none of its actions
+    const headerActions = hostToolbar.filter((b) => !isSectionButton(b))
+    const primaryBtn = primaryToolbarButton(headerActions)
+    const backBtn = backToolbarButton(headerActions)
     const parentCrumbNav = backBtn ? undefined : parentCrumb(summary.trail)
     const switcher = pageSwitcherOf(host)
     const baseFacts = hostEntity ? hostEntity.facts : pageKpisOf(host)
@@ -46870,7 +47075,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // a primary / back that NAVIGATES (RouteLink button): headerPrimary / headerGoToParent go there
       primaryRoute: primaryBtn && primaryBtn.route ? primaryBtn.route : '',
       backRoute: backBtn && backBtn.route ? backBtn.route : '',
-      secondary: hostToolbar.filter((b) => b !== primaryBtn && b !== backBtn)
+      sectionTabs: sectionTabsOf(hostToolbar),
+      secondary: headerActions.filter((b) => b !== primaryBtn && b !== backBtn)
         .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled' } : {}) })),
       // oj-sp-item-overview has no primary action of its own: its EDIT action (spEdit) is the page's
       // primary when that primary edits; the other actions are buttons in its body (itemOverviewActionsOf)
@@ -51311,7 +51517,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installKeys', 'installHover', 'installBpmn', 'installCookieConsent', 'installContextMenus',
     'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
-    'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installRowsInPlace', 'installBulkBars',
+    'installEditTracker', 'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installRowsInPlace', 'installBulkBars',
     'installFieldActions', 'installLevelSwitchers',
   ])
 
@@ -52071,7 +52277,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     withListingPeers,
     drawerHasUnsavedChanges,
     noteDrawerUnsaved,
+    typingInDrawer,
     installDrawerGuard,
+    // what is being typed and no field has committed yet (editing.mjs)
+    installEditTracker,
+    editTaken,
+    forgetEditsInProgress,
     EMPTY_OVERLAY,
     dynFormMetadataOf,
     actionsOf,
@@ -52317,6 +52528,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     pageToolbarOf,
     primaryToolbarButton,
     backToolbarButton,
+    sectionTabPickedOf,
+    settleSectionTabs,
     entityHeaderOf,
     pageKpisOf,
     pageSubtitleOf,

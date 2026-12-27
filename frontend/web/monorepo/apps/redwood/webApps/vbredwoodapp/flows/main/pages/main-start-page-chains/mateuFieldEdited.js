@@ -62,10 +62,12 @@ define([
         const drawerNow = $application.variables.mateuDrawer || {};
         bridge.noteDrawerUnsaved(!!(drawerNow.sp && drawerNow.sp.isCreateEdit) && $application.variables.mateuDrawerOpen
           && bridge.drawerHasUnsavedChanges(drawerNow, draft));
+        bridge.editTaken(event);
       } else {
         if (bridge.fieldEditLeavesUnsavedChanges($application.variables.mateuRegistry)) {
           $application.variables.mateuDirty = true;
         }
+        bridge.editTaken(event);
         const draft = Object.assign({}, $page.variables.mateuDraft);
         const hostState = (($application.variables.mateuRegistry.contexts || {})[bridge.HOST_ID] || {}).state || {};
         // one END of a date range (`<field>#from|to`) edits the whole {from, to}

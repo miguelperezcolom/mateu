@@ -26,7 +26,7 @@ import type Component from "@mateu/shared/apiClients/dtos/Component.ts";
 import { interpolate, literalText, possiblyHtml } from './interpolation'
 import { notePageTitle } from './windowTitle'
 import { plainText } from './navTree'
-import { isBackButton, isNavButton } from './toolbarButtonKinds'
+import { isBackButton, isNavButton, isSectionButton } from './toolbarButtonKinds'
 import { currentRoute, leaveToRoute, navigateToRoute } from './rowRoute'
 import { peerRouteLeavesApp } from './peerNavigation'
 import '@infra/presence/mateu-presence-chip.ts'
@@ -594,7 +594,8 @@ export class MateuContentHeader extends LitElement {
         // no declared peer navigation: the automatic one, for a record reached from a collection
         const peerNav = declaredPeerNav ?? this.automaticPeerNav(metadata)
 
-        const toolbar: Button[] = metadata.toolbar ?? []
+        const sections = (metadata.toolbar ?? []).filter((b: Button) => isSectionButton(b.actionId))
+        const toolbar: Button[] = (metadata.toolbar ?? []).filter((b: Button) => !isSectionButton(b.actionId))
         // Back reads as a chevron before the title — but only where there IS a title to put it
         // before. A header rendering no title (noHeader) keeps it as an ordinary button, because a
         // lone glyph floating in a toolbar names nothing.
@@ -628,7 +629,7 @@ export class MateuContentHeader extends LitElement {
         // Nothing to draw (a listing page whose title lives in the listing itself): say so, so the
         // page drops the gap it keeps between a header and its body — an empty header plus that
         // gap left ~40px of nothing above a listing's own title.
-        this.toggleAttribute('data-empty', crumbs.length === 0 && !metadata.noHeader && !hasMainHeader)
+        this.toggleAttribute('data-empty', crumbs.length === 0 && !metadata.noHeader && !hasMainHeader && sections.length === 0)
         return html`
             ${crumbs.length > 0 ? html`
                 <nav class="breadcrumbs-bar" aria-label="${chromeText('breadcrumb')}">
@@ -713,7 +714,23 @@ export class MateuContentHeader extends LitElement {
                     ${metadata.badges.map((b) => renderBadgeMetadata(b, this.state ?? {}, this.data ?? {}, { pill: true }))}
                 </div>
             ` : nothing}
+            ${sections.length > 0 ? this.renderSections(sections, this.evalLabel(metadata.title ?? '')) : nothing}
         `
+    }
+
+    /** The page's parts as tabs (isSectionButton): choosing one runs its action. */
+    private renderSections(sections: Button[], ariaLabel: string) {
+        const labels = sections.map(b => this.evalLabel(b.label))
+        const selected = sections.findIndex(b => b.buttonStyle === 'primary')
+        const select = (index: number, event: Event) => {
+            if (index !== selected) this.pressBtn(sections[index], this.actionScope(), event)
+        }
+        const custom = componentRenderer.get()?.renderSectionTabs?.(labels, selected, select, ariaLabel)
+        return html`<div class="section-tabs">${custom ?? html`
+            <nav class="section-tabs-row" aria-label="${ariaLabel}">
+                ${labels.map((label, i) => html`<button class="section-tab" aria-current="${i === selected ? 'true' : nothing}"
+                    @click="${(e: Event) => select(i, e)}">${label}</button>`)}
+            </nav>`}</div>`
     }
 
     static styles = [factActionStyles, css`
@@ -727,6 +744,17 @@ export class MateuContentHeader extends LitElement {
            section/card already provides top spacing, so suppress this header's own padding-top. */
         :host([data-nested]) {
             padding-top: 0;
+        }
+
+        /* nothing to show: in a drawer or a dialog (overlayContent.ts) it takes no room either */
+        :host([data-empty]) {
+            padding-top: var(--mateu-empty-header-space, var(--lumo-space-m));
+        }
+
+        /* a page's title has one size, on a listing (mateu-table-crud) and on a form */
+        .header-title-block h2 {
+            font-size: var(--mateu-page-title-size, var(--lumo-font-size-xl, 1.375rem));
+            font-weight: 600;
         }
 
         /* The way back: a chevron sitting before the title, at its optical size rather than a
@@ -899,6 +927,15 @@ export class MateuContentHeader extends LitElement {
             align-self: center;
             margin: 0 4px;
         }
+
+        .section-tabs { width: 100%; min-width: 0; margin-block: var(--lumo-space-xs, .25rem) var(--lumo-space-m, 1rem); }
+        .section-tabs-row { display: flex; overflow-x: auto; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); }
+        .section-tab {
+            font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer;
+            padding: .5rem .75rem; border: none; border-bottom: 2px solid transparent;
+            background: none; color: var(--lumo-secondary-text-color, #5a6270);
+        }
+        .section-tab[aria-current] { color: var(--lumo-primary-text-color, #1676f3); border-bottom-color: currentColor; }
 
         /* DS-neutral toolbar button (the Vaadin adapter overrides via renderToolbarButton) */
         .mtb {

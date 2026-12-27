@@ -31,6 +31,8 @@ class BuiltInTextsTest {
   @Test
   void ownWordsFollowTheLanguageAndOthersStayAsWritten() {
     assertThat(BuiltInTexts.ownWord("Save", "fr")).isEqualTo("Enregistrer");
+    assertThat(BuiltInTexts.ownWord("Next", "es")).isEqualTo("Siguiente");
+    assertThat(BuiltInTexts.ownWord("Back", "it")).isEqualTo("Indietro");
     assertThat(BuiltInTexts.ownWord("Cancel", "de")).isEqualTo("Abbrechen");
     assertThat(BuiltInTexts.ownWord("Delete", "pt")).isEqualTo("Excluir");
     assertThat(BuiltInTexts.ownWord("{0} records deleted", "it")).isEqualTo("{0} record eliminati");

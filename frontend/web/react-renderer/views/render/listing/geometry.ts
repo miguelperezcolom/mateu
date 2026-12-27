@@ -1,5 +1,10 @@
 import { NUMERIC, type Dict } from '@mr/listing/rows'
-import { declaresSizing, isCompactColumn, textColumnStartWidth } from '@infra/ui/columnSizing'
+import { declaresSizing, editorColumnWidth, isCompactColumn, isLinkColumn, textColumnStartWidth } from '@infra/ui/columnSizing'
+import { editorWidthRem } from '@infra/ui/gridRows'
+
+const EDITOR_BY_TYPE: Dict = { bool: 'boolean', boolean: 'boolean', integer: 'integer', long: 'integer', number: 'number', double: 'number', decimal: 'number', money: 'number', date: 'date', dateTime: 'datetime', time: 'time' }
+/** The control a cell is edited with, when the wire does not name it. */
+const editorOf = (dataType: string): string => (EDITOR_BY_TYPE[dataType] as string | undefined) ?? 'text'
 
 /**
  * A column's geometry on Primer's DataTable, from what the wire says (GridColumnDto):
@@ -23,9 +28,13 @@ export function columnGeometry(meta: Dict, dataType: string): { width?: string; 
       : NUMERIC.has(dataType) ? 'end' : undefined
   const centered = declared === 'center'
   if (!declaresSizing(meta as never)) {
+    // edited in the listing: never narrower than its editor, or a year is all one can read of a date
+    if (meta['editable'] === true) {
+      return { width: 'growCollapse', minWidth: editorColumnWidth(editorWidthRem(meta['editorType'] as string | undefined ?? editorOf(dataType)), meta['label'] as string | undefined), align, centered }
+    }
     return isCompactColumn({ ...meta, dataType: meta['dataType'] ?? dataType } as never)
       ? { width: 'auto', align, centered }
-      : { width: 'growCollapse', minWidth: textColumnStartWidth(meta['label'] as string | undefined), align, centered }
+      : { width: 'growCollapse', minWidth: textColumnStartWidth(meta['label'] as string | undefined, isLinkColumn(meta as never)), align, centered }
   }
   if (meta['autoWidth'] === true) return { width: 'auto', align, centered }
   if (width && width !== 'auto') return flexGrow && flexGrow > 0 ? { width: 'grow', minWidth: width, align, centered } : { width, align, centered }

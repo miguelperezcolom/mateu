@@ -23,7 +23,9 @@ import {
   entityHeaderOf, mergeNestedContent, factProjectionOf, factActionsJsonOf, hostContentOf,
   spectraDrawerSize, spectraPeersOf, withListingPeers,
 } from './reduceContexts.mjs'
-import { drawerHasUnsavedChanges, noteDrawerUnsaved, installDrawerGuard, isDrawerUnsaved } from './drawers.mjs'
+import { drawerHasUnsavedChanges, noteDrawerUnsaved, installDrawerGuard, isDrawerUnsaved, typingInDrawer } from './drawers.mjs'
+import { installEditTracker, editTaken, editsInProgress, forgetEditsInProgress } from './editing.mjs'
+import { confirmNavigationAway, confirmLeaveAction, hasUnsavedChanges } from './shellFlows.mjs'
 import { pageHeaderOf, listHeaderVarsOf, archetypeVarsOf, fabsOf } from './pageProjection.mjs'
 import { applyDomEffects } from './files.mjs'
 import { flatAtoms } from './reduceContexts.mjs'
@@ -783,7 +785,7 @@ test('overlay templates: the drawer and the dialog bind each group\'s columns, t
   for (const id of ['mateuModal', 'mateuDrawerPanel']) {
     const at = html.indexOf(`id="${id}"`)
     const piece = html.slice(at, html.indexOf(id === 'mateuModal' ? '</oj-dialog>' : '</oj-drawer-popup>', at))
-    assert.match(piece, /<oj-form-layout class="oj-formlayout-full-width" max-columns="\[\[ \$current\.data\.columns \]\]" direction="row">/, id)
+    assert.match(piece, /<oj-form-layout class="oj-formlayout-full-width" max-columns="\[\[ \$current\.data\.columns \]\]" direction="row" readonly="\[\[ !!\$current\.data\.readonly \]\]">/, id)
   }
   const modal = html.slice(html.indexOf('<oj-dialog id="mateuModal"'), html.indexOf('slot="header"', html.indexOf('<oj-dialog id="mateuModal"')))
   // the modal reads the DIALOG projection (mateuDialog), never the drawer's: a Dialog opened over a
@@ -976,6 +978,74 @@ test('spectra drawer: the guard holds Esc / a click outside while unsaved, and h
   listeners[0].fn(other)
   assert.equal(other.prevented, false, 'only the drawer panel')
   noteDrawerUnsaved(false)
+})
+
+/** A document that keeps its listeners, and a field in it: what an Oracle JET input does while it is typed in. */
+const typingDoc = () => {
+  const on = {}
+  const doc = { addEventListener: (type, fn, capture) => { assert.equal(capture, true); (on[type] = on[type] || []).push(fn) } }
+  const fire = (type, target) => (on[type] || []).forEach((fn) => fn({ target, composedPath: () => [target] }))
+  const field = ({ panel = '', text = '', select = false } = {}) => {
+    const host = { isConnected: true, nodeType: 1, getAttribute: () => null, closest: (sel) => (sel === '[data-field-id]' || (panel && sel.split(',').includes(panel)) ? host : null) }
+    const control = { tagName: 'INPUT', type: 'text', value: text, isConnected: true, closest: (sel) => (sel === '[data-field-id]' ? host : select ? host : null) }
+    return { host, focus: () => fire('focusin', control), type: (v) => { control.value = v; fire('input', control) }, commit: () => fire('valueChanged', host), leave: () => { host.isConnected = false } }
+  }
+  return { doc, field, fire }
+}
+
+test('an edit in progress counts as unsaved before its field commits the value (Esc with the focus in it)', () => {
+  const { doc, field } = typingDoc()
+  installEditTracker(doc)
+  const name = field({ panel: '#mateuDrawerPanel', text: 'Ada' })
+  name.focus()
+  assert.equal(editsInProgress().length, 0, 'the focus alone is not an edit')
+  name.type('Ada L')
+  assert.equal(typingInDrawer(), true)
+  const listeners = []
+  installDrawerGuard({ addEventListener: (type, fn) => listeners.push(fn) })
+  const close = (template) => {
+    const e = { prevented: false, preventDefault() { this.prevented = true }, stopPropagation() {},
+      target: { id: 'mateuDrawerPanel', dispatchEvent() {}, querySelector: (sel) => (sel === template ? {} : null) } }
+    listeners[0](e)
+    return e.prevented
+  }
+  noteDrawerUnsaved(false)
+  assert.equal(close('oj-sp-create-edit-drawer-template'), true, 'the create/edit drawer asks')
+  assert.equal(close('oj-sp-general-drawer-template'), false, 'a drawer that never asks still does not')
+  name.type('Ada')
+  assert.equal(close('oj-sp-create-edit-drawer-template'), false, 'typed back: nothing to lose')
+  name.type('Ada B')
+  name.commit()
+  assert.equal(typingInDrawer(), true, 'Tab and Esc in a row: the draft does not have it yet')
+  editTaken({ target: name.host })
+  assert.equal(editsInProgress().length, 0, 'the draft has it now')
+  name.type('Ada B2'); name.commit(); name.type('Ada B3'); editTaken({ target: name.host })
+  assert.equal(typingInDrawer(), true, 'typed on while the chain ran')
+  name.commit(); editTaken({ target: name.host })
+  name.type('Ada C')
+  forgetEditsInProgress()
+  assert.equal(editsInProgress().length, 0, 'discarded')
+  const choice = field({ panel: '#mateuDrawerPanel', select: true })
+  choice.focus(); choice.type('mad')
+  assert.equal(editsInProgress().length, 0, 'the text of a select narrows its options')
+})
+
+test('typing in the page asks before a navigation where a committed edit would, and nowhere else', () => {
+  const { doc, field } = typingDoc()
+  installEditTracker(doc)
+  const reg = (asks) => ({ stack: [], contexts: { [HOST_ID]: { state: {}, tree: { type: 'ServerSide', confirmOnNavigationIfDirty: asks, children: [] } } } })
+  const f = field()
+  f.focus(); f.type('x')
+  const asked = []
+  const win = { confirm: () => { asked.push(1); return false } }
+  assert.equal(confirmNavigationAway({ mateuRegistry: reg(true) }, win), false)
+  assert.equal(confirmLeaveAction('cancel-new', { mateuRegistry: reg(true) }, win), false)
+  assert.equal(asked.length, 2)
+  assert.equal(confirmNavigationAway({ mateuRegistry: reg(false) }, win), true, 'a form that does not ask')
+  assert.equal(confirmNavigationAway({ mateuRegistry: reg(true) }, { confirm: () => true }), true)
+  assert.equal(hasUnsavedChanges({ mateuRegistry: reg(true) }), false, 'leaving dropped it: asked once')
+  f.type('y'); f.leave()
+  assert.equal(hasUnsavedChanges({ mateuRegistry: reg(true) }), false, 'a field that is gone')
 })
 
 test('spectra drawer: the panel paints the three templates around ONE generated body, wired to its chain', () => {

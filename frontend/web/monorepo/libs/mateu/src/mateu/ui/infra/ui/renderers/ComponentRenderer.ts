@@ -39,6 +39,12 @@ export interface ComponentRenderer {
     renderToolbarButton?(button: unknown, label: string, onClick: (event?: Event) => void, extra?: ToolbarButtonExtra): TemplateResult
 
     /**
+     * The parts of a page as tabs under its title (`isSectionButton`): `selected` is an index, -1 for
+     * none. Absent → a neutral row of underlined buttons.
+     */
+    renderSectionTabs?(labels: string[], selected: number, onSelect: (index: number, event: Event) => void, ariaLabel: string): TemplateResult
+
+    /**
      * A menu button over an action tree (design/backoffice-components.md §B): the "More ▾" of a
      * toolbar, a row's ⋮, an app header menu. The items' rules (sections, separators, submenus,
      * hidden/disabled with a reason, confirm) are the shared `actionTree.ts` ones; the renderer only

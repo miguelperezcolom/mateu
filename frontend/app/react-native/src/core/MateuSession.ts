@@ -145,6 +145,9 @@ export class MateuSession {
   /** Host hook: show a non-blocking message (toast/snackbar). */
   notify: (title: string | null, text: string, variant: MessageVariant, options?: NotifyOptions) => void = () => {};
 
+  /** Host hook: takes the message with this key off the screen (what it said has been resolved). */
+  withdrawNotice: (key: string) => void = () => {};
+
   /** Host hook: reload the app from scratch — the current screen re-runs its load (the Reload of
    *  the version-skew notices, core/buildSkew.ts). */
   reload: () => void = () => {};
@@ -194,6 +197,18 @@ export class MateuSession {
   /** Whether any view of this app on screen has unsaved changes. */
   anyUnsavedChanges(): boolean {
     return this.storesFromSession ? this.storesFromSession.anyUnsavedChanges() : this.dirtyViews.size > 0;
+  }
+  /** Whether `view`, or an island drawn inside it, has unsaved changes — what closing the overlay
+   *  that holds it would lose (the page under it, or another overlay, keeps its own). */
+  unsavedChangesIn(view: unknown): boolean {
+    if (this.storesFromSession) return this.storesFromSession.unsavedChangesIn(view);
+    for (const dirty of this.dirtyViews) {
+      for (let at: unknown = dirty, depth = 0; at && depth < 20; depth++) {
+        if (at === view) return true;
+        at = (at as { hostView?: unknown }).hostView;
+      }
+    }
+    return false;
   }
   /** A hub keeps every opened UI mounted: only the one on screen answers Android's Back, polls, or opens a browser. */
   private ownOnScreen = true;
@@ -392,6 +407,7 @@ export class MateuSession {
       // wire these hooks in effects, after the derived session may already exist. An overlay keeps
       // the session that opened it (its opener), so its actions still go to the island's backend.
       this.notify = (...a) => storesFrom.notify(...a);
+      this.withdrawNotice = (key) => storesFrom.withdrawNotice(key);
       this.confirmAction = (t) => storesFrom.confirmAction(t);
       this.confirmDiscard = () => storesFrom.confirmDiscard();
       this.openOverlay = (c, s, d, opener) => storesFrom.openOverlay(c, s, d, opener ? { ...opener, session: opener.session ?? this } : { route: '', consumedRoute: '', serverSideType: '', session: this });

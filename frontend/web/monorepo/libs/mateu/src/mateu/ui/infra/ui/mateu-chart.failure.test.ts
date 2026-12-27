@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 // Chart.js refusing the options ("Cannot determine type of 'z' axis", found by the wire fuzzing)
 // threw out of an async method: an unhandled rejection and an empty chart. It is a readable error now.
 vi.mock('chart.js/auto', () => ({
-    default: class { constructor() { throw new Error("Cannot determine type of 'z' axis. Please provide 'axis' or 'position' option.") } },
+    default: class { static defaults = {}; constructor() { throw new Error("Cannot determine type of 'z' axis. Please provide 'axis' or 'position' option.") } },
 }))
 vi.mock('chartjs-adapter-date-fns', () => ({}))
 

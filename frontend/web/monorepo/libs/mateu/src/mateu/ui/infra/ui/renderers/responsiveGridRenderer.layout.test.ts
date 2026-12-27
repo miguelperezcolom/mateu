@@ -28,6 +28,13 @@ describe('responsive grid', () => {
         const g = host.querySelector('.mateu-responsive-grid')!
         expect(g.getAttribute('style')).toContain('repeat(auto-fit')
         expect(host.querySelector('[data-child="a"]')!.parentElement!.getAttribute('style')).toContain('span 2')
+        // where two tracks do not fit, the wide one takes the row instead of making a second one
+        expect(host.querySelector('style')!.textContent).toContain('@container (max-width: 34rem)')
+        expect(g.getAttribute('data-span')).toBe('2')
+    })
+
+    it('needs no container when nothing spans', () => {
+        draw(grid({}, [{ id: 'a' }, { id: 'b' }]))
         expect(host.querySelector('.mateu-responsive-grid-container')).toBeNull()
     })
 
@@ -53,6 +60,16 @@ describe('responsive grid', () => {
         expect(host.querySelector('style')!.textContent).toContain('@container (max-width: 40rem)')
         expect(host.querySelector('style')!.textContent).toContain('[data-grid-id="g"]')
         expect(host.querySelector('.mateu-responsive-grid')!.getAttribute('data-grid-id')).toBe('g')
+    })
+
+    it('stacks a set number of columns on a phone when the page does not say when', () => {
+        draw(grid({ gridTemplateColumns: '1fr 1fr 1fr' }, [{ id: 'a' }]))
+        expect(host.querySelector('style')!.textContent).toContain('@container (max-width: 30rem)')
+        // tracks that already adapt, and named areas, have their own way of getting narrow
+        for (const metadata of [{ gridTemplateColumns: 'repeat(auto-fill, minmax(9rem, 1fr))' }, { gridTemplateColumns: '1fr 2fr', gridTemplateAreas: '"a b"' }]) {
+            draw(grid(metadata, [{ id: 'a' }]))
+            expect(host.querySelector('.mateu-responsive-grid-container')).toBeNull()
+        }
     })
 
     describe('reorderable tiles', () => {

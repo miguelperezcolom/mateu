@@ -41,10 +41,12 @@
   --lumo-disabled-text-color: light-dark(rgba(15, 23, 42, 0.35), rgba(241, 245, 249, 0.35)); /* design-token-ok: the look IS the token layer */
   --mateu-border-color: light-dark(#e2e8f0, #263244); /* design-token-ok: the look IS the token layer */
   --mateu-border-strong-color: light-dark(#cbd5e1, #374357); /* design-token-ok: the look IS the token layer */
+  /* the edge of a field, a checkbox or a radio button: what shows where to click, so 3:1 on the page */
+  --mateu-field-border-color: light-dark(#8492a6, #66758c); /* design-token-ok: the look IS the token layer */
   --mateu-subtle-background: light-dark(#f8fafc, #161f2e); /* design-token-ok: the look IS the token layer */
 
   /* ── primary (a calmer, deeper blue) ── */
-  --lumo-primary-color: light-dark(#2f5bea, #5b8cff); /* design-token-ok: the look IS the token layer */
+  --lumo-primary-color: light-dark(#2f5bea, #3b6cf0); /* design-token-ok: the look IS the token layer */
   --lumo-primary-color-50pct: light-dark(rgba(47, 91, 234, 0.5), rgba(91, 140, 255, 0.5)); /* design-token-ok: the look IS the token layer */
   --lumo-primary-color-10pct: light-dark(rgba(47, 91, 234, 0.1), rgba(91, 140, 255, 0.15)); /* design-token-ok: the look IS the token layer */
   --lumo-primary-text-color: light-dark(#2549c9, #8aaeff); /* design-token-ok: the look IS the token layer */
@@ -60,7 +62,17 @@
   /* ── fields: outlined instead of grey-filled ── */
   --vaadin-input-field-background: var(--lumo-base-color);
   --vaadin-input-field-border-width: 1px;
-  --vaadin-input-field-border-color: var(--mateu-border-strong-color);
+  --vaadin-input-field-border-color: var(--mateu-field-border-color);
+  /* the mark of a required field: Lumo's is a dot of a couple of pixels, easy to miss */
+  --lumo-required-field-indicator: '*';
+  --lumo-required-field-indicator-color: var(--lumo-error-text-color);
+
+  /* a Lumo field keeps 1rem over its label: with another between the rows a form fell apart */
+  --mateu-form-row-spacing: 0.5rem;
+
+  /* ── checkboxes and radio buttons: outlined like the fields ── */
+  --vaadin-checkbox-background: var(--lumo-base-color);
+  --vaadin-radio-button-background: var(--lumo-base-color);
   --vaadin-input-field-hover-highlight-opacity: 0;
   --vaadin-input-field-label-color: var(--lumo-secondary-text-color);
   --vaadin-input-field-label-font-weight: 500;
@@ -94,6 +106,7 @@
 :is(mateu-ui, mateu-ux)[data-mateu-look~='classic'] {
   --mateu-border-color: initial;
   --mateu-border-strong-color: initial;
+  --mateu-field-border-color: initial;
   --mateu-subtle-background: initial;
   --mateu-grid-header-overlay: initial;
   --mateu-grid-header-color: initial;
@@ -103,6 +116,11 @@
   --vaadin-input-field-border-width: initial;
   --vaadin-input-field-border-color: initial;
   --vaadin-input-field-hover-highlight-opacity: initial;
+  --lumo-required-field-indicator: initial;
+  --lumo-required-field-indicator-color: initial;
+  --mateu-form-row-spacing: initial;
+  --vaadin-checkbox-background: initial;
+  --vaadin-radio-button-background: initial;
   --vaadin-input-field-label-color: initial;
   --vaadin-input-field-label-font-weight: initial;
   --vaadin-input-field-value-font-weight: initial;

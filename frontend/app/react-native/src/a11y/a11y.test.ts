@@ -95,3 +95,9 @@ test('imageA11y reads the declared alt and hides an image declaring none (or an 
     assert.deepEqual(a11y.imageA11y(none), { accessible: false, importantForAccessibility: 'no' });
   }
 });
+
+test('a pressed button: a toggle button natively, a button with aria-pressed (and no aria-checked) on the web', () => {
+  assert.deepEqual(a11y.toggleA11y(true, { disabled: true }), { accessible: true, accessibilityRole: 'togglebutton', accessibilityState: { checked: true, disabled: true } });
+  platform.OS = 'web';
+  assert.deepEqual(a11y.toggleA11y(false), { accessible: true, accessibilityRole: 'button', 'aria-pressed': false });
+});

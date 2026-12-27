@@ -94,5 +94,5 @@ function ListingPaging({ paging, title, onPage, countRows }: { paging: Paging; t
   }
   // a tree's total counts its top-level rows only: no count under it (it would read wrong)
   if (paging.totalElements <= 0 || !countRows) return null
-  return <Text as="p" size="small" style={{ gridArea: 'footer', color: 'var(--fgColor-muted)' }}>{paging.totalElements} {paging.totalElements === 1 ? 'item' : 'items'}</Text>
+  return <Text as="p" size="small" className="mateu-listing-count" style={{ gridArea: 'footer', color: 'var(--fgColor-muted)' }}>{paging.totalElements} {paging.totalElements === 1 ? 'item' : 'items'}</Text>
 }

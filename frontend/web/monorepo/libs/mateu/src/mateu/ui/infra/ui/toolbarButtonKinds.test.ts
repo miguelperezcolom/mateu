@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isBackButton, isCancelButton, isNavButton } from './toolbarButtonKinds'
+import { isBackButton, isCancelButton, isNavButton, isSectionButton } from './toolbarButtonKinds'
 
 /**
  * The split matters because two renderers read these: the page header and the crud's own toolbar.
@@ -7,6 +7,13 @@ import { isBackButton, isCancelButton, isNavButton } from './toolbarButtonKinds'
  * a divergence from the other — which is exactly what splitting it in two would have caused.
  */
 describe('toolbar button kinds', () => {
+
+    it('tells the parts of a page from its actions', () => {
+        expect(isSectionButton('__md_pick:items')).toBe(true)
+        expect(isSectionButton('save')).toBe(false)
+        expect(isSectionButton(undefined)).toBe(false)
+        expect(isNavButton('__md_pick:back')).toBe(false)
+    })
 
     it('treats back and backToList as the way out of a page', () => {
         expect(isBackButton('back')).toBe(true)

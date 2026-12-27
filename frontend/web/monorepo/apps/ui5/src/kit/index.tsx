@@ -9,6 +9,7 @@
  * actions a ui5-list, a message a ui5-message-strip, an empty state a ui5-illustrated-message, a
  * tree a ui5-tree, tabs a ui5-tabcontainer, a dialog a ui5-dialog with its footer bar.
  */
+import { escapeKeepsText } from '@app/ui5/escapeKeepsText'
 import React, { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   Avatar as Ui5Avatar, Bar, BusyIndicator, Button as Ui5Button, CheckBox, Dialog as Ui5Dialog,
@@ -239,8 +240,9 @@ export function ProgressBar({ progress, barSize: _b, animated, bg, 'aria-label':
 }) {
   if (animated && progress === undefined) return <BusyIndicator active size="S" />
   const value = Math.max(0, Math.min(100, Number(progress ?? 0)))
+  // whoever gives the value a text writes it beside the bar
   // UI5 writes the value beside the bar: 1 of 3 read "33.33333333333333%"
-  return <ProgressIndicator value={value} valueState={bgValueState(bg)} accessibleName={label} displayValue={valueText ?? `${Math.round(value)}%`} className={className} style={style} />
+  return <ProgressIndicator value={value} valueState={bgValueState(bg)} accessibleName={label} displayValue={`${Math.round(value)}%`} hideValue={valueText !== undefined || undefined} className={className} style={style} />
 }
 
 export function Avatar({ src, alt, size: sizeProp = 32, square, className, style }: AnyProps & { src?: string; alt?: string; square?: boolean }) {
@@ -319,7 +321,7 @@ Blankslate.SecondaryAction = BlankslateAction
 
 // ── form controls ──────────────────────────────────────────────────────────────────────────────
 
-interface FieldCtx { id: string; captionId: string; validationId: string; required: boolean; disabled: boolean; invalid: boolean; labelText: string; inline: boolean }
+interface FieldCtx { id: string; captionId: string; validationId: string; required: boolean; disabled: boolean; invalid: boolean; message: string; labelText: string; inline: boolean }
 const FormControlContext = createContext<FieldCtx | null>(null)
 const useField = () => useContext(FormControlContext)
 
@@ -345,13 +347,15 @@ export function FormControl({ children, required, disabled, id, className, style
   const auto = useId()
   const cid = id ?? `f${auto.replace(/:/g, '')}`
   const kids = React.Children.toArray(children)
-  const invalid = kids.some((c) => React.isValidElement(c) && c.type === FCValidation)
+  const said = kids.find((c) => React.isValidElement(c) && c.type === FCValidation) as React.ReactElement<AnyProps> | undefined
+  const invalid = !!said
+  const message = textOf(said?.props.children)
   const labelEl = kids.find((c) => React.isValidElement(c) && c.type === FCLabel) as React.ReactElement<AnyProps> | undefined
   // a checkbox or a radio carries its own label, after the box (as Fiori draws it)
   const inline = kids.some((c) => React.isValidElement(c) && (c.type === Checkbox || c.type === Radio || c.type === ToggleSwitch))
   const ctx = useMemo<FieldCtx>(() => ({
-    id: cid, captionId: `${cid}-caption`, validationId: `${cid}-validation`, required: !!required, disabled: !!disabled, invalid, labelText: textOf(labelEl?.props.children), inline,
-  }), [cid, required, disabled, invalid, labelEl, inline])
+    id: cid, captionId: `${cid}-caption`, validationId: `${cid}-validation`, required: !!required, disabled: !!disabled, invalid, message, labelText: textOf(labelEl?.props.children), inline,
+  }), [cid, required, disabled, invalid, message, labelEl, inline])
   return (
     <FormControlContext.Provider value={ctx}>
       <div className={className} style={{ display: 'flex', flexDirection: inline ? 'row' : 'column', justifyContent: inline ? 'flex-start' : undefined, alignItems: inline ? 'center' : undefined, gap: '0.25rem', minWidth: 0, ...style }}>
@@ -364,6 +368,9 @@ FormControl.Label = FCLabel
 FormControl.Caption = FCCaption
 FormControl.Validation = FCValidation
 FormControl.LeadingVisual = FCLeadingVisual
+
+/** What UI5 says beside the focused field: the field's own message, not its generic "Invalid entry". */
+const messageOf = (f: FieldCtx | null) => (f?.message ? <div>{f.message}</div> : undefined)
 
 const valueStateOf = (f: FieldCtx | null, status?: string) =>
   status === 'error' || f?.invalid ? 'Negative' : status === 'success' ? 'Positive' : status === 'warning' ? 'Critical' : 'None'
@@ -408,6 +415,7 @@ export const TextInput = React.forwardRef<any, InputProps>(function TextInput(
       readonly={readOnly || undefined}
       required={required || f?.required || undefined}
       valueState={valueStateOf(f, validationStatus) as never}
+      valueStateMessage={messageOf(f)}
       maxlength={maxLength}
       name={name}
       icon={leadingVisual && iconName(leadingVisual) ? <IconOf name={iconName(leadingVisual)!} /> : undefined}
@@ -446,6 +454,7 @@ export const Textarea = React.forwardRef<HTMLElement, InputProps & { rows?: numb
       readonly={readOnly || undefined}
       required={required || f?.required || undefined}
       valueState={valueStateOf(f, validationStatus) as never}
+      valueStateMessage={messageOf(f)}
       accessibleName={rest['aria-label'] as string | undefined}
       className={className}
       style={{ width: '100%', ...style }}
@@ -543,6 +552,7 @@ export const Select = Object.assign(React.forwardRef<HTMLElement, InputProps & {
       disabled={disabled || f?.disabled || undefined}
       required={required || f?.required || undefined}
       valueState={valueStateOf(f, validationStatus) as never}
+      valueStateMessage={messageOf(f)}
       accessibleName={rest['aria-label'] as string | undefined}
       className={className}
       style={{ width: '100%', ...style }}
@@ -807,6 +817,9 @@ export function Dialog({ title, subtitle, onClose, footerButtons, children, widt
   position?: unknown; initialFocusRef?: unknown; returnFocusRef?: unknown
 }) {
   const id = `d${useId().replace(/:/g, '')}`
+  useReturnFocus()
+  const box = useRef<HTMLElement | null>(null)
+  useEffect(() => (box.current ? escapeKeepsText(box.current) : undefined), [])
   const widths: Record<string, string> = { small: '20rem', medium: '30rem', large: '40rem', xlarge: '60rem' }
   const header = renderHeader ? renderHeader({ dialogLabelId: `${id}-title`, dialogDescriptionId: `${id}-subtitle` }) : null
   const footer = renderFooter
@@ -824,7 +837,7 @@ export function Dialog({ title, subtitle, onClose, footerButtons, children, widt
   // modal, so it is a panel docked at its edge, a non-modal dialog with Fiori's header and footer bars
   if (className?.split(' ').includes('mateu-overlay--modeless')) {
     return (
-      <section role="dialog" aria-modal="false" aria-labelledby={header ? undefined : `${id}-title`} aria-label={header ? textOf(title) || undefined : undefined}
+      <section ref={box} role="dialog" aria-modal="false" aria-labelledby={header ? undefined : `${id}-title`} aria-label={header ? textOf(title) || undefined : undefined}
         className={['mateu-ui5-side-panel', docked || 'mateu-dialog--right', className].filter(Boolean).join(' ')}
         style={{ width: width ? widths[width] ?? width : undefined, ...style }}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose('escape') } }}>
@@ -841,14 +854,20 @@ export function Dialog({ title, subtitle, onClose, footerButtons, children, widt
     )
   }
   return (
-    <Ui5Dialog open headerText={header ? undefined : textOf(title)} accessibleName={textOf(title) || undefined}
+    <Ui5Dialog ref={box as never} open headerText={header ? undefined : textOf(title)} accessibleName={textOf(title) || undefined}
       accessibleRole={role === 'alertdialog' ? 'AlertDialog' : 'Dialog'}
       // a drawer (`position` left / right / bottom): the dialog docked at that edge, full height or width
       className={[className, docked].filter(Boolean).join(' ') || undefined}
       style={{ width: width ? widths[width] ?? width : undefined, height: height && widths[height] ? undefined : height, maxWidth: '100vw', ...style }}
       header={(header ?? undefined) as never} footer={footer as never}
       draggable={(rest as Dict)['draggable'] as boolean | undefined} resizable={(rest as Dict)['resizable'] as boolean | undefined}
-      onClose={() => onClose('escape')}>
+      // Escape ASKS to close (whoever opened it may keep it: unsaved text): only taking it off the
+      // page closes it. ui5 closed itself first, and an answer of "stay" had nothing left to stay on
+      onBeforeClose={(e: Event) => {
+        if (e.target !== e.currentTarget) return
+        e.preventDefault()
+        onClose('escape')
+      }}>
       {subtitle && !header ? <Text as="p" style={{ marginTop: 0, color: 'var(--sapContent_LabelColor)' }} id={`${id}-subtitle`}>{subtitle}</Text> : null}
       {renderBody ? renderBody({}) : children}
     </Ui5Dialog>
@@ -876,17 +895,29 @@ Dialog.Buttons = function DialogButtons({ buttons }: { buttons: DialogButton[] }
   return <>{buttons.map((b, i) => <Ui5Button key={i} design={b.buttonType === 'primary' ? 'Emphasized' : 'Transparent'} disabled={b.disabled || undefined} onClick={() => b.onClick?.()}>{b.content}</Ui5Button>)}</>
 }
 
+/** A dialog is taken off the page, not closed by ui5 (which gives the focus back): this gives it. */
+function useReturnFocus() {
+  const [before] = useState(() => document.activeElement as HTMLElement | null)
+  useEffect(() => () => {
+    if (before?.isConnected && before !== document.body) setTimeout(() => before.focus(), 0)
+  }, [before])
+}
+
 /** A confirmation (Fiori's message box): resolves true when the user confirms. */
 export function ConfirmDialog({ title, content, confirmButtonContent, cancelButtonContent, confirmButtonType, onClose }: {
   title: string; content: React.ReactNode; confirmButtonContent: string; cancelButtonContent: string; confirmButtonType?: string; onClose: (ok: boolean) => void
 }) {
+  const id = `c${useId().replace(/:/g, '')}`
+  const destructive = confirmButtonType === 'danger'
+  useReturnFocus()
   return (
-    <Ui5Dialog open headerText={title} state={confirmButtonType === 'danger' ? 'Critical' : 'None'} accessibleRole="AlertDialog"
+    // what cannot be undone is never one Enter away: the focus starts on the safe answer
+    <Ui5Dialog open headerText={title} initialFocus={destructive ? `${id}-no` : `${id}-yes`} state={destructive ? 'Critical' : 'None'} accessibleRole="AlertDialog"
       footer={<Bar design="Footer" endContent={<>
-        <Ui5Button design={confirmButtonType === 'danger' ? 'Negative' : 'Emphasized'} onClick={() => onClose(true)}>{confirmButtonContent}</Ui5Button>
-        <Ui5Button design="Transparent" onClick={() => onClose(false)}>{cancelButtonContent}</Ui5Button>
+        <Ui5Button id={`${id}-yes`} design={destructive ? 'Negative' : 'Emphasized'} onClick={() => onClose(true)}>{confirmButtonContent}</Ui5Button>
+        <Ui5Button id={`${id}-no`} design="Transparent" onClick={() => onClose(false)}>{cancelButtonContent}</Ui5Button>
       </>} />}
-      onClose={() => onClose(false)}>
+      onBeforeClose={(e: Event) => { e.preventDefault(); onClose(false) }}>
       <Text as="p" style={{ margin: 0 }}>{content}</Text>
     </Ui5Dialog>
   )

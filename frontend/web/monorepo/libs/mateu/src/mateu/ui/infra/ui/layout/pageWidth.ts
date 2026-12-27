@@ -233,7 +233,7 @@ export const isRecordPageType = (pageType: string | undefined | null): boolean =
  * crud's row, an editable view): `header` = max(the listing's width, the body's), `body` = the width
  * the page resolves to as any other page (resolvePageWidth: its own declaration, the app's default,
  * the inference). So going list → record the title and actions stay where they were, the fields keep
- * their reading width (left-aligned under the title) unless something widens them, and the body is
+ * their reading width (centred under the header) unless something widens them, and the body is
  * never wider than the header: an edge-to-edge body gets an edge-to-edge header.
  */
 export const recordPageFrame = (body: ResolvedPageWidth, listing: ResolvedPageWidth): { header: ResolvedPageWidth, body: ResolvedPageWidth } =>

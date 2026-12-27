@@ -651,6 +651,21 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(field(/first name/i)).toHaveValue('Ada');
   });
 
+  test('the parts of a record are tabs under its title: one is chosen, and choosing another keeps the focus', async ({ page }) => {
+    await open(page, '/master-detail');
+    // tabs of the design system, or its navigation links drawn as tabs
+    const part = (name: string) => page.getByRole('tab', { name, exact: true }).or(page.getByRole('link', { name, exact: true })).first();
+    const chosen = (name: string) => expect.poll(() => part(name).evaluate(e => e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-current') === 'page')).toBe(true);
+    await expect(page.getByRole('button', { name: 'Items', exact: true })).toHaveCount(0);
+    await chosen('Customer');
+    await expect(page.getByText('Acme Corp')).toBeVisible();
+    await part('Items').click();
+    await expect(page.getByText('3 items')).toBeVisible();
+    await expect(page.getByText('Acme Corp')).toHaveCount(0);
+    await chosen('Items');
+    await expect.poll(() => focusedText(page)).toContain('Items');
+  });
+
   test('a compact app is compact everywhere, and the user can switch back to the ordinary density', async ({ page }) => {
     // CompactBackOfficeApp: @App(density = COMPACT, densityToggle = true)
     await page.addInitScript(() => { try { localStorage.removeItem('mateu-density'); } catch { /* */ } });

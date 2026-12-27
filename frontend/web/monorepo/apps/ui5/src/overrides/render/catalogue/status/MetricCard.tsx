@@ -22,7 +22,10 @@ export function MetricCard({ metadata: m, state, data }: CatalogueProps) {
   return (
     <Card className="mateu-st-metric" accessibleName={[title, value, unit, timeframe].filter(Boolean).join(' ')}
       header={(
-        <AnalyticalCardHeader slot="header" titleText={title + (icon ? ` ${icon}` : '')} subtitleText={timeframe || undefined} value={value} unitOfMeasurement={unit || undefined}
+        <AnalyticalCardHeader slot="header" titleText={title + (icon ? ` ${icon}` : '')} subtitleText={timeframe || undefined} value={value}
+          // the unit goes beside its figure: `unitOfMeasurement` writes it after the subtitle, behind a
+          // separator that stays when there is no subtitle ("| M€")
+          scale={unit || undefined}
           trend={trend === 'up' ? 'Up' : trend === 'down' ? 'Down' : 'None'}
           state={trend === good ? 'Good' : trend === 'up' || trend === 'down' ? 'Error' : 'Neutral'}
           description={m['trendLabel'] ? t(m['trendLabel']) : undefined}

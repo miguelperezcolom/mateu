@@ -256,7 +256,7 @@ class WizardSyncTest {
 
     var progress = single(findAllMetadata(component(increment), ProgressBarDto.class));
     assertThat(progress.value()).isEqualTo(1.0); // never an empty bar
-    assertThat(progress.max()).isEqualTo(3); // 2 editable steps + result step
+    assertThat(progress.max()).isEqualTo(2); // the steps the text counts: the result is none
     assertThat(progress.text()).startsWith("Step 1 of 2 · ");
   }
 
@@ -414,7 +414,7 @@ class WizardSyncTest {
     var secondState = state(second);
     assertThat(secondState).containsEntry("position", 2).containsEntry("plan", "FREE");
     var progress = single(findAllMetadata(component(second), ProgressBarDto.class));
-    assertThat(progress.max()).isEqualTo(3); // account + plan + result (company excluded)
+    assertThat(progress.max()).isEqualTo(2); // account + plan (company excluded)
     assertThat(progress.value()).isEqualTo(2.0);
     assertThat(progress.text()).startsWith("Step 2 of 2 · ");
   }
@@ -442,7 +442,7 @@ class WizardSyncTest {
     var secondState = state(second);
     assertThat(secondState).containsEntry("position", 1).containsEntry("companyName", "ACME");
     var progress = single(findAllMetadata(component(second), ProgressBarDto.class));
-    assertThat(progress.max()).isEqualTo(4); // all steps apply for COMPANY accounts
+    assertThat(progress.max()).isEqualTo(3); // all steps apply for COMPANY accounts
   }
 
   @Test

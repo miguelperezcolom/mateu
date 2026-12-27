@@ -118,6 +118,9 @@ describe('vaadinNotifier', () => {
         expect(n.getAttribute('theme')).toBe('error')
         const buttons = [...root.querySelectorAll('button')].map(b => b.textContent)
         expect(buttons).toEqual(['Retry', '✕'])
+        // on the text's own row, whatever box the theme puts around it
+        expect(root.children).toHaveLength(1)
+        expect((root.firstElementChild as HTMLElement).style.display).toBe('flex')
         root.querySelectorAll('button')[1].click()
         expect(n.opened).toBe(false)
     })

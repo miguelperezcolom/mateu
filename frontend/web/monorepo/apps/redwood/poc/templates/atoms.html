@@ -426,7 +426,7 @@
                            frozen attribute columns, native cell selection, in-cell editing); collapsing,
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
-                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]">
+                      <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :class="[[ $current.data.boxClass ]]" :style="[[ $current.data.boxStyle ]]" :data-matrix-box="[[ $current.data.matrixId ]]">
                         <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
                           <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
                                grid, no round trip); « / » page the date window (windowActionId) -->
@@ -1688,7 +1688,7 @@
                             <oj-bind-if test="[[ $current.data.isTextArea ]]">
                               <oj-text-area
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
-                                  rows="3" max-rows="-1"
+                                  rows="[[ $current.data.readonly ? 1 : 3 ]]" max-rows="-1"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   placeholder="[[ $current.data.placeholder || '' ]]"
@@ -1752,7 +1752,7 @@
                                   value="[[ $current.data.value ]]"
                                   readonly="[[ $current.data.readonly ]]"
                                   :data-field-id="[[ $current.data.fieldId ]]"
-                                  on-value-changed="[[ $listeners.hostInputChanged ]]"></oj-switch>
+                                  on-value-changed="[[ $listeners.hostInputChanged ]]" translations.switch-on="[[ $application.translations.appBundle.yes ]]" translations.switch-off="[[ $application.translations.appBundle.no ]]"></oj-switch>
                             </oj-bind-if>
                           </template>
                         </oj-bind-for-each>

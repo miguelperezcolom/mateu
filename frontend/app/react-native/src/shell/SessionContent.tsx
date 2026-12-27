@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { recordTiming } from '../core/timing';
-import { AccessibilityInfo, ActivityIndicator, Modal, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Modal, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { TouchableOpacity } from '../ui/Touchable';
 import { ActionPanelRenderer } from '../renderer/ActionPanelRenderer';
 import { Text } from '../ui/Text';
@@ -20,6 +20,8 @@ import type { MateuViewController } from '../core/MateuViewController';
 import { drawerSheetLook, overlayContentWithData, pageHeaderExtrasOf, overlayIdOf, upsertOverlay, withOverlayState } from '../renderer/patternGaps';
 import { interpolate } from '../core/expressions';
 import { runBoundOverlayAction } from '../core/recordEditing';
+import { overlayExit } from '../core/overlayExit';
+import { commitFocused } from '../core/commitFocused';
 import { buttonA11y, headingA11y, modalA11y } from '../a11y/a11y';
 import { TaskHost } from '../renderer/TaskHost';
 import { ConnectivityStrip } from './ConnectivityStrip';
@@ -99,6 +101,7 @@ function ToastHost({ visible = true }: { visible?: boolean }) {
       setToasts((t) => [...t.filter((x) => !(toast.key && x.key === toast.key)), toast]);
       if (duration > 0) setTimeout(() => setToasts((t) => t.filter((x) => x.id !== toast.id)), duration);
     };
+    session.withdrawNotice = (key) => setToasts((t) => (t.some((x) => x.key === key) ? t.filter((x) => x.key !== key) : t));
   }, [session]);
 
   const dismiss = (id: number) => setToasts((t) => t.filter((x) => x.id !== id));
@@ -226,14 +229,24 @@ function OverlayHost({ visible = true }: { visible?: boolean }) {
     };
   }, [session]);
 
+  // the user leaves an overlay (✕, Escape, Android's Back, its previous / next): asks first when it
+  // holds unsaved changes. CloseModal does not come through here: its work is done
+  const exit = useMemo(() => overlayExit<unknown>({
+    session,
+    contentOf: (component) => overlayViews.current.get(component),
+    close: (component) => setOverlays((o) => o.filter((e) => e.component !== component)),
+    commitFocused: Platform.OS === 'web' ? commitFocused : commitNativeInput,
+  }), [session]);
+
   if (overlays.length === 0 || !visible) return null;
+  const topComponent = overlays[overlays.length - 1].component;
   // ONE modal holds every open overlay as a layer: the lower ones stay MOUNTED under the top one, so
   // a drawer under a nested dialog keeps what was typed in it (only the top was drawn: closing the
   // dialog remounted the drawer from its initialData — its next request sent an empty state)
   const layers = overlays.map((entry, i) => (
     // an overlay that cannot be drawn fails alone, and can still be closed
-    <RenderBoundary key={`${overlayIdOf(entry.component) || i}#${entry.revision}`} where="overlay" onClose={() => session.closeTopOverlay()}>
-      <OverlayLayer entry={entry} top={i === overlays.length - 1} fallbackSession={session} onController={(c) => overlayViews.current.set(entry.component, c)} />
+    <RenderBoundary key={`${overlayIdOf(entry.component) || i}#${entry.revision}`} where="overlay" onClose={() => void exit.leave(entry.component)}>
+      <OverlayLayer entry={entry} leave={() => exit.leave(entry.component)} top={i === overlays.length - 1} fallbackSession={session} onController={(c) => overlayViews.current.set(entry.component, c)} />
     </RenderBoundary>
   ));
   // only modeless drawers open: no modal at all — the screen behind them stays usable
@@ -243,10 +256,19 @@ function OverlayHost({ visible = true }: { visible?: boolean }) {
   });
   if (allModeless) return <View style={StyleSheet.absoluteFill} pointerEvents="box-none">{layers}</View>;
   return (
-    <Modal {...modalA11y(overlayTitleOf(overlays[overlays.length - 1]) || 'Dialog')} accessibilityViewIsModal animationType="fade" transparent statusBarTranslucent onRequestClose={() => session.closeTopOverlay()}>
+    <Modal {...modalA11y(overlayTitleOf(overlays[overlays.length - 1]) || 'Dialog')} accessibilityViewIsModal animationType="fade" transparent statusBarTranslucent onRequestClose={() => void exit.leave(topComponent)}>
       {layers}
     </Modal>
   );
+}
+
+/** The phone's text input being typed in hands its value over (some do it only on blur) and goes on. */
+async function commitNativeInput(): Promise<void> {
+  const input = TextInput.State.currentlyFocusedInput?.();
+  if (!input) return;
+  input.blur();
+  await new Promise((done) => setTimeout(done, 50));
+  input.focus();
 }
 
 type OverlayEntryState = {
@@ -262,7 +284,7 @@ const overlayTitleOf = (entry: OverlayEntryState) => interpolate(entry.title, { 
 const asNodes = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 /** One open overlay: a Dialog / ConfirmDialog (Material's dialog) or a Drawer (a bottom sheet). */
-function OverlayLayer({ entry, top, fallbackSession, onController }: { entry: OverlayEntryState; top: boolean; fallbackSession: import('../core/MateuSession').MateuSession; onController?: (c: MateuViewController) => void }) {
+function OverlayLayer({ entry, leave, top, fallbackSession, onController }: { entry: OverlayEntryState; leave: () => Promise<boolean>; top: boolean; fallbackSession: import('../core/MateuSession').MateuSession; onController?: (c: MateuViewController) => void }) {
   const session = entry.opener?.session ?? fallbackSession;
   const opener = entry.opener?.controller as MateuViewController | undefined;
   const meta = ((entry.component as Record<string, unknown>)?.['metadata'] as Record<string, unknown>) ?? {};
@@ -270,7 +292,7 @@ function OverlayLayer({ entry, top, fallbackSession, onController }: { entry: Ov
   const content = overlayContentWithData({ ...meta, initialData: entry.state });
   const title = overlayTitleOf(entry);
   const subtitle = interpolate(String(meta['subtitle'] ?? ''), { state: entry.state });
-  const close = () => session.closeTopOverlay();
+  const close = () => { void leave(); };
 
   /** What the overlay draws OUTSIDE its content (a footer, a header, a ConfirmDialog's body) runs on
    *  the view that opened it, with its state — the web's actions bubble to the opener. */
@@ -354,7 +376,7 @@ function OverlayLayer({ entry, top, fallbackSession, onController }: { entry: Ov
     );
   }
 
-  const openPeer = (label: string, route: string) => { session.closeTopOverlay(); session.openView({ label, route, consumedRoute: '', serverSideType: '' }); };
+  const openPeer = async (label: string, route: string) => { if (await leave()) session.openView({ label, route, consumedRoute: '', serverSideType: '' }); };
   // its header/footer run on the opener; its content is its own view
   const body = (
     <>
@@ -363,7 +385,7 @@ function OverlayLayer({ entry, top, fallbackSession, onController }: { entry: Ov
       {!!meta['footer'] && <View style={styles.sheetFooter}>{onOpener(meta['footer'])}</View>}
     </>
   );
-  return <DrawerSheet meta={meta} title={title} subtitle={subtitle} closeButton={closeButton} body={body} top={top} onPeer={openPeer} />;
+  return <DrawerSheet meta={meta} title={title} subtitle={subtitle} closeButton={closeButton} body={body} top={top} onPeer={(label, route) => void openPeer(label, route)} />;
 }
 
 /**

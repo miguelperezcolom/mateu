@@ -2071,6 +2071,14 @@ atest('una remota oculta que no contesta tampoco deja su rótulo', async () => {
   } finally { globalThis.fetch = original }
 })
 
+test('routeFlipOf: a page whose _route is the whole route (a MasterDetailView) goes to the one answered, pick after pick', () => {
+  const stateOnly = { fragments: [{ component: null }] }
+  const at = (_route, consumedRoute = '/order') => ({ state: { _route }, outbound: { route: '/order', consumedRoute } })
+  assert.equal(routeFlipOf({ _route: '/order' }, at('/order/__md/items'), stateOnly), '/order/__md/items')
+  assert.equal(routeFlipOf({ _route: '/order/__md/items' }, at('/order/__md/customer'), stateOnly), '/order/__md/customer')
+  assert.equal(routeFlipOf({ _route: '/order' }, at('/order/__md/items', ''), stateOnly), '/order/__md/items', 'opened from a menu')
+})
+
 test('routeFlipOf: un fragmento solo-estado con _route nuevo pide recargar la ruta interna', () => {
   // What a PAGE crud answers to a row click: neither a component nor a navigation, a
   // new `_route`. Whoever does not follow it stays on the listing without a single error in sight.
@@ -3055,6 +3063,78 @@ test('menú TABS: la barra de pestañas sale en todas las páginas, la home incl
   const nav = shell.match(/<oj-bind-if test="([^"]*)">\s*<oj-sp-in-app-navigation/)
   assert.ok(nav, 'la barra in-app navigation está en la shell')
   assert.equal(nav[1], '[[ $application.variables.mateuMenuTabs ]]', 'nada de ocultarla en la home')
+})
+
+test('a section with nothing to edit is a read-only layout: its values read as values; one editable field keeps the boxes', () => {
+  const field = (fieldId, readOnly) => ({ type: 'ClientSide', id: fieldId, metadata: { type: 'FormField', fieldId, label: fieldId, dataType: 'string', stereotype: 'regular', readOnly } })
+  const sectionOf = (...kids) => formSectionsOf({ type: 'ServerSide', id: 'x', children: [{ type: 'ClientSide', metadata: { type: 'FormLayout' }, children: kids }] }, {})[0]
+  assert.equal(sectionOf(field('id', true), field('title', true)).readonly, true)
+  assert.equal(sectionOf(field('id', true), field('title', false)).readonly, false)
+  for (const f of ['flows/main/pages/main-start-page.html', '../../poc/templates/drawer-body.html']) {
+    const layouts = (webApp(f).match(/<oj-form-layout[^>]*>/g) || []).filter((x) => x.includes('$current.data'))
+    assert.ok(layouts.length && layouts.every((x) => / readonly="/.test(x)), f + ': every form layout is told')
+  }
+})
+
+test('a read-only text area is as tall as its text, not four empty lines', () => {
+  for (const f of ['flows/main/pages/main-start-page.html', '../../poc/templates/atoms.html', '../../poc/templates/drawer-body.html']) {
+    const areas = (webApp(f).match(/<oj-text-area[^>]*>/g) || []).filter((x) => /\sreadonly="/.test(x) && !x.includes('mateuRowFieldChanged'))
+    assert.ok(areas.length && areas.every((x) => /\srows="\[\[ \$current\.data\.readonly \? 1 : [34] \]\]" max-rows="(-1|\[\[ \$current\.data\.readonly \? -1 : 0 \]\])"/.test(x)), f)
+  }
+})
+
+test('a boolean reads the same in a record as in its listing: Yes / No, in the page language', () => {
+  for (const f of ['flows/main/pages/main-start-page.html', '../../poc/templates/atoms.html', '../../poc/templates/drawer-body.html', '../../poc/templates/listing-body.html']) {
+    const switches = (webApp(f).match(/<oj-switch[^>]*>/g) || []).filter((x) => /\sreadonly=/.test(x))
+    assert.ok(switches.length && switches.every((x) => x.includes('translations.switch-on="[[ $application.translations.appBundle.yes ]]"')
+      && x.includes('translations.switch-off="[[ $application.translations.appBundle.no ]]"')), f)
+  }
+})
+
+test('under the last field of a form there is only the page padding: no empty footer, no empty actions row', () => {
+  assert.match(webApp('resources/css/app.css'), /\.mateu-form-section:last-child \.oj-sp-section-footer-empty \{ padding-bottom: 0; \}/)
+  const rows = webApp('flows/main/pages/main-start-page.html').match(/<oj-bind-if test="[^"]*">\s*<div class="oj-flex oj-sm-margin-6x-top">\s*<oj-bind-for-each data="\[\[ \$application\.variables\.mateuFormActions \]\]">/g) || []
+  assert.equal(rows.length, 2)
+  assert.ok(rows.every((r) => r.includes('mateuFormActions || []).length > 0')))
+})
+
+test('the dashboard has one left edge: header, figures and panels', () => {
+  const css = webApp('resources/css/app.css')
+  assert.match(css, /oj-sp-dashboard-landing-page \{ --oj-sp-template-padding-horizontal: 1\.5rem; \}/)
+  assert.match(css, /oj-sp-dashboard-landing-page \.mateu-sp-scoreboard \{ margin-inline-start: calc\(-1\.5rem - 1px\); \}/)
+})
+
+test('sections side by side share the size of their headings, whatever the width of each', () => {
+  assert.match(webApp('resources/css/app.css'), /@media \(min-width: 600px\) \{\s*\.mateu-sp-section oj-sp-section \.oj-sp-section-header \.oj-sp-section-title-sm \{\s*font-size: var\(--oj-sp-section-sm-up-font-size\)/)
+})
+
+test('the only card of a wizard step is not a box inside the page: its fields share the edges of the progress bar', () => {
+  const cs = (metadata, children = []) => ({ type: 'ClientSide', metadata, children })
+  const field = cs({ type: 'FormField', fieldId: 'name', dataType: 'string', label: 'Name' })
+  const card = (title) => cs({ type: 'Card', title: title ? cs({ type: 'Text', text: title }) : null, content: cs({ type: 'FormLayout' }, [cs({ type: 'FormRow' }, [field])]) })
+  const step = (...middle) => hostContentOf({ id: HOST_ID, kind: 'host', state: {}, data: {}, tree: { type: 'ServerSide', children: [cs({ type: 'VerticalLayout' }, [
+    cs({ type: 'ProgressBar', min: 0, max: 3, value: 1, text: 'Step 1 of 2' }), ...middle,
+    cs({ type: 'HorizontalLayout' }, [cs({ type: 'Button', label: 'Next', actionId: 'next' })])])] } })
+  assert.equal(step(card()).filter((b) => b.isCard).length, 0)
+  assert.match(step(card())[1].blockClass, /oj-sm-margin-4x-top/, 'without the box, still apart from the bar')
+  assert.equal(step(card('Address')).filter((b) => b.isCard).length, 1, 'a titled one is a real card')
+  assert.equal(step(card(), card()).filter((b) => b.isCard).length, 2, 'two are told apart by their frames')
+})
+
+test('an app with no menu has no tab bar: its empty band covered the page actions on a phone', () => {
+  assert.equal(shellNavOf({ shell: { variant: 'TABS', menu: [] } }).tabs, false)
+  assert.equal(shellNavOf({ shell: { variant: 'TABS', menu: [{ label: 'Hidden', route: '/h', visible: false }] } }).tabs, false)
+  assert.equal(shellNavOf({ shell: { variant: 'TABS', menu: [{ label: 'Today', route: '/today' }] } }).tabs, true)
+  assert.equal(shellNavOf({ shell: { variant: 'MENU_ON_TOP', menu: [{ label: 'Today', route: '/today' }] } }).tabs, false)
+  assert.match(webApp('pages/shell-page-chains/loadMateuShell.js'), /mateuMenuTabs = nav\.tabs;/)
+})
+
+test('on a phone a form keeps Save and Cancel in view: Spectra\'s bar at the bottom, not its «…» menu', () => {
+  const header = webApp('flows/main/pages/main-start-page.html').match(/<oj-sp-header-create-edit id="[\s\S]*?>/g)
+  assert.ok(header.length >= 1)
+  for (const h of header) assert.match(h, /display-options\.footer-actions="on"/)
+  assert.match(webApp('resources/css/app.css'),
+    /body:has\(\.oj-applayout-fixed-bottom\) \.oj-sp-header-general-overview-mobile-buttons-bottom \{\s*bottom: var\(--oj-sp-shell-fixed-bottom, 48px\) !important;/)
 })
 
 test('cabecera oscura: los estados del menú superior son un velo blanco, sin el fondo claro ni el borde de marca', () => {

@@ -78,6 +78,8 @@ mateu-ux {
   --lumo-font-size-xl: var(--aura-font-size-xl);
   --lumo-font-size-xxl: round(var(--aura-font-size-xl) * 1.3, 0.0625rem);
   --lumo-font-size-xxxl: round(var(--aura-font-size-xl) * 1.75, 0.0625rem);
+  /* Aura's steps are close together: its xl is a section's size, not a page's */
+  --mateu-page-title-size: round(var(--aura-font-size-xl) * 1.2, 0.0625rem);
   --lumo-line-height-xs: 1.25;
   --lumo-line-height-s: 1.375;
   --lumo-line-height-m: var(--aura-base-line-height);

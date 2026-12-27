@@ -87,6 +87,8 @@ export class MateuPagination extends LitElement {
         :host {
             display: block;
             width: 100%;
+            padding-block-start: var(--lumo-space-s, 0.5rem);
+            box-sizing: border-box;
         }
         .bar {
             display: flex;
