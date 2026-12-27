@@ -137,3 +137,32 @@
   --vaadin-card-border-color: initial;
   --vaadin-card-shadow: initial;
 }
+
+
+/* Extra tokens outside the stock Lumo firewall. Clear page-specific values
+   before applying an explicit host look, including classic or the default. */
+:where(:root:is([data-mateu-look='lagoon'], [data-mateu-look='ledger'], [data-mateu-look='lectura']))
+  :is(mateu-ui, mateu-ux):where([data-mateu-look]) {
+  --vaadin-focus-ring-color: initial;
+  --vaadin-grid-cell-padding: initial;
+  --mateu-grid-numerals: initial;
+  --mateu-grid-selection-mark: initial;
+  --mateu-grid-selection-mark-rtl: initial;
+  --mateu-lagoon-accent: initial;
+  --mateu-lagoon-focus: initial;
+  --mateu-lagoon-selected: initial;
+  --mateu-lagoon-positive: initial;
+  --mateu-lagoon-attention: initial;
+  --mateu-lagoon-attention-text: initial;
+  --mateu-lagoon-negative: initial;
+}
+
+/* Shared table affordances. Resolve the mark against the local primary colour. */
+:root:where([data-mateu-look='lagoon'], [data-mateu-look='ledger'], [data-mateu-look='lectura']),
+:where(:root:is([data-mateu-look='lagoon'], [data-mateu-look='ledger'], [data-mateu-look='lectura']))
+  :is(mateu-ui, mateu-ux):where(:not([data-mateu-look])),
+:is(mateu-ui, mateu-ux):where([data-mateu-look='lagoon'], [data-mateu-look='ledger'], [data-mateu-look='lectura']) {
+  --mateu-grid-numerals: tabular-nums;
+  --mateu-grid-selection-mark: inset 3px 0 var(--lumo-primary-color);
+  --mateu-grid-selection-mark-rtl: inset -3px 0 var(--lumo-primary-color);
+}
