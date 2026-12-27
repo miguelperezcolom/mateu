@@ -219,6 +219,46 @@ struct W1Hotel {
 }
 fresh!(W1Hotel { id = None::<String>, prices = W1Prices::default(), allotment = W1Allotment::default() });
 
+/// Lookups in nested forms: the page declares the search of each under its whole id.
+#[model]
+struct StockAddress {
+    street: String,
+    #[field(lookup)]
+    town: String,
+}
+
+impl Default for StockAddress {
+    fn default() -> Self {
+        Self { street: "Main st".into(), town: "PMI".into() }
+    }
+}
+
+#[model]
+struct StockSupplier {
+    name: String,
+    #[field(lookup)]
+    city: String,
+    address: StockAddress,
+}
+
+impl Default for StockSupplier {
+    fn default() -> Self {
+        Self { name: "Acme".into(), city: "PMI".into(), address: StockAddress::default() }
+    }
+}
+
+#[ui("/conformance/nested-lookup", title = "Nested lookup")]
+struct NestedLookupForm {
+    reference: String,
+    supplier: StockSupplier,
+}
+
+impl Default for NestedLookupForm {
+    fn default() -> Self {
+        Self { reference: "ST-1".into(), supplier: StockSupplier::default() }
+    }
+}
+
 cases! {
     "grid-field" => GridField,
     "grid-field-detail" => GridFieldDetail,
@@ -226,6 +266,7 @@ cases! {
     "inline-form" => InlineForm,
     "inline-form-action" => InlineForm,
     "inline-form-rules" => InlineFormRules,
+    "nested-lookup" => NestedLookupForm,
     "nested-tab-keys" => NtHotel,
     "nested-form-action-deep" => NtHotel,
     "lazy-tab" => W1Hotel,

@@ -243,6 +243,7 @@ impl Drawing<'_> {
     pub fn member_actions(&self, page: &dyn Model) -> Offered {
         let mut out = Offered(self.nested_actions(page, 0, &mut vec![page.meta()]));
         out.0.iter_mut().for_each(|a| a["id"] = format!("{NESTED_ACTION}{}", a["id"].as_str().unwrap_or_default()).into());
+        self.nested_lookups(page, "", &mut vec![page.meta()], &mut out);
         for action in self.offered(page.meta(), |a| a.action.is_some() && a.button.is_none() && a.toolbar.is_none()) {
             if !page.hooks().is_hidden(action.id) {
                 out.add(wire_action(action.id, Some(action), false));
@@ -311,6 +312,23 @@ impl Drawing<'_> {
             }));
         }
         out
+    }
+
+    /// The search of each lookup in the nested forms, under its whole id: `search-supplier-city`.
+    fn nested_lookups(&self, page: &dyn Model, prefix: &str, visiting: &mut Vec<&'static TypeMeta>, out: &mut Offered) {
+        for field in page.meta().fields.iter().filter(|f| self.visible(f) && !page.hooks().is_hidden(f.id)) {
+            let Some(value) = self.nested_value(page, field) else { continue };
+            let nested = (*value).meta();
+            if visiting.len() > MAX_NESTED || visiting.iter().any(|v| v.is(nested)) {
+                continue;
+            }
+            let prefix = format!("{prefix}{}-", field.id);
+            let drawn = |f: &&FieldMeta| f.lookup && self.visible(f) && !value.hooks().is_hidden(f.id);
+            nested.fields.iter().filter(drawn).for_each(|f| out.plain(&format!("search-{prefix}{}", f.id)));
+            visiting.push(nested);
+            self.nested_lookups(&*value, &prefix, visiting, out);
+            visiting.pop();
+        }
     }
 
     fn placed<'p>(&self, page: &'p dyn Model, which: impl Fn(&FieldMeta) -> bool) -> Vec<&'p Component> {
