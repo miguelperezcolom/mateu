@@ -19,6 +19,9 @@ description: |
 
   > **Known issue (3.0-beta.64):** the failed first load (the 404) is silent — no error is shown,
   > although a failed call is documented to show what the service said. Reported.
+
+  The layout tests open the shared YAML and check for `Forecast` in the response.
+  They do not execute browser actions or call the demo API.
 knownIssue: >-
   3.0-beta.64: a listing whose first load fails (404) shows no error.
 probeAllows: ["status of 404"]   # done on purpose (see the description)
@@ -28,4 +31,9 @@ examples:
 pages:
   - {route: x/behaviour/sample-data/forecast, layout: explorer/behaviour/sample-data/forecast.yaml}
 code:
+  - {label: "Java · layout", path: src/main/ports/behaviour/sample-data/SampleDataTest.java}
+  - {label: "C# · layout", path: src/main/ports/behaviour/sample-data/SampleDataTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/behaviour/sample-data/sample_data.ts}
+  - {label: "Python · layout", path: src/main/ports/behaviour/sample-data/sample_data.py}
+  - {label: "Rust · layout", path: src/main/ports/behaviour/sample-data/sample_data.rs}
   - {label: "YAML · sources.yaml (the catalogue)", path: src/main/resources/specs/ui/sources.yaml}
