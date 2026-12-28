@@ -1,0 +1,21 @@
+type: Form
+title: Page headers
+content:
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/mf-page
+    route: ""
+    consumedRoute: "_empty"
+    resolve: CLIENT
+    chrome: NONE
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/mf-page
+    route: ""
+    consumedRoute: "_empty"
+    resolve: CLIENT
+    chrome: COMPACT
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/mf-page
+    route: ""
+    consumedRoute: "_empty"
+    resolve: CLIENT
+    chrome: PAGE

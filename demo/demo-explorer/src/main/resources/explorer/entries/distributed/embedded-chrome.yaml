@@ -15,8 +15,17 @@ description: |
 
   **Try it:** the same remote page three times below — the window title stays the Explorer's; press
   *Refresh* in the COMPACT one (it runs on the remote).
+
+  The five layout tests check the shared CLIENT declaration at the default demo URLs.
+  Only the live setup exercises the remote and its browser or server policies.
 examples:
   - title: One remote page, three chromes
     java: io.mateu.explorer.examples.distributed.embeddedchrome.EmbeddedChromes
 code:
+  - {label: "YAML · layout", path: src/main/ports/distributed/embedded-chrome/specs/ui/page.yaml}
+  - {label: "Java · layout", path: src/main/ports/distributed/embedded-chrome/EmbeddedChromeTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/embedded-chrome/EmbeddedChromeTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/embedded-chrome/embedded_chrome.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/embedded-chrome/embedded_chrome.py}
+  - {label: "Rust · layout", path: src/main/ports/distributed/embedded-chrome/embedded_chrome.rs}
   - {label: "Java · the remote page", path: remotes/java-remote/src/main/java/io/mateu/explorer/remote/fragments/ChromePage.java}
