@@ -8,9 +8,18 @@ description: |
   view with an **Edit** button that flips into an editor (**Save** / **Cancel**) and back, in place. You
   write `load()` and `persist()`. Embedded `@Inline` in a larger page, each one edits on its own — the
   partial-forms pattern. Java only: the ports have no editable views.
+
+  [Compare the editable-view test](/explorer/contracts.html#editable-view) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Wall label
     description: Press Edit, change the text, Save — the view flips back with the new values.
     route: x/archetypes/editable-view
 pages:
   - {route: x/archetypes/editable-view, viewModel: io.mateu.explorer.examples.archetypes.editableview.WallLabelView}
+code:
+  - {label: "Java · test", path: target/contract-sources/editable-view/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/editable-view/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/editable-view/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/editable-view/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/editable-view/fixture.rs}
