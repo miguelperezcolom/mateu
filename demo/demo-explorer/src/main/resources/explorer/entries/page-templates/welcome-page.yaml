@@ -9,10 +9,17 @@ description: |
   `toolbar` the calls to action (a `primary` one first). The form's `content` is the default slot — the
   tiles under the banner. `backgroundColor` takes Spectra's `dark-<tone>` (or the bare tone).
   No server code at all: every button is a `RouteLink`.
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+
+  The five tests load the same YAML layout from `src/main/resources/specs/ui` and check its template.
+  They test the layout alone, without the Explorer’s Java actions or REST services.
 examples:
   - title: The whole page
     route: x/page-templates/welcome-page
 pages:
   - {route: x/page-templates/welcome-page, layout: explorer/page-templates/welcome-page/welcome.yaml}
+code:
+  - {label: "Java", path: src/main/ports/page-templates/welcome-page/WelcomePageTest.java}
+  - {label: "C#", path: src/main/ports/page-templates/welcome-page/WelcomePageTest.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/welcome-page/welcome-page.ts}
+  - {label: "Python", path: src/main/ports/page-templates/welcome-page/welcome_page.py}
+  - {label: "Rust", path: src/main/ports/page-templates/welcome-page/welcome_page.rs}
