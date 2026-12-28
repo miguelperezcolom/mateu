@@ -6,7 +6,7 @@
 //
 // Per entry: the page loads with no console error, no error marker ("Unknown metadata type",
 // "Page not found", "Something went wrong"…), every example card shows something besides its title,
-// and the Code tabs are there and not empty. An entry that fails but declares a `knownIssue:` is
+// and "View code" opens the drawer with the code of the example. An entry that fails but declares a `knownIssue:` is
 // REPORTED, not failed (KNOWN_BUGS=strict fails on them too). What an example does ON PURPOSE (a
 // 403 of a permissions demo, a down remote) is listed in the entry's `probeAllows:`.
 //
@@ -37,7 +37,7 @@ try {
 }
 if (only) entries = entries.filter((e) => e.route.includes(only))
 
-// texts that mean the screen is broken, wherever they appear above the Code tabs
+// texts that mean the screen is broken
 const ERROR_MARKERS = [
   'Unknown metadata type',
   'Page not found',
@@ -90,7 +90,9 @@ const snapshot = (page) =>
         const titleEl = [...n.children].find((c) => c.getAttribute('slot') === 'title')
         const title = titleEl ? textOf(titleEl) : n.getAttribute('card-title') || ''
         const all = textOf(n)
-        const body = all.startsWith(title) ? all.slice(title.length).replace(/^ \| /, '') : all
+        // the button of the card's header is not the example
+        const body = (all.startsWith(title) ? all.slice(title.length).replace(/^ \| /, '') : all)
+          .replace(/^View code( \| |$)/, '')
         cards.push({ title, body, visible: r.width > 0 && r.height > 0, height: r.height })
       }
       if (n.shadowRoot) visit(n.shadowRoot)
@@ -119,23 +121,31 @@ const probe = async (entry) => {
   let snap = { text: '', cards: [] }
   try {
     await page.goto(`${EXPLORER}/${entry.route}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
-    // settle: the title is drawn, every example card has content (islands load on their own)
-    const until = Date.now() + 25000
-    for (;;) {
-      await page.waitForTimeout(500)
-      snap = await snapshot(page)
-      const ready =
-        snap.text.includes(entry.title) &&
-        entry.examples.every((t) => cardOf(snap, t)?.body) &&
-        (entry.codeFiles === 0 || codeOf(snap.text).length > 0)
-      if (ready || Date.now() > until) break
+    // settle: the title is drawn, every example card has content (islands load on their own). Where
+    // the examples are tabs, one is drawn at a time: each is opened in turn.
+    const tabs = entry.tabs?.length ? entry.tabs : [null]
+    for (const [i, tab] of tabs.entries()) {
+      if (tab) {
+        await page.getByRole('tab', { name: tab, exact: true }).first().waitFor({ timeout: 25000 })
+        await page.getByRole('tab', { name: tab, exact: true }).first().click()
+      }
+      const titles = tab ? [entry.examples[i]] : entry.examples
+      const until = Date.now() + 25000
+      let now
+      for (;;) {
+        await page.waitForTimeout(500)
+        now = await snapshot(page)
+        const ready = now.text.includes(entry.title) && titles.every((t) => cardOf(now, t)?.body)
+        if (ready || Date.now() > until) break
+      }
+      await page.waitForTimeout(tab ? 500 : 1000) // late errors
+      now = await snapshot(page)
+      snap = { text: now.text, cards: tab ? [...snap.cards, ...now.cards.filter((c) => c.title === titles[0])] : now.cards }
     }
-    await page.waitForTimeout(1000) // late errors
-    snap = await snapshot(page)
   } catch (e) {
     problems.push(`load: ${String(e.message).split('\n')[0]}`)
   }
-  const body = aboveCode(snap.text)
+  const body = snap.text
   const allowed = (text) => (entry.probeAllows || []).some((a) => text.includes(a))
   if (!snap.text.includes(entry.title)) problems.push('the entry title is not drawn')
   // error texts are looked for where the examples run (an entry's description may quote them)
@@ -148,10 +158,17 @@ const probe = async (entry) => {
     else if (!card.visible) problems.push(`example "${t}": the card is not visible`)
   }
   if (entry.notDemonstrable && !body.includes('Not demonstrable live')) problems.push('no "not demonstrable" notice')
-  if (entry.codeFiles > 0) {
-    const code = codeOf(snap.text)
-    if (!code) problems.push('no Code tabs')
-    else if (code.length < 40) problems.push('the Code tab is (almost) empty')
+  if (entry.codeFiles > 0 && !problems.length) {
+    try {
+      await page.getByRole('button', { name: 'View code', exact: true }).first().click({ timeout: 5000 })
+      const code = page.locator('explorer-code-view pre code').first()
+      await code.waitFor({ timeout: 10000 })
+      const text = await code.textContent()
+      if (text.length < 40 || text.includes('could not be read')) problems.push('the code is (almost) empty')
+      if ((await code.locator('span').count()) === 0) problems.push('the code has no colours')
+    } catch (e) {
+      problems.push(`View code: ${String(e.message).split('\n')[0]}`)
+    }
   }
   for (const c of consoleErrors) if (!allowed(c)) problems.push(`console: ${c}`)
   for (const c of failedCalls) problems.push(`server error: ${c}`)
@@ -160,14 +177,6 @@ const probe = async (entry) => {
   return { entry, status, problems }
 }
 
-function aboveCode(text) {
-  const i = text.lastIndexOf(' | Code | ')
-  return i > 0 ? text.slice(0, i) : text
-}
-function codeOf(text) {
-  const i = text.lastIndexOf(' | Code | ')
-  return i > 0 ? text.slice(i + ' | Code | '.length) : ''
-}
 // An example's card: the vaadin-card titled like it (its title slot). It has a body when it draws
 // some text besides its title or, for content with no text (a chart, an image), is taller than a
 // bare title.

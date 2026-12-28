@@ -17,9 +17,11 @@ description: |
 
   Try: ask the docent about *the starry night*; sign the visitor book.
 examples:
-  - title: Chat, in YAML, against a tiny SSE agent
+  - tab: Chat
+    title: Chat, in YAML, against a tiny SSE agent
     yaml: specs/ui/explorer/components/chat/chat.yaml
-  - title: MessageList + MessageInput, in Java
+  - tab: MessageList + MessageInput
+    title: MessageList + MessageInput, in Java
     java: io.mateu.explorer.examples.components.chat.VisitorBook
 code:
   - {label: "The agent endpoint (Java)", path: src/main/java/io/mateu/explorer/examples/components/chat/DocentAgent.java}

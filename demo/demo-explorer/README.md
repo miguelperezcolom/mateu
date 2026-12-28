@@ -24,11 +24,11 @@ Uses the released `mateu.version` pinned in `pom.xml` (3.0-beta.64) from Maven C
 | Entries | `src/main/resources/explorer/entries/<area>/<id>.yaml` | **One file per entry**, discovered by convention. |
 | Shell | `ExplorerShell` | `@UI("")` app; its menu (`MenuSupplier`) and ⌘K search (`GlobalSearchSupplier`) are derived from the entries. |
 | Routes | `ExplorerRoutes` | A `RouteEntrySupplier`: `/<area>/overview`, `/<area>/<group>/<id>` (the entry page) and every entry's own `pages:`. |
-| Entry page | `EntryPage` | Description → doc links → each example **running** → **Code** tabs. Generic; nothing entry-specific. |
-| Sources in the jar | `pom.xml` (`explorer-sources`) | The build copies `src/main/java/io/mateu/explorer/examples/**`, `src/main/resources/specs/ui/**`, `src/main/resources/application.properties` and `src/main/ports/**` VERBATIM into the jar under `explorer-src/<same path>`. The Code tabs read them from there. |
+| Entry page | `EntryPage` | Description → doc links → each example **running**, with a **View code** button that opens its files in a drawer beside it (`CodeTabs` orders them, `CodeView` + `static/explorer/code-view.js` colour them). Generic; nothing entry-specific. |
+| Sources in the jar | `pom.xml` (`explorer-sources`) | The build copies `src/main/java/io/mateu/explorer/examples/**`, `src/main/resources/specs/ui/**`, `src/main/resources/application.properties` and `src/main/ports/**` VERBATIM into the jar under `explorer-src/<same path>`. The code drawer reads them from there. |
 | Guard | `src/test/.../ExplorerCoverageTest` | See "Coverage guard". |
 
-**Single source of truth:** the Code tabs show the files the examples are run FROM, read back from
+**Single source of truth:** the code drawer shows the files the examples are run FROM, read back from
 the jar. Never paste a snippet into an entry — point at the file.
 
 ## Adding an entry (conflict-free)
@@ -47,7 +47,8 @@ Adding an entry touches **no shared file**: no menu, no routes.yaml, no index. C
      …                              #   component:X it covers (uidl-catalog.json), or the checklist title
    doc: https://mateu.io/…          # optional; the checklist item's doc is always linked too
    examples:                        # what runs, in order — each names EXACTLY ONE of:
-     - title: In YAML
+     - title: In YAML                 # in the components area several examples are TABS: Java · annotations,
+       # tab: YAML                    #   Java · components, YAML… taken from the file, or this label
        yaml: specs/ui/explorer/<area>/<id>/<name>.yaml     # a YAML partial (`content:` list), drawn in place
      - title: In Java
        description: optional markdown above it
@@ -59,9 +60,11 @@ Adding an entry touches **no shared file**: no menu, no routes.yaml, no index. C
    pages:                           # extra routes this entry registers (absolute, mount-relative)
      - {route: x/<area>/<id>/<name>, layout: explorer/<area>/<id>/<page>.yaml}   # layout is relative to specs/ui/
      - {route: x/<area>/<id>/other, viewModel: io.mateu.explorer.examples.<area>.<id>.MyPage}
-   code:                            # EXTRA files for the Code tabs (paths relative to the module)
+   code:                            # EXTRA files for the code drawer (paths relative to the module)
      - {label: "C#", path: src/main/ports/<area>/<id>/MyView.cs}
+     - {label: TypeScript, path: src/main/ports/<area>/<id>/my-view.ts}
      - {label: Python, path: src/main/ports/<area>/<id>/my_view.py}
+     - {label: Rust, path: src/main/ports/<area>/<id>/my_view.rs}
      - {label: application.properties, path: src/main/resources/application.properties}
    # notDemonstrable: "why"         # instead of examples, for an id that cannot run live
    # knownIssue: "3.0-beta.N: …"    # a Mateu bug this entry runs into (say it in the description too):
@@ -69,8 +72,9 @@ Adding an entry touches **no shared file**: no menu, no routes.yaml, no index. C
    # probeAllows: ["status of 403"] # what the probe tolerates because the example does it on purpose
    ```
 
-   The Code tabs list, automatically, every `yaml:` file, the source of every `java:` class, every
-   page `layout:`/`viewModel:` — then the `code:` extras.
+   An example's code is, automatically, its `yaml:` file, the source of its `java:` class or the
+   `layout:`/`viewModel:` of its page. The `code:` extras go with the FIRST `java:` example (else the
+   first of all): put the declarative Java one first, it is what the other languages mirror.
 
 2. **The example files**, at these conventional places (one folder per entry, so nobody collides):
    - YAML: `src/main/resources/specs/ui/explorer/<area>/<id>/…yaml` — a partial is `content: [...]`;
@@ -78,7 +82,7 @@ Adding an entry touches **no shared file**: no menu, no routes.yaml, no index. C
    - Java: `src/main/java/io/mateu/explorer/examples/<area>/<id>/…java` — package
      `io.mateu.explorer.examples.<area>.<id>` (dashes → nothing or `_`). Only classes under
      `io.mateu.explorer.examples` may be examples (their source is what is shown).
-   - C# / Python twins: `src/main/ports/<area>/<id>/…` — only where the port supports the feature
+   - C# / TypeScript / Python / Rust twins: `src/main/ports/<area>/<id>/…` — only where the port supports the feature
      (check `doc/src/content/docs/reference/parity.md`). They are shown, not executed here; keep them
      faithful to the port's API (mirror `backend/dotnet/samples`, `backend/python/samples`).
 
@@ -108,7 +112,7 @@ it as soon as it no longer reproduces.
 
 The *Distributed UIs* area needs other apps to federate, embed and call. They live in
 `remotes/` (their own Maven reactor, `remotes/pom.xml`), and their sources are copied into the
-Explorer's jar like the examples, so the Code tabs show them too.
+Explorer's jar like the examples, so the code drawer shows them too.
 
 | Port (env) | What | Module |
 |---|---|---|
@@ -176,7 +180,7 @@ On **2026-11-10** the Explorer was used to review three renderers against Vaadin
 and the fixes landed on `integration/explorer-review`:
 
 - **Redwood** — a Playwright sweep of all 205 entry pages (the same checks as
-  `e2e/explorer-probe.mjs`: title, example content, error texts, Code tabs, console errors, 5xx),
+  `e2e/explorer-probe.mjs`: title, example content, error texts, the code drawer, console errors, 5xx),
   compared with a baseline run, plus scripted interactions per stream (island actions, typed values,
   triggers, shortcuts). The fixes are pinned by the renderer's own suites
   (`frontend/web/monorepo/apps/redwood/poc/test-explorer-*.mjs`).
@@ -229,8 +233,8 @@ remotes/run.sh stop
 ```
 
 Per entry it checks: the title is drawn, every example card has content, no error text in the
-examples ("Unknown metadata type", "Page not found", "Something went wrong"…), the Code tabs are
-there and not empty, no console error, no 5xx. What an example does ON PURPOSE (a permissions demo's
+examples ("Unknown metadata type", "Page not found", "Something went wrong"…), "View code" opens the
+code, no console error, no 5xx. What an example does ON PURPOSE (a permissions demo's
 403, a down remote) goes in the entry's `probeAllows:`. CI: `.github/workflows/explorer.yml` runs
 both the guard and this probe on every change under `demo/demo-explorer/**`.
 

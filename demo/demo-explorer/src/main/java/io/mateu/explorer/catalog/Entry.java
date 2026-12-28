@@ -49,9 +49,11 @@ public record Entry(
    *   <li>{@code route}: a whole page (registered under {@code pages:}), embedded as a micro
    *       frontend and linked to open on its own.
    * </ul>
+   *
+   * {@code tab}: the label of its tab, where the examples are tabs (see {@code ExampleTabs}).
    */
   public record Example(
-      String title, String description, String yaml, String java, String route, String embed) {}
+      String tab, String title, String description, String yaml, String java, String route, String embed) {}
 
   /** An extra route: {@code layout} (a YAML definition) and/or {@code viewModel} (a class). */
   public record Page(String route, String layout, String viewModel) {}
@@ -64,7 +66,54 @@ public record Entry(
     return area + "/" + group + "/" + id;
   }
 
-  /** Every file shown in the Code tabs: the ones the examples and pages imply, then the extras. */
+  /**
+   * The files behind one example: its own, plus the entry's extras (the other languages, an
+   * endpoint…) on the example they mirror — the first one in Java, or the first of all.
+   */
+  public List<CodeFile> codeOf(int index) {
+    if (examples.isEmpty()) {
+      return code();
+    }
+    var own = new LinkedHashMap<String, CodeFile>();
+    var example = examples.get(index);
+    if (example.yaml() != null) {
+      add(own, "src/main/resources/" + example.yaml(), null);
+    }
+    if (example.java() != null) {
+      add(own, javaSource(example.java()), null);
+    }
+    for (var page : pages) {
+      if (page.route() != null && page.route().equals(example.route())) {
+        addPage(own, page);
+      }
+    }
+    if (index == mirrored()) {
+      var routes = examples.stream().map(Example::route).toList();
+      pages.stream().filter(p -> !routes.contains(p.route())).forEach(p -> addPage(own, p));
+      extraCode.forEach(c -> add(own, c.path(), c.label()));
+    }
+    return List.copyOf(own.values());
+  }
+
+  private int mirrored() {
+    for (int i = 0; i < examples.size(); i++) {
+      if (examples.get(i).java() != null) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  private static void addPage(Map<String, CodeFile> files, Page page) {
+    if (page.layout() != null) {
+      add(files, "src/main/resources/specs/ui/" + page.layout(), null);
+    }
+    if (page.viewModel() != null) {
+      add(files, javaSource(page.viewModel()), null);
+    }
+  }
+
+  /** Every file somebody can read here: the ones the examples and pages imply, then the extras. */
   public List<CodeFile> code() {
     var files = new LinkedHashMap<String, CodeFile>();
     for (var e : examples) {
@@ -105,6 +154,7 @@ public record Entry(
       case "json" -> "json";
       case "kt" -> "kotlin";
       case "ts" -> "typescript";
+      case "rs" -> "rust";
       default -> ext;
     };
   }
@@ -125,6 +175,7 @@ public record Entry(
       var m = (Map<String, Object>) e;
       examples.add(
           new Example(
+              s(m.get("tab")),
               s(m.get("title")),
               s(m.get("description")),
               s(m.get("yaml")),
