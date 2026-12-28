@@ -19,12 +19,16 @@ description: |
 
   The response tests check `type` for `AccordionLayout` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The TypeScript and Rust tabs show the New supplier example using the server APIs.
 examples:
   - title: Fold the optional fields
     java: io.mateu.explorer.examples.behaviour.autolayout.NewSupplierForm
   - title: Sections become tabs
     java: io.mateu.explorer.examples.behaviour.autolayout.SupplierOverview
 code:
+  - {label: "TypeScript", path: src/main/ports/behaviour/auto-layout/new-supplier.ts}
+  - {label: "Rust", path: src/main/ports/behaviour/auto-layout/new_supplier.rs}
   - {label: "Java · response", path: target/contract-sources/wire-auto-layout/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-auto-layout/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-auto-layout/ResponseTest.ts}
