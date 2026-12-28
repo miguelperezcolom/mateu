@@ -8,11 +8,19 @@ description: |
   composes a big hero (`heroTitle()`/`heroSubtitle()`/`heroImage()`) holding the search box, turns the
   `Filters` record into facets and shows the results as cards (`gridLayout()`). It **starts empty** and
   searches on Enter — type `print` or `monet` and press Enter.
+
+  [Compare the hero-search-filters test](/explorer/contracts.html#hero-search-filters) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Find an artwork
     java: io.mateu.explorer.examples.archetypes.herosearch.ArtworkHeroSearch
 pages:
   - {route: x/archetypes/hero-search, viewModel: io.mateu.explorer.examples.archetypes.herosearch.ArtworkHeroSearch}
 code:
+  - {label: "Java · test", path: target/contract-sources/hero-search-filters/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/hero-search-filters/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/hero-search-filters/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/hero-search-filters/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/hero-search-filters/fixture.rs}
   - {label: "C#", path: src/main/ports/archetypes/hero-search/ArtworkHeroSearch.cs}
   - {label: Python, path: src/main/ports/archetypes/hero-search/artwork_hero_search.py}
