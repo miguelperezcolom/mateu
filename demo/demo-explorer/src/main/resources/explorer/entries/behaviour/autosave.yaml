@@ -9,6 +9,15 @@ description: |
   save, not one per key.
 
   Try it: type a sentence in **Notes** and stop — a moment later *Last saved* and *Saves* change.
+
+  [Compare the auto-save test](/explorer/contracts.html#auto-save) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A draft that saves itself
     java: io.mateu.explorer.examples.behaviour.autosave.NotesDraft
+code:
+  - {label: "Java · test", path: target/contract-sources/auto-save/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/auto-save/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/auto-save/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/auto-save/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/auto-save/fixture.rs}
