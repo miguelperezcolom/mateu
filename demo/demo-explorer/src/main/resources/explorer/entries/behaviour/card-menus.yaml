@@ -11,10 +11,18 @@ description: |
 
   Try it: in the framed app open **Quick access** — three cards, *Billing* with two actions. Then
   click **Ping**: a toast answers and the page stays.
+
+  [Compare the card-menu test](/explorer/contracts.html#card-menu) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A front-office app
     java: io.mateu.explorer.examples.behaviour.cardmenus.FrontOfficePreview
 code:
+  - {label: "Java · test", path: target/contract-sources/card-menu/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/card-menu/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/card-menu/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/card-menu/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/card-menu/fixture.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/cardmenus/FrontOfficeApp.java}
   - {label: "C#", path: src/main/ports/behaviour/card-menus/FrontOfficeApp.cs}
   - {label: Python, path: src/main/ports/behaviour/card-menus/front_office_app.py}
