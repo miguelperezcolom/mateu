@@ -6,6 +6,10 @@ from mateu_ui.uidl import Announce, Navigate, button, title, ui
 @ui("commands")
 @title("Commands")
 class CommandsPanel:
+    @button("Return a URI")
+    def go_to_validation(self):
+        return Navigate("/behaviour/forms/validation")
+
     @button("navigateTo")
     def navigate(self):
         return Navigate("/behaviour/forms/rules")

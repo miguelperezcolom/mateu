@@ -16,7 +16,7 @@ description: |
   The response tests check `actionId` for `announce` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 
-  Rust uses two polite announcements because UiCommand::announce fixes assertive to false.
+  C# and Python use navigation steps for both links and have no SetWindowTitle step.
 examples:
   - title: Commands
     java: io.mateu.explorer.examples.behaviour.commands.CommandsPanel

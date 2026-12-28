@@ -4,6 +4,14 @@ import { title, ui, button, UICommand } from "@mateu-io/server";
 @ui("commands")
 @title("Commands")
 export class CommandsPanel {
+  windowTitle = "Renamed by an action";
+
+  @button("Return a URI")
+  goToValidation() { return UICommand.navigateTo("/behaviour/forms/validation"); }
+
+  @button("Set window title")
+  rename() { return UICommand.setWindowTitle(this.windowTitle); }
+
   @button("navigateTo")
   navigate() { return UICommand.navigateTo("/behaviour/forms/rules"); }
 
