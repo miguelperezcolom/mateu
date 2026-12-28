@@ -8,10 +8,17 @@ description: |
   panels — `FoldoutPanel`s with a `title`, a `summary` (what the folded strip shows) and `open` (no
   `open:` = open while it fits the row, folded when it does not). `orientation`: vertical / horizontal.
   Click a folded strip to open it.
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+
+  The five tests load the same YAML layout from `src/main/resources/specs/ui` and check its template.
+  They test the layout alone, without the Explorer’s Java actions or REST services.
 examples:
   - title: The whole page
     route: x/page-templates/foldout-page
 pages:
   - {route: x/page-templates/foldout-page, layout: explorer/page-templates/foldout-page/exhibition.yaml}
+code:
+  - {label: "Java", path: src/main/ports/page-templates/foldout-page/FoldoutPageTest.java}
+  - {label: "C#", path: src/main/ports/page-templates/foldout-page/FoldoutPageTest.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/foldout-page/foldout-page.ts}
+  - {label: "Python", path: src/main/ports/page-templates/foldout-page/foldout_page.py}
+  - {label: "Rust", path: src/main/ports/page-templates/foldout-page/foldout_page.rs}
