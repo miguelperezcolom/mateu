@@ -12,6 +12,9 @@ description: |
 
   Try it: in *Master / detail* click **Jupiter** — its fields (95 moons) show beside the list; in
   *Tree* collapse **Furniture** with its chevron and open it again.
+
+  [Compare the grid-layouts test](/explorer/contracts.html#grid-layouts) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Cards
     java: io.mateu.explorer.examples.behaviour.gridlayouts.Planets$AsCards
@@ -21,3 +24,9 @@ examples:
     java: io.mateu.explorer.examples.behaviour.gridlayouts.Planets$AsMasterDetail
   - title: Tree
     java: io.mateu.explorer.examples.behaviour.gridlayouts.Catalogue
+code:
+  - {label: "Java · test", path: target/contract-sources/grid-layouts/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/grid-layouts/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/grid-layouts/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/grid-layouts/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/grid-layouts/fixture.rs}
