@@ -9,9 +9,19 @@ description: |
   `_blockId`, `_resourceId`, `_start` and `_end`; with `selectActionId` a click runs it with
   `_blockId`.
 
-  Try: drag a booking to another gallery in the Java example, then click it.
+  Try: drag a booking to another gallery in the interactive Java example, then click it.
+
+  All five languages build the PlanningBoard through its component API because none has a dedicated annotation, and TypeScript defines it with `fluent`.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.planningboard.DeclaredRoomPlan
   - title: In YAML — a read-only board
     yaml: specs/ui/explorer/components/planning-board/rooms.yaml
   - title: In Java — blocks that move
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.planningboard.GalleryPlanning
+code:
+  - {label: "C#", path: src/main/ports/components/planning-board/RoomPlan.cs}
+  - {label: "TypeScript", path: src/main/ports/components/planning-board/room-plan.ts}
+  - {label: "Python", path: src/main/ports/components/planning-board/room_plan.py}
+  - {label: "Rust", path: src/main/ports/components/planning-board/room_plan.rs}
