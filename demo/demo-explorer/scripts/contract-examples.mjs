@@ -140,3 +140,10 @@ for (const [, id, layout] of leaves.matchAll(/  - route: ([\w-]+)\s+layout: (gal
 if (!pages.length) throw Error('No gallery pages found')
 write('static/explorer/gallery/index.json', JSON.stringify(pages))
 console.log('Explorer gallery:', pages.length)
+
+import { checks, sources as responseTests } from './response-tests.mjs'
+for (const check of checks()) {
+  for (const [ext, text] of Object.entries(responseTests(check))) {
+    write('../contract-sources/wire-' + check.id + '/ResponseTest.' + ext, text)
+  }
+}

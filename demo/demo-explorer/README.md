@@ -269,7 +269,7 @@ The progress/notifications patterns are being rebuilt in PR #1080. Entries for
 Use **Renderer** in the bottom right of the Explorer. The picker reloads the current URL, so save
 any edits first. The URL carries `?renderer=primer` (or `vaadin-lit`, `vaadin-aura`, `ui5`, `slds`,
 `redwood`, `default`). A session cookie remembers the choice on the next deep link. Choose
-**Default renderer** to return to the Maven dependency. Only the root Explorer mount changes.
+**Default renderer** to return to the Maven dependency. The Explorer and Gallery mounts support switching.
 The alternatives use this checkout's prebuilt assets under `backend/shared/frontend`, copied to
 separate resource paths at build time. Redwood needs the Oracle CDN. The code drawer shows source
 examples for other backends. Selecting a renderer keeps the Java server running.
@@ -318,3 +318,13 @@ renderer switch. View code shows the original layout and a title check per
 SDK. The five test templates in `src/main/ports/gallery` use the original
 matrix mount and paths relative to this module. The gallery deliberately
 includes empty, missing, invalid and error examples.
+
+### Testing a live Java response in another language
+
+Run `node e2e/capture.mjs` from this module with the Explorer running
+(`EXPLORER_URL` selects the local server). Entries with a `wireCheck`
+pair declare a response property and expected value in JSON array syntax.
+The capture checks those values inside the returned fragments and writes
+the responses under `target/wire`. Each Response tab reads the same file.
+These are protocol assertions against the Java demo. They do not implement
+the feature in the other SDKs or test a browser interaction.
