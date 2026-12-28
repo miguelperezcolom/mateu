@@ -14,14 +14,24 @@ description: |
     declared in `specs/ui/components.yaml` or by a `ComponentCatalogSupplier` bean. It also resolves
     in the browser, for static bundles. An unknown name renders a placeholder.
 
-  Both are ported to C# and Python.
+  The five tests open the same YAML page and check the content that replaces the partial.
 examples:
+  - title: Shared layout test
+    java: io.mateu.explorer.examples.components.partial.DeclaredHours
+    embed: inline
   - title: In YAML
     yaml: specs/ui/explorer/components/partial/reuse.yaml
   - title: In Java
+    tab: "Java · catalogue"
     java: io.mateu.explorer.examples.components.partial.MuseumInfo
     embed: inline
 code:
+  - {label: "Shared page", path: src/main/resources/specs/ui/explorer/components/partial/hours-page.yaml}
   - {label: "The partial (YAML)", path: src/main/resources/specs/ui/explorer/components/partial/opening-hours.yaml}
   - {label: "The catalogue (Java)", path: src/main/java/io/mateu/explorer/examples/components/partial/BusinessComponents.java}
+  - {label: "Java", path: src/main/ports/components/partial/HoursTest.java}
+  - {label: "C#", path: src/main/ports/components/partial/HoursTest.cs}
+  - {label: "TypeScript", path: src/main/ports/components/partial/hours.ts}
+  - {label: "Python", path: src/main/ports/components/partial/hours.py}
+  - {label: "Rust", path: src/main/ports/components/partial/hours.rs}
 doc: https://mateu.io/java-ui-definition/component-catalogue/
