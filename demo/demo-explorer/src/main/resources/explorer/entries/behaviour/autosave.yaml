@@ -12,10 +12,16 @@ description: |
 
   [Compare the auto-save test](/explorer/contracts.html#auto-save) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  The ports use UTC for the timestamp. Java uses the server clock in its local zone.
 examples:
   - title: A draft that saves itself
     java: io.mateu.explorer.examples.behaviour.autosave.NotesDraft
 code:
+  - {label: "C#", path: src/main/ports/behaviour/autosave/NotesDraft.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/autosave/notes-draft.ts}
+  - {label: "Python", path: src/main/ports/behaviour/autosave/notes_draft.py}
+  - {label: "Rust", path: src/main/ports/behaviour/autosave/notes_draft.rs}
   - {label: "Java · test", path: target/contract-sources/auto-save/fixture.java}
   - {label: "C# · test", path: target/contract-sources/auto-save/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/auto-save/fixture.ts}
