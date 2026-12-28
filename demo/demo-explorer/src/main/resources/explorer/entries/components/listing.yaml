@@ -14,8 +14,15 @@ description: |
 examples:
   - title: In YAML — no view model at all
     yaml: specs/ui/explorer/components/listing/artworks.yaml
+  - title: Declared in Java — Listing<Row> and its capabilities
+    description: The server searches, filters, sorts and pages; `Searchable` adds the search box and `Filterable` the filter bar.
+    java: io.mateu.explorer.examples.components.listing.DeclaredArtworks
   - title: In Java — the fluent component
     java: io.mateu.explorer.examples.components.listing.ArtworksListing
     embed: inline
 code:
   - {label: "The endpoint (any JSON API)", path: src/main/java/io/mateu/explorer/examples/components/listing/ArtworksApi.java}
+  - {label: "C#", path: src/main/ports/components/listing/Artworks.cs}
+  - {label: "TypeScript", path: src/main/ports/components/listing/artworks.ts}
+  - {label: "Python", path: src/main/ports/components/listing/artworks.py}
+  - {label: "Rust", path: src/main/ports/components/listing/artworks.rs}

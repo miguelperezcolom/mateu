@@ -10,6 +10,10 @@ description: |
   `_toIndex`. A card's `actionId` makes it clickable. A board can also be LIVE from a REST
   `rowsSource` (one card per item, placed by `columnField`) — see the doc.
 
+  No language has annotations for a board: Java, C#, TypeScript, Python and Rust all build it with
+  their component API (TypeScript has no
+  ready Kanban class and declares one with `fluent`).
+
   Try: drag *Reframe* to **Done**, then click a card.
 examples:
   - title: In YAML — a static board
@@ -18,4 +22,6 @@ examples:
     java: io.mateu.explorer.examples.components.kanban.ConservationBoard
 code:
   - {label: "C#", path: src/main/ports/components/kanban/ConservationBoard.cs}
-  - {label: Python, path: src/main/ports/components/kanban/conservation_board.py}
+  - {label: "TypeScript", path: src/main/ports/components/kanban/conservation-board.ts}
+  - {label: "Python", path: src/main/ports/components/kanban/conservation_board.py}
+  - {label: "Rust", path: src/main/ports/components/kanban/conservation_board.rs}
