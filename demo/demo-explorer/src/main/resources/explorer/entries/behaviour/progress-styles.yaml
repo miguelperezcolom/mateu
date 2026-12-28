@@ -12,6 +12,8 @@ description: |
   **Try it:** press **Next** in each of the three — the same wizard, three indicators.
 
   The loan tabs compare a second wizard in five languages. The five versions use the rail progress indicator.
+
+  The native examples use numbered step fields. The progress example selects the guided-process rail.
 examples:
   - title: "BAR (default)"
     java: io.mateu.explorer.examples.behaviour.progressstyles.BarTrip
@@ -20,6 +22,10 @@ examples:
   - title: "RAIL"
     java: io.mateu.explorer.examples.behaviour.progressstyles.RailTrip
 code:
+  - {label: "C#", path: src/main/ports/behaviour/progress-styles/RailTrip.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/progress-styles/progress-styles.ts}
+  - {label: "Python", path: src/main/ports/behaviour/progress-styles/rail_trip.py}
+  - {label: "Rust", path: src/main/ports/behaviour/progress-styles/rail_trip.rs}
   - {label: "Java · loan", path: src/main/java/io/mateu/explorer/examples/archetypes/wizard/LoanRequestWizard.java}
   - {label: "C# · loan", path: src/main/ports/archetypes/wizard/LoanRequestWizard.cs}
   - {label: "TypeScript · loan", path: src/main/ports/archetypes/wizard/loan-request-wizard.ts}
