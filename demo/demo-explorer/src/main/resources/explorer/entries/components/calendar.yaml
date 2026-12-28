@@ -9,9 +9,19 @@ description: |
   a tone in a date's cell (a closing, a sold-out day). An event's `actionId` makes it clickable,
   and `dayActionId` makes every date cell clickable (the action receives `_date`).
 
-  Try: switch views in the YAML example; click a date or an event in the Java one.
+  Try: switch views in the YAML example; click a date or an event in the interactive Java example.
+
+  All five languages build the Calendar through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.calendar.DeclaredMuseumCalendar
   - title: In YAML — views, labelled days, multi-day events
     yaml: specs/ui/explorer/components/calendar/month.yaml
   - title: In Java — clickable dates and events
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.calendar.EventsCalendar
+code:
+  - {label: "C#", path: src/main/ports/components/calendar/MuseumCalendar.cs}
+  - {label: "TypeScript", path: src/main/ports/components/calendar/museum-calendar.ts}
+  - {label: "Python", path: src/main/ports/components/calendar/museum_calendar.py}
+  - {label: "Rust", path: src/main/ports/components/calendar/museum_calendar.rs}
