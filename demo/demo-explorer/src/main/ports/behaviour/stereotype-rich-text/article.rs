@@ -10,7 +10,7 @@ pub struct ArticleEditor {
 
 impl Default for ArticleEditor {
     fn default() -> Self {
-        Self { 
+        Self {
             body: "<p>Rooms with a <strong>sea view</strong> are booked first.</p>".into(),
             summary: "**Two** nights, *half board*.\n\n- airport transfer\n- late check-out".into(),
             footer: "<em>Prices include VAT.</em>".into(),
