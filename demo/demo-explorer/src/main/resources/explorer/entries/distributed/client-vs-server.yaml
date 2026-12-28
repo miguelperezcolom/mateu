@@ -21,6 +21,9 @@ description: |
   **Try it:** open the page on its own and look at the first `/mateu/v3/sync` answer in the network
   panel: the SERVER island is inside it, the slow one is fetched by the browser ~2 s later.
   `SLOW_REMOTE_DELAY_MS=100` on the Java remote and the slow one is embedded too.
+
+  The five layout tests check the shared CLIENT declaration at the default demo URLs.
+  Only the live setup exercises the remote and its browser or server policies.
 probeAllows: ["ERR_CONNECTION_REFUSED"]   # done on purpose (see the description)
 examples:
   - title: Four islands, four outcomes
@@ -28,6 +31,12 @@ examples:
 pages:
   - {route: x/distributed/client-vs-server, viewModel: io.mateu.explorer.examples.distributed.clientvsserver.ClientVsServer}
 code:
+  - {label: "YAML · layout", path: src/main/ports/distributed/client-vs-server/specs/ui/page.yaml}
+  - {label: "Java · layout", path: src/main/ports/distributed/client-vs-server/ClientVsServerTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/client-vs-server/ClientVsServerTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/client-vs-server/client_vs_server.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/client-vs-server/client_vs_server.py}
+  - {label: "Rust · layout", path: src/main/ports/distributed/client-vs-server/client_vs_server.rs}
   - {label: "Java · the registered remotes", path: src/main/java/io/mateu/explorer/examples/distributed/DistributedRemotesConfig.java}
   - {label: "Java · the fast remote", path: remotes/java-remote/src/main/java/io/mateu/explorer/remote/fragments/FastFragment.java}
   - {label: "Java · the slow remote", path: remotes/java-remote/src/main/java/io/mateu/explorer/remote/fragments/SlowFragment.java}
