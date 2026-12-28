@@ -13,9 +13,17 @@ description: |
 
   Try it: open **Floor** — the last option is *Penthouse ✨* (its `@Label`); pick two **Extras** and
   press **Save** — the server receives the constants.
+
+  [Compare the small-enum-radio test](/explorer/contracts.html#small-enum-radio) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Room preferences
     java: io.mateu.explorer.examples.behaviour.stereotypechoices.RoomPreferences
 code:
+  - {label: "Java · test", path: target/contract-sources/small-enum-radio/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/small-enum-radio/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/small-enum-radio/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/small-enum-radio/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/small-enum-radio/fixture.rs}
   - {label: "C#", path: src/main/ports/behaviour/stereotype-choices/RoomPreferences.cs}
   - {label: Python, path: src/main/ports/behaviour/stereotype-choices/room_preferences.py}
