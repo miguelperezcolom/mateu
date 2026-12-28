@@ -7,10 +7,17 @@ description: |
   `template: {type: MultimediaContentPage}`: a welcome-style banner — the form's title, subtitle,
   overline and toolbar, toned by `backgroundColor` — over the content sections (`Card`s with the
   `mateu-section` class), which the vertical anchor navigator indexes.
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+
+  The five tests load the same YAML layout from `src/main/resources/specs/ui` and check its template.
+  They test the layout alone, without the Explorer’s Java actions or REST services.
 examples:
   - title: The whole page
     route: x/page-templates/multimedia-content-page
 pages:
   - {route: x/page-templates/multimedia-content-page, layout: explorer/page-templates/multimedia-content-page/gallery.yaml}
+code:
+  - {label: "Java", path: src/main/ports/page-templates/multimedia-content-page/MultimediaContentPageTest.java}
+  - {label: "C#", path: src/main/ports/page-templates/multimedia-content-page/MultimediaContentPageTest.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/multimedia-content-page/multimedia-content-page.ts}
+  - {label: "Python", path: src/main/ports/page-templates/multimedia-content-page/multimedia_content_page.py}
+  - {label: "Rust", path: src/main/ports/page-templates/multimedia-content-page/multimedia_content_page.rs}
