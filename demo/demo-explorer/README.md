@@ -292,3 +292,19 @@ An entry can add a test excerpt as a code file at
 `target/contract-sources/<case>/fixture.<extension>`. Label it as a test
 and distinguish it from the live example. Edit the source suite or the
 extractor, never the generated files.
+
+### Checking the server examples
+
+From this module, use a Python environment with the backend dependencies,
+a populated `backend/typescript/node_modules` and an offline Cargo cache.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=../../backend/python python e2e/ports-probe.py python typescript rust
+```
+
+The runners execute sequentially. They open component pages, verify metadata
+and representative values from `e2e/components.json`, exercise the dialog,
+drawer and counter actions, then check the shared layouts. Rust skips the
+unsupported content slot. The i18n layout pins an untranslated title on
+TypeScript and Rust. The Rust probe builds outside this checkout and respects
+`CARGO_TARGET_DIR`. This does not run C#, the browser or the conformance suite.
