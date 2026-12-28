@@ -10,6 +10,16 @@ description: |
   enabled card runs the grid's `actionId` with the card id in `_item`.
 
   Try: pick a room — the booked one does not answer.
+
+  All five languages build the ResourceGrid through its component API because none has a dedicated annotation, and TypeScript defines it with `fluent`.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.resourcegrid.DeclaredAvailableRooms
   - title: In Java
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.resourcegrid.RoomPicker
+code:
+  - {label: "C#", path: src/main/ports/components/resource-grid/AvailableRooms.cs}
+  - {label: "TypeScript", path: src/main/ports/components/resource-grid/available-rooms.ts}
+  - {label: "Python", path: src/main/ports/components/resource-grid/available_rooms.py}
+  - {label: "Rust", path: src/main/ports/components/resource-grid/available_rooms.rs}
