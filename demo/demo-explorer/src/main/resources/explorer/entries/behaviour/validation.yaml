@@ -16,14 +16,18 @@ description: |
 
   [Compare the validation test](/explorer/contracts.html#validation) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  The C# sample uses Required and Range. It does not check the user name pattern.
 examples:
   - title: Sign up
     java: io.mateu.explorer.examples.behaviour.validation.SignUpForm
 code:
+  - {label: "C#", path: src/main/ports/behaviour/validation/SignUpForm.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/validation/sign-up.ts}
+  - {label: Python, path: src/main/ports/behaviour/validation/sign_up_form.py}
+  - {label: "Rust", path: src/main/ports/behaviour/validation/sign_up_form.rs}
   - {label: "Java · test", path: target/contract-sources/validation/fixture.java}
   - {label: "C# · test", path: target/contract-sources/validation/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/validation/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/validation/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/validation/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/validation/SignUpForm.cs}
-  - {label: Python, path: src/main/ports/behaviour/validation/sign_up_form.py}
