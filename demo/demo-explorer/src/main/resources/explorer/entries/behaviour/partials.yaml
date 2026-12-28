@@ -13,6 +13,8 @@ description: |
   **Try it:** the form layout shows Customer plus Street, City and Postcode — the address partial's
   three fields spliced in as siblings, laid out in the same grid; the VAT notice above and below is one
   single-component partial used twice.
+
+  The five tests open the same YAML page and check the content that replaces the partial.
 examples:
   - title: "Partials spliced into a page"
     route: x/behaviour/partials/order
@@ -21,3 +23,8 @@ pages:
 code:
   - {label: "YAML · address-block.yaml (a list partial)", path: src/main/resources/specs/ui/explorer/behaviour/partials/address-block.yaml}
   - {label: "YAML · legal-notice.yaml (a one-component partial)", path: src/main/resources/specs/ui/explorer/behaviour/partials/legal-notice.yaml}
+  - {label: "Java", path: src/main/ports/behaviour/partials/AddressTest.java}
+  - {label: "C#", path: src/main/ports/behaviour/partials/AddressTest.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/partials/address.ts}
+  - {label: "Python", path: src/main/ports/behaviour/partials/address.py}
+  - {label: "Rust", path: src/main/ports/behaviour/partials/address.rs}
