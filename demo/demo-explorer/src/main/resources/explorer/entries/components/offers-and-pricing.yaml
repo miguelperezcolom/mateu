@@ -3,9 +3,19 @@ area: components
 group: status-and-kpis
 title: Offers & pricing
 covers: [component:OfferCard, component:PricingTable]
+description: |
+  All five languages build the OfferCard through its component API because none has a dedicated annotation, and TypeScript defines it with `fluent`.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.offersandpricing.DeclaredWeekendPass
   - title: In YAML
     yaml: specs/ui/explorer/components/offers-and-pricing/offers.yaml
   - title: "With their CTAs wired — in Java"
     description: "Press **Upgrade** or a plan's **Choose**."
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.offers.UpgradeOffers
+code:
+  - {label: "C#", path: src/main/ports/components/offers-and-pricing/WeekendPass.cs}
+  - {label: "TypeScript", path: src/main/ports/components/offers-and-pricing/weekend-pass.ts}
+  - {label: "Python", path: src/main/ports/components/offers-and-pricing/weekend_pass.py}
+  - {label: "Rust", path: src/main/ports/components/offers-and-pricing/weekend_pass.rs}
