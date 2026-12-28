@@ -20,10 +20,16 @@ description: |
 
   The response tests check `url` for `/x/behaviour/route-params/web/palma?currency=USD&nights=3` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  Rust reads the fixed and default parameters from the shared YAML route table. The other four examples declare the routes in code.
 examples:
   - title: The links to try
     java: io.mateu.explorer.examples.behaviour.routeparams.RateLinks
 code:
+  - {label: "TypeScript", path: src/main/ports/behaviour/route-params/rate-routes.ts}
+  - {label: "Rust", path: src/main/ports/behaviour/route-params/rate_routes.rs}
+  - {label: "YAML · routes", path: src/main/ports/behaviour/route-params/specs/ui/routes.yaml}
+  - {label: "YAML · rate", path: src/main/ports/behaviour/route-params/specs/ui/rate.yaml}
   - {label: "Java · response", path: target/contract-sources/wire-route-params/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-route-params/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-route-params/ResponseTest.ts}
