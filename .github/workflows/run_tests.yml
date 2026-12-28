@@ -26,13 +26,17 @@ permissions:
 # makes every Maven call of every job retry: the resolver's HTTP transport retries 429/503 honouring
 # Retry-After with a growing pause, and so does the old Wagon transport if a build selects it. With the
 # shared repository restored from the cache (.github/actions/restore-maven-repo) most jobs download
-# almost nothing anyway.
+# almost nothing anyway. Each option is there twice: Maven 3.10, which the runners have, renamed
+# aether.connector.* to aether.transport.* and ignores the old names without a word; the release pins 3.9.
 env:
   MAVEN_ARGS: >-
     -Daether.connector.http.retryHandler.count=8
     -Daether.connector.http.retryHandler.interval=5000
     -Daether.connector.http.retryHandler.intervalMax=60000
     -Daether.connector.http.retryHandler.serviceUnavailable=429,503
+    -Daether.transport.http.retryHandler.count=8
+    -Daether.transport.http.retryHandler.interval=5000
+    -Daether.transport.http.retryHandler.intervalMax=60000
     -Dmaven.wagon.http.retryHandler.count=8
 
 # On the self-hosted runners (vars.SELF_HOSTED) the longer jobs get half as much again: a new runner

@@ -1,6 +1,8 @@
 # Mateu
 
 [![Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white)](https://discord.gg/YFb9utDMYK)
+[![Tests](https://raw.githubusercontent.com/miguelperezcolom/mateu/test-report/tests.svg)](https://github.com/miguelperezcolom/mateu/tree/test-report)
+[![Coverage](https://raw.githubusercontent.com/miguelperezcolom/mateu/test-report/coverage.svg)](https://github.com/miguelperezcolom/mateu/tree/test-report)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/miguelperezcolom/mateu/badge)](https://scorecard.dev/viewer/?uri=github.com/miguelperezcolom/mateu)
 
 Mateu is a way to define **business UIs once, agnostically**:
