@@ -7,17 +7,21 @@ description: |
   `template: {type: DashboardLandingPage}`: the `kpi` slot is the scoreboard — `MetricCard`s — and the
   form's `content` is the main area, one `DashboardPanel` per chart or list. The header (title, subtitle,
   `kpis`, `timestamp`) stays the form's. A YAML `Chart` carries its own data.
-
-  The five tests load the same YAML layout from `src/main/resources/specs/ui` and check its template.
-  They test the layout alone, without the Explorer’s Java actions or REST services.
+  The native servers use this YAML template. Run `python3 src/main/ports/page-templates/server/prepare.py`
+  from the demo directory before starting one of them. REST rows still come from MuseumApi.
 examples:
   - title: The whole page
     route: x/page-templates/dashboard-landing-page
 pages:
   - {route: x/page-templates/dashboard-landing-page, layout: explorer/page-templates/dashboard-landing-page/dashboard.yaml}
 code:
-  - {label: "Java", path: src/main/ports/page-templates/dashboard-landing-page/DashboardLandingPageTest.java}
-  - {label: "C#", path: src/main/ports/page-templates/dashboard-landing-page/DashboardLandingPageTest.cs}
-  - {label: "TypeScript", path: src/main/ports/page-templates/dashboard-landing-page/dashboard-landing-page.ts}
-  - {label: "Python", path: src/main/ports/page-templates/dashboard-landing-page/dashboard_landing_page.py}
-  - {label: "Rust", path: src/main/ports/page-templates/dashboard-landing-page/dashboard_landing_page.rs}
+  - {label: "C# · server", path: src/main/ports/page-templates/server/Program.cs}
+  - {label: "TypeScript · server", path: src/main/ports/page-templates/server/app.ts}
+  - {label: "Python · server", path: src/main/ports/page-templates/server/app.py}
+  - {label: "Rust · server", path: src/main/ports/page-templates/server/main.rs}
+  - {label: "Prepare routes", path: src/main/ports/page-templates/server/prepare.py}
+  - {label: "Java · layout test", path: src/main/ports/page-templates/dashboard-landing-page/DashboardLandingPageTest.java}
+  - {label: "C# · layout test", path: src/main/ports/page-templates/dashboard-landing-page/DashboardLandingPageTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/page-templates/dashboard-landing-page/dashboard-landing-page.ts}
+  - {label: "Python · layout test", path: src/main/ports/page-templates/dashboard-landing-page/dashboard_landing_page.py}
+  - {label: "Rust · layout test", path: src/main/ports/page-templates/dashboard-landing-page/dashboard_landing_page.rs}
