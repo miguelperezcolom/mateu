@@ -16,9 +16,18 @@ description: |
   page 2 — each step is one request to `/explorer-api/orders` (see the browser's network tab).
 
   [Compare the definition-proxied-listing test](/explorer/contracts.html#definition-proxied-listing) with its shared YAML and expected response.
+
+  The layout tests open the shared YAML and check for `Orders over REST` in the response.
+  They do not execute browser actions or call the demo API.
 examples:
   - title: Orders over REST
     yaml: specs/ui/explorer/behaviour/rest-listing/orders.yaml
 code:
+  - {label: "Java · layout", path: src/main/ports/behaviour/rest-listing/RestListingTest.java}
+  - {label: "C# · layout", path: src/main/ports/behaviour/rest-listing/RestListingTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/behaviour/rest-listing/rest_listing.ts}
+  - {label: "Python · layout", path: src/main/ports/behaviour/rest-listing/rest_listing.py}
+  - {label: "Rust · layout", path: src/main/ports/behaviour/rest-listing/rest_listing.rs}
+  - {label: "YAML · test page", path: src/main/resources/specs/ui/explorer/behaviour/rest-listing/check.yaml}
   - {label: OrdersSource.java, path: src/main/java/io/mateu/explorer/examples/behaviour/restlisting/OrdersSource.java}
   - {label: OrdersApi.java, path: src/main/java/io/mateu/explorer/examples/behaviour/restlisting/OrdersApi.java}
