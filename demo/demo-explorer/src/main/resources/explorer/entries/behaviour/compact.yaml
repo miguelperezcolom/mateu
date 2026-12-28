@@ -19,10 +19,12 @@ examples:
   - title: Compact
     java: io.mateu.explorer.examples.behaviour.compact.CompactGuestForm
 code:
+  - {label: "C#", path: src/main/ports/behaviour/compact/CompactGuestForm.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/compact/compact-guest.ts}
+  - {label: Python, path: src/main/ports/behaviour/compact/compact_guest_form.py}
+  - {label: "Rust", path: src/main/ports/behaviour/compact/compact_guest_form.rs}
   - {label: "Java · test", path: target/contract-sources/compact/fixture.java}
   - {label: "C# · test", path: target/contract-sources/compact/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/compact/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/compact/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/compact/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/compact/CompactGuestForm.cs}
-  - {label: Python, path: src/main/ports/behaviour/compact/compact_guest_form.py}
