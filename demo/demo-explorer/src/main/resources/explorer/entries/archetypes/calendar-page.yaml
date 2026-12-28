@@ -9,11 +9,19 @@ description: |
   → a month / week / day / list switcher), `days(from, to)` (a label and tone per date — closed on
   Mondays), `daysClickable()` + `actionOnDay(date)`, `actionOn(event)` for an event click and
   `showCreate()` + `createAction()` for the "+ Create" button.
+
+  [Compare the calendar-views test](/explorer/contracts.html#calendar-views) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Exhibition calendar
     java: io.mateu.explorer.examples.archetypes.calendarpage.ExhibitionCalendar
 pages:
   - {route: x/archetypes/calendar-page, viewModel: io.mateu.explorer.examples.archetypes.calendarpage.ExhibitionCalendar}
 code:
+  - {label: "Java · test", path: target/contract-sources/calendar-views/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/calendar-views/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/calendar-views/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/calendar-views/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/calendar-views/fixture.rs}
   - {label: "C#", path: src/main/ports/archetypes/calendar-page/ExhibitionCalendar.cs}
   - {label: Python, path: src/main/ports/archetypes/calendar-page/exhibition_calendar.py}
