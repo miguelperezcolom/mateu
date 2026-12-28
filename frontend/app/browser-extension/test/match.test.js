@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Model } from '../core/model.js'
+import { Model, stateOf, viewsOnPage } from '../core/model.js'
 import { labelOf, matchTree, NOT_SEEN } from '../core/match.js'
 
 const client = (type, id, children = [], meta = {}) => ({ type: 'ClientSide', id, metadata: { type, ...meta }, children })
@@ -103,4 +103,38 @@ test('a malformed answer is passed over', () => {
 test('labels come from what the reader sees', () => {
   assert.equal(labelOf(client('Button', 'x', [], { label: 'Save' })), 'Save')
   assert.equal(labelOf(server('x', 'io.acme.OrderPage', [])), 'OrderPage')
+})
+
+test('an answer changes the values it names, keeps the rest and says what they were', () => {
+  const m = model(answer(to('v1', server('v1', 'A', [], { initialData: { a: 1, b: 2 } }))))
+  assert.deepEqual(stateOf(m.views.get('v1')).json, { a: 1, b: 2 })
+  m.apply(answer({ targetComponentId: 'v1', state: { a: 1, b: 3 } }))
+  m.apply(answer({ targetComponentId: 'v1', data: { rows: [1] } }))
+  const v = m.views.get('v1')
+  assert.deepEqual([v.state.json, [...v.state.changed]], [{ a: 1, b: 3 }, [['b', 2]]])
+  assert.deepEqual([v.data.json, v.data.changed.size], [{ rows: [1] }, 0])
+  m.apply(answer({ targetComponentId: 'v1', state: { a: 9 } }))
+  assert.deepEqual([v.state.json, [...v.state.changed]], [{ a: 9, b: 3 }, [['a', 1]]])
+})
+
+test('a view drawn again keeps its values, another in its place does not', () => {
+  const m = model(answer(to('v1', server('v1', 'A', []), { state: { a: 1 } })), answer(to('v1', server('v1', 'A', []))))
+  assert.deepEqual(m.views.get('v1').state.json, { a: 1 })
+  m.apply(answer(to('v1', server('v1', 'B', []))))
+  assert.equal(stateOf(m.views.get('v1')), undefined)
+})
+
+test('the state and data of the app are replaced whole; what the browser sends counts too', () => {
+  const m = new Model()
+  m.apply({ seq: 1, sent: { appState: { hotel: 'A' } }, increments: [{ appData: { badge: 1 }, fragments: [] }] })
+  assert.deepEqual([m.app.state.json, m.app.state.sent, m.app.data.json], [{ hotel: 'A' }, true, { badge: 1 }])
+  m.apply({ seq: 2, sent: {}, increments: [{ appState: { user: 'x' } }] })
+  assert.deepEqual([m.app.state.json, m.app.state.sent], [{ user: 'x' }, undefined])
+})
+
+test('the views on the page, outermost first', () => {
+  const inner = view('v2', el('Card'))
+  const m = model(answer(to('v1', server('v1', 'A', [server('v2', 'B', [client('Card', null)])]))))
+  const roots = [view('v1', inner)]
+  assert.deepEqual(viewsOnPage(roots, matchTree(roots, m)).map((v) => [v.view.root.id, v.depth]), [['v1', 0], ['v2', 1]])
 })

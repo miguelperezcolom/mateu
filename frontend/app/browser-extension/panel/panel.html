@@ -10,6 +10,7 @@
     <header class="bar">
       <div role="tablist" aria-label="Mateu">
         <button role="tab" id="tab-components" aria-controls="components" aria-selected="true">Components</button>
+        <button role="tab" id="tab-data" aria-controls="data" aria-selected="false" tabindex="-1">Data</button>
         <button role="tab" id="tab-actions" aria-controls="actions" aria-selected="false" tabindex="-1">Actions</button>
       </div>
       <span id="said" role="status"></span>
@@ -31,6 +32,13 @@
       <div class="split">
         <div id="tree" class="list" role="tree" aria-label="Components of the page" tabindex="0"></div>
         <section id="component" class="detail" aria-label="Selected component" tabindex="0"></section>
+      </div>
+    </main>
+
+    <main id="data" role="tabpanel" aria-labelledby="tab-data" hidden>
+      <div class="split">
+        <div id="holders" class="list" role="listbox" aria-label="Who holds the data" tabindex="0"></div>
+        <section id="values" class="detail" aria-label="State and data" tabindex="0"></section>
       </div>
     </main>
 

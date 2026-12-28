@@ -15,8 +15,9 @@ export function h(tag, props = {}, ...children) {
 const LONG_TEXT = 600
 const LONG_LIST = 100
 
-/** The JSON as a tree that opens and closes. `open`: how many levels are open; `openKeys`: those always open. */
-export function jsonTree(json, { open = 1, openKeys = [] } = {}) {
+/** The JSON as a tree that opens and closes. `open`: how many levels are open; `openKeys`: those always open;
+ * `changed`: top-level key → the value before the last answer. */
+export function jsonTree(json, { open = 1, openKeys = [], changed } = {}) {
   const root = h('div', { class: 'json' })
   if (json !== null && typeof json === 'object') fill(root, json)
   else root.append(leaf(undefined, json))
@@ -25,12 +26,21 @@ export function jsonTree(json, { open = 1, openKeys = [] } = {}) {
   function fill(into, value, from = 0, depth = 1) {
     const entries = Array.isArray(value) ? value.map((v, i) => [i, v]) : Object.entries(value)
     if (!entries.length) into.append(h('div', { class: 'leaf p' }, Array.isArray(value) ? '[ ]' : '{ }'))
-    for (const [key, item] of entries.slice(from, from + LONG_LIST)) into.append(line(key, item, depth))
+    for (const [key, item] of entries.slice(from, from + LONG_LIST)) {
+      const row = line(key, item, depth)
+      if (depth === 1 && changed?.has(key)) mark(row, changed.get(key))
+      into.append(row)
+    }
     const left = entries.length - from - LONG_LIST
     if (left > 0) {
       const more = h('button', { onclick: () => { more.remove(); fill(into, value, from + LONG_LIST, depth) } }, `Show ${Math.min(left, LONG_LIST)} more of ${left}`)
       into.append(more)
     }
+  }
+
+  function mark(row, before) {
+    const text = before === undefined ? 'new' : before !== null && typeof before === 'object' ? 'changed' : `was ${JSON.stringify(before).slice(0, 80)}`
+    ;(row.localName === 'details' ? row.firstChild : row).append(h('span', { class: 'was' }, text))
   }
 
   function line(key, value, depth) {

@@ -42,12 +42,13 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .list { overflow: auto; min-width: 0; }
 .detail { overflow: auto; min-width: 0; border-left: 1px solid var(--line); padding-bottom: 16px; }
 #actions .split { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); }
+#data .split { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 @media (max-width: 640px) {
-  .split, #actions .split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+  .split, #actions .split, #data .split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
   .detail { border-left: 0; border-top: 1px solid var(--line); }
 }
 
-#tree { padding: 4px 0; font-family: var(--mono); font-size: 11.5px; }
+#tree, #holders { padding: 4px 0; font-family: var(--mono); font-size: 11.5px; }
 .row { display: flex; align-items: center; gap: 6px; height: 20px; padding-right: 8px; white-space: nowrap; cursor: default; }
 .row:hover { background: var(--hover); }
 .row[aria-selected='true'] { background: var(--sel); }
@@ -94,3 +95,4 @@ tr[aria-selected='true'] .dim { color: inherit; }
 .json .leaf { padding-left: 12px; }
 .json .k { color: var(--key); } .json .s { color: var(--str); white-space: pre-wrap; } .json .b { color: var(--num); } .json .z, .json .p { color: var(--dim); }
 .json button { height: 18px; font: 11px/16px system-ui, sans-serif; }
+.json .was { margin-left: 8px; padding: 0 5px; border-radius: 3px; background: var(--sel); font: 11px/16px system-ui, sans-serif; }

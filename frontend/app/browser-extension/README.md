@@ -3,7 +3,9 @@
 A **Mateu** tab in the developer tools of Chrome, Edge and Firefox, for any page drawn by Mateu 3.4 or later.
 
 - **Components**: the tree of what is on the page. Choose one there, with the picker or in the Elements panel, and see its
-  type, its id, the JSON the server sent for it, and the state and data that came with its view.
+  type, its id and its **metadata**: the JSON that says what to draw.
+- **Data**: the values, apart from the metadata. The app's own, and those of each view on the page, with what the last answer
+  changed. In Mateu a view holds the data, not each component; a field also shows its value in Components.
 - **Actions**: one line per request to Mateu (route, action, status, duration, size), with what was sent and answered.
   Filter, clear, copy as JSON.
 

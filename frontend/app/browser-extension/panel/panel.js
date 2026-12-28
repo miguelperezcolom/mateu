@@ -1,5 +1,6 @@
 import { labelOf, matchTree, NOT_SEEN } from '../core/match.js'
 import { matchesFilter, toCopy } from '../core/requests.js'
+import { stateOf, viewsOnPage } from '../core/model.js'
 import { copyText, h, jsonTree } from './dom.js'
 
 const $ = (id) => document.getElementById(id)
@@ -40,6 +41,7 @@ function shown() {
   visible = true
   drawActions()
   drawComponent()
+  drawData()
   void readPage().then(() => selected === null && takeElementsSelection())
 }
 
@@ -50,7 +52,7 @@ if (window.mateuRecorder) shown()
 
 const ask = (command, arg) => (recorder ? recorder.page(command, arg).catch(() => null) : Promise.resolve(null))
 
-setInterval(() => { if (visible && view === 'components' && !document.hidden) void readPage() }, 1000)
+setInterval(() => { if (visible && view !== 'actions' && !document.hidden) void readPage() }, 1000)
 
 let reading = false
 async function readPage() {
@@ -65,12 +67,13 @@ async function readPage() {
     matches = matchTree(page.roots, recorder.model)
     drawTree()
     drawComponent()
+    drawData()
   } finally { reading = false }
 }
 
 // ── tabs ─────────────────────────────────────────────────────────────────────────────────────────
 
-const tabs = [$('tab-components'), $('tab-actions')]
+const tabs = [$('tab-components'), $('tab-data'), $('tab-actions')]
 function openTab(name, focus) {
   view = name
   for (const tab of tabs) {
@@ -81,11 +84,15 @@ function openTab(name, focus) {
     if (on && focus) tab.focus()
   }
   drawNotice()
-  if (name === 'components') void readPage(); else { void stopPicking(); void ask('highlight', null) }
+  if (name !== 'actions') void readPage()
+  if (name !== 'components') { void stopPicking(); void ask('highlight', null) }
 }
 for (const tab of tabs) {
   tab.addEventListener('click', () => openTab(tab.id.slice(4)))
-  tab.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') openTab(view === 'components' ? 'actions' : 'components', true) })
+  tab.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+    if (step) openTab(tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length].id.slice(4), true)
+  })
 }
 
 let saidTimer
@@ -100,7 +107,7 @@ $('reload').addEventListener('click', () => void ask('reload'))
 
 function drawNotice() {
   const requests = recorder?.entries.some((e) => !e.page)
-  const unseen = view === 'components' && [...matches.values()].some((m) => m.why === NOT_SEEN)
+  const unseen = view !== 'actions' && [...matches.values()].some((m) => m.why === NOT_SEEN)
   const text = !page || page.error || !page.isMateu ? ''
     : unseen ? `Some of this page has no JSON here. ${EARLIER}`
     : view === 'actions' && !requests ? EARLIER : ''
@@ -239,7 +246,7 @@ function drawComponent() {
   const node = selected === null ? null : pathTo(selected)?.at(-1)
   const match = node && matches.get(node.h)
   // the same thing again: what the reader has open stays open
-  const now = node ? [node.h, match?.json, match?.view?.state?.json, match?.view?.data?.json, match?.level, match?.why, match?.candidates?.length] : [selected, page?.roots.length]
+  const now = node ? [node.h, match?.json, match?.view?.state, match?.view?.data, match?.level, match?.why, match?.candidates?.length] : [selected, page?.roots.length]
   if (drawnComponent && drawnComponent.length === now.length && drawnComponent.every((v, i) => v === now[i])) return
   drawnComponent = now
   if (!node) {
@@ -263,14 +270,13 @@ function drawComponent() {
   if (from) fact('Sent by', sourceLink(from.later.get(json) ?? from.source))
   parts.push(facts)
 
-  if (from) parts.push(...ownValueOf(node, from))
-  if (json) parts.push(h('h2', {}, 'JSON the server sent'), jsonTree(json, { openKeys: ['metadata'] }))
+  if (from) parts.push(...ownDataOf(node, from))
+  if (json) parts.push(h('h2', {}, 'Metadata'), h('p', { class: 'dim' }, 'What the server says to draw.'), jsonTree(json, { openKeys: ['metadata'] }))
   if (level === 'ambiguous') {
     parts.push(h('h2', {}, `Candidates (${candidates.length})`))
     for (const c of candidates.slice(0, 20)) parts.push(jsonTree({ [labelOf(c) || c.id || c.metadata?.type || 'component']: c }))
     if (candidates.length > 20) parts.push(h('p', { class: 'dim' }, `And ${candidates.length - 20} more.`))
   }
-  if (from) parts.push(...valuesOf(from))
   box.replaceChildren(...parts)
   box.scrollTop = 0
 }
@@ -283,28 +289,83 @@ function sourceLink(seq) {
 
 const has = (o) => o !== null && typeof o === 'object' && Object.keys(o).length > 0
 
-function ownValueOf(node, from) {
-  if (node.type !== 'FormField' || !node.id) return []
-  const holder = [from.state?.json, from.data?.json, from.root.initialData].find((o) => has(o) && Object.hasOwn(o, node.id))
-  return holder ? [h('h2', {}, 'Value the server sent'), jsonTree(holder[node.id])] : []
-}
-
-function valuesOf(from) {
-  const parts = []
-  const born = from.root.initialData
-  const section = (title, json, source) => {
-    parts.push(h('h2', {}, title))
-    if (source !== undefined) parts.push(h('p', { class: 'dim' }, 'From ', sourceLink(source)))
-    parts.push(jsonTree(json))
-  }
-  if (has(from.state?.json)) section('State of its view', from.state.json, from.state.source)
-  if (has(from.data?.json)) section('Data of its view', from.data.json, from.data.source)
-  if (has(born)) section('Initial values of its view', born)
-  parts.push(h('p', { class: 'dim' }, parts.length
-    ? 'This is what the server sent last, not what the user has typed since.'
-    : 'No state or data was sent with its view.'))
+/** A component has no data of its own: its view has. A field shows the value it takes from there. */
+function ownDataOf(node, from) {
+  const held = node.type === 'FormField' && node.id
+    ? [stateOf(from), from.data].find((v) => v && Object.hasOwn(v.json, node.id)) : undefined
+  const parts = [h('h2', {}, 'Data')]
+  if (held) parts.push(jsonTree({ [node.id]: held.json[node.id] }, { changed: held.changed }))
+  parts.push(h('p', { class: 'dim' }, stateOf(from) || from.data
+    ? h('button', { class: 'link', onclick: () => { holder = from; openTab('data', true); drawData(true) } }, `All the data of ${labelOf(from.root) || 'its view'}`)
+    : 'Its view holds no data.'))
   return parts
 }
+
+// ── data ─────────────────────────────────────────────────────────────────────────────────────────
+
+const APP = 'app'
+let holder = APP // whose data is shown: the app, or a view
+let holders = []
+let drawnData = null
+const countOf = (n, what) => `${n} ${what}`
+const keysOf = (values) => (values ? Object.keys(values.json).length : 0)
+
+function drawData(scroll) {
+  const app = recorder?.model.app ?? {}
+  const views = page ? viewsOnPage(page.roots, matches) : []
+  // drawn again by an answer: another view for the model, the same one for who is reading
+  if (holder !== APP && !views.some((v) => v.view === holder)) {
+    holder = views.find((v) => (holder.root.id && v.view.root.id === holder.root.id) || (holder.root.serverSideType && v.view.root.serverSideType === holder.root.serverSideType))?.view ?? APP
+  }
+  holders = [{ key: APP, name: 'App', label: '', depth: 0, state: app.state, data: app.data },
+    ...views.map(({ view: v, depth, h: handle }) => ({ key: v, handle, name: 'View', label: labelOf(v.root) || v.root.metadata?.type || '', depth: depth + 1, state: stateOf(v), data: v.data }))]
+  const now = [holder, ...holders.flatMap((x) => [x.key, x.state, x.data])]
+  if (!scroll && drawnData?.length === now.length && drawnData.every((v, i) => v === now[i])) return
+  const sameHolder = drawnData?.[0] === holder
+  drawnData = now
+
+  const list = $('holders')
+  if (!page || page.error || !page.isMateu) { list.replaceChildren(emptyTree('')); $('values').replaceChildren(); return }
+  list.replaceChildren(...holders.map((x, i) => h('div', {
+    class: 'row', role: 'option', id: 'holder-' + i, 'data-i': i, 'aria-selected': String(x.key === holder), style: `padding-left:${8 + x.depth * 12}px`,
+  },
+  h('span', { class: x.key === APP ? '' : 'view' }, x.name), h('span', { class: 'label' }, x.label),
+  h('span', { class: 'mark' }, [x.state && countOf(keysOf(x.state), 'state'), x.data && countOf(keysOf(x.data), 'data')].filter(Boolean).join(' · ') || 'none'))))
+  const at = holders.findIndex((x) => x.key === holder)
+  list.setAttribute('aria-activedescendant', 'holder-' + at)
+  if (scroll) $('holder-' + at).scrollIntoView({ block: 'nearest' })
+  drawValues(holders[at], sameHolder)
+}
+
+function drawValues(x, keepPlace) {
+  const box = $('values')
+  const isApp = x.key === APP
+  const all = { state: x.state?.json ?? null, data: x.data?.json ?? null }
+  const section = (title, what, values, none) => [h('h2', {}, title), h('p', { class: 'dim' }, what),
+    ...(values ? [h('p', { class: 'dim' }, values.sent ? 'As the browser sent it with ' : 'Last sent by the server in answer to ', sourceLink(values.source)), jsonTree(values.json, { changed: values.changed })]
+      : [h('p', {}, none)])]
+  const top = box.scrollTop
+  box.replaceChildren(
+    h('header', {}, h('h1', {}, isApp ? 'App' : x.label || 'View'),
+      x.state || x.data ? h('button', { onclick: () => copy(all) }, 'Copy JSON') : null,
+      isApp ? null : h('button', { onclick: () => { openTab('components', true); select(x.handle, { reveal: true }) } }, 'See its metadata')),
+    ...section('State', isApp ? 'Values shared by every screen, sent back with each action.' : 'The values of its fields, sent back with each action.', x.state, 'None recorded.'),
+    ...section('Data', isApp ? 'What the server gives every screen to show.' : 'What the server gives it to show, such as the rows of a listing.', x.data, 'None recorded.'),
+    x.state || x.data ? h('p', { class: 'dim' }, 'What the user has typed since is not here.') : '')
+  box.scrollTop = keepPlace ? top : 0
+}
+
+function selectHolder(i) { if (holders[i]) { holder = holders[i].key; drawData(true) } }
+$('holders').addEventListener('click', (e) => { const i = e.target.closest?.('.row')?.dataset.i; if (i) selectHolder(Number(i)) })
+$('holders').addEventListener('mouseover', (e) => { const x = holders[e.target.closest?.('.row')?.dataset.i]; if (x) void ask('highlight', x.handle ?? null) })
+$('holders').addEventListener('mouseleave', () => void ask('highlight', null))
+$('holders').addEventListener('keydown', (e) => {
+  const i = holders.findIndex((x) => x.key === holder)
+  const to = { ArrowDown: Math.min(i + 1, holders.length - 1), ArrowUp: Math.max(i - 1, 0), Home: 0, End: holders.length - 1 }[e.key]
+  if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return
+  e.preventDefault()
+  selectHolder(to)
+})
 
 // ── picking ──────────────────────────────────────────────────────────────────────────────────────
 
