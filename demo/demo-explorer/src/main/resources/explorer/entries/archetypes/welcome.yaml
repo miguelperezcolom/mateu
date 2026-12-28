@@ -12,12 +12,16 @@ description: |
 
   The response tests check `type` for `HeroSection` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The TypeScript Welcome hooks omit the overline and tone. Rust composes the hero and cards directly.
 examples:
   - title: Museum welcome
     java: io.mateu.explorer.examples.archetypes.welcome.MuseumWelcome
 pages:
   - {route: x/archetypes/welcome, viewModel: io.mateu.explorer.examples.archetypes.welcome.MuseumWelcome}
 code:
+  - {label: "TypeScript", path: src/main/ports/archetypes/welcome/welcome.ts}
+  - {label: "Rust", path: src/main/ports/archetypes/welcome/welcome.rs}
   - {label: "Java · response", path: target/contract-sources/wire-welcome/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-welcome/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-welcome/ResponseTest.ts}
