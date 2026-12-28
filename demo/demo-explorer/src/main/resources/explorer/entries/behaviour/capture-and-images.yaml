@@ -11,11 +11,20 @@ description: |
 
   Try it: draw a signature on the pad and press **Accept**, then **Confirm** — the toast reports its
   size. Upload an image in the second example and press **Save**.
+
+  The response tests check `stereotype` for `signature` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Capture — signature and photo
     java: io.mateu.explorer.examples.behaviour.captureandimages.DeliveryProof
   - title: Upload — image and file
     java: io.mateu.explorer.examples.behaviour.captureandimages.ProductImages
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-capture-and-images/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-capture-and-images/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-capture-and-images/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-capture-and-images/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-capture-and-images/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/behaviour/capture-and-images/DeliveryProof.cs}
   - {label: Python, path: src/main/ports/behaviour/capture-and-images/delivery_proof.py}
+wireCheck: ["stereotype", "signature"]
