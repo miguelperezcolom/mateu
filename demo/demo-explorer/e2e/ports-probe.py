@@ -1,4 +1,4 @@
-"""Open the component examples on real Mateu servers and exercise the layout tests."""
+"""Open native screens on real Mateu servers and run shared layout checks separately."""
 import importlib.util
 import json
 import os
@@ -14,6 +14,7 @@ repo = demo.parents[1]
 ports = demo / "src/main/ports"
 os.chdir(demo)
 expected = json.loads((demo / "e2e/components.json").read_text())
+screens = json.loads((demo / "e2e/screens.json").read_text())
 layouts = sorted(f.parent for f in ports.glob("*/*/*.java") if "MateuTest" in f.read_text())
 
 
@@ -27,6 +28,21 @@ def examples(ext):
         route = "/booking" if key == "form" else "/" + file("ts").stem
         yield key, file(ext), file("cs").stem, route
 
+    for key, screen in screens.items():
+        area = screen.get("area", "behaviour")
+        folder = ports / area / key
+        if ext == "py" and screen.get("python"):
+            source = folder / screen["python"]
+        else:
+            source, = (f for f in folder.glob("*." + ext) if "MateuTest" not in f.read_text())
+        yield key, source, screen["class"], "/" + screen["route"]
+
+
+def layout_file(folder, ext):
+    marker = {"ts": "MateuTest", "py": "def test_", "rs": "#[tokio::test]"}[ext]
+    test, = (file for file in folder.glob("*." + ext) if marker in file.read_text())
+    return test
+
 
 def walk(obj):
     if isinstance(obj, dict):
@@ -38,7 +54,11 @@ def walk(obj):
 
 
 def verify(key, reply):
-    kind, samples = expected[key]
+    if key in screens:
+        screen = screens[key]
+        kind, samples = screen.get("kind", "Page"), screen["expect"]
+    else:
+        kind, samples = expected[key]
     types = {x.get("type") for x in walk(reply)}
     present = any(x.get("kpis") for x in walk(reply)) if key == "kpis" else kind in types
     missing = [s for s in samples.split("|") if s not in str(reply)]
@@ -48,6 +68,10 @@ def verify(key, reply):
         raise ValueError("Arrive did not increment count")
     if key == "drawer" and "Drawer" not in types:
         raise ValueError("Show details did not open a drawer")
+    if key == "branching" and not any(x.get("__step") == 3 for x in walk(reply)):
+        raise ValueError("Store pickup did not skip the address")
+    if key == "autosave" and not any(x.get("saves") == 1 for x in walk(reply)):
+        raise ValueError("The save action did not update the count")
     print("PASS", key, flush=True)
 
 
@@ -55,10 +79,21 @@ def python():
     from mateu_ui.testing import MateuTest
 
     for key, file, name, route in examples("py"):
-        spec = importlib.util.spec_from_file_location(file.stem, file)
+        screen = screens.get(key, {})
+        if screen.get("sharedPages"):
+            pages_file = ports / "behaviour/shell-variants/pages.py"
+            shared = importlib.util.spec_from_file_location("hotel.pages", pages_file)
+            pages = importlib.util.module_from_spec(shared)
+            sys.modules["hotel.pages"] = pages
+            shared.loader.exec_module(pages)
+        spec = importlib.util.spec_from_file_location("hotel." + file.stem if screen.get("sharedPages") else file.stem, file)
         module = importlib.util.module_from_spec(spec)
         sys.modules[file.stem] = module
         spec.loader.exec_module(module)
+        if screen.get("kind") == "App":
+            server = MateuTest(module, pages) if screen.get("sharedPages") else MateuTest(module)
+            verify(key, server.exchange({"route": screen.get("pythonRoute", route), "consumedRoute": ""}))
+            continue
         if key == "app-shell":
             verify(key, MateuTest(module).exchange({"route": route, "consumedRoute": ""}))
             continue
@@ -67,6 +102,9 @@ def python():
         if key in ("dialog", "drawer", "state"):
             page.button("Arrive" if key == "state" else "Show details").press()
             result.extend([page.component, page.state])
+        if key in ("autosave", "branching"):
+            page.run("save" if key == "autosave" else "next")
+            result.append(page.state)
         verify(key, result)
 
     for folder in layouts:
@@ -76,7 +114,7 @@ def python():
             if folder.name == "static-bundle":
                 specs = demo / "remotes/static-remote/src/main/resources/specs/ui"
         os.environ["MATEU_SPECS_DIR"] = str(specs)
-        for name, check in runpy.run_path(str(next(folder.glob("*.py")))).items():
+        for name, check in runpy.run_path(str(layout_file(folder, "py"))).items():
             if name.startswith("test_"):
                 check()
                 print("PASS", folder.name, flush=True)
@@ -87,7 +125,7 @@ def typescript(tmp):
     modules = server / "node_modules"
     sdk = "@mateu-io/server"
     files = list(examples("ts"))
-    tests = [next(folder.glob("*.ts")) for folder in layouts]
+    tests = [layout_file(folder, "ts") for folder in layouts]
     config = {
         "extends": str(server / "tsconfig.json"),
         "compilerOptions": {
@@ -114,7 +152,7 @@ def typescript(tmp):
         return "./built/" + str(f.relative_to(repo).with_suffix(".js"))
 
     (tmp / "cases.json").write_text(json.dumps({
-        "pages": [[key, js(f), route] for key, f, _, route in files],
+        "pages": [[key, js(f), route, key == "app-shell" or screens.get(key, {}).get("kind") == "App"] for key, f, _, route in files],
         "tests": [js(f) for f in tests]}))
     (tmp / "open.mjs").write_text((demo / "e2e/open-ports.mjs").read_text())
     subprocess.run(["node", tmp / "open.mjs"], check=True)
@@ -140,6 +178,8 @@ tokio = {{version = "1", features = ["rt", "macros"]}}
     code = ['use mateu::prelude::*;', 'use serde_json::json;']
     for i, (key, file, name, route) in enumerate(files):
         pages = f".page::<ex{i}::{name}>()"
+        for view in screens.get(key, {}).get("views", []):
+            pages += f".page::<ex{i}::{view}>()"
         if key == "app-shell":
             pages += f".page::<ex{i}::Collection>().page::<ex{i}::Visitors>()"
         code.append(f'''
@@ -150,8 +190,10 @@ async fn page_{i}() {{
     let app = Mateu::new(){pages}.secret("test only").build().unwrap();
     let reply = app.answer(&json!({{"route":"{route}","consumedRoute":""}}), &ctx).await.unwrap();
 ''')
-        if key in ("dialog", "drawer", "state"):
-            action = "arrive" if key == "state" else "showDetails"
+        actions = {"dialog": "showDetails", "drawer": "showDetails", "state": "arrive",
+                   "autosave": "save", "branching": "next"}
+        if key in actions:
+            action = actions[key]
             code.append(f'''
     let f = &reply["fragments"][0];
     let state = if f["state"].is_object() {{ &f["state"] }} else {{ &f["component"]["initialData"] }};

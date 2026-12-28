@@ -4,14 +4,18 @@ import { MateuTest } from '@mateu-io/server/testing'
 
 const local = name => new URL(name, import.meta.url)
 const { pages, tests } = JSON.parse(readFileSync(local('cases.json')))
-for (const [id, file, route] of pages) {
+for (const [id, file, route, shell] of pages) {
   const app = MateuTest.start(Object.values(await import(file)))
   const result = []
-  if (id === 'app-shell') {
+  if (shell) {
     result.push(await app.exchange({ route, consumedRoute: '' }))
   } else {
     const page = await app.open(route)
     result.push(page.component, page.state)
+    if (id === 'autosave' || id === 'branching') {
+      await page.run(id === 'autosave' ? 'save' : 'next')
+      result.push(page.state)
+    }
     if (['dialog', 'drawer', 'state'].includes(id)) {
       await page.button(id === 'state' ? 'Arrive' : 'Show details').press()
       result.push(page.component, page.state)
