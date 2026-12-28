@@ -15,10 +15,14 @@ description: |
 
   The response tests check `actionId` for `announce` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  Rust uses two polite announcements because UiCommand::announce fixes assertive to false.
 examples:
   - title: Commands
     java: io.mateu.explorer.examples.behaviour.commands.CommandsPanel
 code:
+  - {label: "TypeScript", path: src/main/ports/behaviour/commands/commands.ts}
+  - {label: "Rust", path: src/main/ports/behaviour/commands/commands.rs}
   - {label: "Java · response", path: target/contract-sources/wire-commands/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-commands/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-commands/ResponseTest.ts}
