@@ -71,8 +71,13 @@ def python():
             result.extend([page.component, page.state])
         verify(key, result)
 
-    os.environ["MATEU_SPECS_DIR"] = "src/main/resources/specs/ui"
     for folder in layouts:
+        specs = demo / "src/main/resources/specs/ui"
+        if folder.parent.name == "distributed":
+            specs = folder / "specs/ui"
+            if folder.name == "static-bundle":
+                specs = demo / "remotes/static-remote/src/main/resources/specs/ui"
+        os.environ["MATEU_SPECS_DIR"] = str(specs)
         for name, check in runpy.run_path(str(next(folder.glob("*.py")))).items():
             if name.startswith("test_"):
                 check()
@@ -132,6 +137,7 @@ chrono = "0.4"
 tokio = {{version = "1", features = ["rt", "macros"]}}
 """)
     (tmp / "src").symlink_to(demo / "src")
+    (tmp / "remotes").symlink_to(demo / "remotes")
     files = list(examples("rs"))
     code = ['use mateu::prelude::*;', 'use serde_json::json;']
     for i, (key, file, name, route) in enumerate(files):
@@ -157,6 +163,8 @@ async fn page_{i}() {{
 ''')
         code.append(f'std::fs::write("{tmp}/{key}.json", reply.to_string()).unwrap();\n}}')
     for i, folder in enumerate(layouts):
+        if folder.name == "content-slots":
+            continue
         file = next(folder.glob("*.rs"))
         code.append(f'#[path="{file}"] mod layout{i};')
     (tmp / "tests").mkdir()
