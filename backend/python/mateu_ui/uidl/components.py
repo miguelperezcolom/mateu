@@ -1198,7 +1198,7 @@ class CalendarDay:
     (e.g. the availability of a hotel's Property Calendar) and a ``tone`` (info, success,
     warning, danger, neutral) that tints the cell."""
 
-    date: date | None = None
+    date: _date | None = None
     label: str | None = None
     tone: str | None = None
 
@@ -1311,7 +1311,7 @@ class OrgChart(Component):
 class HeatCell:
     """One cell of a :class:`Heatmap`: a ``date`` and its ``value`` (drives color intensity)."""
 
-    date: date | None = None
+    date: _date | None = None
     value: float = 0
     label: str | None = None
 
