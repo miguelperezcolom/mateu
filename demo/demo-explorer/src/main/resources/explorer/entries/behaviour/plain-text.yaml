@@ -9,9 +9,18 @@ description: |
 
   Try it: compare *Preferences cut* (one line, ellipsis) with *Preferences wrapped* (wraps); narrow
   the window and watch the first one keep its single line.
+
+  The response tests check `stereotype` for `plainText` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: A read-only guest card
     java: io.mateu.explorer.examples.behaviour.plaintext.GuestCard
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-plain-text/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-plain-text/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-plain-text/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-plain-text/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-plain-text/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/behaviour/plain-text/GuestCard.cs}
   - {label: Python, path: src/main/ports/behaviour/plain-text/guest_card.py}
+wireCheck: ["stereotype", "plainText"]
