@@ -11,12 +11,16 @@ description: |
 
   The response tests check `type` for `TaskQueue` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript extends TodoList. Rust builds the same groups and click action with TaskQueue.
 examples:
   - title: Conservation tasks
     java: io.mateu.explorer.examples.archetypes.todolist.ConservationTasks
 pages:
   - {route: x/archetypes/todo-list, viewModel: io.mateu.explorer.examples.archetypes.todolist.ConservationTasks}
 code:
+  - {label: "TypeScript", path: src/main/ports/archetypes/todo-list/todo-list.ts}
+  - {label: "Rust", path: src/main/ports/archetypes/todo-list/todo_list.rs}
   - {label: "Java · response", path: target/contract-sources/wire-todo-list/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-todo-list/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-todo-list/ResponseTest.ts}
