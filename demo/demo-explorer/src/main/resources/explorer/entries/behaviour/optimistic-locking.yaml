@@ -10,11 +10,20 @@ description: |
 
   Try it: open the CRUD, open `A-1` for editing in two browser tabs. Change the title in the first
   and save; change it in the second and save — the conflict dialog appears.
+
+  The response tests check `route` for `x/behaviour/optimistic-locking` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Articles
     yaml: specs/ui/explorer/behaviour/optimistic-locking/open.yaml
 pages:
   - {route: x/behaviour/optimistic-locking, viewModel: io.mateu.explorer.examples.behaviour.optimisticlocking.ArticlesCrud}
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-optimistic-locking/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-optimistic-locking/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-optimistic-locking/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-optimistic-locking/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-optimistic-locking/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/behaviour/optimistic-locking/ArticlesCrud.cs}
   - {label: Python, path: src/main/ports/behaviour/optimistic-locking/articles_crud.py}
+wireCheck: ["route", "x/behaviour/optimistic-locking"]
