@@ -15,12 +15,20 @@ description: |
   the explorer-pre environment overlay" — same screens, re-pointed endpoint.
 
   [Compare the yaml-environment test](/explorer/contracts.html#yaml-environment) with its shared YAML and expected response.
+
+  The layout tests open the shared YAML and check for `Served by` in the response.
+  They do not execute browser actions or call the demo API.
 examples:
   - title: "Who answered?"
     route: x/behaviour/environments/where
 pages:
   - {route: x/behaviour/environments/where, layout: explorer/behaviour/environments/where.yaml}
 code:
+  - {label: "Java · layout", path: src/main/ports/behaviour/environments/EnvironmentsTest.java}
+  - {label: "C# · layout", path: src/main/ports/behaviour/environments/EnvironmentsTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/behaviour/environments/environments.ts}
+  - {label: "Python · layout", path: src/main/ports/behaviour/environments/environments.py}
+  - {label: "Rust · layout", path: src/main/ports/behaviour/environments/environments.rs}
   - {label: "YAML · explorer-pre.yaml (the environment)", path: src/main/resources/specs/ui/explorer/behaviour/environments/explorer-pre.yaml}
   - {label: "YAML · sources.yaml (the catalogue)", path: src/main/resources/specs/ui/sources.yaml}
   - {label: "Java · ExplorerDemoApi (the local endpoint)", path: src/main/java/io/mateu/explorer/examples/behaviour/restsources/ExplorerDemoApi.java}
