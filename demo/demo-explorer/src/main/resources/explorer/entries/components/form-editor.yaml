@@ -12,8 +12,16 @@ description: |
     the steps they wait for, drawn as a graph.
 
   `value` is the document they open, as JSON text; both offer to download what you built. In Java:
-  `new FormEditor(json, style, cssClasses)` / `new Workflow(json, style, cssClasses)`. Java only;
-  the edits stay in the browser.
+  `new FormEditor(json, style, cssClasses)` / `new Workflow(json, style, cssClasses)`. The edits stay in the browser.
+
+  All five languages build the FormEditor through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.formeditor.DeclaredLoanEditor
   - title: In YAML
     yaml: specs/ui/explorer/components/form-editor/editors.yaml
+code:
+  - {label: "C#", path: src/main/ports/components/form-editor/LoanEditor.cs}
+  - {label: "TypeScript", path: src/main/ports/components/form-editor/loan-editor.ts}
+  - {label: "Python", path: src/main/ports/components/form-editor/loan_editor.py}
+  - {label: "Rust", path: src/main/ports/components/form-editor/loan_editor.rs}
