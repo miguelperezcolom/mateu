@@ -406,6 +406,9 @@ impl Page for Supplier {
     fn lookup(&self, field: &str, _: &str, _: usize, _: usize) -> LookupPage {
         LookupPage { total: if field == "city" { 7 } else { 9 }, ..LookupPage::default() }
     }
+    fn lookup_label(&self, field: &str, value: &serde_json::Value) -> Option<String> {
+        Some(format!("{field} {}", value.as_str()?))
+    }
 }
 #[ui("/open")]
 #[derive(Default)]
@@ -427,6 +430,29 @@ async fn a_lookup_of_a_form_inside_gets_its_options() {
     for refused in ["secret-city", "supplier-nothing", "nothing-city"] {
         assert!(!ask(&mateu, json!({"route": "/open", "actionId": format!("search-{refused}")})).await["refused"].is_null(), "{refused}");
     }
+}
+
+#[ui("/labelled")]
+struct Labelled {
+    supplier: Supplier,
+    #[field(eyes_only(roles = ["hr"]))]
+    secret: Supplier,
+    unnamed: Stop,
+}
+impl Default for Labelled {
+    fn default() -> Self {
+        let palma = || Supplier { city: "PMI".into(), stops: vec![] };
+        Self { supplier: palma(), secret: palma(), unnamed: Stop { place: "7".into() } }
+    }
+}
+
+#[tokio::test]
+async fn a_lookup_of_a_form_inside_shows_its_label_on_load() {
+    let mateu = quiet().page::<Labelled>().build().unwrap();
+    let data = ask(&mateu, json!({"route": "/labelled"})).await["fragments"][0]["data"].clone();
+    assert_eq!(data["supplier-city-label"], "city PMI", "{data}");
+    assert_eq!(data["supplier-city"]["content"], json!([{"value": "PMI", "label": "city PMI"}]));
+    assert!(data["secret-city-label"].is_null() && data["unnamed-place-label"].is_null(), "{data}");
 }
 
 #[model]

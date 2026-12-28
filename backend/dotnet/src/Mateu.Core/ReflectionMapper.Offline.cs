@@ -20,10 +20,10 @@ internal sealed partial class ReflectionMapper
         void Collect(Type t, object value, string prefix, int depth)
         {
             foreach (var p in EditableProperties(t).Where(IsInlineNestedForm))
-                if (depth < 8 && !HiddenInForm(p, mode))
+                if (depth < 8 && !HiddenInForm(p, mode) && !RepeatsAHolder(p, t, p.GetValue(value)))
                 {
                     var nested = p.GetValue(value) ?? Activator.CreateInstance(p.PropertyType)!;
-                    Collect(nested.GetType(), nested, prefix + Naming.CamelCase(p.Name) + "-", depth + 1);
+                    HeldBy(t, () => Collect(nested.GetType(), nested, prefix + Naming.CamelCase(p.Name) + "-", depth + 1));
                 }
             foreach (var (property, message) in BrokenConstraints(t, value,
                          p => !IsInlineNestedForm(p) && !HiddenInForm(p, mode)))

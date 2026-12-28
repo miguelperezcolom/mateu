@@ -654,7 +654,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         if (typeof(Wizard).IsAssignableFrom(type)) return PageScope.SealedInside(MapWizard(type, view, route, 1), route);
         // what a page of its own carries in its fragment's data (a lookup's label…): the island has
         // no fragment, so it travels WITH it (Java's islandData)
-        var mapped = PageScope.SealedInside(MapView(type, view, route) with { Data = SyncHandler.LookupLabels(type, view, view) }, route);
+        var mapped = PageScope.SealedInside(MapView(type, view, route) with { Data = SyncHandler.LookupLabels(this, type, view, view) }, route);
         // its page gives it an empty parent: it says so, or the list would be one of its own
         if (seeds.Count > 0 || (ScopeSeals.IsScoped(type) && view is not IEditableView && PageScope.NoParent(view, type, seeds) is not null))
         {

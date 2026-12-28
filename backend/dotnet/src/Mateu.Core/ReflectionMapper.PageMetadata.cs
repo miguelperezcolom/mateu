@@ -49,7 +49,7 @@ internal sealed partial class ReflectionMapper
             if (p.Find<HiddenAttribute>()?.Value is { } hidden && !string.IsNullOrWhiteSpace(hidden)) continue;
             if (IsInlineNestedForm(p))
             {
-                if (depth < 8 && p.GetValue(instance) is { } nested)
+                if (depth < 8 && p.GetValue(instance) is { } nested && !RepeatsAHolder(p, type, nested))
                     foreach (var broken in RowViolations(nested.GetType(), nested, depth + 1)) yield return broken;
                 continue;
             }
@@ -82,8 +82,8 @@ internal sealed partial class ReflectionMapper
         {
             if (IsInlineNestedForm(p))
             {
-                if (depth < 8)
-                    AddValidations(p.PropertyType, null, prefix + Naming.CamelCase(p.Name) + "-", validations, depth + 1);
+                if (depth < 8 && !RepeatsAHolder(p, type, null))
+                    HeldBy(type, () => AddValidations(p.PropertyType, null, prefix + Naming.CamelCase(p.Name) + "-", validations, depth + 1));
                 continue;
             }
             var fieldId = prefix + Naming.CamelCase(p.Name);
@@ -278,10 +278,10 @@ internal sealed partial class ReflectionMapper
             if (p.Find<HiddenAttribute>()?.Value is { } hidden && !string.IsNullOrWhiteSpace(hidden)) continue;
             if (IsInlineNestedForm(p))
             {
-                if (depth < 8)
+                if (depth < 8 && !RepeatsAHolder(p, type, p.GetValue(instance)))
                 {
                     var nested = p.GetValue(instance) ?? Activator.CreateInstance(p.PropertyType)!;
-                    AddViolations(nested.GetType(), nested, broken, depth + 1, include, includeRequired);
+                    HeldBy(type, () => AddViolations(nested.GetType(), nested, broken, depth + 1, include, includeRequired));
                 }
                 continue;
             }

@@ -77,9 +77,44 @@ public final class NestedLookups {
     }
   }
 
+  /**
+   * Given each nested form drawn: its prefix, its class, what it holds (or null) and its fields.
+   */
+  private interface Visitor {
+    void form(String prefix, Class<?> type, Object holder, List<Field> drawn);
+  }
+
   /** The actions the lookups of {@code view}'s nested forms dispatch. */
   public static List<Action> actions(Object view, HttpRequest httpRequest) {
     var actions = new ArrayList<Action>();
+    walk(
+        view,
+        httpRequest,
+        (prefix, type, holder, drawn) -> add(actions, prefix, drawn, httpRequest));
+    return actions;
+  }
+
+  /** Each {@code @Lookup} field of {@code view}'s nested forms that holds something to label. */
+  public static void forEachLookupValue(
+      Object view, HttpRequest httpRequest, TriConsumer<String, Object, Field> consumer) {
+    walk(
+        view,
+        httpRequest,
+        (prefix, type, holder, drawn) -> {
+          if (holder != null) {
+            drawn.stream()
+                .filter(NestedLookups::isLookup)
+                .forEach(field -> consumer.accept(prefix, holder, field));
+          }
+        });
+  }
+
+  /** What is told of a lookup: the prefix of its form, the object holding it and its field. */
+  public interface TriConsumer<A, B, C> {
+    void accept(A a, B b, C c);
+  }
+
+  private static void walk(Object view, HttpRequest httpRequest, Visitor visitor) {
     // a wizard draws the step it is on, by the ids its fields have in it
     var form = view instanceof Wizard wizard ? wizard.getStep() : view;
     var type = form instanceof Class<?> c ? c : form.getClass();
@@ -90,8 +125,7 @@ public final class NestedLookups {
         List.<Class<?>>of(type),
         hiddenIn(type, httpRequest),
         httpRequest,
-        actions);
-    return actions;
+        visitor);
   }
 
   private static void collect(
@@ -101,25 +135,15 @@ public final class NestedLookups {
       List<Class<?>> holders,
       Set<String> hidden,
       HttpRequest httpRequest,
-      List<Action> actions) {
+      Visitor visitor) {
     if (!prefix.isEmpty()) {
-      var fields =
+      visitor.form(
+          prefix,
+          type,
+          holder,
           getAllEditableFields(type).stream()
               .filter(field -> isDrawn(field, type, holder, hidden, httpRequest))
-              .toList();
-      fields.stream()
-          .filter(field -> hasLookupColumns(field, httpRequest))
-          .forEach(field -> add(actions, "search-" + prefix + field.getName() + "-*"));
-      fields.stream()
-          .filter(NestedLookups::isLookup)
-          .filter(field -> !MetaAnnotations.find(field, Lookup.class).bubble())
-          .forEach(field -> add(actions, "search-" + prefix + field.getName()));
-      for (var kind : List.of("code-", "codesearch-")) {
-        fields.stream()
-            .filter(NestedLookups::isSearchable)
-            .filter(field -> !MetaAnnotations.find(field, Searchable.class).bubble())
-            .forEach(field -> add(actions, kind + prefix + field.getName()));
-      }
+              .toList());
     }
     for (var field : getAllEditableFields(type)) {
       // only a form is read: what a component's field holds may do something when it is asked
@@ -139,8 +163,25 @@ public final class NestedLookups {
             Stream.concat(holders.stream(), Stream.of(formType)).toList(),
             hiddenBelow(hidden, field, formType, httpRequest),
             httpRequest,
-            actions);
+            visitor);
       }
+    }
+  }
+
+  private static void add(
+      List<Action> actions, String prefix, List<Field> fields, HttpRequest httpRequest) {
+    fields.stream()
+        .filter(field -> hasLookupColumns(field, httpRequest))
+        .forEach(field -> add(actions, "search-" + prefix + field.getName() + "-*"));
+    fields.stream()
+        .filter(NestedLookups::isLookup)
+        .filter(field -> !MetaAnnotations.find(field, Lookup.class).bubble())
+        .forEach(field -> add(actions, "search-" + prefix + field.getName()));
+    for (var kind : List.of("code-", "codesearch-")) {
+      fields.stream()
+          .filter(NestedLookups::isSearchable)
+          .filter(field -> !MetaAnnotations.find(field, Searchable.class).bubble())
+          .forEach(field -> add(actions, kind + prefix + field.getName()));
     }
   }
 

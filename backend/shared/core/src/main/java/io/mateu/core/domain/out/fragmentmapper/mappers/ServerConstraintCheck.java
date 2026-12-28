@@ -131,13 +131,17 @@ public final class ServerConstraintCheck {
           || io.mateu.core.domain.out.componentmapper.NestedPrefixes.isNestedForm(field)) {
         if (value != null && !(value instanceof ValidationSupplier) && prefix.length() < 512) {
           violations.addAll(
-              check(
-                  value,
+              io.mateu.core.domain.out.componentmapper.HeldForms.within(
+                  instance,
                   httpRequest,
-                  forCreationForm,
-                  io.mateu.core.domain.out.componentmapper.NestedPrefixes.child(
-                      prefix, field.getName()),
-                  byField));
+                  () ->
+                      check(
+                          value,
+                          httpRequest,
+                          forCreationForm,
+                          io.mateu.core.domain.out.componentmapper.NestedPrefixes.child(
+                              prefix, field.getName()),
+                          byField)));
         }
         continue;
       }

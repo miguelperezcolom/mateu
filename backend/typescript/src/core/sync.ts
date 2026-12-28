@@ -4,7 +4,7 @@
 import { inherit, mayWriteField, openedByItsClass, readableState } from "./fieldAccess.js";
 import { bindEach, copyOf, fixedIn, keeps, laid, laidRows, made, ofOtherClass, readable, refuseHalf, refusePart, ROW_CLASS, saidOf, saysNothing, whetherChosen } from "./heldValues.js";
 import { refuseUnreadable } from "./unreadable.js";
-import { answerLookup, isLookupSearch } from "./lookups.js";
+import { answerLookup, isLookupSearch, nestedLookupValues } from "./lookups.js";
 import { flattenState, nestedStateOf } from "./nestedState.js";
 import { bind, bindingOf, built, declaresNothing, fromServer, later, noParent, sealed, vouched, type Writer } from "./pageScope.js";
 import { entryOf, scopeValuesFor } from "./routedTabs.js";
@@ -824,31 +824,41 @@ export class SyncHandler {
     });
   }
 
-  /** The display labels of reference fields whose value is set (LookupLabelSupplier). */
+  /** The display labels of reference fields whose value is set (LookupLabelSupplier), nested forms' too. */
   lookupLabels(cls: Function, instance: object): Json | undefined {
+    type Host = { label?: (field: string, id: unknown) => string | null | undefined; options?: (field: string) => unknown[] | null };
     let data: Json | undefined;
-    const host = instance as { label?: (field: string, id: unknown) => string | null | undefined };
-    for (const f of viewFields(cls)) {
+    const view = instance as Host;
+    const all = [...viewFields(cls).map((field) => ({ prefix: "", owner: instance, field })), ...nestedLookupValues(this.mapper, cls, instance)];
+    for (const { prefix, owner, field: f } of all) {
       // what the caller may not read has neither a value nor a label here, as in the state
       if (!this.mapper.permitted(f)) continue;
-      const value = (instance as Json)[f.name];
+      const value = (owner as Json)[f.name];
       if (value === null || value === undefined || value === "" || !f.has("lookup")) continue;
+      const id = prefix + f.name;
       const many = Array.isArray(value);
       const options: Json[] = [];
+      // as with the search: what the object holding the field says, or else the view for its whole id
+      const askers = [{ host: owner as Host, name: f.name }, ...(prefix ? [{ host: view, name: id }] : [])];
+      const labelled = askers.some(({ host }) => typeof host.label === "function");
       for (const one of many ? (value as unknown[]) : [value]) {
-        let label: string | null | undefined = typeof host.label === "function" ? host.label(f.name, one) : undefined;
-        if (label === null || label === undefined) {
-          const o = this.mapper.fieldOptions(f, instance).find((x) => x["value"] === String(one));
-          label = (o?.["label"] as string) ?? undefined;
+        let label: string | null | undefined;
+        for (const [i, { host, name }] of askers.entries()) {
+          if (label !== null && label !== undefined) break;
+          label = typeof host.label === "function" ? host.label(name, one) : undefined;
+          if (label !== null && label !== undefined) break;
+          const offered = i === 0 ? this.mapper.fieldOptions(f, owner) : (host.options?.(name) ?? []).map((o) => this.mapper.asOption(o));
+          label = offered.find((x) => x["value"] === String(one))?.["label"] as string | undefined;
         }
-        if ((label === null || label === undefined) && typeof host.label !== "function") label = String(one);
+        // a nested field with nothing to call it by gets no data: the control shows the id as it is
+        if ((label === null || label === undefined) && !labelled && !prefix) label = String(one);
         if (label !== null && label !== undefined) options.push({ value: String(one), label });
       }
       if (!options.length) continue;
       data = data ?? {};
       const label = options.map((o) => o["label"]).join(", ");
-      data[f.name] = { searchSignature: many ? "xxxx" : label, pageSize: 1, pageNumber: 0, totalElements: 1, content: options };
-      data[f.name + "-label"] = label;
+      data[id] = { searchSignature: many ? "xxxx" : label, pageSize: 1, pageNumber: 0, totalElements: 1, content: options };
+      data[id + "-label"] = label;
     }
     return data;
   }

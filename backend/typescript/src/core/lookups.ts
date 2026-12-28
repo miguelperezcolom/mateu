@@ -46,6 +46,21 @@ export function nestedLookupActions(mapper: Mapper, cls: Function, instance: obj
   return out;
 }
 
+/** The lookups of the nested forms the caller is shown, with the object holding each. */
+export function nestedLookupValues(mapper: Mapper, cls: Function, instance: object): { prefix: string; owner: object; field: FieldInfo }[] {
+  const out: { prefix: string; owner: object; field: FieldInfo }[] = [];
+  const walk = (holder: object, type: Function, prefix: string, holders: Function[]) => {
+    for (const f of viewFields(type).filter((f) => drawn(mapper, f, holder) && mapper.permitted(f))) {
+      if (prefix && f.has("lookup")) out.push({ prefix, owner: holder, field: f });
+      const value = (holder as Record<string, unknown>)[f.name] as object | null | undefined;
+      const form = value ? formOf(f, value, holders) : undefined;
+      if (value && form) walk(value, form, `${prefix}${f.name}-`, [...holders, form]);
+    }
+  };
+  walk(instance, cls, "", [cls]);
+  return out;
+}
+
 /** The lookup field `path` names and the object holding it; undefined when none drawn for the caller is. */
 function find(mapper: Mapper, form: object, path: string[], fields: FieldInfo[]): { owner: object; field: FieldInfo } | undefined {
   let owner = form;

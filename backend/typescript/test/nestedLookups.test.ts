@@ -181,3 +181,34 @@ describe("a state's nested data", () => {
     expect(JSON.stringify(state).length).toBeLessThan(5000);
   });
 });
+
+class Stay {
+  @lookup() city = "PMI";
+  options() {
+    return [{ value: "PMI", label: "Palma" }];
+  }
+}
+class Trip {
+  @lookup() own = "o1";
+  @lookup() @hidden() undrawn = "o1";
+  stay = new Stay();
+}
+@ui("/nested-lookup-label")
+class Labelled {
+  trip = new Trip();
+  label(field: string, id: unknown) {
+    return `page's ${field} ${id}`;
+  }
+}
+
+describe("a nested form's lookup, when the page loads", () => {
+  it("shows the label of what it holds", async () => {
+    const labelled = createSyncHandler(new MateuRegistry([Labelled]), {});
+    const answer: Json = await labelled.handle({ route: "/nested-lookup-label", serverSideType: "Labelled" } as never);
+    const data = answer["fragments"][0].data;
+    expect(data["trip-own-label"]).toBe("page's trip-own o1");
+    expect(data["trip-stay-city-label"]).toBe("Palma");
+    expect(data["trip-stay-city"].content).toEqual([{ value: "PMI", label: "Palma" }]);
+    expect(data["trip-undrawn-label"]).toBeUndefined();
+  });
+});

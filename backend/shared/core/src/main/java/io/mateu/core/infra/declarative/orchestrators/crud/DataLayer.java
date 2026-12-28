@@ -3,6 +3,8 @@ package io.mateu.core.infra.declarative.orchestrators.crud;
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 
 import io.mateu.core.domain.FieldAccess;
+import io.mateu.core.infra.declarative.NestedLookups;
+import io.mateu.core.infra.declarative.orchestrators.wizard.Wizard;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Internal;
 import io.mateu.uidl.annotations.Lookup;
@@ -61,7 +63,35 @@ public class DataLayer {
         .filter(field -> MetaAnnotations.isPresent(field, Searchable.class))
         .filter(field -> !MetaAnnotations.isPresent(field, Lookup.class))
         .forEach(field -> SearchableValues.writeData(field, item, data, httpRequest));
+    writeNestedLookups(item, data, httpRequest);
     return data;
+  }
+
+  /** The labels of the lookups of nested forms, by the ids their fields have in the page. */
+  private static void writeNestedLookups(
+      Object item, HashMap<String, Object> data, HttpRequest httpRequest) {
+    // a wizard draws the step it is on, by the ids its fields have in it
+    var view = item instanceof Wizard wizard ? wizard.getStep() : item;
+    if (view instanceof Class<?>) {
+      return;
+    }
+    NestedLookups.forEachLookupValue(
+        view,
+        httpRequest,
+        (prefix, owner, field) -> {
+          var labels = getLookupLabelSupplier(owner, field);
+          // as with the options: the nested object's own labels, or else the view's
+          if (labels == null && view instanceof LookupLabelSupplier own) {
+            labels = (name, id, request) -> own.label(prefix + name, id, request);
+          }
+          // with nothing to call it by it gets no data: the control shows the id as it is
+          if (labels == null) {
+            return;
+          }
+          var written = new HashMap<String, Object>();
+          LookupFieldDataWriter.writeField(field, owner, labels, written, httpRequest);
+          written.forEach((key, value) -> data.put(prefix + key, value));
+        });
   }
 
   public static LookupLabelSupplier getLookupLabelSupplier(Object instance, Field field) {
