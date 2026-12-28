@@ -15,11 +15,19 @@ description: |
   refused, **Backup e-mail** (`required: false` on the field) is not.
 
   [Compare the yaml-field-types test](/explorer/contracts.html#yaml-field-types) with its shared YAML and expected response.
+
+  The layout tests open the shared YAML and check for `name@example.com` in the response.
+  They do not execute browser actions or call the demo API.
 examples:
   - title: "Typed columns and fields"
     route: x/behaviour/field-type-catalogue/page
 pages:
   - {route: x/behaviour/field-type-catalogue/page, layout: explorer/behaviour/field-type-catalogue/page.yaml}
 code:
+  - {label: "Java · layout", path: src/main/ports/behaviour/field-type-catalogue/FieldTypeCatalogueTest.java}
+  - {label: "C# · layout", path: src/main/ports/behaviour/field-type-catalogue/FieldTypeCatalogueTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/behaviour/field-type-catalogue/field_type_catalogue.ts}
+  - {label: "Python · layout", path: src/main/ports/behaviour/field-type-catalogue/field_type_catalogue.py}
+  - {label: "Rust · layout", path: src/main/ports/behaviour/field-type-catalogue/field_type_catalogue.rs}
   - {label: "YAML · types.yaml (the catalogue)", path: src/main/resources/specs/ui/explorer/behaviour/field-type-catalogue/types.yaml}
   - {label: "YAML · sources.yaml (the catalogue)", path: src/main/resources/specs/ui/sources.yaml}
