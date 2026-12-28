@@ -20,6 +20,10 @@ examples:
   - title: "When things go wrong"
     java: io.mateu.explorer.examples.behaviour.errorboundary.Failures
 code:
+  - {label: "C#", path: src/main/ports/behaviour/error-boundary/Failures.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/error-boundary/error-boundary.ts}
+  - {label: "Python", path: src/main/ports/behaviour/error-boundary/failures.py}
+  - {label: "Rust", path: src/main/ports/behaviour/error-boundary/failures.rs}
   - {label: "Java · test", path: target/contract-sources/error-boundary/fixture.java}
   - {label: "C# · test", path: target/contract-sources/error-boundary/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/error-boundary/fixture.ts}
