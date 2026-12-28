@@ -24,6 +24,9 @@ description: |
   below follows the same role (the browser keeps the choice and sends it with every request; reload
   it after switching), and so does the last example: a route with `access: {roles: [manager]}`,
   refused unless you are a manager.
+
+  [Compare the access-annotations test](/explorer/contracts.html#access-annotations) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 probeAllows: ["status of 403"]   # done on purpose (see the description)
 examples:
   - title: The role switcher (an app with an @AppContext selector)
@@ -36,6 +39,11 @@ examples:
 pages:
   - {route: x/behaviour/permissions/yaml, layout: explorer/behaviour/permissions/yaml-payroll.yaml}
 code:
+  - {label: "Java · test", path: target/contract-sources/access-annotations/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/access-annotations/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/access-annotations/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/access-annotations/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/access-annotations/fixture.rs}
   - {label: "Java · PermissionsDemoApp", path: src/main/java/io/mateu/explorer/examples/behaviour/permissions/PermissionsDemoApp.java}
   - {label: "Java · PayrollRecord", path: src/main/java/io/mateu/explorer/examples/behaviour/permissions/PayrollRecord.java}
   - {label: "YAML · routes (access:)", path: src/main/resources/specs/ui/explorer/behaviour/permissions/routes.yaml}
