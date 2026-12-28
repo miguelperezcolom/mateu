@@ -3,6 +3,7 @@ package io.mateu.core.infra.declarative.orchestrators.wizard;
 import static io.mateu.core.infra.reflection.read.FieldByNameProvider.getFieldByName;
 
 import io.mateu.core.application.security.ActionMethods;
+import io.mateu.core.domain.act.SearchFieldActionRunner;
 import io.mateu.core.infra.declarative.NestedLookups;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Lookup;
@@ -47,11 +48,8 @@ final class WizardLookupHandler {
     if (optionsSupplier == null) {
       throw new RuntimeException("no lookup options supplier found for field " + fieldName);
     }
-    Pageable pageable = httpRequest.getParameters(Pageable.class);
-    String searchText = (String) httpRequest.runActionRq().parameters().get("searchText");
-    if (searchText == null) {
-      searchText = "";
-    }
+    Pageable pageable = SearchFieldActionRunner.pageableOf(httpRequest);
+    var searchText = SearchFieldActionRunner.searchTextOf(httpRequest);
     var listingData = optionsSupplier.search(askedFor, searchText, pageable, httpRequest);
     return new Data(Map.of(fieldName, listingData.page()));
   }

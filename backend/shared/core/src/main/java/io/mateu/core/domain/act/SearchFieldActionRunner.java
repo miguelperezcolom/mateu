@@ -78,12 +78,8 @@ public class SearchFieldActionRunner implements ActionRunner {
         throw new RuntimeException("no lookup options supplier found for field " + fieldName);
       }
 
-      Pageable pageable = httpRequest.getParameters(Pageable.class);
-      String searchText = (String) httpRequest.runActionRq().parameters().get("searchText");
-      if (searchText == null) {
-        searchText = "";
-      }
-      var cleanSearchText = searchText.toLowerCase();
+      Pageable pageable = pageableOf(httpRequest);
+      var cleanSearchText = searchTextOf(httpRequest).toLowerCase();
 
       var listingData = optionsSupplier.search(askedFor, cleanSearchText, pageable, httpRequest);
       if (listingData == null || listingData.page() == null) {
@@ -94,6 +90,19 @@ public class SearchFieldActionRunner implements ActionRunner {
       return Flux.just(new Data(Map.of(fieldName, listingData.page())));
     }
     return null;
+  }
+
+  /** The page asked for; the first one when the search arrives with no parameters. */
+  public static Pageable pageableOf(HttpRequest httpRequest) {
+    var pageable = httpRequest.getParameters(Pageable.class);
+    return pageable != null ? pageable : new Pageable(0, 100, List.of());
+  }
+
+  /** The text searched for; none when the search arrives with no parameters. */
+  public static String searchTextOf(HttpRequest httpRequest) {
+    var parameters = httpRequest.runActionRq().parameters();
+    var searchText = parameters == null ? null : (String) parameters.get("searchText");
+    return searchText == null ? "" : searchText;
   }
 
   /**
