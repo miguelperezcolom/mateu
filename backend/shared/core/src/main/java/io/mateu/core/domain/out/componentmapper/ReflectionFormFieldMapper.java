@@ -174,6 +174,12 @@ public class ReflectionFormFieldMapper {
     if (MetaAnnotations.isPresent(field, Composition.class)) {
       return compositionField();
     }
+    // a field declared Object that holds a map is a map, not a form with the map's internals
+    if (Object.class.equals(fieldType)
+        && !(instance instanceof Class)
+        && getValue(field, instance) instanceof Map) {
+      fieldType = Map.class;
+    }
     if (isGrid(field, fieldType)) {
       return createCrudForField(
           field,
