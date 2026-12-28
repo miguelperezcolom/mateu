@@ -7,10 +7,17 @@ description: |
   `template: {type: GeneralOverviewPage}`: the header — title, `recordSwitcher`, `kpis` (contextual
   info), `timestamp`, toolbar — is the form's; the `info` slot is the complementary side panel and the
   form's `content` is the main area. Values from the route's view model (`SmkMuseum.java`).
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+
+  The five tests load the same YAML layout from `src/main/resources/specs/ui` and check its template.
+  They test the layout alone, without the Explorer’s Java actions or REST services.
 examples:
   - title: The whole page
     route: x/page-templates/general-overview-page
 pages:
   - {route: x/page-templates/general-overview-page, layout: explorer/page-templates/general-overview-page/museum.yaml, viewModel: io.mateu.explorer.examples.pagetemplates.generaloverviewpage.SmkMuseum}
+code:
+  - {label: "Java", path: src/main/ports/page-templates/general-overview-page/GeneralOverviewPageTest.java}
+  - {label: "C#", path: src/main/ports/page-templates/general-overview-page/GeneralOverviewPageTest.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/general-overview-page/general-overview-page.ts}
+  - {label: "Python", path: src/main/ports/page-templates/general-overview-page/general_overview_page.py}
+  - {label: "Rust", path: src/main/ports/page-templates/general-overview-page/general_overview_page.rs}
