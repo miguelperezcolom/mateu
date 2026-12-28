@@ -12,8 +12,14 @@ description: |
   Keys are `application.screen.name`; in Java, `@ContentSlot(key = …)` on a field, checked unique
   at compile time.
 
-  This app registers no content service, so what you see are the fallbacks — the behaviour a
-  screen must have when the content service is down. Ported to C# and Python.
+  If the content service is unavailable, the page displays the fallback.
+  Rust accepts the field marker but currently renders a regular input instead of resolving the slot.
 examples:
+  - title: In Java — with annotations
+    java: io.mateu.explorer.examples.components.contentslot.DeclaredMuseumHours
   - title: In YAML — two slots, no content service
     yaml: specs/ui/explorer/components/content-slot/slots.yaml
+code:
+  - {label: "C#", path: src/main/ports/components/content-slot/MuseumHours.cs}
+  - {label: "TypeScript", path: src/main/ports/components/content-slot/museum-hours.ts}
+  - {label: "Python", path: src/main/ports/components/content-slot/museum_hours.py}
