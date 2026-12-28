@@ -16,11 +16,20 @@ description: |
 
   Try it: in the first form only *Name*, *Email* and *Phone* show — open **More options** for the
   rest; the second one is five tabs.
+
+  The response tests check `type` for `AccordionLayout` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Fold the optional fields
     java: io.mateu.explorer.examples.behaviour.autolayout.NewSupplierForm
   - title: Sections become tabs
     java: io.mateu.explorer.examples.behaviour.autolayout.SupplierOverview
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-auto-layout/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-auto-layout/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-auto-layout/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-auto-layout/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-auto-layout/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/behaviour/auto-layout/NewSupplierForm.cs}
   - {label: Python, path: src/main/ports/behaviour/auto-layout/new_supplier_form.py}
+wireCheck: ["type", "AccordionLayout"]
