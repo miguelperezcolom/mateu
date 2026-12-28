@@ -11,8 +11,17 @@ description: |
 
   Try it: open the invoice on its own — the trail reads *Behaviour › Breadcrumbs › Invoice 2026-42 ·
   Ada Lovelace*; click *Breadcrumbs* to come back here.
+
+  [Compare the page-breadcrumbs test](/explorer/contracts.html#page-breadcrumbs) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: An invoice
     java: io.mateu.explorer.examples.behaviour.breadcrumbs.InvoicePreview
 pages:
   - {route: "x/behaviour/breadcrumbs/invoices/:id", viewModel: io.mateu.explorer.examples.behaviour.breadcrumbs.InvoicePage}
+code:
+  - {label: "Java · test", path: target/contract-sources/page-breadcrumbs/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/page-breadcrumbs/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/page-breadcrumbs/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/page-breadcrumbs/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/page-breadcrumbs/fixture.rs}
