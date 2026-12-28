@@ -1,7 +1,4 @@
-// The C# twin (Mateu.NET): steps are NUMBERED [Step(n)] properties of the wizard itself; the hooks
-// are StepSkippable, BeforeStepNavigate, IDraftable and the completion members (CompletionActionLabel,
-// CompletionAvailableFromStep, OnNext into the result step). No StepApplies (branching) hook in .NET
-// yet: the insurance step always shows, so its insurer is not required here.
+// Insurance applies to international loans only.
 using System.ComponentModel.DataAnnotations;
 using Mateu.Uidl;
 
@@ -16,7 +13,7 @@ public class LoanRequestWizard : Wizard, IDraftable
     [Step(2), Required] public string? Institution { get; set; }
     [Step(2)] public string? ContactEmail { get; set; }
 
-    [Step(3)] public string? Insurer { get; set; }
+    [Step(3), Required] public string? Insurer { get; set; }
     [Step(3)] public string? PolicyNumber { get; set; }
 
     [Step(4)] public string? Notes { get; set; }
@@ -27,6 +24,8 @@ public class LoanRequestWizard : Wizard, IDraftable
     {
         1 => "Artwork", 2 => "Borrower", 3 => "Insurance", 4 => "Notes", 5 => "Done", _ => null,
     };
+
+    public override bool StepApplies(int step) => step != 3 || LoanScope == Scope.International;
 
     public override bool StepSkippable(int step) => step == 4;
 
