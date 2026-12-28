@@ -9,9 +9,19 @@ description: |
   see the **GanttPage** archetype.
 
   With `onTaskSelectionActionId` a bar is clickable and the action receives `_clickedTaskId`.
-  Try: click a bar in the Java example.
+  Try: click a bar in the interactive Java example.
+
+  All five languages build the Gantt through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.gantt.DeclaredExhibitionTasks
   - title: In YAML
     yaml: specs/ui/explorer/components/gantt/plan.yaml
   - title: In Java — clickable bars
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.gantt.ExhibitionPlan
+code:
+  - {label: "C#", path: src/main/ports/components/gantt/ExhibitionTasks.cs}
+  - {label: "TypeScript", path: src/main/ports/components/gantt/exhibition-tasks.ts}
+  - {label: "Python", path: src/main/ports/components/gantt/exhibition_tasks.py}
+  - {label: "Rust", path: src/main/ports/components/gantt/exhibition_tasks.rs}
