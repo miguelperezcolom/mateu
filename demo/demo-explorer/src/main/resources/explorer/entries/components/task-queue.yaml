@@ -8,9 +8,19 @@ description: |
   `selected` marks the current one. A click on a card runs the queue's `actionId` with the card id
   in `_item` — the building block of the CollectionDetail and TodoList archetypes.
 
-  Try: click a card in the Java example.
+  Try: click a card in the interactive Java example.
+
+  All five languages build the TaskQueue through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.taskqueue.DeclaredGalleryTasks
   - title: In YAML
     yaml: specs/ui/explorer/components/task-queue/queue.yaml
   - title: In Java — cards you pick
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.taskqueue.ConservationQueue
+code:
+  - {label: "C#", path: src/main/ports/components/task-queue/GalleryTasks.cs}
+  - {label: "TypeScript", path: src/main/ports/components/task-queue/gallery-tasks.ts}
+  - {label: "Python", path: src/main/ports/components/task-queue/gallery_tasks.py}
+  - {label: "Rust", path: src/main/ports/components/task-queue/gallery_tasks.rs}
