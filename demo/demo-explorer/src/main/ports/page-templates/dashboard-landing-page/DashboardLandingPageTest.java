@@ -5,7 +5,7 @@ import java.util.Map;
 
 public class DashboardLandingPageTest {
   public static void main(String[] args) {
-    try (var app = MateuTest.builder().specs(Path.of("src/main/resources/specs/ui")).start()) {
+    try (var app = MateuTest.builder().specs(Path.of("src/main/resources")).start()) {
       var page = app.open("/explorer/page-templates/dashboard-landing-page/dashboard");
       var metadata = (Map<?, ?>) page.component().get("metadata");
       var template = (Map<?, ?>) metadata.get("template");
