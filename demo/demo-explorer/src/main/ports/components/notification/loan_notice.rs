@@ -1,4 +1,4 @@
-// The notification gives a short update about a loan.
+// The loan status stays visible after the notification disappears.
 use mateu::prelude::*;
 
 #[ui("/loan-notice")]
@@ -7,6 +7,9 @@ pub struct LoanNotice {}
 
 impl Page for LoanNotice {
     fn component(&self) -> Option<Component> {
-        Some(Notification::new("Loan 42", "Approved").into())
+        Some(HorizontalLayout::new(parts![
+            Text::new("Loan 42 · Approved"),
+            Notification::new("Loan 42", "Approved"),
+        ]).spacing(true).into())
     }
 }
