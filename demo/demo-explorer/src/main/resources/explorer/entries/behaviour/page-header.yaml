@@ -13,11 +13,19 @@ description: |
 
   Try it: the header reads *New booking…* (the placeholder) because the guest is empty; open the
   page on its own to see it full size.
+
+  [Compare the page-header test](/explorer/contracts.html#page-header) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A booking being created
     route: x/behaviour/page-header/new-booking
 pages:
   - {route: x/behaviour/page-header/new-booking, viewModel: io.mateu.explorer.examples.behaviour.pageheader.NewBookingPage}
 code:
+  - {label: "Java · test", path: target/contract-sources/page-header/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/page-header/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/page-header/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/page-header/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/page-header/fixture.rs}
   - {label: "C#", path: src/main/ports/behaviour/page-header/NewBookingPage.cs}
   - {label: Python, path: src/main/ports/behaviour/page-header/new_booking_page.py}
