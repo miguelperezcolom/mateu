@@ -12,8 +12,17 @@ description: |
 
   Try it: click **Grace Hopper** — the card shows her role and bio, and its *rendered at* time
   changes; press Ctrl+Shift+5 — the fifth member is selected.
+
+  The response tests check `fieldId` for `team` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Team
     java: io.mateu.explorer.examples.behaviour.masterdetail.TeamPage
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-master-detail/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-master-detail/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-master-detail/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-master-detail/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-master-detail/ResponseTest.rs}
   - {label: MemberCard.java, path: src/main/java/io/mateu/explorer/examples/behaviour/masterdetail/MemberCard.java}
+wireCheck: ["fieldId", "team"]
