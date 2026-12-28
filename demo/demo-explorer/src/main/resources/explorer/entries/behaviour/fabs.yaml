@@ -16,6 +16,10 @@ examples:
   - title: A housekeeping app
     java: io.mateu.explorer.examples.behaviour.fabs.HousekeepingPreview
 code:
+  - {label: "C#", path: src/main/ports/behaviour/fabs/RoomBoard.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/fabs/rooms.ts}
+  - {label: Python, path: src/main/ports/behaviour/fabs/room_board.py}
+  - {label: "Rust", path: src/main/ports/behaviour/fabs/room_board.rs}
   - {label: "Java · test", path: target/contract-sources/fab/fixture.java}
   - {label: "C# · test", path: target/contract-sources/fab/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/fab/fixture.ts}
@@ -23,5 +27,3 @@ code:
   - {label: "Rust · test", path: target/contract-sources/fab/fixture.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/fabs/HousekeepingApp.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/fabs/RoomBoard.java}
-  - {label: "C#", path: src/main/ports/behaviour/fabs/RoomBoard.cs}
-  - {label: Python, path: src/main/ports/behaviour/fabs/room_board.py}
