@@ -27,6 +27,9 @@ description: |
 
   [Compare the access-annotations test](/explorer/contracts.html#access-annotations) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  The layout tests open the shared YAML and check for `employeeName` in the response.
+  They do not execute browser actions or call the demo API.
 probeAllows: ["status of 403"]   # done on purpose (see the description)
 examples:
   - title: The role switcher (an app with an @AppContext selector)
@@ -39,6 +42,11 @@ examples:
 pages:
   - {route: x/behaviour/permissions/yaml, layout: explorer/behaviour/permissions/yaml-payroll.yaml}
 code:
+  - {label: "Java · layout", path: src/main/ports/behaviour/permissions/PermissionsTest.java}
+  - {label: "C# · layout", path: src/main/ports/behaviour/permissions/PermissionsTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/behaviour/permissions/permissions.ts}
+  - {label: "Python · layout", path: src/main/ports/behaviour/permissions/permissions.py}
+  - {label: "Rust · layout", path: src/main/ports/behaviour/permissions/permissions.rs}
   - {label: "Java · test", path: target/contract-sources/access-annotations/fixture.java}
   - {label: "C# · test", path: target/contract-sources/access-annotations/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/access-annotations/fixture.ts}
