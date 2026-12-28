@@ -8,6 +8,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed
+
+- Java and .NET: a page with a form that holds one of its own class (a note and the one it answers), or two that
+  hold each other, opens; it ran out of stack. The repeated form is not drawn, and what it holds is kept.
+
 ## [3.8.0] - 2026-12-28
 Screens in Rust: a fifth server for the same renderers, as a preview.
 

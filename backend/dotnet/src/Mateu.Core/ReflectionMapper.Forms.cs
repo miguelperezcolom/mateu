@@ -1373,6 +1373,7 @@ internal sealed partial class ReflectionMapper
         var fields = new List<ClientSideComponentDto>();
         foreach (var p in props)
         {
+            if (IsNestedFormProperty(p) && RepeatsAHolder(p, instance.GetType(), p.GetValue(instance))) continue;
             if (p.Find<SeparatorBeforeAttribute>() != null)
                 fields.Add(Client(new SeparatorMetadataDto(
                     new Dictionary<string, string> { ["data-colspan"] = "2" }), null, []));

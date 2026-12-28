@@ -296,18 +296,22 @@ public class ReflectionFormFieldMapper {
       boolean readOnly,
       int maxColumns,
       int level) {
-    return NestedFormFieldBuilder.build(
-        prefix,
-        field,
+    return HeldForms.within(
         instance,
-        baseUrl,
-        route,
-        consumedRoute,
-        initiatorComponentId,
         httpRequest,
-        forCreationForm,
-        readOnly,
-        maxColumns,
-        level);
+        () ->
+            NestedFormFieldBuilder.build(
+                prefix,
+                field,
+                instance,
+                baseUrl,
+                route,
+                consumedRoute,
+                initiatorComponentId,
+                httpRequest,
+                forCreationForm,
+                readOnly,
+                maxColumns,
+                level));
   }
 }

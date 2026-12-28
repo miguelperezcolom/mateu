@@ -79,7 +79,30 @@ final class FormFieldFilter {
       warnCompositionOnce(field);
       return false;
     }
-    return true;
+    return !isAFormInsideOneOfItsClass(field, instance, httpRequest);
+  }
+
+  /** Whether {@code field} of {@code instance} would be a form inside one of its own class. */
+  private static boolean isAFormInsideOneOfItsClass(
+      Field field, Object instance, HttpRequest httpRequest) {
+    if (instance == null || !mayBeForm(field, field.getType())) {
+      return false;
+    }
+    var value =
+        instance instanceof Class<?>
+            ? null
+            : io.mateu.core.infra.reflection.read.ValueProvider.getValue(field, instance);
+    var type = value != null ? value.getClass() : field.getType();
+    return HeldForms.isHeldBy(type, instance, httpRequest)
+        && mayBeForm(field, type)
+        && io.mateu.core.infra.adapters.AdapterRegistry.find(type) == null;
+  }
+
+  private static boolean mayBeForm(Field field, Class<?> type) {
+    return !java.util.concurrent.Callable.class.isAssignableFrom(type)
+        && (DrawnFields.isForm(field, type)
+            || (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Inline.class)
+                && NestedPrefixes.isNestedForm(field, type)));
   }
 
   /**

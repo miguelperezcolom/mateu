@@ -92,13 +92,19 @@ public class ValidationMapper {
           || io.mateu.core.domain.out.componentmapper.NestedPrefixes.isNestedForm(field)) {
         var nested = nestedValue(field, instance);
         if (nested != null && !(nested instanceof ValidationSupplier) && depth < 8) {
-          addFieldValidations(
-              nested,
-              io.mateu.core.domain.out.componentmapper.NestedPrefixes.child(
-                  prefix, field.getName()),
+          io.mateu.core.domain.out.componentmapper.HeldForms.within(
+              instance,
               httpRequest,
-              into,
-              depth + 1);
+              () -> {
+                addFieldValidations(
+                    nested,
+                    io.mateu.core.domain.out.componentmapper.NestedPrefixes.child(
+                        prefix, field.getName()),
+                    httpRequest,
+                    into,
+                    depth + 1);
+                return null;
+              });
         }
         continue;
       }
