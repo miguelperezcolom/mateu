@@ -1,0 +1,32 @@
+# The audit log: who did what, to what, when, and with which result. Read-only.
+$schema: ../../app-template.schema.json
+apiVersion: mateu.io/app-template/v1alpha1
+kind: AppTemplateModule
+id: audit
+title: Audit log
+backend:
+  resources:
+    - name: audit-events
+      entity: AuditEvent
+      title: Audit log
+      key: id
+      fields:
+        id: {type: string, readOnly: true}
+        at: {type: datetime, readOnly: true, filter: true, sort: true}
+        actor: {type: string, readOnly: true, search: true, filter: true}
+        action: {type: string, readOnly: true, search: true, filter: true}
+        targetType: {type: string, readOnly: true, filter: true}
+        targetId: {type: string, readOnly: true, search: true}
+        summary: {type: string, readOnly: true, search: true}
+        outcome: {type: enum, values: [SUCCESS, DENIED, FAILED], readOnly: true, filter: true}
+        changes:
+          type: array
+          readOnly: true
+          items:
+            type: object
+            fields:
+              field: {type: string}
+              before: {type: string}
+              after: {type: string}
+      operations: [list, get]
+      access: {roles: [admin, auditor]}

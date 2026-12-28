@@ -1,0 +1,64 @@
+# The home dashboard and the header's global search: two views every template answers, each with
+# its own figures.
+$schema: ../../app-template.schema.json
+apiVersion: mateu.io/app-template/v1alpha1
+kind: AppTemplateModule
+id: home
+title: Home and search
+backend:
+  views:
+    - name: home
+      title: Home dashboard
+      shape:
+        kpis:
+          type: array
+          items:
+            type: object
+            fields:
+              id: {type: string}
+              label: {type: string}
+              value: {type: string}
+              unit: {type: string}
+              trend: {type: enum, values: [up, down, neutral]}
+              trendLabel: {type: string}
+              route: {type: string}
+        charts:
+          type: array
+          items:
+            type: object
+            fields:
+              id: {type: string}
+              title: {type: string}
+              kind: {type: enum, values: [bar, line, pie, doughnut]}
+              labels: {type: array, items: {type: string}}
+              series:
+                type: array
+                items:
+                  type: object
+                  fields:
+                    label: {type: string}
+                    data: {type: array, items: {type: number}}
+        recent:
+          type: array
+          items:
+            type: object
+            fields:
+              at: {type: datetime}
+              title: {type: string}
+              text: {type: string}
+              route: {type: string}
+
+    - name: search
+      title: Global search
+      params:
+        q: {type: string, required: true}
+      shape:
+        hits:
+          type: array
+          items:
+            type: object
+            fields:
+              title: {type: string}
+              text: {type: string}
+              route: {type: string}
+              category: {type: string}

@@ -1,0 +1,30 @@
+# The caller's notifications: the header bell and the full page read the same resource.
+$schema: ../../app-template.schema.json
+apiVersion: mateu.io/app-template/v1alpha1
+kind: AppTemplateModule
+id: notifications
+title: Notifications
+backend:
+  resources:
+    - name: notifications
+      entity: Notification
+      title: Notifications
+      key: id
+      scopedToCaller: true
+      fields:
+        id: {type: string, readOnly: true}
+        title: {type: string, readOnly: true, search: true}
+        text: {type: string, readOnly: true, search: true}
+        category: {type: string, readOnly: true, filter: true}
+        severity: {type: enum, values: [info, success, warning, error], readOnly: true, filter: true}
+        route: {type: string, readOnly: true}
+        unread: {type: boolean, readOnly: true, filter: true}
+        createdAt: {type: datetime, readOnly: true, sort: true}
+      operations: [list, get, delete]
+      actions:
+        - name: mark-read
+          targets: [item, selection]
+          label: Mark as read
+        - name: mark-all-read
+          targets: [collection]
+          label: Mark all as read

@@ -1,0 +1,55 @@
+# Layered settings: one setting, several levels (instance → organization → team → user); the lowest
+# level that sets a value wins. The settings screen is data-driven: a new setting is a new row.
+$schema: ../../app-template.schema.json
+apiVersion: mateu.io/app-template/v1alpha1
+kind: AppTemplateModule
+id: settings
+title: Layered settings
+backend:
+  resources:
+    - name: setting-scopes
+      entity: SettingScope
+      title: Setting levels
+      description: The levels a setting can be set at, most general first.
+      key: id
+      fields:
+        id: {type: string, readOnly: true}
+        label: {type: string, readOnly: true}
+        kind: {type: enum, values: [instance, organization, team, user], readOnly: true}
+        parent: {type: string, readOnly: true}
+      operations: [list]
+
+    - name: settings
+      entity: Setting
+      title: Settings
+      description: >-
+        The EFFECTIVE value of every setting at the level `scope`, and where it comes from. Updating a
+        setting sets it at `scope` (an override); the reset action drops the override.
+      key: key
+      params:
+        scope: {type: string, required: true, description: "a setting-scopes id"}
+      fields:
+        key: {type: string, readOnly: true}
+        label: {type: string, readOnly: true}
+        group: {type: string, readOnly: true}
+        valueType: {type: enum, values: [string, integer, boolean, choice], readOnly: true}
+        choices: {type: array, items: {type: string}, readOnly: true}
+        value: {type: string}
+        source: {type: string, readOnly: true, description: "the setting-scopes id the value comes from"}
+        sourceLabel: {type: string, readOnly: true}
+        setHere: {type: boolean, readOnly: true}
+        overrides: {type: string, readOnly: true, description: "what an override at this level hides, as «<level label>: <value>»"}
+      operations: [list, get, update]
+      operationAccess:
+        update: {roles: [admin]}
+      actions:
+        - name: override
+          targets: [item]
+          label: Override
+          audited: true
+          access: {roles: [admin]}
+        - name: reset
+          targets: [item]
+          label: Reset
+          audited: true
+          access: {roles: [admin]}
