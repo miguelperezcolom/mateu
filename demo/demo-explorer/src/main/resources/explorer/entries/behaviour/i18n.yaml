@@ -19,6 +19,10 @@ description: |
   > **Known issue (3.0-beta.64, Vaadin):** in the Java twin the page's `@Title` / `@Label("${i18n.…}")`
   > are translated, but the APP's title (`@Title` on `I18nDemoApp`, the shell header) shows the raw
   > key. Reported; the YAML path works.
+
+  The Java, C# and Python tests expect the English title. TypeScript and Rust currently return
+  the literal `${i18n.explorer.i18n.yamlTitle}` and their tests document that gap.
+  They do not execute browser actions or call the demo API.
 knownIssue: >-
   3.0-beta.64 (Vaadin): the ${i18n.…} @Title of the @UI app class (the shell header) is shown raw; page titles and labels are translated.
 examples:
@@ -30,6 +34,11 @@ examples:
 pages:
   - {route: x/behaviour/i18n/page, layout: explorer/behaviour/i18n/page.yaml}
 code:
+  - {label: "Java · layout", path: src/main/ports/behaviour/i18n/I18NTest.java}
+  - {label: "C# · layout", path: src/main/ports/behaviour/i18n/I18NTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/behaviour/i18n/i18n.ts}
+  - {label: "Python · layout", path: src/main/ports/behaviour/i18n/i18n.py}
+  - {label: "Rust · layout", path: src/main/ports/behaviour/i18n/i18n.rs}
   - {label: "Java · I18nDemoApp", path: src/main/java/io/mateu/explorer/examples/behaviour/i18n/I18nDemoApp.java}
   - {label: "Java · Greeting", path: src/main/java/io/mateu/explorer/examples/behaviour/i18n/Greeting.java}
   - {label: "YAML · en.yaml", path: src/main/resources/specs/ui/explorer/behaviour/i18n/en.yaml}
