@@ -1,8 +1,9 @@
 import { labelOf, matchTree, NOT_SEEN } from '../core/match.js'
 import { matchesFilter, toCopy } from '../core/requests.js'
-import { pathOf, stateOf, viewsOnPage } from '../core/model.js'
+import { isInstanceId, pathOf, stateOf, viewsOnPage } from '../core/model.js'
 import { behaviourOf, countOf } from '../core/behaviour.js'
 import { aboutValue } from '../core/schema.js'
+import { definitionOf } from '../core/definition.js'
 import { isWhole } from '../core/redact.js'
 import { copyText, h, jsonTree } from './dom.js'
 
@@ -268,6 +269,7 @@ function drawComponent() {
   const parts = [h('header', {},
     h('h1', {}, node.type || 'View'),
     json ? h('button', { onclick: () => copy(json) }, 'Copy JSON') : null,
+    json ? h('button', { 'aria-expanded': String(asYaml === node.h), onclick: () => { asYaml = asYaml === node.h ? null : node.h; drawnComponent = null; drawComponent() } }, 'YAML') : null,
     h('button', { onclick: () => ask('show', node.h) }, 'Show in page'))]
 
   const facts = h('dl', { class: 'facts' })
@@ -283,6 +285,8 @@ function drawComponent() {
   if (!again) metadataMemory = new Map()
   parts.push(facts)
 
+  if (json && asYaml === node.h) parts.push(yamlPart(json, node))
+
   if (from) parts.push(...ownDataOf(node, from))
   if (json) parts.push(h('h2', {}, 'Metadata'), h('p', { class: 'dim' }, 'What the server says to draw.'), jsonTree(json, { openKeys: ['metadata'], memory: metadataMemory, ...editing(from, 'metadata', pathOf(from.root, json)) }))
   if (level === 'ambiguous') {
@@ -295,6 +299,30 @@ function drawComponent() {
   box.scrollTop = again ? top : 0
 }
 let shownNode
+let asYaml = null // the component shown as a definition file, by its handle
+let definitions // what a definition file can hold: Mateu's schema of them
+
+function yamlPart(json, node) {
+  const box = h('section', { class: 'yaml', 'aria-label': 'YAML definition' })
+  const draw = () => {
+    let made
+    try { made = definitionOf(json, definitions) } catch { made = { notes: ['It could not be turned into YAML.'] } }
+    const { text, notes } = made
+    const name = `${(node.id && !isInstanceId(node.id) ? node.id : node.type || 'view').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'view'}.yaml`
+    box.replaceChildren(h('h2', {}, 'YAML definition'), h('p', { class: 'dim' }, 'A file for specs/ui that draws this without a class.'),
+      ...(notes.length ? [h('ul', { class: 'limits' }, ...notes.map((n) => h('li', {}, n)))] : []),
+      ...(text ? [h('p', { class: 'does' }, h('button', { onclick: async () => say(await copyText(text) ? 'Copied' : 'The browser did not allow copying') }, 'Copy YAML'), h('button', { onclick: () => download(name, text) }, 'Download')), h('pre', { tabindex: 0, 'aria-label': name }, text)] : []))
+  }
+  if (definitions) draw()
+  else fetch(new URL('../schema/specs.json', import.meta.url)).then((r) => r.json()).then((s) => { definitions = s; draw() }).catch(() => box.replaceChildren('The schema of the definitions could not be read.'))
+  return box
+}
+
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/yaml' }))
+  h('a', { href: url, download: name }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
 let metadataMemory = new Map()
 
 function sourceLink(seq) {

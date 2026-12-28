@@ -106,3 +106,8 @@ tr[aria-selected='true'] .dim { color: inherit; }
 .item .title { font-weight: 500; overflow-wrap: anywhere; }
 .item .note { color: var(--dim); overflow-wrap: anywhere; }
 .item .json { margin: 0; }
+
+.yaml { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.yaml .limits { margin: 6px 12px; padding-left: 16px; max-width: 80ch; color: var(--dim); }
+.yaml .does { display: flex; gap: 8px; margin-top: 8px; }
+.yaml pre { margin: 8px 12px 0; padding: 8px 10px; max-height: 60vh; overflow: auto; background: var(--bar); border-radius: 4px; font: 11.5px/17px var(--mono); tab-size: 2; user-select: text; }

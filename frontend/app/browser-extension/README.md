@@ -8,6 +8,8 @@ A **Mateu** tab in the developer tools of Chrome, Edge and Firefox, for any page
   changed. In Mateu a view holds the data, not each component; a field also shows its value in Components.
 - **Behaviour**: what each view does. What starts by itself, its actions and flows, rules, validations and data sources, each
   with its JSON and a link to the last time it ran.
+- **YAML**, in Components: the chosen component, or the whole view, as a definition file for `specs/ui`, to copy or download.
+  See [below](#a-screen-as-yaml).
 - **Actions**: one line per request to Mateu (route, action, status, duration, size), with what was sent and answered.
   Filter, clear, copy as JSON.
 
@@ -20,6 +22,17 @@ click a value of the data or the metadata. Mateu's own schema (`schema/wire.json
 - A value that hides a credential cannot be edited. The server must validate what it receives, as always.
 
 Nothing leaves the browser by way of this extension.
+
+## A screen as YAML
+
+The JSON of the page is turned back into the YAML that would draw it, by Mateu's own schema of the definitions
+(`schema/specs.json`, the same file as `backend/shared/uidl/specs-schema.json`). It holds what is drawn: the layout, the fields,
+the listings, and the actions and flows that run in the browser. What cannot be in it is said above the file:
+
+- the code of the actions that run on the server, and the rules, which stay in the class;
+- the values of the fields: the route gives them, in its `state` or its `data`;
+- the menu and the header of the app: export the views inside it;
+- what the server had already worked out: a page template is there as the layout it gave, a text as it was translated.
 
 ## Install by hand
 
