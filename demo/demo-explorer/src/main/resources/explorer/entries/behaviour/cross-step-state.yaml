@@ -15,10 +15,16 @@ description: |
   The test tabs show excerpts from a separate conformance example.
 
   The loan tabs compare a second wizard in five languages. The final step uses the artwork and institution entered earlier.
+
+  The native examples use numbered step fields for the same wizard.
 examples:
   - title: "Room booking"
     java: io.mateu.explorer.examples.behaviour.crossstepstate.BookingWizard
 code:
+  - {label: "C#", path: src/main/ports/behaviour/cross-step-state/BookingWizard.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/cross-step-state/cross-step-state.ts}
+  - {label: "Python", path: src/main/ports/behaviour/cross-step-state/booking_wizard.py}
+  - {label: "Rust", path: src/main/ports/behaviour/cross-step-state/booking_wizard.rs}
   - {label: "Java · loan", path: src/main/java/io/mateu/explorer/examples/archetypes/wizard/LoanRequestWizard.java}
   - {label: "C# · loan", path: src/main/ports/archetypes/wizard/LoanRequestWizard.cs}
   - {label: "TypeScript · loan", path: src/main/ports/archetypes/wizard/loan-request-wizard.ts}
