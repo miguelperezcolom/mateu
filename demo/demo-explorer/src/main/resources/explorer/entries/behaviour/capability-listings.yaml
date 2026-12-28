@@ -14,6 +14,9 @@ description: |
 
   Try it: open the Books page, search `borges`, filter *Pages* from 200 to 600, then click a row's
   *Author* cell — the book opens. Back on the list, tick a row: it is selected, not opened.
+
+  [Compare the listing-navigable test](/explorer/contracts.html#listing-navigable) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Nothing declared
     java: io.mateu.explorer.examples.behaviour.capabilitylistings.BareBooks
@@ -22,5 +25,10 @@ examples:
 pages:
   - {route: x/behaviour/capability-listings, viewModel: io.mateu.explorer.examples.behaviour.capabilitylistings.Books}
 code:
+  - {label: "Java · test", path: target/contract-sources/listing-navigable/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/listing-navigable/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/listing-navigable/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/listing-navigable/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/listing-navigable/fixture.rs}
   - {label: "C#", path: src/main/ports/behaviour/capability-listings/Books.cs}
   - {label: Python, path: src/main/ports/behaviour/capability-listings/books.py}
