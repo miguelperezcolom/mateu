@@ -12,6 +12,16 @@ description: |
   **Try it (simulate offline):** open the browser's developer tools → Network → throttling **Offline**,
   then press **Ping**: the offline strip appears. Switch back to **No throttling** and press **Ping**
   again: the strip goes and the server answers.
+
+  The response tests check `actionId` for `ping` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: "Talk to the server"
     java: io.mateu.explorer.examples.behaviour.offlinebanner.ConnectionCheck
+wireCheck: ["actionId", "ping"]
+code:
+  - {label: "Java · response", path: target/contract-sources/wire-offline-banner/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-offline-banner/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-offline-banner/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-offline-banner/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-offline-banner/ResponseTest.rs}
