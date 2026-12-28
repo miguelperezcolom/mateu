@@ -14,10 +14,14 @@ description: |
 
   The response tests check `src` for `/x/behaviour/chromeless` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The C# and Python apps use the shared pages below. Put pages.py next to the Python app in the same package.
 examples:
   - title: A kiosk app
     java: io.mateu.explorer.examples.behaviour.chromeless.KioskPreview
 code:
+  - {label: "C# · pages", path: src/main/ports/behaviour/shell-variants/Pages.cs}
+  - {label: "Python · pages", path: src/main/ports/behaviour/shell-variants/pages.py}
   - {label: "Java · response", path: target/contract-sources/wire-chromeless/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-chromeless/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-chromeless/ResponseTest.ts}
