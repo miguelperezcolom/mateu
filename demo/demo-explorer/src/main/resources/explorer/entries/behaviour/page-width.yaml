@@ -14,6 +14,8 @@ description: |
 
   Try it: open each page on its own and widen the window — the band keeps 1392px, fills with
   margins, or touches both edges. The last one declares no width, only its type.
+
+  [Compare the app-page-width test](/explorer/contracts.html#app-page-width) with its shared YAML and expected response.
 examples:
   - title: FIXED
     route: x/behaviour/page-width/fixed
