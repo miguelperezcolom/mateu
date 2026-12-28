@@ -263,10 +263,11 @@ async fn the_build_is_the_same_in_every_instance() {
         return println!("build={own}.");
     }
     for _ in 0..3 {
-        let out = std::process::Command::new(std::env::current_exe().unwrap())
+        let out = tokio::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "the_build_is_the_same_in_every_instance", "--nocapture"])
             .env("MATEU_TEST_BUILD", "1")
             .output()
+            .await
             .unwrap();
         assert!(String::from_utf8_lossy(&out.stdout).contains(&format!("build={own}.")));
     }

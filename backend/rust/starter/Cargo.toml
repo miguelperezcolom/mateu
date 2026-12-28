@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 # The sources of this repository, until the crate is on crates.io.
-mateu = { path = "../../backend/rust/mateu" }
+mateu = { path = "../mateu" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [dev-dependencies]

@@ -144,7 +144,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: cargo
-    directory: "/starters/rust"
+    directory: "/backend/rust/starter"
     schedule:
       interval: weekly
     open-pull-requests-limit: 3

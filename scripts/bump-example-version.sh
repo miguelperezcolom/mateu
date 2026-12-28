@@ -68,7 +68,7 @@ fi
 # renderer of a release to serve it (MATEU_UI=…).
 # (The doc site's guides write MATEU_VERSION, which the docs build resolves — nothing to bump there.)
 for f in backend/dotnet/README.md backend/python/README.md backend/dotnet/PACKAGE.md \
-         starters/dotnet/README.md starters/python/README.md starters/rust/README.md; do
+         starters/dotnet/README.md starters/python/README.md backend/rust/starter/README.md; do
   [[ -f $f ]] || continue
   sed -E -i.bak -e "s#^V=$REL\$#V=$new#" \
                 -e "s#mateu-vaadin-$REL\.jar#mateu-vaadin-$new.jar#g" "$f"

@@ -1,0 +1,2 @@
+# the standard style, not the one of the crates above it
+edition = "2024"

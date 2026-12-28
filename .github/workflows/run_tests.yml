@@ -769,8 +769,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             backend/rust/target
-            starters/rust/target
-          key: ${{ runner.os }}-cargo-${{ steps.pin.outputs.channel }}-${{ hashFiles('backend/rust/Cargo.lock', 'starters/rust/Cargo.lock') }}
+            backend/rust/starter/target
+          key: ${{ runner.os }}-cargo-${{ steps.pin.outputs.channel }}-${{ hashFiles('backend/rust/Cargo.lock', 'backend/rust/starter/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-${{ steps.pin.outputs.channel }}-
 
       - name: Format
@@ -792,7 +792,7 @@ jobs:
         run: cargo check -p mateu-macros -p mateu --all-features --locked
       # its own workspace, outside the folder of the toolchain file
       - name: The starter builds and answers
-        working-directory: starters/rust
+        working-directory: backend/rust/starter
         env:
           RUSTUP_TOOLCHAIN: ${{ steps.pin.outputs.channel }}
         run: |
