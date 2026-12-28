@@ -11,11 +11,19 @@ description: |
 
   Try it: open the page on its own, click **Spa** in the index (it lands below the pinned
   *Arrival* section), then press **Ctrl+Alt+6** to jump to *Departure*.
+
+  [Compare the toc test](/explorer/contracts.html#toc) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A long page
     route: x/behaviour/toc/handbook
 pages:
   - {route: x/behaviour/toc/handbook, viewModel: io.mateu.explorer.examples.behaviour.toc.HotelHandbook}
 code:
+  - {label: "Java · test", path: target/contract-sources/toc/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/toc/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/toc/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/toc/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/toc/fixture.rs}
   - {label: "C#", path: src/main/ports/behaviour/toc/HotelHandbook.cs}
   - {label: Python, path: src/main/ports/behaviour/toc/hotel_handbook.py}
