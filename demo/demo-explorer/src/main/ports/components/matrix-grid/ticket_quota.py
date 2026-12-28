@@ -1,5 +1,4 @@
-# The Python twin (mateu-ui): an editable quota row and clickable "sold" cells; both actions get
-# _rowId, _columnId and _value.
+# Keep the seven daily quotas in one text field between actions.
 from datetime import date, timedelta
 
 from mateu_ui.core import RunActionRq
@@ -12,23 +11,22 @@ SOLD = (120, 95, 140, 180, 210, 260, 240)
 
 @ui("ticket-quota")
 class TicketQuota(ComponentTreeSupplier):
-    # day (ISO date) → quota: the editable state
-    quota: dict = {}
+    quota: str = "250,250,250,250,250,250,250"
 
     def component(self):
         days = [FROM + timedelta(days=i) for i in range(len(SOLD))]
-        quota_of = lambda d: int(self.quota.get(d.isoformat(), 250))  # noqa: E731
+        quotas = [int(value) for value in self.quota.split(",")]
         return fluent.MatrixGrid(
             row_header_label="Timed entry · 10:00",
             columns=tuple(fluent.MatrixColumn(id=d.isoformat(), label=str(d.day), group="November") for d in days),
             sections=(
                 fluent.MatrixSection(id="tickets", title="Tickets", rows=(
                     fluent.MatrixRow(id="quota", label="Quota", editable=True,
-                                     cells=tuple(fluent.MatrixCell.of(quota_of(d)) for d in days)),
+                                     cells=tuple(fluent.MatrixCell.of(q) for q in quotas)),
                     fluent.MatrixRow(id="sold", label="Sold",
                                      cells=tuple(fluent.MatrixCell(str(s), link=True) for s in SOLD)),
                     fluent.MatrixRow(id="left", label="Left", emphasis=True,
-                                     cells=tuple(fluent.MatrixCell.of(quota_of(d) - s) for d, s in zip(days, SOLD))),
+                                     cells=tuple(fluent.MatrixCell.of(q - s) for q, s in zip(quotas, SOLD))),
                 )),
             ),
             edit_action_id="quotaEdited",
@@ -36,10 +34,15 @@ class TicketQuota(ComponentTreeSupplier):
         )
 
     @action
-    def quota_edited(self, request: RunActionRq) -> Message:
+    def quota_edited(self, request: RunActionRq):
         p = request.parameters or {}
-        self.quota = {**self.quota, p["_columnId"]: int(p["_value"])}
-        return Message(f"Quota for {p['_columnId']} is now {p['_value']}")
+        index = (date.fromisoformat(p["_columnId"]) - FROM).days
+        quotas = self.quota.split(",")
+        if not 0 <= index < len(quotas):
+            return Message("Unknown day")
+        quotas[index] = str(int(p["_value"]))
+        self.quota = ",".join(quotas)
+        return self
 
     @action
     def cell_clicked(self, request: RunActionRq) -> Message:

@@ -10,12 +10,21 @@ description: |
   place and commits through `editActionId`; a `link` cell runs `cellActionId`. Both receive
   `_rowId`, `_columnId` and `_value`.
 
-  Try: in the Java example, change a Quota cell and watch "Left" follow; click a "Sold" number.
+  Try: in the interactive Java example, change a Quota cell and watch "Left" follow; click a "Sold" number.
+
+  All five languages build the MatrixGrid through its component API because none has a dedicated annotation, and TypeScript defines it with `fluent`.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.matrixgrid.DeclaredDailySales
   - title: In YAML — groups, tones, collapsible sections
     yaml: specs/ui/explorer/components/matrix-grid/availability.yaml
   - title: In Java — cells you edit, cells you click
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.matrixgrid.TicketQuota
 code:
-  - {label: "C#", path: src/main/ports/components/matrix-grid/TicketQuota.cs}
-  - {label: Python, path: src/main/ports/components/matrix-grid/ticket_quota.py}
+  - {label: "C#", path: src/main/ports/components/matrix-grid/DailySales.cs}
+  - {label: "TypeScript", path: src/main/ports/components/matrix-grid/daily-sales.ts}
+  - {label: "Python", path: src/main/ports/components/matrix-grid/daily_sales.py}
+  - {label: "Rust", path: src/main/ports/components/matrix-grid/daily_sales.rs}
+  - {label: "C# · actions", path: src/main/ports/components/matrix-grid/TicketQuota.cs}
+  - {label: "Python · actions", path: src/main/ports/components/matrix-grid/ticket_quota.py}
