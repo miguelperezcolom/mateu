@@ -10,12 +10,16 @@ description: |
 
   The response tests check `type` for `Gantt` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript extends GanttPage. Rust builds the schedule from Gantt and Drawer.
 examples:
   - title: Exhibition schedule
     java: io.mateu.explorer.examples.archetypes.ganttpage.ExhibitionSchedule
 pages:
   - {route: x/archetypes/gantt-page, viewModel: io.mateu.explorer.examples.archetypes.ganttpage.ExhibitionSchedule}
 code:
+  - {label: "TypeScript", path: src/main/ports/archetypes/gantt-page/gantt-page.ts}
+  - {label: "Rust", path: src/main/ports/archetypes/gantt-page/gantt_page.rs}
   - {label: "Java · response", path: target/contract-sources/wire-gantt-page/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-gantt-page/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-gantt-page/ResponseTest.ts}
