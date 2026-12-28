@@ -367,7 +367,15 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     const match = entryOf(routes, rq.route, rq.serverSideType, !!named && isOrchestrator(named));
     if (match?.entry.viewModel && registry.byTypeName(match.entry.viewModel)) {
       rq.componentState = RouteRegistry.params(match, rq.componentState ?? {}, currentRequest().query ?? {});
-      return handler.handleView(registry.byTypeName(match.entry.viewModel)!, rq);
+      const model = registry.byTypeName(match.entry.viewModel)!;
+      // Use the caller's expanded layout only for this exact binding, never a parent mount.
+      if (match.entry.layout && routes.match(rq.route)?.entry === match.entry) {
+        const bound = specs.specFor(rq.route, (gate) => handler.mapper.authorized(gate));
+        if (bound?.viewModel === match.entry.viewModel && bound.layout["type"] === "Form" && bound.layout["template"]) {
+          return handler.handleView(model, rq, { layoutOverride: mapYamlNode(handler.mapper, bound.layout) });
+        }
+      }
+      return handler.handleView(model, rq);
     }
     if (!specsDirectory) return undefined;
     if (rq.serverSideType && registry.byTypeName(rq.serverSideType)) return undefined;

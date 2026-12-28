@@ -246,7 +246,10 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   });
   let serverChildren: ComponentDto[];
   let serverStyle: string | undefined;
-  if (treeSupplier) {
+  if (options.layoutOverride) {
+    // The form template already owns the header and the layout.
+    serverChildren = [options.layoutOverride];
+  } else if (treeSupplier) {
     serverChildren = children;
     serverStyle =
       typeof (instance as ComponentTreeSupplier).style === "function"
