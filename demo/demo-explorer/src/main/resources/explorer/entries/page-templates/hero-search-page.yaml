@@ -7,8 +7,9 @@ description: |
   `template: {type: HeroSearchPage}`: the form's title and subtitle are the hero's, its `content` the
   results — a searchable `Listing` (cards). On Redwood the page opens as the landing hero and turns
   into the collection view on the first search. Type `monet` and press Enter.
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+
+  The five tests load the same YAML layout from `src/main/resources/specs/ui` and check its template.
+  They test the layout alone, without the Explorer’s Java actions or REST services.
 examples:
   - title: The whole page
     route: x/page-templates/hero-search-page
@@ -16,3 +17,8 @@ pages:
   - {route: x/page-templates/hero-search-page, layout: explorer/page-templates/hero-search-page/search.yaml}
 code:
   - {label: REST source (MuseumApi), path: src/main/java/io/mateu/explorer/examples/pagetemplates/data/MuseumApi.java}
+  - {label: "Java", path: src/main/ports/page-templates/hero-search-page/HeroSearchPageTest.java}
+  - {label: "C#", path: src/main/ports/page-templates/hero-search-page/HeroSearchPageTest.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/hero-search-page/hero-search-page.ts}
+  - {label: "Python", path: src/main/ports/page-templates/hero-search-page/hero_search_page.py}
+  - {label: "Rust", path: src/main/ports/page-templates/hero-search-page/hero_search_page.rs}
