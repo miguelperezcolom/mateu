@@ -12,8 +12,14 @@ description: |
   'costs'"); reload this page — the wizard reopens on the costs step with your values. **Save and
   close** saves too and then goes where `closeDraft` says: a route (here, back to this entry), or
   `null` for `/`. A `Message` returned there replaces the "Draft saved" toast.
+
+  The loan examples show the save hook. The TypeScript and Rust Wizard APIs lack the draft hooks.
 examples:
   - title: "Expense claim"
     route: x/behaviour/drafts/claim
 pages:
   - {route: x/behaviour/drafts/claim, viewModel: io.mateu.explorer.examples.behaviour.drafts.ClaimWizard}
+code:
+  - {label: "Java · loan", path: src/main/java/io/mateu/explorer/examples/archetypes/wizard/LoanRequestWizard.java}
+  - {label: "C# · loan", path: src/main/ports/archetypes/wizard/LoanRequestWizard.cs}
+  - {label: "Python · loan", path: src/main/ports/archetypes/wizard/loan_request_wizard.py}
