@@ -9,8 +9,9 @@ description: |
   the selected item's detail. **Selection is the URL**: a page with content has a selection, one without
   shows the `noSelection` slot. Click an artist. The rows come from a REST source (`MuseumApi`); the
   selected artist from the route's view model (`ArtistRecord`, reading `:id`).
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+
+  The five tests load the same YAML layout from `src/main/resources/specs/ui` and check its template.
+  They test the layout alone, without the Explorer’s Java actions or REST services.
 examples:
   - title: The whole page
     route: x/page-templates/collection-detail-page
@@ -20,3 +21,8 @@ pages:
 code:
   - {label: REST source (MuseumApi), path: src/main/java/io/mateu/explorer/examples/pagetemplates/data/MuseumApi.java}
   - {label: The shared list, path: src/main/resources/specs/ui/explorer/page-templates/collection-detail-page/artists-list.yaml}
+  - {label: "Java", path: src/main/ports/page-templates/collection-detail-page/CollectionDetailPageTest.java}
+  - {label: "C#", path: src/main/ports/page-templates/collection-detail-page/CollectionDetailPageTest.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/collection-detail-page/collection-detail-page.ts}
+  - {label: "Python", path: src/main/ports/page-templates/collection-detail-page/collection_detail_page.py}
+  - {label: "Rust", path: src/main/ports/page-templates/collection-detail-page/collection_detail_page.rs}
