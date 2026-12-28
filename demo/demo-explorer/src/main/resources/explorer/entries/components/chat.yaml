@@ -12,11 +12,12 @@ description: |
   - **MessageList** + **MessageInput** — the two pieces for a conversation you run yourself: a list
     of messages, and an input whose submit runs its `actionId` with the text in `message`.
 
-  Java only: the C# and Python ports have no Chat/MessageList/MessageInput components (their `@ai`
-  gives the app-level chat).
-
   Try: ask the docent about *the starry night*; sign the visitor book.
+
+  All five languages build the MessageList through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.chat.DeclaredVisitorMessages
   - tab: Chat
     title: Chat, in YAML, against a tiny SSE agent
     yaml: specs/ui/explorer/components/chat/chat.yaml
@@ -24,4 +25,8 @@ examples:
     title: MessageList + MessageInput, in Java
     java: io.mateu.explorer.examples.components.chat.VisitorBook
 code:
+  - {label: "C#", path: src/main/ports/components/chat/VisitorMessages.cs}
+  - {label: "TypeScript", path: src/main/ports/components/chat/visitor-messages.ts}
+  - {label: "Python", path: src/main/ports/components/chat/visitor_messages.py}
+  - {label: "Rust", path: src/main/ports/components/chat/visitor_messages.rs}
   - {label: "The agent endpoint (Java)", path: src/main/java/io/mateu/explorer/examples/components/chat/DocentAgent.java}
