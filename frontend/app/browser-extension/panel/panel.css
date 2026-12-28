@@ -42,13 +42,13 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .list { overflow: auto; min-width: 0; }
 .detail { overflow: auto; min-width: 0; border-left: 1px solid var(--line); padding-bottom: 16px; }
 #actions .split { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); }
-#data .split { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+#data .split, #behaviour .split { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 @media (max-width: 640px) {
-  .split, #actions .split, #data .split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+  .split, #actions .split, #data .split, #behaviour .split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
   .detail { border-left: 0; border-top: 1px solid var(--line); }
 }
 
-#tree, #holders { padding: 4px 0; font-family: var(--mono); font-size: 11.5px; }
+#tree, #holders, #doers { padding: 4px 0; font-family: var(--mono); font-size: 11.5px; }
 .row { display: flex; align-items: center; gap: 6px; height: 20px; padding-right: 8px; white-space: nowrap; cursor: default; }
 .row:hover { background: var(--hover); }
 .row[aria-selected='true'] { background: var(--sel); }
@@ -96,3 +96,13 @@ tr[aria-selected='true'] .dim { color: inherit; }
 .json .k { color: var(--key); } .json .s { color: var(--str); white-space: pre-wrap; } .json .b { color: var(--num); } .json .z, .json .p { color: var(--dim); }
 .json button { height: 18px; font: 11px/16px system-ui, sans-serif; }
 .json .was { margin-left: 8px; padding: 0 5px; border-radius: 3px; background: var(--sel); font: 11px/16px system-ui, sans-serif; }
+.json .edit { cursor: text; border-radius: 2px; }
+.json .edit:hover { background: var(--hover); outline: 1px solid var(--line); }
+.json .editor { width: min(46ch, 70%); height: 18px; padding: 0 4px; border: 1px solid var(--focus); border-radius: 3px; background: var(--bg); font: inherit; outline-offset: 0; }
+.json .bad { margin-left: 8px; font: 11px/16px system-ui, sans-serif; }
+.json select.editor { width: auto; max-width: 70%; padding: 0; }
+.json .hint { margin-left: 8px; font: 11px/16px system-ui, sans-serif; }
+.item { margin: 0 12px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.item .title { font-weight: 500; overflow-wrap: anywhere; }
+.item .note { color: var(--dim); overflow-wrap: anywhere; }
+.item .json { margin: 0; }

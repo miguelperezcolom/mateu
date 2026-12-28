@@ -1,7 +1,7 @@
 // The recording: what the page asked its Mateu servers and what they answered, already without credentials.
 import { Model } from './core/model.js'
 import { readRequest, wireOf } from './core/requests.js'
-import { redactText } from './core/redact.js'
+import { passwordFieldsOf, redact, redactText } from './core/redact.js'
 import { agentCall } from './page/agent.js'
 
 const MAX_ENTRIES = 300
@@ -75,6 +75,21 @@ export class Recorder extends EventTarget {
         try { resolve(JSON.parse(result ?? 'null')) } catch (e) { reject(e) }
       })
     })
+  }
+
+  /** What the views hold now, for renderers that say it: {view: {type, state, data}, app: {state, data}}. */
+  async live(handles) { return this.#clean(await this.page('live', handles)) }
+
+  /** Reads a view from the page: the only way when its answer was not recorded. */
+  async readView(handle, id) {
+    const json = this.#clean(await this.page('component', handle))
+    if (json) this.model.adopt(id, json)
+    return !!json
+  }
+
+  #clean(json) {
+    passwordFieldsOf(json, this.secretFields)
+    return redact(json, this.secretFields)
   }
 
   #enqueue(work) {

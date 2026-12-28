@@ -1,6 +1,9 @@
 import { labelOf, matchTree, NOT_SEEN } from '../core/match.js'
 import { matchesFilter, toCopy } from '../core/requests.js'
-import { stateOf, viewsOnPage } from '../core/model.js'
+import { pathOf, stateOf, viewsOnPage } from '../core/model.js'
+import { behaviourOf, countOf } from '../core/behaviour.js'
+import { aboutValue } from '../core/schema.js'
+import { isWhole } from '../core/redact.js'
 import { copyText, h, jsonTree } from './dom.js'
 
 const $ = (id) => document.getElementById(id)
@@ -62,18 +65,23 @@ async function readPage() {
     let next
     try { next = await recorder.page('tree') } catch { next = { error: true, roots: [] } }
     const text = JSON.stringify(next)
-    if (text === pageText && drawnVersion === recorder.model.version) return
-    page = next; pageText = text; drawnVersion = recorder.model.version
-    matches = matchTree(page.roots, recorder.model)
-    drawTree()
+    if (text !== pageText || drawnVersion !== recorder.model.version) {
+      page = next; pageText = text
+      matches = matchTree(page.roots, recorder.model)
+      if (await readUnseen()) matches = matchTree(page.roots, recorder.model)
+      drawnVersion = recorder.model.version
+      drawTree()
+    }
+    await readLive()
     drawComponent()
     drawData()
+    drawBehaviour()
   } finally { reading = false }
 }
 
 // ── tabs ─────────────────────────────────────────────────────────────────────────────────────────
 
-const tabs = [$('tab-components'), $('tab-data'), $('tab-actions')]
+const tabs = ['components', 'data', 'behaviour', 'actions'].map((name) => $('tab-' + name))
 function openTab(name, focus) {
   view = name
   for (const tab of tabs) {
@@ -194,6 +202,7 @@ function select(handle, { reveal = false } = {}) {
   markSelected(true)
   drawnComponent = null
   drawComponent()
+  void readPage()
 }
 
 function pathTo(handle, nodes = page?.roots ?? [], path = []) {
@@ -246,7 +255,8 @@ function drawComponent() {
   const node = selected === null ? null : pathTo(selected)?.at(-1)
   const match = node && matches.get(node.h)
   // the same thing again: what the reader has open stays open
-  const now = node ? [node.h, match?.json, match?.view?.state, match?.view?.data, match?.level, match?.why, match?.candidates?.length] : [selected, page?.roots.length]
+  if ($('component').querySelector('.editor')) return
+  const now = node ? [node.h, match?.json, match?.view?.state, match?.view?.data, live.get(match?.view), match?.level, match?.why, match?.candidates?.length] : [selected, page?.roots.length]
   if (drawnComponent && drawnComponent.length === now.length && drawnComponent.every((v, i) => v === now[i])) return
   drawnComponent = now
   if (!node) {
@@ -268,34 +278,155 @@ function drawComponent() {
   const LEVEL = { certain: 'Certain', position: 'By position, not certain', ambiguous: 'Not certain', missing: 'None' }
   fact('JSON', h('span', { class: level === 'certain' ? '' : 'unsure' }, LEVEL[level] + '. '), why)
   if (from) fact('Sent by', sourceLink(from.later.get(json) ?? from.source))
+  const again = shownNode === node.h
+  shownNode = node.h
+  if (!again) metadataMemory = new Map()
   parts.push(facts)
 
   if (from) parts.push(...ownDataOf(node, from))
-  if (json) parts.push(h('h2', {}, 'Metadata'), h('p', { class: 'dim' }, 'What the server says to draw.'), jsonTree(json, { openKeys: ['metadata'] }))
+  if (json) parts.push(h('h2', {}, 'Metadata'), h('p', { class: 'dim' }, 'What the server says to draw.'), jsonTree(json, { openKeys: ['metadata'], memory: metadataMemory, ...editing(from, 'metadata', pathOf(from.root, json)) }))
   if (level === 'ambiguous') {
     parts.push(h('h2', {}, `Candidates (${candidates.length})`))
     for (const c of candidates.slice(0, 20)) parts.push(jsonTree({ [labelOf(c) || c.id || c.metadata?.type || 'component']: c }))
     if (candidates.length > 20) parts.push(h('p', { class: 'dim' }, `And ${candidates.length - 20} more.`))
   }
+  const top = box.scrollTop
   box.replaceChildren(...parts)
-  box.scrollTop = 0
+  box.scrollTop = again ? top : 0
 }
+let shownNode
+let metadataMemory = new Map()
 
 function sourceLink(seq) {
+  if (seq === undefined) return 'read from the page, not from a request'
   const request = recorder.find(seq)
   if (!request) return 'a request no longer in the list'
   return h('button', { class: 'link', onclick: () => { openTab('actions'); selectAction(seq, true) } }, `${nameOf(request)} ${request.route}, ${clock(request.startedAt)}`)
 }
 
-const has = (o) => o !== null && typeof o === 'object' && Object.keys(o).length > 0
+
+// ── what the page holds now, and editing it ──────────────────────────────────────────────────────
+
+let live = new Map() // view → {type, state, data}; only for renderers that say it
+let liveApp = null
+let liveText = ''
+let edits = [] // {handles, type, kind, path, before, after}, in order
+
+const handlesOf = (from) => [...matches].filter(([h_, m]) => m.view === from && h_.startsWith('v')).map(([h_]) => h_)
+
+/** The views whose answer was not recorded are read from the page, where it can be done. */
+async function readUnseen() {
+  let any = false
+  const visit = async (nodes) => {
+    for (const node of nodes) {
+      if (node.kind === 'view' && node.id && matches.get(node.h)?.level === 'missing' && !recorder.model.views.has(node.id)) {
+        any = await recorder.readView(node.h, node.id).catch(() => false) || any
+      }
+      await visit(node.children)
+    }
+  }
+  await visit(page.roots)
+  return any
+}
+
+async function readLive() {
+  const wanted = new Set([selected !== null && matches.get(selected)?.view, holder !== APP && holder].filter(Boolean))
+  const next = new Map()
+  let app = null
+  for (const from of wanted) {
+    const answer = await recorder.live(handlesOf(from)).catch(() => null)
+    if (answer?.view) next.set(from, answer.view)
+    app ??= answer?.app
+  }
+  if (!wanted.size) app = (await recorder.live([]).catch(() => null))?.app
+  if (edits.length) {
+    const holds = await ask('holds', edits)
+    // one the server has answered with is not a change any more
+    const accepted = (e) => e.kind === 'state' && e.handles.some((x) => {
+      const state = matches.get(x)?.view?.state
+      return state && state.source > e.source && JSON.stringify(e.path.reduce((v, k) => v?.[k], state.json)) === JSON.stringify(e.after)
+    })
+    if (Array.isArray(holds)) edits = edits.filter((e, i) => holds[i] && !accepted(e))
+  }
+  drawEdits()
+  const text = JSON.stringify([[...next.values()], app])
+  // the same values: the same objects, so that nothing is drawn again
+  if (text === liveText && next.size === live.size && [...next.keys()].every((k) => live.has(k))) return
+  live = next; liveApp = app; liveText = text
+}
+
+let schema // what Mateu supports: which values each property takes
+fetch(new URL('../schema/wire.json', import.meta.url)).then((r) => r.json()).then((json) => { schema = json }).catch(() => {})
+
+const FIXED = new Set(['id', 'type', 'serverSideType', 'structureHash', 'initialData', '__proto__'])
+
+/** The options that make a JSON tree editable; none when the page does not take changes. */
+function editing(from, kind, base) {
+  const now = live.get(from)
+  if (!now || !base) return {}
+  return {
+    fixed: (key, value) => !isWhole(value) || key === '__proto__' || (kind === 'metadata' && FIXED.has(key)),
+    about: kind === 'metadata' ? (path) => aboutValue(schema, from.root, [...base, ...path]) : undefined,
+    edit: async (path, before, after) => {
+      const change = { handles: handlesOf(from), type: now.type, kind, path: [...base, ...path], before, after, source: recorder.seq }
+      if (!await ask('set', change)) return 'The page has changed: not applied'
+      edits.push(change)
+      await afterEdit(change)
+      return ''
+    },
+  }
+}
+
+async function afterEdit(change) {
+  // the metadata shown are those of the page now; the list of actions keeps what the server said
+  if (change.kind === 'metadata') {
+    for (const [key, from] of recorder.model.views) {
+      if (change.handles.some((x) => matches.get(x)?.view === from)) { await recorder.readView(change.handles.at(-1), key).catch(() => false); break }
+    }
+  }
+  setTimeout(() => void readPage(), 60) // once the editor is closed and the page has drawn it
+}
+
+function drawEdits() {
+  $('edited').hidden = !edits.length
+  const text = edits.length ? `${edits.length === 1 ? '1 change' : `${edits.length} changes`} made here, only in this browser. ${edits.some((e) => e.kind === 'state') ? 'The state goes to the server with the next action.' : 'Loading the page again removes them.'}` : ''
+  if ($('edited-text').textContent !== text) $('edited-text').textContent = text
+}
+
+$('undo').addEventListener('click', async () => {
+  const undone = edits.reverse()
+  edits = []
+  for (const e of undone) if (await ask('set', { ...e, before: e.after, after: e.before })) await afterEdit(e)
+  drawEdits()
+  say('Undone')
+})
+
+/** What to show of a view's values: those on the page now when it says them, or the last the server sent. */
+function valuesOf(kind, sent, now, from) {
+  if (!now) return sent && { ...sent, marks: new Map([...sent.changed].map(([k, before]) => [k, wasText(before)])) }
+  if (!Object.keys(now).length) return undefined
+  const marks = new Map()
+  for (const [key, value] of Object.entries(now)) {
+    const said = sent?.json[key]
+    if (from && edits.some((e) => e.kind === kind && e.path[0] === key && e.handles.some((x) => matches.get(x)?.view === from))) marks.set(key, 'edited here')
+    else if (sent && Object.hasOwn(sent.json, key) && comparable(said) !== comparable(value)) marks.set(key, `not sent yet, ${wasText(said)}`)
+    else if (sent?.changed.has(key)) marks.set(key, wasText(sent.changed.get(key)))
+  }
+  return { json: now, source: sent?.source, sent: sent?.sent, marks }
+}
+// the browser adds keys of its own to the rows (_rowNumber…)
+const comparable = (value) => JSON.stringify(value, (key, v) => (key.startsWith('_') ? undefined : v))
+const wasText = (before) => (before === undefined ? 'new' : before !== null && typeof before === 'object' ? 'changed' : `was ${JSON.stringify(before).slice(0, 80)}`)
+const stateNow = (from) => valuesOf('state', stateOf(from), live.get(from)?.state, from)
+const dataNow = (from) => valuesOf('data', from.data, live.get(from)?.data, from)
 
 /** A component has no data of its own: its view has. A field shows the value it takes from there. */
 function ownDataOf(node, from) {
-  const held = node.type === 'FormField' && node.id
-    ? [stateOf(from), from.data].find((v) => v && Object.hasOwn(v.json, node.id)) : undefined
+  const all = { state: stateNow(from), data: dataNow(from) }
+  const kind = node.type === 'FormField' && node.id ? Object.keys(all).find((k) => all[k] && Object.hasOwn(all[k].json, node.id)) : undefined
   const parts = [h('h2', {}, 'Data')]
-  if (held) parts.push(jsonTree({ [node.id]: held.json[node.id] }, { changed: held.changed }))
-  parts.push(h('p', { class: 'dim' }, stateOf(from) || from.data
+  if (kind) parts.push(jsonTree({ [node.id]: all[kind].json[node.id] }, { marks: all[kind].marks, memory: metadataMemory, ...editing(from, kind, []) }))
+  parts.push(h('p', { class: 'dim' }, all.state || all.data
     ? h('button', { class: 'link', onclick: () => { holder = from; openTab('data', true); drawData(true) } }, `All the data of ${labelOf(from.root) || 'its view'}`)
     : 'Its view holds no data.'))
   return parts
@@ -307,22 +438,24 @@ const APP = 'app'
 let holder = APP // whose data is shown: the app, or a view
 let holders = []
 let drawnData = null
-const countOf = (n, what) => `${n} ${what}`
+const memories = { state: new Map(), data: new Map() }
 const keysOf = (values) => (values ? Object.keys(values.json).length : 0)
 
 function drawData(scroll) {
+  if ($('values').querySelector('.editor')) return
   const app = recorder?.model.app ?? {}
   const views = page ? viewsOnPage(page.roots, matches) : []
   // drawn again by an answer: another view for the model, the same one for who is reading
   if (holder !== APP && !views.some((v) => v.view === holder)) {
     holder = views.find((v) => (holder.root.id && v.view.root.id === holder.root.id) || (holder.root.serverSideType && v.view.root.serverSideType === holder.root.serverSideType))?.view ?? APP
+    void readPage()
   }
-  holders = [{ key: APP, name: 'App', label: '', depth: 0, state: app.state, data: app.data },
-    ...views.map(({ view: v, depth, h: handle }) => ({ key: v, handle, name: 'View', label: labelOf(v.root) || v.root.metadata?.type || '', depth: depth + 1, state: stateOf(v), data: v.data }))]
-  const now = [holder, page?.error, page?.isMateu, ...holders.flatMap((x) => [x.key, x.state, x.data])]
+  const now = [holder, page?.error, page?.isMateu, live.get(holder), liveApp, edits.length, app.state, app.data, ...views.flatMap(({ view: v }) => [v, v.state, v.data])]
   if (!scroll && drawnData?.length === now.length && drawnData.every((v, i) => v === now[i])) return
   const sameHolder = drawnData?.[0] === holder
   drawnData = now
+  holders = [{ key: APP, name: 'App', label: '', depth: 0, state: valuesOf('', app.state, liveApp?.state), data: valuesOf('', app.data, liveApp?.data) },
+    ...views.map(({ view: v, depth, h: handle }) => ({ key: v, handle, name: 'View', label: labelOf(v.root) || v.root.metadata?.type || '', depth: depth + 1, state: stateNow(v), data: dataNow(v) }))]
 
   const list = $('holders')
   if (!page || page.error || !page.isMateu) { list.replaceChildren(emptyTree('')); $('values').replaceChildren(); return }
@@ -330,33 +463,36 @@ function drawData(scroll) {
     class: 'row', role: 'option', id: 'holder-' + i, 'data-i': i, 'aria-selected': String(x.key === holder), style: `padding-left:${8 + x.depth * 12}px`,
   },
   h('span', { class: x.key === APP ? '' : 'view' }, x.name), h('span', { class: 'label' }, x.label),
-  h('span', { class: 'mark' }, [x.state && countOf(keysOf(x.state), 'state'), x.data && countOf(keysOf(x.data), 'data')].filter(Boolean).join(' · ') || 'none'))))
+  h('span', { class: 'mark' }, [x.state && `${keysOf(x.state)} state`, x.data && `${keysOf(x.data)} data`].filter(Boolean).join(' · ') || 'none'))))
   const at = holders.findIndex((x) => x.key === holder)
   list.setAttribute('aria-activedescendant', 'holder-' + at)
   if (scroll) $('holder-' + at).scrollIntoView({ block: 'nearest' })
+  if (!sameHolder) { memories.state.clear(); memories.data.clear() }
   drawValues(holders[at], sameHolder)
 }
 
 function drawValues(x, keepPlace) {
   const box = $('values')
   const isApp = x.key === APP
-  const all = { state: x.state?.json ?? null, data: x.data?.json ?? null }
-  const section = (title, what, values, none) => [h('h2', {}, title), h('p', { class: 'dim' }, what),
-    ...(values ? [h('p', { class: 'dim' }, values.sent ? 'As the browser sent it with ' : 'Last sent by the server in answer to ', sourceLink(values.source)), jsonTree(values.json, { changed: values.changed })]
-      : [h('p', {}, none)])]
+  const isNow = isApp ? !!liveApp : live.has(x.key)
+  const section = (title, what, kind) => [h('h2', {}, title), h('p', { class: 'dim' }, what),
+    ...(x[kind] ? [x[kind].source === undefined ? null : h('p', { class: 'dim' }, x[kind].sent ? 'As the browser sent it with ' : 'Last sent by the server in answer to ', sourceLink(x[kind].source)),
+      jsonTree(x[kind].json, { marks: x[kind].marks, memory: memories[kind], ...(isApp ? {} : editing(x.key, kind, [])) })]
+      : [h('p', {}, isNow ? 'None.' : 'None recorded.')])]
   const top = box.scrollTop
-  box.replaceChildren(
+  box.replaceChildren(...[
     h('header', {}, h('h1', {}, isApp ? 'App' : x.label || 'View'),
-      x.state || x.data ? h('button', { onclick: () => copy(all) }, 'Copy JSON') : null,
+      x.state || x.data ? h('button', { onclick: () => copy({ state: x.state?.json ?? null, data: x.data?.json ?? null }) }, 'Copy JSON') : null,
       isApp ? null : h('button', { onclick: () => { openTab('components', true); select(x.handle, { reveal: true }) } }, 'See its metadata')),
-    isApp && holders.length === 1 ? h('p', {}, `No view of this page has data here yet. ${EARLIER} Press Reload page to see it all.`) : '',
-    ...section('State', isApp ? 'Values shared by every screen, sent back with each action.' : 'The values of its fields, sent back with each action.', x.state, 'None recorded.'),
-    ...section('Data', isApp ? 'What the server gives every screen to show.' : 'What the server gives it to show, such as the rows of a listing.', x.data, 'None recorded.'),
-    x.state || x.data ? h('p', { class: 'dim' }, 'What the user has typed since is not here.') : '')
+    isApp && holders.length === 1 ? h('p', {}, `No view of this page has data here yet. ${EARLIER} Press Reload page to see it all.`) : null,
+    ...section('State', isApp ? 'Values shared by every screen, sent back with each action.' : 'The values of its fields, sent back with each action.', 'state'),
+    ...section('Data', isApp ? 'What the server gives every screen to show.' : 'What the server gives it to show, such as the rows of a listing.', 'data'),
+    h('p', { class: 'dim' }, isNow ? (isApp ? 'These are the values on the page now. They cannot be edited here.' : 'These are the values on the page now. Click one to edit it.')
+      : x.state || x.data ? 'What the user has typed since is not here, and it cannot be edited: this renderer does not say what it holds.' : '')].filter(Boolean))
   box.scrollTop = keepPlace ? top : 0
 }
 
-function selectHolder(i) { if (holders[i]) { holder = holders[i].key; drawData(true) } }
+function selectHolder(i) { if (holders[i]) { holder = holders[i].key; drawData(true); void readPage() } }
 $('holders').addEventListener('click', (e) => { const i = e.target.closest?.('.row')?.dataset.i; if (i) selectHolder(Number(i)) })
 $('holders').addEventListener('mouseover', (e) => { const x = holders[e.target.closest?.('.row')?.dataset.i]; if (x) void ask('highlight', x.handle ?? null) })
 $('holders').addEventListener('mouseleave', () => void ask('highlight', null))
@@ -366,6 +502,57 @@ $('holders').addEventListener('keydown', (e) => {
   if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return
   e.preventDefault()
   selectHolder(to)
+})
+
+// ── behaviour ────────────────────────────────────────────────────────────────────────────────────
+
+const SECTIONS = [
+  ['triggers', 'What starts by itself'], ['actions', 'Actions and flows'], ['rules', 'Rules'], ['validations', 'Validations'], ['sources', 'Data sources'],
+]
+let doer = null // the view whose behaviour is shown
+let doers = []
+let doerChosen = false // by the reader; until then, the innermost view that does something
+let drawnDoes = null
+
+function drawBehaviour(scroll) {
+  const views = page ? viewsOnPage(page.roots, matches) : []
+  if (!views.some((v) => v.view === doer)) doer = views.find((v) => doer?.root.serverSideType && v.view.root.serverSideType === doer.root.serverSideType)?.view ?? null
+  if (!doer) doerChosen = false
+  const now = [doer, page?.error, page?.isMateu, recorder?.entries.length, ...views.map((v) => v.view)]
+  if (!scroll && drawnDoes?.length === now.length && drawnDoes.every((v, i) => v === now[i])) return
+  doers = views.map((v) => ({ ...v, does: behaviourOf(v.view.root) }))
+  if ((!doer || !doerChosen) && doers.length) doer = doers.findLast((d) => countOf(d.does))?.view ?? doers[0].view
+  const same = drawnDoes?.[0] === doer
+  drawnDoes = [doer, ...now.slice(1)]
+  if (!doers.length) { $('doers').replaceChildren(page?.isMateu && !page.error ? empty('No view of this page is known yet', `${EARLIER} Press Reload page.`) : emptyTree('')); $('does').replaceChildren(); return }
+  $('doers').replaceChildren(...doers.map((d, i) => h('div', { class: 'row', role: 'option', id: 'doer-' + i, 'data-i': i, 'aria-selected': String(d.view === doer), style: `padding-left:${8 + d.depth * 12}px` },
+    h('span', { class: 'view' }, 'View'), h('span', { class: 'label' }, labelOf(d.view.root) || d.view.root.metadata?.type || ''), h('span', { class: 'mark' }, countOf(d.does) || 'none'))))
+  const at = doers.findIndex((d) => d.view === doer)
+  $('doers').setAttribute('aria-activedescendant', 'doer-' + at)
+  const { does, view: from } = doers[at]
+  const box = $('does')
+  const top = box.scrollTop
+  box.replaceChildren(
+    h('header', {}, h('h1', {}, labelOf(from.root) || 'View'), h('button', { onclick: () => copy(Object.fromEntries(Object.entries(does).map(([k, items]) => [k, items.map((x) => x.json)]))) }, 'Copy JSON')),
+    ...SECTIONS.filter(([key]) => does[key].length).flatMap(([key, title]) => [h('h2', {}, `${title} (${does[key].length})`), ...does[key].map(drawItem)]),
+    countOf(does) ? '' : h('p', {}, 'It has no actions, rules, validations or data sources of its own.'))
+  box.scrollTop = same ? top : 0
+}
+
+function drawItem(x) {
+  const last = x.run && recorder.entries.findLast((e) => !e.page && e.action === x.run)
+  return h('div', { class: 'item' }, h('div', { class: 'title' }, x.title), x.action ? h('div', {}, '→ ' + x.action) : null, x.note ? h('div', { class: 'note' }, x.note) : null,
+    last ? h('div', { class: 'note' }, 'Last run: ', sourceLink(last.seq)) : null, jsonTree({ JSON: x.json }, { open: 0 }))
+}
+
+function selectDoer(i) { if (doers[i]) { doer = doers[i].view; doerChosen = true; drawBehaviour(true) } }
+$('doers').addEventListener('click', (e) => { const i = e.target.closest?.('.row')?.dataset.i; if (i) selectDoer(Number(i)) })
+$('doers').addEventListener('keydown', (e) => {
+  const i = doers.findIndex((d) => d.view === doer)
+  const to = { ArrowDown: Math.min(i + 1, doers.length - 1), ArrowUp: Math.max(i - 1, 0), Home: 0, End: doers.length - 1 }[e.key]
+  if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return
+  e.preventDefault()
+  selectDoer(to)
 })
 
 // ── picking ──────────────────────────────────────────────────────────────────────────────────────

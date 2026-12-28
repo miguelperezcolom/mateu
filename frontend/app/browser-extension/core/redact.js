@@ -44,6 +44,9 @@ export function redactText(text) {
     .replace(PAIR, (all, name) => (isSecretName(name) || /^(code|sig)$/i.test(name) ? `${name}=${HIDDEN}` : all))
 }
 
+/** Whether a value shown is the real one, whole: what hides something cannot be edited. */
+export const isWhole = (value) => !(JSON.stringify(value) ?? '').includes(HIDDEN)
+
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const NAME_KEYS = ['name', 'key', 'id', 'fieldId', 'header']
 const VALUE_KEYS = ['value', 'initialValue', 'defaultValue', 'text', 'v']

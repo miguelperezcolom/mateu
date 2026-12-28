@@ -1,6 +1,7 @@
 // The only code that runs in the page, through devtools.inspectedWindow.eval: it reads the marks Mateu
-// leaves (data-mateu-type / data-mateu-id) and draws the highlight. It changes nothing of the app: the
-// highlight is one element of its own, taken away as soon as it is not needed.
+// leaves (data-mateu-type / data-mateu-id), what the Vaadin renderers' views hold, and draws the highlight: one
+// element of its own, taken away as soon as it is not needed. It changes the app only when a value is edited
+// in the panel (`set`).
 //
 // Self-contained on purpose: the panel sends the text of this function, so it can use nothing outside it.
 export function pageAgent(command, arg, selected) {
@@ -113,7 +114,43 @@ export function pageAgent(command, arg, selected) {
   const handleOf = (el) => (el.hasAttribute(TYPE) ? 'c' : 'v') + handle(el)
   const byHandle = (h) => element(Number(String(h).slice(1)))
 
+  // ── what a view holds now: the Vaadin renderers keep it in their <mateu-component>
+  const text = (v) => JSON.stringify(v) ?? 'undefined'
+  const isLive = (el) => el?.localName === 'mateu-component' && el.component && typeof el.component === 'object'
+  const liveOf = (handles) => handles.map(byHandle).find(isLive)
+  const held = (el, kind) => (kind === 'metadata' ? el.component : kind === 'state' ? { ...el.component.initialData, ...el.state } : { ...el.data })
+  const at = (value, path) => path.reduce((v, key) => (v !== null && typeof v === 'object' && Object.hasOwn(v, key) ? v[key] : undefined), value)
+  // copies only what is on the way: the app sees new objects there, and the same ones elsewhere
+  const withValue = (value, [key, ...rest], next) => {
+    const copy = Array.isArray(value) ? [...value] : { ...value }
+    copy[key] = rest.length ? withValue(value[key], rest, next) : next
+    return copy
+  }
+  const target = (edit) => { const el = liveOf(edit.handles); return el && (el.component.serverSideType ?? '') === edit.type ? el : undefined }
+
   switch (command) {
+    case 'live': {
+      const el = liveOf(arg)
+      const app = document.querySelector('mateu-ux') ?? el
+      try {
+        return JSON.stringify({ view: el ? { type: el.component.serverSideType ?? '', state: held(el, 'state'), data: held(el, 'data') } : null,
+          app: el || app?.appState ? { state: { ...(app?.appState ?? el?.appState) }, data: { ...(app?.appData ?? el?.appData) } } : null })
+      } catch { return 'null' } // something that is not JSON, a file being chosen for example
+    }
+    case 'component': { const el = byHandle(arg); try { return JSON.stringify(el?.component ?? el?.fragment?.component ?? null) } catch { return 'null' } }
+    case 'holds': return JSON.stringify(arg.map((edit) => { const el = target(edit); return !!el && text(at(held(el, edit.kind), edit.path)) === text(edit.after) }))
+    case 'set': {
+      const el = target(arg)
+      if (!el || !arg.path.length || text(at(held(el, arg.kind), arg.path)) !== text(arg.before)) return 'false' // it is not what the panel shows any more
+      const next = withValue(held(el, arg.kind), arg.path, arg.after)
+      if (arg.kind === 'metadata') el.component = next
+      else if (arg.kind === 'data') { el.data = next; if ('_lastFragmentData' in el) el._lastFragmentData = next }
+      // as a value the user typed: it goes with the next action. Nothing is sent now, not even an autosave
+      else if (typeof el.adoptEditedState === 'function') el.adoptEditedState(arg.path[0], next)
+      else el.state = next
+      el.requestUpdate?.()
+      return 'true'
+    }
     case 'tree': { const roots = tree(); return JSON.stringify({ roots, isMateu: roots.length > 0 || !!document.querySelector('mateu-ui, mateu-ux, meta[name="mateu-app"], [data-mateu-type]') }) }
     case 'document': return JSON.stringify(performance.timeOrigin)
     case 'highlight': highlight(arg == null ? null : byHandle(arg)); return 'null'

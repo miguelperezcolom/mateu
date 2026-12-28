@@ -6,10 +6,20 @@ A **Mateu** tab in the developer tools of Chrome, Edge and Firefox, for any page
   type, its id and its **metadata**: the JSON that says what to draw.
 - **Data**: the values, apart from the metadata. The app's own, and those of each view on the page, with what the last answer
   changed. In Mateu a view holds the data, not each component; a field also shows its value in Components.
+- **Behaviour**: what each view does. What starts by itself, its actions and flows, rules, validations and data sources, each
+  with its JSON and a link to the last time it ran.
 - **Actions**: one line per request to Mateu (route, action, status, duration, size), with what was sent and answered.
   Filter, clear, copy as JSON.
 
-It only reads. Nothing in Mateu or in the app changes, and nothing leaves the browser.
+With the Vaadin renderers the values are those **on the page now**, also what the user has typed, and they can be **edited**:
+click a value of the data or the metadata. Mateu's own schema (`schema/wire.json`, the same file as
+`backend/shared/uidl/wire-schema.json`) says which values fit.
+
+- An edited **state** goes to the server with the next action, like something typed. Editing sends nothing by itself.
+- Edited **metadata** change only what this browser draws, until the page is loaded again. **Undo changes** puts all back.
+- A value that hides a credential cannot be edited. The server must validate what it receives, as always.
+
+Nothing leaves the browser by way of this extension.
 
 ## Install by hand
 
@@ -47,12 +57,13 @@ The Vaadin renderers (Lumo and Aura) mark each view on the page. Primer, UI5 and
 
 ## What it does not see
 
-- Requests made before the developer tools were opened. **Reload page** opens the page again as a new visit.
-- What the user has typed: it shows what the server sent last.
+- Requests made before the developer tools were opened. **Reload page** opens the page again as a new visit. (With the Vaadin
+  renderers the components and their data are read from the page itself, without reloading.)
+- With Primer, UI5, SLDS and Redwood, what the user has typed: it shows what the server sent last, and cannot be edited.
+- A REST call the browser makes by itself is declared in Behaviour, but is not in Actions.
 - A stream (`/sse/`) until it ends.
 - What is inside an `<iframe>`. Its requests are listed, its components are not.
 - Screens that came from no request: a static bundle, or an answer given offline.
-- REST services the browser calls by itself: they are not requests to Mateu.
 
 ## Privacy
 

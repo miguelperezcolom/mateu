@@ -72,6 +72,20 @@ export class Model {
     this.version++
   }
 
+  /** A view read from the page itself: its answer was not recorded, or it was edited in the panel. */
+  adopt(id, json) {
+    if (!isComponent(json)) return
+    const old = this.views.get(id)
+    const view = this.#newView(json, old?.source, id)
+    if (old) {
+      view.state = old.state
+      view.data = old.data
+      for (const [key, value] of this.views) if (value === old) this.views.set(key, view)
+      for (const [key, value] of this.targets) if (value === old) this.targets.set(key, view)
+    }
+    this.version++
+  }
+
   #fragment(fragment, request) {
     const target = typeof fragment.targetComponentId === 'string' ? fragment.targetComponentId : ''
     const type = request.sent?.serverSideType
@@ -172,4 +186,15 @@ export function viewsOnPage(roots, matches) {
   }
   visit(roots, 0)
   return [...found.values()]
+}
+
+/** The keys that lead from `root` to the object `json` inside it, or undefined. */
+export function pathOf(root, json) {
+  if (root === json) return []
+  if (root === null || typeof root !== 'object') return undefined
+  for (const [key, value] of Object.entries(root)) {
+    const below = value && typeof value === 'object' ? pathOf(value, json) : undefined
+    if (below) return [Array.isArray(root) ? Number(key) : key, ...below]
+  }
+  return undefined
 }
