@@ -12,10 +12,18 @@ description: |
 
   Each tab below is the **same** three-entry app, mounted once per variant. Try it: open
   *Reports* in each one and pick *Arrivals*.
+
+  [Compare the app-branding test](/explorer/contracts.html#app-branding) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: One app, seven shells
     java: io.mateu.explorer.examples.behaviour.shellvariants.ShellVariantsPreview
 code:
+  - {label: "Java · test", path: target/contract-sources/app-branding/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/app-branding/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/app-branding/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/app-branding/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/app-branding/fixture.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/shellvariants/MenuOnTopApp.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/shellvariants/ReportsMenu.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/shellvariants/RailApp.java}
