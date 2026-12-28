@@ -15,6 +15,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Added
 
+- Rust: `UiCommand::announce_assertive` sends urgent updates to the assertive live region.
 - Rust: `MateuBuilder::content_slot_text` supplies managed text from a local resolver.
 
 ## [3.8.0] - 2026-12-28
