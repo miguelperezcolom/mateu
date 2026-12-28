@@ -274,3 +274,82 @@ fn a_folder_with_a_mistake_does_not_start() {
     }
     assert!(Mateu::new().definitions("/nowhere/at/all").build().is_err());
 }
+
+#[ui("/hours")]
+#[derive(Default)]
+struct MuseumHours {
+    #[field(content_slot("museum.visit.hours", "Open until 18:00"))]
+    hours: String,
+    #[field(content_slot("museum.visit.offer"))]
+    offer: String,
+}
+
+#[tokio::test]
+async fn a_content_slot_with_nothing_to_say_is_not_painted() {
+    let folder = Folder::with(
+        "empty-slots",
+        &[
+            (
+                "offers.yaml",
+                r#"
+type: Form
+content:
+  - {type: ContentSlot, key: museum.visit.offer, fallback: ' '}
+  - type: HorizontalLayout
+    flexGrows: [1, 2]
+    content:
+      - {type: ContentSlot, key: museum.visit.offer}
+      - {type: Text, text: Tickets}
+  - type: Card
+    title: {type: ContentSlot, key: museum.visit.offer}
+    content: {type: Text, text: Guided tours}
+"#,
+            ),
+            ("alone.yaml", "{type: ContentSlot, key: museum.visit.offer}"),
+        ],
+    );
+    let server = folder.server().page::<MuseumHours>().content_slot_text(|_, _| Some(String::new())).build().unwrap();
+    for (route, kept) in [("/hours", None), ("/offers", Some(["Tickets", "Guided tours"])), ("/alone", None)] {
+        let page = ask(&server, &RequestContext::default(), json!({"route": route})).await.unwrap();
+        let component = page["fragments"][0]["component"].to_string();
+        assert!(!component.contains("slot_") && !component.contains("ContentSlot") && !component.contains("npainted"), "{component}");
+        for text in kept.into_iter().flatten() {
+            assert!(component.contains(text), "{component}");
+        }
+        if route == "/offers" {
+            // the text keeps the growth of its own position, not that of the slot before it
+            assert!(component.contains("flex-grow: 2") && !component.contains("flex-grow: 1"), "{component}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn content_slots_render_managed_text_or_the_translated_fallback() {
+    let folder = Folder::with(
+        "slots",
+        &[(
+            "visit.yaml",
+            r#"
+type: Form
+content:
+  - {type: ContentSlot, key: museum.visit.hours, fallback: 'Open until 18:00', style: 'color: blue'}
+"#,
+        )],
+    );
+    for managed in [false, true] {
+        let builder = folder.server().page::<MuseumHours>().translator(|s, _| (s == "Open until 18:00").then(|| "Hasta las 18:00".into()));
+        let server =
+            if managed { builder.content_slot_text(|key, _| (key == "museum.visit.hours").then(|| "Closed today".into())) } else { builder }.build().unwrap();
+        for route in ["/hours", "/visit"] {
+            let page = ask(&server, &RequestContext::default(), json!({"route": route})).await.unwrap();
+            let component = &page["fragments"][0]["component"];
+            let rendered = component.to_string();
+            assert!(rendered.contains("slot_museum_visit_hours"), "{rendered}");
+            assert!(rendered.contains(if managed { "Closed today" } else { "Hasta las 18:00" }), "{rendered}");
+            assert!(!rendered.contains("FormField") && !rendered.contains("ContentSlot"));
+            if route == "/visit" {
+                assert!(rendered.contains("color: blue"));
+            }
+        }
+    }
+}
