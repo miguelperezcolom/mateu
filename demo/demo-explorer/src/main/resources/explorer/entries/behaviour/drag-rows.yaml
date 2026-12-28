@@ -11,6 +11,16 @@ description: |
 
   Try it: drag the first row onto **Shipped** — the zone's count goes up and the row's status
   changes; tick two rows and drag them together onto **On hold**.
+
+  The response tests check `dragType` for `order` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Order triage
     java: io.mateu.explorer.examples.behaviour.dragrows.OrderTriage
+wireCheck: ["dragType", "order"]
+code:
+  - {label: "Java · response", path: target/contract-sources/wire-drag-rows/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-drag-rows/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-drag-rows/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-drag-rows/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-drag-rows/ResponseTest.rs}
