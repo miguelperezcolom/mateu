@@ -9,9 +9,19 @@ description: |
   clickable. `display: focus` (with `focus: <node id>`) shows one node at a time — its chain of
   managers above, its reports below — for organisations too big to read as one tree.
 
-  Try: pick a manager or a report in the focused chart; click a person in the Java example.
+  Try: pick a manager or a report in the focused chart; click a person in the interactive Java example.
+
+  All five languages build the OrgChart through its component API because none has a dedicated annotation, and TypeScript defines it with `fluent`.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.orgchart.DeclaredMuseumStaff
   - title: In YAML — the whole tree, then in focus
     yaml: specs/ui/explorer/components/org-chart/tree.yaml
   - title: In Java — clickable nodes
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.orgchart.StaffChart
+code:
+  - {label: "C#", path: src/main/ports/components/org-chart/MuseumStaff.cs}
+  - {label: "TypeScript", path: src/main/ports/components/org-chart/museum-staff.ts}
+  - {label: "Python", path: src/main/ports/components/org-chart/museum_staff.py}
+  - {label: "Rust", path: src/main/ports/components/org-chart/museum_staff.rs}
