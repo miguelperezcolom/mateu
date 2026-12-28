@@ -19,12 +19,20 @@ description: |
 
   [Compare the rest-source test](/explorer/contracts.html#rest-source) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  The layout tests open the shared YAML and check for `Population` in the response.
+  They do not execute browser actions or call the demo API.
 examples:
   - title: "A listing over a named source"
     route: x/behaviour/rest-sources/planets
 pages:
   - {route: x/behaviour/rest-sources/planets, layout: explorer/behaviour/rest-sources/planets.yaml}
 code:
+  - {label: "Java · layout", path: src/main/ports/behaviour/rest-sources/RestSourcesTest.java}
+  - {label: "C# · layout", path: src/main/ports/behaviour/rest-sources/RestSourcesTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/behaviour/rest-sources/rest_sources.ts}
+  - {label: "Python · layout", path: src/main/ports/behaviour/rest-sources/rest_sources.py}
+  - {label: "Rust · layout", path: src/main/ports/behaviour/rest-sources/rest_sources.rs}
   - {label: "Java · test", path: target/contract-sources/rest-source/fixture.java}
   - {label: "C# · test", path: target/contract-sources/rest-source/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/rest-source/fixture.ts}
