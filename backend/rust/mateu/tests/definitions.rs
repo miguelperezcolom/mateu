@@ -274,3 +274,41 @@ fn a_folder_with_a_mistake_does_not_start() {
     }
     assert!(Mateu::new().definitions("/nowhere/at/all").build().is_err());
 }
+
+#[ui("/hours")]
+#[derive(Default)]
+struct MuseumHours {
+    #[field(content_slot("museum.visit.hours", "Open until 18:00"))]
+    hours: String,
+}
+
+#[tokio::test]
+async fn content_slots_render_managed_text_or_the_translated_fallback() {
+    let folder = Folder::with(
+        "slots",
+        &[(
+            "visit.yaml",
+            r#"
+type: Form
+content:
+  - {type: ContentSlot, key: museum.visit.hours, fallback: 'Open until 18:00', style: 'color: blue'}
+"#,
+        )],
+    );
+    for managed in [false, true] {
+        let builder = folder.server().page::<MuseumHours>().translator(|s, _| (s == "Open until 18:00").then(|| "Hasta las 18:00".into()));
+        let server =
+            if managed { builder.content_slot_text(|key, _| (key == "museum.visit.hours").then(|| "Closed today".into())) } else { builder }.build().unwrap();
+        for route in ["/hours", "/visit"] {
+            let page = ask(&server, &RequestContext::default(), json!({"route": route})).await.unwrap();
+            let component = &page["fragments"][0]["component"];
+            let rendered = component.to_string();
+            assert!(rendered.contains("slot_museum_visit_hours"), "{rendered}");
+            assert!(rendered.contains(if managed { "Closed today" } else { "Hasta las 18:00" }), "{rendered}");
+            assert!(!rendered.contains("FormField") && !rendered.contains("ContentSlot"));
+            if route == "/visit" {
+                assert!(rendered.contains("color: blue"));
+            }
+        }
+    }
+}
