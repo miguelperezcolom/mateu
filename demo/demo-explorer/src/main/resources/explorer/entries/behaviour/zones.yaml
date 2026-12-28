@@ -19,10 +19,12 @@ examples:
 pages:
   - {route: x/behaviour/zones/reservation, viewModel: io.mateu.explorer.examples.behaviour.zones.ReservationDesk}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/zones/ReservationDesk.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/zones/reservation.ts}
+  - {label: Python, path: src/main/ports/behaviour/zones/reservation_desk.py}
+  - {label: "Rust", path: src/main/ports/behaviour/zones/reservation_desk.rs}
   - {label: "Java · test", path: target/contract-sources/zones/fixture.java}
   - {label: "C# · test", path: target/contract-sources/zones/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/zones/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/zones/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/zones/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/zones/ReservationDesk.cs}
-  - {label: Python, path: src/main/ports/behaviour/zones/reservation_desk.py}
