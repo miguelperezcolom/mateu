@@ -12,8 +12,18 @@ description: |
 
   Try it: press **Update 5 rate plans** and watch the bar advance step by step, then the final
   message.
+
+  The response tests check `route` for `/x/behaviour/long-tasks/rates` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: A streamed task
     route: x/behaviour/long-tasks/rates
 pages:
   - {route: x/behaviour/long-tasks/rates, viewModel: io.mateu.explorer.examples.behaviour.longtasks.NightlyRateUpdate}
+wireCheck: ["route", "/x/behaviour/long-tasks/rates"]
+code:
+  - {label: "Java · response", path: target/contract-sources/wire-long-tasks/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-long-tasks/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-long-tasks/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-long-tasks/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-long-tasks/ResponseTest.rs}
