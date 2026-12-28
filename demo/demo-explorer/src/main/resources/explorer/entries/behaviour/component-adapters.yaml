@@ -12,6 +12,9 @@ description: |
 
   Try it: change the *Customer* of the invoice and press **Issue invoice** — the toast echoes the
   new customer: the state went to the adapter, back into an `Invoice`, and `issue()` ran on it.
+
+  The response tests check `route` for `/x/behaviour/component-adapters/invoice` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: An adapted object as a page
     route: x/behaviour/component-adapters/invoice
@@ -20,4 +23,10 @@ examples:
 pages:
   - {route: x/behaviour/component-adapters/invoice, viewModel: io.mateu.explorer.examples.behaviour.componentadapters.Invoice}
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-component-adapters/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-component-adapters/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-component-adapters/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-component-adapters/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-component-adapters/ResponseTest.rs}
   - {label: InvoiceAdapter.java, path: src/main/java/io/mateu/explorer/examples/behaviour/componentadapters/InvoiceAdapter.java}
+wireCheck: ["route", "/x/behaviour/component-adapters/invoice"]
