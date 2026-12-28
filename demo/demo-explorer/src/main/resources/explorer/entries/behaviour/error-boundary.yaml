@@ -13,6 +13,15 @@ description: |
   **Try it:** press **A rule of the business** ("Credit limit reached…"), then **A bug** (a
   NullPointerException on the server): the generic text with a reference — look for it in the server
   log.
+
+  [Compare the error-boundary test](/explorer/contracts.html#error-boundary) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: "When things go wrong"
     java: io.mateu.explorer.examples.behaviour.errorboundary.Failures
+code:
+  - {label: "Java · test", path: target/contract-sources/error-boundary/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/error-boundary/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/error-boundary/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/error-boundary/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/error-boundary/fixture.rs}
