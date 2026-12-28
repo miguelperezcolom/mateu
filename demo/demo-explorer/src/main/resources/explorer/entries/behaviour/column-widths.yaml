@@ -11,6 +11,15 @@ description: |
 
   Try it: the *Id* column is a narrow 6rem, *Carrier* and *Tracking code* show every value in full,
   and *Destination* takes the rest; narrow the window — the codes stay whole.
+
+  [Compare the listing-column-options test](/explorer/contracts.html#listing-column-options) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Shipments
     java: io.mateu.explorer.examples.behaviour.columnwidths.Shipments
+code:
+  - {label: "Java · test", path: target/contract-sources/listing-column-options/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/listing-column-options/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/listing-column-options/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/listing-column-options/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/listing-column-options/fixture.rs}
