@@ -11,9 +11,20 @@ description: |
 
   **Try it:** open `/fed` with the developer tools open and look for the warning about `about`.
   Rename one of the two routes and it goes away.
+
+  The shared YAML tests check the federated menu declaration at the default demo URLs.
+  Only the live console loads remote menus and resolves their routes.
 examples:
   - title: Two remotes with an about route
     java: io.mateu.explorer.examples.distributed.routecollisions.RouteCollisions
 code:
+  - {label: "YAML · layout", path: src/main/ports/distributed/remote-menu/specs/ui/shell.yaml}
+  - {label: "YAML · console.ui", path: src/main/ports/distributed/remote-menu/specs/ui/console.ui.yaml}
+  - {label: "YAML · routes", path: src/main/ports/distributed/remote-menu/specs/ui/routes.yaml}
+  - {label: "Java · layout", path: src/main/ports/distributed/remote-menu/RemoteMenuTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/remote-menu/RemoteMenuTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/remote-menu/remote_menu.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/remote-menu/remote_menu.py}
+  - {label: "Rust · layout", path: src/main/ports/distributed/remote-menu/remote_menu.rs}
   - {label: "Java · Inventory's about", path: remotes/java-remote/src/main/java/io/mateu/explorer/remote/inventory/InventoryApp.java}
   - {label: "YAML · Orders' about", path: remotes/yaml-remote/src/main/resources/specs/ui/routes.yaml}
