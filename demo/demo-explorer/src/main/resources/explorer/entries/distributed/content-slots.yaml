@@ -17,9 +17,16 @@ description: |
 
   **Try it:** the news slot is filled; the tips slot is answered too late and shows its fallback.
   Now stop the Java remote and reload: both show their fallbacks, and the page is as fast as ever.
+
+  The shared layout checks the fallback without a service. Rust currently emits the raw ContentSlot node without resolving it.
 examples:
   - title: Two content slots
     java: io.mateu.explorer.examples.distributed.contentslots.ContentSlots
 code:
+  - {label: "YAML · layout", path: src/main/ports/distributed/content-slots/specs/ui/page.yaml}
+  - {label: "Java · layout", path: src/main/ports/distributed/content-slots/ContentSlotsTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/content-slots/ContentSlotsTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/content-slots/content_slots.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/content-slots/content_slots.py}
   - {label: "Java · the content service", path: remotes/java-remote/src/main/java/io/mateu/explorer/remote/content/ContentHub.java}
   - {label: "Java · the 'content' remote", path: src/main/java/io/mateu/explorer/examples/distributed/DistributedRemotesConfig.java}
