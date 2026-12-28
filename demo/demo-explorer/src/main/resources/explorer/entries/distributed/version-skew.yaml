@@ -20,9 +20,18 @@ description: |
   **Try it:** open *Stock* in the console. Restart the Java remote with another build id —
   `MATEU_BUILD_ID=v2 java -jar remotes/java-remote/target/explorer-java-remote-1.0-SNAPSHOT.jar` —
   and press *Reserve one*: the banner appears.
+
+  The five layout tests check the shared CLIENT declaration at the default demo URLs.
+  Only the live setup exercises the remote and its browser or server policies.
 examples:
   - title: A remote that can change under an open tab
     java: io.mateu.explorer.examples.distributed.versionskew.VersionSkew
 code:
+  - {label: "YAML · layout", path: src/main/ports/distributed/version-skew/specs/ui/page.yaml}
+  - {label: "Java · layout", path: src/main/ports/distributed/version-skew/VersionSkewTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/version-skew/VersionSkewTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/version-skew/version_skew.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/version-skew/version_skew.py}
+  - {label: "Rust · layout", path: src/main/ports/distributed/version-skew/version_skew.rs}
   - {label: "application.properties · the Java remote", path: remotes/java-remote/src/main/resources/application.properties}
   - {label: "run.sh", path: remotes/run.sh}
