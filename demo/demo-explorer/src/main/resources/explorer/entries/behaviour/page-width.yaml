@@ -19,6 +19,8 @@ description: |
 
   The response tests check `route` for `/x/behaviour/page-width/full` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The TypeScript and Rust tabs show the Full width example using the server APIs.
 examples:
   - title: FIXED
     route: x/behaviour/page-width/fixed
@@ -34,6 +36,8 @@ pages:
   - {route: x/behaviour/page-width/edge, viewModel: io.mateu.explorer.examples.behaviour.pagewidth.EdgeToEdgePage}
   - {route: x/behaviour/page-width/collection, viewModel: io.mateu.explorer.examples.behaviour.pagewidth.CollectionTypedPage}
 code:
+  - {label: "TypeScript", path: src/main/ports/behaviour/page-width/full-width.ts}
+  - {label: "Rust", path: src/main/ports/behaviour/page-width/full_width.rs}
   - {label: "Java · response", path: target/contract-sources/wire-page-width/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-page-width/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-page-width/ResponseTest.ts}
