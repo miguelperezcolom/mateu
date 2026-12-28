@@ -319,7 +319,7 @@ function drawData(scroll) {
   }
   holders = [{ key: APP, name: 'App', label: '', depth: 0, state: app.state, data: app.data },
     ...views.map(({ view: v, depth, h: handle }) => ({ key: v, handle, name: 'View', label: labelOf(v.root) || v.root.metadata?.type || '', depth: depth + 1, state: stateOf(v), data: v.data }))]
-  const now = [holder, ...holders.flatMap((x) => [x.key, x.state, x.data])]
+  const now = [holder, page?.error, page?.isMateu, ...holders.flatMap((x) => [x.key, x.state, x.data])]
   if (!scroll && drawnData?.length === now.length && drawnData.every((v, i) => v === now[i])) return
   const sameHolder = drawnData?.[0] === holder
   drawnData = now
@@ -349,6 +349,7 @@ function drawValues(x, keepPlace) {
     h('header', {}, h('h1', {}, isApp ? 'App' : x.label || 'View'),
       x.state || x.data ? h('button', { onclick: () => copy(all) }, 'Copy JSON') : null,
       isApp ? null : h('button', { onclick: () => { openTab('components', true); select(x.handle, { reveal: true }) } }, 'See its metadata')),
+    isApp && holders.length === 1 ? h('p', {}, `No view of this page has data here yet. ${EARLIER} Press Reload page to see it all.`) : '',
     ...section('State', isApp ? 'Values shared by every screen, sent back with each action.' : 'The values of its fields, sent back with each action.', x.state, 'None recorded.'),
     ...section('Data', isApp ? 'What the server gives every screen to show.' : 'What the server gives it to show, such as the rows of a listing.', x.data, 'None recorded.'),
     x.state || x.data ? h('p', { class: 'dim' }, 'What the user has typed since is not here.') : '')

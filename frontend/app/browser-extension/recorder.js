@@ -6,6 +6,7 @@ import { agentCall } from './page/agent.js'
 
 const MAX_ENTRIES = 300
 const CONTENT_TIMEOUT = 5000
+const PAGE_TIMEOUT = 4000
 
 export class Recorder extends EventTarget {
   constructor(api) {
@@ -67,6 +68,8 @@ export class Recorder extends EventTarget {
   /** Runs a command of page/agent.js in the page. Rejects when the page cannot be read. */
   page(command, arg) {
     return new Promise((resolve, reject) => {
+      // a page being replaced may never answer: it is asked again
+      setTimeout(() => reject(new Error('The page did not answer')), PAGE_TIMEOUT)
       this.api.devtools.inspectedWindow.eval(agentCall(command, arg), (result, error) => {
         if (error && (error.isError || error.isException)) { reject(new Error(error.description || error.value || error.code || 'The page cannot be read')); return }
         try { resolve(JSON.parse(result ?? 'null')) } catch (e) { reject(e) }
