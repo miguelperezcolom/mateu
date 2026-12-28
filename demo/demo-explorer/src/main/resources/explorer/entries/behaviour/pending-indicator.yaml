@@ -15,6 +15,16 @@ description: |
   **Try it:** press **Slow save** twice quickly: the button shows a spinner, and the message counts ONE more
   save. Press **Flaky read**: the first attempt times out and is retried by itself ("Read OK…"). Press
   **Write that times out**: a plain-language error with a **Retry** control.
+
+  The response tests check `actionId` for `slowSave` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: "A slow, unreliable backend"
     java: io.mateu.explorer.examples.behaviour.pendingindicator.SlowActions
+wireCheck: ["actionId", "slowSave"]
+code:
+  - {label: "Java · response", path: target/contract-sources/wire-pending-indicator/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-pending-indicator/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-pending-indicator/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-pending-indicator/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-pending-indicator/ResponseTest.rs}
