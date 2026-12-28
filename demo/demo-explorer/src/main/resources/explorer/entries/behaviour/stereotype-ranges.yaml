@@ -10,6 +10,16 @@ description: |
 
   Try it: click the filter bar, choose **Price**, enter `100` to `200` and apply — only *Palm
   Resort*, *Harbour View* and *Mountain Lodge* stay; remove the chip to get them all back.
+
+  The response tests check `stereotype` for `dateRange` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Find a hotel
     java: io.mateu.explorer.examples.behaviour.stereotyperanges.HotelFinder
+wireCheck: ["stereotype", "dateRange"]
+code:
+  - {label: "Java · response", path: target/contract-sources/wire-stereotype-ranges/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-stereotype-ranges/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-stereotype-ranges/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-stereotype-ranges/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-stereotype-ranges/ResponseTest.rs}
