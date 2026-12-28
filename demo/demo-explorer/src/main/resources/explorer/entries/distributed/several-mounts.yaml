@@ -16,10 +16,19 @@ description: |
   **Try it:** open `/yaml-mount` — it lands on its home, `welcome`; its button goes to
   `/yaml-mount/second` with a mount-relative `RouteLink` — embedded below too: a route inside a page
   embedded from another mount is THAT mount's. Then open `/fed/welcome`.
+
+  The five layout tests check the shared CLIENT declaration at the default demo URLs.
+  Only the live setup exercises the remote and its browser or server policies.
 examples:
   - title: Each mount's own welcome route, embedded
     java: io.mateu.explorer.examples.distributed.severalmounts.SeveralMounts
 code:
+  - {label: "YAML · layout", path: src/main/ports/distributed/several-mounts/specs/ui/page.yaml}
+  - {label: "Java · layout", path: src/main/ports/distributed/several-mounts/SeveralMountsTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/several-mounts/SeveralMountsTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/several-mounts/several_mounts.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/several-mounts/several_mounts.py}
+  - {label: "Rust · layout", path: src/main/ports/distributed/several-mounts/several_mounts.rs}
   - {label: "YAML · the mount", path: src/main/resources/specs/ui/explorer/distributed/several-mounts/yaml-mount.ui.yaml}
   - {label: "YAML · its routes", path: src/main/resources/specs/ui/explorer/distributed/several-mounts/yaml-mount.routes.yaml}
   - {label: "YAML · welcome", path: src/main/resources/specs/ui/explorer/distributed/several-mounts/welcome.yaml}
