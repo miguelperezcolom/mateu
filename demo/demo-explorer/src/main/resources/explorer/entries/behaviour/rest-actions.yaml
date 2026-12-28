@@ -15,11 +15,19 @@ description: |
   state) shows under the button; press Enter in the list's search box to re-read the list.
 
   [Compare the definition-actions test](/explorer/contracts.html#definition-actions) with its shared YAML and expected response.
+
+  The layout tests open the shared YAML and check for `saveNote` in the response.
+  They do not execute browser actions or call the demo API.
 examples:
   - title: "Notes, written by a YAML page"
     route: x/behaviour/rest-actions/notes
 pages:
   - {route: x/behaviour/rest-actions/notes, layout: explorer/behaviour/rest-actions/notes.yaml}
 code:
+  - {label: "Java · layout", path: src/main/ports/behaviour/rest-actions/RestActionsTest.java}
+  - {label: "C# · layout", path: src/main/ports/behaviour/rest-actions/RestActionsTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/behaviour/rest-actions/rest_actions.ts}
+  - {label: "Python · layout", path: src/main/ports/behaviour/rest-actions/rest_actions.py}
+  - {label: "Rust · layout", path: src/main/ports/behaviour/rest-actions/rest_actions.rs}
   - {label: "YAML · sources.yaml (the catalogue)", path: src/main/resources/specs/ui/sources.yaml}
   - {label: "Java · ExplorerDemoApi (the local endpoint)", path: src/main/java/io/mateu/explorer/examples/behaviour/restsources/ExplorerDemoApi.java}
