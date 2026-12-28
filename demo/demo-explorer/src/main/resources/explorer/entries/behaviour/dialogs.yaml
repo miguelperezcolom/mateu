@@ -12,6 +12,15 @@ description: |
   Try it: press **Empty trash** and then *Keep it* — nothing happens; press it again and *Empty it*
   — the toast says so. Press **Publish** and choose *Keep as draft*: *Last answer* becomes
   `kept as draft`.
+
+  [Compare the dialog-placement test](/explorer/contracts.html#dialog-placement) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Dialogs
     java: io.mateu.explorer.examples.behaviour.dialogs.DialogsDemo
+code:
+  - {label: "Java · test", path: target/contract-sources/dialog-placement/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/dialog-placement/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/dialog-placement/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/dialog-placement/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/dialog-placement/fixture.rs}
