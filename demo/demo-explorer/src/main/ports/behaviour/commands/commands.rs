@@ -3,9 +3,7 @@ use mateu::prelude::*;
 
 #[ui("/commands", title = "Commands")]
 #[derive(Default)]
-pub struct CommandsPanel {
-
-}
+pub struct CommandsPanel {}
 
 #[actions]
 impl CommandsPanel {
