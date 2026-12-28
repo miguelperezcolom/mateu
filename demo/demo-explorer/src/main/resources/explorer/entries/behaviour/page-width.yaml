@@ -16,6 +16,9 @@ description: |
   margins, or touches both edges. The last one declares no width, only its type.
 
   [Compare the app-page-width test](/explorer/contracts.html#app-page-width) with its shared YAML and expected response.
+
+  The response tests check `route` for `/x/behaviour/page-width/full` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: FIXED
     route: x/behaviour/page-width/fixed
@@ -31,5 +34,11 @@ pages:
   - {route: x/behaviour/page-width/edge, viewModel: io.mateu.explorer.examples.behaviour.pagewidth.EdgeToEdgePage}
   - {route: x/behaviour/page-width/collection, viewModel: io.mateu.explorer.examples.behaviour.pagewidth.CollectionTypedPage}
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-page-width/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-page-width/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-page-width/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-page-width/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-page-width/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/behaviour/page-width/FullWidthPage.cs}
   - {label: Python, path: src/main/ports/behaviour/page-width/full_width_page.py}
+wireCheck: ["route", "/x/behaviour/page-width/full"]
