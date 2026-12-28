@@ -3,8 +3,18 @@ area: components
 group: layout
 title: Stacks & boxes
 covers: [component:HorizontalLayout, component:VerticalLayout, component:Container, component:Div, component:FullWidth, component:Scroller, component:Separator]
+description: |
+  All five languages build the HorizontalLayout through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.stacks.DeclaredRoomLabels
   - title: In YAML
     yaml: specs/ui/explorer/components/stacks/stacks.yaml
   - title: "In Java"
+    tab: "Java · layouts"
     java: io.mateu.explorer.examples.components.stacks.FluentStacks
+code:
+  - {label: "C#", path: src/main/ports/components/stacks/RoomLabels.cs}
+  - {label: "TypeScript", path: src/main/ports/components/stacks/room-labels.ts}
+  - {label: "Python", path: src/main/ports/components/stacks/room_labels.py}
+  - {label: "Rust", path: src/main/ports/components/stacks/room_labels.rs}
