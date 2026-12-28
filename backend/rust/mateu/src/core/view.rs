@@ -243,7 +243,7 @@ impl Drawing<'_> {
     pub fn member_actions(&self, page: &dyn Model) -> Offered {
         let mut out = Offered(self.nested_actions(page, 0, &mut vec![page.meta()]));
         out.0.iter_mut().for_each(|a| a["id"] = format!("{NESTED_ACTION}{}", a["id"].as_str().unwrap_or_default()).into());
-        self.nested_lookups(page, "", &mut vec![page.meta()], &mut out);
+        self.nested_lookups(page, "", &mut vec![page.meta()], &mut |prefix, _, f| out.plain(&format!("search-{prefix}{}", f.id)));
         for action in self.offered(page.meta(), |a| a.action.is_some() && a.button.is_none() && a.toolbar.is_none()) {
             if !page.hooks().is_hidden(action.id) {
                 out.add(wire_action(action.id, Some(action), false));
@@ -314,8 +314,8 @@ impl Drawing<'_> {
         out
     }
 
-    /// The search of each lookup in the nested forms, under its whole id: `search-supplier-city`.
-    fn nested_lookups(&self, page: &dyn Model, prefix: &str, visiting: &mut Vec<&'static TypeMeta>, out: &mut Offered) {
+    /// Gives `each` lookup drawn in the nested forms: its form's prefix (`supplier-`), the form and the field.
+    fn nested_lookups(&self, page: &dyn Model, prefix: &str, visiting: &mut Vec<&'static TypeMeta>, each: &mut dyn FnMut(&str, &dyn Model, &FieldMeta)) {
         for field in page.meta().fields.iter().filter(|f| self.visible(f) && !page.hooks().is_hidden(f.id)) {
             let Some(value) = self.nested_value(page, field) else { continue };
             let nested = (*value).meta();
@@ -324,9 +324,9 @@ impl Drawing<'_> {
             }
             let prefix = format!("{prefix}{}-", field.id);
             let drawn = |f: &&FieldMeta| f.lookup && self.visible(f) && !value.hooks().is_hidden(f.id);
-            nested.fields.iter().filter(drawn).for_each(|f| out.plain(&format!("search-{prefix}{}", f.id)));
+            nested.fields.iter().filter(drawn).for_each(|f| each(&prefix, &*value, f));
             visiting.push(nested);
-            self.nested_lookups(&*value, &prefix, visiting, out);
+            self.nested_lookups(&*value, &prefix, visiting, each);
             visiting.pop();
         }
     }
@@ -351,10 +351,18 @@ impl Drawing<'_> {
         (!out.is_empty()).then_some(out)
     }
 
-    /// The texts of the values the lookups hold.
+    /// The texts of the values the lookups hold, those of the nested forms by their whole ids.
     pub fn lookup_labels(&self, page: &dyn Model) -> Option<Json> {
         let mut out = Json::new();
-        for field in page.meta().fields.iter().filter(|f| f.lookup && access::may_read(self.who(), f)) {
+        self.labels_of(page, "", page.meta().fields.iter().filter(|f| f.lookup), &mut out);
+        self.nested_lookups(page, "", &mut vec![page.meta()], &mut |prefix, form, field| {
+            self.labels_of(form, prefix, std::iter::once(field), &mut out);
+        });
+        (!out.is_empty()).then_some(out)
+    }
+
+    fn labels_of<'f>(&self, page: &dyn Model, prefix: &str, lookups: impl Iterator<Item = &'f FieldMeta>, out: &mut Json) {
+        for field in lookups.filter(|f| access::may_read(self.who(), f)) {
             let value = page.field(field.id).map(|v| v.to_wire()).unwrap_or_default();
             let many = value.is_array();
             let values = value.as_array().cloned().unwrap_or_else(|| vec![value]);
@@ -363,18 +371,20 @@ impl Drawing<'_> {
             let label = |v: &Value| {
                 let own = page.hooks().lookup_label(field.id, v);
                 own.or_else(|| offered.iter().find(|o| text(&o["value"]) == text(v)).and_then(|o| o["label"].as_str().map(String::from)))
-                    .unwrap_or_else(|| text(v))
+                    // in a nested form, with nothing to call it by there is no data: the control shows the id
+                    .or_else(|| prefix.is_empty().then(|| text(v)))
             };
-            let options: Vec<_> = values.iter().filter(|v| !v.is_null() && **v != "").map(|v| json!({"value": text(v), "label": label(v)})).collect();
+            let held = values.iter().filter(|v| !v.is_null() && **v != "");
+            let options: Vec<_> = held.filter_map(|v| Some(json!({"value": text(v), "label": label(v)?}))).collect();
             if options.is_empty() {
                 continue;
             }
             let label = options.iter().filter_map(|o| o["label"].as_str()).collect::<Vec<_>>().join(", ");
             let signature = if many { "xxxx" } else { &label };
-            out.insert(field.id.into(), json!({"searchSignature": signature, "pageSize": 1, "pageNumber": 0, "totalElements": 1, "content": options}));
-            out.insert(format!("{}-label", field.id), label.into());
+            let id = format!("{prefix}{}", field.id);
+            out.insert(format!("{id}-label"), label.as_str().into());
+            out.insert(id, json!({"searchSignature": signature, "pageSize": 1, "pageNumber": 0, "totalElements": 1, "content": options}));
         }
-        (!out.is_empty()).then_some(out)
     }
 
     /// The answer that puts `component` on the screen, with the state and the title of `page`.
