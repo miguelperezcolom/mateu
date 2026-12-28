@@ -13,6 +13,8 @@ description: |
   **Try it:** here the listing says it was served by "the url authored in sources.yaml". Start the
   Explorer with `MATEU_ENVIRONMENT=explorer-pre mvn spring-boot:run` and the same page says "the url of
   the explorer-pre environment overlay" — same screens, re-pointed endpoint.
+
+  [Compare the yaml-environment test](/explorer/contracts.html#yaml-environment) with its shared YAML and expected response.
 examples:
   - title: "Who answered?"
     route: x/behaviour/environments/where
