@@ -13,10 +13,16 @@ description: |
 
   [Compare the action-extras test](/explorer/contracts.html#action-extras) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  The ports use the default button color.
 examples:
   - title: Release a room
     java: io.mateu.explorer.examples.behaviour.confirmations.RoomRelease
 code:
+  - {label: "C#", path: src/main/ports/behaviour/confirmations/RoomRelease.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/confirmations/confirmations.ts}
+  - {label: "Python", path: src/main/ports/behaviour/confirmations/room_release.py}
+  - {label: "Rust", path: src/main/ports/behaviour/confirmations/room_release.rs}
   - {label: "Java · test", path: target/contract-sources/action-extras/fixture.java}
   - {label: "C# · test", path: target/contract-sources/action-extras/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/action-extras/fixture.ts}
