@@ -19,8 +19,6 @@ layouts = sorted(f.parent for f in ports.glob("*/*/*.java") if "MateuTest" in f.
 
 def examples(ext):
     for key in expected:
-        if key == "content-slot" and ext == "rs":
-            continue
         entry = (demo / f"src/main/resources/explorer/entries/components/{key}.yaml").read_text()
 
         def file(suffix):

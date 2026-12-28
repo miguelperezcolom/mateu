@@ -13,13 +13,14 @@ description: |
   at compile time.
 
   If the content service is unavailable, the page displays the fallback.
-  Rust accepts the field marker but currently renders a regular input instead of resolving the slot.
+  Rust renders the fallback or text supplied by a local content_slot_text resolver. Remote fetching is unavailable in Rust.
 examples:
   - title: In Java — with annotations
     java: io.mateu.explorer.examples.components.contentslot.DeclaredMuseumHours
   - title: In YAML — two slots, no content service
     yaml: specs/ui/explorer/components/content-slot/slots.yaml
 code:
+  - {label: "Rust", path: src/main/ports/components/content-slot/museum_hours.rs}
   - {label: "C#", path: src/main/ports/components/content-slot/MuseumHours.cs}
   - {label: "TypeScript", path: src/main/ports/components/content-slot/museum-hours.ts}
   - {label: "Python", path: src/main/ports/components/content-slot/museum_hours.py}
