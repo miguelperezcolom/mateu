@@ -14,12 +14,21 @@ description: |
   `null` for `/`. A `Message` returned there replaces the "Draft saved" toast.
 
   The loan examples show the save hook. The TypeScript and Rust Wizard APIs lack the draft hooks.
+
+  The response tests check `route` for `/x/behaviour/drafts/claim` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: "Expense claim"
     route: x/behaviour/drafts/claim
 pages:
   - {route: x/behaviour/drafts/claim, viewModel: io.mateu.explorer.examples.behaviour.drafts.ClaimWizard}
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-drafts/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-drafts/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-drafts/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-drafts/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-drafts/ResponseTest.rs}
   - {label: "Java · loan", path: src/main/java/io/mateu/explorer/examples/archetypes/wizard/LoanRequestWizard.java}
   - {label: "C# · loan", path: src/main/ports/archetypes/wizard/LoanRequestWizard.cs}
   - {label: "Python · loan", path: src/main/ports/archetypes/wizard/loan_request_wizard.py}
+wireCheck: ["route", "/x/behaviour/drafts/claim"]
