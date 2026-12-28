@@ -14,10 +14,16 @@ description: |
   appears; fill it and **Place order**.
 
   The loan tabs compare a second wizard in five languages. Insurance applies only to international loans.
+
+  The native examples use numbered step fields for the same wizard.
 examples:
   - title: "Delivery"
     java: io.mateu.explorer.examples.behaviour.branching.DeliveryWizard
 code:
+  - {label: "C#", path: src/main/ports/behaviour/branching/DeliveryWizard.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/branching/branching.ts}
+  - {label: "Python", path: src/main/ports/behaviour/branching/delivery_wizard.py}
+  - {label: "Rust", path: src/main/ports/behaviour/branching/delivery_wizard.rs}
   - {label: "Java · loan", path: src/main/java/io/mateu/explorer/examples/archetypes/wizard/LoanRequestWizard.java}
   - {label: "C# · loan", path: src/main/ports/archetypes/wizard/LoanRequestWizard.cs}
   - {label: "TypeScript · loan", path: src/main/ports/archetypes/wizard/loan-request-wizard.ts}
