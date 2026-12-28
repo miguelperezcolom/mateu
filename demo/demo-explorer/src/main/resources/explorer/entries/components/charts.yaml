@@ -12,10 +12,20 @@ description: |
   - **TrendChart** — a sparkline: a series of values, an optional `area` fill and a colour.
   - **Funnel** — stages with a value each; the drop between stages is the story.
   - **Heatmap** — one cell per date, shaded by its value; the `label` is the tooltip.
+
+  All five languages build the Chart through its component API because none has a dedicated annotation, and TypeScript defines it with `fluent`.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.charts.DeclaredWeeklyVisits
   - title: In YAML
     yaml: specs/ui/explorer/components/charts/charts.yaml
   - title: In Java
+    tab: "Java · four charts"
     java: io.mateu.explorer.examples.components.charts.VisitorCharts
     embed: inline
 doc: https://mateu.io/java-ui-definition/components/chart/
+code:
+  - {label: "C#", path: src/main/ports/components/charts/WeeklyVisits.cs}
+  - {label: "TypeScript", path: src/main/ports/components/charts/weekly-visits.ts}
+  - {label: "Python", path: src/main/ports/components/charts/weekly_visits.py}
+  - {label: "Rust", path: src/main/ports/components/charts/weekly_visits.rs}
