@@ -1,0 +1,18 @@
+type: Form
+title: Identity echo
+content:
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/id-none
+    route: ""
+    consumedRoute: "_empty"
+    resolve: CLIENT
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/id-forward
+    route: ""
+    consumedRoute: "_empty"
+    resolve: CLIENT
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/id-custom
+    route: ""
+    consumedRoute: "_empty"
+    resolve: CLIENT

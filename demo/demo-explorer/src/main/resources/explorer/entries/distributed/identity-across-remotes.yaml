@@ -18,9 +18,18 @@ description: |
   `forward-authorization` forwards nothing; send one (e.g. `localStorage.__mateu_auth_token = 'demo-token'`
   in the console, then reload) and only the first echo receives `Bearer …oken`. The custom one always
   receives `X-Demo-User`.
+
+  The five layout tests check the shared CLIENT declaration at the default demo URLs.
+  Only the live setup exercises the remote and its browser or server policies.
 examples:
   - title: One echo, three strategies
     java: io.mateu.explorer.examples.distributed.identity.IdentityAcrossRemotes
 code:
+  - {label: "YAML · layout", path: src/main/ports/distributed/identity-across-remotes/specs/ui/page.yaml}
+  - {label: "Java · layout", path: src/main/ports/distributed/identity-across-remotes/IdentityAcrossRemotesTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/identity-across-remotes/IdentityAcrossRemotesTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/identity-across-remotes/identity_across_remotes.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/identity-across-remotes/identity_across_remotes.py}
+  - {label: "Rust · layout", path: src/main/ports/distributed/identity-across-remotes/identity_across_remotes.rs}
   - {label: "Java · remotes + the custom strategy", path: src/main/java/io/mateu/explorer/examples/distributed/DistributedRemotesConfig.java}
   - {label: "Java · the echo", path: remotes/java-remote/src/main/java/io/mateu/explorer/remote/identity/IdentityEcho.java}
