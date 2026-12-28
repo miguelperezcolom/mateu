@@ -18,6 +18,10 @@ examples:
     description: "The demo app runs as its own mount, embedded here with its own header."
     java: io.mateu.explorer.examples.behaviour.headeractions.HeaderActionsIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/header-actions/HeaderActionsDemoApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/header-actions/header-actions.ts}
+  - {label: "Python", path: src/main/ports/behaviour/header-actions/header_actions_demo_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/header-actions/header_actions_demo_app.rs}
   - {label: "Java · test", path: target/contract-sources/app-header-actions/fixture.java}
   - {label: "C# · test", path: target/contract-sources/app-header-actions/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/app-header-actions/fixture.ts}
