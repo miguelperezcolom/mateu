@@ -9,10 +9,17 @@ description: |
   is the form's toolbar: a cancel (`actionId: cancel-new`/`cancel-edit`/`cancel`) and the primary
   action. The primary's `save` runs on the route's view model (`NewArtwork.save()`), which validates
   first (Title and Artist are required).
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+
+  The five tests load the same YAML layout from `src/main/resources/specs/ui` and check its template.
+  They test the layout alone, without the Explorer’s Java actions or REST services.
 examples:
   - title: The whole page
     route: x/page-templates/advanced-create-edit-page
 pages:
   - {route: x/page-templates/advanced-create-edit-page, layout: explorer/page-templates/advanced-create-edit-page/artwork-new.yaml, viewModel: io.mateu.explorer.examples.pagetemplates.advancedcreateeditpage.NewArtwork}
+code:
+  - {label: "Java", path: src/main/ports/page-templates/advanced-create-edit-page/AdvancedCreateEditPageTest.java}
+  - {label: "C#", path: src/main/ports/page-templates/advanced-create-edit-page/AdvancedCreateEditPageTest.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/advanced-create-edit-page/advanced-create-edit-page.ts}
+  - {label: "Python", path: src/main/ports/page-templates/advanced-create-edit-page/advanced_create_edit_page.py}
+  - {label: "Rust", path: src/main/ports/page-templates/advanced-create-edit-page/advanced_create_edit_page.rs}
