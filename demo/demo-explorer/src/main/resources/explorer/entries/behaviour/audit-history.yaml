@@ -11,8 +11,17 @@ description: |
 
   Try it: open the CRUD, edit `P-2`, change its price and stock and save; press **History** — a new
   version on top with the two fields, old → new.
+
+  [Compare the audit-history test](/explorer/contracts.html#audit-history) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Price list
     yaml: specs/ui/explorer/behaviour/audit-history/open.yaml
 pages:
   - {route: x/behaviour/audit-history, viewModel: io.mateu.explorer.examples.behaviour.audithistory.PricesCrud}
+code:
+  - {label: "Java · test", path: target/contract-sources/audit-history/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/audit-history/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/audit-history/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/audit-history/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/audit-history/fixture.rs}
