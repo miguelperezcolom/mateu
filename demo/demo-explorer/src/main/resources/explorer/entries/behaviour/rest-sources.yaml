@@ -16,11 +16,19 @@ description: |
   **Try it:** type `oo` in the search box and press Enter — the endpoint filters (the url carries
   `search=oo`); page through the results; the Population column reads `population.value` through the
   catalogue's `fields:`.
+
+  [Compare the rest-source test](/explorer/contracts.html#rest-source) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: "A listing over a named source"
     route: x/behaviour/rest-sources/planets
 pages:
   - {route: x/behaviour/rest-sources/planets, layout: explorer/behaviour/rest-sources/planets.yaml}
 code:
+  - {label: "Java · test", path: target/contract-sources/rest-source/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/rest-source/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/rest-source/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/rest-source/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/rest-source/fixture.rs}
   - {label: "YAML · sources.yaml (the catalogue)", path: src/main/resources/specs/ui/sources.yaml}
   - {label: "Java · ExplorerDemoApi (the local endpoint)", path: src/main/java/io/mateu/explorer/examples/behaviour/restsources/ExplorerDemoApi.java}
