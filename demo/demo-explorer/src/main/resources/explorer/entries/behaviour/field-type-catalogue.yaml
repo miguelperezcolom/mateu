@@ -13,6 +13,8 @@ description: |
   **Try it:** the Climate column is a status badge toned per value and Population is right-aligned,
   both from the catalogue; press **Check** with the fields empty: **E-mail** (required by its type) is
   refused, **Backup e-mail** (`required: false` on the field) is not.
+
+  [Compare the yaml-field-types test](/explorer/contracts.html#yaml-field-types) with its shared YAML and expected response.
 examples:
   - title: "Typed columns and fields"
     route: x/behaviour/field-type-catalogue/page
