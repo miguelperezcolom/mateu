@@ -8,10 +8,17 @@ description: |
   `description` and `content`. All the steps are **one form**: moving between them keeps what was typed,
   with no round trip. The toolbar's primary is the process's primary action (`send` runs
   `LoanRequest.send()` on the route's view model), its cancel the way out.
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+
+  The five tests load the same YAML layout from `src/main/resources/specs/ui` and check its template.
+  They test the layout alone, without the Explorer’s Java actions or REST services.
 examples:
   - title: The whole page
     route: x/page-templates/guided-process-page
 pages:
   - {route: x/page-templates/guided-process-page, layout: explorer/page-templates/guided-process-page/loan-new.yaml, viewModel: io.mateu.explorer.examples.pagetemplates.guidedprocesspage.LoanRequest}
+code:
+  - {label: "Java", path: src/main/ports/page-templates/guided-process-page/GuidedProcessPageTest.java}
+  - {label: "C#", path: src/main/ports/page-templates/guided-process-page/GuidedProcessPageTest.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/guided-process-page/guided-process-page.ts}
+  - {label: "Python", path: src/main/ports/page-templates/guided-process-page/guided_process_page.py}
+  - {label: "Rust", path: src/main/ports/page-templates/guided-process-page/guided_process_page.rs}
