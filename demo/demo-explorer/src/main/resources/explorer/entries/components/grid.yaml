@@ -13,10 +13,19 @@ description: |
   - **Grid** — `compact`, `rowStripes`, `columnBorders`, `noBorder`, `wrapCellContent`; `tree: true`
     for rows that carry a `children` list.
 
-  Java-only: the C# and Python ports draw their tables as listings and grid fields instead.
-  Try: click a title in the Java example.
+  Try: click a title in the interactive Java example.
+
+  All five languages build the Grid through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.grid.DeclaredGalleryGrid
   - title: In YAML — groups, a frozen column, money and dates
     yaml: specs/ui/explorer/components/grid/loans.yaml
   - title: In Java — a clickable column and a tree
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.grid.ArtworkGrid
+code:
+  - {label: "C#", path: src/main/ports/components/grid/GalleryGrid.cs}
+  - {label: "TypeScript", path: src/main/ports/components/grid/gallery-grid.ts}
+  - {label: "Python", path: src/main/ports/components/grid/gallery_grid.py}
+  - {label: "Rust", path: src/main/ports/components/grid/gallery_grid.rs}
