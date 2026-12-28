@@ -11,9 +11,17 @@ description: |
 
   Try it: click outside the fields, press **Ctrl+Shift+2** — *Alan Turing* becomes the selected
   guest — then **Ctrl+Alt+C** to check him in.
+
+  [Compare the tab-shortcuts test](/explorer/contracts.html#tab-shortcuts) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: The arrivals desk
     java: io.mateu.explorer.examples.behaviour.shortcuts.ArrivalsDesk
 code:
+  - {label: "Java · test", path: target/contract-sources/tab-shortcuts/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/tab-shortcuts/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/tab-shortcuts/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/tab-shortcuts/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/tab-shortcuts/fixture.rs}
   - {label: "C#", path: src/main/ports/behaviour/shortcuts/ArrivalsDesk.cs}
   - {label: Python, path: src/main/ports/behaviour/shortcuts/arrivals_desk.py}
