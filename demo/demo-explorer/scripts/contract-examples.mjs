@@ -115,3 +115,28 @@ for (const id of files('conformance/cases', /^[a-z0-9-]+$/).map(path => path.spl
 }
 write('static/explorer/contracts/index.json', JSON.stringify(cases))
 console.log('Explorer contract examples:', cases.length)
+
+// The Java gallery shell supplies the menu. Reuse all the matrix's leaf routes and state.
+const matrix = 'conformance/matrix/specs/ui/'
+const routes = read(matrix + 'gallery-routes.yaml')
+const leaves = routes.replace(/  - route: ""\r?\n    layout: gallery\/app.yaml\r?\n/, '')
+if (routes === leaves) throw Error('Cannot identify the root of the matrix gallery')
+write('specs/ui/gallery-routes.yaml', leaves)
+const pages = []
+for (const [, id, layout] of leaves.matchAll(/  - route: ([\w-]+)\s+layout: (gallery\/[\w-]+\.yaml)/g)) {
+  const path = matrix + layout
+  const source = read(path)
+  pages.push({ id, group: source.match(/^# matrix-group: (.+)/m)?.[1] || 'Gallery' })
+  const title = source.match(/^title: (.+)$/m)?.[1]
+  if (!title) throw Error('A gallery page needs a title: ' + path)
+  const tabs = { YAML: source }
+  for (const [label, ext] of Object.entries({ Java: 'java', 'C#': 'cs', TypeScript: 'ts', Python: 'py', Rust: 'rs' })) {
+    const test = read('demo/demo-explorer/src/main/ports/gallery/GalleryTest.' + ext)
+    tabs[label] = test.replace('/gallery/overview', '/gallery/' + id)
+      .replace('"Overview"', JSON.stringify(title))
+  }
+  write('static/explorer/gallery/' + id + '.json', JSON.stringify({ title, path, tabs }))
+}
+if (!pages.length) throw Error('No gallery pages found')
+write('static/explorer/gallery/index.json', JSON.stringify(pages))
+console.log('Explorer gallery:', pages.length)

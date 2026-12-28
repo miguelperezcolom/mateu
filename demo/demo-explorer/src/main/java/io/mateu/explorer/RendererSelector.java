@@ -17,8 +17,8 @@ import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
-/** Only the Explorer shell switches renderer. Example mounts retain their own head and assets. */
-@ControllerAdvice(assignableTypes = ExplorerShellController.class)
+/** The Explorer and the matrix gallery switch renderers. Example mounts retain their own head and assets. */
+@ControllerAdvice(assignableTypes = {ExplorerShellController.class, GalleryController.class})
 public class RendererSelector implements ResponseBodyAdvice<String> {
   private static final List<String> RENDERERS =
       List.of("vaadin-lit", "vaadin-aura", "primer", "ui5", "slds", "redwood");
@@ -36,6 +36,7 @@ public class RendererSelector implements ResponseBodyAdvice<String> {
       String html, MethodParameter method, MediaType type,
       Class<? extends HttpMessageConverter<?>> converter,
       ServerHttpRequest request, ServerHttpResponse response) {
+    boolean gallery = method.getContainingClass() == GalleryController.class;
     var servlet = ((ServletServerHttpRequest) request).getServletRequest();
     var base = PublicBase.of(servlet.getContextPath(), servlet.getHeader(PublicBase.FORWARDED_PREFIX_HEADER));
     String selected = servlet.getParameter("renderer");
@@ -54,7 +55,8 @@ public class RendererSelector implements ResponseBodyAdvice<String> {
           var source = template.getContentAsString(StandardCharsets.UTF_8)
               .replace("\"/assets/", "\"" + folder + "/assets/");
           html = IndexPage.render(source, new IndexPage.Spec(
-              "", "Mateu Explorer", "", List.of(), "", debug, ExplorerShell.class.getName(), base));
+              gallery ? "/gallery" : "", gallery ? "Component gallery" : "Mateu Explorer",
+              "", List.of(), "", debug, gallery ? Gallery.class.getName() : ExplorerShell.class.getName(), base));
         } catch (IOException e) {
           throw new UncheckedIOException(e);
         }

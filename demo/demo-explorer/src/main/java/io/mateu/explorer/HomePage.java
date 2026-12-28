@@ -31,6 +31,8 @@ public class HomePage implements ComponentTreeSupplier {
         and tests where available. [Compare conformance cases](/explorer/contracts.html) to see \
         source excerpts, requests and expected responses side by side.
 
+        [Explore the gallery](/gallery/overview) for component states and page patterns across renderers.
+
         Press **⌘K / Ctrl+K** to search the entries.
 
         | Area | Entries | Checklist covered |

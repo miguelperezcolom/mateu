@@ -308,3 +308,13 @@ drawer and counter actions, then check the shared layouts. Rust skips the
 unsupported content slot. The i18n layout pins an untranslated title on
 TypeScript and Rust. The Rust probe builds outside this checkout and respects
 `CARGO_TARGET_DIR`. This does not run C#, the browser or the conformance suite.
+
+### Gallery
+
+The Gallery link opens `/gallery/overview`. The build reads the repository's
+`conformance/matrix/specs/ui` directly. It keeps the leaf routes, initial
+state and menu from the matrix and supplies an Explorer Java mount for the
+renderer switch. View code shows the original layout and a title check per
+SDK. The five test templates in `src/main/ports/gallery` use the original
+matrix mount and paths relative to this module. The gallery deliberately
+includes empty, missing, invalid and error examples.
