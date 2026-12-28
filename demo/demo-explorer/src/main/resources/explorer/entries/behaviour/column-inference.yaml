@@ -25,10 +25,12 @@ examples:
   - title: "@FormLayout(columns = 1) → labels aside"
     java: io.mateu.explorer.examples.behaviour.columninference.DenseForm
 code:
+  - {label: "C#", path: src/main/ports/behaviour/column-inference/DenseForm.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/column-inference/dense-form.ts}
+  - {label: Python, path: src/main/ports/behaviour/column-inference/dense_form.py}
+  - {label: "Rust", path: src/main/ports/behaviour/column-inference/dense_form.rs}
   - {label: "Java · test", path: target/contract-sources/form-columns/fixture.java}
   - {label: "C# · test", path: target/contract-sources/form-columns/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/form-columns/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/form-columns/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/form-columns/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/column-inference/DenseForm.cs}
-  - {label: Python, path: src/main/ports/behaviour/column-inference/dense_form.py}
