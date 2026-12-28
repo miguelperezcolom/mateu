@@ -40,10 +40,13 @@ for (const [id, name] of Object.entries({
 })) types.java.set(id, name)
 
 const lines = new Map([...code].map(([path, text]) => [path, text.split('\n')]))
-function extract(ext, name) {
+function extract(ext, name, id) {
   if (!name || name === 'YamlCase') return
   const declaration = new RegExp('^( *)(?:public |static |export |sealed |partial |final |pub )*(?:class|record|struct) ' + name + '\\b')
   for (const path of sources[ext]) {
+    // Two suites declare ShipmentsListing. Match the route and include its annotated row.
+    const columns = id === 'listing-column-options'
+    if (columns && !code.get(path).includes('/listing-column-options')) continue
     const source = lines.get(path)
     const at = source.findIndex(line => declaration.test(line))
     if (at === -1) {
@@ -60,6 +63,11 @@ function extract(ext, name) {
     const indent = source[at].match(declaration)[1]
     let start = at
     while (start && source[start - 1].trim() && !/^\s*(?:}|\/\/|\*|\/\*)/.test(source[start - 1])) start--
+    if (columns) {
+      start = source.slice(0, at).findLastIndex(line => /(?:class|struct|record) Shipment\b/.test(line))
+      if (start < 0) throw Error('Missing shipment row in ' + path)
+      while (start && source[start - 1].startsWith('#[')) start--
+    }
     let end = at + 1
     if (ext === 'py') {
       while (end < source.length && (!source[end].trim() || /^\s/.test(source[end]))) end++
@@ -89,7 +97,7 @@ for (const id of files('conformance/cases', /^[a-z0-9-]+$/).map(path => path.spl
   if (existsSync(join(root, directory, 'specs/ui'))) collect(directory + '/specs/ui')
   else {
     for (const ext of Object.keys(sources)) {
-      const fixture = extract(ext, types[ext].get(id) || types.py.get(id) || types.rs.get(id))
+      const fixture = extract(ext, types[ext].get(id) || types.py.get(id) || types.rs.get(id), id)
       if (fixture) {
         tabs[ext] = fixture
         write('../contract-sources/' + id + '/fixture.' + ext, fixture.text + '\n')
