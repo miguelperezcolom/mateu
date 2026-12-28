@@ -12,6 +12,8 @@ description: |
 
   **Try it:** the page shows planet #1 fetched by the route's `data:` (its `:id` is in the state), plus
   a line seeded by `state:`; press **Next planet ›** — the same route with another id.
+
+  [Compare the definition-path-params-seeded test](/explorer/contracts.html#definition-path-params-seeded) with its shared YAML and expected response.
 examples:
   - title: "A route that seeds its page"
     java: io.mateu.explorer.examples.behaviour.routescopes.RouteScopesIsland
