@@ -17,10 +17,12 @@ examples:
   - title: Invoice amounts
     java: io.mateu.explorer.examples.behaviour.stereotypemoney.InvoiceTotals
 code:
+  - {label: "C#", path: src/main/ports/behaviour/stereotype-money/InvoiceTotals.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/stereotype-money/invoice.ts}
+  - {label: Python, path: src/main/ports/behaviour/stereotype-money/invoice_totals.py}
+  - {label: "Rust", path: src/main/ports/behaviour/stereotype-money/invoice_totals.rs}
   - {label: "Java · test", path: target/contract-sources/money-field/fixture.java}
   - {label: "C# · test", path: target/contract-sources/money-field/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/money-field/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/money-field/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/money-field/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/stereotype-money/InvoiceTotals.cs}
-  - {label: Python, path: src/main/ports/behaviour/stereotype-money/invoice_totals.py}
