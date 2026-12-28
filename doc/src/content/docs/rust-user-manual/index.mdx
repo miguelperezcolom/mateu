@@ -695,6 +695,30 @@ fn build() -> Result<Mateu, Box<dyn std::error::Error>> {
 url of a source needs `.self_base_url(…)` or `MATEU_SELF_BASE_URL`; `.environment(…)` or
 `MATEU_ENVIRONMENT` picks the file that re-points the sources.
 
+## Managed text slots
+
+A slot displays text supplied by the host. The server ignores the value of the annotated field.
+When there is no resolver or it returns `None`, the server translates and displays the fallback.
+
+```rust
+use mateu::prelude::*;
+
+#[ui("/visit")]
+#[derive(Default)]
+struct Visit {
+    #[field(content_slot("museum.visit.hours", "Open until 18:00"))]
+    hours: String,
+}
+
+let app = Mateu::new().page::<Visit>()
+    .content_slot_text(|key, _| (key == "museum.visit.hours").then(|| "Closed today".into()))
+    .build().unwrap();
+```
+
+A YAML node with `type: ContentSlot`, `key` and `fallback` uses the same resolver. The callback
+receives the key and request context and runs synchronously. Read from a local cache. Rust does
+not fetch a remote service, expose a slot catalogue or support client degradation or timeouts.
+
 ## Who is asking, and who may do what
 
 Mateu **never authenticates**: it reads no token and believes no header. Your authentication leaves a

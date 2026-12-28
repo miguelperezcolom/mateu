@@ -231,7 +231,11 @@ impl Drawing<'_> {
             "Listing" => return self.authored_listing(&node),
             "Form" if node.get("template").is_some_and(|t| !t.is_null()) => return self.authored(&templates::laid_out(node).into()),
             "FoldoutLayout" => return self.authored_foldout(node),
-            "ContentSlot" | "MicroFrontend" => {
+            "ContentSlot" => {
+                let slot = self.content_slot(node.get("key").and_then(Value::as_str).unwrap_or_default(), node.get("fallback").and_then(Value::as_str));
+                return ENVELOPE.iter().fold(slot, |out, name| out.set(name, node.get(*name).filter(|v| !v.is_null()).cloned())).done();
+            }
+            "MicroFrontend" => {
                 let props: Json = node.iter().filter(|(k, _)| *k != "type" && *k != "id" && *k != "slot").map(|(k, v)| (k.clone(), v.clone())).collect();
                 return enveloped(&node, metadata(&kind, props)).done();
             }

@@ -8,6 +8,15 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed
+
+- Python resolves date annotations on calendar days and heatmap cells during reflection.
+- Rust renders a text fallback for a content slot declared on a field or in YAML.
+
+### Added
+
+- Rust: `MateuBuilder::content_slot_text` supplies managed text from a local resolver.
+
 ## [3.9.0] - 2026-12-28
 Stability: noted bugs and updated dependencies. No new features.
 
