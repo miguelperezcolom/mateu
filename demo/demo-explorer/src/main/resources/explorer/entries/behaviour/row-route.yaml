@@ -11,9 +11,19 @@ description: |
 
   Try it: open the listing on its own, click the *Suite* row — the URL becomes
   `…/rooms/305` and the record shows *Cleaning*; press the browser's Back.
+
+  The response tests check `route` for `/x/behaviour/row-route/rooms` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Rooms
     route: x/behaviour/row-route/rooms
 pages:
   - {route: x/behaviour/row-route/rooms, viewModel: io.mateu.explorer.examples.behaviour.rowroute.RoomList}
   - {route: "x/behaviour/row-route/rooms/:id", viewModel: io.mateu.explorer.examples.behaviour.rowroute.RoomRecord}
+wireCheck: ["route", "/x/behaviour/row-route/rooms"]
+code:
+  - {label: "Java · response", path: target/contract-sources/wire-row-route/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-row-route/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-row-route/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-row-route/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-row-route/ResponseTest.rs}
