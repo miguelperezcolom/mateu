@@ -27,9 +27,9 @@ public class HomePage implements ComponentTreeSupplier {
         Everything Mateu can do — every component, page template, archetype, behaviour and \
         distributed-UI pattern — **running live**, next to the very source that renders it.
 
-        This app is itself a Mateu app. Each entry page draws its examples from YAML files and Java \
-        classes of this module, and its *Code* tabs show those same files, read back from the jar: \
-        what you read is what runs.
+        The live examples run on Java and YAML. Code tabs also show other server implementations \
+        and tests where available. [Compare conformance cases](/explorer/contracts.html) to see \
+        source excerpts, requests and expected responses side by side.
 
         Press **⌘K / Ctrl+K** to search the entries.
 

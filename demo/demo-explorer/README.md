@@ -277,3 +277,18 @@ examples for other backends. Selecting a renderer keeps the Java server running.
 Run `node e2e/renderer-probe.mjs` with the same EXPLORER_URL and PLAYWRIGHT_FROM as the entry probe.
 It walks the picker on the Calendar deep link and checks the description, code control and errors.
 Set RENDERERS to a comma-separated subset to narrow the run.
+
+### Comparing conformance cases
+
+The Maven build requires Node.js (no npm install). During generate-resources,
+`scripts/contract-examples.mjs` reads this checkout's `conformance/cases` and
+the five server test suites. Open `/explorer/contracts.html` to search the
+cases, compare fixture excerpts and inspect reference JSON. The page never
+submits the requests. A fixture may depend on imports, helpers, macros or
+other declarations in the indicated file. A shared YAML case shows its
+definitions once. Inclusion here does not certify that a server passes a test.
+
+An entry can add a test excerpt as a code file at
+`target/contract-sources/<case>/fixture.<extension>`. Label it as a test
+and distinguish it from the live example. Edit the source suite or the
+extractor, never the generated files.

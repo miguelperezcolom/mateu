@@ -104,6 +104,25 @@
         </resources>
         <plugins>
             <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.6.3</version>
+                <executions>
+                    <execution>
+                        <id>contract-examples</id>
+                        <phase>generate-resources</phase>
+                        <goals><goal>exec</goal></goals>
+                        <configuration>
+                            <executable>node</executable>
+                            <arguments>
+                                <argument>${project.basedir}/scripts/contract-examples.mjs</argument>
+                                <argument>${project.build.outputDirectory}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
@@ -147,6 +166,7 @@
                                         <include>src/main/resources/specs/ui/**</include>
                                         <include>src/main/resources/application.properties</include>
                                         <include>src/main/ports/**</include>
+                                        <include>target/contract-sources/**</include>
                                         <!-- the remote apps of the Distributed UIs area -->
                                         <include>remotes/**</include>
                                     </includes>
