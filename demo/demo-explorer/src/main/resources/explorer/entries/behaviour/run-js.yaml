@@ -20,6 +20,10 @@ examples:
   - title: An action with js
     java: io.mateu.explorer.examples.behaviour.runjs.RunJsDemo
 code:
+  - {label: "C#", path: src/main/ports/behaviour/run-js/RunJsDemo.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/run-js/run-js.ts}
+  - {label: "Python", path: src/main/ports/behaviour/run-js/run_js_demo.py}
+  - {label: "Rust", path: src/main/ports/behaviour/run-js/run_js_demo.rs}
   - {label: "Java · test", path: target/contract-sources/action-extras/fixture.java}
   - {label: "C# · test", path: target/contract-sources/action-extras/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/action-extras/fixture.ts}
