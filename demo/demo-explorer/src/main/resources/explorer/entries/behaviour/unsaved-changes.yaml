@@ -11,9 +11,18 @@ description: |
 
   Try it: change **Name**, then click another entry in the menu — you are asked first. Press
   **Save** and leave again: no question.
+
+  The response tests check `confirmOnNavigationIfDirty` for `true` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: A profile editor
     java: io.mateu.explorer.examples.behaviour.unsavedchanges.ProfileEditor
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-unsaved-changes/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-unsaved-changes/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-unsaved-changes/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-unsaved-changes/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-unsaved-changes/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/behaviour/unsaved-changes/ProfileEditor.cs}
   - {label: Python, path: src/main/ports/behaviour/unsaved-changes/profile_editor.py}
+wireCheck: ["confirmOnNavigationIfDirty", true]
