@@ -4,7 +4,14 @@ group: display
 title: Text, Markdown, links & lists
 covers: [component:Text, component:Markdown, component:Anchor, component:BulletedList]
 examples:
+  - title: In Java — with annotations
+    java: io.mateu.explorer.examples.components.text.DeclaredGalleryCaption
   - title: In YAML
     yaml: specs/ui/explorer/components/text/text.yaml
   - title: "In Java"
     java: io.mateu.explorer.examples.components.text.FluentText
+code:
+  - {label: "C#", path: src/main/ports/components/text/GalleryCaption.cs}
+  - {label: "TypeScript", path: src/main/ports/components/text/gallery-caption.ts}
+  - {label: "Python", path: src/main/ports/components/text/gallery_caption.py}
+  - {label: "Rust", path: src/main/ports/components/text/gallery_caption.rs}
