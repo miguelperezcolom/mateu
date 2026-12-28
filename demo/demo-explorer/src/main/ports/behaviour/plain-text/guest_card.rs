@@ -12,7 +12,7 @@ pub struct GuestCard {
 
 impl Default for GuestCard {
     fn default() -> Self {
-        Self { 
+        Self {
             name: "Ada Lovelace".into(), arrival: "2026-12-20".into(), nights: 4,
             preferences_cut: "Quiet room away from the lift, extra pillows, sparkling water on arrival, late breakfast".into(),
             preferences_wrapped: "Quiet room away from the lift, extra pillows, sparkling water on arrival, late breakfast".into(),
