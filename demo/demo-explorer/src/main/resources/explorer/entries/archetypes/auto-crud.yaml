@@ -9,6 +9,9 @@ description: |
   delete. The entity's fields drive every form. Shown here: `editInDrawer()` (New and a row click open
   the form in a drawer over the listing; saving refreshes it in place) and `display()` — the tri-state
   toggles (`on` / `disabled` / `off`): **Save and next** switched on, **Delete** switched off.
+
+  [Compare the crud-generated-new test](/explorer/contracts.html#crud-generated-new) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: The whole CRUD
     description: Try it — search, open a record, create one. It is a whole page, so it runs embedded here and opens on its own too.
@@ -16,5 +19,10 @@ examples:
 pages:
   - {route: x/archetypes/auto-crud, viewModel: io.mateu.explorer.examples.archetypes.autocrud.ArtworkCrud}
 code:
+  - {label: "Java · test", path: target/contract-sources/crud-generated-new/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/crud-generated-new/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/crud-generated-new/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/crud-generated-new/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/crud-generated-new/fixture.rs}
   - {label: "C#", path: src/main/ports/archetypes/auto-crud/ArtworkCrud.cs}
   - {label: Python, path: src/main/ports/archetypes/auto-crud/artwork_crud.py}
