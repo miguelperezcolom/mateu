@@ -263,3 +263,17 @@ Ids are `component:<Type>`, `template:<FormTemplate>`, `archetype:<Name>`, `beha
 The progress/notifications patterns are being rebuilt in PR #1080. Entries for
 `behaviour:notifications-inbox` and `behaviour:task-center` show the CURRENT API; refresh them once
 #1080 merges (their checklist items carry a `note:` saying so).
+
+### Compare web renderers
+
+Use **Renderer** in the bottom right of the Explorer. The picker reloads the current URL, so save
+any edits first. The URL carries `?renderer=primer` (or `vaadin-lit`, `vaadin-aura`, `ui5`, `slds`,
+`redwood`, `default`). A session cookie remembers the choice on the next deep link. Choose
+**Default renderer** to return to the Maven dependency. Only the root Explorer mount changes.
+The alternatives use this checkout's prebuilt assets under `backend/shared/frontend`, copied to
+separate resource paths at build time. Redwood needs the Oracle CDN. The code drawer shows source
+examples for other backends. Selecting a renderer keeps the Java server running.
+
+Run `node e2e/renderer-probe.mjs` with the same EXPLORER_URL and PLAYWRIGHT_FROM as the entry probe.
+It walks the picker on the Calendar deep link and checks the description, code control and errors.
+Set RENDERERS to a comma-separated subset to narrow the run.

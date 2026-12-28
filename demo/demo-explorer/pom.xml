@@ -63,6 +63,45 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource><directory>src/main/resources</directory></resource>
+            <!-- Each renderer owns its asset names. Redwood resolves its runtime at /_redwood/. -->
+            <resource>
+                <directory>../../backend/shared/frontend/vaadin-lit/src/main/resources/static</directory>
+                <targetPath>static/explorer/renderers/vaadin-lit</targetPath>
+                <excludes><exclude>_redwood/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>../../backend/shared/frontend/vaadin-aura/src/main/resources/static</directory>
+                <targetPath>static/explorer/renderers/vaadin-aura</targetPath>
+                <excludes><exclude>_redwood/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>../../backend/shared/frontend/primer/src/main/resources/static</directory>
+                <targetPath>static/explorer/renderers/primer</targetPath>
+                <excludes><exclude>_redwood/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>../../backend/shared/frontend/ui5/src/main/resources/static</directory>
+                <targetPath>static/explorer/renderers/ui5</targetPath>
+                <excludes><exclude>_redwood/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>../../backend/shared/frontend/slds/src/main/resources/static</directory>
+                <targetPath>static/explorer/renderers/slds</targetPath>
+                <excludes><exclude>_redwood/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>../../backend/shared/frontend/redwood/src/main/resources/static</directory>
+                <targetPath>static/explorer/renderers/redwood</targetPath>
+                <excludes><exclude>_redwood/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>../../backend/shared/frontend/redwood/src/main/resources/static</directory>
+                <targetPath>static</targetPath>
+                <includes><include>_redwood/**</include></includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
