@@ -9,6 +9,16 @@ description: |
   for a record that does not exist; a declared route the caller may not open answers 403, not 404.
 
   Try it: the frame opens `/x/behaviour/not-found/no-such-room`; use its menu to go anywhere else.
+
+  The response tests check `src` for `/x/behaviour/not-found/no-such-room` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: A route that does not exist
     java: io.mateu.explorer.examples.behaviour.notfound.MissingPagePreview
+wireCheck: ["src", "/x/behaviour/not-found/no-such-room"]
+code:
+  - {label: "Java · response", path: target/contract-sources/wire-not-found/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-not-found/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-not-found/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-not-found/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-not-found/ResponseTest.rs}
