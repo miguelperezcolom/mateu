@@ -12,9 +12,18 @@ description: |
 
   Try it: press **Set window title** and look at the browser tab; press **Announce** with a screen
   reader on; **Return a URI** takes you to the *Validation* entry.
+
+  The response tests check `actionId` for `announce` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Commands
     java: io.mateu.explorer.examples.behaviour.commands.CommandsPanel
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-commands/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-commands/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-commands/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-commands/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-commands/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/behaviour/commands/CommandsPanel.cs}
   - {label: Python, path: src/main/ports/behaviour/commands/commands_panel.py}
+wireCheck: ["actionId", "announce"]
