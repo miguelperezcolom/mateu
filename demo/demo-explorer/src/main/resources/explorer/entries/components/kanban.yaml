@@ -11,8 +11,7 @@ description: |
   `rowsSource` (one card per item, placed by `columnField`) — see the doc.
 
   No language has annotations for a board: Java, C#, TypeScript, Python and Rust all build it with
-  their component API (TypeScript has no
-  ready Kanban class and declares one with `fluent`).
+  their component API (TypeScript has no ready Kanban class and declares one with `fluent`).
 
   Try: drag *Reframe* to **Done**, then click a card.
 examples:
