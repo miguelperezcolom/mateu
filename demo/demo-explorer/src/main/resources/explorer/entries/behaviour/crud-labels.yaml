@@ -12,8 +12,18 @@ description: |
 
   Try it: open the CRUD — the toolbar says **Add supplier** and there is no Delete button (and a
   delete sent by hand is answered 403); open a supplier and press **Change**: the form offers **Save supplier** and **Discard**.
+
+  The response tests check `route` for `x/behaviour/crud-labels` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Suppliers
     yaml: specs/ui/explorer/behaviour/crud-labels/open.yaml
 pages:
   - {route: x/behaviour/crud-labels, viewModel: io.mateu.explorer.examples.behaviour.crudlabels.SuppliersCrud}
+wireCheck: ["route", "x/behaviour/crud-labels"]
+code:
+  - {label: "Java · response", path: target/contract-sources/wire-crud-labels/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-crud-labels/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-crud-labels/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-crud-labels/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-crud-labels/ResponseTest.rs}
