@@ -10,10 +10,19 @@ description: |
 
   Try it: the first frame (no home declared) opens on *Rooms*; the second, whose app returns
   `"guests"`, opens on *Guests* although it is the second entry.
+
+  The response tests check `src` for `/x/behaviour/shell-variants/top` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Default vs declared home
     java: io.mateu.explorer.examples.behaviour.homeroutes.HomePreviews
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-home-routes/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-home-routes/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-home-routes/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-home-routes/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-home-routes/ResponseTest.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/homeroutes/ConciergeApp.java}
   - {label: "C#", path: src/main/ports/behaviour/home-routes/ConciergeApp.cs}
   - {label: Python, path: src/main/ports/behaviour/home-routes/concierge_app.py}
+wireCheck: ["src", "/x/behaviour/shell-variants/top"]
