@@ -9,10 +9,18 @@ description: |
   bottom-right (page FABs beside the app ones) and dispatch like any action.
 
   Try it: in the framed app press the ✓ (*Mark clean*, a page FAB) — the toast confirms.
+
+  [Compare the fab test](/explorer/contracts.html#fab) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A housekeeping app
     java: io.mateu.explorer.examples.behaviour.fabs.HousekeepingPreview
 code:
+  - {label: "Java · test", path: target/contract-sources/fab/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/fab/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/fab/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/fab/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/fab/fixture.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/fabs/HousekeepingApp.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/fabs/RoomBoard.java}
   - {label: "C#", path: src/main/ports/behaviour/fabs/RoomBoard.cs}
