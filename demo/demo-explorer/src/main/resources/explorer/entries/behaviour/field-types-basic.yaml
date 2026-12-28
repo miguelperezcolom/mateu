@@ -17,10 +17,12 @@ examples:
   - title: All of them
     java: io.mateu.explorer.examples.behaviour.fieldtypesbasic.EveryBasicField
 code:
+  - {label: "C#", path: src/main/ports/behaviour/field-types-basic/EveryBasicField.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/field-types-basic/every-basic-field.ts}
+  - {label: Python, path: src/main/ports/behaviour/field-types-basic/every_basic_field.py}
+  - {label: "Rust", path: src/main/ports/behaviour/field-types-basic/every_basic_field.rs}
   - {label: "Java · test", path: target/contract-sources/stereotypes/fixture.java}
   - {label: "C# · test", path: target/contract-sources/stereotypes/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/stereotypes/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/stereotypes/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/stereotypes/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/field-types-basic/EveryBasicField.cs}
-  - {label: Python, path: src/main/ports/behaviour/field-types-basic/every_basic_field.py}
