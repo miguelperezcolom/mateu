@@ -3,9 +3,19 @@ area: components
 group: display
 title: Timeline, comments & files
 covers: [component:Timeline, component:CommentThread, component:FileList]
+description: |
+  All five languages build the Timeline through its component API because none has a dedicated annotation, and TypeScript defines it with `fluent`.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.activity.DeclaredBookingHistory
   - title: In YAML
     yaml: specs/ui/explorer/components/activity/activity.yaml
   - title: "In Java, with clickable entries"
     description: "Click the declined-card event or the invoice."
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.activity.FluentActivity
+code:
+  - {label: "C#", path: src/main/ports/components/activity/BookingHistory.cs}
+  - {label: "TypeScript", path: src/main/ports/components/activity/booking-history.ts}
+  - {label: "Python", path: src/main/ports/components/activity/booking_history.py}
+  - {label: "Rust", path: src/main/ports/components/activity/booking_history.rs}
