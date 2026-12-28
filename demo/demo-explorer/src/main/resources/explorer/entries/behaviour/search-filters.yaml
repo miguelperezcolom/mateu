@@ -14,11 +14,19 @@ description: |
 
   Try it: open the CRUD, type `palma` and press Enter, add *Status* = Open, sort by *Amount* — then
   reload the page: the URL keeps the search, the filter and the sort.
+
+  [Compare the listing-filters test](/explorer/contracts.html#listing-filters) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Orders
     yaml: specs/ui/explorer/behaviour/search-filters/open.yaml
 pages:
   - {route: x/behaviour/search-filters, viewModel: io.mateu.explorer.examples.behaviour.searchfilters.OrdersCrud}
 code:
+  - {label: "Java · test", path: target/contract-sources/listing-filters/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/listing-filters/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/listing-filters/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/listing-filters/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/listing-filters/fixture.rs}
   - {label: Order.java, path: src/main/java/io/mateu/explorer/examples/behaviour/listingdata/Order.java}
   - {label: Orders.java (store), path: src/main/java/io/mateu/explorer/examples/behaviour/listingdata/Orders.java}
