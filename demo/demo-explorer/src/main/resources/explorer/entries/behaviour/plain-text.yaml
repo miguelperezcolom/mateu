@@ -12,10 +12,14 @@ description: |
 
   The response tests check `stereotype` for `plainText` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The TypeScript and Rust tabs show the Guest card example using the server APIs.
 examples:
   - title: A read-only guest card
     java: io.mateu.explorer.examples.behaviour.plaintext.GuestCard
 code:
+  - {label: "TypeScript", path: src/main/ports/behaviour/plain-text/guest-card.ts}
+  - {label: "Rust", path: src/main/ports/behaviour/plain-text/guest_card.rs}
   - {label: "Java · response", path: target/contract-sources/wire-plain-text/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-plain-text/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-plain-text/ResponseTest.ts}
