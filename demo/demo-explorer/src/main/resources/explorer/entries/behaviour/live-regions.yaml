@@ -13,6 +13,16 @@ description: |
   **Announce saved** (heard when the reader is idle), **Announce urgent** (interrupts) and **Show an
   error** (an alert). Without one: inspect the page and watch the two `aria-live` regions at the end of
   `<body>` change their text.
+
+  The response tests check `actionId` for `announceUrgent` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: "Announcements"
     java: io.mateu.explorer.examples.behaviour.liveregions.Announcements
+wireCheck: ["actionId", "announceUrgent"]
+code:
+  - {label: "Java · response", path: target/contract-sources/wire-live-regions/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-live-regions/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-live-regions/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-live-regions/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-live-regions/ResponseTest.rs}
