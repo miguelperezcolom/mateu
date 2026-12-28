@@ -3,8 +3,18 @@ area: components
 group: layout
 title: Responsive grid & named areas
 covers: [component:ResponsiveGrid, component:Slotted]
+description: |
+  All five languages build the ResponsiveGrid through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.responsivegrid.DeclaredGalleryColumns
   - title: In YAML
     yaml: specs/ui/explorer/components/responsive-grid/grids.yaml
   - title: "In Java"
+    tab: "Java · named areas"
     java: io.mateu.explorer.examples.components.grid.FluentResponsiveGrid
+code:
+  - {label: "C#", path: src/main/ports/components/responsive-grid/GalleryColumns.cs}
+  - {label: "TypeScript", path: src/main/ports/components/responsive-grid/gallery-columns.ts}
+  - {label: "Python", path: src/main/ports/components/responsive-grid/gallery_columns.py}
+  - {label: "Rust", path: src/main/ports/components/responsive-grid/gallery_columns.rs}
