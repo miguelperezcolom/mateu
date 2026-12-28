@@ -32,5 +32,10 @@
   "branching": {"class": "DeliveryWizard", "route": "branching", "expect": "Delivery|method", "kind": "ProgressBar"},
   "cross-step-state": {"class": "BookingWizard", "route": "cross-step-state", "expect": "Room booking|name", "kind": "ProgressBar"},
   "skippable-steps": {"class": "SignupWizard", "route": "skippable-steps", "expect": "Sign up|userName", "kind": "ProgressBar"},
-  "progress-styles": {"class": "RailTrip", "route": "progress-styles", "expect": "Lisbon", "kind": "ProgressSteps"}
+  "progress-styles": {"class": "RailTrip", "route": "progress-styles", "expect": "Lisbon", "kind": "ProgressSteps"},
+  "editable-view": {"area": "archetypes", "class": "WallLabelView", "route": "editable-view", "expect": "Edit", "kind": "Page"},
+  "dashboard": {"area": "archetypes", "class": "MuseumDashboard", "route": "dashboard", "expect": "Visitors", "kind": "Scoreboard"},
+  "auto-page": {"area": "behaviour", "class": "FrontDeskBoard", "route": "front-desk-board", "expect": "Arrivals", "kind": "Scoreboard"},
+  "column-inference": {"area": "behaviour", "class": "DenseForm", "route": "dense-form", "expect": "Email", "kind": "Page"},
+  "collection-detail": {"area": "archetypes", "class": "ArtistDirectory", "route": "collection-detail", "expect": "Search", "kind": "Page"}
 }
