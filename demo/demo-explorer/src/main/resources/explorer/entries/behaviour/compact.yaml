@@ -10,11 +10,19 @@ description: |
   `StyleConstants.COMPACT` applies the same to just part of a page.
 
   Try it: compare the heights of the two identical forms below.
+
+  [Compare the compact test](/explorer/contracts.html#compact) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Regular
     java: io.mateu.explorer.examples.behaviour.compact.RegularGuestForm
   - title: Compact
     java: io.mateu.explorer.examples.behaviour.compact.CompactGuestForm
 code:
+  - {label: "Java · test", path: target/contract-sources/compact/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/compact/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/compact/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/compact/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/compact/fixture.rs}
   - {label: "C#", path: src/main/ports/behaviour/compact/CompactGuestForm.cs}
   - {label: Python, path: src/main/ports/behaviour/compact/compact_guest_form.py}
