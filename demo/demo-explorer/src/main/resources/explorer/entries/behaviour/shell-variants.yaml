@@ -19,6 +19,10 @@ examples:
   - title: One app, seven shells
     java: io.mateu.explorer.examples.behaviour.shellvariants.ShellVariantsPreview
 code:
+  - {label: "C#", path: src/main/ports/behaviour/shell-variants/ShellApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/shell-variants/shell-variants.ts}
+  - {label: Python, path: src/main/ports/behaviour/shell-variants/shell_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/shell-variants/shell_app.rs}
   - {label: "Java · test", path: target/contract-sources/app-branding/fixture.java}
   - {label: "C# · test", path: target/contract-sources/app-branding/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/app-branding/fixture.ts}
@@ -27,7 +31,5 @@ code:
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/shellvariants/MenuOnTopApp.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/shellvariants/ReportsMenu.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/shellvariants/RailApp.java}
-  - {label: "C#", path: src/main/ports/behaviour/shell-variants/ShellApp.cs}
-  - {label: Python, path: src/main/ports/behaviour/shell-variants/shell_app.py}
   - {label: "C# · pages", path: src/main/ports/behaviour/shell-variants/Pages.cs}
   - {label: "Python · pages", path: src/main/ports/behaviour/shell-variants/pages.py}
