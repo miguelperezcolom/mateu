@@ -15,11 +15,17 @@ description: |
 
   The response tests check `actionId` for `ping` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The ports show the time in UTC. Java uses local server time.
 examples:
   - title: "Talk to the server"
     java: io.mateu.explorer.examples.behaviour.offlinebanner.ConnectionCheck
 wireCheck: ["actionId", "ping"]
 code:
+  - {label: "C#", path: src/main/ports/behaviour/offline-banner/ConnectionCheck.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/offline-banner/offline-banner.ts}
+  - {label: "Python", path: src/main/ports/behaviour/offline-banner/connection_check.py}
+  - {label: "Rust", path: src/main/ports/behaviour/offline-banner/connection_check.rs}
   - {label: "Java · response", path: target/contract-sources/wire-offline-banner/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-offline-banner/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-offline-banner/ResponseTest.ts}
