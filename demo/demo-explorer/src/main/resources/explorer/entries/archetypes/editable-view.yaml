@@ -7,10 +7,12 @@ description: |
   Extend `AutoEditableView<T>` (or `EditableView<View, Editor>` for two different models): a read-only
   view with an **Edit** button that flips into an editor (**Save** / **Cancel**) and back, in place. You
   write `load()` and `persist()`. Embedded `@Inline` in a larger page, each one edits on its own — the
-  partial-forms pattern. Java only: the ports have no editable views.
+  partial-forms pattern.
 
   [Compare the editable-view test](/explorer/contracts.html#editable-view) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  Rust implements EditableView directly. The other four use AutoEditableView.
 examples:
   - title: Wall label
     description: Press Edit, change the text, Save — the view flips back with the new values.
@@ -18,6 +20,10 @@ examples:
 pages:
   - {route: x/archetypes/editable-view, viewModel: io.mateu.explorer.examples.archetypes.editableview.WallLabelView}
 code:
+  - {label: "C#", path: src/main/ports/archetypes/editable-view/WallLabelView.cs}
+  - {label: "TypeScript", path: src/main/ports/archetypes/editable-view/editable-view.ts}
+  - {label: "Python", path: src/main/ports/archetypes/editable-view/wall_label_view.py}
+  - {label: "Rust", path: src/main/ports/archetypes/editable-view/wall_label_view.rs}
   - {label: "Java · test", path: target/contract-sources/editable-view/fixture.java}
   - {label: "C# · test", path: target/contract-sources/editable-view/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/editable-view/fixture.ts}
