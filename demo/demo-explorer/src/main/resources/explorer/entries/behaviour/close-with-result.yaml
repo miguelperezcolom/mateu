@@ -13,8 +13,17 @@ description: |
   Try it: press **Add contact**, type `Ada` and press **Check duplicates** — a dialog opens over
   the drawer; close it: the drawer is still there with `Ada`. Press **Save**: the drawer closes and
   the page shows *Last saved* `Ada`.
+
+  The response tests check `actionId` for `contactSaved` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Contacts
     java: io.mateu.explorer.examples.behaviour.overlayresult.ContactsPage
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-close-with-result/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-close-with-result/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-close-with-result/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-close-with-result/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-close-with-result/ResponseTest.rs}
   - {label: ContactEditor.java, path: src/main/java/io/mateu/explorer/examples/behaviour/overlayresult/ContactEditor.java}
+wireCheck: ["actionId", "contactSaved"]
