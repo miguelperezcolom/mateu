@@ -1,0 +1,91 @@
+# Mateu developer tools (browser extension)
+
+A **Mateu** tab in the developer tools of Chrome, Edge and Firefox, for any page drawn by Mateu 3.4 or later.
+
+- **Components**: the tree of what is on the page. Choose one there, with the picker or in the Elements panel, and see its
+  type, its id, the JSON the server sent for it, and the state and data that came with its view.
+- **Actions**: one line per request to Mateu (route, action, status, duration, size), with what was sent and answered.
+  Filter, clear, copy as JSON.
+
+It only reads. Nothing in Mateu or in the app changes, and nothing leaves the browser.
+
+## Install by hand
+
+There is nothing to build: the extension is this folder.
+
+**Chrome or Edge** (116 or later)
+
+1. Open `chrome://extensions` (`edge://extensions` in Edge) and turn on **Developer mode**.
+2. **Load unpacked**, and choose this folder.
+3. Open a Mateu page, open the developer tools and choose the **Mateu** tab (it may be under `»`).
+
+After changing a file, or pulling a new version, press the reload arrow of the extension there and open the developer tools again.
+
+**Firefox** (142 or later)
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. **Load Temporary Add-on…**, and choose the `manifest.json` of this folder.
+3. Open the developer tools on a Mateu page and choose the **Mateu** tab.
+
+Firefox forgets a temporary add-on when it closes: it has to be loaded again.
+
+## How sure the JSON is
+
+A page does not say which JSON each element was painted from, only its type and, often, its id. The panel says how it got there:
+
+| It says | When |
+|---|---|
+| Certain | The id is on one component only, or it is the only component of its type in that part of its view |
+| By position | It has no id, or a repeated one: there are as many elements as components, and they are taken in order |
+| Not certain | The numbers differ (a list paints one component once per row): the candidates are shown, none is chosen |
+| No JSON | The answer that drew it was not recorded, or the browser drew it by itself |
+
+The Vaadin renderers (Lumo and Aura) mark each view on the page. Primer, UI5 and SLDS do not, so there more components are
+"by position".
+
+## What it does not see
+
+- Requests made before the developer tools were opened. **Reload page** opens the page again as a new visit.
+- What the user has typed: it shows what the server sent last.
+- A stream (`/sse/`) until it ends.
+- What is inside an `<iframe>`. Its requests are listed, its components are not.
+- Screens that came from no request: a static bundle, or an answer given offline.
+- REST services the browser calls by itself: they are not requests to Mateu.
+
+## Privacy
+
+- No analytics, no remote code, no storage: closing the developer tools forgets everything.
+- Credentials are taken out **before** a request is kept, so they cannot be shown, found or copied: values under names such as
+  `password`, `token`, `authorization`, `cookie` or `apiKey`, those of password fields whatever their name, tokens inside texts,
+  and what is typed to confirm who the user is. No header is read. Files sent are not kept.
+- Everything else is shown as it travels, **personal data included**. Look at what you copy before you share it. A secret under
+  an ordinary name (`code2: "…"`) cannot be recognised.
+
+## Permissions
+
+None are asked for: no hosts, no tabs, no storage, no content script.
+
+| What it uses | What for |
+|---|---|
+| `devtools_page` | The tab. It works only on the page whose developer tools are open |
+| `devtools.network` | The requests to `/mateu/v3/…` and their answers. Any other is passed over by its url |
+| `devtools.inspectedWindow.eval` | Runs `page/agent.js` in the page: reads `data-mateu-type` and `data-mateu-id`, draws the highlight, picks |
+
+## The code
+
+Plain JavaScript modules, no dependencies.
+
+| File | |
+|---|---|
+| `core/requests.js` | What a Mateu request is, and reading it |
+| `core/redact.js` | Taking credentials out |
+| `core/model.js` | What the server has sent for each view |
+| `core/match.js` | From an element to its JSON |
+| `page/agent.js` | The only code that runs in the page |
+| `recorder.js`, `devtools.js` | The recording, from the moment the developer tools open |
+| `panel/` | The tab. What comes from outside is always written as text |
+
+```sh
+npm test                                  # the pure parts (Node 22 or later)
+npx web-ext lint --ignore-files test      # Firefox's checks
+```
