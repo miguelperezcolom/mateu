@@ -11,6 +11,16 @@ description: |
 
   Try it: press **Arrival** — *Guests* goes up; press **Check time** — the section title gains
   *checked at …* while the count stays.
+
+  The response tests check `fieldId` for `guests` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: An occupancy counter
     java: io.mateu.explorer.examples.behaviour.returnstate.OccupancyCounter
+wireCheck: ["fieldId", "guests"]
+code:
+  - {label: "Java · response", path: target/contract-sources/wire-return-state/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-return-state/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-return-state/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-return-state/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-return-state/ResponseTest.rs}
