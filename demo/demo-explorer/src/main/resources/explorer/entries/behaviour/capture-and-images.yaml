@@ -14,12 +14,16 @@ description: |
 
   The response tests check `stereotype` for `signature` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The TypeScript and Rust tabs show the Proof of delivery example using the server APIs.
 examples:
   - title: Capture — signature and photo
     java: io.mateu.explorer.examples.behaviour.captureandimages.DeliveryProof
   - title: Upload — image and file
     java: io.mateu.explorer.examples.behaviour.captureandimages.ProductImages
 code:
+  - {label: "TypeScript", path: src/main/ports/behaviour/capture-and-images/delivery-proof.ts}
+  - {label: "Rust", path: src/main/ports/behaviour/capture-and-images/delivery_proof.rs}
   - {label: "Java · response", path: target/contract-sources/wire-capture-and-images/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-capture-and-images/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-capture-and-images/ResponseTest.ts}
