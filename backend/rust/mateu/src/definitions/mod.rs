@@ -236,7 +236,7 @@ impl<'a> Exchange<'a> {
             _ => client,
         };
         let title = self.window_title(&seen.layout, &state, entry);
-        let mut component = drawing.authored(&seen.layout);
+        let mut component = nodes::painted(drawing.authored(&seen.layout));
         if wraps {
             let id: String = norm(&rq.route).chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect();
             let whole = seen.layout["type"] == "Form" && seen.layout["template"]["type"] == "MessagePage";
