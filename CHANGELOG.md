@@ -8,6 +8,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.9.0] - 2026-12-28
+Stability: noted bugs and updated dependencies. No new features.
+
 ### Fixed
 
 - Java and .NET: a page with a form that holds one of its own class (a note and the one it answers), or two that
