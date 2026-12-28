@@ -74,7 +74,8 @@ Adding an entry touches **no shared file**: no menu, no routes.yaml, no index. C
 
    An example's code is, automatically, its `yaml:` file, the source of its `java:` class or the
    `layout:`/`viewModel:` of its page. The `code:` extras go with the FIRST `java:` example (else the
-   first of all): put the declarative Java one first, it is what the other languages mirror.
+   first of all): put the declarative Java one first, it is what the other languages mirror. Where the
+   examples are tabs, the drawer also has the files of the others that show the same thing.
 
 2. **The example files**, at these conventional places (one folder per entry, so nobody collides):
    - YAML: `src/main/resources/specs/ui/explorer/<area>/<id>/…yaml` — a partial is `content: [...]`;

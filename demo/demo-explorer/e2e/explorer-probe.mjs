@@ -160,8 +160,8 @@ const probe = async (entry) => {
   if (entry.notDemonstrable && !body.includes('Not demonstrable live')) problems.push('no "not demonstrable" notice')
   if (entry.codeFiles > 0 && !problems.length) {
     try {
-      await page.getByRole('button', { name: 'View code', exact: true }).first().click({ timeout: 5000 })
-      const code = page.locator('explorer-code-view pre code').first()
+      await page.getByRole('button', { name: 'View code', exact: true }).filter({ visible: true }).first().click({ timeout: 5000 })
+      const code = page.locator('explorer-code-view pre code').filter({ visible: true }).first() // the open tab
       await code.waitFor({ timeout: 10000 })
       const text = await code.textContent()
       if (text.length < 40 || text.includes('could not be read')) problems.push('the code is (almost) empty')

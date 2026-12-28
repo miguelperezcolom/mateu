@@ -30,7 +30,27 @@ public final class ExampleTabs {
     return labels;
   }
 
-  /** The order they are shown in: Java with annotations, Java with components, YAML, the rest. */
+  /**
+   * The code to read with an example: its own first of all and, where the examples are tabs, that of
+   * the others that show the same thing (labelled with the language only, or with the same words
+   * before the {@code ·}: "Groups · YAML", "Groups · annotations").
+   */
+  static List<Entry.CodeFile> code(Entry entry, int index) {
+    var labels = of(entry);
+    var files = new java.util.LinkedHashSet<>(entry.codeOf(index));
+    for (int i = 0; i < labels.size(); i++) {
+      if (family(labels.get(i)).equals(family(labels.get(index)))) {
+        files.addAll(entry.codeOf(i));
+      }
+    }
+    return List.copyOf(files);
+  }
+
+  private static String family(String label) {
+    return CodeTabs.isLanguage(label) ? "" : label.split(" · ", 2)[0];
+  }
+
+  /** The order they are shown in: Java with annotations, YAML, Java with components, the rest. */
   static List<Integer> order(List<String> labels) {
     var order = new ArrayList<Integer>();
     for (int i = 0; i < labels.size(); i++) {

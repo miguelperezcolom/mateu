@@ -10,14 +10,19 @@ import java.util.stream.Collectors;
 
 /**
  * The Code tabs of an entry, in the order somebody compares them: the same screen in every language
- * (Java with annotations first), then Java built with components, then YAML, then any other file.
+ * (Java with annotations first) and in YAML, then Java built with components, then any other file.
  */
 final class CodeTabs {
 
   private static final List<String> ORDER =
-      List.of("Java · annotations", "C#", "TypeScript", "Python", "Rust", "Java · components", "YAML");
+      List.of("Java · annotations", "C#", "TypeScript", "Python", "Rust", "YAML", "Java · components");
 
   private CodeTabs() {}
+
+  /** A label that says only the language: the entry shows one thing, written in several ways. */
+  static boolean isLanguage(String label) {
+    return ORDER.contains(label);
+  }
 
   /** Every file with the label of its tab. Files that share a label also say their name. */
   static Map<CodeFile, String> of(List<CodeFile> files) {
@@ -25,6 +30,21 @@ final class CodeTabs {
     files.stream()
         .sorted(Comparator.comparingInt(f -> place(kind(f))))
         .forEach(f -> kinds.put(f, kind(f)));
+    if (!kinds.containsValue("Java · annotations")) {
+      return named(javaFirst(kinds));
+    }
+    return named(kinds);
+  }
+
+  /** What no annotation declares is read first in the Java that builds it. */
+  private static Map<CodeFile, String> javaFirst(Map<CodeFile, String> kinds) {
+    var ordered = new LinkedHashMap<CodeFile, String>();
+    kinds.forEach((f, k) -> { if ("Java · components".equals(k)) ordered.put(f, k); });
+    kinds.forEach(ordered::putIfAbsent);
+    return ordered;
+  }
+
+  private static Map<CodeFile, String> named(Map<CodeFile, String> kinds) {
     var times = kinds.values().stream().collect(Collectors.groupingBy(k -> k, Collectors.counting()));
     kinds.replaceAll((file, kind) -> times.get(kind) > 1 ? kind + " · " + name(file) : kind);
     return kinds;

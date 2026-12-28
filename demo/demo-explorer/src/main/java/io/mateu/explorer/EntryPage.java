@@ -192,10 +192,22 @@ public class EntryPage implements ComponentTreeSupplier {
       return Message.error("There is no code to show");
     }
     var index = number.intValue();
-    var labels = CodeTabs.of(found.codeOf(index));
+    // every way to write it, opened at the one of this example
+    var labels = CodeTabs.of(ExampleTabs.code(found, index));
+    var own = CodeTabs.of(found.codeOf(index)).keySet().stream().findFirst().orElse(null);
     var tabs = new ArrayList<Tab>();
-    labels.forEach((file, label) -> tabs.add(new Tab(literal(label), CodeView.of(file))));
-    var title = index < found.examples().size() ? found.examples().get(index).title() : null;
+    labels.forEach(
+        (file, label) ->
+            tabs.add(
+                Tab.builder()
+                    .label(literal(label))
+                    .content(CodeView.of(file))
+                    .active(file.equals(own))
+                    .build()));
+    var title =
+        index < found.examples().size() && ExampleTabs.of(found).isEmpty()
+            ? found.examples().get(index).title()
+            : null;
     return Drawer.builder()
         .id("code")
         .headerTitle(literal(found.title()))
