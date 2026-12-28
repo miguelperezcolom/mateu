@@ -3,9 +3,19 @@ area: components
 group: layout
 title: Board & dashboard layouts
 covers: [component:BoardLayout, component:BoardLayoutRow, component:BoardLayoutItem, component:DashboardLayout, component:DashboardPanel]
+description: |
+  All five languages build the BoardLayout through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.boardanddashboardlayout.DeclaredMuseumBoard
   - title: In YAML
     yaml: specs/ui/explorer/components/board-and-dashboard-layout/boards.yaml
   - title: "A DashboardLayout in Java, with a clickable tile"
     description: "Click the **Occupancy** tile."
+    tab: "Java · dashboard"
     java: io.mateu.explorer.examples.components.boards.FluentDashboardLayout
+code:
+  - {label: "C#", path: src/main/ports/components/board-and-dashboard-layout/MuseumBoard.cs}
+  - {label: "TypeScript", path: src/main/ports/components/board-and-dashboard-layout/museum-board.ts}
+  - {label: "Python", path: src/main/ports/components/board-and-dashboard-layout/museum_board.py}
+  - {label: "Rust", path: src/main/ports/components/board-and-dashboard-layout/museum_board.rs}
