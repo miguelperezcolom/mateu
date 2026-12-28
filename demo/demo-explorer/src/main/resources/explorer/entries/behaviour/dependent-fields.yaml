@@ -10,9 +10,18 @@ description: |
 
   Try it: change **Country** to *France* and open **City** — it offers French cities; change
   **Quantity** to 3 and the **Total** becomes 30.
+
+  The response tests check `type` for `OnValueChange` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: An order line
     java: io.mateu.explorer.examples.behaviour.dependentfields.OrderLineForm
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-dependent-fields/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-dependent-fields/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-dependent-fields/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-dependent-fields/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-dependent-fields/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/behaviour/dependent-fields/OrderLineForm.cs}
   - {label: Python, path: src/main/ports/behaviour/dependent-fields/order_line_form.py}
+wireCheck: ["type", "OnValueChange"]
