@@ -11,10 +11,19 @@ description: |
 
   Try it: in the framed app press the round button at the bottom right, type `ada` and pick *Ada
   Lovelace* — you land on *Guests*.
+
+  The response tests check `src` for `/x/behaviour/chromeless` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: A kiosk app
     java: io.mateu.explorer.examples.behaviour.chromeless.KioskPreview
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-chromeless/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-chromeless/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-chromeless/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-chromeless/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-chromeless/ResponseTest.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/chromeless/KioskApp.java}
   - {label: "C#", path: src/main/ports/behaviour/chromeless/KioskApp.cs}
   - {label: Python, path: src/main/ports/behaviour/chromeless/kiosk_app.py}
+wireCheck: ["src", "/x/behaviour/chromeless"]
