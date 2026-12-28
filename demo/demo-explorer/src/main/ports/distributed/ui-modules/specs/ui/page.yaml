@@ -1,0 +1,8 @@
+type: Form
+title: Helpdesk module
+content:
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/helpdesk
+    route: ""
+    consumedRoute: "_empty"
+    resolve: CLIENT

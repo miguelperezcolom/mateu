@@ -17,10 +17,18 @@ description: |
   there. **Try it:** start the remotes (README, "Run the distributed examples") and open the Java
   remote's `/helpdesk`; press *Close one* — it runs in the module's class, inside the remote's process.
   Remove `mateu.ui.modules` from its `application.properties` and `/helpdesk` is gone.
+
+  The in-process JAR registration is specific to Java. The five layout tests show how a client embeds the mounted helpdesk.
 examples:
   - title: The helpdesk module, served by the app that mounted it
     java: io.mateu.explorer.examples.distributed.uimodules.HelpdeskModule
 code:
+  - {label: "YAML · layout", path: src/main/ports/distributed/ui-modules/specs/ui/page.yaml}
+  - {label: "Java · layout", path: src/main/ports/distributed/ui-modules/UiModulesTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/ui-modules/UiModulesTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/ui-modules/ui_modules.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/ui-modules/ui_modules.py}
+  - {label: "Rust · layout", path: src/main/ports/distributed/ui-modules/ui_modules.rs}
   - {label: "Java · the module's screen", path: remotes/helpdesk-ui/src/main/java/com/acme/helpdesk/ui/HelpdeskHome.java}
   - {label: "pom.xml · the module", path: remotes/helpdesk-ui/pom.xml}
   - {label: "application.properties · the consumer", path: remotes/java-remote/src/main/resources/application.properties}
