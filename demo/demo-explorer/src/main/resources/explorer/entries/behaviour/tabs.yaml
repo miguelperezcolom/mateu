@@ -17,10 +17,12 @@ examples:
   - title: A tabbed profile
     java: io.mateu.explorer.examples.behaviour.tabs.GuestProfileTabs
 code:
+  - {label: "C#", path: src/main/ports/behaviour/tabs/GuestProfileTabs.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/tabs/guest-profile.ts}
+  - {label: Python, path: src/main/ports/behaviour/tabs/guest_profile_tabs.py}
+  - {label: "Rust", path: src/main/ports/behaviour/tabs/guest_profile_tabs.rs}
   - {label: "Java · test", path: target/contract-sources/tabs/fixture.java}
   - {label: "C# · test", path: target/contract-sources/tabs/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/tabs/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/tabs/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/tabs/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/tabs/GuestProfileTabs.cs}
-  - {label: Python, path: src/main/ports/behaviour/tabs/guest_profile_tabs.py}
