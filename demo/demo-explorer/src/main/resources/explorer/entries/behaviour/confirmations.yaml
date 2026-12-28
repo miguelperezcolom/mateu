@@ -10,6 +10,15 @@ description: |
 
   Try it: press **Release room** and answer **Keep it** — nothing happens; press it again and answer
   **Release it** — the toast confirms.
+
+  [Compare the action-extras test](/explorer/contracts.html#action-extras) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Release a room
     java: io.mateu.explorer.examples.behaviour.confirmations.RoomRelease
+code:
+  - {label: "Java · test", path: target/contract-sources/action-extras/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/action-extras/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/action-extras/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/action-extras/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/action-extras/fixture.rs}
