@@ -12,6 +12,6 @@ impl CommandsPanel {
 
     #[button(label = "Announce")]
     fn announce(&self) -> Vec<UiCommand> {
-        vec![UiCommand::announce("Three new arrivals"), UiCommand::announce("Room 214 is not ready")]
+        vec![UiCommand::announce("Three new arrivals"), UiCommand::announce_assertive("Room 214 is not ready")]
     }
 }
