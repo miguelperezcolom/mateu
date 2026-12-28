@@ -144,17 +144,19 @@ impl Drawing<'_> {
         out
     }
 
-    pub(crate) fn content_slot(&self, key: &str, fallback: Option<&str>) -> Node {
-        let text = self.mateu.0.slot_text.as_ref().and_then(|resolve| resolve(key, self.request)).or_else(|| self.opt_t(said(fallback))).unwrap_or_default();
+    /// The text of a slot. Nothing when neither the host nor the fallback says any: the slot is not painted.
+    pub(crate) fn content_slot(&self, key: &str, fallback: Option<&str>) -> Option<Node> {
+        let text = self.mateu.0.slot_text.as_ref().and_then(|resolve| resolve(key, self.request)).or_else(|| self.opt_t(said(fallback)));
+        let text = text.filter(|t| !t.trim().is_empty())?;
         let id: String = key.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
-        Node::new("Text", json!({"text": text, "container": "div"})).id(&format!("slot_{id}"))
+        Some(Node::new("Text", json!({"text": text, "container": "div"})).id(&format!("slot_{id}")))
     }
 
     /// Nothing for a component that is not there.
     pub fn map_field(&self, field: &FieldMeta, page: &dyn Model, read_only: bool) -> Option<Value> {
         let id = format!("{}{}", self.prefix, field.id);
         if let Some(slot) = &field.content_slot {
-            return Some(self.content_slot(&slot.key, slot.fallback.as_deref()).style("width: 100%;").done());
+            return self.content_slot(&slot.key, slot.fallback.as_deref()).map(|text| text.style("width: 100%;").done());
         }
         if field.embedded_list().is_some() {
             return self.island_of_list(field, page, &[]);

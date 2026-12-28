@@ -12,7 +12,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 - TypeScript keeps an explicit YAML Form template when a route also binds a view model, including after an action.
 - Python resolves date annotations on calendar days and heatmap cells during reflection.
-- Rust renders a text fallback for a content slot declared on a field or in YAML.
+- Rust renders a text fallback for a content slot declared on a field or in YAML, and nothing where there is no text.
 
 ### Added
 

@@ -702,6 +702,7 @@ url of a source needs `.self_base_url(…)` or `MATEU_SELF_BASE_URL`; `.environm
 
 A slot displays text supplied by the host. The server ignores the value of the annotated field.
 When there is no resolver or it returns `None`, the server translates and displays the fallback.
+A slot with no text at all, neither its own nor a fallback, is not painted.
 
 ```rust
 use mateu::prelude::*;
@@ -802,7 +803,8 @@ fn build() -> Result<Mateu, Box<dyn std::error::Error>> {
 Compared with the [parity matrix](/reference/parity/), this preview does not have:
 
 - **MCP** (the authoring plane and the live push of screens);
-- **micro frontends** (remote menus and embedded views of another service);
+- **micro frontends** (remote menus and embedded views of another service), nor content slots filled by a
+  [content service](/java-ui-definition/components/content-slot/): the host gives their text;
 - **static bundles** (the export to plain files);
 - **server-side sign-in** (the browser session kept by your backend);
 - **offline** use;

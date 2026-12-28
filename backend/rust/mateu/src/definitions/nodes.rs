@@ -221,6 +221,32 @@ fn grown(children: &mut [Value], grows: &Value) {
     }
 }
 
+/// Marks what takes no place on the page. It is taken out at the end, once every child has had the style of its position.
+const UNPAINTED: &str = "$unpainted";
+
+fn is_unpainted(value: &Value) -> bool {
+    value.get(UNPAINTED).is_some()
+}
+
+/// Takes the content slots with nothing to say out of what was drawn.
+pub fn painted(mut drawn: Value) -> Value {
+    fn clean(value: &mut Value) {
+        match value {
+            Value::Array(many) => {
+                many.retain(|v| !is_unpainted(v));
+                many.iter_mut().for_each(clean);
+            }
+            Value::Object(members) => {
+                members.retain(|_, v| !is_unpainted(v));
+                members.values_mut().for_each(clean);
+            }
+            _ => {}
+        }
+    }
+    clean(&mut drawn);
+    if is_unpainted(&drawn) { Node::around(bare("Div", json!({}))).done() } else { drawn }
+}
+
 impl Drawing<'_> {
     pub fn authored(&self, node: &Value) -> Value {
         let empty = Json::new();
@@ -232,8 +258,9 @@ impl Drawing<'_> {
             "Form" if node.get("template").is_some_and(|t| !t.is_null()) => return self.authored(&templates::laid_out(node).into()),
             "FoldoutLayout" => return self.authored_foldout(node),
             "ContentSlot" => {
-                let slot = self.content_slot(node.get("key").and_then(Value::as_str).unwrap_or_default(), node.get("fallback").and_then(Value::as_str));
-                return ENVELOPE.iter().fold(slot, |out, name| out.set(name, node.get(*name).filter(|v| !v.is_null()).cloned())).done();
+                let text = self.content_slot(node.get("key").and_then(Value::as_str).unwrap_or_default(), node.get("fallback").and_then(Value::as_str));
+                let Some(text) = text else { return json!({UNPAINTED: true}) };
+                return ENVELOPE.iter().fold(text, |out, name| out.set(name, node.get(*name).filter(|v| !v.is_null()).cloned())).done();
             }
             "MicroFrontend" => {
                 let props: Json = node.iter().filter(|(k, _)| *k != "type" && *k != "id" && *k != "slot").map(|(k, v)| (k.clone(), v.clone())).collect();
