@@ -1,6 +1,6 @@
 {
- "tag": "v3.6.0",
- "base": "https://cdn.jsdelivr.net/gh/miguelperezcolom/mateu@v3.6.0/backend/shared/frontend/vaadin-lit/src/main/resources/static/",
+ "tag": "v3.7.0",
+ "base": "https://cdn.jsdelivr.net/gh/miguelperezcolom/mateu@v3.7.0/backend/shared/frontend/vaadin-lit/src/main/resources/static/",
  "index": "_index.html",
  "files": [
   "assets/AxiosMateuApiClient.js",
@@ -89,7 +89,7 @@
   "assets/mateu-signature-pad.js": "282acc06d1a4ddb5beb8d24abdfef5e0306279d3414984eb069342b5016bdfc1",
   "assets/mateu-task-center.js": "658957336a00643396354d2139783a887fdd8f912bbaa847106ea7df6e31c810",
   "assets/mateu-theme.js": "dc07cadf7579b641392b17fd663f3dfa39bdafb838092f32a66e6480b5a9b6cf",
-  "assets/mateu-vaadin.js": "1e7693a5a3086c0d410a462cbc5f5cf604202b138af28f921af477179195393f",
+  "assets/mateu-vaadin.js": "037aa2fe6d4781a7e4b3693ca60679dc92e1a96f196a9c651fbbeabd7543534e",
   "assets/mateu-workflow.js": "ae37a5748f9c3ff011c6692fba782b7424d0aec065c2ba96752be91a8e89a93c",
   "assets/messageToast.js": "34a12bdee26c0023f67f7e8c4fa32aefa19721fa097df671ee5863cd3b3281d2",
   "assets/neutralChrome.js": "10748f810cca62dcfc36296ee28aa0aebcab4c3abbfc80f1fc4fb03bc23236ca",

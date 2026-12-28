@@ -55,6 +55,9 @@ Python put the sources first: `PYTHONPATH=../../backend/python uvicorn main:app 
 The TypeScript starter resolves `@mateu-io/server` to `backend/typescript` (a `file:` dependency; build
 that package first: `cd backend/typescript && npm ci && npm run build`).
 
+Rust (a preview) has its sample beside its crates, in [`backend/rust/starter`](../backend/rust/starter): it uses them by
+their path until they are on crates.io.
+
 ## What CI checks
 
 `.github/workflows/examples.yml` compiles every Java starter against the reactor build, boots each

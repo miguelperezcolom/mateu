@@ -23,7 +23,7 @@ Product CRUD, plus `AGENTS.md`/`CLAUDE.md` for AI assistants):
   ```
 - **Copy a starter**: https://github.com/miguelperezcolom/mateu/tree/master/starters —
   `spring-mvc`, `spring-webflux`, `quarkus`, `micronaut`, `helidon-mp` (Java), `dotnet`, `python`,
-  `yaml` (UI as data, Spring Boot, no UI code), `static` (UI as data, no backend). Each builds on
+  `rust` (preview; builds only inside a clone of Mateu), `yaml` (UI as data, Spring Boot, no UI code), `static` (UI as data, no backend). Each builds on
   its own; CI compiles and boots every one.
 
 YAML-only / static projects need no annotation processor → **mateu-yaml** skill. C# / Python →

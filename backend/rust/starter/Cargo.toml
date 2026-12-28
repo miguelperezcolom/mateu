@@ -1,0 +1,18 @@
+[package]
+name = "mateu-starter-rust"
+description = "A minimal Mateu app in Rust: an app shell, a home page and a form."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[dependencies]
+# The sources of this repository, until the crate is on crates.io.
+mateu = { path = "../mateu" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[dev-dependencies]
+serde_json = "1"
+
+# A project of its own, wherever it is copied.
+[workspace]

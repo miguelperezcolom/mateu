@@ -1,0 +1,42 @@
+//! The request being answered: who asks, from where. It is passed, never global.
+
+/// The caller, as the host's authentication says. Mateu reads no tokens and trusts no header by itself.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Identity {
+    pub name: String,
+    pub roles: Vec<String>,
+    pub groups: Vec<String>,
+    pub scopes: Vec<String>,
+    pub permissions: Vec<String>,
+}
+
+impl Identity {
+    pub fn named(name: impl Into<String>) -> Self {
+        Self { name: name.into(), ..Self::default() }
+    }
+    pub fn roles(mut self, roles: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.roles = roles.into_iter().map(Into::into).collect();
+        self
+    }
+    pub fn groups(mut self, groups: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.groups = groups.into_iter().map(Into::into).collect();
+        self
+    }
+    pub fn scopes(mut self, scopes: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.scopes = scopes.into_iter().map(Into::into).collect();
+        self
+    }
+    pub fn permissions(mut self, permissions: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.permissions = permissions.into_iter().map(Into::into).collect();
+        self
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct RequestContext {
+    pub identity: Option<Identity>,
+    pub locale: Option<String>,
+    /// The path the UI is mounted at, with no trailing slash.
+    pub base_url: String,
+    pub correlation_id: String,
+}

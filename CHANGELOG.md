@@ -8,6 +8,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.8.0] - 2026-12-28
+Screens in Rust: a fifth server for the same renderers, as a preview.
+
+### Added
+
+- A Rust server (**preview**): a struct is a screen, served on axum to the same renderers. Crates `mateu` and
+  `mateu-macros`; manual at [mateu.io/rust-user-manual](https://mateu.io/rust-user-manual/).
+
 ## [3.7.0] - 2026-12-27
 Plainer screens: colour as a background or a dot, never as a bar on the edge; rows that open wherever you click them, and a loading placeholder with the page's own shape.
 

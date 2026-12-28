@@ -133,6 +133,25 @@ updates:
       python-all:
         patterns: ["*"]
 
+  # ── Rust port (cargo) and its starter ───────────────────────────
+  - package-ecosystem: cargo
+    directory: "/backend/rust"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      rust-all:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: "/backend/rust/starter"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      rust-starter-all:
+        patterns: ["*"]
+
   # ── .NET port (NuGet, central package management) ───────────────
   - package-ecosystem: nuget
     directory: "/backend/dotnet"

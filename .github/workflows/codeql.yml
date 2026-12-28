@@ -66,6 +66,9 @@ jobs:
         # solution, so the analysis sees exactly what ships in the NuGet packages.
         - language: csharp
           build-mode: manual
+        # The Rust port (backend/rust, crates.io `mateu`). Rust has no other build mode than none.
+        - language: rust
+          build-mode: none
         # CodeQL supports the following values keywords for 'language': 'c-cpp', 'csharp', 'go', 'java-kotlin', 'javascript-typescript', 'python', 'ruby', 'swift'
         # Use `c-cpp` to analyze code written in C, C++ or both
         # Use 'java-kotlin' to analyze code written in Java, Kotlin or both
@@ -81,6 +84,12 @@ jobs:
         persist-credentials: false
 
     - uses: ./.github/actions/self-hosted-setup
+
+    # CodeQL reads Rust with cargo: rustup is installed where a runner has none.
+    - if: matrix.language == 'rust'
+      uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+      with:
+        toolchain: 1.100.1
 
     # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL

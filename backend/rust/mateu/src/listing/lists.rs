@@ -1,0 +1,538 @@
+//! From a request to the list it is for, and what is done of it.
+
+use super::columns::HISTORY;
+use super::erased::Abilities;
+use super::islands::Island;
+use super::records::Form;
+use super::search::wire_row;
+use super::{Offer, id_in, text_of};
+use crate::Model;
+use crate::component::Json;
+use crate::core::access;
+use crate::core::build::obj;
+use crate::core::drawing::{Drawing, RecordMode};
+use crate::core::fields::NESTED_ACTION;
+use crate::core::increment::Increment;
+use crate::core::registry::normalize_route;
+use crate::core::request::{Answer, Exchange};
+use crate::core::rows;
+use crate::core::sync::Outcome;
+use crate::definitions::{REST_FETCH, options_of_a_record};
+use crate::effect::{ActionError, Effect, Forbidden, Record, UserError};
+use crate::meta::TypeMeta;
+use serde_json::{Value, json};
+use std::sync::Arc;
+
+pub const BULK: &str = "action-on-row-";
+pub const ON_RECORD: &str = "action-on-view-";
+const SELECTED: &str = "crud_selected_items";
+/// As many as an export has.
+const MAX_SELECTED: usize = 10_000;
+
+/// Asked before any page is made: a route or an action of a list is answered here.
+pub async fn before(exchange: Exchange<'_>) -> Answer {
+    match Served::of(exchange)? {
+        Some(list) => list.run().await.map(Some),
+        None => Ok(None),
+    }
+}
+
+/// A list where a request finds it.
+#[derive(Clone)]
+pub struct Served<'a> {
+    pub ex: Exchange<'a>,
+    pub meta: &'static TypeMeta,
+    /// Its own route: its records are under it.
+    pub base: String,
+    /// What the route says the list is about: the parameters of every page it is under.
+    pub params: Json,
+    /// What the page that embeds it says it is about, as it was sealed.
+    pub scope: Json,
+    /// Its place in a page that embeds it.
+    pub island: Option<Island>,
+    /// The titles already on the screen.
+    pub titles: Vec<String>,
+}
+
+/// What of a list a route names.
+enum At {
+    List,
+    Record(Form),
+}
+
+impl<'a> Served<'a> {
+    pub fn new(ex: Exchange<'a>, meta: &'static TypeMeta, base: &str) -> Self {
+        let base = format!("/{}", normalize_route(base));
+        Self { ex, meta, base, params: Json::new(), scope: Json::new(), island: None, titles: vec![] }
+    }
+
+    fn of(ex: Exchange<'a>) -> Result<Option<Self>, ActionError> {
+        let (registry, rq) = (ex.mateu.registry(), ex.rq);
+        if let Some(list) = Self::in_a_page(ex)? {
+            return Ok(Some(list));
+        }
+        let named = rq.server_side_type.as_deref().and_then(|n| registry.by_name(n).or_else(|| registry.part(n)));
+        if let Some(page) = named.or_else(|| ex.routed()).filter(|p| p.is_list())
+            && let Some(place) = ex.place_of(page)
+        {
+            let mut list = Self::new(ex, page, &place.path);
+            (list.params, list.titles) = (place.parameters, place.titles);
+            return Ok(Some(list));
+        }
+        let under = registry.resolve_by_prefix(&rq.route).filter(|(page, _)| page.is_list() && named.is_none_or(|n| n.is(page)));
+        if let Some((page, prefix)) = under {
+            let mut list = Self::new(ex, page, &prefix);
+            list.params = registry.at(&prefix).map(|(_, params)| params).unwrap_or_default();
+            return Ok(Some(list));
+        }
+        let Some(page) = named.filter(|n| n.is_list()) else { return Ok(None) };
+        let Some(route) = &page.route else {
+            return Err(Forbidden(format!("{} has no address: only the page that embeds it opens it", page.name)).into());
+        };
+        Ok(Some(Self::new(ex, page, route)))
+    }
+
+    pub fn drawing(&self) -> Drawing<'a> {
+        let Exchange { mateu, request, rq } = self.ex;
+        let mut drawing = Drawing::new(mateu, request, &rq.route);
+        drawing.scope = self.params.clone();
+        drawing
+    }
+
+    pub fn hides(&self, title: &str) -> bool {
+        self.island.is_some() || self.titles.iter().any(|t| t.trim().eq_ignore_ascii_case(title.trim()))
+    }
+
+    /// The route a list is drawn for: its own when it has records to open.
+    pub fn shown_at(&self, records: bool) -> String {
+        if records { self.base.clone() } else { self.ex.rq.consumed_route.clone().unwrap_or_else(|| "_empty".into()) }
+    }
+
+    pub fn at(&self, id: &str) -> String {
+        format!("{}/{id}", self.base.trim_end_matches('/'))
+    }
+
+    fn place(&self) -> At {
+        let path = format!("/{}", self.ex.rq.path());
+        let inner = self.island.as_ref().map(|i| i.inner.as_str()).or(path.strip_prefix(self.base.trim_end_matches('/')));
+        let rest = inner.and_then(|r| r.strip_prefix('/')).unwrap_or_default();
+        let mut segments = rest.split('/').map(crate::core::registry::decoded);
+        match (segments.next().filter(|s| !s.is_empty()), segments.next().as_deref()) {
+            (None, _) => At::List,
+            (Some(new), None) if new == "new" => At::Record(Form::new()),
+            (Some(id), Some("edit")) => At::Record(Form::of(RecordMode::Edit, &id)),
+            (Some(id), _) => At::Record(Form::of(RecordMode::View, &id)),
+        }
+    }
+
+    fn refused(&self) -> ActionError {
+        Forbidden(format!("the address of a record of {} is not for the caller", self.meta.name)).into()
+    }
+
+    /// Refuses a record whose address is closed to the caller. A store may find record 7 under 07: its own id counts.
+    pub async fn ensure_reachable(&self, list: &dyn Model, id: &str, edits: bool) -> Result<(), ActionError> {
+        if !self.ex.opens_record(self.meta, &self.base, id, edits) {
+            return Err(self.refused());
+        }
+        self.ensure_not_of_another(list, id, edits).await
+    }
+
+    /// The same for an id that may be of no record yet: only one that is there counts.
+    pub async fn ensure_not_of_another(&self, list: &dyn Model, id: &str, edits: bool) -> Result<(), ActionError> {
+        if !self.ex.closes_something() {
+            return Ok(());
+        }
+        // A store that fails says so when it is asked for the record itself.
+        let Ok(Some(record)) = self.find(list, id, false).await else { return Ok(()) };
+        let own = list.facets().crud.map_or_else(|| super::id_of(&*record), |c| c.id_of(&*record));
+        let open = |id: &str| self.ex.opens_record(self.meta, &self.base, id, edits);
+        if open(id) && own.is_none_or(|own| open(&own)) { Ok(()) } else { Err(self.refused()) }
+    }
+
+    pub fn ensure_may_create(&self) -> Result<(), ActionError> {
+        if self.ex.opens_new(self.meta, &self.base) { Ok(()) } else { Err(self.refused()) }
+    }
+
+    /// Every record a request names, wherever it does.
+    fn named(&self) -> Vec<String> {
+        let rq = self.ex.rq;
+        let none = Json::new();
+        let initiator = rq.parameters.get("initiatorState").and_then(Value::as_object).unwrap_or(&none);
+        let said =
+            [rq.component_state.get("_recordId"), rq.component_state.get("id"), rq.parameters.get("id"), initiator.get("_recordId"), initiator.get("id")];
+        let mut out: Vec<String> = said.into_iter().flatten().map(text_of).filter(|id| !id.trim().is_empty()).collect();
+        out.dedup();
+        out
+    }
+
+    /// The record a request is about, and whether it is a new one.
+    fn which(&self, at: &At) -> (Option<String>, bool) {
+        match at {
+            At::Record(form) => (form.id.clone(), form.id.is_none()),
+            At::List => (self.named().into_iter().next(), false),
+        }
+    }
+
+    /// Before the application's code runs for the page of a record: all the ones the request names have to be open.
+    async fn ensure_page_reachable(&self, list: &dyn Model, id: Option<&str>, is_new: bool) -> Result<(), ActionError> {
+        let named: Vec<String> = id.map(String::from).into_iter().chain(self.named()).collect();
+        if is_new || named.is_empty() {
+            self.ensure_may_create()?;
+        }
+        for id in &named {
+            if is_new { self.ensure_not_of_another(list, id, false).await? } else { self.ensure_reachable(list, id, false).await? }
+        }
+        Ok(())
+    }
+
+    pub fn shown(&self, title: &str, component: Value, state: Option<Json>, data: Option<Json>) -> Increment {
+        let target = &self.ex.rq.initiator;
+        let mut out = Increment::fragment(json!({"targetComponentId": target, "component": component, "state": state, "data": data, "action": "Replace"}));
+        if self.island.is_none() {
+            out.commands.push(json!({"targetComponentId": target, "type": "SetWindowTitle", "data": title}));
+        }
+        out
+    }
+
+    pub fn go(&self, route: &str) -> Increment {
+        let target = &self.ex.rq.initiator;
+        let command = |kind: &str, data: Value| Increment::command(json!({"targetComponentId": target, "type": kind, "data": data}));
+        command("MarkAsClean", Value::Null).and(command("NavigateTo", route.into()))
+    }
+
+    pub fn done(&self, text: &str) -> Increment {
+        let text = self.drawing().t(text);
+        Increment::message(json!({"variant": "success", "position": "middle", "title": "", "text": text, "duration": 3000}))
+    }
+
+    /// The list, about what its route and its page say; nothing of it is the browser's to say.
+    pub fn made(&self) -> Box<dyn Model> {
+        let mut list = (self.meta.create)();
+        for (name, value) in self.params.iter().chain(&self.scope) {
+            if let Some(field) = list.field_mut(name) {
+                field.assign(value);
+            }
+        }
+        list.open(self.ex.request);
+        list
+    }
+
+    /// What the browser posted, but for what the list is about.
+    fn posted(&self) -> Json {
+        let mut state = self.ex.rq.component_state.clone();
+        state.extend(self.params.iter().chain(&self.scope).map(|(k, v)| (k.clone(), v.clone())));
+        state
+    }
+
+    async fn run(&self) -> Result<Increment, ActionError> {
+        let answer = self.answered().await?;
+        match &self.island {
+            Some(island) => self.kept_inside(island, answer).await,
+            None => Ok(answer),
+        }
+    }
+
+    pub async fn answered(&self) -> Result<Increment, ActionError> {
+        access::ensure_may_open(self.ex.request.identity.as_ref(), self.meta)?;
+        if let Some(island) = &self.island
+            && let Some(why) = &island.without
+            && !(self.ex.rq.is_load() && island.inner.is_empty())
+        {
+            return Ok(self.of_nothing(why));
+        }
+        self.ex.ensure_open_route(&self.base)?;
+        if self.island.is_none() {
+            self.ex.ensure_open_page(self.meta)?;
+        }
+        let mut list = self.made();
+        let id = self.ex.rq.action_id.as_str();
+        let at = self.place();
+        if let At::Record(form) = &at {
+            let writes = matches!(id, "save" | "create" | "edit") || (id.is_empty() && form.mode == RecordMode::Edit);
+            match &form.id {
+                Some(id) => self.ensure_reachable(&*list, id, writes).await?,
+                None => self.ensure_may_create()?,
+            }
+        }
+        let state = self.posted();
+        if list.facets().audited.is_some() && (id == HISTORY || super::audit::is_of_the_history(self.ex.rq)) {
+            return self.history(&*list).await;
+        }
+        let abilities = Abilities::of(&*list);
+        let allowed = |may: bool| if may { Ok(()) } else { Err(ActionError::from(Forbidden(format!("'{id}' on {}", self.meta.name)))) };
+        match (id, at) {
+            ("", at) => self.page(&*list, abilities, at).await,
+            ("search", _) => self.search(&*list, &state).await,
+            ("view", _) if abilities.view || abilities.edit => {
+                let record = id_in(&self.ex.rq.parameters).or_else(|| id_in(&state)).ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
+                Ok(self.go(&if abilities.view { self.at(&record) } else { format!("{}/edit", self.at(&record)) }))
+            }
+            ("new", _) => {
+                allowed(abilities.create == Offer::On)?;
+                self.ensure_may_create()?;
+                Ok(self.go(&self.at("new")))
+            }
+            ("edit", At::Record(Form { id: Some(record), .. })) => {
+                allowed(abilities.edit)?;
+                Ok(self.go(&format!("{}/edit", self.at(&record))))
+            }
+            ("cancel-new" | "cancel-view", _) => Ok(self.go(&self.base)),
+            ("cancel-edit", At::Record(Form { id: Some(record), .. })) if abilities.view => Ok(self.go(&self.at(&record))),
+            ("cancel-edit", _) => Ok(self.go(&self.base)),
+            ("save" | "create", at) => {
+                let record = match at {
+                    At::Record(form) => form.id,
+                    // A listing's form can be over the list: then only its state says which record it is.
+                    At::List if id == "save" && list.facets().crud.is_none() => id_in(&state),
+                    At::List => None,
+                };
+                allowed(if record.is_some() { abilities.edit } else { abilities.create == Offer::On })?;
+                match &record {
+                    Some(id) => self.ensure_reachable(&*list, id, true).await?,
+                    None => self.ensure_may_create()?,
+                }
+                let form = record.map_or_else(Form::new, |r| Form::of(RecordMode::Edit, &r));
+                self.save(&*list, &form, &state).await
+            }
+            ("delete", at) => {
+                allowed(abilities.remove == Offer::On)?;
+                self.delete(&*list, at, &state).await
+            }
+            (REST_FETCH, at) => {
+                let field = self.ex.rq.parameter("_sourceId").unwrap_or_default();
+                let has = |t: &&TypeMeta| t.field(field).is_some_and(|f| f.rest_options.is_some());
+                let filters = list.facets().listing.map(|l| l.filters()).filter(has).filter(|_| matches!(at, At::List));
+                if filters.is_none() {
+                    let (id, is_new) = self.which(&at);
+                    self.ensure_page_reachable(&*list, id.as_deref(), is_new).await?;
+                }
+                let holder = filters.or_else(|| self.meta.records().into_iter().find(has)).unwrap_or(self.meta);
+                let said = self.params.iter().chain(&self.scope).map(|(k, v)| (k.clone(), v.clone())).collect();
+                let form = match at {
+                    At::Record(form) => Some(form),
+                    At::List => self.named().first().map(|id| Form::of(RecordMode::Edit, id)),
+                };
+                let on_screen = match &form {
+                    Some(form) if filters.is_none() => Some((self.drawing_of(form), self.on_screen(&*list, form, &state).await?.0)),
+                    _ => None,
+                };
+                let on_screen = on_screen.as_ref().map(|(drawing, record)| (drawing, &**record));
+                options_of_a_record(self.ex, holder, on_screen, &said, self.params.clone()).await
+            }
+            (_, at) => self.other(&mut *list, abilities, at, &state).await,
+        }
+    }
+
+    async fn page(&self, list: &dyn Model, abilities: Abilities, at: At) -> Result<Increment, ActionError> {
+        let refused = || Forbidden(format!("{} does not open that page", self.meta.name));
+        let At::Record(mut form) = at else {
+            return Ok(self.shown(&self.drawing().t(&crate::core::view::title_of(list)), self.draw(list), None, None));
+        };
+        let Some(id) = form.id.clone() else {
+            if abilities.create != Offer::On {
+                return Err(refused().into());
+            }
+            return self.draw_form(list, &*self.blank(list).await?, &form).await;
+        };
+        let in_place = self.meta.record_page.as_ref().is_some_and(|p| p.edit_in_place) && abilities.edit;
+        if form.mode == RecordMode::View && (in_place || !abilities.view) {
+            form = Form { mode: RecordMode::Edit, in_place, ..form };
+        }
+        if form.mode == RecordMode::Edit && !abilities.edit || !abilities.any() {
+            return Err(refused().into());
+        }
+        match self.find(list, &id, form.mode == RecordMode::Edit).await? {
+            Some(record) => self.draw_form(list, &*record, &form).await,
+            None => Ok(self.not_found(&id)),
+        }
+    }
+
+    async fn delete(&self, list: &dyn Model, at: At, state: &Json) -> Result<Increment, ActionError> {
+        let facets = list.facets();
+        let of_its_page = match at {
+            At::Record(form) => form.id,
+            At::List => None,
+        };
+        let ids: Vec<String> = match &of_its_page {
+            Some(id) => vec![id.clone()],
+            None => selected(state)?.into_iter().map(|(id, _)| id).collect(),
+        };
+        // All of them or none.
+        for id in &ids {
+            self.ensure_reachable(list, id, false).await?;
+        }
+        match (facets.crud, facets.deletable) {
+            (Some(crud), _) => {
+                for id in &ids {
+                    crud.delete(id).await?;
+                }
+            }
+            (None, Some(delete)) => delete.delete_all(&ids).await?,
+            (None, None) => {}
+        }
+        let deleted = self.done("Deleted");
+        Ok(if of_its_page.is_some() { self.go(&self.base) } else { self.search(list, state).await? }.and(deleted))
+    }
+
+    /// The list's own buttons, and what the form of a record does besides being saved.
+    async fn other(&self, list: &mut dyn Model, abilities: Abilities, at: At, state: &Json) -> Result<Increment, ActionError> {
+        let id = self.ex.rq.action_id.as_str();
+        let refused = || Forbidden(format!("no such action '{}' on {}", id.chars().take(120).collect::<String>(), self.meta.name));
+        let named = id.strip_prefix(BULK).unwrap_or(id);
+        if let Some(action) = self.meta.actions.iter().find(|a| a.list_toolbar_button.is_some() && a.id == named) {
+            let stored = self.stored_selection(list, state).await?;
+            let effect = self.ex.run_of_list(&self.drawing(), list, action, &stored, None).await?;
+            // A button that says nothing, or only a message, changed the rows all the same.
+            let quiet = is_quiet(&effect);
+            let (rest, refresh) = without_refresh(effect);
+            let told = self.ex.answer(&self.drawing(), list, rest);
+            return Ok(if quiet || refresh { self.search(list, state).await?.and(told) } else { told });
+        }
+        if let Some(named) = id.strip_prefix(ON_RECORD) {
+            let action = self.meta.actions.iter().find(|a| a.view_toolbar_button.is_some() && a.id == named).ok_or_else(refused)?;
+            return self.on_record(list, abilities, action, at, state).await;
+        }
+        if id.starts_with("search-") || id.contains("fieldaction-") || id.starts_with(NESTED_ACTION) || rows::changes_rows(id) {
+            let (id, is_new) = self.which(&at);
+            self.ensure_page_reachable(list, id.as_deref(), is_new).await?;
+            // A page to see the record that is not the form to change it has buttons of its own.
+            let facets = list.facets();
+            let page = facets.navigable.map(|n| n.record()).filter(|_| facets.crud.is_none());
+            let has_a_page_to_see =
+                page.zip(facets.editable).is_some_and(|(page, e)| !page.is(e.record())) && matches!(&at, At::Record(f) if f.mode == RecordMode::View);
+            let form = match at {
+                At::List if abilities.edit && id.is_some() => Form::of(RecordMode::Edit, id.as_deref().unwrap_or_default()),
+                At::Record(form) if form.id.is_some() && abilities.edit && !has_a_page_to_see => Form { mode: RecordMode::Edit, ..form },
+                At::Record(form) if form.id.is_some() && abilities.view => form,
+                _ if abilities.create == Offer::On => Form::new(),
+                _ => return Err(refused().into()),
+            };
+            let (mut record, unread) = self.on_screen(list, &form, state).await?;
+            let mut drawing = self.drawing_of(&form);
+            return Ok(match self.ex.act(&mut drawing, &mut *record, state, &unread).await? {
+                Outcome::Answer(answer) => answer,
+                Outcome::Effect(effect) => {
+                    let (rest, refresh) = without_refresh(effect);
+                    let told = self.ex.answer(&drawing, &*record, rest);
+                    if refresh { self.draw_form(list, &*record, &Form { touched: true, ..form }).await?.and(told) } else { told }
+                }
+            });
+        }
+        let mut drawing = self.drawing();
+        Ok(match self.ex.act(&mut drawing, list, state, &[]).await? {
+            Outcome::Answer(answer) => answer,
+            Outcome::Effect(effect) => {
+                let (rest, refresh) = without_refresh(effect);
+                let told = self.ex.answer(&drawing, list, rest);
+                if refresh { self.search(list, state).await?.and(told) } else { told }
+            }
+        })
+    }
+
+    async fn on_record(
+        &self,
+        list: &mut dyn Model,
+        abilities: Abilities,
+        action: &'static crate::meta::ActionMeta,
+        at: At,
+        state: &Json,
+    ) -> Result<Increment, ActionError> {
+        let in_place = self.meta.record_page.as_ref().is_some_and(|p| p.edit_in_place) && abilities.edit;
+        let id = match at {
+            At::Record(form) => form.id,
+            At::List => id_in(state),
+        };
+        self.ensure_page_reachable(list, id.as_deref(), false).await?;
+        let mode = if in_place { RecordMode::Edit } else { RecordMode::View };
+        let form = Form { mode, id: id.clone(), in_place, touched: false };
+        let mut record = None;
+        if let Some(id) = &id
+            && self.find(list, id, in_place).await?.is_some()
+        {
+            record = Some(self.on_screen(list, &form, state).await?.0);
+        }
+        let record: Option<Arc<dyn Model>> = record.map(Arc::from);
+        let drawing = self.drawing_of(&form);
+        let held = record.as_ref().map(|r| drawing.state_of(&**r)).unwrap_or_default();
+        let effect = self.ex.run_of_list(&drawing, list, action, &held, record.clone().map(Record)).await?;
+        let (rest, refresh) = without_refresh(effect);
+        // What the button shows is about the record it was pressed on.
+        let told = match &record {
+            Some(record) => self.ex.answer(&drawing, &**record, rest),
+            None => self.ex.answer(&drawing, list, rest),
+        };
+        if !refresh {
+            return Ok(told);
+        }
+        // What the button changed is in the store by now.
+        let again = match &id {
+            Some(id) => self.find(list, id, in_place).await?,
+            None => None,
+        };
+        let drawn = match again {
+            Some(record) => self.draw_form(list, &*record, &form).await?,
+            None => self.go(&self.base),
+        };
+        Ok(drawn.and(told))
+    }
+
+    /// The state with the selected rows as the store has them: the browser only says which they are. A listing with
+    /// no records to open has nobody to ask, and keeps the posted ones.
+    async fn stored_selection(&self, list: &dyn Model, state: &Json) -> Result<Json, ActionError> {
+        let rows = selected(state)?;
+        let mut out = state.clone();
+        let facets = list.facets();
+        if facets.crud.is_none() || rows.is_empty() {
+            return Ok(out);
+        }
+        let drawing = self.drawing();
+        let mut stored = vec![];
+        for (id, posted) in rows {
+            if let Some(record) = self.find(list, &id, false).await? {
+                let mut row = wire_row(&drawing, list, &*record);
+                // The values, not their look: they are read back into a record.
+                row.extend(drawing.state_of(&*record));
+                row.extend(posted.into_iter().filter(|(k, _)| k.starts_with('_')));
+                stored.push(Value::from(row));
+            }
+        }
+        out.insert(SELECTED.into(), stored.into());
+        Ok(out)
+    }
+}
+
+/// The selected rows by their id, each once.
+fn selected(state: &Json) -> Result<Vec<(String, Json)>, ActionError> {
+    let mut out: Vec<(String, Json)> = vec![];
+    let mut seen = std::collections::HashSet::new();
+    for row in state.get(SELECTED).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object) {
+        let Some(id) = row.get("id").map(text_of).filter(|id| !id.is_empty()) else { continue };
+        if seen.insert(id.clone()) {
+            out.push((id, obj(row.clone().into())));
+        }
+    }
+    if out.len() > MAX_SELECTED {
+        return Err(UserError::new(format!("Too many rows selected: at most {MAX_SELECTED} at a time.")).into());
+    }
+    Ok(out)
+}
+
+fn is_quiet(effect: &Effect) -> bool {
+    match effect {
+        Effect::None | Effect::Message(_) => true,
+        Effect::Many(all) => all.iter().all(is_quiet),
+        _ => false,
+    }
+}
+
+/// What to answer besides drawing again, and whether to.
+fn without_refresh(effect: Effect) -> (Effect, bool) {
+    match effect {
+        Effect::Refresh => (Effect::None, true),
+        Effect::Many(all) => {
+            let (rest, again): (Vec<_>, Vec<_>) = all.into_iter().map(without_refresh).unzip();
+            (Effect::Many(rest), again.into_iter().any(|a| a))
+        }
+        effect => (effect, false),
+    }
+}

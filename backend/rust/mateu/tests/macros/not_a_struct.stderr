@@ -1,0 +1,23 @@
+error: expected `struct`
+ --> tests/macros/not_a_struct.rs:4:1
+  |
+4 | enum A {
+  | ^^^^
+
+error: the fields of a screen need names: they are its form
+ --> tests/macros/not_a_struct.rs:9:9
+  |
+9 | struct C(String);
+  |         ^^^^^^^^
+
+error: a choice carries no data
+  --> tests/macros/not_a_struct.rs:13:6
+   |
+13 |     E(i32),
+   |      ^^^^^
+
+error: #[ui] needs the route: #[ui("/orders")]
+  --> tests/macros/not_a_struct.rs:17:8
+   |
+17 | struct F {}
+   |        ^
