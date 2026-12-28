@@ -31,7 +31,7 @@ from mateu_ui.uidl import (
 
 from .. import row_editing
 
-from .. import action_guard, held_values, multilingual, nested_forms, validation
+from .. import action_guard, held_values, multilingual, nested_forms, nested_lookups, validation
 from ..mapper import ReflectionMapper
 from ..naming import (
     camel_case,
@@ -222,7 +222,39 @@ class ResponseHelpersMixin(MixinBase):
             if label is not None:
                 data = data or {}
                 data[field_id + "-label"] = label
+        nested = self._nested_lookup_labels(instance, supplier_host)
+        return {**(data or {}), **nested} if nested else data
+
+    def _nested_lookup_labels(self, instance, supplier_host) -> dict[str, Any]:
+        """The same for the ``Lookup()`` fields of the nested forms, by their whole ids: the object holding the field
+        is asked first, then the view (as with their options). With nobody to name the value there is no data, and
+        the control shows the id."""
+        data: dict[str, Any] = {}
+        for prefix, owner, f in nested_lookups.values(self.mapper, instance):
+            value = getattr(owner, f.name, None)
+            if value is None or held_values.said(self.mapper, value) in (None, ""):
+                continue
+            field_id = prefix + camel_case(f.name)
+            many = isinstance(value, (list, tuple, set))
+            options = []
+            for one in list(value) if many else [value]:
+                label = self._label_of(owner, camel_case(f.name), one)
+                if label is None:
+                    label = self._label_of(supplier_host, field_id, one)
+                if label is not None:
+                    options.append({"value": str(one), "label": label})
+            if options:
+                label = ", ".join(o["label"] for o in options)
+                data[field_id] = {"searchSignature": "xxxx" if many else label, "pageSize": 1, "pageNumber": 0,
+                                  "totalElements": 1, "content": options}
+                data[field_id + "-label"] = label
         return data
+
+    def _label_of(self, host, field_id: str, value) -> str | None:
+        label = host.label(field_id, value) if isinstance(host, LookupLabelSupplier) else None
+        if label is not None:
+            return label
+        return next((o.label for o in self.mapper._supplied_options(host, field_id) if o.value == str(value)), None)
 
     def navigate_after_create(self, route: str, rq: RunActionRq | None = None) -> UIIncrement:
         """The navigation a successful CREATE answers with: its "Saved" toast offers "Add another"

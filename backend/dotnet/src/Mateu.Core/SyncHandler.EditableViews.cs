@@ -140,7 +140,7 @@ internal sealed partial class SyncHandler
                 InitialData = new Dictionary<string, object?>(initial) { [ScopeSeals.SealMarker] = seal },
             };
         return FragmentResponse(_mapper.TitleOf(model.GetType(), model), component, rq,
-            LookupLabels(model.GetType(), model, LookupHost(view, model)), emitWindowTitle: !embedded);
+            LookupLabels(_mapper, model.GetType(), model, LookupHost(view, model)), emitWindowTitle: !embedded);
     }
 
     /// <summary>Who answers a [Lookup] field's options and labels: the editable view when it
@@ -238,6 +238,6 @@ internal sealed partial class SyncHandler
         var route = string.IsNullOrEmpty(rq.ConsumedRoute) ? "_empty" : rq.ConsumedRoute!;
         var component = _mapper.MapMasterDetail(type, view, selected, route, embedded, inline);
         return FragmentResponse(view.PageTitle() ?? _mapper.TitleOf(type, view), component, rq,
-            LookupLabels(type, view, view), emitWindowTitle: !embedded);
+            LookupLabels(_mapper, type, view, view), emitWindowTitle: !embedded);
     }
 }

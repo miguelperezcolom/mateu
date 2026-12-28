@@ -1282,7 +1282,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // tab kept the previous page's title and screen readers heard no navigation (Java's
         // CommandMapper does the same for a ComponentTreeSupplier / [AutoPage] bridge).
         var namesWindow = isPage || type.Find<TitleAttribute>() is not null;
-        var data = LookupLabels(type, instance, instance);
+        var data = LookupLabels(_mapper, type, instance, instance);
         // a CollectionDetail's rows ride in the fragment's data, where its listing reads them
         // (Java's CollectionDetail.data: data["collection"], next to the form's own data)
         if (instance is ICollectionDetail collectionDetail)
@@ -1864,7 +1864,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// ILookupLabelSupplier (falling back to a match among its IOptionsSupplier options). They
     /// ride as &lt;fieldId&gt;-label entries in the fragment data — where the renderer's combo
     /// looks before showing the raw id (mirrors Java's LookupLabelSupplier).</summary>
-    internal static Dictionary<string, object?>? LookupLabels(Type type, object instance, object supplierHost)
+    internal static Dictionary<string, object?>? LookupLabels(ReflectionMapper mapper, Type type, object instance, object supplierHost)
     {
         Dictionary<string, object?>? data = null;
         foreach (var p in ReflectionMapper.EditableProperties(type))
@@ -1898,8 +1898,26 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             }
             if (label is not null) (data ??= new Dictionary<string, object?>())[fieldId + "-label"] = label;
         }
+        // the lookups of the nested forms, by their whole ids: the object holding the field is asked
+        // first, then the view (as with their options); with nobody to name it, the id is shown
+        foreach (var (fieldId, owner, p) in mapper.NestedLookupValues(type, instance))
+        {
+            if (p.GetValue(owner)?.ToString() is not { Length: > 0 } id) continue;
+            if ((LabelOf(owner, Naming.CamelCase(p.Name), id) ?? LabelOf(supplierHost, fieldId, id)) is not { } label) continue;
+            data ??= new Dictionary<string, object?>();
+            data[fieldId] = new
+            {
+                searchSignature = label, pageSize = 1, pageNumber = 0, totalElements = 1,
+                content = new[] { new OptionDto(id, label) },
+            };
+            data[fieldId + "-label"] = label;
+        }
         return data;
     }
+
+    private static string? LabelOf(object host, string fieldId, string id) =>
+        (host as ILookupLabelSupplier)?.Label(fieldId, id)
+        ?? (host as IOptionsSupplier)?.Options(fieldId).FirstOrDefault(o => o.Value == id)?.Label;
 
     private static UIIncrementDto Navigate(string route, string? successText, RunActionRqDto rq) =>
         UIIncrementDto.Of(

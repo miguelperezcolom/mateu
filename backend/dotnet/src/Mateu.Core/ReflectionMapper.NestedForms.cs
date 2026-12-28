@@ -224,6 +224,24 @@ internal sealed partial class ReflectionMapper
         return actions;
     }
 
+    /// <summary>Each [Lookup] drawn in the nested forms <paramref name="instance"/> holds, by its whole id, with the object holding it.</summary>
+    internal List<(string FieldId, object Owner, PropertyInfo Property)> NestedLookupValues(Type type, object instance)
+    {
+        var found = new List<(string, object, PropertyInfo)>();
+        void Walk(Type form, object holder, string prefix, List<Type> holders)
+        {
+            foreach (var p in EditableProperties(form).Where(p => ReadableValues.MayRead(p) && IsDrawn(p, holder)))
+            {
+                var fieldId = prefix + Naming.CamelCase(p.Name);
+                if (prefix.Length > 0 && p.Find<LookupAttribute>() is not null) found.Add((fieldId, holder, p));
+                if (FormHeld(p, holder, holders) is { } inner && p.GetValue(holder) is { } value)
+                    Walk(inner, value, fieldId + "-", [.. holders, inner]);
+            }
+        }
+        Walk(type, instance, "", [type]);
+        return found;
+    }
+
     /// <summary>The searches of <paramref name="properties"/>' lookups and selectors.</summary>
     private static IEnumerable<ActionDto> LookupActions(IReadOnlyCollection<PropertyInfo> properties, string prefix) =>
         properties.Where(p => p.Find<LookupAttribute>() is not null).Select(p => "search-" + prefix + Naming.CamelCase(p.Name))
