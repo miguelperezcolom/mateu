@@ -75,6 +75,8 @@ test('demos: only those read here', () => {
   assert.deepEqual(on(['demo/sites/vaadin/index.html']), ['frontend'])
   assert.deepEqual(on(['demo/demo-starwars/src/main/resources/specs/ui/person.yaml']), ['frontend'])
   assert.deepEqual(on(['demo/demo-admin-panel/pom.xml']), [])
+  assert.deepEqual(on(['demo/demo-explorer/src/main/ports/components/button/declared_buttons.rs']), ['java', 'python', 'rust', 'typescript'])
+  assert.deepEqual(on(['demo/demo-explorer/pom.xml']), [])
 })
 
 test('a skill change runs the Python suite (it reads a skill page)', () => {

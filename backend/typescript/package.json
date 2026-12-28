@@ -75,7 +75,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "check:entries": "node scripts/check-entries.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.ports.json",
     "test": "vitest run",
     "lint": "eslint src test samples",
     "wire": "node scripts/generate-wire.mjs",

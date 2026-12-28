@@ -84,8 +84,15 @@ Adding an entry touches **no shared file**: no menu, no routes.yaml, no index. C
      `io.mateu.explorer.examples.<area>.<id>` (dashes → nothing or `_`). Only classes under
      `io.mateu.explorer.examples` may be examples (their source is what is shown).
    - C# / TypeScript / Python / Rust twins: `src/main/ports/<area>/<id>/…` — only where the port supports the feature
-     (check `doc/src/content/docs/reference/parity.md`). They are shown, not executed here; keep them
-     faithful to the port's API (mirror `backend/dotnet/samples`, `backend/python/samples`).
+     (check `doc/src/content/docs/reference/parity.md`). The Explorer only shows them, but each
+     backend's CI job checks them all: every file compiles (Python: imports; TypeScript: type-checks
+     too), and every page it declares (`@ui`/`[UI]`/`#[ui]`, `@app`/`[App]`, route entry suppliers; a
+     path parameter is filled with 1) answers without an error. The checks:
+     `backend/python/tests/test_explorer_ports.py`,
+     `backend/typescript/test/explorerPorts.test.ts` + `tsconfig.ports.json`,
+     `backend/rust/mateu/tests/explorer_ports.rs` (**a new `.rs` file has to be listed there**) and
+     `backend/dotnet/test/Mateu.ExplorerPorts.Tests` (one app per folder, all files in one assembly,
+     so type names cannot repeat). Keep them faithful to the Java twin and to the port's API.
 
 3. Run `mvn test` — the guard checks the entry and reports what is still pending.
 

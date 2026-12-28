@@ -13,7 +13,7 @@ public class ArtworkImport : ImportWizard<ArtworkImport.Artwork>
         public int Year { get; set; }
     }
 
-    static readonly List<Artwork> Imported = [];
+    static readonly List<Artwork> ImportedRows = [];
 
-    protected override void ImportRows(List<Artwork> rows) => Imported.AddRange(rows);
+    protected override void ImportRows(List<Artwork> rows) => ImportedRows.AddRange(rows);
 }
