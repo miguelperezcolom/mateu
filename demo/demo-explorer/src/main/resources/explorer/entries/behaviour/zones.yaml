@@ -10,11 +10,19 @@ description: |
 
   Try it: *Stay* spans the width; *Guest* sits in the wide left column, *Room* and *Payment* stack
   in the right one. Narrow the window and the right column drops below.
+
+  [Compare the zones test](/explorer/contracts.html#zones) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A reservation desk
     route: x/behaviour/zones/reservation
 pages:
   - {route: x/behaviour/zones/reservation, viewModel: io.mateu.explorer.examples.behaviour.zones.ReservationDesk}
 code:
+  - {label: "Java · test", path: target/contract-sources/zones/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/zones/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/zones/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/zones/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/zones/fixture.rs}
   - {label: "C#", path: src/main/ports/behaviour/zones/ReservationDesk.cs}
   - {label: Python, path: src/main/ports/behaviour/zones/reservation_desk.py}
