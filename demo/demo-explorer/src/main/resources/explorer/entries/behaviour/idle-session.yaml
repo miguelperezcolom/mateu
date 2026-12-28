@@ -20,6 +20,10 @@ examples:
     description: "The demo app runs as its own mount, embedded here with its own header."
     java: io.mateu.explorer.examples.behaviour.idlesession.IdleIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/idle-session/IdleDemoApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/idle-session/idle-session.ts}
+  - {label: "Python", path: src/main/ports/behaviour/idle-session/idle_demo_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/idle-session/idle_demo_app.rs}
   - {label: "Java · test", path: target/contract-sources/app-in-code-full/fixture.java}
   - {label: "C# · test", path: target/contract-sources/app-in-code-full/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/app-in-code-full/fixture.ts}
