@@ -22,10 +22,12 @@ examples:
 pages:
   - {route: x/behaviour/page-header/new-booking, viewModel: io.mateu.explorer.examples.behaviour.pageheader.NewBookingPage}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/page-header/NewBookingPage.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/page-header/new-booking.ts}
+  - {label: Python, path: src/main/ports/behaviour/page-header/new_booking_page.py}
+  - {label: "Rust", path: src/main/ports/behaviour/page-header/new_booking_page.rs}
   - {label: "Java · test", path: target/contract-sources/page-header/fixture.java}
   - {label: "C# · test", path: target/contract-sources/page-header/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/page-header/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/page-header/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/page-header/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/page-header/NewBookingPage.cs}
-  - {label: Python, path: src/main/ports/behaviour/page-header/new_booking_page.py}
