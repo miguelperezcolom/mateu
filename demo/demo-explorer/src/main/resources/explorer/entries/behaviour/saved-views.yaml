@@ -11,10 +11,19 @@ description: |
 
   Try it: open the CRUD, add the filter *Status* = Open, press ★ and save it as `Open orders`;
   clear the filters and pick the view again. Then hide the *City* column and reload — it stays hidden.
+
+  The response tests check `route` for `x/behaviour/saved-views` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Orders
     yaml: specs/ui/explorer/behaviour/saved-views/open.yaml
 pages:
   - {route: x/behaviour/saved-views, viewModel: io.mateu.explorer.examples.behaviour.savedviews.OrderViewsCrud}
 code:
+  - {label: "Java · response", path: target/contract-sources/wire-saved-views/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-saved-views/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-saved-views/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-saved-views/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-saved-views/ResponseTest.rs}
   - {label: Order.java, path: src/main/java/io/mateu/explorer/examples/behaviour/listingdata/Order.java}
+wireCheck: ["route", "x/behaviour/saved-views"]
