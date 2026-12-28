@@ -1,0 +1,8 @@
+type: Form
+title: Public echo
+content:
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/id-none
+    route: ""
+    consumedRoute: "_empty"
+    resolve: CLIENT
