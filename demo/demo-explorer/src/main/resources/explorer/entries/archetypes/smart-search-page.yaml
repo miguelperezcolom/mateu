@@ -12,12 +12,16 @@ description: |
 
   The response tests check `fieldId` for `classifications` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript uses SmartSearchPage and Rust builds a searchable List. These examples filter by one classification and one return date.
 examples:
   - title: Outgoing loans
     java: io.mateu.explorer.examples.archetypes.smartsearchpage.LoanFinder
 pages:
   - {route: x/archetypes/smart-search-page, viewModel: io.mateu.explorer.examples.archetypes.smartsearchpage.LoanFinder}
 code:
+  - {label: "TypeScript", path: src/main/ports/archetypes/smart-search-page/smart-search-page.ts}
+  - {label: "Rust", path: src/main/ports/archetypes/smart-search-page/smart_search_page.rs}
   - {label: "Java · response", path: target/contract-sources/wire-smart-search-page/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-smart-search-page/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-smart-search-page/ResponseTest.ts}
