@@ -13,6 +13,8 @@ description: |
   **Try it:** press **Save** with the note empty (refused: the field is required); type a note and
   press **Save** — "Note saved", and the endpoint's answer (`resultPath: saved`, merged into the page
   state) shows under the button; press Enter in the list's search box to re-read the list.
+
+  [Compare the definition-actions test](/explorer/contracts.html#definition-actions) with its shared YAML and expected response.
 examples:
   - title: "Notes, written by a YAML page"
     route: x/behaviour/rest-actions/notes
