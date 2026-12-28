@@ -549,7 +549,7 @@ internal sealed partial class SyncHandler
         string? reloadLabel = null) =>
         FragmentResponse(_mapper.TitleOf(element, entity),
             _mapper.MapEntityForm(crudType, element, entity, mode, route, reloadLabel: reloadLabel), rq,
-            LookupLabels(element, entity, Activator.CreateInstance(crudType)!));
+            LookupLabels(_mapper, element, entity, Activator.CreateInstance(crudType)!));
 
     /// <summary>Whether the crud's record page is drawn as its edit form: it edits in place, keeps no
     /// drawer, and may edit (Java's Crud.recordPageEdits).</summary>
@@ -656,7 +656,7 @@ internal sealed partial class SyncHandler
                 },
             "crud-edit-drawer", [], null, null, null);
         return new UIFragmentDto(Target(rq), drawer, null,
-            LookupLabels(element, entity, Activator.CreateInstance(crudType)!), "Add", null);
+            LookupLabels(_mapper, element, entity, Activator.CreateInstance(crudType)!), "Add", null);
     }
 
     // ── Capability listings (IListing + declared capabilities; mirrors Java's CapabilityCrud) ──

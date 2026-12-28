@@ -114,9 +114,10 @@ class EditableViewHandlerMixin(MixinBase):
                 return self._editor_page(view, base_route, rq)
             return self._view_page(view, base_route, rq)
         if aid.startswith("search-"):
-            # a Lookup() field of the editor searches through the editor (else the view class)
+            # a Lookup() field of the editor searches through the editor, else through the view
             target = view.editor() if not view.read_only() else view
-            return self.field_search(target, rq, self._form_with_what_was_typed(view, rq) if nested_lookups.is_one(aid) else None)
+            form = self._form_with_what_was_typed(view, rq) if nested_lookups.is_one(aid) else None
+            return self.field_search(target, rq, form, fallback=view)
         if aid.startswith("codesearch-"):
             form = self._form_with_what_was_typed(view, rq)
             return self.field_code_search(type(form), rq, form)

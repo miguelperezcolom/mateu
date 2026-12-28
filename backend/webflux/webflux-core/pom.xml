@@ -64,7 +64,7 @@
             <groupId>io.projectreactor</groupId>
             <artifactId>reactor-test</artifactId>
             <scope>test</scope>
-            <version>3.9.0</version>
+            <version>3.9.1</version>
         </dependency>
 
         <dependency>

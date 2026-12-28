@@ -89,13 +89,40 @@ internal sealed partial class ReflectionMapper
         }
     }
 
+    /// <summary>The classes of the forms that hold the one being walked, set and restored around each.</summary>
+    private static readonly AsyncLocal<IReadOnlyList<Type>?> HoldersLocal = new();
+
+    /// <summary>Whether <paramref name="p"/> of an <paramref name="owner"/> would be a form inside one of
+    /// its own class: a note that holds the note it answers, two classes that hold each other. It is
+    /// not drawn nor validated (an empty one is drawn as a new object, that holds an empty one too:
+    /// there was no end); its value still travels in the state (Java's HeldForms).</summary>
+    private static bool RepeatsAHolder(PropertyInfo p, Type owner, object? value)
+    {
+        var held = value?.GetType() ?? p.PropertyType;
+        return held == owner || HoldersLocal.Value?.Contains(held) == true;
+    }
+
+    /// <summary>What <paramref name="walk"/> does with a form that an <paramref name="owner"/> holds.</summary>
+    private static T HeldBy<T>(Type owner, Func<T> walk)
+    {
+        var before = HoldersLocal.Value;
+        HoldersLocal.Value = [.. before ?? [], owner];
+        try { return walk(); }
+        finally { HoldersLocal.Value = before; }
+    }
+
+    private static void HeldBy(Type owner, Action walk) => HeldBy(owner, () => { walk(); return 0; });
+
     /// <summary>The nested object a property holds, or a fresh one when it holds none.</summary>
     private static object NestedValue(PropertyInfo p, object instance) =>
         p.GetValue(instance) ?? Activator.CreateInstance(p.PropertyType)!;
 
     /// <summary>A nested-form property as its form component: the [Inline] expansion or the
     /// sub-form card (see the file summary).</summary>
-    private ClientSideComponentDto MapNestedFormField(PropertyInfo p, object instance, bool readOnly, int columns)
+    private ClientSideComponentDto MapNestedFormField(PropertyInfo p, object instance, bool readOnly, int columns) =>
+        HeldBy(instance.GetType(), () => NestedFormField(p, instance, readOnly, columns));
+
+    private ClientSideComponentDto NestedFormField(PropertyInfo p, object instance, bool readOnly, int columns)
     {
         // a lock on the section is one on all it holds
         readOnly = readOnly || EditableNow.Shuts(instance, p);
@@ -195,6 +222,24 @@ internal sealed partial class ReflectionMapper
         }
         Walk(only ?? EditableProperties(type), instance, "", [type]);
         return actions;
+    }
+
+    /// <summary>Each [Lookup] drawn in the nested forms <paramref name="instance"/> holds, by its whole id, with the object holding it.</summary>
+    internal List<(string FieldId, object Owner, PropertyInfo Property)> NestedLookupValues(Type type, object instance)
+    {
+        var found = new List<(string, object, PropertyInfo)>();
+        void Walk(Type form, object holder, string prefix, List<Type> holders)
+        {
+            foreach (var p in EditableProperties(form).Where(p => ReadableValues.MayRead(p) && IsDrawn(p, holder)))
+            {
+                var fieldId = prefix + Naming.CamelCase(p.Name);
+                if (prefix.Length > 0 && p.Find<LookupAttribute>() is not null) found.Add((fieldId, holder, p));
+                if (FormHeld(p, holder, holders) is { } inner && p.GetValue(holder) is { } value)
+                    Walk(inner, value, fieldId + "-", [.. holders, inner]);
+            }
+        }
+        Walk(type, instance, "", [type]);
+        return found;
     }
 
     /// <summary>The searches of <paramref name="properties"/>' lookups and selectors.</summary>

@@ -7,6 +7,7 @@ import static io.mateu.core.infra.reflection.read.FieldByNameProvider.getFieldBy
 import io.mateu.core.application.runaction.RunActionCommand;
 import io.mateu.core.application.security.ActionMethods;
 import io.mateu.core.domain.act.ActionRunner;
+import io.mateu.core.domain.act.SearchFieldActionRunner;
 import io.mateu.core.domain.ports.InstanceFactoryProvider;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Lookup;
@@ -45,12 +46,8 @@ public class ForeignKeyResolverActionRunner implements ActionRunner {
     var httpRequest = command.httpRequest();
     ActionMethods.checkFieldVisible(field, instance.getClass(), httpRequest);
     var optionsSupplier = getLookupOptionsSupplier(instance, field);
-    Pageable pageable = httpRequest.getParameters(Pageable.class);
-    String searchText = (String) httpRequest.runActionRq().parameters().get("searchText");
-    if (searchText == null) {
-      searchText = "";
-    }
-    var cleanSearchText = searchText.toLowerCase();
+    Pageable pageable = SearchFieldActionRunner.pageableOf(httpRequest);
+    var cleanSearchText = SearchFieldActionRunner.searchTextOf(httpRequest).toLowerCase();
 
     var listingData = optionsSupplier.search(fieldName, cleanSearchText, pageable, httpRequest);
 

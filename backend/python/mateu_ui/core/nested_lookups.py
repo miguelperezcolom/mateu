@@ -64,6 +64,21 @@ def action_ids(mapper, cls: type, instance, only=None) -> list[str]:
     return list(walk(view_fields(cls) if only is None else only, holder, "", (cls,)))
 
 
+def values(mapper, instance) -> list[tuple[str, Any, Any]]:
+    """Each ``Lookup()`` drawn in the nested forms ``instance`` holds: its form's prefix, the object holding it, the field."""
+
+    def walk(holder, cls: type, prefix: str, holders: tuple) -> Iterator[tuple[str, Any, Any]]:
+        for f in (f for f in view_fields(cls) if mapper._permitted(f) and _drawn(mapper, f, holder)):
+            if prefix and f.has(Lookup):
+                yield prefix, holder, f
+            value = getattr(holder, f.name, None) if nested_forms.is_nested_form_field(f) else None
+            form = _form_of(f, value, holders) if value is not None else None
+            if form is not None:
+                yield from walk(value, form, f"{prefix}{camel_case(f.name)}-", (*holders, form))
+
+    return list(walk(instance, type(instance), "", (type(instance),)))
+
+
 def find(mapper, form, field_id: str, marker: type, only=None) -> Found | None:
     """The field ``field_id`` names in ``form``'s nested forms and the object holding it; None when no such field
     is drawn for the caller."""

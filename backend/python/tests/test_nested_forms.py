@@ -419,10 +419,11 @@ def test_a_crafted_nested_id_is_refused(action_id):
 # ── what Java does NOT do, the port does not either ───────────────────────────
 
 
-def test_lookup_labels_cover_top_level_fields_only_like_java():
+def test_lookup_labels_cover_the_nested_forms_fields_too_like_java():
     data = load(LookupHost)["fragments"][0].get("data") or {}
     assert data.get("vendor-label") == "label-V-1"
-    assert not any(k.startswith("supplier-") for k in data)
+    assert data.get("supplier-supplierId-label") == "label-S-1"
+    assert data["supplier-supplierId"]["content"] == [{"value": "S-1", "label": "label-S-1"}]
     assert "supplier-supplierId" in field_ids(load(LookupHost))
 
 

@@ -1315,13 +1315,13 @@ class CrudHandlerMixin(MixinBase):
             return self.navigate(f"{base_route.rstrip('/')}/{id_}", "Saved", rq)
         return self.navigate(base_route, "Saved", rq)
 
-    def field_search(self, instance, rq: RunActionRq, form=None, only=None) -> UIIncrement:
+    def field_search(self, instance, rq: RunActionRq, form=None, only=None, fallback=None) -> UIIncrement:
         """Answers a lookup field's ``search-<fieldId>`` action: the view's ``options(field_name)``
         options for that field, filtered by the typed text (case-insensitive containment on the
         label) and paged, returned as a data-only fragment keyed by the field (mirrors Java's
         SearchFieldActionRunner). A field of a nested form gets the ones of the object holding it, or
         else the view's for its whole id. ``form`` is the object on screen when it is not the view,
-        ``only`` the fields of it that are drawn."""
+        ``only`` the fields of it that are drawn, ``fallback`` who is asked for the options ``instance`` has not."""
         field_id = (rq.action_id or "")[len("search-"):]
         options = []
         if "-" in field_id:
@@ -1329,6 +1329,8 @@ class CrudHandlerMixin(MixinBase):
             options = self.mapper._supplied_options(found.owner, camel_case(found.field.name))
         if not options:
             options = self.mapper._supplied_options(instance, field_id)
+        if not options and fallback is not None:
+            options = self.mapper._supplied_options(fallback, field_id)
         if not options:
             return self.error(f"no lookup options supplier found for field {field_id}")
 

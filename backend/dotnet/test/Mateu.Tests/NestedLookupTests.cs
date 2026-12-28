@@ -120,6 +120,15 @@ public class NlFreeForm
     [Action] public NlFreeForm Again() => this;
 }
 
+[UI("nl-labels")]
+public class NlLabels : IOptionsSupplier
+{
+    public NlSupplier Supplier { get; set; } = new() { Name = "Acme", City = "own", Secret = "own", Address = new() { City = "page" } };
+    public NlAddress Unnamed { get; set; } = new() { City = "7" };
+
+    public IReadOnlyList<Option> Options(string fieldName) => NlPageOptions.Of(fieldName);
+}
+
 /// <summary>A lookup is searched, and a selector opened, wherever it is drawn: as one of the page's own fields or
 /// in a nested form at any depth. And a state repeats, flattened, only its declared nested forms.</summary>
 public class NestedLookupTests
@@ -137,6 +146,17 @@ public class NestedLookupTests
                 Parameters = new() { ["searchText"] = JsonSerializer.SerializeToElement(text) },
             });
         return JsonNode.Parse(JsonSerializer.Serialize<object>(increment, new JsonSerializerOptions(JsonSerializerDefaults.Web)))!;
+    }
+
+    [Fact]
+    public void A_nested_forms_lookup_shows_its_label_on_load()
+    {
+        var data = Ask("nl-labels", typeof(NlLabels))["fragments"]![0]!["data"]!.AsObject();
+        Assert.Equal("city of Acme", (string)data["supplier-city-label"]!);
+        Assert.Equal("page's supplier-address-city", (string)data["supplier-address-city-label"]!);
+        Assert.Equal("own", (string)data["supplier-city"]!["content"]![0]!["value"]!);
+        Assert.False(data.ContainsKey("supplier-secret-label")); // not shown to this caller
+        Assert.False(data.ContainsKey("unnamed-city-label")); // nobody names it: the id is shown
     }
 
     private static (JsonNode Page, List<string> Actions) Loaded(string route, Type view)
