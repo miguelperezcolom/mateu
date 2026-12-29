@@ -21,10 +21,12 @@ examples:
   - title: "Busy buttons"
     java: io.mateu.explorer.examples.behaviour.busybutton.BusyButtons
 code:
+  - {label: "C#", path: src/main/ports/behaviour/busy-button/BusyButtons.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/busy-button/busy-buttons.ts}
+  - {label: Python, path: src/main/ports/behaviour/busy-button/busy_buttons.py}
+  - {label: "Rust", path: src/main/ports/behaviour/busy-button/busy_buttons.rs}
   - {label: "Java · test", path: target/contract-sources/action-extras/fixture.java}
   - {label: "C# · test", path: target/contract-sources/action-extras/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/action-extras/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/action-extras/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/action-extras/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/busy-button/BusyButtons.cs}
-  - {label: Python, path: src/main/ports/behaviour/busy-button/busy_buttons.py}
