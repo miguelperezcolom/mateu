@@ -17,6 +17,10 @@ examples:
   - title: A room rate
     java: io.mateu.explorer.examples.behaviour.interpolation.RoomRate
 code:
+  - {label: "C#", path: src/main/ports/behaviour/interpolation/RoomRate.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/interpolation/room-rate.ts}
+  - {label: "Python", path: src/main/ports/behaviour/interpolation/room_rate.py}
+  - {label: "Rust", path: src/main/ports/behaviour/interpolation/room_rate.rs}
   - {label: "Java · test", path: target/contract-sources/action-tree/fixture.java}
   - {label: "C# · test", path: target/contract-sources/action-tree/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/action-tree/fixture.ts}
