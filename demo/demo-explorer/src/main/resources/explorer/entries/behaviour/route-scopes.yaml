@@ -19,10 +19,16 @@ description: |
   They do not execute browser actions or call the demo API.
 
   The four SDK servers load this shared definition at `/explorer/behaviour/route-scopes/planet` from the demo directory. Run ExplorerDemoApi separately for live data.
+
+  The ports build the navigation controls in code and embed the scoped route from the shared YAML.
 examples:
   - title: "A route that seeds its page"
     java: io.mateu.explorer.examples.behaviour.routescopes.RouteScopesIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/route-scopes/RouteScopesIsland.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/route-scopes/route_scopes_island.ts}
+  - {label: "Python", path: src/main/ports/behaviour/route-scopes/route_scopes_island.py}
+  - {label: "Rust", path: src/main/ports/behaviour/route-scopes/route_scopes_island.rs}
   - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
   - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
   - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
