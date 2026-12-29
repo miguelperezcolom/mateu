@@ -91,5 +91,14 @@
   "grid-layouts": {"class": "Planets", "route": "grid-layouts", "kind": "Crud", "expect": "Moons|cards|masterDetail", "row": "Jupiter"},
   "not-found": {"class": "MissingPagePreview", "route": "not-found", "kind": "NotFound", "expect": "Room not found|No such room."},
   "breadcrumb-trail": {"class": "InvoicePage", "route": "x/behaviour/breadcrumbs/invoices/2026-42", "kind": "Page", "expect": "Invoice 2026-42 · Ada Lovelace|€ 1,240", "module": true},
-  "deep-links": {"class": "DayPlan", "route": "x/behaviour/deep-links/days/2026-12-20", "kind": "Page", "expect": "Plan for 2026-12-20|2 arrivals|Next day", "module": true}
+  "deep-links": {"class": "DayPlan", "route": "x/behaviour/deep-links/days/2026-12-20", "kind": "Page", "expect": "Plan for 2026-12-20|2 arrivals|Next day", "module": true},
+  "editable-grid-field": {"class": "QuoteForm", "route": "editable-grid-field", "kind": "GridColumn", "expect": "Consulting|Travel|1020|Recalculate"},
+  "nested-forms": {"class": "CustomerForm", "route": "nested-forms", "kind": "Page", "expect": "Ada Lovelace|Billing address|London"},
+  "fluent-handlers": {"class": "TipJar", "route": "fluent-handlers", "kind": "HorizontalLayout", "expect": "Tips today|+1 €|+5 €"},
+  "component-adapters": {"class": "BillingPage", "route": "component-adapters", "kind": "FormField", "expect": "INV-2026-0042|Issue invoice|Total (€)", "module": true},
+  "embedded-orchestrators": {"class": "CustomerPage", "route": "embedded-orchestrators", "kind": "Page", "expect": "Grace Hopper|Shipping address|Arlington|Edit", "views": ["ShippingAddressView"], "module": true},
+  "return-state": {"class": "OccupancyCounter", "route": "return-state", "kind": "Page", "expect": "Grace|Guests in house|140"},
+  "session-expiry": {"class": "SessionExpiryIsland", "route": "session-expiry", "kind": "MicroFrontend", "expect": "/apps/session-expiry"},
+  "skeleton-loading": {"class": "SkeletonIsland", "route": "skeleton-loading", "kind": "MicroFrontend", "expect": "/x/behaviour/skeleton-loading/slow"},
+  "master-detail": {"class": "TeamPage", "route": "master-detail", "kind": "FormField", "expect": "Ada Lovelace|Barbara Liskov|ctrl+shift"}
 }

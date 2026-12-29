@@ -68,6 +68,10 @@ def verify(key, reply, language="python"):
         missing.append(screens[key]["row"])
     if not present or missing:
         raise ValueError(f"{key} expected {kind}, got {types}, missing {missing}")
+    if key == "return-state" and not any(x.get("guests") == 141 for x in walk(reply)):
+        raise ValueError("Arrival did not change the guest count")
+    if key == "fluent-handlers" and not any(x.get("tips") == 5 for x in walk(reply)):
+        raise ValueError("Five did not update tips")
     if key == "state" and not any(x.get("count") == 1 for x in walk(reply)):
         raise ValueError("Arrive did not increment count")
     if key == "dialogs" and ("ConfirmDialog" not in types or "Keep as draft" not in str(reply)):
@@ -107,6 +111,12 @@ def python():
             continue
         page = MateuTest(module if screen.get("module") else getattr(module, name)).open(route)
         result = [page.component, page.state]
+        if key == "embedded-orchestrators":
+            address = MateuTest(module).open("/x/behaviour/embedded-orchestrators/address")
+            result.extend([address.component, address.state])
+        if key in ("return-state", "fluent-handlers"):
+            page.run("arrival" if key == "return-state" else "five")
+            result.append(page.state)
         if key == "hero-search":
             page.listing().search("monet")
         if screen.get("row"):
@@ -205,8 +215,14 @@ async fn page_{i}() {{
     let app = Mateu::new(){pages}.secret("test only").build().unwrap();
     let reply = app.answer(&json!({{"route":"{route}","consumedRoute":""}}), &ctx).await.unwrap();
 ''')
-        actions = {"dialogs": "publish", "drawers": "bottomDrawer", "dialog": "showDetails", "drawer": "showDetails", "state": "arrive",
+        actions = {"return-state": "arrival", "fluent-handlers": "five", "dialogs": "publish", "drawers": "bottomDrawer", "dialog": "showDetails", "drawer": "showDetails", "state": "arrive",
                    "autosave": "save", "branching": "next"}
+        if key == "embedded-orchestrators":
+            code.append('''
+    let address = app.answer(&json!({"route":"/x/behaviour/embedded-orchestrators/address",
+        "consumedRoute":""}), &ctx).await.unwrap();
+    let reply = json!([reply,address]);
+''')
         if screens.get(key, {}).get("row"):
             actions[key] = "search"
         if key in actions:

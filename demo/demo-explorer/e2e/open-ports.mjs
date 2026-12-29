@@ -12,6 +12,14 @@ for (const [id, file, route, shell, row] of pages) {
   } else {
     const page = await app.open(route)
     result.push(page.component, page.state)
+    if (id === 'embedded-orchestrators') {
+      const address = await app.open('/x/behaviour/embedded-orchestrators/address')
+      result.push(address.component, address.state)
+    }
+    if (id === 'return-state' || id === 'fluent-handlers') {
+      await page.run(id === 'return-state' ? 'arrival' : 'five')
+      result.push(page.state)
+    }
     if (id === 'hero-search') await page.listing().search('monet')
     if (row) result.push(page.listing().rows.map(r => r.values))
     if (id === 'autosave' || id === 'branching') {
