@@ -18,6 +18,7 @@ public class IdentityAcrossRemotes : IComponentTreeSupplier
     };
 }
 
+// In Program.cs: builder.Services.AddSingleton<IRemoteCatalogSupplier, IdentityAcrossRemotesRemotes>();
 public class IdentityAcrossRemotesRemotes : IRemoteCatalogSupplier
 {
     public IReadOnlyList<RemoteDescriptor> Remotes() => [

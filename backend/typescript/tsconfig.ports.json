@@ -5,7 +5,11 @@
     "rootDir": "../..",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "paths": { "@mateu-io/server": ["./src/index.ts"] }
+    "paths": {
+      "@mateu-io/server": ["./src/index.ts"],
+      "@mateu-io/server/testing": ["./src/testing/index.ts"],
+      "@mateu-io/server/node": ["./src/adapters/node.ts"]
+    }
   },
   "include": ["../../demo/demo-explorer/src/main/ports/**/*.ts"]
 }

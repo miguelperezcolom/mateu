@@ -90,9 +90,8 @@ Adding an entry touches **no shared file**: no menu, no routes.yaml, no index. C
      path parameter is filled with 1) answers without an error. The checks:
      `backend/python/tests/test_explorer_ports.py`,
      `backend/typescript/test/explorerPorts.test.ts` + `tsconfig.ports.json`,
-     `backend/rust/mateu/tests/explorer_ports.rs` (**a new `.rs` file has to be listed there**) and
-     `backend/dotnet/test/Mateu.ExplorerPorts.Tests` (one app per folder, all files in one assembly,
-     so type names cannot repeat). Keep them faithful to the Java twin and to the port's API.
+     `backend/rust/explorer-ports` (its `build.rs` finds every `.rs` example by itself) and
+     `backend/dotnet/test/Mateu.ExplorerPorts.Tests` (each folder is compiled and run on its own). Keep them faithful to the Java twin and to the port's API.
 
 3. Run `mvn test` — the guard checks the entry and reports what is still pending.
 

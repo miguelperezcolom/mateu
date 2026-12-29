@@ -18,6 +18,7 @@ public class FragmentCaches : IComponentTreeSupplier
     };
 }
 
+// In Program.cs: builder.Services.AddSingleton<IRemoteCatalogSupplier, FragmentCachesRemotes>();
 public class FragmentCachesRemotes : IRemoteCatalogSupplier
 {
     public IReadOnlyList<RemoteDescriptor> Remotes() => [

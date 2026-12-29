@@ -18,6 +18,7 @@ public class EmbeddedChromes : IComponentTreeSupplier
     };
 }
 
+// In Program.cs: builder.Services.AddSingleton<IRemoteCatalogSupplier, EmbeddedChromesRemotes>();
 public class EmbeddedChromesRemotes : IRemoteCatalogSupplier
 {
     public IReadOnlyList<RemoteDescriptor> Remotes() => [

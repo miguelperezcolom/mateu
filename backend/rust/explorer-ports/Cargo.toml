@@ -1,0 +1,17 @@
+# The Explorer's Rust examples, compiled and answered. Only its tests matter: nothing is published.
+[package]
+name = "explorer-ports"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+mateu = { path = "../mateu", features = ["axum", "chrono"] }
+serde_json.workspace = true
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+
+[lints]
+workspace = true

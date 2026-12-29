@@ -22,5 +22,5 @@ public class DayPlan : ITitleSupplier
 public class DayRoutes : IRouteEntrySupplier
 {
     public IReadOnlyList<RouteEntry> Routes() =>
-        [new("x/behaviour/deep-links/days/:date", null, typeof(DayPlan).FullName)];
+        [RouteEntry.Of("x/behaviour/deep-links/days/:date", typeof(DayPlan).FullName)];
 }

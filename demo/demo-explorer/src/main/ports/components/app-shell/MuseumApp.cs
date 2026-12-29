@@ -11,11 +11,13 @@ public class MuseumApp
     public Visitors Visitors() => new();
 }
 
+[UI("collection")]
 public class Collection
 {
     public string Artwork { get; set; } = "Sunflowers";
 }
 
+[UI("visitors")]
 public class Visitors
 {
     public int Count { get; set; } = 42;

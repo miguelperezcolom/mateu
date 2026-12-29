@@ -20,6 +20,7 @@ public class ClientVsServer : IComponentTreeSupplier
     };
 }
 
+// In Program.cs: builder.Services.AddSingleton<IRemoteCatalogSupplier, ClientVsServerRemotes>();
 public class ClientVsServerRemotes : IRemoteCatalogSupplier
 {
     public IReadOnlyList<RemoteDescriptor> Remotes() => [

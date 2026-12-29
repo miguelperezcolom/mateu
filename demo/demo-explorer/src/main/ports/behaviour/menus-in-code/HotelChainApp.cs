@@ -26,5 +26,5 @@ public class HotelPage
 
 public class HotelRoutes : IRouteEntrySupplier
 {
-    public IReadOnlyList<RouteEntry> Routes() => [new("hotels/:code", null, typeof(HotelPage).FullName)];
+    public IReadOnlyList<RouteEntry> Routes() => [RouteEntry.Of("hotels/:code", typeof(HotelPage).FullName)];
 }

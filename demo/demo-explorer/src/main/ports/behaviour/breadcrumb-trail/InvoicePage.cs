@@ -22,5 +22,5 @@ public class InvoicePage : ITitleSupplier, IBreadcrumbsSupplier
 public class InvoiceRoutes : IRouteEntrySupplier
 {
     public IReadOnlyList<RouteEntry> Routes() =>
-        [new("x/behaviour/breadcrumbs/invoices/:id", null, typeof(InvoicePage).FullName)];
+        [RouteEntry.Of("x/behaviour/breadcrumbs/invoices/:id", typeof(InvoicePage).FullName)];
 }
