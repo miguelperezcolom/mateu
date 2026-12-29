@@ -12,10 +12,16 @@ description: |
 
   [Compare the grid-field test](/explorer/contracts.html#grid-field) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  The ports refresh the form total without the additional Java toast.
 examples:
   - title: Quote lines
     java: io.mateu.explorer.examples.behaviour.editablegridfield.QuoteForm
 code:
+  - {label: "C#", path: src/main/ports/behaviour/editable-grid-field/QuoteForm.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/editable-grid-field/editable-grid-field.ts}
+  - {label: "Python", path: src/main/ports/behaviour/editable-grid-field/quote_form.py}
+  - {label: "Rust", path: src/main/ports/behaviour/editable-grid-field/quote_form.rs}
   - {label: "Java · test", path: target/contract-sources/grid-field/fixture.java}
   - {label: "C# · test", path: target/contract-sources/grid-field/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/grid-field/fixture.ts}
