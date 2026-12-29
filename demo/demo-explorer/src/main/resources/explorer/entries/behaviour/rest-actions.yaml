@@ -18,12 +18,18 @@ description: |
 
   The layout tests open the shared YAML and check for `saveNote` in the response.
   They do not execute browser actions or call the demo API.
+
+  The four SDK servers load this shared definition at `/explorer/behaviour/rest-actions/notes` from the demo directory. Run ExplorerDemoApi separately for live data.
 examples:
   - title: "Notes, written by a YAML page"
     route: x/behaviour/rest-actions/notes
 pages:
   - {route: x/behaviour/rest-actions/notes, layout: explorer/behaviour/rest-actions/notes.yaml}
 code:
+  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
+  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
   - {label: "Java · layout", path: src/main/ports/behaviour/rest-actions/RestActionsTest.java}
   - {label: "C# · layout", path: src/main/ports/behaviour/rest-actions/RestActionsTest.cs}
   - {label: "TypeScript · layout", path: src/main/ports/behaviour/rest-actions/rest_actions.ts}
