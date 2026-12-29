@@ -8,6 +8,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed
+
+- TypeScript keeps an explicit YAML Form template when a route also binds a view model, including after an action.
+- Python resolves date annotations on calendar days and heatmap cells during reflection.
+- Rust renders a text fallback for a content slot declared on a field or in YAML, and nothing where there is no text.
+
+### Added
+
+- Rust: `UiCommand::announce_assertive` sends urgent updates to the assertive live region.
+- Rust: `MateuBuilder::content_slot_text` supplies managed text from a local resolver.
+
 ## [3.9.0] - 2026-12-28
 Stability: noted bugs and updated dependencies. No new features.
 

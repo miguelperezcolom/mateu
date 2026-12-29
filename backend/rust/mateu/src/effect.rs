@@ -368,6 +368,10 @@ impl UiCommand {
     pub fn announce(text: impl Into<String>) -> Self {
         Self { kind: "Announce", data: json!({"text": text.into(), "assertive": false}) }
     }
+    /// Interrupt the screen reader for an urgent announcement.
+    pub fn announce_assertive(text: impl Into<String>) -> Self {
+        Self { kind: "Announce", data: json!({"text": text.into(), "assertive": true}) }
+    }
     pub(crate) fn wire(&self, target: &str) -> Value {
         json!({"targetComponentId": target, "type": self.kind, "data": self.data})
     }
@@ -462,5 +466,18 @@ impl ActionError {
             error = e.source();
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_urgent_announcements_interrupt() {
+        for (command, urgent) in [(UiCommand::announce("Saved"), false), (UiCommand::announce_assertive("Offline"), true)] {
+            let text = if urgent { "Offline" } else { "Saved" };
+            assert_eq!(command.wire("page"), json!({"targetComponentId": "page", "type": "Announce", "data": {"text": text, "assertive": urgent}}));
+        }
     }
 }

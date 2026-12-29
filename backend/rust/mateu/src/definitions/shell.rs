@@ -193,8 +193,13 @@ impl Drawing<'_> {
             drawn["slot"] = "widgets".into();
             drawn
         };
-        let widgets = list(&shell["widgets"]).filter(|w| is_component(w)).map(widget).collect();
+        let widgets: Vec<Value> = list(&shell["widgets"]).filter(|w| is_component(w)).map(widget).collect();
         let look = |name: &str| text(&shell[name]);
-        Node::around(metadata("App", props)).id("ux_main_app").children(widgets).set("style", look("style")).set("cssClasses", look("cssClasses")).done()
+        Node::around(metadata("App", props))
+            .id("ux_main_app")
+            .children(widgets.into_iter().map(super::nodes::painted).collect())
+            .set("style", look("style"))
+            .set("cssClasses", look("cssClasses"))
+            .done()
     }
 }

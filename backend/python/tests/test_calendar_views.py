@@ -263,3 +263,10 @@ def test_an_unknown_view_leaves_the_current_one():
         run("switchCalendarView", {"month": "2026-10-28", "view": "week"}, {"_view": "decade"})
     )
     assert calendar["view"] == "week"
+
+
+def test_date_annotations_resolve_even_when_the_field_is_named_date():
+    from mateu_ui.core.reflection import _local_hints
+
+    for cell in (CalendarDay, fluent.HeatCell, fluent.CalendarEvent):
+        assert _local_hints(cell)["date"] == date | None

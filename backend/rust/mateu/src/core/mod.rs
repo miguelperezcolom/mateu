@@ -37,6 +37,7 @@ use seals::Sealer;
 use serde_json::Value;
 use std::sync::Arc;
 
+type SlotText = dyn Fn(&str, &RequestContext) -> Option<String> + Send + Sync;
 type Translate = dyn Fn(&str, &RequestContext) -> Option<String> + Send + Sync;
 type Show = dyn Fn(&str) -> Option<bool> + Send + Sync;
 type Log = dyn Fn(&str) + Send + Sync;
@@ -60,6 +61,7 @@ struct Parts {
     routes: Routes,
     sealer: Sealer,
     translate: Option<Box<Translate>>,
+    slot_text: Option<Box<SlotText>>,
     show: Option<Box<Show>>,
     log: Box<Log>,
     detailed_errors: bool,
@@ -80,6 +82,7 @@ pub struct MateuBuilder {
     routes: Vec<Route>,
     secret: Option<String>,
     translate: Option<Box<Translate>>,
+    slot_text: Option<Box<SlotText>>,
     show: Option<Box<Show>>,
     log: Option<Box<Log>>,
     detailed_errors: Option<bool>,
@@ -100,6 +103,12 @@ impl MateuBuilder {
     /// The texts of the screens in the user's language; `None` leaves the text as it is.
     pub fn translator(mut self, translate: impl Fn(&str, &RequestContext) -> Option<String> + Send + Sync + 'static) -> Self {
         self.translate = Some(Box::new(translate));
+        self
+    }
+    /// Resolve a managed text slot locally by key. Return None to use its translated fallback.
+    /// This runs during rendering, so read from memory rather than doing blocking I/O.
+    pub fn content_slot_text(mut self, resolve: impl Fn(&str, &RequestContext) -> Option<String> + Send + Sync + 'static) -> Self {
+        self.slot_text = Some(Box::new(resolve));
         self
     }
     /// Whether a flag named by `show` is on. What no flag answers for is shown.
@@ -181,6 +190,7 @@ impl MateuBuilder {
             routes,
             sealer: Sealer::new(self.secret.or_else(|| env("MATEU_UPLOADS_SECRET"))),
             translate: self.translate,
+            slot_text: self.slot_text,
             show: self.show,
             log,
             detailed_errors: self.detailed_errors.unwrap_or_else(|| env("MATEU_ERRORS_DETAILED").is_some_and(|v| v.eq_ignore_ascii_case("true"))),

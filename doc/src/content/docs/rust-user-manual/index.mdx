@@ -268,6 +268,9 @@ impl Payment {
 }
 ```
 
+Use `UiCommand::announce("Saved")` for routine screen reader updates. Reserve
+`UiCommand::announce_assertive("Connection lost")` for urgent messages that should interrupt speech.
+
 ## The `Page` trait
 
 What a screen decides while it runs goes in `impl Page`. Every method has a default.
@@ -695,6 +698,31 @@ fn build() -> Result<Mateu, Box<dyn std::error::Error>> {
 url of a source needs `.self_base_url(…)` or `MATEU_SELF_BASE_URL`; `.environment(…)` or
 `MATEU_ENVIRONMENT` picks the file that re-points the sources.
 
+## Managed text slots
+
+A slot displays text supplied by the host. The server ignores the value of the annotated field.
+When there is no resolver or it returns `None`, the server translates and displays the fallback.
+A slot with no text at all, neither its own nor a fallback, is not painted.
+
+```rust
+use mateu::prelude::*;
+
+#[ui("/visit")]
+#[derive(Default)]
+struct Visit {
+    #[field(content_slot("museum.visit.hours", "Open until 18:00"))]
+    hours: String,
+}
+
+let app = Mateu::new().page::<Visit>()
+    .content_slot_text(|key, _| (key == "museum.visit.hours").then(|| "Closed today".into()))
+    .build().unwrap();
+```
+
+A YAML node with `type: ContentSlot`, `key` and `fallback` uses the same resolver. The callback
+receives the key and request context and runs synchronously. Read from a local cache. Rust does
+not fetch a remote service, expose a slot catalogue or support client degradation or timeouts.
+
 ## Who is asking, and who may do what
 
 Mateu **never authenticates**: it reads no token and believes no header. Your authentication leaves a
@@ -775,7 +803,8 @@ fn build() -> Result<Mateu, Box<dyn std::error::Error>> {
 Compared with the [parity matrix](/reference/parity/), this preview does not have:
 
 - **MCP** (the authoring plane and the live push of screens);
-- **micro frontends** (remote menus and embedded views of another service);
+- **micro frontends** (remote menus and embedded views of another service), nor content slots filled by a
+  [content service](/java-ui-definition/components/content-slot/): the host gives their text;
 - **static bundles** (the export to plain files);
 - **server-side sign-in** (the browser session kept by your backend);
 - **offline** use;
