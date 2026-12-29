@@ -14,12 +14,18 @@ description: |
 
   The response tests check `route` for `x/behaviour/saved-views` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The renderer manages saved views and column selection for this CRUD.
 examples:
   - title: Orders
     yaml: specs/ui/explorer/behaviour/saved-views/open.yaml
 pages:
   - {route: x/behaviour/saved-views, viewModel: io.mateu.explorer.examples.behaviour.savedviews.OrderViewsCrud}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/saved-views/OrderViewsCrud.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/saved-views/saved-views.ts}
+  - {label: "Python", path: src/main/ports/behaviour/saved-views/order_views_crud.py}
+  - {label: "Rust", path: src/main/ports/behaviour/saved-views/order_views_crud.rs}
   - {label: "Java · response", path: target/contract-sources/wire-saved-views/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-saved-views/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-saved-views/ResponseTest.ts}
