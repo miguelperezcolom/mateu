@@ -25,12 +25,18 @@ description: |
   The five layout tests check the shared CLIENT declaration at the default demo URLs.
   Only the live setup exercises the remote and its browser or server policies.
 probeAllows: ["ERR_CONNECTION_REFUSED"]   # done on purpose (see the description)
+
+  C#, TypeScript and Python request server resolution through the host’s remote registry. Register the C# catalog as an IRemoteCatalogSupplier service and load the entire TypeScript or Python module so the SDK discovers the registered URLs. Unreachable registered services fall back to client resolution. Rust emits client placeholders only.
 examples:
   - title: Four islands, four outcomes
     java: io.mateu.explorer.examples.distributed.clientvsserver.ClientVsServer
 pages:
   - {route: x/distributed/client-vs-server, viewModel: io.mateu.explorer.examples.distributed.clientvsserver.ClientVsServer}
 code:
+  - {label: "C#", path: src/main/ports/distributed/client-vs-server/ClientVsServer.cs}
+  - {label: "TypeScript", path: src/main/ports/distributed/client-vs-server/client-vs-server-page.ts}
+  - {label: "Python", path: src/main/ports/distributed/client-vs-server/client_vs_server_page.py}
+  - {label: "Rust", path: src/main/ports/distributed/client-vs-server/client_vs_server_page.rs}
   - {label: "YAML · layout", path: src/main/ports/distributed/client-vs-server/specs/ui/page.yaml}
   - {label: "Java · layout", path: src/main/ports/distributed/client-vs-server/ClientVsServerTest.java}
   - {label: "C# · layout", path: src/main/ports/distributed/client-vs-server/ClientVsServerTest.cs}
