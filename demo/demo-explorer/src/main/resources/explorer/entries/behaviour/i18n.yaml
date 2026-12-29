@@ -27,6 +27,8 @@ knownIssue: >-
   3.0-beta.64 (Vaadin): the ${i18n.…} @Title of the @UI app class (the shell header) is shown raw; page titles and labels are translated.
 
   The four SDK servers load this shared definition at `/explorer/behaviour/i18n/page` from the demo directory. The default TypeScript and Rust servers leave the translation keys visible.
+
+  The native greeting forms use the shared keys. The language switcher and translator are configured in the Java app.
 examples:
   - title: "A YAML page with ${i18n.x}"
     route: x/behaviour/i18n/page
@@ -36,6 +38,10 @@ examples:
 pages:
   - {route: x/behaviour/i18n/page, layout: explorer/behaviour/i18n/page.yaml}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/i18n/Greeting.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/i18n/greeting.ts}
+  - {label: "Python", path: src/main/ports/behaviour/i18n/greeting.py}
+  - {label: "Rust", path: src/main/ports/behaviour/i18n/greeting.rs}
   - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
   - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
   - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
