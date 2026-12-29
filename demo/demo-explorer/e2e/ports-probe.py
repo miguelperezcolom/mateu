@@ -53,10 +53,12 @@ def walk(obj):
             yield from walk(value)
 
 
-def verify(key, reply):
+def verify(key, reply, language="python"):
     if key in screens:
         screen = screens[key]
         kind, samples = screen.get("kind", "Page"), screen["expect"]
+        if language in ("typescript", "rust"):
+            kind = screen.get("portKind", kind)
     else:
         kind, samples = expected[key]
     types = {x.get("type") for x in walk(reply)}
@@ -157,7 +159,7 @@ def typescript(tmp):
     (tmp / "open.mjs").write_text((demo / "e2e/open-ports.mjs").read_text())
     subprocess.run(["node", tmp / "open.mjs"], check=True)
     for key, *_ in files:
-        verify(key, json.loads((tmp / (key + ".json")).read_text()))
+        verify(key, json.loads((tmp / (key + ".json")).read_text()), "typescript")
 
 
 def rust(tmp):
@@ -212,7 +214,7 @@ async fn page_{i}() {{
     subprocess.run(["cargo", "test", "--offline", "--manifest-path", tmp / "Cargo.toml",
                     "-j1", "--test", "screens", "--", "--test-threads=1"], check=True)
     for key, *_ in files:
-        verify(key, json.loads((tmp / (key + ".json")).read_text()))
+        verify(key, json.loads((tmp / (key + ".json")).read_text()), "rust")
 
 
 if __name__ == "__main__":

@@ -54,5 +54,11 @@
   "event-bus": {"area": "behaviour", "class": "MadridWarehouse", "route": "madrid-warehouse", "kind": "Button", "expect": "stockChanged", "views": ["StockBoard", "MadridListener"]},
   "stereotype-choices": {"area": "behaviour", "class": "RoomPreferences", "route": "room-preferences", "kind": "FormField", "expect": "Double|alternativeFloor"},
   "shortcuts": {"area": "behaviour", "class": "ArrivalsDesk", "route": "arrivals", "kind": "FormField", "expect": "ctrl+shift|ctrl+alt+c"},
-  "chromeless": {"class": "KioskApp", "route": "kiosk", "expect": "Rooms|Guests", "kind": "App", "views": ["RoomsPage", "GuestsPage"], "pythonRoute": "", "sharedPages": true, "python": "kiosk_app.py"}
+  "chromeless": {"class": "KioskApp", "route": "kiosk", "expect": "Rooms|Guests", "kind": "App", "views": ["RoomsPage", "GuestsPage"], "pythonRoute": "", "sharedPages": true, "python": "kiosk_app.py"},
+  "bulk-actions": {"class": "BulkOrdersCrud", "route": "orders", "kind": "Crud", "expect": "Mark as shipped|Cancel orders"},
+  "optimistic-locking": {"class": "ArticlesCrud", "route": "articles", "kind": "Crud", "expect": "Articles|Stock"},
+  "totals-grouping": {"class": "SalesCrud", "route": "sales", "kind": "Crud", "expect": "Units|Amount"},
+  "edit-in-drawer": {"class": "DrawerOrdersCrud", "route": "orders", "kind": "Crud", "expect": "Customer|Amount"},
+  "capability-listings": {"class": "Books", "route": "books", "kind": "Crud", "expect": "Author|Pages"},
+  "inline-editing": {"class": "StockCrud", "route": "stock", "kind": "Crud", "expect": "Stock|Price", "portKind": "FormField"}
 }
