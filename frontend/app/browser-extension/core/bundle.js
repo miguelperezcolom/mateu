@@ -7,9 +7,6 @@ const trim = (path) => path.replace(/^\/+|\/+$/g, '')
 const segments = (path) => (trim(path) ? trim(path).split('/') : [])
 const decoded = (s) => { try { return decodeURIComponent(s) } catch { return s } }
 
-/** A request that can be a bundle's manifest. A web app manifest has the same name: what is inside tells them apart. */
-export const isManifestUrl = (url) => { try { return /\/manifest\.json$/.test(new URL(url).pathname) } catch { return false } }
-
 /** The parameters of `pattern` (`/orders/:id`) in `path`, or null when it is another route. */
 function paramsOf(pattern, path) {
   const [want, have] = [segments(pattern), segments(path)]
@@ -40,7 +37,7 @@ export function readBundle(url, text) {
   const manifest = parseJson(text)
   if (!Array.isArray(manifest?.entries) || !manifest.entries.some((e) => typeof e?.json === 'string' && 'syncPath' in e)) return null
   const { origin, pathname } = new URL(url)
-  const base = origin + pathname.replace(/\/manifest\.json$/, '')
+  const base = origin + pathname.replace(/\/[^/]*$/, '')
   const entries = manifest.entries.filter((e) => e?.json && e.ok !== false)
   const registry = Array.isArray(manifest.routes?.routes) ? manifest.routes.routes : []
   const isShell = (answer) => answer?.fragments?.[0]?.component?.metadata?.type === 'App'

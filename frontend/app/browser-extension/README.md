@@ -79,7 +79,7 @@ is then the JSON the page was given for that screen, and its lines cannot be sho
 - A stream (`/sse/`) until it ends.
 - What is inside an `<iframe>`. Its requests are listed, its components are not.
 - The rows a screen of a static app asks a REST service for. The screens themselves are read from the `manifest.json` the page
-  loads at the start, and are in Actions as “static bundle”.
+  loads at the start (asked of the browser again, which keeps a copy), and are in Actions as “static bundle”.
 - An answer given offline.
 
 ## Privacy

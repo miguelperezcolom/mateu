@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { definitionOf } from '../core/definition.js'
 import { HIDDEN } from '../core/redact.js'
+import { readRequest } from '../core/requests.js'
 import { yamlOf } from '../core/yaml.js'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -62,4 +63,19 @@ test('texts that YAML would take for something else are quoted', () => {
     ["'yes'", "'No'", "'12'", "'1:30'", "''", "' a'", "'a '", "'a: b'", "'a #b'", "'- a'", "'#1'", "'2026-12-28'", "it's", "'{x}'", "'*a'", "'null'", "'~'", "'@a'", "'a:'"])
   assert.deepEqual(lines(['Hello, world', '${state.name}', 'vaadin:user', true, 1.5, null, 'tab\there', 'x\u0085y']), ['Hello, world', '${state.name}', 'vaadin:user', 'true', '1.5', 'null', '"tab\\there"', '"x\\u0085y"'])
   assert.equal(yamlOf({ y: 1, 'a b': { c: [] }, t: 'one\ntwo', l: [{ a: 1, b: [2] }] }), "'y': 1\n'a b':\n  c: []\nt: |-\n  one\n  two\nl:\n  - a: 1\n    b:\n      - 2\n")
+})
+
+test('no credential of an answer reaches the file, and the file says that something is hidden', () => {
+  const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhbmEifQ.c2lnbmF0dXJl'
+  const screen = c('Page', { title: 'Sign in' }, [
+    c('FormField', { fieldId: 'word', label: 'Word', dataType: 'string', stereotype: 'password', initialValue: 'hunter2-a' }),
+    c('FormField', { fieldId: 'apiKey', label: 'Key', dataType: 'string', initialValue: 'hunter2-b' }),
+    c('Text', { text: `Your token is ${jwt}` }), c('Anchor', { text: 'Open', url: 'https://a.com/x?access_token=hunter2-c&page=2' }),
+    c('Listing', { id: 'rows', rowsSource: { url: 'https://user:hunter2-d@a.com/rows', headers: { Authorization: 'Bearer hunter2-e-long', 'X-Api-Key': 'hunter2-f' } } })])
+  const answer = { fragments: [{ targetComponentId: '', component: screen, action: 'Replace', state: { word: 'hunter2-g' } }] }
+  const request = readRequest({ startedDateTime: '', request: { url: 'https://a.com/mateu/v3/sync/x', method: 'POST' }, response: { status: 200, content: {} } }, JSON.stringify(answer))
+  const { text, notes } = definitionOf(request.increments[0].fragments[0].component, schema)
+  assert.ok(text.includes('Sign in') && text.includes('apiKey'))
+  assert.ok(!text.includes('hunter2') && !text.includes(jwt), text)
+  assert.ok(notes.some((n) => /hidden|credential/i.test(n)), notes.join(' '))
 })

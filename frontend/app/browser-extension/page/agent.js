@@ -152,6 +152,18 @@ export function pageAgent(command, arg, selected) {
       return 'true'
     }
     case 'tree': { const roots = tree(); return JSON.stringify({ roots, href: window.location?.href, isMateu: roots.length > 0 || !!document.querySelector('mateu-ui, mateu-ux, meta[name="mateu-app"], [data-mateu-type]') }) }
+    // the manifest of an app exported as static files, which the page names and has already loaded: the browser gives the
+    // copy it keeps. Firefox does not hand a file of this size to an extension that watches the requests
+    case 'bundle': {
+      if (document.readyState === 'loading') return JSON.stringify({ waiting: true })
+      const named = document.querySelector('mateu-ui')?.getAttribute('bundleUrl')
+      if (!named) return 'null'
+      if (!my.bundle) {
+        const bundle = my.bundle = { url: new URL(named, document.baseURI).href, waiting: true }
+        fetch(bundle.url, { cache: 'force-cache' }).then((r) => (r.ok ? r.text() : '')).catch(() => '').then((content) => { bundle.text = content; bundle.waiting = false })
+      }
+      return JSON.stringify(my.bundle)
+    }
     case 'document': return JSON.stringify(performance.timeOrigin)
     case 'highlight': highlight(arg == null ? null : byHandle(arg)); return 'null'
     case 'show': byHandle(arg)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); highlight(byHandle(arg)); return 'null'

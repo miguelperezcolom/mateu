@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isManifestUrl, readBundle } from '../core/bundle.js'
+import { readBundle } from '../core/bundle.js'
 import { matchTree } from '../core/match.js'
 import { Model, viewsOnPage } from '../core/model.js'
 import { withScreen } from '../core/screen.js'
@@ -13,9 +13,7 @@ const URL_ = 'https://a.com/ui/manifest.json'
 const bundle = (entries, routes = []) => readBundle(URL_, JSON.stringify({ entries, routes: { routes } }))
 const list = answer({ type: 'ServerSide', id: 'v1', serverSideType: 'Orders', initialData: {}, children: [client('Crud', 'crud')] }, { state: { size: 10 } })
 
-test('a manifest is told from the web app manifest of the same name', () => {
-  assert.ok(isManifestUrl(URL_ + '?v=1'))
-  assert.ok(!isManifestUrl('https://a.com/mateu/v3/manifest'))
+test('a file that is not a bundle\'s manifest is not one', () => {
   assert.equal(readBundle(URL_, '{"name":"App","icons":[]}'), null)
   assert.equal(readBundle(URL_, 'not json'), null)
 })

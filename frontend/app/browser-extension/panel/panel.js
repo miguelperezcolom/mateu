@@ -28,6 +28,8 @@ let action = null // seq of the selected request
 
 // ── starting and stopping ────────────────────────────────────────────────────────────────────────
 
+let chosenElsewhere = false // an element chosen in the Elements panel while this one was hidden
+
 function attach() {
   if (recorder === window.mateuRecorder) return
   recorder = window.mateuRecorder
@@ -36,7 +38,7 @@ function attach() {
   setTheme(panels.themeName)
   panels.onThemeChanged?.addListener?.(setTheme)
   panels.setThemeChangeHandler?.(setTheme)
-  panels.elements?.onSelectionChanged?.addListener?.(() => { if (visible) void takeElementsSelection() })
+  panels.elements?.onSelectionChanged?.addListener?.(() => { if (visible) void takeElementsSelection(); else chosenElsewhere = true })
 }
 
 const setTheme = (name) => { document.documentElement.dataset.theme = name === 'dark' ? 'dark' : 'light' }
@@ -47,7 +49,9 @@ function shown() {
   drawActions()
   drawComponent()
   drawData()
-  void readPage().then(() => selected === null && takeElementsSelection())
+  const take = selected === null || chosenElsewhere
+  chosenElsewhere = false
+  void readPage().then(() => take && takeElementsSelection())
 }
 
 window.addEventListener('mateu-shown', shown)
@@ -66,7 +70,7 @@ async function readPage() {
   try {
     let next
     try { next = await recorder.page('tree') } catch { next = { error: true, roots: [] } }
-    if (next.href) recorder.visit(next.href)
+    if (next.href && next.isMateu) await recorder.visit(next.href)
     const text = JSON.stringify(next)
     if (text !== pageText || drawnVersion !== recorder.model.version) {
       page = next; pageText = text
