@@ -21,10 +21,16 @@ description: |
 
   The five layout tests check the shared CLIENT declaration at the default demo URLs.
   Only the live setup exercises the remote and its browser or server policies.
+
+  C#, TypeScript and Python request server resolution through the host’s remote registry. Register the C# catalog as an IRemoteCatalogSupplier service and load the entire TypeScript or Python module so the SDK discovers the registered URLs. Unreachable registered services fall back to client resolution. The custom identity strategy is configured only in the Java host. Rust emits client placeholders only.
 examples:
   - title: One echo, three strategies
     java: io.mateu.explorer.examples.distributed.identity.IdentityAcrossRemotes
 code:
+  - {label: "C#", path: src/main/ports/distributed/identity-across-remotes/IdentityAcrossRemotes.cs}
+  - {label: "TypeScript", path: src/main/ports/distributed/identity-across-remotes/identity-across-remotes-page.ts}
+  - {label: "Python", path: src/main/ports/distributed/identity-across-remotes/identity_across_remotes_page.py}
+  - {label: "Rust", path: src/main/ports/distributed/identity-across-remotes/identity_across_remotes_page.rs}
   - {label: "YAML · layout", path: src/main/ports/distributed/identity-across-remotes/specs/ui/page.yaml}
   - {label: "Java · layout", path: src/main/ports/distributed/identity-across-remotes/IdentityAcrossRemotesTest.java}
   - {label: "C# · layout", path: src/main/ports/distributed/identity-across-remotes/IdentityAcrossRemotesTest.cs}
