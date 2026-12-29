@@ -15,12 +15,18 @@ description: |
 
   The response tests check `route` for `x/behaviour/export` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  C# and Python enable CSV and Excel export. The TypeScript and Rust CRUDs expose the same filterable rows but lack the export switches.
 examples:
   - title: Orders
     yaml: specs/ui/explorer/behaviour/export/open.yaml
 pages:
   - {route: x/behaviour/export, viewModel: io.mateu.explorer.examples.behaviour.export.ExportOrdersCrud}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/export/ExportOrdersCrud.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/export/export.ts}
+  - {label: "Python", path: src/main/ports/behaviour/export/export_orders_crud.py}
+  - {label: "Rust", path: src/main/ports/behaviour/export/export_orders_crud.rs}
   - {label: "Java · response", path: target/contract-sources/wire-export/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-export/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-export/ResponseTest.ts}
