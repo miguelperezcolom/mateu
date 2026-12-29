@@ -23,10 +23,16 @@ description: |
 
   The five layout tests check the shared CLIENT declaration at the default demo URLs.
   Only the live setup exercises the remote and its browser or server policies.
+
+  The ports build MicroFrontend components for the default demo mounts. The renderer detects build changes after a restart.
 examples:
   - title: A remote that can change under an open tab
     java: io.mateu.explorer.examples.distributed.versionskew.VersionSkew
 code:
+  - {label: "C#", path: src/main/ports/distributed/version-skew/VersionSkew.cs}
+  - {label: "TypeScript", path: src/main/ports/distributed/version-skew/version-skew-page.ts}
+  - {label: "Python", path: src/main/ports/distributed/version-skew/version_skew_page.py}
+  - {label: "Rust", path: src/main/ports/distributed/version-skew/version_skew_page.rs}
   - {label: "YAML · layout", path: src/main/ports/distributed/version-skew/specs/ui/page.yaml}
   - {label: "Java · layout", path: src/main/ports/distributed/version-skew/VersionSkewTest.java}
   - {label: "C# · layout", path: src/main/ports/distributed/version-skew/VersionSkewTest.cs}
