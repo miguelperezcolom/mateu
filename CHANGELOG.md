@@ -17,6 +17,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   choosing a tab there repainted the page underneath, and the element stayed blank.
 - Redwood: a primary group of buttons and a primary split button are drawn, with their menu in the same colour. Their
   whole block was missing.
+- Redwood: a card draws the content beside its title, and its subtitle, once; they came out twice.
 - Redwood: repainting a page that has nested tables no longer leaves an error in the console.
 - Primer, SLDS and UI5: a custom element of a remote screen is loaded from the remote that sent it, and a screen embedded
   from an origin that the app's menu does not name follows the same rules as in Vaadin and Redwood: it is drawn without its
