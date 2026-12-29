@@ -14,10 +14,16 @@ description: |
 
   [Compare the validation test](/explorer/contracts.html#validation) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  TypeScript, Python and Rust use a pattern for email syntax. The renderer handles focus.
 examples:
   - title: "Shipping"
     java: io.mateu.explorer.examples.behaviour.focusonerrors.ShippingForm
 code:
+  - {label: "C#", path: src/main/ports/behaviour/focus-on-errors/ShippingForm.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/focus-on-errors/shipping-errors.ts}
+  - {label: "Python", path: src/main/ports/behaviour/focus-on-errors/shipping_form.py}
+  - {label: "Rust", path: src/main/ports/behaviour/focus-on-errors/shipping_form.rs}
   - {label: "Java · test", path: target/contract-sources/validation/fixture.java}
   - {label: "C# · test", path: target/contract-sources/validation/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/validation/fixture.ts}
