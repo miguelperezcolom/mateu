@@ -23,22 +23,23 @@ description: |
   The layout tests open the shared YAML and check for `Population` in the response.
   They do not execute browser actions or call the demo API.
 
-  The four SDK servers load this shared definition at `/explorer/behaviour/rest-sources/planets` from the demo directory. Run ExplorerDemoApi separately for live data.
+  The four SDK servers use the shared YAML as the complete screen definition at `/explorer/behaviour/rest-sources/planets` from the demo directory. Run ExplorerDemoApi separately for live data.
 examples:
   - title: "A listing over a named source"
     route: x/behaviour/rest-sources/planets
 pages:
   - {route: x/behaviour/rest-sources/planets, layout: explorer/behaviour/rest-sources/planets.yaml}
 code:
-  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
-  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
-  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
-  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
-  - {label: "Java · layout", path: src/main/ports/behaviour/rest-sources/RestSourcesTest.java}
-  - {label: "C# · layout", path: src/main/ports/behaviour/rest-sources/RestSourcesTest.cs}
-  - {label: "TypeScript · layout", path: src/main/ports/behaviour/rest-sources/rest_sources.ts}
-  - {label: "Python · layout", path: src/main/ports/behaviour/rest-sources/rest_sources.py}
-  - {label: "Rust · layout", path: src/main/ports/behaviour/rest-sources/rest_sources.rs}
+  - {label: "C#", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "TypeScript", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Python", path: src/main/ports/definitions/server/app.py}
+  - {label: "Rust", path: src/main/ports/definitions/server/main.rs}
+  - {label: "Java · routes", path: src/main/java/io/mateu/explorer/ExplorerRoutes.java}
+  - {label: "Java · layout test", path: src/main/ports/behaviour/rest-sources/RestSourcesTest.java}
+  - {label: "C# · layout test", path: src/main/ports/behaviour/rest-sources/RestSourcesTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/behaviour/rest-sources/rest_sources.ts}
+  - {label: "Python · layout test", path: src/main/ports/behaviour/rest-sources/rest_sources.py}
+  - {label: "Rust · layout test", path: src/main/ports/behaviour/rest-sources/rest_sources.rs}
   - {label: "Java · test", path: target/contract-sources/rest-source/fixture.java}
   - {label: "C# · test", path: target/contract-sources/rest-source/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/rest-source/fixture.ts}
