@@ -17,11 +17,17 @@ description: |
 
   The response tests check `baseUrl` for `/apps/session-expiry` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  Each SDK builds the micro frontend in code and loads the Java demo from the same origin.
 examples:
   - title: "Expire, then save"
     description: "The demo app runs as its own mount, embedded here with its own header."
     java: io.mateu.explorer.examples.behaviour.sessionexpiry.SessionExpiryIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/session-expiry/SessionExpiryIsland.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/session-expiry/session-expiry.ts}
+  - {label: "Python", path: src/main/ports/behaviour/session-expiry/session_expiry_island.py}
+  - {label: "Rust", path: src/main/ports/behaviour/session-expiry/session_expiry_island.rs}
   - {label: "Java · response", path: target/contract-sources/wire-session-expiry/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-session-expiry/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-session-expiry/ResponseTest.ts}
