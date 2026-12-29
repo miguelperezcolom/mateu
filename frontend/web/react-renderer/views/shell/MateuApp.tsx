@@ -2,6 +2,8 @@ import React from 'react'
 import { StepUpDialog } from './global/StepUpDialog'
 import { loadFailureMessage } from '@rn/core/uxRules'
 import type { StaticBundleLike } from '@mr/shell/appExtras'
+import { setUntrustedScreenFilter } from '@rn/core/untrustedScreens'
+import { neutralizeUntrusted } from '@infra/ui/untrustedDefinition.ts'
 import { useMateuApp, focusMain, NO_APP } from '@mr/shell/useMateuApp'
 import { ViewHost } from '@mr/render/ViewHost'
 import { tx } from '@mr/i18n/texts'
@@ -12,6 +14,10 @@ import { GlobalLayer } from './global/GlobalLayer'
 import { Resilience } from './resilience/Resilience'
 import { BootFailure, BootLoading, Centered, useConfirmDialog } from './bootViews'
 import '../base.css'
+
+// a screen of an origin the app's menu does not name is drawn without what could run code here:
+// the web renderers' own strip (libs/mateu, conformance/untrusted)
+setUntrustedScreenFilter(neutralizeUntrusted)
 
 /**
  * A React renderer's root: the shared boot (useMateuApp — the session, the URL, the fresh load,

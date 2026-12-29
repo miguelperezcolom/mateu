@@ -415,7 +415,8 @@ export function reduceContexts(reg, increment, opts = {}) {
         // …keeping its unsaved-changes flag: re-sent with an error banner and the values the user
         // typed, they are still unsaved (the web's dirtyGuard.holdThroughReload); a successful
         // «Save and next» clears it with the MarkAsClean that comes with it
-        contexts[ctx.id] = { ...ctx, opener: contexts[open].opener || ctx.opener, dirty: !!contexts[open].dirty }
+        // …and the tab the user had chosen in it
+        contexts[ctx.id] = { ...ctx, opener: contexts[open].opener || ctx.opener, dirty: !!contexts[open].dirty, activeTabs: contexts[open].activeTabs }
         refreshed[open] = ctx.id
         delete contexts[open]
         stack[stack.indexOf(open)] = ctx.id

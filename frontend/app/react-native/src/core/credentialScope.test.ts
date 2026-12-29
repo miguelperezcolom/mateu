@@ -159,3 +159,31 @@ test('GA-5.1: a single-backend build (the global provider) keeps using it for a 
     setTokenProvider(undefined);
   }
 });
+
+test('screens: the app and the remotes its MENU names keep their code; an island\'s origin goes through the strip', async () => {
+  const { setUntrustedScreenFilter } = await import('./untrustedScreens.ts');
+  const stripped = { stripped: true };
+  setUntrustedScreenFilter(() => stripped as never);
+  const fetchBefore = globalThis.fetch;
+  globalThis.fetch = (async () => new Response('{"fragments":[]}', { status: 200 })) as typeof fetch;
+  try {
+    const answerOf = (s: MateuSession) => s.api.runAction({ route: '/element', serverSideType: 'X' } as never);
+    const host = new MateuSession('https://app.example', 'sid', {});
+    assert.notDeepEqual(await answerOf(host), stripped, 'its own backend');
+    const island = islandSession(host, 'https://inventory.example/inventory');
+    assert.deepEqual(await answerOf(island), stripped, 'an island naming a base url');
+    assert.equal(island.credentials.mayCarryCredentials('https://inventory.example'), true, 'its credentials are another rule');
+
+    declareMenuRemotes(host, [{ submenus: [{ baseUrl: 'https://inventory.example/inventory' }] }]);
+    assert.notDeepEqual(await answerOf(navigationSession(host, 'https://inventory.example/inventory')), stripped, 'a RemoteMenu');
+
+    // a remote cannot extend the trust through its own menu
+    const remote = navigationSession(host, 'https://inventory.example/inventory');
+    declareMenuRemotes(remote, [{ baseUrl: 'https://other.example' }]);
+    assert.deepEqual(await answerOf(navigationSession(remote, 'https://other.example')), stripped);
+    assert.deepEqual(await answerOf(navigationSession(host, 'https://agent.example')), stripped, 'an agent\'s navigation');
+  } finally {
+    globalThis.fetch = fetchBefore;
+    setUntrustedScreenFilter((answer) => answer);
+  }
+});

@@ -12,7 +12,7 @@
 // disabled with a reason.
 
 import { expressionOutcome } from './rules.mjs'
-import { buttonLookOf, interpolate } from './core/content.mjs'
+import { buttonLookOf, menuLookOf, interpolate } from './core/content.mjs'
 import { chromeText } from './i18n.mjs'
 
 /** Menus are drawn three levels deep at most: the trigger's menu, a submenu, a sub-submenu. */
@@ -331,7 +331,7 @@ export function bulkBarOf(buttons, { scope = {}, rows = [], fieldId = '', forTab
     const kids = childrenOfAction(b)
     if (!b.actionId && kids.length) {
       return { isMenu: true, label: label(b.label || '') || chromeText('moreActions', null, lang), disabled: !st.enabled,
-        reason: st.reason || '', bulkRule: '', ...buttonLookOf(b), menuItems: menuOf(kids) }
+        reason: st.reason || '', bulkRule: '', ...menuLookOf(b), menuItems: menuOf(kids) }
     }
     return { isMenu: false, actionId: b.actionId, label: label(b.label || '') || b.actionId, disabled: !st.enabled,
       reason: st.reason || '', bulkRule: b.__bulkRule || '', parameters: b.parameters || {}, ...buttonLookOf(b) }

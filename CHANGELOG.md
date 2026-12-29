@@ -13,6 +13,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - TypeScript keeps an explicit YAML Form template when a route also binds a view model, including after an action.
 - Python resolves date annotations on calendar days and heatmap cells during reflection.
 - Rust renders a text fallback for a content slot declared on a field or in YAML, and nothing where there is no text.
+- Redwood: tabs inside a drawer or a dialog change the drawer's content, and a custom element inside one is drawn. Before,
+  choosing a tab there repainted the page underneath, and the element stayed blank.
+- Redwood: a primary group of buttons and a primary split button are drawn, with their menu in the same colour. Their
+  whole block was missing.
+- Redwood: repainting a page that has nested tables no longer leaves an error in the console.
+- Primer, SLDS and UI5: a custom element of a remote screen is loaded from the remote that sent it, and a screen embedded
+  from an origin that the app's menu does not name follows the same rules as in Vaadin and Redwood: it is drawn without its
+  custom code and without actions that start by themselves.
 
 ### Added
 

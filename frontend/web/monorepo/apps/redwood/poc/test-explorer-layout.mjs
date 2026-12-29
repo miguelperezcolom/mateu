@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { setPanelExpanded } from './reduceContexts.mjs'
 import {
-  islandContentOf, hostContentOf, flatAtoms, buttonLookOf, ojIconOf, ojIconOrGenericOf, styledColumnPercentsOf,
+  islandContentOf, hostContentOf, flatAtoms, buttonLookOf, menuLookOf, ojIconOf, ojIconOrGenericOf, styledColumnPercentsOf,
   layoutFieldOf, CELL_ATOM_FLAGS, HEADING_CLASSES, badgeChipClassOf, noticeIconOf, withFormActions, withSubresources,
 } from './reduceContexts.mjs'
 import { pageLayoutOf } from './pageProjection.mjs'
@@ -96,6 +96,19 @@ test('a Card in a row is a CARD CELL with its slots: media, title, subtitle, hea
   assert.equal(cell.style.width, '18rem')
   const kinds = cell.items.map((a) => (a.isImage ? 'image' : a.isBadge ? 'badge' : a.isButtons ? 'buttons' : a.text))
   assert.deepEqual(kinds, ['image', 'Deluxe sea view', 'badge', '32 m²', 'Our most booked room', 'buttons'])
+})
+
+test('a Card as its own block draws its header once: the suffix (a button) and the subtitle', () => {
+  const count = (blocks) => {
+    const flat = (items) => items.flatMap((a) => (a.isCells ? a.cells.flatMap((c) => flat(c.items)) : [a]))
+    const atoms = flat(blocks.flatMap((b) => b.items))
+    return [atoms.filter((a) => a.isButtons).length, atoms.filter((a) => a.text === '32 m²').length]
+  }
+  const suffix = node({ type: 'Button', label: 'View code', actionId: 'viewCode' })
+  const cardWith = (m) => island(node({ type: 'VerticalLayout' }, [node({ type: 'Card', title: node({ type: 'Text', text: 'Bay' }), content: node({ type: 'Text', text: 'body' }), ...m })]))
+  assert.deepEqual(count(cardWith({ headerSuffix: suffix, subtitle: node({ type: 'Text', text: '32 m²' }) })), [1, 1])
+  assert.deepEqual(count(cardWith({ headerSuffix: suffix, subtitle: '32 m²' })), [1, 1])
+  assert.deepEqual(count(cardWith({ subtitle: '32 m²' })), [0, 1])
 })
 
 test('a horizontal Card outside a row puts its media beside the rest', () => {
@@ -294,6 +307,43 @@ test('an island laid out in COLUMNS is not flattened into the host card: the car
 test('the host projects the same row boxes', () => {
   const blocks = hostContentOf({ tree: { type: 'ServerSide', id: 'h', children: [node({ type: 'HorizontalLayout' }, [node({ type: 'Badge', text: 'a' }), node({ type: 'Stat', label: 'x', value: '1' })])] }, state: {}, data: {} }, null, {})
   assert.ok(blocks.flatMap((b) => b.items).some((a) => a.isCells))
+})
+
+test('the text of an empty nested table survives a repaint: JET draws it for the replaced table too, without $application', () => {
+  // a table replaced while it loads still draws its noData template, in a context with no VB names:
+  // a bare $application there is an uncaught error in the page
+  const slots = [...page().matchAll(/<template slot="noData"[^>]*>\s*<oj-sp-empty-state primary-text="\[\[ (.*?) \]\]"/g)].map((m) => m[1])
+  assert.ok(slots.length > 30, String(slots.length))
+  const evaluate = (expr, $data) => new Function('$context', 'with($context){with($data||{}){return ' + expr + ';}}')({ $data })
+  const text = new Set()
+  for (const expr of new Set(slots.filter((x) => x.includes('appBundle.noData')))) {
+    text.add(evaluate(expr, { $application: { translations: { appBundle: { noData: 'No data' } } } }))
+    assert.equal(evaluate(expr, { $current: {}, $data: undefined }), '')
+  }
+  assert.deepEqual([...text], ['No data'])
+})
+
+// JET's oj-menu-button enumValues (ojbutton.js, JET 18.1): anything else throws and takes the block with it
+const MENU_CHROMING = ['borderless', 'full', 'half', 'outlined', 'solid']
+
+test('a primary or danger group / split button never gives its oj-menu-button a chroming JET refuses', () => {
+  const kids = [node({ type: 'Button', label: 'Draft', actionId: 'draft' })].map((k) => k.metadata)
+  for (const look of [{ buttonStyle: 'primary' }, { buttonStyle: 'primary', color: 'error' }, { buttonStyle: 'primary', color: 'success' }, { buttonStyle: 'tertiary' }, {}]) {
+    const buttonsOf = (m) => itemsOf(card(node({ type: 'Button', children: kids, ...m, ...look }))).flatMap((a) => a.buttons || [])
+    const [split] = buttonsOf({ label: 'Save', actionId: 'save', split: true })
+    assert.ok(split.isSplit)
+    assert.ok(MENU_CHROMING.includes(split.menuChroming), 'split: ' + split.menuChroming)
+    assert.equal(split.chroming, buttonLookOf(look).chroming, 'the primary half keeps its own')
+    const [menu] = buttonsOf({ label: 'Export' })
+    assert.ok(menu.isMenu)
+    assert.ok(MENU_CHROMING.includes(menu.chroming), 'menu: ' + menu.chroming)
+  }
+  assert.deepEqual(menuLookOf({ buttonStyle: 'primary', color: 'success' }), { chroming: 'solid', buttonClass: 'mateu-menu-primary mateu-btn-success' })
+  // the page: every oj-menu-button takes a literal JET knows, or one of the two projections above
+  for (const [, chroming] of page().matchAll(/<oj-menu-button[^>]*? chroming="([^"]*)"/g)) {
+    assert.ok(MENU_CHROMING.includes(chroming) || /^\[\[ \$current\.data\.(menuChroming|chroming) \]\]$/.test(chroming), chroming)
+  }
+  assert.ok(!/class="mateu-split-more"[^>]*chroming="\[\[ \$current\.data\.chroming/.test(page()))
 })
 
 console.log(`${passed} explorer-layout tests OK`)

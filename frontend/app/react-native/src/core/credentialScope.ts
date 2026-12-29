@@ -62,6 +62,7 @@ export class CredentialScope {
   private readonly rootBase: string;
   private readonly roots = new Set<string>();
   private readonly declared = new Set<string>();
+  private readonly inMenu = new Set<string>();
 
   /** `rootBaseUrl`: the base url the app was configured with — trusted by definition. */
   constructor(rootBaseUrl: string) {
@@ -91,6 +92,30 @@ export class CredentialScope {
       const origin = originOf(url, this.rootBase);
       if (origin) this.declared.add(origin);
     }
+  }
+
+  /**
+   * Remotes the app's MENU names (a `RemoteMenu`): trusted as any other declared remote, and their
+   * screens are drawn as their author wrote them.
+   */
+  declareInMenu(declarerBaseUrl: string, remoteBaseUrls: (string | null | undefined)[]): void {
+    if (!this.isRoot(declarerBaseUrl)) return;
+    this.declare(declarerBaseUrl, remoteBaseUrls);
+    for (const url of remoteBaseUrls) {
+      const origin = originOf(url, this.rootBase);
+      if (origin) this.inMenu.add(origin);
+    }
+  }
+
+  /**
+   * True when a screen answered by `url` keeps what runs code in the page (an `Element`'s `import`,
+   * a rule's script): the app's own backend and the remotes its MENU names, as on the web
+   * (libs/mateu `credentialScope.ts` isTrustedOrigin). An island (`MicroFrontend`) naming its base
+   * url is not enough: the url may come from a record's value.
+   */
+  mayRunCode(url: string | null | undefined): boolean {
+    const origin = originOf(url, this.rootBase);
+    return !!origin && (this.roots.has(origin) || this.inMenu.has(origin));
   }
 
   /** True when a request to `url` may carry the user's credentials. */

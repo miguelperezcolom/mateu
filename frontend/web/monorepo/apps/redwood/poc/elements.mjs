@@ -231,6 +231,13 @@ export function elementAtomsOf(blocks) {
   return out
 }
 
+/** Mounts the elements of the overlays on screen: a drawer's and a dialog's content is painted by the
+ *  same template as the page's, but only the page's holes were filled — an Element in a drawer (a code
+ *  viewer, a diagram) never came to exist. A drawer slides in: it is given longer than the page. */
+export function mountOverlayElementsSoon(...overlays) {
+  mountElementsSoon(overlays.flatMap((o) => elementAtomsOf(o && o.content)), 60)
+}
+
 /** The isElement atoms of a foldout's CONTENT (overview + each panel): an Element in a
  *  panel (e.g. a booking's «In other systems» table, server HTML) was left
  *  unmounted — the panel came out blank — because only those of the host's content were mounted. */

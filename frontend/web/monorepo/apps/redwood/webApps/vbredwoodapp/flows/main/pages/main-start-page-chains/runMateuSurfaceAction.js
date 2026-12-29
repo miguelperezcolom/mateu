@@ -79,6 +79,7 @@ define([
         $application.variables.mateuDrawer = overlay.drawer;
         $application.variables.mateuDialog = overlay.dialog;
         $application.variables.mateuDrawerOpen = overlay.drawerOpen;
+        bridge.mountOverlayElementsSoon(overlay.drawer, overlay.dialog);
         if (bridge.drawerChangedBetween(before, reg)) {
           $page.variables.mateuDrawerDraft = {};
           $page.variables.mateuDrawerState = 'auto';
