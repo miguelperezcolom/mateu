@@ -20,11 +20,13 @@ examples:
 pages:
   - {route: x/behaviour/bulk-actions, viewModel: io.mateu.explorer.examples.behaviour.bulkactions.BulkOrdersCrud}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/bulk-actions/BulkOrdersCrud.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/bulk-actions/bulk-actions.ts}
+  - {label: Python, path: src/main/ports/behaviour/bulk-actions/bulk_orders_crud.py}
+  - {label: "Rust", path: src/main/ports/behaviour/bulk-actions/bulk_orders_crud.rs}
   - {label: "Java · test", path: target/contract-sources/bulk-actions/fixture.java}
   - {label: "C# · test", path: target/contract-sources/bulk-actions/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/bulk-actions/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/bulk-actions/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/bulk-actions/fixture.rs}
   - {label: Order.java, path: src/main/java/io/mateu/explorer/examples/behaviour/listingdata/Order.java}
-  - {label: "C#", path: src/main/ports/behaviour/bulk-actions/BulkOrdersCrud.cs}
-  - {label: Python, path: src/main/ports/behaviour/bulk-actions/bulk_orders_crud.py}
