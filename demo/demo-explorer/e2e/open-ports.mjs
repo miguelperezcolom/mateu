@@ -16,6 +16,10 @@ for (const [id, file, route, shell] of pages) {
       await page.run(id === 'autosave' ? 'save' : 'next')
       result.push(page.state)
     }
+    if (['dialogs', 'drawers'].includes(id)) {
+      await page.button(id === 'dialogs' ? 'Publish' : 'Bottom drawer').press()
+      result.push(page.component, page.state)
+    }
     if (['dialog', 'drawer', 'state'].includes(id)) {
       await page.button(id === 'state' ? 'Arrive' : 'Show details').press()
       result.push(page.component, page.state)

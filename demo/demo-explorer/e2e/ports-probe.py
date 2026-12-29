@@ -68,6 +68,10 @@ def verify(key, reply, language="python"):
         raise ValueError(f"{key} expected {kind}, got {types}, missing {missing}")
     if key == "state" and not any(x.get("count") == 1 for x in walk(reply)):
         raise ValueError("Arrive did not increment count")
+    if key == "dialogs" and ("ConfirmDialog" not in types or "Keep as draft" not in str(reply)):
+        raise ValueError("Publish did not offer to keep the draft")
+    if key == "drawers" and ("Drawer" not in types or "Activity log" not in str(reply)):
+        raise ValueError("Bottom drawer did not open the activity log")
     if key == "drawer" and "Drawer" not in types:
         raise ValueError("Show details did not open a drawer")
     if key == "branching" and not any(x.get("__step") == 3 for x in walk(reply)):
@@ -101,6 +105,9 @@ def python():
             continue
         page = MateuTest(module if screen.get("module") else getattr(module, name)).open(route)
         result = [page.component, page.state]
+        if key in ("dialogs", "drawers"):
+            page.button("Publish" if key == "dialogs" else "Bottom drawer").press()
+            result.extend([page.component, page.state])
         if key in ("dialog", "drawer", "state"):
             page.button("Arrive" if key == "state" else "Show details").press()
             result.extend([page.component, page.state])
@@ -192,7 +199,7 @@ async fn page_{i}() {{
     let app = Mateu::new(){pages}.secret("test only").build().unwrap();
     let reply = app.answer(&json!({{"route":"{route}","consumedRoute":""}}), &ctx).await.unwrap();
 ''')
-        actions = {"dialog": "showDetails", "drawer": "showDetails", "state": "arrive",
+        actions = {"dialogs": "publish", "drawers": "bottomDrawer", "dialog": "showDetails", "drawer": "showDetails", "state": "arrive",
                    "autosave": "save", "branching": "next"}
         if key in actions:
             action = actions[key]

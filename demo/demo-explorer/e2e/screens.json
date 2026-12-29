@@ -60,5 +60,11 @@
   "totals-grouping": {"class": "SalesCrud", "route": "sales", "kind": "Crud", "expect": "Units|Amount"},
   "edit-in-drawer": {"class": "DrawerOrdersCrud", "route": "orders", "kind": "Crud", "expect": "Customer|Amount"},
   "capability-listings": {"class": "Books", "route": "books", "kind": "Crud", "expect": "Author|Pages"},
-  "inline-editing": {"class": "StockCrud", "route": "stock", "kind": "Crud", "expect": "Stock|Price", "portKind": "FormField"}
+  "inline-editing": {"class": "StockCrud", "route": "stock", "kind": "Crud", "expect": "Stock|Price", "portKind": "FormField"},
+  "focus-on-errors": {"class": "ShippingForm", "route": "shipping-errors", "kind": "Page", "expect": "Acme|Recipient|Ship"},
+  "interpolation": {"class": "RoomRate", "route": "room-rate", "kind": "Page", "expect": "Price per night|Charge|Ada"},
+  "semantic-annotations": {"class": "OrderSummary", "route": "order-summary", "kind": "Page", "expect": "ORD-0042|Total amount|Taxes included"},
+  "pending-indicator": {"class": "SlowActions", "route": "slow-actions", "kind": "Page", "expect": "Slow save|Flaky read|1500"},
+  "dialogs": {"class": "DialogsDemo", "route": "ask-user", "kind": "Page", "expect": "Open dialog|Publish|nothing yet"},
+  "drawers": {"class": "DrawersDemo", "route": "drawers", "kind": "Page", "expect": "General drawer|Bottom drawer|Modeless drawer"}
 }
