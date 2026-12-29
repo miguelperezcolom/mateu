@@ -13,7 +13,7 @@ description: |
   Try it: in *Master / detail* click **Jupiter** — its fields (95 moons) show beside the list; in
   *Tree* collapse **Furniture** with its chevron and open it again.
 
-  [Compare the grid-layouts test](/explorer/contracts.html#grid-layouts) in five languages.
+  [Compare the grid-layouts test](/conformance/grid-layouts) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   The ports combine the planet layouts in one switcher. The separate category tree is shown in Java.

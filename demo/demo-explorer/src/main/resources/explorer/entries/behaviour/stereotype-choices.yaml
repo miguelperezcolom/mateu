@@ -14,7 +14,7 @@ description: |
   Try it: open **Floor** — the last option is *Penthouse ✨* (its `@Label`); pick two **Extras** and
   press **Save** — the server receives the constants.
 
-  [Compare the small-enum-radio test](/explorer/contracts.html#small-enum-radio) in five languages.
+  [Compare the small-enum-radio test](/conformance/small-enum-radio) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   Rust supplies labelled options from Page. TypeScript uses the default label for TOP.

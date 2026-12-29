@@ -9,7 +9,7 @@ description: |
   `Filters` record into facets and shows the results as cards (`gridLayout()`). It **starts empty** and
   searches on Enter — type `print` or `monet` and press Enter.
 
-  [Compare the hero-search-filters test](/explorer/contracts.html#hero-search-filters) in five languages.
+  [Compare the hero-search-filters test](/conformance/hero-search-filters) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   Rust uses a List with a hero and text search, without a separate classification facet.

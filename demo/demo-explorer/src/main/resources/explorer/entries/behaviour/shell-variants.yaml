@@ -13,7 +13,7 @@ description: |
   Each tab below is the **same** three-entry app, mounted once per variant. Try it: open
   *Reports* in each one and pick *Arrivals*.
 
-  [Compare the app-branding test](/explorer/contracts.html#app-branding) in five languages.
+  [Compare the app-branding test](/conformance/app-branding) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: One app, seven shells

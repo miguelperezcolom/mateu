@@ -11,7 +11,7 @@ description: |
   Try it: press **Release room** and answer **Keep it** — nothing happens; press it again and answer
   **Release it** — the toast confirms.
 
-  [Compare the action-extras test](/explorer/contracts.html#action-extras) in five languages.
+  [Compare the action-extras test](/conformance/action-extras) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   The ports use the default button color.

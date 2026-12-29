@@ -15,7 +15,7 @@ description: |
   Try it: compare the three forms — 5 fields in one column, 8 fields in two, and the declared single
   column with its labels on the left.
 
-  [Compare the form-columns test](/explorer/contracts.html#form-columns) in five languages.
+  [Compare the form-columns test](/conformance/form-columns) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: 5 fields → 1 column

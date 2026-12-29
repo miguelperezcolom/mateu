@@ -11,7 +11,7 @@ description: |
   Try it: the page opens on **Contact** (its `open = true`); click outside the fields and press
   **Alt+3** — *Preferences* is selected; **Alt+1** goes back to *Identity*.
 
-  [Compare the tabs test](/explorer/contracts.html#tabs) in five languages.
+  [Compare the tabs test](/conformance/tabs) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A tabbed profile

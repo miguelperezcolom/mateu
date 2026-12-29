@@ -12,7 +12,7 @@ description: |
   Try it: *Guest* lays its four fields out in two columns; *Document* is a property list; the notice
   on top is a frameless band.
 
-  [Compare the section-options test](/explorer/contracts.html#section-options) in five languages.
+  [Compare the section-options test](/conformance/section-options) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A check-in form

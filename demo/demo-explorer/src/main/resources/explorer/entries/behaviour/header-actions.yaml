@@ -11,7 +11,7 @@ description: |
 
   **Try it:** press **Sync** on the embedded app's header, then open **Export** and pick **As CSV**.
 
-  [Compare the app-header-actions test](/explorer/contracts.html#app-header-actions) in five languages.
+  [Compare the app-header-actions test](/conformance/app-header-actions) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: "Sync + an Export menu"

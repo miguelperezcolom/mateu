@@ -11,7 +11,7 @@ description: |
   Try it: change **Guest** to `Grace` and the section title reads *Rate for Grace*; set
   **Currency** to `USD` and **Nights** to `5` — the price label and the button follow.
 
-  [Compare the action-tree test](/explorer/contracts.html#action-tree) in five languages.
+  [Compare the action-tree test](/conformance/action-tree) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A room rate

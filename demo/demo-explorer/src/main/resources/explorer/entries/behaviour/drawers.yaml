@@ -16,7 +16,7 @@ description: |
   Open the bottom drawer and fold it with its handle. Open the modeless one and type in *Note*
   on the page behind it.
 
-  [Compare the drawer test](/explorer/contracts.html#drawer) in five languages.
+  [Compare the drawer test](/conformance/drawer) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   The four port examples use one text block for the order details and omit the cross-page peer links.

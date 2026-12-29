@@ -14,7 +14,7 @@ description: |
   press **Save** — "Note saved", and the endpoint's answer (`resultPath: saved`, merged into the page
   state) shows under the button; press Enter in the list's search box to re-read the list.
 
-  [Compare the definition-actions test](/explorer/contracts.html#definition-actions) with its shared YAML and expected response.
+  [Compare the definition-actions test](/conformance/definition-actions) with its shared YAML and expected response.
 
   The layout tests open the shared YAML and check for `saveNote` in the response.
   They do not execute browser actions or call the demo API.

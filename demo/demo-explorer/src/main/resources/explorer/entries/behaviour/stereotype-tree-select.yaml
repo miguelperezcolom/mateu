@@ -11,7 +11,7 @@ description: |
   Try it: open **Region** and pick *Balearic Islands*; open **Island**, expand *Portugal* and pick
   *Madeira*; press **Go**.
 
-  [Compare the tree-select test](/explorer/contracts.html#tree-select) in five languages.
+  [Compare the tree-select test](/conformance/tree-select) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Pick a destination

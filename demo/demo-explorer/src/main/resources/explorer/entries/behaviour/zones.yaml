@@ -11,7 +11,7 @@ description: |
   Try it: *Stay* spans the width; *Guest* sits in the wide left column, *Room* and *Payment* stack
   in the right one. Narrow the window and the right column drops below.
 
-  [Compare the zones test](/explorer/contracts.html#zones) in five languages.
+  [Compare the zones test](/conformance/zones) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A reservation desk

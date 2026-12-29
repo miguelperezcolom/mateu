@@ -9,7 +9,7 @@ description: |
   what its folded strip shows). `navigationHeader()` names the parent and the previous / next record
   (each an action). Edge to edge.
 
-  [Compare the foldout-detail test](/explorer/contracts.html#foldout-detail) in five languages.
+  [Compare the foldout-detail test](/conformance/foldout-detail) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   Rust builds the FoldoutLayout and its panels explicitly.

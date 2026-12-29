@@ -28,7 +28,7 @@ public class HomePage implements ComponentTreeSupplier {
         distributed-UI pattern — **running live**, next to the very source that renders it.
 
         The live examples run on Java and YAML. Code tabs also show other server implementations \
-        and tests where available. [Compare conformance cases](/explorer/contracts.html) to see \
+        and tests where available. [Compare conformance cases](/conformance) to see \
         source excerpts, requests and expected responses side by side.
 
         [Explore the gallery](/gallery/overview) for component states and page patterns across renderers.

@@ -11,7 +11,7 @@ description: |
   Try it: tick **Company** — *Company name* and *Vat number* appear; tick **Gift wrap** and *Gift
   message* becomes editable.
 
-  [Compare the client-rules test](/explorer/contracts.html#client-rules) in five languages.
+  [Compare the client-rules test](/conformance/client-rules) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Shipping details

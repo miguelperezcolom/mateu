@@ -12,7 +12,7 @@ description: |
   Try it: open the CRUD, edit `P-2`, change its price and stock and save; press **History** — a new
   version on top with the two fields, old → new.
 
-  [Compare the audit-history test](/explorer/contracts.html#audit-history) in five languages.
+  [Compare the audit-history test](/conformance/audit-history) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   The ports focus on editing existing products and auditing price and stock changes.

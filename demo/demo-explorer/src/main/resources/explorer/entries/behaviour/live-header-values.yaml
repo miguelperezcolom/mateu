@@ -13,7 +13,7 @@ description: |
   values) in TWO windows. In one, press **Close the day**: the business date moves in both. **One more
   arrival** bumps the count everywhere; **Only in this browser** changes it without telling anybody.
 
-  [Compare the app-in-code-full test](/explorer/contracts.html#app-in-code-full) in five languages.
+  [Compare the app-in-code-full test](/conformance/app-in-code-full) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   Rust rebuilds header values on the next shell load. It has no live value broadcast or per-browser UpdateHeaderValue helper.

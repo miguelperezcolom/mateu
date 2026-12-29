@@ -11,7 +11,7 @@ description: |
   Try it: open the guest on its own and press **›** twice — *Alan Turing*, then *Grace Hopper*,
   whose next arrow is disabled.
 
-  [Compare the peer-nav test](/explorer/contracts.html#peer-nav) in five languages.
+  [Compare the peer-nav test](/conformance/peer-nav) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A guest record

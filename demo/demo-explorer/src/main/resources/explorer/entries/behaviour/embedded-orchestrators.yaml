@@ -13,7 +13,7 @@ description: |
   Try it: press **Edit** in *Shipping address*, change the city to `Boston` and **Save** — the
   island is back in view mode with Boston; the *Customer* section never reloaded.
 
-  [Compare the inline-form test](/explorer/contracts.html#inline-form) in five languages.
+  [Compare the inline-form test](/conformance/inline-form) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   Rust implements the EditableView trait directly.

@@ -13,7 +13,7 @@ description: |
   seconds (the demo uses a one-minute timeout with a 50-second warning). Press **Stay signed in** — or
   wait it out and land back here.
 
-  [Compare the app-in-code-full test](/explorer/contracts.html#app-in-code-full) in five languages.
+  [Compare the app-in-code-full test](/conformance/app-in-code-full) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: "One minute, warned for the last 50 seconds"

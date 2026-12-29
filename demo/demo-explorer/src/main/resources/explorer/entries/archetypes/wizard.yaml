@@ -12,7 +12,7 @@ description: |
   **early finish** (`availableFromStep`) and the **RAIL** progress style (`@WizardProgress`: BAR, STEPS,
   RAIL).
 
-  [Compare the wizard test](/explorer/contracts.html#wizard) in five languages.
+  [Compare the wizard test](/conformance/wizard) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   All five versions branch on the loan scope. TypeScript and Rust omit draft saving.

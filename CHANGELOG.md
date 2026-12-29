@@ -18,6 +18,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 - Browser extension (preview, not in the stores yet): a Mateu tab in the developer tools of Chrome, Edge and Firefox, with
   the JSON of each component, the data of each view, what each view does and every request.
+- Mateu Explorer: every example shows its code in Java, C#, TypeScript, Python and Rust, tested in its own language; a
+  selector draws the same page with each renderer; the conformance cases can be searched and compared side by side.
 - Rust: `UiCommand::announce_assertive` sends urgent updates to the assertive live region.
 - Rust: `MateuBuilder::content_slot_text` supplies managed text from a local resolver.
 

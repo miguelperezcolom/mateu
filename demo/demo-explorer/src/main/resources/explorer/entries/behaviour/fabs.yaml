@@ -10,7 +10,7 @@ description: |
 
   Try it: in the framed app press the ✓ (*Mark clean*, a page FAB) — the toast confirms.
 
-  [Compare the fab test](/explorer/contracts.html#fab) in five languages.
+  [Compare the fab test](/conformance/fab) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A housekeeping app

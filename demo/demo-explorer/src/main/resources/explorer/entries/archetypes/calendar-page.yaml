@@ -10,7 +10,7 @@ description: |
   Mondays), `daysClickable()` + `actionOnDay(date)`, `actionOn(event)` for an event click and
   `showCreate()` + `createAction()` for the "+ Create" button.
 
-  [Compare the calendar-views test](/explorer/contracts.html#calendar-views) in five languages.
+  [Compare the calendar-views test](/conformance/calendar-views) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   Rust builds a Calendar for the current date and marks closed Mondays in a fixed twelve-week window.

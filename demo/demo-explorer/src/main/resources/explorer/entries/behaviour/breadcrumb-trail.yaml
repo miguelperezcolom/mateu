@@ -12,7 +12,7 @@ description: |
   Try it: open the invoice on its own — the trail reads *Behaviour › Breadcrumbs › Invoice 2026-42 ·
   Ada Lovelace*; click *Breadcrumbs* to come back here.
 
-  [Compare the page-breadcrumbs test](/explorer/contracts.html#page-breadcrumbs) in five languages.
+  [Compare the page-breadcrumbs test](/conformance/page-breadcrumbs) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: An invoice

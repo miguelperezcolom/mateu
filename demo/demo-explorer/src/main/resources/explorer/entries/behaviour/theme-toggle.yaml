@@ -12,7 +12,7 @@ description: |
   **Try it:** press the moon on the embedded app's header — the whole page turns dark; press the sun
   to come back.
 
-  [Compare the app-in-code-full test](/explorer/contracts.html#app-in-code-full) in five languages.
+  [Compare the app-in-code-full test](/conformance/app-in-code-full) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: "A header toggle"

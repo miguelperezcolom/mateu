@@ -14,7 +14,7 @@ description: |
   both from the catalogue; press **Check** with the fields empty: **E-mail** (required by its type) is
   refused, **Backup e-mail** (`required: false` on the field) is not.
 
-  [Compare the yaml-field-types test](/explorer/contracts.html#yaml-field-types) with its shared YAML and expected response.
+  [Compare the yaml-field-types test](/conformance/yaml-field-types) with its shared YAML and expected response.
 
   The layout tests open the shared YAML and check for `name@example.com` in the response.
   They do not execute browser actions or call the demo API.

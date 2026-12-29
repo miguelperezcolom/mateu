@@ -15,7 +15,7 @@ description: |
   Try it: open the CRUD, type `palma` and press Enter, add *Status* = Open, sort by *Amount* — then
   reload the page: the URL keeps the search, the filter and the sort.
 
-  [Compare the listing-filters test](/explorer/contracts.html#listing-filters) in five languages.
+  [Compare the listing-filters test](/conformance/listing-filters) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Orders

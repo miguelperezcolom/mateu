@@ -11,7 +11,7 @@ description: |
   **Try it:** click inside the embedded app, press **Alt+2** (→ Departures), **Alt+1** (→ Arrivals),
   **Alt+S** (runs Sync) and **?** for the list. In the command center (round button) type `DEP`.
 
-  [Compare the app-in-code-full test](/explorer/contracts.html#app-in-code-full) in five languages.
+  [Compare the app-in-code-full test](/conformance/app-in-code-full) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   TypeScript and Rust build the menu in code.

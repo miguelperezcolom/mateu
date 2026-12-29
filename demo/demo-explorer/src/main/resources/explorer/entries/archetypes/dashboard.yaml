@@ -10,7 +10,7 @@ description: |
   component fields become titled tiles on a responsive grid. No layout code. A card with an
   `actionId` is clickable and runs the `@Action` of that name.
 
-  [Compare the dashboard test](/explorer/contracts.html#dashboard) in five languages.
+  [Compare the dashboard test](/conformance/dashboard) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   Rust infers the dashboard from the metrics and panel. Both Rust and TypeScript build the chart with the SDK wire types.

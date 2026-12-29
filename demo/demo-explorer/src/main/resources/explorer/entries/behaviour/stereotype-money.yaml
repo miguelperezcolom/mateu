@@ -11,7 +11,7 @@ description: |
   Try it: type `98765.4` in **Subtotal**, tab out, and press **Show** — the server still receives
   the plain number.
 
-  [Compare the money-field test](/explorer/contracts.html#money-field) in five languages.
+  [Compare the money-field test](/conformance/money-field) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Invoice amounts

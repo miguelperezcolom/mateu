@@ -10,7 +10,7 @@ description: |
   the form in a drawer over the listing; saving refreshes it in place) and `display()` — the tri-state
   toggles (`on` / `disabled` / `off`): **Save and next** switched on, **Delete** switched off.
 
-  [Compare the crud-generated-new test](/explorer/contracts.html#crud-generated-new) in five languages.
+  [Compare the crud-generated-new test](/conformance/crud-generated-new) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   TypeScript and Rust use standard record pages and text for classification, without drawer editing or Save and next.

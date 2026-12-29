@@ -15,7 +15,7 @@ description: |
   Try it: search `turing`, then filter *City* = `Sevilla`; clear both, sort by *Amount* and move to
   page 2 — each step is one request to `/explorer-api/orders` (see the browser's network tab).
 
-  [Compare the definition-proxied-listing test](/explorer/contracts.html#definition-proxied-listing) with its shared YAML and expected response.
+  [Compare the definition-proxied-listing test](/conformance/definition-proxied-listing) with its shared YAML and expected response.
 
   The layout tests open the shared YAML and check for `Orders over REST` in the response.
   They do not execute browser actions or call the demo API.

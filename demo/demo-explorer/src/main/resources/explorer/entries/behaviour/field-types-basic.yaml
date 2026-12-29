@@ -11,7 +11,7 @@ description: |
   Try it: give **Rating** five stars, drag **Volume**, pick a **Date** and press **Show** — the
   server reads the typed values.
 
-  [Compare the stereotypes test](/explorer/contracts.html#stereotypes) in five languages.
+  [Compare the stereotypes test](/conformance/stereotypes) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: All of them

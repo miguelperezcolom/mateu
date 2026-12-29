@@ -14,7 +14,7 @@ description: |
   Try it: press **Ship order** (toolbar) and **Print invoice** (form); click outside the fields and
   press **Ctrl+Alt+R** to run the button-less `recalculate`.
 
-  [Compare the action-extras test](/explorer/contracts.html#action-extras) in five languages.
+  [Compare the action-extras test](/conformance/action-extras) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: An order with actions

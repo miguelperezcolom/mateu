@@ -14,7 +14,7 @@ description: |
   Explorer with `MATEU_ENVIRONMENT=explorer-pre mvn spring-boot:run` and the same page says "the url of
   the explorer-pre environment overlay" — same screens, re-pointed endpoint.
 
-  [Compare the yaml-environment test](/explorer/contracts.html#yaml-environment) with its shared YAML and expected response.
+  [Compare the yaml-environment test](/conformance/yaml-environment) with its shared YAML and expected response.
 
   The layout tests open the shared YAML and check for `Served by` in the response.
   They do not execute browser actions or call the demo API.

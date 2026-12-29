@@ -39,6 +39,7 @@ public class ExplorerShell implements MenuSupplier, GlobalSearchSupplier, HomeRo
     var catalog = ExplorerCatalog.get();
     var menu = new ArrayList<Actionable>();
     menu.add(new RouteLink("home", "Home"));
+    menu.add(new RouteLink("/conformance", "Conformance"));
     for (var area : catalog.areas()) {
       var groups = new ArrayList<Actionable>();
       groups.add(new RouteLink("/" + AreaPage.routeOf(area.id()), "Overview"));

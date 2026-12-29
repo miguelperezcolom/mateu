@@ -14,7 +14,7 @@ description: |
   Try it: in the framed app open **Hotels (3)** and pick *Lisbon* — the page reads *Hotel Lisbon*
   and its URL ends in `/hotels/lisbon`.
 
-  [Compare the app-in-code test](/explorer/contracts.html#app-in-code) in five languages.
+  [Compare the app-in-code test](/conformance/app-in-code) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   Rust declares the parameterized route on the page. The other ports use route suppliers.

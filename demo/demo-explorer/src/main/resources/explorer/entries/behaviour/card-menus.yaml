@@ -12,7 +12,7 @@ description: |
   Try it: in the framed app open **Quick access** — three cards, *Billing* with two actions. Then
   click **Ping**: a toast answers and the page stays.
 
-  [Compare the card-menu test](/explorer/contracts.html#card-menu) in five languages.
+  [Compare the card-menu test](/conformance/card-menu) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   The C# and Python apps use the shared pages below. Put pages.py next to the Python app in the same package.

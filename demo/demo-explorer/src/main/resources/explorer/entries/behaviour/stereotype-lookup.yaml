@@ -11,7 +11,7 @@ description: |
   Try it: on the page of its own the field opens showing *Alan Turing* (the stored id is `g2`); open
   it, pick *Grace Hopper* and press **Book** — the server receives `g3`.
 
-  [Compare the lookup test](/explorer/contracts.html#lookup) in five languages.
+  [Compare the lookup test](/conformance/lookup) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A guest lookup

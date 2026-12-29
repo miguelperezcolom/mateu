@@ -16,7 +16,7 @@ description: |
   Try it: open the links — `?currency=USD&nights=3` overrides the defaults, but `?channel=staff`
   cannot move the pinned *web* channel.
 
-  [Compare the definition-path-params test](/explorer/contracts.html#definition-path-params) with its shared YAML and expected response.
+  [Compare the definition-path-params test](/conformance/definition-path-params) with its shared YAML and expected response.
 
   The response tests check `url` for `/x/behaviour/route-params/web/palma?currency=USD&nights=3` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.

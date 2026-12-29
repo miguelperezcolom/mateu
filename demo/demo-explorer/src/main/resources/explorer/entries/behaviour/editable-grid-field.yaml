@@ -10,7 +10,7 @@ description: |
   Try it: change the *Quantity* of *Consulting* to `3` and press **Recalculate** — the *Total*
   becomes 1470.
 
-  [Compare the grid-field test](/explorer/contracts.html#grid-field) in five languages.
+  [Compare the grid-field test](/conformance/grid-field) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   The ports refresh the form total without the additional Java toast.

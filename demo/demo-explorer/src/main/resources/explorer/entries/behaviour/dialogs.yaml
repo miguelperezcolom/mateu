@@ -13,7 +13,7 @@ description: |
   — the toast says so. Press **Publish** and choose *Keep as draft*: *Last answer* becomes
   `kept as draft`.
 
-  [Compare the dialog-placement test](/explorer/contracts.html#dialog-placement) in five languages.
+  [Compare the dialog-placement test](/conformance/dialog-placement) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   The ports refresh the model after a choice. Python binds the confirmation to a visibility flag because actions cannot return ConfirmDialog directly.

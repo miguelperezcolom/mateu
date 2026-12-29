@@ -12,7 +12,7 @@ description: |
   Try it: the headline is large and the caption tiny and tight; the line separates the guest from
   the room-service fields.
 
-  [Compare the separator-text test](/explorer/contracts.html#separator-text) in five languages.
+  [Compare the separator-text test](/conformance/separator-text) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A room summary

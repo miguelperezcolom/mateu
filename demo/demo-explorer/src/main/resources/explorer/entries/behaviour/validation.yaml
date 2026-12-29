@@ -14,7 +14,7 @@ description: |
 
   Try: press **Sign up** with the form empty; then fill it in with the user name `admin`.
 
-  [Compare the validation test](/explorer/contracts.html#validation) in five languages.
+  [Compare the validation test](/conformance/validation) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   The C# sample uses Required and Range. It does not check the user name pattern.

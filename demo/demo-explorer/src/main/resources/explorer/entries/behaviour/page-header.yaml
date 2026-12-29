@@ -14,7 +14,7 @@ description: |
   Try it: the header reads *New booking…* (the placeholder) because the guest is empty; open the
   page on its own to see it full size.
 
-  [Compare the page-header test](/explorer/contracts.html#page-header) in five languages.
+  [Compare the page-header test](/conformance/page-header) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A booking being created

@@ -19,7 +19,7 @@ description: |
   > The progress/notification patterns are being rebuilt in PR #1080: this entry shows the CURRENT
   > API and will be refreshed once it merges.
 
-  [Compare the app-extras test](/explorer/contracts.html#app-extras) in five languages.
+  [Compare the app-extras test](/conformance/app-extras) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   C# and Python use the header inbox. TypeScript and Rust show a shared demo inbox through a button on Jobs. Rust awaits the five steps and shows the final message without streaming progress.

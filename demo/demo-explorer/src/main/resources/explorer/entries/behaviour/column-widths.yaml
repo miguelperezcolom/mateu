@@ -12,7 +12,7 @@ description: |
   Try it: the *Id* column is a narrow 6rem, *Carrier* and *Tracking code* show every value in full,
   and *Destination* takes the rest; narrow the window — the codes stay whole.
 
-  [Compare the listing-column-options test](/explorer/contracts.html#listing-column-options) in five languages.
+  [Compare the listing-column-options test](/conformance/listing-column-options) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Shipments

@@ -10,7 +10,7 @@ description: |
   declares search, view, create and delete only — so there is no Edit button and no edit route. A plain
   class declaring an interaction capability is promoted to the CRUD mediator: no orchestrator to extend.
 
-  [Compare the crud test](/explorer/contracts.html#crud) in five languages.
+  [Compare the crud test](/conformance/crud) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: The whole CRUD

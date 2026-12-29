@@ -11,7 +11,7 @@ description: |
   name is still there; **Next**, **Next**, tick breakfast and **Book**: the confirmation sums up all
   three steps.
 
-  [Compare the wizard-step-2 test](/explorer/contracts.html#wizard-step-2) in five languages.
+  [Compare the wizard-step-2 test](/conformance/wizard-step-2) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   The loan tabs compare a second wizard in five languages. The final step uses the artwork and institution entered earlier.

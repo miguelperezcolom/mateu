@@ -17,7 +17,7 @@ description: |
   answers the search) and pick one. The screen shows both values, read on the server; **Ask the
   server** echoes what the request carried.
 
-  [Compare the app-context test](/explorer/contracts.html#app-context) in five languages.
+  [Compare the app-context test](/conformance/app-context) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   The ports supply all forty hotel options at once. Java also demonstrates server-side lookup and request context.

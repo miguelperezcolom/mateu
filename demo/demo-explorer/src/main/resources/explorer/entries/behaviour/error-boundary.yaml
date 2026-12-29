@@ -14,7 +14,7 @@ description: |
   NullPointerException on the server): the generic text with a reference — look for it in the server
   log.
 
-  [Compare the error-boundary test](/explorer/contracts.html#error-boundary) in five languages.
+  [Compare the error-boundary test](/conformance/error-boundary) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: "When things go wrong"

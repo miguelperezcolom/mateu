@@ -13,7 +13,7 @@ description: |
   Try it: press **I want to…** (or **Ctrl+I**), then **Upgrade room** — the toast says *You chose to
   upgrade the room*.
 
-  [Compare the action-panel-inline test](/explorer/contracts.html#action-panel-inline) in five languages.
+  [Compare the action-panel-inline test](/conformance/action-panel-inline) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Actions on a reservation

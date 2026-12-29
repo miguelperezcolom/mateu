@@ -12,7 +12,7 @@ description: |
   **Try it:** press **Ship** with the form as it is: Recipient, Email and City turn red and the cursor
   lands in **Recipient**; fill it and press **Ship** again — the focus jumps to **Email**.
 
-  [Compare the validation test](/explorer/contracts.html#validation) in five languages.
+  [Compare the validation test](/conformance/validation) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   TypeScript, Python and Rust use a pattern for email syntax. The renderer handles focus.

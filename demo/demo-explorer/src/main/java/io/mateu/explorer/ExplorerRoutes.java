@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
  *
  * <ul>
  *   <li>{@code /<area>/overview} — the area's index ({@link AreaPage}, the area pinned as a fixed param);
+ *   <li>{@code /conformance} and {@code /conformance/<case>} — the conformance cases;
  *   <li>{@code /<area>/<group>/<entry>} — the entry page ({@link EntryPage}, the entry id pinned);
  *   <li>the entry's own {@code pages:} — full-page examples, bound exactly as declared.
  * </ul>
@@ -26,6 +27,10 @@ public class ExplorerRoutes implements RouteEntrySupplier {
     var catalog = ExplorerCatalog.get();
     var routes = new ArrayList<RouteEntry>();
     routes.add(RouteEntry.builder().route("home").viewModel(HomePage.class.getName()).build());
+    routes.add(
+        RouteEntry.builder().route("conformance").viewModel(ConformanceListing.class.getName()).build());
+    routes.add(
+        RouteEntry.builder().route("conformance/:id").viewModel(ConformancePage.class.getName()).build());
     for (var area : catalog.areas()) {
       routes.add(
           RouteEntry.builder()

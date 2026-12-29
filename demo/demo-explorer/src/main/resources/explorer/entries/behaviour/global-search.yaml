@@ -11,7 +11,7 @@ description: |
   **Try it:** open the embedded app on its own (link above it), press **Ctrl+K**, type `acme` and pick
   **Acme Corp**, then type `order`.
 
-  [Compare the app-extras test](/explorer/contracts.html#app-extras) in five languages.
+  [Compare the app-extras test](/conformance/app-extras) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   TypeScript and Rust build the menu in code. Rust advertises global search without a record provider. TypeScript exposes the search function, but the SDK only advertises the capability.

@@ -12,7 +12,7 @@ description: |
   Try it: open the page on its own, click **Spa** in the index (it lands below the pinned
   *Arrival* section), then press **Ctrl+Alt+6** to jump to *Departure*.
 
-  [Compare the toc test](/explorer/contracts.html#toc) in five languages.
+  [Compare the toc test](/conformance/toc) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A long page

@@ -17,7 +17,7 @@ description: |
   `search=oo`); page through the results; the Population column reads `population.value` through the
   catalogue's `fields:`.
 
-  [Compare the rest-source test](/explorer/contracts.html#rest-source) in five languages.
+  [Compare the rest-source test](/conformance/rest-source) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   The layout tests open the shared YAML and check for `Population` in the response.

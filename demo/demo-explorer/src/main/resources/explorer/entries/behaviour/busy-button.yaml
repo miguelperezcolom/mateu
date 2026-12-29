@@ -15,7 +15,7 @@ description: |
   and press **Ping**: both answer at once. **Publish** shows its own label beside the spinner;
   **Export**'s long busy label is cut short instead of widening the button.
 
-  [Compare the action-extras test](/explorer/contracts.html#action-extras) in five languages.
+  [Compare the action-extras test](/conformance/action-extras) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: "Busy buttons"

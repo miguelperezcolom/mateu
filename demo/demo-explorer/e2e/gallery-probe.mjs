@@ -1,4 +1,4 @@
-// Verify the matrix deep link, source tabs and the contract viewer in a real browser.
+// Verify the matrix deep link, source tabs and the conformance cases in a real browser.
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -27,20 +27,25 @@ try {
   await page.waitForURL('**/gallery/tpl-welcome?renderer=primer')
   await page.getByText('Hotel Miramar', { exact: false }).first().waitFor()
   console.log('PASS gallery')
-  await page.goto(base + '/explorer/contracts.html#auto-save')
-  await page.getByRole('heading', { name: 'auto-save' }).waitFor()
-  await page.getByLabel('Source 2').selectOption('rs')
-  assert.match(await page.locator('#compare pre').last().textContent(), /persist/)
-  await page.getByLabel('Search cases').fill('listing-column-options')
-  await page.getByRole('link', { name: 'listing-column-options' }).click()
-  await page.locator('#compare pre').first().waitFor()
-  for (const ext of ['java', 'cs', 'ts', 'py', 'rs']) {
-    await page.getByLabel('Source 1').selectOption(ext)
-    assert.match(await page.locator('#compare pre').first().textContent(), /9rem/)
+  // the conformance cases: find one, open it, and read every language on both sides
+  await page.goto(base + '/conformance?renderer=default')
+  await page.getByPlaceholder('Search').fill('listing-column-options')
+  await page.keyboard.press('Enter')
+  await page.getByText('1 item').waitFor()
+  await page.getByText('listing-column-options', { exact: true }).click()
+  await page.waitForURL('**/conformance/listing-column-options')
+  for (const [strip, open] of [['first', 'Java'], ['second', 'TypeScript']]) {
+    const code = page.locator(`explorer-code-view[strip=${strip}]`).filter({ visible: true })
+    await code.locator('pre').waitFor() // the tab it opens at
+    const side = page.locator(`[role=tablist]`, { has: page.getByRole('tab', { name: 'Rust', exact: true }) }).nth(strip === 'first' ? 0 : 1)
+    assert.equal(await side.getByRole('tab', { selected: true }).textContent(), open)
+    for (const language of ['Java', 'C#', 'TypeScript', 'Python', 'Rust']) {
+      await side.getByRole('tab', { name: language, exact: true }).click()
+      await code.locator('pre', { hasText: '9rem' }).waitFor()
+    }
   }
-  await page.locator('#expected summary').click()
-  assert.match(await page.locator('#expected pre').innerText(), /9rem/)
-  console.log('PASS contracts')
+  assert.match(await page.locator('explorer-code-view[strip=answer] pre').first().textContent(), /9rem/)
+  console.log('PASS conformance')
 } finally {
   await browser.close()
 }

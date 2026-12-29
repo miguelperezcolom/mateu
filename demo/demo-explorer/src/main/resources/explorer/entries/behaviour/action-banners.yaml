@@ -11,7 +11,7 @@ description: |
   Try it: press **Add a finding** twice — two amber banners; press **Run audit** — they are replaced
   by one green banner.
 
-  [Compare the banner-options test](/explorer/contracts.html#banner-options) in five languages.
+  [Compare the banner-options test](/conformance/banner-options) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: The night audit

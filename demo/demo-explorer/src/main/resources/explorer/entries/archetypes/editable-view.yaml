@@ -9,7 +9,7 @@ description: |
   write `load()` and `persist()`. Embedded `@Inline` in a larger page, each one edits on its own — the
   partial-forms pattern.
 
-  [Compare the editable-view test](/explorer/contracts.html#editable-view) in five languages.
+  [Compare the editable-view test](/conformance/editable-view) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   Rust implements EditableView directly. The other four use AutoEditableView.

@@ -12,7 +12,7 @@ description: |
   Try it: press **Validate** on the *Billing address* title row; change the *Email* of the contact
   and press **Save** — the parent sees the nested values.
 
-  [Compare the nested-form-action-deep test](/explorer/contracts.html#nested-form-action-deep) in five languages.
+  [Compare the nested-form-action-deep test](/conformance/nested-form-action-deep) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A customer with nested parts

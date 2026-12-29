@@ -36,7 +36,7 @@ const STYLE = `
 `;
 
 class ExplorerCodeView extends HTMLElement {
-  static observedAttributes = ['path', 'language'];
+  static observedAttributes = ['path', 'source', 'language'];
 
   connectedCallback() {
     // Mateu 3.8: a drawer that pushes the page pads <mateu-ui>, 100% wide, which made it wider than the window
@@ -61,17 +61,18 @@ class ExplorerCodeView extends HTMLElement {
   async draw() {
     const path = this.getAttribute('path');
     const language = this.getAttribute('language');
+    const source = this.getAttribute('source') || path; // `path` is what is shown
     if (!path) return;
     let text;
     try {
-      const answer = await fetch('/explorer-api/source?path=' + encodeURIComponent(path));
+      const answer = await fetch('/explorer-api/source?path=' + encodeURIComponent(source));
       if (!answer.ok) throw new Error(String(answer.status));
       text = (await answer.text()).trimEnd();
     } catch {
       text = `// ${path} could not be read`;
     }
     const hljs = await loadLibrary().catch(() => null);
-    if (path !== this.getAttribute('path')) return; // another file was asked for meanwhile
+    if (source !== (this.getAttribute('source') || this.getAttribute('path'))) return; // another file was asked for meanwhile
 
     const style = document.createElement('style');
     style.textContent = STYLE;

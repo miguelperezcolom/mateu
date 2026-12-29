@@ -11,7 +11,7 @@ description: |
 
   Try it: close the amber banner with its ✕; wait five seconds and the green one goes away.
 
-  [Compare the banner test](/explorer/contracts.html#banner) in five languages.
+  [Compare the banner test](/conformance/banner) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Front-desk notices

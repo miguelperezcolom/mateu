@@ -11,7 +11,7 @@ description: |
 
   Try it: compare the heights of the two identical forms below.
 
-  [Compare the compact test](/explorer/contracts.html#compact) in five languages.
+  [Compare the compact test](/conformance/compact) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Regular

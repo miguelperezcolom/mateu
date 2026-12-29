@@ -22,7 +22,7 @@
   })
   document.cookie = 'explorerRenderer=' + current + '; Path=' + base + '/; SameSite=Lax'
   const bar = document.createElement('div')
-  bar.style.cssText = 'position:fixed;bottom:10px;right:12px;z-index:10000;display:flex;align-items:center;gap:6px'
+  bar.style.cssText = 'position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:6px'
   const inGallery = location.pathname.startsWith(base + '/gallery')
   const link = document.createElement('a')
   link.textContent = inGallery ? 'Explorer' : 'Gallery'

@@ -14,7 +14,7 @@ description: |
   Try it: press **Change the note with JS** — *Note* stays `untouched`: the statement was not run,
   and the browser console says why. With the meta tag it would read *changed by RunJS*.
 
-  [Compare the action-extras test](/explorer/contracts.html#action-extras) in five languages.
+  [Compare the action-extras test](/conformance/action-extras) in five languages.
   The test tabs show excerpts from a separate conformance example.
 examples:
   - title: An action with js

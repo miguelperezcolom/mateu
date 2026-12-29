@@ -11,7 +11,7 @@ description: |
 
   Try it: press **+1 €** twice and **+5 €** once — *Tips today* reads 7 €.
 
-  [Compare the action-tree test](/explorer/contracts.html#action-tree) in five languages.
+  [Compare the action-tree test](/conformance/action-tree) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
   The ports build buttons with named actions and keep the total in a scalar field instead of using inline Java callbacks.
