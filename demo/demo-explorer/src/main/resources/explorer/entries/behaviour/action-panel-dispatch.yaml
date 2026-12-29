@@ -19,10 +19,12 @@ examples:
   - title: Actions on a reservation
     java: io.mateu.explorer.examples.behaviour.actionpaneldispatch.ReservationActions
 code:
+  - {label: "C#", path: src/main/ports/behaviour/action-panel-dispatch/ReservationActions.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/action-panel-dispatch/reservation-actions.ts}
+  - {label: Python, path: src/main/ports/behaviour/action-panel-dispatch/reservation_actions.py}
+  - {label: "Rust", path: src/main/ports/behaviour/action-panel-dispatch/reservation_actions.rs}
   - {label: "Java · test", path: target/contract-sources/action-panel-inline/fixture.java}
   - {label: "C# · test", path: target/contract-sources/action-panel-inline/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/action-panel-inline/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/action-panel-inline/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/action-panel-inline/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/action-panel-dispatch/ReservationActions.cs}
-  - {label: Python, path: src/main/ports/behaviour/action-panel-dispatch/reservation_actions.py}
