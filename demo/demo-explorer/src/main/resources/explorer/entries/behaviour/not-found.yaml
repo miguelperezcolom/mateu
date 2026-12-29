@@ -12,11 +12,17 @@ description: |
 
   The response tests check `src` for `/x/behaviour/not-found/no-such-room` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The four ports build the explicit NotFound component. The Java preview triggers the automatic missing-route page.
 examples:
   - title: A route that does not exist
     java: io.mateu.explorer.examples.behaviour.notfound.MissingPagePreview
 wireCheck: ["src", "/x/behaviour/not-found/no-such-room"]
 code:
+  - {label: "C#", path: src/main/ports/behaviour/not-found/MissingPagePreview.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/not-found/not-found.ts}
+  - {label: "Python", path: src/main/ports/behaviour/not-found/missing_page_preview.py}
+  - {label: "Rust", path: src/main/ports/behaviour/not-found/missing_page_preview.rs}
   - {label: "Java · response", path: target/contract-sources/wire-not-found/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-not-found/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-not-found/ResponseTest.ts}
