@@ -19,22 +19,23 @@ description: |
   The layout tests open the shared YAML and check for `Served by` in the response.
   They do not execute browser actions or call the demo API.
 
-  The four SDK servers load this shared definition at `/explorer/behaviour/environments/where` from the demo directory. Run ExplorerDemoApi separately for live data.
+  The four SDK servers use the shared YAML as the complete screen definition at `/explorer/behaviour/environments/where` from the demo directory. Run ExplorerDemoApi separately for live data.
 examples:
   - title: "Who answered?"
     route: x/behaviour/environments/where
 pages:
   - {route: x/behaviour/environments/where, layout: explorer/behaviour/environments/where.yaml}
 code:
-  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
-  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
-  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
-  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
-  - {label: "Java · layout", path: src/main/ports/behaviour/environments/EnvironmentsTest.java}
-  - {label: "C# · layout", path: src/main/ports/behaviour/environments/EnvironmentsTest.cs}
-  - {label: "TypeScript · layout", path: src/main/ports/behaviour/environments/environments.ts}
-  - {label: "Python · layout", path: src/main/ports/behaviour/environments/environments.py}
-  - {label: "Rust · layout", path: src/main/ports/behaviour/environments/environments.rs}
+  - {label: "C#", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "TypeScript", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Python", path: src/main/ports/definitions/server/app.py}
+  - {label: "Rust", path: src/main/ports/definitions/server/main.rs}
+  - {label: "Java · routes", path: src/main/java/io/mateu/explorer/ExplorerRoutes.java}
+  - {label: "Java · layout test", path: src/main/ports/behaviour/environments/EnvironmentsTest.java}
+  - {label: "C# · layout test", path: src/main/ports/behaviour/environments/EnvironmentsTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/behaviour/environments/environments.ts}
+  - {label: "Python · layout test", path: src/main/ports/behaviour/environments/environments.py}
+  - {label: "Rust · layout test", path: src/main/ports/behaviour/environments/environments.rs}
   - {label: "YAML · explorer-pre.yaml (the environment)", path: src/main/resources/specs/ui/explorer/behaviour/environments/explorer-pre.yaml}
   - {label: "YAML · sources.yaml (the catalogue)", path: src/main/resources/specs/ui/sources.yaml}
   - {label: "Java · ExplorerDemoApi (the local endpoint)", path: src/main/java/io/mateu/explorer/examples/behaviour/restsources/ExplorerDemoApi.java}
