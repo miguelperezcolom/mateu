@@ -689,6 +689,8 @@ export default defineConfig({
 						{ slug: 'java-user-manual/advanced/accessibility', label: 'Accessibility in your code' },
 						{ slug: 'quality/conformance-matrix', label: 'Quality and testing: the conformance matrix' },
 						{ slug: 'quality/testing-your-uis', label: 'Testing your UIs' },
+						{ slug: 'reference/browser-extension', label: 'Browser extension' },
+						{ slug: 'reference/browser-extension-privacy', label: 'Browser extension: privacy' },
 						{ slug: 'java-user-manual/advanced/testing', label: 'Unit-testing view models' },
 						{ slug: 'reference/parity', label: 'Feature parity matrix' },
 					],

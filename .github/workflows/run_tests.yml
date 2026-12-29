@@ -371,6 +371,11 @@ jobs:
           npm run package < /dev/null
           rm -f ./*.vsix
 
+      # No dependencies to install. Its copies of the wire and definitions schemas must be the ones in
+      # backend/shared/uidl: a change there without the copy fails here.
+      - name: Browser extension — tests
+        run: cd frontend/app/browser-extension && npm test
+
       # The Figma plugin draws the library from design/figma/contract.json: its test fails when a
       # sketch primitive used by the contract has no case in renderItem (the `tile` gap).
       - name: Figma plugin — typecheck and tests

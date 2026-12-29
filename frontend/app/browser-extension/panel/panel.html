@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mateu</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <div role="tablist" aria-label="Mateu">
+        <button role="tab" id="tab-components" aria-controls="components" aria-selected="true">Components</button>
+        <button role="tab" id="tab-data" aria-controls="data" aria-selected="false" tabindex="-1">Data</button>
+        <button role="tab" id="tab-behaviour" aria-controls="behaviour" aria-selected="false" tabindex="-1">Behaviour</button>
+        <button role="tab" id="tab-actions" aria-controls="actions" aria-selected="false" tabindex="-1">Actions</button>
+      </div>
+      <span id="said" role="status"></span>
+    </header>
+
+    <div id="notice" class="notice" hidden>
+      <span id="notice-text"></span>
+      <button id="reload">Reload page</button>
+    </div>
+    <div id="edited" class="notice" role="status" hidden>
+      <span id="edited-text"></span>
+      <button id="undo">Undo changes</button>
+    </div>
+
+    <main id="components" role="tabpanel" aria-labelledby="tab-components">
+      <div class="tools">
+        <button id="pick" class="icon" aria-pressed="false" aria-label="Pick an element in the page" title="Pick an element in the page">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 6.5v-3a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3M8 8l6 2.2-2.6 1.2L10.2 14z" /></svg>
+        </button>
+        <input id="tree-filter" type="search" placeholder="Filter by type, id or text" aria-label="Filter components" spellcheck="false" />
+        <span id="tree-count" class="count"></span>
+      </div>
+      <div class="split">
+        <div id="tree" class="list" role="tree" aria-label="Components of the page" tabindex="0"></div>
+        <section id="component" class="detail" aria-label="Selected component" tabindex="0"></section>
+      </div>
+    </main>
+
+    <main id="data" role="tabpanel" aria-labelledby="tab-data" hidden>
+      <div class="split">
+        <div id="holders" class="list" role="listbox" aria-label="Who holds the data" tabindex="0"></div>
+        <section id="values" class="detail" aria-label="State and data" tabindex="0"></section>
+      </div>
+    </main>
+
+    <main id="behaviour" role="tabpanel" aria-labelledby="tab-behaviour" hidden>
+      <div class="split">
+        <div id="doers" class="list" role="listbox" aria-label="Views of the page" tabindex="0"></div>
+        <section id="does" class="detail" aria-label="What the view does" tabindex="0"></section>
+      </div>
+    </main>
+
+    <main id="actions" role="tabpanel" aria-labelledby="tab-actions" hidden>
+      <div class="tools">
+        <input id="action-filter" type="search" placeholder="Filter by route, action, status or content" aria-label="Filter actions" spellcheck="false" />
+        <span id="action-count" class="count"></span>
+        <button id="copy-all">Copy all as JSON</button>
+        <button id="clear">Clear</button>
+      </div>
+      <div class="split">
+        <div class="list" id="log-scroll">
+          <table id="log" aria-label="Requests to Mateu">
+            <thead><tr><th scope="col">Time</th><th scope="col">Route</th><th scope="col">Action</th><th scope="col">Status</th><th scope="col" class="n">Duration</th><th scope="col" class="n">Size</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div id="log-empty" class="empty"></div>
+        </div>
+        <section id="action" class="detail" aria-label="Selected request" tabindex="0"></section>
+      </div>
+    </main>
+  </body>
+</html>
