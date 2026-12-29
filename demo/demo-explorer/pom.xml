@@ -167,6 +167,7 @@
                                     <filtering>false</filtering>
                                     <includes>
                                         <include>src/main/java/io/mateu/explorer/examples/**</include>
+                                        <include>src/main/java/io/mateu/explorer/ExplorerRoutes.java</include>
                                         <include>src/main/resources/specs/ui/**</include>
                                         <include>src/main/resources/application.properties</include>
                                         <include>src/main/ports/**</include>
