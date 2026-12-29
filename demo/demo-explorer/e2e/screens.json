@@ -80,5 +80,10 @@
   "remote-menu": {"area": "distributed", "class": "RemoteMenuLinks", "route": "remote-menu", "kind": "Anchor", "expect": "/fed|/fed/inventory/stock|/fed/orders/order/o-2|/fed/help/faq", "python": "remote_menu_links_page.py"},
   "route-collisions": {"area": "distributed", "class": "RouteCollisions", "route": "route-collisions", "kind": "Anchor", "expect": "/fed", "python": "route_collisions_page.py"},
   "static-remote": {"area": "distributed", "class": "StaticRemote", "route": "static-remote", "kind": "Anchor", "expect": "/fed/help/faq|/fed/help/contact", "python": "static_remote_page.py"},
-  "static-bundle": {"area": "distributed", "class": "StaticBundle", "route": "static-bundle", "kind": "Anchor", "expect": "http://localhost:8643/|http://localhost:8643/contact|http://localhost:8643/manifest.json", "python": "static_bundle_page.py"}
+  "static-bundle": {"area": "distributed", "class": "StaticBundle", "route": "static-bundle", "kind": "Anchor", "expect": "http://localhost:8643/|http://localhost:8643/contact|http://localhost:8643/manifest.json", "python": "static_bundle_page.py"},
+  "command-center": {"class": "CommandCenterDemoApp", "route": "command-center", "kind": "App", "views": ["Rooms", "Guests"], "pythonRoute": "", "expect": "Rooms|Guests|RMS"},
+  "global-search": {"class": "GlobalSearchDemoApp", "route": "global-search", "kind": "App", "views": ["Customers", "Orders"], "pythonRoute": "", "expect": "Customers|Orders"},
+  "app-shortcuts": {"class": "ShortcutsDemoApp", "route": "app-shortcuts", "kind": "App", "views": ["Arrivals", "Departures"], "pythonRoute": "", "expect": "Arrivals|Departures|ARR|DEP|SYNC"},
+  "menus-in-code": {"class": "HotelChainApp", "route": "menus-in-code", "kind": "App", "expect": "Hotels (3)|Palma|Ibiza|Lisbon", "views": ["HotelPage"], "pythonRoute": ""},
+  "live-header-values": {"class": "LiveHeaderDemoApp", "route": "live-header-values", "kind": "App", "expect": "businessDate|2026-11-08|Arrivals", "views": ["FrontDesk"], "pythonRoute": ""}
 }
