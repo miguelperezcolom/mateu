@@ -12,12 +12,18 @@ description: |
 
   The response tests check `route` for `/x/behaviour/skeleton-loading/slow` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  Each SDK builds the micro frontend in code and loads the Java demo from the same origin.
 examples:
   - title: "A page that takes three seconds"
     java: io.mateu.explorer.examples.behaviour.skeletonloading.SlowPageIsland
 pages:
   - {route: x/behaviour/skeleton-loading/slow, viewModel: io.mateu.explorer.examples.behaviour.skeletonloading.SlowPage}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/skeleton-loading/SkeletonIsland.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/skeleton-loading/skeleton-loading.ts}
+  - {label: "Python", path: src/main/ports/behaviour/skeleton-loading/skeleton_island.py}
+  - {label: "Rust", path: src/main/ports/behaviour/skeleton-loading/skeleton_island.rs}
   - {label: "Java · response", path: target/contract-sources/wire-skeleton-loading/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-skeleton-loading/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-skeleton-loading/ResponseTest.ts}
