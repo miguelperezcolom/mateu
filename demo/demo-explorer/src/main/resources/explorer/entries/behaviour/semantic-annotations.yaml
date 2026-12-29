@@ -14,10 +14,16 @@ description: |
 
   The response tests check `stereotype` for `money` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The four ports apply the individual markers directly instead of defining Java meta-annotations.
 examples:
   - title: An order summary
     java: io.mateu.explorer.examples.behaviour.semanticannotations.OrderSummary
 code:
+  - {label: "C#", path: src/main/ports/behaviour/semantic-annotations/OrderSummary.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/semantic-annotations/order-summary.ts}
+  - {label: "Python", path: src/main/ports/behaviour/semantic-annotations/order_summary.py}
+  - {label: "Rust", path: src/main/ports/behaviour/semantic-annotations/order_summary.rs}
   - {label: "Java · response", path: target/contract-sources/wire-semantic-annotations/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-semantic-annotations/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-semantic-annotations/ResponseTest.ts}
