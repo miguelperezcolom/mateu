@@ -24,10 +24,16 @@ description: |
 
   The five layout tests check the shared CLIENT declaration at the default demo URLs.
   Only the live setup exercises the remote and its browser or server policies.
+
+  The ports build MicroFrontend components for the default demo mounts.
 examples:
   - title: Trusted in the console, untrusted here
     java: io.mateu.explorer.examples.distributed.remoteelementimports.RemoteElement
 code:
+  - {label: "C#", path: src/main/ports/distributed/remote-element-imports/RemoteElement.cs}
+  - {label: "TypeScript", path: src/main/ports/distributed/remote-element-imports/remote-element-imports-page.ts}
+  - {label: "Python", path: src/main/ports/distributed/remote-element-imports/remote_element_page.py}
+  - {label: "Rust", path: src/main/ports/distributed/remote-element-imports/remote_element_page.rs}
   - {label: "YAML · layout", path: src/main/ports/distributed/remote-element-imports/specs/ui/page.yaml}
   - {label: "Java · layout", path: src/main/ports/distributed/remote-element-imports/RemoteElementImportsTest.java}
   - {label: "C# · layout", path: src/main/ports/distributed/remote-element-imports/RemoteElementImportsTest.cs}
