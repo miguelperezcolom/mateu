@@ -13,17 +13,21 @@ description: |
 
   The response tests check `route` for `x/behaviour/optimistic-locking` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript and Rust check versions in the store and ask the user to reload. They do not offer the conflict dialog with an overwrite action.
 examples:
   - title: Articles
     yaml: specs/ui/explorer/behaviour/optimistic-locking/open.yaml
 pages:
   - {route: x/behaviour/optimistic-locking, viewModel: io.mateu.explorer.examples.behaviour.optimisticlocking.ArticlesCrud}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/optimistic-locking/ArticlesCrud.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/optimistic-locking/optimistic-locking.ts}
+  - {label: Python, path: src/main/ports/behaviour/optimistic-locking/articles_crud.py}
+  - {label: "Rust", path: src/main/ports/behaviour/optimistic-locking/articles_crud.rs}
   - {label: "Java · response", path: target/contract-sources/wire-optimistic-locking/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-optimistic-locking/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-optimistic-locking/ResponseTest.ts}
   - {label: "Python · response", path: target/contract-sources/wire-optimistic-locking/ResponseTest.py}
   - {label: "Rust · response", path: target/contract-sources/wire-optimistic-locking/ResponseTest.rs}
-  - {label: "C#", path: src/main/ports/behaviour/optimistic-locking/ArticlesCrud.cs}
-  - {label: Python, path: src/main/ports/behaviour/optimistic-locking/articles_crud.py}
 wireCheck: ["route", "x/behaviour/optimistic-locking"]
