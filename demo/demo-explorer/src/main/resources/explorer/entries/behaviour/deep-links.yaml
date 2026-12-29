@@ -14,12 +14,18 @@ description: |
 
   [Compare the routed-tabs-deep-link test](/explorer/contracts.html#routed-tabs-deep-link) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  Rust computes the arrival count in the page header.
 examples:
   - title: A day plan
     java: io.mateu.explorer.examples.behaviour.deeplinks.DayPlanPreview
 pages:
   - {route: "x/behaviour/deep-links/days/:date", viewModel: io.mateu.explorer.examples.behaviour.deeplinks.DayPlan}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/deep-links/DayPlan.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/deep-links/deep-links.ts}
+  - {label: "Python", path: src/main/ports/behaviour/deep-links/day_plan.py}
+  - {label: "Rust", path: src/main/ports/behaviour/deep-links/day_plan.rs}
   - {label: "Java · test", path: target/contract-sources/routed-tabs-deep-link/fixture.java}
   - {label: "C# · test", path: target/contract-sources/routed-tabs-deep-link/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/routed-tabs-deep-link/fixture.ts}
