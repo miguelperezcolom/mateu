@@ -17,6 +17,8 @@ description: |
 
   [Compare the listing-navigable test](/explorer/contracts.html#listing-navigable) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  TypeScript and Rust expose separate minimum and maximum page counts.
 examples:
   - title: Nothing declared
     java: io.mateu.explorer.examples.behaviour.capabilitylistings.BareBooks
@@ -25,10 +27,12 @@ examples:
 pages:
   - {route: x/behaviour/capability-listings, viewModel: io.mateu.explorer.examples.behaviour.capabilitylistings.Books}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/capability-listings/Books.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/capability-listings/books.ts}
+  - {label: Python, path: src/main/ports/behaviour/capability-listings/books.py}
+  - {label: "Rust", path: src/main/ports/behaviour/capability-listings/books.rs}
   - {label: "Java · test", path: target/contract-sources/listing-navigable/fixture.java}
   - {label: "C# · test", path: target/contract-sources/listing-navigable/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/listing-navigable/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/listing-navigable/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/listing-navigable/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/capability-listings/Books.cs}
-  - {label: Python, path: src/main/ports/behaviour/capability-listings/books.py}
