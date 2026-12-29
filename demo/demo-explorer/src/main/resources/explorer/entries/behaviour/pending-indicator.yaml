@@ -18,11 +18,17 @@ description: |
 
   The response tests check `actionId` for `slowSave` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The four port examples cap the simulated save delay at 30 seconds.
 examples:
   - title: "A slow, unreliable backend"
     java: io.mateu.explorer.examples.behaviour.pendingindicator.SlowActions
 wireCheck: ["actionId", "slowSave"]
 code:
+  - {label: "C#", path: src/main/ports/behaviour/pending-indicator/SlowActions.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/pending-indicator/slow-actions.ts}
+  - {label: "Python", path: src/main/ports/behaviour/pending-indicator/slow_actions.py}
+  - {label: "Rust", path: src/main/ports/behaviour/pending-indicator/slow_actions.rs}
   - {label: "Java · response", path: target/contract-sources/wire-pending-indicator/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-pending-indicator/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-pending-indicator/ResponseTest.ts}
