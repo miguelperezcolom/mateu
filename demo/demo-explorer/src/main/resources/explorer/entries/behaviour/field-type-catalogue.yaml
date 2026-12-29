@@ -18,12 +18,18 @@ description: |
 
   The layout tests open the shared YAML and check for `name@example.com` in the response.
   They do not execute browser actions or call the demo API.
+
+  The four SDK servers load this shared definition at `/explorer/behaviour/field-type-catalogue/page` from the demo directory.
 examples:
   - title: "Typed columns and fields"
     route: x/behaviour/field-type-catalogue/page
 pages:
   - {route: x/behaviour/field-type-catalogue/page, layout: explorer/behaviour/field-type-catalogue/page.yaml}
 code:
+  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
+  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
   - {label: "Java · layout", path: src/main/ports/behaviour/field-type-catalogue/FieldTypeCatalogueTest.java}
   - {label: "C# · layout", path: src/main/ports/behaviour/field-type-catalogue/FieldTypeCatalogueTest.cs}
   - {label: "TypeScript · layout", path: src/main/ports/behaviour/field-type-catalogue/field_type_catalogue.ts}
