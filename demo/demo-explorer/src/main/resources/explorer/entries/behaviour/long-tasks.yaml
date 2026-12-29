@@ -15,6 +15,8 @@ description: |
 
   The response tests check `route` for `/x/behaviour/long-tasks/rates` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  Rust awaits the five steps and shows the final message without streaming progress.
 examples:
   - title: A streamed task
     route: x/behaviour/long-tasks/rates
@@ -22,6 +24,10 @@ pages:
   - {route: x/behaviour/long-tasks/rates, viewModel: io.mateu.explorer.examples.behaviour.longtasks.NightlyRateUpdate}
 wireCheck: ["route", "/x/behaviour/long-tasks/rates"]
 code:
+  - {label: "C#", path: src/main/ports/behaviour/long-tasks/NightlyRateUpdate.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/long-tasks/long-tasks.ts}
+  - {label: "Python", path: src/main/ports/behaviour/long-tasks/nightly_rate_update.py}
+  - {label: "Rust", path: src/main/ports/behaviour/long-tasks/nightly_rate_update.rs}
   - {label: "Java · response", path: target/contract-sources/wire-long-tasks/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-long-tasks/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-long-tasks/ResponseTest.ts}
