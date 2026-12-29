@@ -23,12 +23,12 @@ description: |
   The Java, C# and Python tests expect the English title. TypeScript and Rust currently return
   the literal `${i18n.explorer.i18n.yamlTitle}` and their tests document that gap.
   They do not execute browser actions or call the demo API.
-knownIssue: >-
-  3.0-beta.64 (Vaadin): the ${i18n.…} @Title of the @UI app class (the shell header) is shown raw; page titles and labels are translated.
 
   The four SDK servers load this shared definition at `/explorer/behaviour/i18n/page` from the demo directory. The default TypeScript and Rust servers leave the translation keys visible.
 
   The native greeting forms use the shared keys. The language switcher and translator are configured in the Java app.
+knownIssue: >-
+  3.0-beta.64 (Vaadin): the ${i18n.…} @Title of the @UI app class (the shell header) is shown raw; page titles and labels are translated.
 examples:
   - title: "A YAML page with ${i18n.x}"
     route: x/behaviour/i18n/page
