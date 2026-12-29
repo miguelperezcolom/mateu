@@ -30,11 +30,11 @@ description: |
 
   The layout tests open the shared YAML and check for `employeeName` in the response.
   They do not execute browser actions or call the demo API.
-probeAllows: ["status of 403"]   # done on purpose (see the description)
 
   The four SDK servers load this shared definition at `/explorer/behaviour/permissions/yaml-payroll` from the demo directory. The Java role switcher is separate.
 
   The native payroll forms use the roles supplied by the host. The Java demo adds a role picker and an identity display.
+probeAllows: ["status of 403"]   # done on purpose (see the description)
 examples:
   - title: The role switcher (an app with an @AppContext selector)
     java: io.mateu.explorer.examples.behaviour.permissions.RoleSwitcher
