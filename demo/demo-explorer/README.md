@@ -305,8 +305,9 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=../../backend/python python e2e/ports-probe
 The runners execute sequentially. They open the pages registered in
 `e2e/components.json` and `e2e/screens.json`, check component types, sample
 values and listing rows, exercise selected actions and then run the layout
-tests separately. The Rust probe enables the chrono feature for date fields. Rust skips the
-unsupported content slot. The i18n layout pins an untranslated title on
+tests separately. The Rust probe enables the chrono feature for date fields.
+The content slot check runs with no remote service and verifies the fallback
+text. The i18n layout pins an untranslated title on
 TypeScript and Rust. The Rust probe builds outside this checkout and respects
 `CARGO_TARGET_DIR`. This does not run C#, the browser or the conformance suite.
 

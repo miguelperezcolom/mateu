@@ -247,8 +247,17 @@ async fn page_{i}() {{
         code.append(f'std::fs::write("{tmp}/{key}.json", reply.to_string()).unwrap();\n}}')
     for i, folder in enumerate(layouts):
         if folder.name == "content-slots":
+            code.append('''
+#[tokio::test]
+async fn slot_fallbacks() {
+    let app = Mateu::new().definitions("src/main/ports/distributed/content-slots/specs/ui").build().unwrap();
+    let reply = app.answer(&json!({"route":"/page","consumedRoute":""}), &RequestContext::default()).await.unwrap();
+    let body = reply["fragments"][0]["component"].to_string();
+    assert!(body.contains("No news today") && body.contains("the content service is slow today"));
+}
+''')
             continue
-        file = next(folder.glob("*.rs"))
+        file = layout_file(folder, "rs")
         code.append(f'#[path="{file}"] mod layout{i};')
     (tmp / "tests").mkdir()
     (tmp / "tests/screens.rs").write_text("\n".join(code))
