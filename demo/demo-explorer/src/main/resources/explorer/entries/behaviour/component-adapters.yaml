@@ -15,6 +15,8 @@ description: |
 
   The response tests check `route` for `/x/behaviour/component-adapters/invoice` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript and Rust build the invoice form directly with scalar fields because they lack the component adapter API.
 examples:
   - title: An adapted object as a page
     route: x/behaviour/component-adapters/invoice
@@ -23,6 +25,10 @@ examples:
 pages:
   - {route: x/behaviour/component-adapters/invoice, viewModel: io.mateu.explorer.examples.behaviour.componentadapters.Invoice}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/component-adapters/BillingPage.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/component-adapters/component-adapters.ts}
+  - {label: "Python", path: src/main/ports/behaviour/component-adapters/billing_page.py}
+  - {label: "Rust", path: src/main/ports/behaviour/component-adapters/billing_page.rs}
   - {label: "Java · response", path: target/contract-sources/wire-component-adapters/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-component-adapters/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-component-adapters/ResponseTest.ts}
