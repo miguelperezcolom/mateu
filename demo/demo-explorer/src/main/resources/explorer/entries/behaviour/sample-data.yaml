@@ -22,11 +22,11 @@ description: |
 
   The layout tests open the shared YAML and check for `Forecast` in the response.
   They do not execute browser actions or call the demo API.
+
+  The four SDK servers use the shared YAML as the complete screen definition at `/explorer/behaviour/sample-data/forecast` from the demo directory. Run ExplorerDemoApi separately for live data.
 knownIssue: >-
   3.0-beta.64: a listing whose first load fails (404) shows no error.
 probeAllows: ["status of 404"]   # done on purpose (see the description)
-
-  The four SDK servers use the shared YAML as the complete screen definition at `/explorer/behaviour/sample-data/forecast` from the demo directory. Run ExplorerDemoApi separately for live data.
 examples:
   - title: "An endpoint still to be built"
     route: x/behaviour/sample-data/forecast
