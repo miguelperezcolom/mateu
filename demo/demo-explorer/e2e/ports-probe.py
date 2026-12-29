@@ -34,7 +34,7 @@ def examples(ext):
         if ext == "py" and screen.get("python"):
             source = folder / screen["python"]
         else:
-            source, = (f for f in folder.glob("*." + ext) if "MateuTest" not in f.read_text())
+            source, = (f for f in folder.glob("*." + ext) if "MateuTest" not in f.read_text() and "#[tokio::test]" not in f.read_text())
         yield key, source, screen["class"], "/" + screen["route"]
 
 

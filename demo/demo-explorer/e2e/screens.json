@@ -66,5 +66,15 @@
   "semantic-annotations": {"class": "OrderSummary", "route": "order-summary", "kind": "Page", "expect": "ORD-0042|Total amount|Taxes included"},
   "pending-indicator": {"class": "SlowActions", "route": "slow-actions", "kind": "Page", "expect": "Slow save|Flaky read|1500"},
   "dialogs": {"class": "DialogsDemo", "route": "ask-user", "kind": "Page", "expect": "Open dialog|Publish|nothing yet"},
-  "drawers": {"class": "DrawersDemo", "route": "drawers", "kind": "Page", "expect": "General drawer|Bottom drawer|Modeless drawer"}
+  "drawers": {"class": "DrawersDemo", "route": "drawers", "kind": "Page", "expect": "General drawer|Bottom drawer|Modeless drawer"},
+  "client-vs-server": {"area": "distributed", "class": "ClientVsServer", "route": "client-vs-server", "kind": "MicroFrontend", "expect": "http://localhost:8641/mf-fast|http://localhost:8641/mf-slow|http://127.0.0.1:59999/remote-down", "python": "client_vs_server_page.py", "module": true},
+  "credential-scope": {"area": "distributed", "class": "CredentialScope", "route": "credential-scope", "kind": "MicroFrontend", "expect": "http://localhost:8641/id-none", "python": "credential_scope_page.py"},
+  "cross-backend": {"area": "distributed", "class": "CrossBackend", "route": "cross-backend", "kind": "MicroFrontend", "expect": "http://localhost:8644|/reports/sales", "python": "cross_backend_page.py"},
+  "embedded-chrome": {"area": "distributed", "class": "EmbeddedChromes", "route": "embedded-chrome", "kind": "MicroFrontend", "expect": "http://localhost:8641/mf-page|NONE|COMPACT|PAGE", "python": "embedded_chromes_page.py", "module": true},
+  "fragment-cache": {"area": "distributed", "class": "FragmentCaches", "route": "fragment-cache", "kind": "MicroFrontend", "expect": "http://localhost:8641/mf-uncached|http://localhost:8641/mf-cached-user|http://localhost:8641/mf-cached-shared", "python": "fragment_caches_page.py", "module": true},
+  "identity-across-remotes": {"area": "distributed", "class": "IdentityAcrossRemotes", "route": "identity-across-remotes", "kind": "MicroFrontend", "expect": "http://localhost:8641/id-forward|http://localhost:8641/id-none|http://localhost:8641/id-custom", "python": "identity_across_remotes_page.py", "module": true},
+  "remote-element-imports": {"area": "distributed", "class": "RemoteElement", "route": "remote-element-imports", "kind": "MicroFrontend", "expect": "http://localhost:8641/inventory|/element", "python": "remote_element_page.py"},
+  "several-mounts": {"area": "distributed", "class": "SeveralMounts", "route": "several-mounts", "kind": "MicroFrontend", "expect": "/yaml-mount|/welcome|/fed", "python": "several_mounts_page.py"},
+  "ui-modules": {"area": "distributed", "class": "HelpdeskModule", "route": "ui-modules", "kind": "MicroFrontend", "expect": "http://localhost:8641/helpdesk", "python": "helpdesk_module_page.py"},
+  "version-skew": {"area": "distributed", "class": "VersionSkew", "route": "version-skew", "kind": "MicroFrontend", "expect": "http://localhost:8641/inventory|/stock", "python": "version_skew_page.py"}
 }
