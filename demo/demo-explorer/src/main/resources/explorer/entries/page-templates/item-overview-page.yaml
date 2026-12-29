@@ -13,7 +13,7 @@ description: |
   Java class independently, so the layout stays pure YAML (`${state.title}`, `FormField id`s).
   The native servers use this YAML template. Run `python3 src/main/ports/page-templates/server/prepare.py`
   from the demo directory before starting one of them. REST rows still come from MuseumApi.
-  Rust can serve the layout but cannot bind a view model and a layout to the same route.
+  Rust serves the model at `/models/item-overview-page` separately because the SDK cannot bind a model and a YAML layout to the same route.
 examples:
   - title: The whole page
     route: x/page-templates/item-overview-page
@@ -23,6 +23,7 @@ code:
   - {label: "C#", path: src/main/ports/page-templates/item-overview-page/WaterLilies.cs}
   - {label: "TypeScript", path: src/main/ports/page-templates/item-overview-page/water-lilies.ts}
   - {label: "Python", path: src/main/ports/page-templates/item-overview-page/water_lilies.py}
+  - {label: "Rust", path: src/main/ports/page-templates/item-overview-page/water_lilies.rs}
   - {label: "C# · server", path: src/main/ports/page-templates/server/Program.cs}
   - {label: "TypeScript · server", path: src/main/ports/page-templates/server/app.ts}
   - {label: "Python · server", path: src/main/ports/page-templates/server/app.py}
