@@ -111,9 +111,17 @@ def python():
             continue
         page = MateuTest(module if screen.get("module") else getattr(module, name)).open(route)
         result = [page.component, page.state]
+        if key == "drag-rows":
+            orders = MateuTest(module).open("/triage-orders")
+            if "order" not in [node.get("dragType") for node in walk(orders.component)]:
+                raise ValueError("Expected a draggable order listing")
+            result.append(orders.component)
         if key == "embedded-orchestrators":
             address = MateuTest(module).open("/x/behaviour/embedded-orchestrators/address")
             result.extend([address.component, address.state])
+        if key in ("close-with-result", "route-scopes"):
+            page.run("addContact" if key == "close-with-result" else "next")
+            result.extend([page.component, page.state])
         if key in ("return-state", "fluent-handlers"):
             page.run("arrival" if key == "return-state" else "five")
             result.append(page.state)
@@ -205,6 +213,8 @@ tokio = {{version = "1", features = ["rt", "macros", "time"]}}
         pages = f".page::<ex{i}::{name}>()"
         for view in screens.get(key, {}).get("views", []):
             pages += f".page::<ex{i}::{view}>()"
+        if key == "route-params":
+            pages += '.definitions("src/main/ports/behaviour/route-params/specs/rust")'
         if key == "app-shell":
             pages += f".page::<ex{i}::Collection>().page::<ex{i}::Visitors>()"
         code.append(f'''
@@ -215,7 +225,7 @@ async fn page_{i}() {{
     let app = Mateu::new(){pages}.secret("test only").build().unwrap();
     let reply = app.answer(&json!({{"route":"{route}","consumedRoute":""}}), &ctx).await.unwrap();
 ''')
-        actions = {"return-state": "arrival", "fluent-handlers": "five", "dialogs": "publish", "drawers": "bottomDrawer", "dialog": "showDetails", "drawer": "showDetails", "state": "arrive",
+        actions = {"close-with-result": "addContact", "route-scopes": "next", "return-state": "arrival", "fluent-handlers": "five", "dialogs": "publish", "drawers": "bottomDrawer", "dialog": "showDetails", "drawer": "showDetails", "state": "arrive",
                    "autosave": "save", "branching": "next"}
         if key == "embedded-orchestrators":
             code.append('''

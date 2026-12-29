@@ -16,6 +16,10 @@ for (const [id, file, route, shell, row] of pages) {
       const address = await app.open('/x/behaviour/embedded-orchestrators/address')
       result.push(address.component, address.state)
     }
+    if (id === 'close-with-result' || id === 'route-scopes') {
+      await page.run(id === 'close-with-result' ? 'addContact' : 'next')
+      result.push(page.component, page.state)
+    }
     if (id === 'return-state' || id === 'fluent-handlers') {
       await page.run(id === 'return-state' ? 'arrival' : 'five')
       result.push(page.state)
