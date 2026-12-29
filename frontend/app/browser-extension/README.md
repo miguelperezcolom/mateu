@@ -65,8 +65,9 @@ A page does not say which JSON each element was painted from, only its type and,
 | Not certain | The numbers differ (a list paints one component once per row): the candidates are shown, none is chosen |
 | No JSON | The answer that drew it was not recorded, or the browser drew it by itself |
 
-The Vaadin renderers (Lumo and Aura) mark each view on the page. Primer, UI5 and SLDS do not, so there more components are
-"by position".
+The Vaadin renderers (Lumo and Aura) mark each view on the page. Primer, UI5, SLDS and Redwood do not, so there more
+components are "by position". Redwood also marks fewer components: some fields are drawn without a mark and are not in the
+tree, though their values are in **Data**.
 
 ## What it does not see
 
