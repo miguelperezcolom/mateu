@@ -12,10 +12,24 @@ description: |
   **Try it:** open the app on its own (the link — an app embedded in a page does not draw its header
   values) in TWO windows. In one, press **Close the day**: the business date moves in both. **One more
   arrival** bumps the count everywhere; **Only in this browser** changes it without telling anybody.
+
+  [Compare the app-in-code-full test](/explorer/contracts.html#app-in-code-full) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  Rust rebuilds header values on the next shell load. It has no live value broadcast or per-browser UpdateHeaderValue helper.
 examples:
   - title: "Business date + arrivals"
     description: "The demo app runs as its own mount, embedded here with its own header."
     java: io.mateu.explorer.examples.behaviour.liveheadervalues.LiveHeaderIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/live-header-values/LiveHeaderDemoApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/live-header-values/live-header-values.ts}
+  - {label: "Python", path: src/main/ports/behaviour/live-header-values/live_header_demo_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/live-header-values/live_header_demo_app.rs}
+  - {label: "Java · test", path: target/contract-sources/app-in-code-full/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/app-in-code-full/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/app-in-code-full/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/app-in-code-full/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/app-in-code-full/fixture.rs}
   - {label: "Java · LiveHeaderDemoApp", path: src/main/java/io/mateu/explorer/examples/behaviour/liveheadervalues/LiveHeaderDemoApp.java}
   - {label: "Java · FrontDesk", path: src/main/java/io/mateu/explorer/examples/behaviour/liveheadervalues/FrontDesk.java}

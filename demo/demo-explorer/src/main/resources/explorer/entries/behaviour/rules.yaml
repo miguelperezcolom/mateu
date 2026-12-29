@@ -10,9 +10,19 @@ description: |
 
   Try it: tick **Company** — *Company name* and *Vat number* appear; tick **Gift wrap** and *Gift
   message* becomes editable.
+
+  [Compare the client-rules test](/explorer/contracts.html#client-rules) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Shipping details
     java: io.mateu.explorer.examples.behaviour.rules.ShippingForm
 code:
   - {label: "C#", path: src/main/ports/behaviour/rules/ShippingForm.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/rules/shipping.ts}
   - {label: Python, path: src/main/ports/behaviour/rules/shipping_form.py}
+  - {label: "Rust", path: src/main/ports/behaviour/rules/shipping_form.rs}
+  - {label: "Java · test", path: target/contract-sources/client-rules/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/client-rules/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/client-rules/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/client-rules/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/client-rules/fixture.rs}

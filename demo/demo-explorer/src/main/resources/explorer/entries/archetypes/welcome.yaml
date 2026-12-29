@@ -9,11 +9,24 @@ description: |
   texts are hooks — `heroOverline()`, `heroTitle()`, `heroSubtitle()`, `heroImage()` — and so is its
   colour band, `heroTone()`. Each button's `actionId` runs the `@Action` of that name (return a `URI`
   to navigate).
+
+  The response tests check `type` for `HeroSection` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The TypeScript Welcome hooks omit the overline and tone. Rust composes the hero and cards directly.
 examples:
   - title: Museum welcome
     java: io.mateu.explorer.examples.archetypes.welcome.MuseumWelcome
 pages:
   - {route: x/archetypes/welcome, viewModel: io.mateu.explorer.examples.archetypes.welcome.MuseumWelcome}
 code:
+  - {label: "TypeScript", path: src/main/ports/archetypes/welcome/welcome.ts}
+  - {label: "Rust", path: src/main/ports/archetypes/welcome/welcome.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-welcome/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-welcome/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-welcome/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-welcome/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-welcome/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/archetypes/welcome/MuseumWelcome.cs}
   - {label: Python, path: src/main/ports/archetypes/welcome/museum_welcome.py}
+wireCheck: ["type", "HeroSection"]

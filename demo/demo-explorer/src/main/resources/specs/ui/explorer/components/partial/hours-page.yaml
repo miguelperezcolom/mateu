@@ -1,0 +1,5 @@
+type: Form
+title: Plan your visit
+content:
+  - type: Partial
+    ref: explorer/components/partial/opening-hours.yaml

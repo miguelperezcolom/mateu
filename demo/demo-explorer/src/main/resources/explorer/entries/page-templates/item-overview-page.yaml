@@ -11,10 +11,26 @@ description: |
 
   The values are the route's **view model** (`WaterLilies.java`): a route can bind a YAML layout and a
   Java class independently, so the layout stays pure YAML (`${state.title}`, `FormField id`s).
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+  The native servers use this YAML template. Run `python3 src/main/ports/page-templates/server/prepare.py`
+  from the demo directory before starting one of them. REST rows still come from MuseumApi.
+  Rust serves the model at `/models/item-overview-page` separately because the SDK cannot bind a model and a YAML layout to the same route.
 examples:
   - title: The whole page
     route: x/page-templates/item-overview-page
 pages:
   - {route: x/page-templates/item-overview-page, layout: explorer/page-templates/item-overview-page/artwork.yaml, viewModel: io.mateu.explorer.examples.pagetemplates.itemoverviewpage.WaterLilies}
+code:
+  - {label: "C#", path: src/main/ports/page-templates/item-overview-page/WaterLilies.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/item-overview-page/water-lilies.ts}
+  - {label: "Python", path: src/main/ports/page-templates/item-overview-page/water_lilies.py}
+  - {label: "Rust", path: src/main/ports/page-templates/item-overview-page/water_lilies.rs}
+  - {label: "C# · server", path: src/main/ports/page-templates/server/Program.cs}
+  - {label: "TypeScript · server", path: src/main/ports/page-templates/server/app.ts}
+  - {label: "Python · server", path: src/main/ports/page-templates/server/app.py}
+  - {label: "Rust · server", path: src/main/ports/page-templates/server/main.rs}
+  - {label: "Prepare routes", path: src/main/ports/page-templates/server/prepare.py}
+  - {label: "Java · layout test", path: src/main/ports/page-templates/item-overview-page/ItemOverviewPageTest.java}
+  - {label: "C# · layout test", path: src/main/ports/page-templates/item-overview-page/ItemOverviewPageTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/page-templates/item-overview-page/item-overview-page.ts}
+  - {label: "Python · layout test", path: src/main/ports/page-templates/item-overview-page/item_overview_page.py}
+  - {label: "Rust · layout test", path: src/main/ports/page-templates/item-overview-page/item_overview_page.rs}

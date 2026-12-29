@@ -11,12 +11,22 @@ description: |
 
   Try it: open the CRUD, tick three rows and press **Mark as shipped** — their status becomes
   Shipped; tick two more and press **Cancel orders**, then confirm with *Cancel them*.
+
+  [Compare the bulk-actions test](/explorer/contracts.html#bulk-actions) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Orders
     yaml: specs/ui/explorer/behaviour/bulk-actions/open.yaml
 pages:
   - {route: x/behaviour/bulk-actions, viewModel: io.mateu.explorer.examples.behaviour.bulkactions.BulkOrdersCrud}
 code:
-  - {label: Order.java, path: src/main/java/io/mateu/explorer/examples/behaviour/listingdata/Order.java}
   - {label: "C#", path: src/main/ports/behaviour/bulk-actions/BulkOrdersCrud.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/bulk-actions/bulk-actions.ts}
   - {label: Python, path: src/main/ports/behaviour/bulk-actions/bulk_orders_crud.py}
+  - {label: "Rust", path: src/main/ports/behaviour/bulk-actions/bulk_orders_crud.rs}
+  - {label: "Java · test", path: target/contract-sources/bulk-actions/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/bulk-actions/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/bulk-actions/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/bulk-actions/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/bulk-actions/fixture.rs}
+  - {label: Order.java, path: src/main/java/io/mateu/explorer/examples/behaviour/listingdata/Order.java}

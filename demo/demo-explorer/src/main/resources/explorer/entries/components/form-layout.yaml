@@ -4,10 +4,18 @@ group: fields
 title: Form fields & layout
 covers: [component:FormField, component:FormLayout, component:FormRow, component:FormItem, component:CustomField, component:FormSection, component:FormSubSection]
 examples:
+  - title: In Java — with annotations
+    java: io.mateu.explorer.examples.components.formlayout.DeclaredGuestFields
   - title: In YAML
     yaml: specs/ui/explorer/components/form-layout/fields.yaml
   - title: "The declarative way: a Java class"
     description: "Fields of a class, grouped by `@Section`; types pick the widgets. Press **Register** with the names empty to see the validation."
+    tab: "Java · registration"
     java: io.mateu.explorer.examples.components.formlayout.GuestRegistration
   - title: "The same tree, fluent Java"
     java: io.mateu.explorer.examples.components.formlayout.FluentFields
+code:
+  - {label: "C#", path: src/main/ports/components/form-layout/GuestFields.cs}
+  - {label: "TypeScript", path: src/main/ports/components/form-layout/guest-fields.ts}
+  - {label: "Python", path: src/main/ports/components/form-layout/guest_fields.py}
+  - {label: "Rust", path: src/main/ports/components/form-layout/guest_fields.rs}

@@ -11,10 +11,26 @@ description: |
 
   Try it: in the framed app open **Quick access** — three cards, *Billing* with two actions. Then
   click **Ping**: a toast answers and the page stays.
+
+  [Compare the card-menu test](/explorer/contracts.html#card-menu) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  The C# and Python apps use the shared pages below. Put pages.py next to the Python app in the same package.
+
+  TypeScript and Rust build the menu and home route with AppShell.
 examples:
   - title: A front-office app
     java: io.mateu.explorer.examples.behaviour.cardmenus.FrontOfficePreview
 code:
-  - {path: src/main/java/io/mateu/explorer/examples/behaviour/cardmenus/FrontOfficeApp.java}
   - {label: "C#", path: src/main/ports/behaviour/card-menus/FrontOfficeApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/card-menus/card-menus.ts}
   - {label: Python, path: src/main/ports/behaviour/card-menus/front_office_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/card-menus/front_office_app.rs}
+  - {label: "C# · pages", path: src/main/ports/behaviour/shell-variants/Pages.cs}
+  - {label: "Python · pages", path: src/main/ports/behaviour/shell-variants/pages.py}
+  - {label: "Java · test", path: target/contract-sources/card-menu/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/card-menu/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/card-menu/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/card-menu/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/card-menu/fixture.rs}
+  - {path: src/main/java/io/mateu/explorer/examples/behaviour/cardmenus/FrontOfficeApp.java}

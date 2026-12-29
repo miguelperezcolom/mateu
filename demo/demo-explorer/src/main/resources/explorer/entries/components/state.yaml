@@ -20,5 +20,12 @@ description: |
 
   Try: press each button and watch its line change.
 examples:
+  - title: In Java — with annotations
+    java: io.mateu.explorer.examples.components.state.DeclaredGuestCount
   - title: In Java
     java: io.mateu.explorer.examples.components.state.StateAndData
+code:
+  - {label: "C#", path: src/main/ports/components/state/GuestCount.cs}
+  - {label: "TypeScript", path: src/main/ports/components/state/guest-count.ts}
+  - {label: "Python", path: src/main/ports/components/state/guest_count.py}
+  - {label: "Rust", path: src/main/ports/components/state/guest_count.rs}

@@ -1,0 +1,8 @@
+type: Form
+title: Client resolution
+content:
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/mf-fast
+    route: ""
+    consumedRoute: "_empty"
+    resolve: CLIENT

@@ -15,12 +15,21 @@ description: |
     it paints in the first response (needs the remote registered in `mateu.remotes`; see
     distributed › Micro frontends).
 
-  Ported to C# and Python (`chrome` is Java-only for now).
+
+  All five languages build the MicroFrontend through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.microfrontend.DeclaredExhibitionView
   - title: In YAML — chrome COMPACT
     yaml: specs/ui/explorer/components/micro-frontend/embed.yaml
   - title: In Java — chrome PAGE and NONE
+    tab: "Java · chrome"
     java: io.mateu.explorer.examples.components.microfrontend.EmbeddedChromeExamples
     embed: inline
 pages:
   - {route: x/components/micro-frontend/exhibition, layout: explorer/components/micro-frontend/exhibition-page.yaml}
+code:
+  - {label: "C#", path: src/main/ports/components/micro-frontend/ExhibitionView.cs}
+  - {label: "TypeScript", path: src/main/ports/components/micro-frontend/exhibition-view.ts}
+  - {label: "Python", path: src/main/ports/components/micro-frontend/exhibition_view.py}
+  - {label: "Rust", path: src/main/ports/components/micro-frontend/exhibition_view.rs}

@@ -13,12 +13,23 @@ description: |
   Try it: press **Palma: stock changed** — the page hears it (DOCUMENT), the Madrid listener does
   not (COMPONENT, from `madrid`). Press **Madrid: stock changed** — both hear it. Press
   **Madrid: inner ping** — *Heard from inside* changes (SELF: the warehouse island is inside the page).
+
+  The response tests check `type` for `OnCustomEvent` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Warehouses
     java: io.mateu.explorer.examples.behaviour.eventbus.EventBusDemo
 code:
+  - {label: "C#", path: src/main/ports/behaviour/event-bus/EventBus.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/event-bus/madrid-warehouse.ts}
+  - {label: Python, path: src/main/ports/behaviour/event-bus/event_bus.py}
+  - {label: "Rust", path: src/main/ports/behaviour/event-bus/madrid_warehouse.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-event-bus/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-event-bus/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-event-bus/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-event-bus/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-event-bus/ResponseTest.rs}
   - {label: MadridWarehouse.java, path: src/main/java/io/mateu/explorer/examples/behaviour/eventbus/MadridWarehouse.java}
   - {label: PalmaWarehouse.java, path: src/main/java/io/mateu/explorer/examples/behaviour/eventbus/PalmaWarehouse.java}
   - {label: MadridListener.java, path: src/main/java/io/mateu/explorer/examples/behaviour/eventbus/MadridListener.java}
-  - {label: "C#", path: src/main/ports/behaviour/event-bus/EventBus.cs}
-  - {label: Python, path: src/main/ports/behaviour/event-bus/event_bus.py}
+wireCheck: ["type", "OnCustomEvent"]

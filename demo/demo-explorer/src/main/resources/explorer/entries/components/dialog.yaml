@@ -14,10 +14,17 @@ description: |
   - **ConfirmDialog** — a ready-made question: confirm / reject / cancel, each running its own
     action on the view that returned it.
 
-  The C# and Python ports return `Dialog` / `ConfirmDialog` the same way (they cannot make a dialog
-  draggable, resizable or placed).
+  In **Java · more dialogs**, try every button; in the modal one, *Request a loan* closes it and shows a toast.
 
-  Try every button; in the modal one, *Request a loan* closes it and shows a toast.
+  All five languages declare the toolbar action and build the dialog it returns because the overlay has no dedicated annotation.
 examples:
+  - title: In Java — with annotations
+    java: io.mateu.explorer.examples.components.dialog.DeclaredArtworkDetails
   - title: In Java
+    tab: "Java · more dialogs"
     java: io.mateu.explorer.examples.components.dialog.DialogExamples
+code:
+  - {label: "C#", path: src/main/ports/components/dialog/ArtworkDetails.cs}
+  - {label: "TypeScript", path: src/main/ports/components/dialog/artwork-details.ts}
+  - {label: "Python", path: src/main/ports/components/dialog/artwork_details.py}
+  - {label: "Rust", path: src/main/ports/components/dialog/artwork_details.rs}

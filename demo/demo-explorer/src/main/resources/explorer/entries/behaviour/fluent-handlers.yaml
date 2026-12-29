@@ -10,6 +10,21 @@ description: |
   action is named after its label and advertised for you (give it one if you want a stable id).
 
   Try it: press **+1 €** twice and **+5 €** once — *Tips today* reads 7 €.
+
+  [Compare the action-tree test](/explorer/contracts.html#action-tree) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  The ports build buttons with named actions and keep the total in a scalar field instead of using inline Java callbacks.
 examples:
   - title: A tip jar
     java: io.mateu.explorer.examples.behaviour.fluenthandlers.TipJar
+code:
+  - {label: "C#", path: src/main/ports/behaviour/fluent-handlers/TipJar.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/fluent-handlers/fluent-handlers.ts}
+  - {label: "Python", path: src/main/ports/behaviour/fluent-handlers/tip_jar.py}
+  - {label: "Rust", path: src/main/ports/behaviour/fluent-handlers/tip_jar.rs}
+  - {label: "Java · test", path: target/contract-sources/action-tree/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/action-tree/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/action-tree/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/action-tree/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/action-tree/fixture.rs}

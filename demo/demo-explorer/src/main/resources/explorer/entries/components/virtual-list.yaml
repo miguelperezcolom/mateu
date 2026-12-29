@@ -5,11 +5,20 @@ title: VirtualList
 covers: [component:VirtualList]
 description: |
   A scrolling list that renders only the rows in view — here 2,000 of them. Each row is any
-  component you build (a layout, a card…); give the list a fixed height in its `style`. Java only:
-  the C# and Python ports have no VirtualList.
+  component you build (a layout, a card…); give the list a fixed height in its `style`.
 
-  Try: scroll it.
+  Try scrolling the 2,000 rows in the second Java example.
+
+  All five languages build the VirtualList through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.virtuallist.DeclaredGalleryList
   - title: In Java — 2,000 rows
+    tab: "Java · 2,000 rows"
     java: io.mateu.explorer.examples.components.virtuallist.AccessionLog
     embed: inline
+code:
+  - {label: "C#", path: src/main/ports/components/virtual-list/GalleryList.cs}
+  - {label: "TypeScript", path: src/main/ports/components/virtual-list/gallery-list.ts}
+  - {label: "Python", path: src/main/ports/components/virtual-list/gallery_list.py}
+  - {label: "Rust", path: src/main/ports/components/virtual-list/gallery_list.rs}

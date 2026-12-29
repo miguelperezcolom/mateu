@@ -13,10 +13,25 @@ description: |
   `cd remotes/python-remote && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python main.py`
   (port `PYTHON_REMOTE_PORT`, default 8644), then open `/fed` → *Reports* → *Sales report* and press
   *Recompute* — answered by Python.
+
+  The five layout tests check the shared CLIENT declaration at the default demo URLs.
+  Only the live setup exercises the remote and its browser or server policies.
+
+  The ports build MicroFrontend components for the default demo mounts.
 examples:
   - title: The Python remote's Sales report, embedded
     java: io.mateu.explorer.examples.distributed.crossbackend.CrossBackend
 code:
+  - {label: "C#", path: src/main/ports/distributed/cross-backend/CrossBackend.cs}
+  - {label: "TypeScript", path: src/main/ports/distributed/cross-backend/cross-backend-page.ts}
+  - {label: "Python", path: src/main/ports/distributed/cross-backend/cross_backend_page.py}
+  - {label: "Rust", path: src/main/ports/distributed/cross-backend/cross_backend_page.rs}
+  - {label: "YAML · layout", path: src/main/ports/distributed/cross-backend/specs/ui/page.yaml}
+  - {label: "Java · layout", path: src/main/ports/distributed/cross-backend/CrossBackendTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/cross-backend/CrossBackendTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/cross-backend/cross_backend.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/cross-backend/cross_backend.py}
+  - {label: "Rust · layout", path: src/main/ports/distributed/cross-backend/cross_backend.rs}
   - {label: "Python · the remote", path: remotes/python-remote/main.py}
   - {label: "requirements.txt", path: remotes/python-remote/requirements.txt}
   - {label: "Java · the RemoteMenu", path: src/main/java/io/mateu/explorer/examples/distributed/console/FederatedConsole.java}

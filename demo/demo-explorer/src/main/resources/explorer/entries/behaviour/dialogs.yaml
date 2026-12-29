@@ -12,6 +12,21 @@ description: |
   Try it: press **Empty trash** and then *Keep it* — nothing happens; press it again and *Empty it*
   — the toast says so. Press **Publish** and choose *Keep as draft*: *Last answer* becomes
   `kept as draft`.
+
+  [Compare the dialog-placement test](/explorer/contracts.html#dialog-placement) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  The ports refresh the model after a choice. Python binds the confirmation to a visibility flag because actions cannot return ConfirmDialog directly.
 examples:
   - title: Dialogs
     java: io.mateu.explorer.examples.behaviour.dialogs.DialogsDemo
+code:
+  - {label: "C#", path: src/main/ports/behaviour/dialogs/DialogsDemo.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/dialogs/ask-user.ts}
+  - {label: "Python", path: src/main/ports/behaviour/dialogs/dialogs_demo.py}
+  - {label: "Rust", path: src/main/ports/behaviour/dialogs/dialogs_demo.rs}
+  - {label: "Java · test", path: target/contract-sources/dialog-placement/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/dialog-placement/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/dialog-placement/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/dialog-placement/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/dialog-placement/fixture.rs}

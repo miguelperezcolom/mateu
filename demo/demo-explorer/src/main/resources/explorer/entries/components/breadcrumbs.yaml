@@ -8,8 +8,15 @@ description: |
   This is the component you place yourself; the page HEADER also draws a trail of its own from the
   navigation (see behaviour › Breadcrumbs).
 examples:
+  - title: In Java — with annotations
+    java: io.mateu.explorer.examples.components.breadcrumbs.DeclaredArtworkTrailPage
   - title: In YAML
     yaml: specs/ui/explorer/components/breadcrumbs/trail.yaml
   - title: In Java
     java: io.mateu.explorer.examples.components.breadcrumbs.ArtworkTrail
     embed: inline
+code:
+  - {label: "C#", path: src/main/ports/components/breadcrumbs/ArtworkTrailPage.cs}
+  - {label: "TypeScript", path: src/main/ports/components/breadcrumbs/artwork-trail-page.ts}
+  - {label: "Python", path: src/main/ports/components/breadcrumbs/artwork_trail_page.py}
+  - {label: "Rust", path: src/main/ports/components/breadcrumbs/artwork_trail_page.rs}

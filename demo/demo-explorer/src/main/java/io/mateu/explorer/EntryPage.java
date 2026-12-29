@@ -5,17 +5,20 @@ import io.mateu.explorer.catalog.ExplorerCatalog;
 import io.mateu.explorer.catalog.UidlCatalog;
 import io.mateu.uidl.Templates;
 import io.mateu.uidl.data.Anchor;
+import io.mateu.uidl.data.Button;
 import io.mateu.uidl.data.Card;
+import io.mateu.uidl.data.Drawer;
+import io.mateu.uidl.data.DrawerPosition;
 import io.mateu.uidl.data.EmbeddedView;
 import io.mateu.uidl.data.HorizontalAlignment;
 import io.mateu.uidl.data.Markdown;
+import io.mateu.uidl.data.Message;
 import io.mateu.uidl.data.MicroFrontend;
 import io.mateu.uidl.data.Notice;
 import io.mateu.uidl.data.Partial;
 import io.mateu.uidl.data.Tab;
 import io.mateu.uidl.data.TabLayout;
 import io.mateu.uidl.data.Text;
-import io.mateu.uidl.data.TextContainer;
 import io.mateu.uidl.data.VerticalLayout;
 import io.mateu.uidl.fluent.Component;
 import io.mateu.uidl.fluent.Form;
@@ -23,6 +26,7 @@ import io.mateu.uidl.interfaces.ComponentTreeSupplier;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The page of one entry, at {@code /<area>/<group>/<entry>} (the entry id is pinned by {@link
@@ -62,13 +66,21 @@ public class EntryPage implements ComponentTreeSupplier {
               .text(literal("Not demonstrable live: " + found.notDemonstrable()))
               .build());
     }
-    for (var example : found.examples()) {
-      content.add(exampleCard(example));
+    var labels = ExampleTabs.of(found);
+    if (labels.isEmpty()) {
+      for (int i = 0; i < found.examples().size(); i++) {
+        content.add(exampleCard(found, i));
+      }
+    } else {
+      var tabs = new ArrayList<Tab>();
+      for (int i : ExampleTabs.order(labels)) {
+        tabs.add(
+            Tab.builder().label(literal(labels.get(i))).content(exampleCard(found, i)).lazy(true).build());
+      }
+      content.add(TabLayout.builder().tabs(tabs).style("width: 100%;").build());
     }
-    var code = codeTabs(found);
-    if (code != null) {
-      content.add(new Text("Code", TextContainer.h3));
-      content.add(code);
+    if (found.examples().isEmpty() && !found.code().isEmpty()) {
+      content.add(viewCode(0));
     }
     var area = catalog.area(found.area()).map(ExplorerCatalog.Area::title).orElse(found.area());
     return Form.builder()
@@ -120,7 +132,8 @@ public class EntryPage implements ComponentTreeSupplier {
     return links;
   }
 
-  private static Component exampleCard(Entry.Example example) {
+  private static Component exampleCard(Entry entry, int index) {
+    var example = entry.examples().get(index);
     var body = new ArrayList<Component>();
     if (example.description() != null) {
       body.add(new Markdown(example.description(), null, null));
@@ -128,6 +141,7 @@ public class EntryPage implements ComponentTreeSupplier {
     body.add(live(example));
     return Card.builder()
         .title(new Text(example.title() == null ? "Live example" : literal(example.title())))
+        .headerSuffix(entry.codeOf(index).isEmpty() ? null : viewCode(index))
         .content(column(body))
         .variants(List.of(io.mateu.uidl.data.CardVariant.outlined))
         .style("width: 100%;")
@@ -162,44 +176,50 @@ public class EntryPage implements ComponentTreeSupplier {
     return new Text("(this example declares nothing to run)");
   }
 
-  /** One tab per source file: the file's text as the build copied it into the jar. */
-  private static Component codeTabs(Entry entry) {
-    var files = entry.code();
-    if (files.isEmpty()) {
-      return null;
+  private static Component viewCode(int index) {
+    return Button.builder()
+        .label("View code")
+        .actionId("viewCode")
+        .parameters(Map.of("example", index))
+        .build();
+  }
+
+  /** The code of one example, beside it: the page stays in use while the drawer is open. */
+  public Object viewCode(HttpRequest httpRequest) {
+    var found = ExplorerCatalog.get().entry(entry).orElse(null);
+    if (found == null
+        || !(httpRequest.runActionRq().parameters().get("example") instanceof Number number)) {
+      return Message.error("There is no code to show");
     }
+    var index = number.intValue();
+    // every way to write it, opened at the one of this example
+    var labels = CodeTabs.of(ExampleTabs.code(found, index));
+    var own = CodeTabs.of(found.codeOf(index)).keySet().stream().findFirst().orElse(null);
     var tabs = new ArrayList<Tab>();
-    for (var file : files) {
-      var text =
-          ExplorerCatalog.source(file.path())
-              .orElse("// " + file.path() + " was not found in the jar (explorer-src/).");
-      tabs.add(new Tab(literal(label(file)), new Markdown(fenced(file.language(), file.path(), text), null, null)));
-    }
-    return TabLayout.builder().tabs(tabs).style("width: 100%;").build();
-  }
-
-  private static String label(Entry.CodeFile file) {
-    if (file.label() != null) {
-      return file.label();
-    }
-    var name = file.path().substring(file.path().lastIndexOf('/') + 1);
-    var lang =
-        switch (file.language()) {
-          case "yaml" -> "YAML";
-          case "java" -> "Java";
-          case "csharp" -> "C#";
-          case "python" -> "Python";
-          default -> file.language();
-        };
-    return lang + " · " + name;
-  }
-
-  static String fenced(String language, String path, String text) {
-    var fence = "```";
-    while (text.contains(fence)) {
-      fence += "`";
-    }
-    return "`" + path + "`\n\n" + fence + language + "\n" + text.stripTrailing() + "\n" + fence + "\n";
+    labels.forEach(
+        (file, label) ->
+            tabs.add(
+                Tab.builder()
+                    .label(literal(label))
+                    .content(CodeView.of(file))
+                    .active(file.equals(own))
+                    .build()));
+    var title =
+        index < found.examples().size() && ExampleTabs.of(found).isEmpty()
+            ? found.examples().get(index).title()
+            : null;
+    return Drawer.builder()
+        .id("code")
+        .headerTitle(literal(found.title()))
+        .subtitle(title == null ? null : literal(title))
+        .position(DrawerPosition.end)
+        .width("min(44rem, 100vw)")
+        .maximizable(true)
+        .layout(true)
+        // in dark mode the shadow does not tell the drawer from the page
+        .style("border-inline-start: 1px solid color-mix(in srgb, currentColor 20%, transparent);")
+        .content(TabLayout.builder().tabs(tabs).style("width: 100%;").build())
+        .build();
   }
 
   /**
@@ -207,7 +227,7 @@ public class EntryPage implements ComponentTreeSupplier {
    * components are templates — the client evaluates a {@code ${…}} in them against the state, so a
    * title that talks ABOUT interpolation ("A `${…}` in a label…") painted "… is not defined".
    * {@link Templates#literal} writes the client's escape (a backslash before the dollar sign). Markdown is NOT a template
-   * on the client (it is shown verbatim, the escape would show), so descriptions and code stay raw.
+   * on the client (it is shown verbatim, the escape would show), so descriptions stay raw.
    */
   static String literal(String text) {
     return Templates.literal(text);

@@ -12,9 +12,20 @@ description: |
 
   Try it: press **Slow check** — after 1.5 s a plain-language error with **Retry** appears. Press
   **Flaky check** — the first call times out, the client retries and the toast answers *call #2*.
+
+  The response tests check `timeoutMillis` for `1500` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: Availability checks
     java: io.mateu.explorer.examples.behaviour.timeoutsretries.AvailabilityCheck
 code:
   - {label: "C#", path: src/main/ports/behaviour/timeouts-retries/AvailabilityCheck.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/timeouts-retries/availability.ts}
   - {label: Python, path: src/main/ports/behaviour/timeouts-retries/availability_check.py}
+  - {label: "Rust", path: src/main/ports/behaviour/timeouts-retries/availability_check.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-timeouts-retries/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-timeouts-retries/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-timeouts-retries/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-timeouts-retries/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-timeouts-retries/ResponseTest.rs}
+wireCheck: ["timeoutMillis", 1500]

@@ -8,10 +8,22 @@ description: |
   panels — `FoldoutPanel`s with a `title`, a `summary` (what the folded strip shows) and `open` (no
   `open:` = open while it fits the row, folded when it does not). `orientation`: vertical / horizontal.
   Click a folded strip to open it.
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+  All five servers load the same YAML template at `/x/page-templates/foldout-page` without a view model. Run `python3 src/main/ports/page-templates/server/prepare.py`
+  from the demo directory before starting one of them. REST rows still come from MuseumApi.
 examples:
   - title: The whole page
     route: x/page-templates/foldout-page
 pages:
   - {route: x/page-templates/foldout-page, layout: explorer/page-templates/foldout-page/exhibition.yaml}
+code:
+  - {label: "C#", path: src/main/ports/page-templates/server/Program.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/server/app.ts}
+  - {label: "Python", path: src/main/ports/page-templates/server/app.py}
+  - {label: "Rust", path: src/main/ports/page-templates/server/main.rs}
+  - {label: "Java · routes", path: src/main/java/io/mateu/explorer/ExplorerRoutes.java}
+  - {label: "Prepare routes", path: src/main/ports/page-templates/server/prepare.py}
+  - {label: "Java · layout test", path: src/main/ports/page-templates/foldout-page/FoldoutPageTest.java}
+  - {label: "C# · layout test", path: src/main/ports/page-templates/foldout-page/FoldoutPageTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/page-templates/foldout-page/foldout-page.ts}
+  - {label: "Python · layout test", path: src/main/ports/page-templates/foldout-page/foldout_page.py}
+  - {label: "Rust · layout test", path: src/main/ports/page-templates/foldout-page/foldout_page.rs}

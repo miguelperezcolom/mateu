@@ -1,0 +1,18 @@
+type: Form
+title: Cache policies
+content:
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/mf-uncached
+    route: ""
+    consumedRoute: "_empty"
+    resolve: CLIENT
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/mf-cached-user
+    route: ""
+    consumedRoute: "_empty"
+    resolve: CLIENT
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/mf-cached-shared
+    route: ""
+    consumedRoute: "_empty"
+    resolve: CLIENT

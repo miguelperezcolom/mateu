@@ -13,9 +13,19 @@ description: |
 
   Try it: press **Ship order** (toolbar) and **Print invoice** (form); click outside the fields and
   press **Ctrl+Alt+R** to run the button-less `recalculate`.
+
+  [Compare the action-extras test](/explorer/contracts.html#action-extras) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: An order with actions
     java: io.mateu.explorer.examples.behaviour.actionannotations.OrderActions
 code:
   - {label: "C#", path: src/main/ports/behaviour/action-annotations/OrderActions.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/action-annotations/order-actions.ts}
   - {label: Python, path: src/main/ports/behaviour/action-annotations/order_actions.py}
+  - {label: "Rust", path: src/main/ports/behaviour/action-annotations/order_actions.rs}
+  - {label: "Java · test", path: target/contract-sources/action-extras/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/action-extras/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/action-extras/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/action-extras/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/action-extras/fixture.rs}

@@ -7,11 +7,24 @@ description: |
   Extend `ItemOverview`: the first component field without `@Panel` is the key-information panel,
   pinned on the left (`panelWidth()`); every `@Panel(title)` component field becomes a tab on the right.
   Pure composition of Card + TabLayout — it renders everywhere.
+
+  The response tests check `type` for `TabLayout` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript declares panels on ItemOverview. Rust places the details beside a TabLayout.
 examples:
   - title: Water Lilies
     java: io.mateu.explorer.examples.archetypes.itemoverview.ArtworkOverview
 pages:
   - {route: x/archetypes/item-overview, viewModel: io.mateu.explorer.examples.archetypes.itemoverview.ArtworkOverview}
 code:
+  - {label: "TypeScript", path: src/main/ports/archetypes/item-overview/item-overview.ts}
+  - {label: "Rust", path: src/main/ports/archetypes/item-overview/item_overview.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-item-overview/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-item-overview/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-item-overview/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-item-overview/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-item-overview/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/archetypes/item-overview/ArtworkOverview.cs}
   - {label: Python, path: src/main/ports/archetypes/item-overview/artwork_overview.py}
+wireCheck: ["type", "TabLayout"]

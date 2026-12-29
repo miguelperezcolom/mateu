@@ -4,6 +4,8 @@ group: status-and-kpis
 title: KPIs, stats & meters
 covers: [component:KPI, component:Stat, component:Meter, component:MetricCard, component:Scoreboard, component:ComparisonCard]
 examples:
+  - title: In Java — with annotations
+    java: io.mateu.explorer.examples.components.kpis.DeclaredFrontDeskKpis
   - title: In YAML
     yaml: specs/ui/explorer/components/kpis/kpis.yaml
   - title: "In Java, with drill-ins"
@@ -11,4 +13,6 @@ examples:
     java: io.mateu.explorer.examples.components.kpis.FrontDeskKpis
 code:
   - {label: "C#", path: src/main/ports/components/kpis/FrontDeskKpis.cs}
+  - {label: "TypeScript", path: src/main/ports/components/kpis/front-desk-kpis.ts}
   - {label: "Python", path: src/main/ports/components/kpis/front_desk_kpis.py}
+  - {label: "Rust", path: src/main/ports/components/kpis/front_desk_kpis.rs}

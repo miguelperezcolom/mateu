@@ -10,12 +10,21 @@ description: |
   action with the marker's id in `_markerId`. OpenStreetMap tiles unless `tileUrl`/`attribution`
   name another provider.
 
-  Try: click a marker in the Java example.
+  Try: click a marker in the interactive Java example.
+
+  All five languages build the Map through its component API because none has a dedicated annotation, and TypeScript defines it with `fluent`.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.map.DeclaredParisMuseums
   - title: In YAML — markers that fit the view
     yaml: specs/ui/explorer/components/map/museums.yaml
   - title: In Java — clickable markers
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.map.MuseumMap
 code:
-  - {label: "C#", path: src/main/ports/components/map/MuseumMap.cs}
-  - {label: Python, path: src/main/ports/components/map/museum_map.py}
+  - {label: "C#", path: src/main/ports/components/map/ParisMuseums.cs}
+  - {label: "TypeScript", path: src/main/ports/components/map/paris-museums.ts}
+  - {label: "Python", path: src/main/ports/components/map/paris_museums.py}
+  - {label: "Rust", path: src/main/ports/components/map/paris_museums.rs}
+  - {label: "C# · actions", path: src/main/ports/components/map/MuseumMap.cs}
+  - {label: "Python · actions", path: src/main/ports/components/map/museum_map.py}

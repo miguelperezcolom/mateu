@@ -1,0 +1,10 @@
+type: Routes
+routes:
+  - route: rates/web/:hotel
+    viewModel: RateQuote
+    fixedParams: {channel: web}
+    defaultParams: {currency: EUR, nights: 1}
+  - route: rates/agents/:hotel
+    viewModel: RateQuote
+    fixedParams: {channel: travel agents}
+    defaultParams: {currency: EUR, nights: 1}

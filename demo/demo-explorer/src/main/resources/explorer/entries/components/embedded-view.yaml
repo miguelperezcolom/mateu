@@ -11,12 +11,21 @@ description: |
   - **EmbeddedView** — any view object: a reflected form, a component tree, an archetype.
   - **FutureComponent** — the same wrapping, as a placeholder the server resolves while rendering.
 
-  Java only (they wrap a Java object). For a view served by ANOTHER app, use a MicroFrontend.
+  For a view served by ANOTHER app, use a MicroFrontend.
   Try: press *Arrive* and *Sell one*.
+
+  All five languages embed a view through the component API because there is no dedicated island annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.embeddedview.DeclaredGalleryHost
   - title: In Java — views embedded as islands
+    tab: "Java · two galleries"
     java: io.mateu.explorer.examples.components.embeddedview.TwoGalleries
     embed: inline
 code:
+  - {label: "C#", path: src/main/ports/components/embedded-view/GalleryHost.cs}
+  - {label: "TypeScript", path: src/main/ports/components/embedded-view/gallery-host.ts}
+  - {label: "Python", path: src/main/ports/components/embedded-view/gallery_host.py}
+  - {label: "Rust", path: src/main/ports/components/embedded-view/gallery_host.rs}
   - {label: "A reflected form", path: src/main/java/io/mateu/explorer/examples/components/embeddedview/Visitors.java}
   - {label: "A component tree", path: src/main/java/io/mateu/explorer/examples/components/embeddedview/GiftShop.java}

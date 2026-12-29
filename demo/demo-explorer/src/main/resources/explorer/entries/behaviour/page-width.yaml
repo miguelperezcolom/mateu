@@ -14,6 +14,13 @@ description: |
 
   Try it: open each page on its own and widen the window — the band keeps 1392px, fills with
   margins, or touches both edges. The last one declares no width, only its type.
+
+  [Compare the app-page-width test](/explorer/contracts.html#app-page-width) with its shared YAML and expected response.
+
+  The response tests check `route` for `/x/behaviour/page-width/full` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The TypeScript and Rust tabs show the Full width example using the server APIs.
 examples:
   - title: FIXED
     route: x/behaviour/page-width/fixed
@@ -29,5 +36,13 @@ pages:
   - {route: x/behaviour/page-width/edge, viewModel: io.mateu.explorer.examples.behaviour.pagewidth.EdgeToEdgePage}
   - {route: x/behaviour/page-width/collection, viewModel: io.mateu.explorer.examples.behaviour.pagewidth.CollectionTypedPage}
 code:
+  - {label: "TypeScript", path: src/main/ports/behaviour/page-width/full-width.ts}
+  - {label: "Rust", path: src/main/ports/behaviour/page-width/full_width.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-page-width/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-page-width/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-page-width/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-page-width/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-page-width/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/behaviour/page-width/FullWidthPage.cs}
   - {label: Python, path: src/main/ports/behaviour/page-width/full_width_page.py}
+wireCheck: ["route", "/x/behaviour/page-width/full"]

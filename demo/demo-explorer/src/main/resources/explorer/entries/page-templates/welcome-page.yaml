@@ -9,10 +9,22 @@ description: |
   `toolbar` the calls to action (a `primary` one first). The form's `content` is the default slot — the
   tiles under the banner. `backgroundColor` takes Spectra's `dark-<tone>` (or the bare tone).
   No server code at all: every button is a `RouteLink`.
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+  All five servers load the same YAML template at `/x/page-templates/welcome-page` without a view model. Run `python3 src/main/ports/page-templates/server/prepare.py`
+  from the demo directory before starting one of them. REST rows still come from MuseumApi.
 examples:
   - title: The whole page
     route: x/page-templates/welcome-page
 pages:
   - {route: x/page-templates/welcome-page, layout: explorer/page-templates/welcome-page/welcome.yaml}
+code:
+  - {label: "C#", path: src/main/ports/page-templates/server/Program.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/server/app.ts}
+  - {label: "Python", path: src/main/ports/page-templates/server/app.py}
+  - {label: "Rust", path: src/main/ports/page-templates/server/main.rs}
+  - {label: "Java · routes", path: src/main/java/io/mateu/explorer/ExplorerRoutes.java}
+  - {label: "Prepare routes", path: src/main/ports/page-templates/server/prepare.py}
+  - {label: "Java · layout test", path: src/main/ports/page-templates/welcome-page/WelcomePageTest.java}
+  - {label: "C# · layout test", path: src/main/ports/page-templates/welcome-page/WelcomePageTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/page-templates/welcome-page/welcome-page.ts}
+  - {label: "Python · layout test", path: src/main/ports/page-templates/welcome-page/welcome_page.py}
+  - {label: "Rust · layout test", path: src/main/ports/page-templates/welcome-page/welcome_page.rs}

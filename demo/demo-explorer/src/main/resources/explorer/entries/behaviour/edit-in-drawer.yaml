@@ -13,6 +13,11 @@ description: |
   Try it: open the CRUD, click `ORD-1001`, change the customer and press **Save and next** — the
   drawer now shows `ORD-1002`. Set its *Amount* to `20000` and save: the banner says
   *Over the credit limit* and your value is still there.
+
+  The response tests check `route` for `x/behaviour/edit-in-drawer` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript and Rust validate the same order on a record page. Their CRUD mappers do not implement drawer editing or Save and next.
 examples:
   - title: Orders
     yaml: specs/ui/explorer/behaviour/edit-in-drawer/open.yaml
@@ -20,4 +25,12 @@ pages:
   - {route: x/behaviour/edit-in-drawer, viewModel: io.mateu.explorer.examples.behaviour.editindrawer.DrawerOrdersCrud}
 code:
   - {label: "C#", path: src/main/ports/behaviour/edit-in-drawer/DrawerOrdersCrud.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/edit-in-drawer/edit-in-drawer.ts}
   - {label: Python, path: src/main/ports/behaviour/edit-in-drawer/drawer_orders_crud.py}
+  - {label: "Rust", path: src/main/ports/behaviour/edit-in-drawer/drawer_orders_crud.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-edit-in-drawer/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-edit-in-drawer/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-edit-in-drawer/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-edit-in-drawer/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-edit-in-drawer/ResponseTest.rs}
+wireCheck: ["route", "x/behaviour/edit-in-drawer"]

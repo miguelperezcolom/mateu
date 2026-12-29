@@ -12,6 +12,11 @@ description: |
 
   Try it: on the page of its own, click the **Arrivals** card — this class's `openArrivals` runs;
   press **Start check-in** on the welcome page.
+
+  The response tests check `type` for `Scoreboard` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript and Rust infer the dashboard from the metric cards and panel.
 examples:
   - title: Inferred dashboard
     java: io.mateu.explorer.examples.behaviour.autopage.FrontDeskBoard
@@ -22,5 +27,13 @@ examples:
 pages:
   - {route: x/behaviour/auto-page/board, viewModel: io.mateu.explorer.examples.behaviour.autopage.FrontDeskBoard}
 code:
+  - {label: "TypeScript", path: src/main/ports/behaviour/auto-page/front-desk-board.ts}
+  - {label: "Rust", path: src/main/ports/behaviour/auto-page/front_desk_board.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-auto-page/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-auto-page/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-auto-page/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-auto-page/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-auto-page/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/behaviour/auto-page/FrontDeskBoard.cs}
   - {label: Python, path: src/main/ports/behaviour/auto-page/front_desk_board.py}
+wireCheck: ["type", "Scoreboard"]

@@ -8,6 +8,11 @@ description: |
   `captionOf`, `badgesOf`, `listLabel`, `listWidth`), the selected item's `detail(row)` on the right and
   `emptyDetail()` before anything is picked. Selecting a card and typing in the list's search box both
   re-render in place.
+
+  [Compare the collection-detail test](/explorer/contracts.html#collection-detail) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  Rust and TypeScript use a text block for the biography instead of the card with a header.
 examples:
   - title: Artists
     java: io.mateu.explorer.examples.archetypes.collectiondetail.ArtistDirectory
@@ -15,4 +20,11 @@ pages:
   - {route: x/archetypes/collection-detail, viewModel: io.mateu.explorer.examples.archetypes.collectiondetail.ArtistDirectory}
 code:
   - {label: "C#", path: src/main/ports/archetypes/collection-detail/ArtistDirectory.cs}
+  - {label: "TypeScript", path: src/main/ports/archetypes/collection-detail/collection-detail.ts}
   - {label: Python, path: src/main/ports/archetypes/collection-detail/artist_directory.py}
+  - {label: "Rust", path: src/main/ports/archetypes/collection-detail/artist_directory.rs}
+  - {label: "Java · test", path: target/contract-sources/collection-detail/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/collection-detail/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/collection-detail/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/collection-detail/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/collection-detail/fixture.rs}

@@ -13,11 +13,25 @@ description: |
   **Try it:** the form layout shows Customer plus Street, City and Postcode — the address partial's
   three fields spliced in as siblings, laid out in the same grid; the VAT notice above and below is one
   single-component partial used twice.
+
+  The five tests open the same YAML page and check the content that replaces the partial.
+
+  The four SDK servers use the shared YAML as the complete screen definition at `/explorer/behaviour/partials/order` from the demo directory.
 examples:
   - title: "Partials spliced into a page"
     route: x/behaviour/partials/order
 pages:
   - {route: x/behaviour/partials/order, layout: explorer/behaviour/partials/order.yaml}
 code:
+  - {label: "C#", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "TypeScript", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Python", path: src/main/ports/definitions/server/app.py}
+  - {label: "Rust", path: src/main/ports/definitions/server/main.rs}
+  - {label: "Java · routes", path: src/main/java/io/mateu/explorer/ExplorerRoutes.java}
+  - {label: "C# · layout test", path: src/main/ports/behaviour/partials/AddressTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/behaviour/partials/address.ts}
+  - {label: "Python · layout test", path: src/main/ports/behaviour/partials/address.py}
+  - {label: "Rust · layout test", path: src/main/ports/behaviour/partials/address.rs}
   - {label: "YAML · address-block.yaml (a list partial)", path: src/main/resources/specs/ui/explorer/behaviour/partials/address-block.yaml}
   - {label: "YAML · legal-notice.yaml (a one-component partial)", path: src/main/resources/specs/ui/explorer/behaviour/partials/legal-notice.yaml}
+  - {label: "Java · layout test", path: src/main/ports/behaviour/partials/AddressTest.java}

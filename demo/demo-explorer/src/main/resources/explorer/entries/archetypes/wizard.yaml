@@ -11,11 +11,23 @@ description: |
   institution containing "blocked" is refused), **drafts** (`Draftable`: Save / Save and close), an
   **early finish** (`availableFromStep`) and the **RAIL** progress style (`@WizardProgress`: BAR, STEPS,
   RAIL).
+
+  [Compare the wizard test](/explorer/contracts.html#wizard) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  All five versions branch on the loan scope. TypeScript and Rust omit draft saving.
 examples:
   - title: Request a loan
     java: io.mateu.explorer.examples.archetypes.wizard.LoanRequestWizard
 pages:
   - {route: x/archetypes/wizard, viewModel: io.mateu.explorer.examples.archetypes.wizard.LoanRequestWizard}
 code:
+  - {label: "TypeScript · loan", path: src/main/ports/archetypes/wizard/loan-request-wizard.ts}
+  - {label: "Rust · loan", path: src/main/ports/archetypes/wizard/loan_request_wizard.rs}
+  - {label: "Java · test", path: target/contract-sources/wizard/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/wizard/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/wizard/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/wizard/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/wizard/fixture.rs}
   - {label: "C#", path: src/main/ports/archetypes/wizard/LoanRequestWizard.cs}
   - {label: Python, path: src/main/ports/archetypes/wizard/loan_request_wizard.py}

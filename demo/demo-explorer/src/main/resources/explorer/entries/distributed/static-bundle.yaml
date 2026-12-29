@@ -15,10 +15,23 @@ description: |
 
   **Try it:** `cd remotes && mvn -pl static-remote package && node serve-static.mjs`, then open
   http://localhost:8643 and the deep link `/contact` (the SPA fallback answers it).
+
+  The five layout tests open the bundle’s original FAQ definition. Only the live site exercises static hosting.
+
+  The four ports build the same links to the prebuilt Java bundle. They do not export a bundle.
 examples:
   - title: The Help Center bundle
     java: io.mateu.explorer.examples.distributed.staticbundle.StaticBundle
 code:
+  - {label: "C#", path: src/main/ports/distributed/static-bundle/StaticBundle.cs}
+  - {label: "TypeScript", path: src/main/ports/distributed/static-bundle/static-bundle-links.ts}
+  - {label: "Python", path: src/main/ports/distributed/static-bundle/static_bundle_page.py}
+  - {label: "Rust", path: src/main/ports/distributed/static-bundle/static_bundle_page.rs}
+  - {label: "Java · layout", path: src/main/ports/distributed/static-bundle/StaticBundleTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/static-bundle/StaticBundleTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/static-bundle/static_bundle.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/static-bundle/static_bundle.py}
+  - {label: "Rust · layout", path: src/main/ports/distributed/static-bundle/static_bundle.rs}
   - {label: "pom.xml · mateu-bundle", path: remotes/static-remote/pom.xml}
   - {label: "YAML · the mount", path: remotes/static-remote/src/main/resources/specs/ui/help.ui.yaml}
   - {label: "YAML · routes", path: remotes/static-remote/src/main/resources/specs/ui/routes.yaml}

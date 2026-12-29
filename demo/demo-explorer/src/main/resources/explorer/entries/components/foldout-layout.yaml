@@ -3,9 +3,19 @@ area: components
 group: layout
 title: Foldout layout
 covers: [component:FoldoutLayout, component:FoldoutPanel]
+description: |
+  All five languages build the FoldoutLayout through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.foldoutlayout.DeclaredLoanSummary
   - title: In YAML
     yaml: specs/ui/explorer/components/foldout-layout/foldout.yaml
   - title: "In Java"
     description: "Click the folded **Preferences** strip to unfold it."
+    tab: "Java · panels"
     java: io.mateu.explorer.examples.components.foldout.FluentFoldout
+code:
+  - {label: "C#", path: src/main/ports/components/foldout-layout/LoanSummary.cs}
+  - {label: "TypeScript", path: src/main/ports/components/foldout-layout/loan-summary.ts}
+  - {label: "Python", path: src/main/ports/components/foldout-layout/loan_summary.py}
+  - {label: "Rust", path: src/main/ports/components/foldout-layout/loan_summary.rs}

@@ -12,9 +12,21 @@ description: |
   **Try it:** open the demo app on its own (the link) and leave mouse and keyboard alone for about ten
   seconds (the demo uses a one-minute timeout with a 50-second warning). Press **Stay signed in** — or
   wait it out and land back here.
+
+  [Compare the app-in-code-full test](/explorer/contracts.html#app-in-code-full) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: "One minute, warned for the last 50 seconds"
     description: "The demo app runs as its own mount, embedded here with its own header."
     java: io.mateu.explorer.examples.behaviour.idlesession.IdleIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/idle-session/IdleDemoApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/idle-session/idle-session.ts}
+  - {label: "Python", path: src/main/ports/behaviour/idle-session/idle_demo_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/idle-session/idle_demo_app.rs}
+  - {label: "Java · test", path: target/contract-sources/app-in-code-full/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/app-in-code-full/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/app-in-code-full/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/app-in-code-full/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/app-in-code-full/fixture.rs}
   - {label: "Java · IdleDemoApp", path: src/main/java/io/mateu/explorer/examples/behaviour/idlesession/IdleDemoApp.java}

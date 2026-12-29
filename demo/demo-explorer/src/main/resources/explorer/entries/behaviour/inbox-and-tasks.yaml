@@ -18,10 +18,24 @@ description: |
 
   > The progress/notification patterns are being rebuilt in PR #1080: this entry shows the CURRENT
   > API and will be refreshed once it merges.
+
+  [Compare the app-extras test](/explorer/contracts.html#app-extras) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  C# and Python use the header inbox. TypeScript and Rust show a shared demo inbox through a button on Jobs. Rust awaits the five steps and shows the final message without streaming progress.
 examples:
   - title: "Inbox + jobs"
     description: "The demo app runs as its own mount, embedded here with its own header."
     java: io.mateu.explorer.examples.behaviour.inboxandtasks.InboxIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/inbox-and-tasks/Jobs.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/inbox-and-tasks/inbox-and-tasks.ts}
+  - {label: "Python", path: src/main/ports/behaviour/inbox-and-tasks/jobs.py}
+  - {label: "Rust", path: src/main/ports/behaviour/inbox-and-tasks/jobs.rs}
+  - {label: "Java · test", path: target/contract-sources/app-extras/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/app-extras/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/app-extras/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/app-extras/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/app-extras/fixture.rs}
   - {label: "Java · InboxDemoApp", path: src/main/java/io/mateu/explorer/examples/behaviour/inboxandtasks/InboxDemoApp.java}
   - {label: "Java · Jobs", path: src/main/java/io/mateu/explorer/examples/behaviour/inboxandtasks/Jobs.java}

@@ -10,13 +10,18 @@ description: |
   is the fluent `AppShell` an `AppSupplier` bean returns, or simply a `@UI` class with `@App` and
   `@Menu` fields. Also in the C# and Python ports. **The live example is the Explorer itself**: its
   shell (`ExplorerShell`, a `@UI("")` class whose menu a `MenuSupplier` derives) is what you are
-  navigating.
+  navigating. Open [City Museum](/museum-app) to see the annotated shell on its own.
 notDemonstrable: >-
   an AppShell is the chrome of a whole mount, and its menu routes are relative to that mount: drawn
   inside this Explorer, its Collection / Visitors entries would point at the Explorer's own routes.
   The Explorer's own shell is the running example; the YAML and Java definitions of a shell are in
   the Code tabs.
+doc: https://mateu.io/define/yaml/app-shell/
 code:
+  - {label: "Java · annotations", path: src/main/java/io/mateu/explorer/examples/components/appshell/DeclaredMuseumApp.java}
   - {label: "YAML · a shell", path: src/main/resources/specs/ui/explorer/components/app-shell/shell.yaml}
   - {label: "Java · the same shell, fluent", path: src/main/java/io/mateu/explorer/examples/components/appshell/MuseumShell.java}
-doc: https://mateu.io/define/yaml/app-shell/
+  - {label: "C#", path: src/main/ports/components/app-shell/MuseumApp.cs}
+  - {label: "TypeScript", path: src/main/ports/components/app-shell/museum-app.ts}
+  - {label: "Python", path: src/main/ports/components/app-shell/museum_app.py}
+  - {label: "Rust", path: src/main/ports/components/app-shell/museum_app.rs}

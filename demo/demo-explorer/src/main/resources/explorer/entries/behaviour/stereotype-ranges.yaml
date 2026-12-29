@@ -8,8 +8,24 @@ description: |
   picker, a `NumberRange` a min–max pair and a `Set` of an enum a multi-select. `search` receives
   them typed, with `contains(…)` helpers; the bounds travel as `<field>_from` / `<field>_to`.
 
-  Try it: click the filter bar, choose **Price**, enter `100` to `200` and apply — only *Palm
+  Try it: click the filter bar, choose **Price**, enter `100` to `210` and apply — only *Palm
   Resort*, *Harbour View* and *Mountain Lodge* stay; remove the chip to get them all back.
+
+  The response tests check `stereotype` for `dateRange` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript and Rust use the built-in range filters of a read-only CRUD. Rust uses the chrono feature.
 examples:
   - title: Find a hotel
     java: io.mateu.explorer.examples.behaviour.stereotyperanges.HotelFinder
+wireCheck: ["stereotype", "dateRange"]
+code:
+  - {label: "C#", path: src/main/ports/behaviour/stereotype-ranges/HotelFinder.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/stereotype-ranges/stereotype-ranges.ts}
+  - {label: "Python", path: src/main/ports/behaviour/stereotype-ranges/hotel_finder.py}
+  - {label: "Rust", path: src/main/ports/behaviour/stereotype-ranges/hotel_finder.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-stereotype-ranges/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-stereotype-ranges/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-stereotype-ranges/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-stereotype-ranges/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-stereotype-ranges/ResponseTest.rs}

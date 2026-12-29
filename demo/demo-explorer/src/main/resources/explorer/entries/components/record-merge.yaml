@@ -11,9 +11,18 @@ description: |
   browser until the merge button runs `mergeActionId` with `_merged` and `_choices`.
 
   Try: pick some values and press *Merge into A-104*.
+
+  All five languages build the RecordMerge through its component API because none has a dedicated annotation, and TypeScript defines it with `fluent`.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.recordmerge.DeclaredArtistNames
   - title: In Java
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.recordmerge.MergeArtists
 code:
-  - {label: "C#", path: src/main/ports/components/record-merge/MergeArtists.cs}
-  - {label: Python, path: src/main/ports/components/record-merge/merge_artists.py}
+  - {label: "C#", path: src/main/ports/components/record-merge/ArtistNames.cs}
+  - {label: "TypeScript", path: src/main/ports/components/record-merge/artist-names.ts}
+  - {label: "Python", path: src/main/ports/components/record-merge/artist_names.py}
+  - {label: "Rust", path: src/main/ports/components/record-merge/artist_names.rs}
+  - {label: "C# · actions", path: src/main/ports/components/record-merge/MergeArtists.cs}
+  - {label: "Python · actions", path: src/main/ports/components/record-merge/merge_artists.py}

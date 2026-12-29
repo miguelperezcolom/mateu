@@ -11,9 +11,19 @@ description: |
 
   Try it: *Guest* lays its four fields out in two columns; *Document* is a property list; the notice
   on top is a frameless band.
+
+  [Compare the section-options test](/explorer/contracts.html#section-options) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A check-in form
     java: io.mateu.explorer.examples.behaviour.sections.CheckInSections
 code:
   - {label: "C#", path: src/main/ports/behaviour/sections/CheckInSections.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/sections/check-in.ts}
   - {label: Python, path: src/main/ports/behaviour/sections/check_in_sections.py}
+  - {label: "Rust", path: src/main/ports/behaviour/sections/check_in_sections.rs}
+  - {label: "Java · test", path: target/contract-sources/section-options/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/section-options/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/section-options/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/section-options/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/section-options/fixture.rs}

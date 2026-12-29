@@ -12,7 +12,17 @@ description: |
   `UICommand.closeModal(event, payload)` closes it WITH one (see behaviour › Overlays). Ported to
   C# and Python with the same options.
 
-  Try each button.
+  Try each button in the second Java example.
+
+  All five languages declare the toolbar action and build the drawer it returns because the overlay has no dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.drawer.DeclaredArtworkDrawer
   - title: In Java
+    tab: "Java · more drawers"
     java: io.mateu.explorer.examples.components.drawer.DrawerExamples
+code:
+  - {label: "C#", path: src/main/ports/components/drawer/ArtworkDrawer.cs}
+  - {label: "TypeScript", path: src/main/ports/components/drawer/artwork-drawer.ts}
+  - {label: "Python", path: src/main/ports/components/drawer/artwork_drawer.py}
+  - {label: "Rust", path: src/main/ports/components/drawer/artwork_drawer.rs}

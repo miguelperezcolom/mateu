@@ -10,6 +10,22 @@ description: |
 
   Try it: select a word in **Body**, make it bold and press **Save** — the toast shows the HTML the
   server received.
+
+  The response tests check `stereotype` for `richText` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The TypeScript and Rust tabs show the Article example using the server APIs.
 examples:
   - title: An article
     java: io.mateu.explorer.examples.behaviour.stereotyperichtext.ArticleEditor
+wireCheck: ["stereotype", "richText"]
+code:
+  - {label: "TypeScript", path: src/main/ports/behaviour/stereotype-rich-text/article.ts}
+  - {label: "Rust", path: src/main/ports/behaviour/stereotype-rich-text/article.rs}
+  - {label: "C#", path: src/main/ports/behaviour/stereotype-rich-text/ArticleEditor.cs}
+  - {label: "Python", path: src/main/ports/behaviour/stereotype-rich-text/article_editor.py}
+  - {label: "Java · response", path: target/contract-sources/wire-stereotype-rich-text/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-stereotype-rich-text/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-stereotype-rich-text/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-stereotype-rich-text/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-stereotype-rich-text/ResponseTest.rs}

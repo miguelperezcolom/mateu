@@ -8,6 +8,11 @@ description: |
   lateral panel the user folds in and out (`open = false` starts folded, and `panelSummary(field)` is
   what its folded strip shows). `navigationHeader()` names the parent and the previous / next record
   (each an action). Edge to edge.
+
+  [Compare the foldout-detail test](/explorer/contracts.html#foldout-detail) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  Rust builds the FoldoutLayout and its panels explicitly.
 examples:
   - title: Impressions of light
     java: io.mateu.explorer.examples.archetypes.foldout.ExhibitionFoldout
@@ -15,4 +20,11 @@ pages:
   - {route: x/archetypes/foldout, viewModel: io.mateu.explorer.examples.archetypes.foldout.ExhibitionFoldout}
 code:
   - {label: "C#", path: src/main/ports/archetypes/foldout/ExhibitionFoldout.cs}
+  - {label: "TypeScript", path: src/main/ports/archetypes/foldout/foldout.ts}
   - {label: Python, path: src/main/ports/archetypes/foldout/exhibition_foldout.py}
+  - {label: "Rust", path: src/main/ports/archetypes/foldout/exhibition_foldout.rs}
+  - {label: "Java · test", path: target/contract-sources/foldout-detail/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/foldout-detail/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/foldout-detail/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/foldout-detail/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/foldout-detail/fixture.rs}

@@ -12,14 +12,24 @@ description: |
 
   Each tab below is the **same** three-entry app, mounted once per variant. Try it: open
   *Reports* in each one and pick *Arrivals*.
+
+  [Compare the app-branding test](/explorer/contracts.html#app-branding) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: One app, seven shells
     java: io.mateu.explorer.examples.behaviour.shellvariants.ShellVariantsPreview
 code:
+  - {label: "C#", path: src/main/ports/behaviour/shell-variants/ShellApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/shell-variants/shell-variants.ts}
+  - {label: Python, path: src/main/ports/behaviour/shell-variants/shell_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/shell-variants/shell_app.rs}
+  - {label: "Java · test", path: target/contract-sources/app-branding/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/app-branding/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/app-branding/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/app-branding/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/app-branding/fixture.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/shellvariants/MenuOnTopApp.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/shellvariants/ReportsMenu.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/shellvariants/RailApp.java}
-  - {label: "C#", path: src/main/ports/behaviour/shell-variants/ShellApp.cs}
-  - {label: Python, path: src/main/ports/behaviour/shell-variants/shell_app.py}
   - {label: "C# · pages", path: src/main/ports/behaviour/shell-variants/Pages.cs}
   - {label: "Python · pages", path: src/main/ports/behaviour/shell-variants/pages.py}

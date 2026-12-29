@@ -1,0 +1,8 @@
+type: AppShell
+title: Federated console
+variant: MENU_ON_TOP
+menu:
+  - {type: RemoteMenu, label: Inventory, baseUrl: "http://localhost:8641/inventory", path: /inventory, route: "", consumedRoute: _empty}
+  - {type: RemoteMenu, label: Orders, baseUrl: "http://localhost:8642/orders", path: /orders, route: "", consumedRoute: _empty}
+  - {type: RemoteMenu, label: Help Center, baseUrl: "http://localhost:8643/manifest.json", path: /help, route: "", consumedRoute: _empty}
+  - {type: RemoteMenu, label: Reports, baseUrl: "http://localhost:8644", path: /reports, route: "", consumedRoute: _empty}

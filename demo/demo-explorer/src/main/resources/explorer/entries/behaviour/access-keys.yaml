@@ -11,11 +11,21 @@ description: |
 
   Try it: click inside the framed app, hold **Alt** — badges appear on *Assign room*, *Print card*
   and *Welcome*; press the letter shown on *Print card*.
+
+  [Compare the app-in-code-full test](/explorer/contracts.html#app-in-code-full) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A front desk with access keys
     java: io.mateu.explorer.examples.behaviour.accesskeys.FrontDeskPreview
 code:
+  - {label: "C#", path: src/main/ports/behaviour/access-keys/FrontDeskApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/access-keys/access-keys.ts}
+  - {label: Python, path: src/main/ports/behaviour/access-keys/front_desk_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/access-keys/front_desk_app.rs}
+  - {label: "Java · test", path: target/contract-sources/app-in-code-full/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/app-in-code-full/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/app-in-code-full/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/app-in-code-full/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/app-in-code-full/fixture.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/accesskeys/FrontDeskApp.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/accesskeys/CheckInPage.java}
-  - {label: "C#", path: src/main/ports/behaviour/access-keys/FrontDeskApp.cs}
-  - {label: Python, path: src/main/ports/behaviour/access-keys/front_desk_app.py}

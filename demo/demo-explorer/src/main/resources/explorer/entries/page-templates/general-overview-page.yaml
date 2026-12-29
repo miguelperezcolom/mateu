@@ -7,10 +7,26 @@ description: |
   `template: {type: GeneralOverviewPage}`: the header — title, `recordSwitcher`, `kpis` (contextual
   info), `timestamp`, toolbar — is the form's; the `info` slot is the complementary side panel and the
   form's `content` is the main area. Values from the route's view model (`SmkMuseum.java`).
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+  The native servers use this YAML template. Run `python3 src/main/ports/page-templates/server/prepare.py`
+  from the demo directory before starting one of them. REST rows still come from MuseumApi.
+  Rust serves the model at `/models/general-overview-page` separately because the SDK cannot bind a model and a YAML layout to the same route.
 examples:
   - title: The whole page
     route: x/page-templates/general-overview-page
 pages:
   - {route: x/page-templates/general-overview-page, layout: explorer/page-templates/general-overview-page/museum.yaml, viewModel: io.mateu.explorer.examples.pagetemplates.generaloverviewpage.SmkMuseum}
+code:
+  - {label: "C#", path: src/main/ports/page-templates/general-overview-page/SmkMuseum.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/general-overview-page/smk-museum.ts}
+  - {label: "Python", path: src/main/ports/page-templates/general-overview-page/smk_museum.py}
+  - {label: "Rust", path: src/main/ports/page-templates/general-overview-page/smk_museum.rs}
+  - {label: "C# · server", path: src/main/ports/page-templates/server/Program.cs}
+  - {label: "TypeScript · server", path: src/main/ports/page-templates/server/app.ts}
+  - {label: "Python · server", path: src/main/ports/page-templates/server/app.py}
+  - {label: "Rust · server", path: src/main/ports/page-templates/server/main.rs}
+  - {label: "Prepare routes", path: src/main/ports/page-templates/server/prepare.py}
+  - {label: "Java · layout test", path: src/main/ports/page-templates/general-overview-page/GeneralOverviewPageTest.java}
+  - {label: "C# · layout test", path: src/main/ports/page-templates/general-overview-page/GeneralOverviewPageTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/page-templates/general-overview-page/general-overview-page.ts}
+  - {label: "Python · layout test", path: src/main/ports/page-templates/general-overview-page/general_overview_page.py}
+  - {label: "Rust · layout test", path: src/main/ports/page-templates/general-overview-page/general_overview_page.rs}

@@ -48,6 +48,12 @@
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- colours the Code tabs (static/explorer/code-view.js) -->
+        <dependency>
+            <groupId>org.webjars</groupId>
+            <artifactId>highlightjs</artifactId>
+            <version>11.11.1</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -57,7 +63,69 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource><directory>src/main/resources</directory></resource>
+            <resource>
+                <directory>../../conformance/matrix/specs/ui/gallery</directory>
+                <targetPath>specs/ui/gallery</targetPath>
+            </resource>
+            <!-- Each renderer owns its asset names. Redwood resolves its runtime at /_redwood/. -->
+            <resource>
+                <directory>../../backend/shared/frontend/vaadin-lit/src/main/resources/static</directory>
+                <targetPath>static/explorer/renderers/vaadin-lit</targetPath>
+                <excludes><exclude>_redwood/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>../../backend/shared/frontend/vaadin-aura/src/main/resources/static</directory>
+                <targetPath>static/explorer/renderers/vaadin-aura</targetPath>
+                <excludes><exclude>_redwood/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>../../backend/shared/frontend/primer/src/main/resources/static</directory>
+                <targetPath>static/explorer/renderers/primer</targetPath>
+                <excludes><exclude>_redwood/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>../../backend/shared/frontend/ui5/src/main/resources/static</directory>
+                <targetPath>static/explorer/renderers/ui5</targetPath>
+                <excludes><exclude>_redwood/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>../../backend/shared/frontend/slds/src/main/resources/static</directory>
+                <targetPath>static/explorer/renderers/slds</targetPath>
+                <excludes><exclude>_redwood/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>../../backend/shared/frontend/redwood/src/main/resources/static</directory>
+                <targetPath>static/explorer/renderers/redwood</targetPath>
+                <excludes><exclude>_redwood/**</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>../../backend/shared/frontend/redwood/src/main/resources/static</directory>
+                <targetPath>static</targetPath>
+                <includes><include>_redwood/**</include></includes>
+            </resource>
+        </resources>
         <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.6.3</version>
+                <executions>
+                    <execution>
+                        <id>contract-examples</id>
+                        <phase>generate-resources</phase>
+                        <goals><goal>exec</goal></goals>
+                        <configuration>
+                            <executable>node</executable>
+                            <arguments>
+                                <argument>${project.basedir}/scripts/contract-examples.mjs</argument>
+                                <argument>${project.build.outputDirectory}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -99,9 +167,11 @@
                                     <filtering>false</filtering>
                                     <includes>
                                         <include>src/main/java/io/mateu/explorer/examples/**</include>
+                                        <include>src/main/java/io/mateu/explorer/ExplorerRoutes.java</include>
                                         <include>src/main/resources/specs/ui/**</include>
                                         <include>src/main/resources/application.properties</include>
                                         <include>src/main/ports/**</include>
+                                        <include>target/contract-sources/**</include>
                                         <!-- the remote apps of the Distributed UIs area -->
                                         <include>remotes/**</include>
                                     </includes>

@@ -7,6 +7,15 @@ description: |
   A BPMN 2.0 process diagram, drawn read-only from its XML by [bpmn-js](https://bpmn.io) (MIT; its
   watermark stays visible). The XML must carry its diagram section (`bpmndi:`), which places the
   shapes. In Java: `new Bpmn(xml, style, cssClasses)`.
+
+  All five languages build the Bpmn through its component API because none has a dedicated annotation, and TypeScript defines it with `fluent`.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.bpmn.DeclaredLoanProcess
   - title: In YAML — an artwork loan process
     yaml: specs/ui/explorer/components/bpmn/loan-process.yaml
+code:
+  - {label: "C#", path: src/main/ports/components/bpmn/LoanProcess.cs}
+  - {label: "TypeScript", path: src/main/ports/components/bpmn/loan-process.ts}
+  - {label: "Python", path: src/main/ports/components/bpmn/loan_process.py}
+  - {label: "Rust", path: src/main/ports/components/bpmn/loan_process.rs}

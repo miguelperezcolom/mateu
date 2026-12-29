@@ -1,0 +1,11 @@
+type: Form
+title: Content slots
+content:
+  - type: ContentSlot
+    key: explorer.distributed.news
+    fallback: No news today (the content service did not answer)
+    timeoutMs: 500
+  - type: ContentSlot
+    key: explorer.distributed.tips
+    fallback: "Tip: the content service is slow today — this is the slot's fallback"
+    timeoutMs: 500

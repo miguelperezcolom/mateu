@@ -10,6 +10,19 @@ description: |
 
   Try it: change **Guest** to `Grace` and the section title reads *Rate for Grace*; set
   **Currency** to `USD` and **Nights** to `5` — the price label and the button follow.
+
+  [Compare the action-tree test](/explorer/contracts.html#action-tree) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A room rate
     java: io.mateu.explorer.examples.behaviour.interpolation.RoomRate
+code:
+  - {label: "C#", path: src/main/ports/behaviour/interpolation/RoomRate.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/interpolation/room-rate.ts}
+  - {label: "Python", path: src/main/ports/behaviour/interpolation/room_rate.py}
+  - {label: "Rust", path: src/main/ports/behaviour/interpolation/room_rate.rs}
+  - {label: "Java · test", path: target/contract-sources/action-tree/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/action-tree/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/action-tree/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/action-tree/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/action-tree/fixture.rs}

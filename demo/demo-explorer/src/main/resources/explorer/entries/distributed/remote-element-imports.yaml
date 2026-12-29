@@ -21,10 +21,25 @@ description: |
   was loaded from — the Java remote's, not the shell's. Below, the same screen embedded from the
   Explorer's root app, which names no remote: the title and text render, the badge does not. Remove
   the mapping in `ElementAssetsCors` and the console's import is blocked by CORS.
+
+  The five layout tests check the shared CLIENT declaration at the default demo URLs.
+  Only the live setup exercises the remote and its browser or server policies.
+
+  The ports build MicroFrontend components for the default demo mounts.
 examples:
   - title: Trusted in the console, untrusted here
     java: io.mateu.explorer.examples.distributed.remoteelementimports.RemoteElement
 code:
+  - {label: "C#", path: src/main/ports/distributed/remote-element-imports/RemoteElement.cs}
+  - {label: "TypeScript", path: src/main/ports/distributed/remote-element-imports/remote-element-imports-page.ts}
+  - {label: "Python", path: src/main/ports/distributed/remote-element-imports/remote_element_page.py}
+  - {label: "Rust", path: src/main/ports/distributed/remote-element-imports/remote_element_page.rs}
+  - {label: "YAML · layout", path: src/main/ports/distributed/remote-element-imports/specs/ui/page.yaml}
+  - {label: "Java · layout", path: src/main/ports/distributed/remote-element-imports/RemoteElementImportsTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/remote-element-imports/RemoteElementImportsTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/remote-element-imports/remote_element_imports.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/remote-element-imports/remote_element_imports.py}
+  - {label: "Rust · layout", path: src/main/ports/distributed/remote-element-imports/remote_element_imports.rs}
   - {label: "Java · the remote screen", path: remotes/java-remote/src/main/java/io/mateu/explorer/remote/inventory/CustomElementPage.java}
   - {label: "JS · the element's module", path: remotes/java-remote/src/main/resources/static/inventory-assets/remote-badge.js}
   - {label: "Java · CORS for the asset path", path: remotes/java-remote/src/main/java/io/mateu/explorer/remote/ElementAssetsCors.java}

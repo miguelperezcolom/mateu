@@ -1,6 +1,15 @@
-// The C# twin (Mateu.NET): an IRouteEntrySupplier with the same RouteEntry model (path params,
-// fixed and default params). Same precedence: fixed > client state > path > query > defaults.
+// Both routes share the view and pin different channels.
 using Mateu.Core;
+using Mateu.Uidl;
+
+[Title("Rate quote"), ReadOnly]
+public class RateQuote
+{
+    public string Hotel { get; set; } = "";
+    public string Currency { get; set; } = "";
+    public int Nights { get; set; }
+    public string Channel { get; set; } = "";
+}
 
 public class RateRoutes : IRouteEntrySupplier
 {
