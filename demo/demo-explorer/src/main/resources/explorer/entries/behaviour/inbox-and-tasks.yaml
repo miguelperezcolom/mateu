@@ -22,7 +22,7 @@ description: |
   [Compare the app-extras test](/explorer/contracts.html#app-extras) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
-  The ports show the Jobs page without the Java inbox and background export. Rust awaits the five steps and shows the final message without streaming progress.
+  C# and Python use the header inbox. TypeScript and Rust show a shared demo inbox through a button on Jobs. Rust awaits the five steps and shows the final message without streaming progress.
 examples:
   - title: "Inbox + jobs"
     description: "The demo app runs as its own mount, embedded here with its own header."
