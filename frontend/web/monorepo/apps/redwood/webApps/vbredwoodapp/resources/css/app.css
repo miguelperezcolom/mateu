@@ -2776,6 +2776,29 @@ oj-button.mateu-btn-success, oj-button.mateu-btn-error, oj-button.mateu-btn-warn
   --oj-button-call-to-action-chrome-border-color: var(--mateu-btn-tone);
 }
 
+/* oj-menu-button has no callToAction / danger chroming (JET throws on them): a primary group of actions, and
+   the menu half of a primary split button, are `solid` in the colours of the button beside them */
+oj-menu-button.mateu-menu-primary, oj-menu-button.mateu-menu-danger {
+  --mateu-menu-bg: var(--oj-button-call-to-action-chrome-bg-color);
+  --mateu-menu-bg-hover: var(--oj-button-call-to-action-chrome-bg-color-hover);
+  --oj-button-solid-chrome-bg-color: var(--mateu-menu-bg);
+  --oj-button-solid-chrome-bg-color-hover: var(--mateu-menu-bg-hover);
+  --oj-button-solid-chrome-bg-color-active: var(--mateu-menu-bg-hover);
+  --oj-button-solid-chrome-bg-color-selected: var(--mateu-menu-bg-hover);
+  --oj-button-solid-chrome-bg-color-selected-hover: var(--mateu-menu-bg-hover);
+  --oj-button-solid-chrome-border-color: var(--mateu-menu-bg);
+  --oj-button-solid-chrome-border-color-hover: var(--mateu-menu-bg-hover);
+  --oj-button-solid-chrome-text-color: var(--oj-button-call-to-action-chrome-text-color);
+  --oj-button-solid-chrome-text-color-hover: var(--oj-button-call-to-action-chrome-text-color);
+  --oj-button-solid-chrome-text-color-active: var(--oj-button-call-to-action-chrome-text-color);
+  --oj-button-solid-chrome-text-color-selected: var(--oj-button-call-to-action-chrome-text-color);
+  --oj-button-solid-chrome-text-color-selected-hover: var(--oj-button-call-to-action-chrome-text-color);
+}
+oj-menu-button.mateu-menu-danger { --mateu-menu-bg: #c74634; --mateu-menu-bg-hover: #a83523; --oj-button-call-to-action-chrome-text-color: #fff; }
+oj-menu-button.mateu-menu-primary.mateu-btn-success { --mateu-menu-bg: #508223; --mateu-menu-bg-hover: #508223; }
+oj-menu-button.mateu-menu-primary.mateu-btn-warning { --mateu-menu-bg: #ac630c; --mateu-menu-bg-hover: #ac630c; }
+oj-menu-button.mateu-menu-primary.mateu-btn-contrast { --mateu-menu-bg: #161513; --mateu-menu-bg-hover: #161513; }
+
 /* EntityHeader: title / badges / facts on the left, its METRIC (label, value, caption) on the right */
 .mateu-entity-header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
 .mateu-entity-header-main { flex: 1 1 20rem; min-width: 0; }

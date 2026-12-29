@@ -3,6 +3,8 @@ import { islandSession } from '@rn/core/MateuSession'
 import { resolvedPreviewOf } from '@rn/core/resolvedMicroFrontends'
 import { interpolate } from '@rn/core/expressions'
 import { elementAttributeValue } from '@infra/ui/renderers/elementAttributes.ts'
+import { asAnswered } from '@rn/core/untrustedScreens'
+import { elementModuleUrl } from '@mr/render/elementModule'
 import { useController, ViewHost } from '@mr/render/ViewHost'
 import { sanitizeHtml } from '@mr/render/safeHtml'
 import { BOX_STYLE, styleOf } from '@mr/render/styleOf'
@@ -19,6 +21,11 @@ export function MicroFrontend({ component, metadata }: { component: Dict; metada
   const { session } = useController()
   const baseUrl = typeof metadata['baseUrl'] === 'string' ? metadata['baseUrl'] : ''
   const remote = useMemo(() => islandSession(session, baseUrl), [session, baseUrl])
+  // what the host fetched for it keeps the trust it would have had fetched here (as on the web)
+  const preview = useMemo(() => {
+    const resolved = resolvedPreviewOf(metadata)
+    return resolved && { ...resolved, increment: asAnswered(resolved.increment, remote.credentials.mayRunCode(remote.api.baseUrl)) }
+  }, [metadata, remote])
   const chrome = typeof metadata['chrome'] === 'string' && metadata['chrome'] ? String(metadata['chrome']).toUpperCase() : null
   const target = {
     label: '',
@@ -32,7 +39,7 @@ export function MicroFrontend({ component, metadata }: { component: Dict; metada
         key={`${baseUrl}|${target.route}|${target.serverSideType}`}
         session={remote}
         target={target}
-        preview={resolvedPreviewOf(metadata) ?? undefined}
+        preview={preview}
         chrome={chrome}
         embedded
       />
@@ -48,7 +55,7 @@ const REFUSED_TAGS = new Set(['script', 'style', 'base', 'meta', 'link', 'object
  * An Element: a raw element of the page (an iframe, a third-party custom element). Attributes go
  * through the web renderers' rule (libs/mateu elementAttributes: data never chooses code — no
  * srcdoc, no handler with data in it, data URLs only as safe links); an `import` module defines a
- * custom element the first time its tag is used; `on:` events run the named action with the
+ * custom element the first time its tag is used, loaded from the server that sent the screen; `on:` events run the named action with the
  * event's plain fields.
  */
 export function Element({ metadata, state, data }: { metadata: Dict; state: Dict; data?: unknown }) {
@@ -66,7 +73,8 @@ export function Element({ metadata, state, data }: { metadata: Dict; state: Dict
     if (value !== undefined) attributes[k === 'class' ? 'className' : k] = value
   }
 
-  const moduleUrl = declared['import']
+  const { api, credentials } = controller.session
+  const moduleUrl = declared['import'] && elementModuleUrl(declared['import'], { baseUrl: api.baseUrl, isRoot: credentials.isRoot(api.baseUrl) })
   useEffect(() => {
     if (moduleUrl && name.includes('-') && !customElements.get(name)) void import(/* @vite-ignore */ moduleUrl)
   }, [moduleUrl, name])

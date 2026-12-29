@@ -140,6 +140,7 @@ chains.runMateuIslandAction = chain('flows/main/pages/main-start-page-chains/run
 chains.runMateuFlow = chain('flows/main/pages/main-start-page-chains/runMateuFlow.js')
 chains.runMateuNestedAction = chain('flows/main/pages/main-start-page-chains/runMateuNestedAction.js')
 chains.runMateuSurfaceAction = chain('flows/main/pages/main-start-page-chains/runMateuSurfaceAction.js')
+chains.contentTabSelected = chain('flows/main/pages/main-start-page-chains/contentTabSelected.js')
 chains.runMateuHeaderAction = chain('pages/shell-page-chains/runMateuHeaderAction.js')
 chains.runMateuMenuRules = chain('pages/shell-page-chains/runMateuMenuRules.js')
 chains.hostInputChanged = chain('flows/main/pages/main-start-page-chains/hostInputChanged.js')
@@ -2100,6 +2101,55 @@ test('a flow that waits, in the menu and in a header action: its server action i
     assert.equal(calls.some((c) => c[0] === 'callChain' && c[1] === 'onMateuNavigate' && /days/.test(JSON.stringify(c[2]))), !failed)
     assert.equal(ctx.$application.variables.mateuDirty, failed)
   }
+})
+
+// ── a drawer whose content has tabs, each with an element of its own (the Explorer's «View code») ──
+const codeTabs = (prefix, active = 0) => ({ type: 'ClientSide', id: 'fieldId', metadata: { type: 'TabLayout' }, children: ['Java', 'C#'].map((label, i) => ({
+  type: 'ClientSide', id: 'fieldId', metadata: { type: 'Tab', label, active: i === active }, children: [
+    { type: 'ClientSide', id: 'fieldId', metadata: { type: 'Element', name: 'code-view', attributes: { import: '/code-view.js', code: prefix + label } }, children: [] }],
+})) })
+const elementsIn = (blocks) => bridge.elementAtomsOf(blocks).map((a) => a.attributes.code)
+const barOf = (blocks) => blocks.flatMap((b) => b.items).find((a) => a.isTabs)
+
+test('a drawer with tabs: its elements are mounted, and choosing a tab changes the DRAWER, never the page under it', async () => {
+  answer(byRoute('/page', 'viewCode'), { fragments: [{ action: 'Add', targetComponentId: '', component: { type: 'ClientSide', id: 'fieldId', metadata: { type: 'Drawer', headerTitle: 'Code', content: codeTabs('drawer ') }, children: [] } }] })
+  const ctx = newContext()
+  const vars = ctx.$application.variables
+  answer(byRoute('/page'), replace(page('page', 'x.Page', 'Page', [codeTabs('page ')])))
+  await new chains.onMateuNavigate().run(ctx, { event: { route: '/page' } })
+  assert.deepEqual(elementsIn(vars.mateuHostContent), ['page Java'])
+  await new chains.runMateuAction().run(ctx, { actionId: 'viewCode' })
+  assert.deepEqual(elementsIn(vars.mateuDrawer.content), ['drawer Java'])
+  const pageBar = barOf(vars.mateuHostContent)
+  const drawerBar = barOf(vars.mateuDrawer.content)
+  assert.notEqual(drawerBar.barId, pageBar.barId, 'two strips, two ids')
+  assert.ok(!pageBar.tabs.some((t) => drawerBar.tabs.some((d) => d.id === t.id)), 'nor a tab id in common')
+
+  // the page paints both surfaces' holes: each gets ITS element
+  const holeOf = (blocks) => {
+    const hole = doc.createElement('div')
+    hole.setAttribute('class', 'mateu-element')
+    hole.setAttribute('data-element-id', bridge.elementAtomsOf(blocks)[0].elementId)
+    doc.body.appendChild(hole)
+    return hole
+  }
+  const holes = [holeOf(vars.mateuHostContent), holeOf(vars.mateuDrawer.content)]
+  await new Promise((r) => setTimeout(r, 30))
+  assert.equal(holes[1].firstElementChild && holes[1].firstElementChild.getAttribute('code'), 'drawer Java', 'the drawer\'s element exists')
+  assert.equal(holes[0].firstElementChild ? holes[0].firstElementChild.getAttribute('code') : 'page Java', 'page Java')
+
+  const before = vars.mateuHostContent
+  await new chains.contentTabSelected().run(ctx, { event: { detail: { value: drawerBar.tabs[1].id, updatedFrom: 'internal' } } })
+  assert.equal(vars.mateuHostContent, before, 'the page is not painted again')
+  assert.deepEqual(elementsIn(vars.mateuDrawer.content), ['drawer C#'])
+  assert.equal(barOf(vars.mateuDrawer.content).selectedId, drawerBar.tabs[1].id)
+  assert.equal(vars.mateuDrawer.title, 'Code')
+
+  // and the page's own strip still works, leaving the drawer alone
+  await new chains.contentTabSelected().run(ctx, { event: { detail: { value: pageBar.tabs[1].id, updatedFrom: 'internal' } } })
+  assert.deepEqual(elementsIn(vars.mateuHostContent), ['page C#'])
+  assert.deepEqual(elementsIn(vars.mateuDrawer.content), ['drawer C#'])
+  holes.forEach((h) => h.remove())
 })
 
 for (const { name, fn } of queue) {

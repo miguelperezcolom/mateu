@@ -237,6 +237,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     setElementEventSink,
     setElementModuleBase,
     mountElementsSoon,
+    mountOverlayElementsSoon,
     elementAtomsOf,
     foldoutElementAtomsOf,
     applyFoldoutFoldsSoon,
@@ -429,6 +430,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     // pestañas del contenido: activa POR BARRA (barras anidadas) y refresco de cada oj-tab-bar
     tabStripOf,
     withActiveTab,
+    overlayTabChosen,
     activeTabsRevealing,
     tabBarIdsOf,
     // P1: la URL de una pestaña con clave (@Tab(key)) y los niveles de app (maestros)

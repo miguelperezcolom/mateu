@@ -1002,7 +1002,7 @@
                         data="[[ $current.data.adp ]]"
                         columns="[[ $current.data.columns ]]">
                         <template slot="noData">
-                          <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                          <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                         </template>
                         <template slot="cellBar">
                           <span class="mateu-bar-cell" role="img" :aria-label="[[ ($current.data && $current.data.label) || '' ]]" :title="[[ ($current.data && $current.data.label) || '' ]]"><span :class="[[ ($current.data && $current.data.cls) || 'mateu-bar-block' ]]" :style="[[ ($current.data && $current.data.style) || {} ]]"></span></span>

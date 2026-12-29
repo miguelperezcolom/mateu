@@ -7,6 +7,7 @@ import { handleSessionExpired } from '../core/sessionGuard.ts';
 import { checkWireVersion } from '../core/wireVersion.ts';
 import { isCutAnswer, parseSseChunk } from '../core/appShellExtras.ts';
 import { CredentialScope, withoutCredentials } from '../core/credentialScope.ts';
+import { asAnswered } from '../core/untrustedScreens.ts';
 import {
   BUILD_HEADER,
   RENDERER_HEADER,
@@ -115,6 +116,15 @@ export class MateuApiClient {
    *  session's own (MateuSession sets it — a hub keeps several UIs open), the app's one otherwise. */
   activity: ServerActivity = serverActivity;
 
+  /** Whether this client's screens keep what runs code in the page (CredentialScope.mayRunCode —
+   *  MateuSession sets it); an answer of any other origin goes through the host's strip. */
+  trustsScreens: () => boolean = () => true;
+
+  /** An answer as it may be drawn (core/untrustedScreens.ts). */
+  private drawable<T>(answer: T): T {
+    return asAnswered(answer, this.trustsScreens());
+  }
+
   /** Whether a 401 may open the sign-in browser: a hub UI that is not on screen may not. */
   mayPrompt: () => boolean = () => true;
 
@@ -156,7 +166,7 @@ export class MateuApiClient {
     // nothing at /mateu (404/405, no answer) ends in "This UI has no server"
     if (this.local) {
       if (!params.actionId) {
-        onIncrement(this.local.answer(params));
+        onIncrement(this.drawable(this.local.answer(params)));
         return;
       }
       let delivered = false;
@@ -167,7 +177,7 @@ export class MateuApiClient {
         }, signal);
       } catch (e) {
         if (delivered || e instanceof StaleScreenError || signal?.aborted || !isNoServer(e)) throw e;
-        onIncrement(this.local.answer(params)); // throws "This UI has no server: …"
+        onIncrement(this.drawable(this.local.answer(params))); // throws "This UI has no server: …"
       }
       return;
     }
@@ -192,7 +202,7 @@ export class MateuApiClient {
       buffer = final ? '' : rest;
       for (const increment of increments) {
         this.checkWire(increment);
-        onIncrement(increment);
+        onIncrement(this.drawable(increment));
       }
       if (cut) throw new TypeError('network error');
     };
@@ -331,12 +341,12 @@ export class MateuApiClient {
     // bundle + its /mateu/** proxied to a backend, e.g. a secret-carrying write) has one, as the web
     // and Redwood renderers assume; a purely static host answers 404/405 → "no server".
     if (this.local) {
-      if (!params.actionId) return this.local.answer(params);
+      if (!params.actionId) return this.drawable(this.local.answer(params));
       try {
         return await countedOn(this.activity, params, () => this.postAction(params));
       } catch (e) {
         if (e instanceof StaleScreenError || !isNoServer(e)) throw e;
-        return this.local.answer(params); // throws "This UI has no server: …"
+        return this.drawable(this.local.answer(params)); // throws "This UI has no server: …"
       }
     }
     // counted from the first attempt to the last retry: one wait, however many tries it takes
@@ -428,7 +438,7 @@ export class MateuApiClient {
 
       const json = JSON.parse(text);
       this.checkWire(json);
-      return json;
+      return this.drawable(json);
     } catch (e) {
       if (timedOut && !(e instanceof RequestTimeoutError)) throw new RequestTimeoutError(timeoutMillis);
       throw e;

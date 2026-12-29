@@ -2,6 +2,7 @@ import { calendarPageToolbarOf } from '../calendar.mjs'
 import { islandContentOf, subresourceIslandOf, inlineIslandOf, editorNodeIds, interpolate } from './content.mjs'
 import { fieldWidgetOf, isExtraLayoutField, isListingOverlay, plainValueOf } from './rowEditor.mjs'
 import { findFirst } from './listing.mjs'
+import { withActiveTab } from './overviews.mjs'
 import { appDensity } from '../density.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the component tree: walks, fields, actions, islands, overlays, texts.
 
@@ -453,6 +454,30 @@ export function dialogOverlayOf(reg) {
   return isDialogOverlay(ctx) ? overlayProjectionOf(reg, id) : null
 }
 
+/**
+ * An overlay's own scope for its tab strips, panels and elements. Without one its first strip had the
+ * page's keys: choosing a tab in a drawer changed the PAGE under it, and the drawer stayed as it was.
+ * By its place in the stack, not by its id: a drawer refreshed in place takes a new id.
+ */
+export const overlayScopeOf = (reg, id) => 'overlay@' + Math.max(0, ((reg && reg.stack) || []).indexOf(id))
+
+/**
+ * A tab chosen in a strip of an overlay: { reg, id, isDialog, overlay } — the registry with the choice
+ * kept in the overlay's context and the overlay projected again, with what was typed (`draft`) in its
+ * fields — or null when the tab is not an overlay's (the page's, an island's).
+ */
+export function overlayTabChosen(reg, tabId, draft) {
+  const id = ((reg && reg.stack) || []).find((k) => String(tabId || '').indexOf(overlayScopeOf(reg, k) + '/') === 0)
+  const ctx = id ? reg.contexts[id] : null
+  if (!ctx) return null
+  const chosen = { ...ctx, activeTabs: withActiveTab(ctx.activeTabs, tabId) }
+  const next = { ...reg, contexts: { ...reg.contexts, [id]: chosen } }
+  const typed = { ...chosen, state: { ...(ctx.state || {}), ...(draft || {}) } }
+  const overlay = overlayProjectionOf({ ...next, contexts: { ...next.contexts, [id]: typed } }, id)
+  // `state` stays what it opened with: the unsaved-changes rule compares the draft with it
+  return { reg: next, id, isDialog: isDialogOverlay(ctx), overlay: { ...overlay, state: ctx.state || {} } }
+}
+
 /** Pops a given overlay (not necessarily the top one) — the user dismissed THAT panel. */
 export function dismissOverlayById(reg, id) {
   if (!id || !reg.contexts || !reg.contexts[id]) return reg
@@ -504,7 +529,7 @@ function overlayProjectionOf(reg, id) {
     titleDropped = true
     return false
   }
-  const content = (islandContentOf(surfaceCtx) || [])
+  const content = (islandContentOf(surfaceCtx, { keyScope: overlayScopeOf(reg, id), activeTabs: ctx.activeTabs }) || [])
     .map((block) => ({
       ...block,
       items: block.items

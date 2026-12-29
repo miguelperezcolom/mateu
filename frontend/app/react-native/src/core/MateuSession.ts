@@ -352,6 +352,7 @@ export class MateuSession {
     this.appContextKeys = storesFrom?.appContextKeys ?? new Set<string>();
     this.api = new MateuApiClient(baseUrl, sessionId, auth, (url) => this.credentials.mayCarryCredentials(url));
     this.api.mayPrompt = () => this.onScreen;
+    this.api.trustsScreens = () => this.credentials.mayRunCode(baseUrl);
     // what THIS UI waits for (its bar): its own counter, shared by its islands and other backends —
     // a hub keeps several UIs open, and one's long task is not the visible one's wait. A session on
     // the process-wide provider (no own auth) keeps the app's one counter.
@@ -554,7 +555,7 @@ export function declareMenuRemotes(session: MateuSession, menu: unknown): void {
     }
   };
   walk(menu);
-  if (remotes.length) session.credentials.declare(session.api.baseUrl, remotes);
+  if (remotes.length) session.credentials.declareInMenu(session.api.baseUrl, remotes);
 }
 
 function sessionOver(host: MateuSession, baseUrl: string): MateuSession {

@@ -31,6 +31,19 @@ define([
         return;
       }
       const tabId = detail.value;
+      // a strip of an OVERLAY (a drawer, a dialog): its own content changes, not the page's under it
+      const chosen = bridge.overlayTabChosen($application.variables.mateuRegistry, tabId, context.$page.variables.mateuDrawerDraft);
+      if (chosen) {
+        const shown = $application.variables[chosen.isDialog ? 'mateuDialog' : 'mateuDrawer'] || {};
+        const strips = (shown.content || []).reduce((out, block) => out.concat(block.items || []), []);
+        if (strips.some((a) => a && a.isTabs && a.selectedId === tabId)) return; // already on screen
+        $application.variables.mateuRegistry = chosen.reg;
+        if (chosen.isDialog) $application.variables.mateuDialog = chosen.overlay;
+        else $application.variables.mateuDrawer = bridge.withListingPeers(chosen.overlay, $application.variables.mateuListingRows);
+        bridge.mountOverlayElementsSoon(chosen.overlay);
+        await this.refreshBars(context, chosen.overlay.content);
+        return;
+      }
       // the active tab is PER BAR (nested bars): each click only touches its own
       const activeTabs = $application.variables.mateuActiveTabs || {};
       if (!tabId || tabId === activeTabs[bridge.tabStripOf(tabId)]) {
@@ -82,6 +95,10 @@ define([
       $application.variables.mateuHostContent = blocks;
       bridge.mountElementsSoon(bridge.elementAtomsOf(blocks));
       // a nested bar appears/changes when the tab changes: all of them are refreshed
+      await this.refreshBars(context, blocks);
+    }
+
+    async refreshBars(context, blocks) {
       for (const barId of bridge.tabBarIdsOf(blocks)) {
         try {
           await Actions.callComponentMethod(context, { selector: '#' + barId, method: 'refresh' });

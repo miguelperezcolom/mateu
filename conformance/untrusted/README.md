@@ -17,6 +17,9 @@ a `data:` url, and a style that could fetch (`url(`, `image-set(`, a CSS escapeâ
 | Web (libs/mateu) | `infra/ui/untrustedDefinition.ts` | `untrustedDefinition.test.ts` |
 | Redwood | `poc/untrusted.mjs` | `test-security.mjs` |
 
+The React renderers (Primer, SLDS, UI5) use the web's own function (`views/shell/MateuApp.tsx` registers it);
+which screens go through it is `CredentialScope.mayRunCode` (`credentialScope.test.ts`).
+
 The browsers apply the rules again on what they paint: a static bundle expands a JSON screen
 locally, and an older backend ignores the flag. A case is added here first; an implementation that
 disagrees is fixed, the case is not changed to match it.
