@@ -31,6 +31,8 @@ description: |
   The layout tests open the shared YAML and check for `employeeName` in the response.
   They do not execute browser actions or call the demo API.
 probeAllows: ["status of 403"]   # done on purpose (see the description)
+
+  The four SDK servers load this shared definition at `/explorer/behaviour/permissions/yaml-payroll` from the demo directory. The Java role switcher is separate.
 examples:
   - title: The role switcher (an app with an @AppContext selector)
     java: io.mateu.explorer.examples.behaviour.permissions.RoleSwitcher
@@ -42,6 +44,10 @@ examples:
 pages:
   - {route: x/behaviour/permissions/yaml, layout: explorer/behaviour/permissions/yaml-payroll.yaml}
 code:
+  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
+  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
   - {label: "Java · layout", path: src/main/ports/behaviour/permissions/PermissionsTest.java}
   - {label: "C# · layout", path: src/main/ports/behaviour/permissions/PermissionsTest.cs}
   - {label: "TypeScript · layout", path: src/main/ports/behaviour/permissions/permissions.ts}
