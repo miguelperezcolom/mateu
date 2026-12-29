@@ -4,7 +4,9 @@ Dependabot tracks the advisories of every manifest in this repository. This file
 that are **not fixed by an upgrade**, with the reason, so they can be dismissed on GitHub with that
 reason — and the **overrides** we carry to fix the rest, so nobody removes one by accident.
 
-Last reviewed: 2026-12-21 (Dependabot triage: vite, vitest/tinypool, semver and glob 13.0.7 fixed by
+Last reviewed: 2026-12-29 (the 21 alerts open after 3.9.0: node-forge fixed by upgrade, jjwt removed
+from `demo-vaadin-mvc`, which never used it; domutils and koa added below; ws still waits for the next
+bundle rebuild). Before that: 2026-12-21 (Dependabot triage: vite, vitest/tinypool, semver and glob 13.0.7 fixed by
 upgrade; the new build-tooling alerts below were checked against the lockfiles and the registry).
 Before that: 2026-11-08 (GA hygiene: the build-tooling alerts below were re-checked against the
 lockfiles and the registry — none has a patched release inside the major its dependents accept).
@@ -45,6 +47,8 @@ none of these packages in it.
 | #832 | `ws` 7.5.13 | GHSA-37g9-w4hg-h9qr (memory exhaustion via automatic pong responses) | **Fixable** (7.5.14+ is inside `@web/dev-server-core`'s `^7.5.10`), but any change to this lockfile makes `scripts/check-bundle-freshness.sh` demand a Vaadin bundle rebuild, and the rebuild is byte-identical (ws is a Node server library, never in a browser bundle), so there is nothing to commit. Ride along with the next monorepo bump that regenerates the bundles (`npm update ws`). Dev server only (same *runtime* mislabel as #792). |
 | #849 | `glob` 7.x–11.1.0 | GHSA-c6wh-w8c3-cv3g (absolute `ignore` bypassed with `root`/`cwd`) | Fixed only in 14.0.6; every dependent pins an older major (grunt `~7.1.6`, karma, workbox-build, mocha `^8`, js-beautify `^10`, grunt-vb-build `^11`). All `dev: true`, globbing our own build trees. |
 | #831 | `minimatch` 9.0.9 / 10.2.6 | GHSA-c859-jr93-m5j4 (`minimatch.escape()` mismatch) | Fixed only in 11.0.8; same dependents and reason as #814. |
+| #881 | `koa` 2.16.4 | GHSA-hmmp-q352-cg4j (Host header validation bypass) | No patched version exists. Pulled by `@web/dev-server-core`, which serves our own files on the developer's machine (same *runtime* mislabel as #792). |
+| #896, #899, #900 | `domutils` 3.2.2 | GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-pvqx-4ghw-x6gp (deeply nested documents) | Fixed only in 4.1.0 (ESM-only); `cheerio`, `cheerio-select`, `css-select` 5 and `htmlparser2` ask `^3`. Pulled by `pwa-asset-generator` (grunt-vb-build), `dev: true`, parsing our own HTML. |
 | #869 | `css-what` 6.2.2 | GHSA-4x64-245j-54h4 (raw CSS delimiters re-emitted) | Fixed only in 8.1.0 (ESM-only); `css-select` 5 / `cheerio-select` ask `^6.1.0`. Pulled by `cheerio` in `pwa-asset-generator` (grunt-vb-build), `dev: true`, parsing our own HTML. |
 | #814 | `minimatch` 9.0.9 / 10.2.6 | GHSA-g3hv-75wg-m249 (DoS via globparts amplification) | Fixed only in 11.0.1, a major no dependent accepts: `eslint` 10 and `@eslint/config-array` (`^10.2.4`), `typescript-eslint` (`^10.2.2`), `glob` 10/11, `editorconfig`/`js-beautify` and `@oracle/grunt-vb-build` (`^9`). All `dev: true` — lint and the Redwood build, matching our own patterns. |
 | #792 | `deepmerge` 4.3.1 | GHSA-gcqx-w48m-w2h4 (prototype poisoning in `mergeObject`) | No patched version exists. Pulled by `@rollup/plugin-node-resolve` (workbox-build in grunt-vb-build, and `@web/dev-server-rollup`) and `@web/dev-server`. Dependabot calls it *runtime* only because `vcf-date-range-picker` lists its dev server as a dependency; Vite never bundles it (it is `NOT_BUNDLED` in `scripts/check-frontend-licenses.mjs`) and it only merges the dev server's own config. |
@@ -53,17 +57,17 @@ none of these packages in it.
 
 | Alert | Package | Advisory | Why it stays |
 |---|---|---|---|
-| #708 | `node-forge` 1.4.0 | GHSA-86w9-cpqp-85rv (lenient PKCS#1 v1.5 signature check) | No patched version exists (1.4.0 is the latest). Pulled by `@expo/cli` and `@expo/code-signing-certificates` (expo-updates) — dev-server certificates and code-signing of EAS updates, which this app does not use. Not in the JS bundle of the app. |
 | #812 | `minimatch` 10.2.6 | GHSA-g3hv-75wg-m249 | Fixed only in 11.0.1; `@expo/fingerprint` and `glob` 13 ask for `^10.2.2`. Build time only (fingerprinting and globbing of the project's own files). |
 | #817, #846 | `glob` 13.0.7 | GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g (`ignore` brace expansion; absolute `ignore` bypass) | Fixed only in 14.0.6; every dependent asks for `^13.0.0` (same list as #805). Build time only, with the project's own patterns. |
 | #821 | `minimatch` 10.2.6 | GHSA-c859-jr93-m5j4 (`minimatch.escape()` mismatch) | Fixed only in 11.0.8; same dependents and reason as #812. |
+| #890–#895 | `domutils` 3.2.2 | GHSA-67qx-9g9r-35qr, GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp (deeply nested documents, `getFeed()`) | Fixed only in 4.1.0 (ESM-only); `css-select` 5 (react-native-svg, latest 15.16 still `^5.1.0`) asks `^3`. `react-native-svg` gives `css-select` its own tree functions, and nothing installed here calls `getFeed()`. Same path as `css-what` below. |
 | #861, #862, #863 | `css-what` 6.2.2 | GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, GHSA-4x64-245j-54h4 (deep nesting / raw delimiters) | Fixed only in 8.1.0 (ESM-only, Node ≥ 20.19); `css-select` 5 (react-native-svg, latest 15.16 still `^5.1.0`) asks `^6.1.0`. It IS in the bundle (react-native-qrcode-svg statically imports `react-native-svg/css` for its `logoSVG` prop), but only runs when an SVG with a `<style>` is rendered through that path — the app passes no `logoSVG` and renders no CSS-styled SVG, so no selector ever reaches it. |
 | #805 | `glob` 13.0.6 | GHSA-3g3m-2fjr-6pw4 (AbortSignal cancellation bypass) | Fixed only in 14.0.2; every dependent asks for `^13.0.0` (`@expo/cli`, `@expo/config`, `@expo/config-plugins`, `@expo/fingerprint`, `@expo/metro-config`, and `expo-updates`' config plugin / CLI). Build time only, and none of them passes an AbortSignal it relies on to stop a walk of untrusted paths. |
 | #766 | `zod` 3.25.76 | GHSA-mrhx-c7xc-m3w5 (memory exhaustion on oversized collections) | Fixed only in 4.6.6; `@expo/cli` asks for `^3.25.76`. It validates the CLI's own config / API answers on the developer's machine. |
 | #785 | `deepmerge` 4.3.1 | GHSA-gcqx-w48m-w2h4 | No patched version exists. Pulled by `@expo/config` (merges the app's own app.json/app.config). The copy the app ships with (`@callstack/react-theme-provider`, react-native-paper) is deepmerge 3.3.0, outside the affected range. |
 | #709 | `braces` 3.0.3 | GHSA-vfj7-8cjw-p6xm (stack exhaustion on deeply nested patterns) | No patched version exists (3.0.3 is the latest). Pulled by `metro-file-map` → `micromatch` 4 (Expo's bundler), which only expands the bundler's own glob patterns. Not in the JS bundle of the app. |
 
-None of the four above is in the JS bundle of the app. Re-check them when moving to the next Expo
+Apart from `css-what` and `domutils`, none of the above is in the JS bundle of the app. Re-check them when moving to the next Expo
 SDK: its packages are what would accept the fixed majors (`npx expo install --fix`).
 
 (The same `braces` advisory appears in `npm audit` of `frontend/app/vscode-extension` through
@@ -80,6 +84,7 @@ vitest's tooling — dev-only, same reason.)
 
 | Alert | Package | Advisory | Why it stays |
 |---|---|---|---|
+| #884–#889 | `domutils` 3.2.2 | GHSA-67qx-9g9r-35qr, GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp (deeply nested documents, `getFeed()`) | Fixed only in 4.1.0; `svgo` 4.1 (latest) asks `css-select` 6, which asks `^3.2.2`. Runs while building the site, over our own SVGs; the site ships static HTML. |
 | #858, #859, #860 | `css-what` 7.0.0 | GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, GHSA-4x64-245j-54h4 (deep nesting / raw delimiters) | Fixed only in 8.1.0; `svgo` 4.1 (latest) and `css-select` 6 ask `^7.0.0`. Runs while building the site, over our own SVGs; the site ships static HTML. |
 
 ## Overrides we carry
