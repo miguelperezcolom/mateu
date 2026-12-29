@@ -15,11 +15,17 @@ description: |
 
   [Compare the app-extras test](/explorer/contracts.html#app-extras) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  TypeScript and Rust build the menu in code. Rust advertises global search without a record provider. TypeScript exposes the search function, but the SDK only advertises the capability.
 examples:
   - title: "A palette behind a round button"
     description: "The demo app runs as its own mount, embedded here with its own header."
     java: io.mateu.explorer.examples.behaviour.commandcenter.CommandCenterIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/command-center/CommandCenterDemoApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/command-center/command-center.ts}
+  - {label: "Python", path: src/main/ports/behaviour/command-center/command_center_demo_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/command-center/command_center_demo_app.rs}
   - {label: "Java · test", path: target/contract-sources/app-extras/fixture.java}
   - {label: "C# · test", path: target/contract-sources/app-extras/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/app-extras/fixture.ts}
