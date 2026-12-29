@@ -25,12 +25,12 @@ description: |
 
   The shared YAML tests check the federated menu declaration at the default demo URLs.
   Only the live console loads remote menus and resolves their routes.
-knownIssue: >-
-  3.0-beta.64: a leaf of a YAML-only remote (no serverSideType) is sent with the shell's serverSideType and the remote answers 403.
 
   The federated console is shared across the three menu examples. C# and Python declare its four remotes in code. TypeScript and Rust serve the AppShell definition. The browser loads remote menus and detects route collisions.
 
   The native link page expects the federated console to be mounted at /fed on the same origin.
+knownIssue: >-
+  3.0-beta.64: a leaf of a YAML-only remote (no serverSideType) is sent with the shell's serverSideType and the remote answers 403.
 examples:
   - title: The console and three deep links
     java: io.mateu.explorer.examples.distributed.remotemenu.RemoteMenuLinks
