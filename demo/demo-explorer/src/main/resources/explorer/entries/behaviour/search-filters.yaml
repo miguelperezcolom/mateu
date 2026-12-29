@@ -23,6 +23,10 @@ examples:
 pages:
   - {route: x/behaviour/search-filters, viewModel: io.mateu.explorer.examples.behaviour.searchfilters.OrdersCrud}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/search-filters/OrdersCrud.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/search-filters/search-filters.ts}
+  - {label: "Python", path: src/main/ports/behaviour/search-filters/orders_crud.py}
+  - {label: "Rust", path: src/main/ports/behaviour/search-filters/orders_crud.rs}
   - {label: "Java · test", path: target/contract-sources/listing-filters/fixture.java}
   - {label: "C# · test", path: target/contract-sources/listing-filters/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/listing-filters/fixture.ts}
