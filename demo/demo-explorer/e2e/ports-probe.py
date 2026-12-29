@@ -192,7 +192,7 @@ name = "explorer_probe"
 version = "0.1.0"
 edition = "2024"
 [dependencies]
-mateu = {{path = "{repo}/backend/rust/mateu"}}
+mateu = {{path = "{repo}/backend/rust/mateu", features = ["chrono"]}}
 serde_json = "1"
 chrono = "0.4"
 tokio = {{version = "1", features = ["rt", "macros", "time"]}}

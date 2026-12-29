@@ -100,5 +100,13 @@
   "return-state": {"class": "OccupancyCounter", "route": "return-state", "kind": "Page", "expect": "Grace|Guests in house|140"},
   "session-expiry": {"class": "SessionExpiryIsland", "route": "session-expiry", "kind": "MicroFrontend", "expect": "/apps/session-expiry"},
   "skeleton-loading": {"class": "SkeletonIsland", "route": "skeleton-loading", "kind": "MicroFrontend", "expect": "/x/behaviour/skeleton-loading/slow"},
-  "master-detail": {"class": "TeamPage", "route": "master-detail", "kind": "FormField", "expect": "Ada Lovelace|Barbara Liskov|ctrl+shift"}
+  "master-detail": {"class": "TeamPage", "route": "master-detail", "kind": "FormField", "expect": "Ada Lovelace|Barbara Liskov|ctrl+shift"},
+  "search-filters": {"class": "OrdersCrud", "route": "search-filters", "kind": "Crud", "expect": "Customer|City|Amount", "row": "Ada Lovelace"},
+  "saved-views": {"class": "OrderViewsCrud", "route": "saved-views", "kind": "Crud", "expect": "Customer|City|Amount", "row": "Ada Lovelace"},
+  "export": {"class": "ExportOrdersCrud", "route": "export", "kind": "Crud", "expect": "Customer|City|Amount", "row": "Ada Lovelace"},
+  "long-tasks": {"class": "NightlyRateUpdate", "route": "long-tasks", "kind": "Button", "expect": "Update 5 rate plans"},
+  "inbox-and-tasks": {"class": "Jobs", "route": "inbox-and-tasks", "kind": "Button", "expect": "Rebuild index"},
+  "stereotype-lookup": {"class": "BookingForm", "route": "stereotype-lookup", "kind": "FormField", "expect": "Alan Turing|search-guest|Book"},
+  "app-context": {"class": "AppContextDemoApp", "route": "app-context", "kind": "App", "expect": "Hotel Madrid 1|Hotel Rome 40|FY2026|Bookings", "views": ["BookingsToday"], "module": true, "pythonRoute": ""},
+  "audit-history": {"class": "PricesCrud", "route": "audit-history", "kind": "Crud", "expect": "History|Price|Stock", "row": "Product 1"}
 }
