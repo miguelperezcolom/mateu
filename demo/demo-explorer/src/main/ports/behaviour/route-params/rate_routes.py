@@ -1,6 +1,16 @@
 # Both routes share the view and pin different channels.
 from mateu_ui.uidl import read_only, title
 from mateu_ui.core.route_registry import RouteEntry, RouteEntrySupplier
+from mateu_ui.uidl import read_only, title
+
+
+@title("Rate quote")
+@read_only
+class RateQuote:
+    hotel: str = ""  # from the path: rates/:hotel
+    currency: str = ""  # a default the query string may override
+    nights: int = 0  # a default the query string may override
+    channel: str = ""  # pinned by the route
 
 
 @title("Rate quote")

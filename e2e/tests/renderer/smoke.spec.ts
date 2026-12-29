@@ -20,7 +20,8 @@ test.beforeEach(({}, testInfo) => skipKnownGaps(testInfo));
 test.describe('renderer-agnostic smoke', () => {
   test('a page renders with its title and its content', async ({ page }) => {
     await page.goto('/field-types');
-    await expect(page).toHaveTitle(/Field Types Form/);
+    // the title comes with the page's first answer, after the renderer's own start: same wait as below
+    await expect(page).toHaveTitle(/Field Types Form/, { timeout: 15000 });
     // Its content is actually painted (a form field for the String field shows up).
     await expect(page.getByRole('textbox').first()).toBeVisible({ timeout: 15000 });
   });
