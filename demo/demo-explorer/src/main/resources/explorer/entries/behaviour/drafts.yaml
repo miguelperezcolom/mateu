@@ -13,16 +13,21 @@ description: |
   close** saves too and then goes where `closeDraft` says: a route (here, back to this entry), or
   `null` for `/`. A `Message` returned there replaces the "Draft saved" toast.
 
-  The loan examples show the save hook. The TypeScript and Rust Wizard APIs lack the draft hooks.
 
   The response tests check `route` for `/x/behaviour/drafts/claim` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  C# and Python resume a single in-memory demo draft at the last populated step. TypeScript and Rust show the same wizard without draft hooks.
 examples:
   - title: "Expense claim"
     route: x/behaviour/drafts/claim
 pages:
   - {route: x/behaviour/drafts/claim, viewModel: io.mateu.explorer.examples.behaviour.drafts.ClaimWizard}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/drafts/ClaimWizard.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/drafts/drafts.ts}
+  - {label: "Python", path: src/main/ports/behaviour/drafts/claim_wizard.py}
+  - {label: "Rust", path: src/main/ports/behaviour/drafts/claim_wizard.rs}
   - {label: "Java · response", path: target/contract-sources/wire-drafts/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-drafts/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-drafts/ResponseTest.ts}
