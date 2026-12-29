@@ -12,6 +12,13 @@ try {
   const page = await browser.newPage()
   page.setDefaultTimeout(12000)
   page.on('pageerror', e => console.error(e.message.slice(0, 170)))
+  // a renderer's entry file keeps its name between builds: a browser must ask for it every time
+  for (const file of ['renderer.js', 'code-view.js', 'renderers/primer/assets/mateu-primer.js', 'renderers/ui5/assets/mateu-ui5.js',
+    'renderers/slds/assets/mateu-slds.js']) {
+    const answer = await page.request.head(base + '/explorer/' + file)
+    assert.equal(answer.status(), 200, file)
+    assert.match(answer.headers()['cache-control'] || '', /no-cache/, file)
+  }
   await page.goto(base + '/gallery/tpl-welcome')
   await page.getByText('Hotel Miramar', { exact: false }).first().waitFor()
   await page.getByRole('button', { name: 'View code', exact: true }).click()

@@ -169,6 +169,9 @@ const probe = async (entry) => {
       }
       await page.waitForTimeout(tab ? 500 : 1000) // late errors
       now = await snapshot(page, titles)
+      // one code button per example in view: a renderer may draw a card's header twice
+      const buttons = await page.getByRole('button', { name: 'View code', exact: true }).filter({ visible: true }).count()
+      if (buttons > Math.max(1, titles.length)) problems.push(`${buttons} "View code" buttons for ${titles.length} example(s)`)
       snap = { text: now.text, cards: tab ? [...snap.cards, ...now.cards.filter((c) => c.title === titles[0])] : now.cards }
     }
   } catch (e) {
