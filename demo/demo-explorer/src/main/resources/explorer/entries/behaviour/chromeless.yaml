@@ -16,10 +16,16 @@ description: |
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 
   The C# and Python apps use the shared pages below. Put pages.py next to the Python app in the same package.
+
+  Rust exposes the chromeless shell and its routes without a guest search provider.
 examples:
   - title: A kiosk app
     java: io.mateu.explorer.examples.behaviour.chromeless.KioskPreview
 code:
+  - {label: "C#", path: src/main/ports/behaviour/chromeless/KioskApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/chromeless/kiosk.ts}
+  - {label: Python, path: src/main/ports/behaviour/chromeless/kiosk_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/chromeless/kiosk_app.rs}
   - {label: "C# · pages", path: src/main/ports/behaviour/shell-variants/Pages.cs}
   - {label: "Python · pages", path: src/main/ports/behaviour/shell-variants/pages.py}
   - {label: "Java · response", path: target/contract-sources/wire-chromeless/ResponseTest.java}
@@ -28,6 +34,4 @@ code:
   - {label: "Python · response", path: target/contract-sources/wire-chromeless/ResponseTest.py}
   - {label: "Rust · response", path: target/contract-sources/wire-chromeless/ResponseTest.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/chromeless/KioskApp.java}
-  - {label: "C#", path: src/main/ports/behaviour/chromeless/KioskApp.cs}
-  - {label: Python, path: src/main/ports/behaviour/chromeless/kiosk_app.py}
 wireCheck: ["src", "/x/behaviour/chromeless"]
