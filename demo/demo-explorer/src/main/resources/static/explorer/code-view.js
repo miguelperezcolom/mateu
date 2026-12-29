@@ -20,7 +20,7 @@ const STYLE = `
   figcaption { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 1rem;
           border-bottom: 1px solid var(--line); font: .8125rem/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--comment); }
   figcaption span { overflow-wrap: anywhere; }
-  button { font: inherit; color: var(--c); background: none; border: 1px solid var(--line); border-radius: 6px;
+  button { flex: none; white-space: nowrap; font: inherit; color: var(--c); background: none; border: 1px solid var(--line); border-radius: 6px;
           padding: .25rem .75rem; cursor: pointer; }
   button:focus-visible, pre:focus-visible { outline: 2px solid var(--number); outline-offset: -2px; }
   pre { margin: 0; padding: 1rem; overflow-x: auto; tab-size: 4;
