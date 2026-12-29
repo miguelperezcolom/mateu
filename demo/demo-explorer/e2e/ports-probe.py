@@ -97,7 +97,7 @@ def python():
         if key == "app-shell":
             verify(key, MateuTest(module).exchange({"route": route, "consumedRoute": ""}))
             continue
-        page = MateuTest(getattr(module, name)).open(route)
+        page = MateuTest(module if screen.get("module") else getattr(module, name)).open(route)
         result = [page.component, page.state]
         if key in ("dialog", "drawer", "state"):
             page.button("Arrive" if key == "state" else "Show details").press()
@@ -135,7 +135,7 @@ def typescript(tmp):
                       sdk + "/testing": [str(server / "src/testing/index.ts")]},
             "typeRoots": [str(modules / "@types")],
         },
-        "include": [str(f) for f in [item[1] for item in files] + tests],
+        "include": [str(server / "src/testing/index.ts"), *[str(f) for f in [item[1] for item in files] + tests]],
     }
     (tmp / "tsconfig.json").write_text(json.dumps(config))
     subprocess.run([modules / ".bin/tsc", "-p", tmp], check=True)
@@ -170,7 +170,7 @@ edition = "2024"
 mateu = {{path = "{repo}/backend/rust/mateu"}}
 serde_json = "1"
 chrono = "0.4"
-tokio = {{version = "1", features = ["rt", "macros"]}}
+tokio = {{version = "1", features = ["rt", "macros", "time"]}}
 """)
     (tmp / "src").symlink_to(demo / "src")
     (tmp / "remotes").symlink_to(demo / "remotes")

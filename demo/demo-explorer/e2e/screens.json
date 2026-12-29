@@ -37,5 +37,22 @@
   "dashboard": {"area": "archetypes", "class": "MuseumDashboard", "route": "dashboard", "expect": "Visitors", "kind": "Scoreboard"},
   "auto-page": {"area": "behaviour", "class": "FrontDeskBoard", "route": "front-desk-board", "expect": "Arrivals", "kind": "Scoreboard"},
   "column-inference": {"area": "behaviour", "class": "DenseForm", "route": "dense-form", "expect": "Email", "kind": "Page"},
-  "collection-detail": {"area": "archetypes", "class": "ArtistDirectory", "route": "collection-detail", "expect": "Search", "kind": "Page"}
+  "collection-detail": {"area": "archetypes", "class": "ArtistDirectory", "route": "collection-detail", "expect": "Search", "kind": "Page"},
+  "hero-search": {"area": "archetypes", "class": "ArtworkHeroSearch", "route": "hero-search", "kind": "HeroSection", "expect": "Find an artwork"},
+  "crud": {"area": "archetypes", "class": "LenderListing", "route": "crud", "kind": "Crud", "expect": "Lending institutions|City"},
+  "auto-crud": {"area": "archetypes", "class": "ArtworkCrud", "route": "auto-crud", "kind": "Crud", "expect": "Artworks|Classification"},
+  "foldout": {"area": "archetypes", "class": "ExhibitionFoldout", "route": "foldout", "kind": "FoldoutLayout", "expect": "By lender|76% spent"},
+  "calendar-page": {"area": "archetypes", "class": "ExhibitionCalendar", "route": "calendar-page", "kind": "Calendar", "expect": "Loan courier arrives|Closed"},
+  "rules": {"area": "behaviour", "class": "ShippingForm", "route": "shipping", "kind": "FormField", "expect": "giftMessage|vatNumber"},
+  "busy-button": {"area": "behaviour", "class": "BusyButtons", "route": "busy-buttons", "kind": "Button", "expect": "Saving…|Ping"},
+  "timeouts-retries": {"area": "behaviour", "class": "AvailabilityCheck", "route": "availability", "kind": "Button", "expect": "1500|Flaky check"},
+  "messages": {"area": "behaviour", "class": "HousekeepingBoard", "route": "housekeeping", "kind": "Button", "expect": "markClean|Housekeeping"},
+  "stereotype-tree-select": {"area": "behaviour", "class": "DestinationPicker", "route": "destination", "kind": "FormField", "expect": "Mallorca|Azores"},
+  "dependent-fields": {"area": "behaviour", "class": "OrderLineForm", "route": "order-line", "kind": "OnValueChange", "expect": "Madrid|recalculate"},
+  "action-panel-dispatch": {"area": "behaviour", "class": "ReservationActions", "route": "reservation-actions", "kind": "ActionPanel", "expect": "upgrade the room|open the folios"},
+  "peer-nav": {"area": "behaviour", "module": true, "class": "GuestRecord", "route": "guests/2", "kind": "Page", "expect": "Ada Lovelace|Grace Hopper"},
+  "event-bus": {"area": "behaviour", "class": "MadridWarehouse", "route": "madrid-warehouse", "kind": "Button", "expect": "stockChanged", "views": ["StockBoard", "MadridListener"]},
+  "stereotype-choices": {"area": "behaviour", "class": "RoomPreferences", "route": "room-preferences", "kind": "FormField", "expect": "Double|alternativeFloor"},
+  "shortcuts": {"area": "behaviour", "class": "ArrivalsDesk", "route": "arrivals", "kind": "FormField", "expect": "ctrl+shift|ctrl+alt+c"},
+  "chromeless": {"class": "KioskApp", "route": "kiosk", "expect": "Rooms|Guests", "kind": "App", "views": ["RoomsPage", "GuestsPage"], "pythonRoute": "", "sharedPages": true, "python": "kiosk_app.py"}
 }
