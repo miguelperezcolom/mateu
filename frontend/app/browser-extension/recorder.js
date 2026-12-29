@@ -1,5 +1,6 @@
 // The recording: what the page asked its Mateu servers and what they answered, already without credentials.
 import { Model } from './core/model.js'
+import { isManifestUrl, readBundle } from './core/bundle.js'
 import { readRequest, wireOf } from './core/requests.js'
 import { passwordFieldsOf, redact, redactText } from './core/redact.js'
 import { agentCall } from './page/agent.js'
@@ -23,6 +24,11 @@ export class Recorder extends EventTarget {
     const { network } = this.api.devtools
     void this.#learnSecrets()
     network.onRequestFinished.addListener((entry) => {
+      if (isManifestUrl(entry?.request?.url)) {
+        const text = this.#contentOf(entry)
+        this.#enqueue(async () => { this.bundle = readBundle(entry.request.url, await text) ?? this.bundle; this.shownAt = undefined })
+        return
+      }
       if (!wireOf(entry?.request?.url)) return
       const content = this.#contentOf(entry) // asked for now: the browser may drop it later
       this.#enqueue(async () => {
@@ -46,6 +52,7 @@ export class Recorder extends EventTarget {
     const document = await this.#documentId()
     if (document !== undefined && document === this.document) return
     this.document = document
+    this.bundle = this.shownAt = undefined
     this.model.reset()
     this.#add({ page: true, seq: ++this.seq, url, startedAt })
   }
@@ -56,6 +63,30 @@ export class Recorder extends EventTarget {
       try { return await this.page('document') } catch { await new Promise((done) => setTimeout(done, 50)) }
     }
     return undefined
+  }
+
+  /** The page is at `href`. In a static app no request says so: its screen is in the bundle the page loaded. */
+  visit(href) {
+    const place = this.bundle?.pathOf(href)
+    const at = place && JSON.stringify(place)
+    if (!place || at === this.shownAt) return
+    this.shownAt = at
+    const { url } = this.bundle
+    const answers = this.bundle.answers(place)
+    if (!answers.length) return
+    this.#enqueue(async () => {
+      for (const answer of answers) {
+        // the shell stays when the screen changes
+        if (answer.fragments[0]?.component?.metadata?.type === 'App' && this.model.hasApp()) continue
+        const answered = this.#clean(answer)
+        const request = {
+          kind: 'bundle', url: redactText(url), method: 'GET', startedAt: Date.now(), status: 200, size: new TextEncoder().encode(JSON.stringify(answer)).length, route: redactText(place.path), action: '', isLoad: true,
+          sentNote: 'Nothing was sent. The page took this answer from its static bundle, which it loaded at the start.', answered, answeredNote: '', increments: [answered], seq: ++this.seq,
+        }
+        this.#add(request)
+        this.model.apply(request)
+      }
+    })
   }
 
   clear() {

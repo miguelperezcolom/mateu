@@ -1,3 +1,4 @@
+import { withScreen } from '../core/screen.js'
 import { labelOf, matchTree, NOT_SEEN } from '../core/match.js'
 import { matchesFilter, toCopy } from '../core/requests.js'
 import { isInstanceId, pathOf, stateOf, viewsOnPage } from '../core/model.js'
@@ -65,11 +66,13 @@ async function readPage() {
   try {
     let next
     try { next = await recorder.page('tree') } catch { next = { error: true, roots: [] } }
+    if (next.href) recorder.visit(next.href)
     const text = JSON.stringify(next)
     if (text !== pageText || drawnVersion !== recorder.model.version) {
       page = next; pageText = text
       matches = matchTree(page.roots, recorder.model)
       if (await readUnseen()) matches = matchTree(page.roots, recorder.model)
+      page.roots = withScreen(page.roots, matches, recorder.model)
       drawnVersion = recorder.model.version
       drawTree()
     }
@@ -270,13 +273,13 @@ function drawComponent() {
     h('h1', {}, node.type || 'View'),
     json ? h('button', { onclick: () => copy(json) }, 'Copy JSON') : null,
     json ? h('button', { 'aria-expanded': String(asYaml === node.h), onclick: () => { asYaml = asYaml === node.h ? null : node.h; drawnComponent = null; drawComponent() } }, 'YAML') : null,
-    h('button', { onclick: () => ask('show', node.h) }, 'Show in page'))]
+    node.unplaced ? null : h('button', { onclick: () => ask('show', node.h) }, 'Show in page'))]
 
   const facts = h('dl', { class: 'facts' })
   const fact = (name, ...value) => facts.append(h('dt', {}, name), h('dd', {}, ...value))
   fact('Id', node.id || h('span', { class: 'dim' }, 'None'))
   if (node.kind === 'view' && json?.serverSideType) fact('Class', json.serverSideType)
-  fact('Element', `<${node.tag}>`)
+  if (!node.unplaced) fact('Element', `<${node.tag}>`)
   const LEVEL = { certain: 'Certain', position: 'By position, not certain', ambiguous: 'Not certain', missing: 'None' }
   fact('JSON', h('span', { class: level === 'certain' ? '' : 'unsure' }, LEVEL[level] + '. '), why)
   if (from) fact('Sent by', sourceLink(from.later.get(json) ?? from.source))
@@ -504,7 +507,7 @@ function drawValues(x, keepPlace) {
   const isApp = x.key === APP
   const isNow = isApp ? !!liveApp : live.has(x.key)
   const section = (title, what, kind) => [h('h2', {}, title), h('p', { class: 'dim' }, what),
-    ...(x[kind] ? [x[kind].source === undefined ? null : h('p', { class: 'dim' }, x[kind].sent ? 'As the browser sent it with ' : 'Last sent by the server in answer to ', sourceLink(x[kind].source)),
+    ...(x[kind] ? [x[kind].source === undefined ? null : h('p', { class: 'dim' }, x[kind].sent ? 'As the browser sent it with ' : recorder.find(x[kind].source)?.kind === 'bundle' ? 'From the static bundle, in answer to ' : 'Last sent by the server in answer to ', sourceLink(x[kind].source)),
       jsonTree(x[kind].json, { marks: x[kind].marks, memory: memories[kind], ...(isApp ? {} : editing(x.key, kind, [])) })]
       : [h('p', {}, isNow ? 'None.' : 'None recorded.')])]
   const top = box.scrollTop
@@ -637,7 +640,7 @@ function drawActions() {
     : h('tr', { 'data-seq': e.seq, tabindex: e.seq === reachable ? 0 : -1, 'aria-selected': String(e.seq === action) },
       h('td', { class: 'dim' }, clock(e.startedAt)),
       h('td', { title: e.route }, e.route),
-      h('td', { title: nameOf(e) }, h('span', { class: e.isLoad ? 'dim' : '' }, nameOf(e)), e.kind === 'sse' ? h('span', { class: 'dim' }, ' (stream)') : null),
+      h('td', { title: nameOf(e) }, h('span', { class: e.isLoad ? 'dim' : '' }, nameOf(e)), e.kind === 'sse' ? h('span', { class: 'dim' }, ' (stream)') : e.kind === 'bundle' ? h('span', { class: 'dim' }, ' (static bundle)') : null),
       h('td', { class: e.status >= 200 && e.status < 400 ? '' : 'bad' }, e.status || 'Failed'),
       h('td', { class: 'n' }, duration(e.duration)),
       h('td', { class: 'n' }, bytes(e.size))))))

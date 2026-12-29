@@ -49,10 +49,13 @@ export class Model {
     // target + server-side type → view: for renderers that keep no view ids on the page, and which use one
     // target (or none) for the page, its shell and what is embedded in it
     this.targets = new Map()
+    this.screen = undefined // the view the page shows: the last one that was for no element in particular
     this.app = {} // {state, data}: what every screen of the app shares
     this.instances = new Map() // uuid of a component → {json, view}
     this.version = (this.version ?? 0) + 1
   }
+
+  hasApp() { return [...this.targets.values()].some((v) => v.root.metadata?.type === 'App') }
 
   /** Applies one recorded request (core/requests.js), in the order the answers arrived. */
   apply(request) {
@@ -82,6 +85,7 @@ export class Model {
       view.data = old.data
       for (const [key, value] of this.views) if (value === old) this.views.set(key, view)
       for (const [key, value] of this.targets) if (value === old) this.targets.set(key, view)
+      if (this.screen === old) this.screen = view
     }
     this.version++
   }
@@ -89,8 +93,10 @@ export class Model {
   #fragment(fragment, request) {
     const target = typeof fragment.targetComponentId === 'string' ? fragment.targetComponentId : ''
     const type = request.sent?.serverSideType
+    const shown = this.screen
     let view = this.views.get(target)
     if (type && view?.root.serverSideType !== type) view = this.targets.get(target + '|' + type) ?? view
+    const before = view
     const component = isComponent(fragment.component) ? fragment.component : undefined
     if (component && fragment.action === 'Add') {
       if (!view) return // added to a view whose own answer was not seen
@@ -114,6 +120,7 @@ export class Model {
       else { this.views.delete(target); view = undefined }
     }
     if (!view) return
+    if (view !== before && view.root.metadata?.type !== 'App' && (!target || (shown && before === shown))) this.screen = view
     if (hasContent(fragment.state)) view.state = mergeValues(view.state, fragment.state, request.seq, view.root.initialData)
     if (hasContent(fragment.data)) view.data = mergeValues(view.data, fragment.data, request.seq)
   }

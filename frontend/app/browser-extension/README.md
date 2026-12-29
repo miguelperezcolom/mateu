@@ -67,7 +67,8 @@ A page does not say which JSON each element was painted from, only its type and,
 
 The Vaadin renderers (Lumo and Aura) mark each view on the page. Primer, UI5, SLDS and Redwood do not, so there more
 components are "by position". Redwood also marks fewer components: some fields are drawn without a mark and are not in the
-tree, though their values are in **Data**.
+tree, though their values are in **Data**. The pages it draws whole (a listing, for example) carry no mark at all: the tree
+is then the JSON the page was given for that screen, and its lines cannot be shown in the page.
 
 ## What it does not see
 
@@ -77,7 +78,9 @@ tree, though their values are in **Data**.
 - A REST call the browser makes by itself is declared in Behaviour, but is not in Actions.
 - A stream (`/sse/`) until it ends.
 - What is inside an `<iframe>`. Its requests are listed, its components are not.
-- Screens that came from no request: a static bundle, or an answer given offline.
+- The rows a screen of a static app asks a REST service for. The screens themselves are read from the `manifest.json` the page
+  loads at the start, and are in Actions as “static bundle”.
+- An answer given offline.
 
 ## Privacy
 

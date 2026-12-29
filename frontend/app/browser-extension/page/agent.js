@@ -151,7 +151,7 @@ export function pageAgent(command, arg, selected) {
       el.requestUpdate?.()
       return 'true'
     }
-    case 'tree': { const roots = tree(); return JSON.stringify({ roots, isMateu: roots.length > 0 || !!document.querySelector('mateu-ui, mateu-ux, meta[name="mateu-app"], [data-mateu-type]') }) }
+    case 'tree': { const roots = tree(); return JSON.stringify({ roots, href: window.location?.href, isMateu: roots.length > 0 || !!document.querySelector('mateu-ui, mateu-ux, meta[name="mateu-app"], [data-mateu-type]') }) }
     case 'document': return JSON.stringify(performance.timeOrigin)
     case 'highlight': highlight(arg == null ? null : byHandle(arg)); return 'null'
     case 'show': byHandle(arg)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); highlight(byHandle(arg)); return 'null'
