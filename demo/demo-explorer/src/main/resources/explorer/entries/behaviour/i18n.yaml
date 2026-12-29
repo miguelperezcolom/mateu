@@ -25,6 +25,8 @@ description: |
   They do not execute browser actions or call the demo API.
 knownIssue: >-
   3.0-beta.64 (Vaadin): the ${i18n.…} @Title of the @UI app class (the shell header) is shown raw; page titles and labels are translated.
+
+  The four SDK servers load this shared definition at `/explorer/behaviour/i18n/page` from the demo directory. The default TypeScript and Rust servers leave the translation keys visible.
 examples:
   - title: "A YAML page with ${i18n.x}"
     route: x/behaviour/i18n/page
@@ -34,6 +36,10 @@ examples:
 pages:
   - {route: x/behaviour/i18n/page, layout: explorer/behaviour/i18n/page.yaml}
 code:
+  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
+  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
   - {label: "Java · layout", path: src/main/ports/behaviour/i18n/I18NTest.java}
   - {label: "C# · layout", path: src/main/ports/behaviour/i18n/I18NTest.cs}
   - {label: "TypeScript · layout", path: src/main/ports/behaviour/i18n/i18n.ts}
