@@ -16,10 +16,16 @@ description: |
 
   The response tests check `actionId` for `contactSaved` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The ports build the editor inside the drawer and close the duplicate check from its header.
 examples:
   - title: Contacts
     java: io.mateu.explorer.examples.behaviour.overlayresult.ContactsPage
 code:
+  - {label: "C#", path: src/main/ports/behaviour/close-with-result/ContactsPage.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/close-with-result/close-with-result.ts}
+  - {label: "Python", path: src/main/ports/behaviour/close-with-result/contacts_page.py}
+  - {label: "Rust", path: src/main/ports/behaviour/close-with-result/contacts_page.rs}
   - {label: "Java · response", path: target/contract-sources/wire-close-with-result/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-close-with-result/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-close-with-result/ResponseTest.ts}
