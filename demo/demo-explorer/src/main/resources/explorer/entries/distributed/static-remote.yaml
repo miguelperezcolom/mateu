@@ -14,10 +14,22 @@ description: |
 
   The shared YAML tests check the federated menu declaration at the default demo URLs.
   Only the live console loads remote menus and resolves their routes.
+
+  The federated console is shared across the three menu examples. C# and Python declare its four remotes in code. TypeScript and Rust serve the AppShell definition. The browser loads remote menus and detects route collisions.
+
+  The native link page expects the federated console to be mounted at /fed on the same origin.
 examples:
   - title: The Help Center inside the console
     java: io.mateu.explorer.examples.distributed.staticremote.StaticRemoteLinks
 code:
+  - {label: "C#", path: src/main/ports/distributed/static-remote/StaticRemote.cs}
+  - {label: "TypeScript", path: src/main/ports/distributed/static-remote/static-remote-links.ts}
+  - {label: "Python", path: src/main/ports/distributed/static-remote/static_remote_page.py}
+  - {label: "Rust", path: src/main/ports/distributed/static-remote/static_remote_page.rs}
+  - {label: "C# · server", path: src/main/ports/distributed/remote-menu/FederatedConsole.cs}
+  - {label: "Python · server", path: src/main/ports/distributed/remote-menu/federated_console.py}
+  - {label: "TypeScript · server", path: src/main/ports/distributed/remote-menu/server/app.ts}
+  - {label: "Rust · server", path: src/main/ports/distributed/remote-menu/server/main.rs}
   - {label: "YAML · layout", path: src/main/ports/distributed/remote-menu/specs/ui/shell.yaml}
   - {label: "YAML · console.ui", path: src/main/ports/distributed/remote-menu/specs/ui/console.ui.yaml}
   - {label: "YAML · routes", path: src/main/ports/distributed/remote-menu/specs/ui/routes.yaml}
