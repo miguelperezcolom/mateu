@@ -16,10 +16,16 @@ description: |
 
   The five layout tests check the shared CLIENT declaration at the default demo URLs.
   Only the live setup exercises the remote and its browser or server policies.
+
+  The ports build MicroFrontend components for the default demo mounts.
 examples:
   - title: The Python remote's Sales report, embedded
     java: io.mateu.explorer.examples.distributed.crossbackend.CrossBackend
 code:
+  - {label: "C#", path: src/main/ports/distributed/cross-backend/CrossBackend.cs}
+  - {label: "TypeScript", path: src/main/ports/distributed/cross-backend/cross-backend-page.ts}
+  - {label: "Python", path: src/main/ports/distributed/cross-backend/cross_backend_page.py}
+  - {label: "Rust", path: src/main/ports/distributed/cross-backend/cross_backend_page.rs}
   - {label: "YAML · layout", path: src/main/ports/distributed/cross-backend/specs/ui/page.yaml}
   - {label: "Java · layout", path: src/main/ports/distributed/cross-backend/CrossBackendTest.java}
   - {label: "C# · layout", path: src/main/ports/distributed/cross-backend/CrossBackendTest.cs}
