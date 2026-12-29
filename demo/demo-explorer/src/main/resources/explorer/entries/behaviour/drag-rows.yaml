@@ -14,11 +14,17 @@ description: |
 
   The response tests check `dragType` for `order` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  C# and Python place drop zones above a separate draggable listing. TypeScript and Rust use row selection and status buttons because their listing APIs lack draggable rows.
 examples:
   - title: Order triage
     java: io.mateu.explorer.examples.behaviour.dragrows.OrderTriage
 wireCheck: ["dragType", "order"]
 code:
+  - {label: "C#", path: src/main/ports/behaviour/drag-rows/OrderTriage.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/drag-rows/drag-rows.ts}
+  - {label: "Python", path: src/main/ports/behaviour/drag-rows/order_triage.py}
+  - {label: "Rust", path: src/main/ports/behaviour/drag-rows/order_triage.rs}
   - {label: "Java · response", path: target/contract-sources/wire-drag-rows/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-drag-rows/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-drag-rows/ResponseTest.ts}
