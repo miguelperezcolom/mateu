@@ -2526,7 +2526,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -6236,7 +6236,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -9211,7 +9211,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -12219,7 +12219,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -15194,7 +15194,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -18230,7 +18230,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -21259,7 +21259,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -24240,7 +24240,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -27232,7 +27232,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -30246,7 +30246,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -33232,7 +33232,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                             dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                             <template slot="noData">
-                              <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                              <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                             </template>
                             <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                             <template slot="cellGridAction">
@@ -36236,7 +36236,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                             dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                             <template slot="noData">
-                              <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                              <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                             </template>
                             <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                             <template slot="cellGridAction">
@@ -39227,7 +39227,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                                 dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                                 <template slot="noData">
-                                  <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                                  <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                                 </template>
                                 <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                                 <template slot="cellGridAction">
@@ -42683,7 +42683,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                                   dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                                   <template slot="noData">
-                                    <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                                    <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                                   </template>
                                   <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                                   <template slot="cellGridAction">
@@ -45674,7 +45674,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                                   dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                                   <template slot="noData">
-                                    <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                                    <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                                   </template>
                                   <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                                   <template slot="cellGridAction">
@@ -48675,7 +48675,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -51671,7 +51671,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                                   dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                                   <template slot="noData">
-                                    <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                                    <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                                   </template>
                                   <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                                   <template slot="cellGridAction">
@@ -55122,7 +55122,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                             dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                             <template slot="noData">
-                              <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                              <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                             </template>
                             <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                             <template slot="cellGridAction">
@@ -58102,7 +58102,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -61105,7 +61105,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                     dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                     <template slot="noData">
-                      <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                      <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                     </template>
                     <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                     <template slot="cellGridAction">
@@ -64096,7 +64096,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                     dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                     <template slot="noData">
-                      <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                      <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                     </template>
                     <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                     <template slot="cellGridAction">
@@ -67101,7 +67101,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -70648,7 +70648,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                               dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                               <template slot="noData">
-                                <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                                <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                               </template>
                               <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                               <template slot="cellGridAction">
@@ -74091,7 +74091,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                               dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                               <template slot="noData">
-                                <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                                <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                               </template>
                               <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                               <template slot="cellGridAction">
@@ -77520,7 +77520,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                               dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                               <template slot="noData">
-                                <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                                <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                               </template>
                               <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                               <template slot="cellGridAction">
@@ -80928,7 +80928,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -83901,7 +83901,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -87802,7 +87802,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -90775,7 +90775,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -93827,7 +93827,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -96802,7 +96802,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -99791,7 +99791,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -102766,7 +102766,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -105813,7 +105813,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                                 dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                                 <template slot="noData">
-                                  <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                                  <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                                 </template>
                                 <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                                 <template slot="cellGridAction">
@@ -109278,7 +109278,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                         dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                         <template slot="noData">
-                          <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                          <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                         </template>
                         <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                         <template slot="cellGridAction">
@@ -112271,7 +112271,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                         dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                         <template slot="noData">
-                          <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                          <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                         </template>
                         <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                         <template slot="cellGridAction">
@@ -115246,7 +115246,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -118221,7 +118221,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">
@@ -121209,7 +121209,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
-                            <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
+                            <oj-sp-empty-state primary-text="[[ $data && $data.$application ? $data.$application.translations.appBundle.noData : '' ]]" secondary-text=""></oj-sp-empty-state>
                           </template>
                           <!-- a fluent GridColumn with an actionId: the cell is a link that runs it with the row -->
                           <template slot="cellGridAction">

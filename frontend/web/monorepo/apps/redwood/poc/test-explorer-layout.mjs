@@ -296,6 +296,20 @@ test('the host projects the same row boxes', () => {
   assert.ok(blocks.flatMap((b) => b.items).some((a) => a.isCells))
 })
 
+test('the text of an empty nested table survives a repaint: JET draws it for the replaced table too, without $application', () => {
+  // a table replaced while it loads still draws its noData template, in a context with no VB names:
+  // a bare $application there is an uncaught error in the page
+  const slots = [...page().matchAll(/<template slot="noData"[^>]*>\s*<oj-sp-empty-state primary-text="\[\[ (.*?) \]\]"/g)].map((m) => m[1])
+  assert.ok(slots.length > 30, String(slots.length))
+  const evaluate = (expr, $data) => new Function('$context', 'with($context){with($data||{}){return ' + expr + ';}}')({ $data })
+  const text = new Set()
+  for (const expr of new Set(slots.filter((x) => x.includes('appBundle.noData')))) {
+    text.add(evaluate(expr, { $application: { translations: { appBundle: { noData: 'No data' } } } }))
+    assert.equal(evaluate(expr, { $current: {}, $data: undefined }), '')
+  }
+  assert.deepEqual([...text], ['No data'])
+})
+
 // JET's oj-menu-button enumValues (ojbutton.js, JET 18.1): anything else throws and takes the block with it
 const MENU_CHROMING = ['borderless', 'full', 'half', 'outlined', 'solid']
 
