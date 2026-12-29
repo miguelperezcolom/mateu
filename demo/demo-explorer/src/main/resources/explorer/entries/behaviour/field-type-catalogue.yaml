@@ -19,21 +19,22 @@ description: |
   The layout tests open the shared YAML and check for `name@example.com` in the response.
   They do not execute browser actions or call the demo API.
 
-  The four SDK servers load this shared definition at `/explorer/behaviour/field-type-catalogue/page` from the demo directory.
+  The four SDK servers use the shared YAML as the complete screen definition at `/explorer/behaviour/field-type-catalogue/page` from the demo directory.
 examples:
   - title: "Typed columns and fields"
     route: x/behaviour/field-type-catalogue/page
 pages:
   - {route: x/behaviour/field-type-catalogue/page, layout: explorer/behaviour/field-type-catalogue/page.yaml}
 code:
-  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
-  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
-  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
-  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
-  - {label: "Java · layout", path: src/main/ports/behaviour/field-type-catalogue/FieldTypeCatalogueTest.java}
-  - {label: "C# · layout", path: src/main/ports/behaviour/field-type-catalogue/FieldTypeCatalogueTest.cs}
-  - {label: "TypeScript · layout", path: src/main/ports/behaviour/field-type-catalogue/field_type_catalogue.ts}
-  - {label: "Python · layout", path: src/main/ports/behaviour/field-type-catalogue/field_type_catalogue.py}
-  - {label: "Rust · layout", path: src/main/ports/behaviour/field-type-catalogue/field_type_catalogue.rs}
+  - {label: "C#", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "TypeScript", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Python", path: src/main/ports/definitions/server/app.py}
+  - {label: "Rust", path: src/main/ports/definitions/server/main.rs}
+  - {label: "Java · routes", path: src/main/java/io/mateu/explorer/ExplorerRoutes.java}
+  - {label: "Java · layout test", path: src/main/ports/behaviour/field-type-catalogue/FieldTypeCatalogueTest.java}
+  - {label: "C# · layout test", path: src/main/ports/behaviour/field-type-catalogue/FieldTypeCatalogueTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/behaviour/field-type-catalogue/field_type_catalogue.ts}
+  - {label: "Python · layout test", path: src/main/ports/behaviour/field-type-catalogue/field_type_catalogue.py}
+  - {label: "Rust · layout test", path: src/main/ports/behaviour/field-type-catalogue/field_type_catalogue.rs}
   - {label: "YAML · types.yaml (the catalogue)", path: src/main/resources/specs/ui/explorer/behaviour/field-type-catalogue/types.yaml}
   - {label: "YAML · sources.yaml (the catalogue)", path: src/main/resources/specs/ui/sources.yaml}
