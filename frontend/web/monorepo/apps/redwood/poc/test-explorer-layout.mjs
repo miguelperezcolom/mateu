@@ -98,6 +98,19 @@ test('a Card in a row is a CARD CELL with its slots: media, title, subtitle, hea
   assert.deepEqual(kinds, ['image', 'Deluxe sea view', 'badge', '32 m²', 'Our most booked room', 'buttons'])
 })
 
+test('a Card as its own block draws its header once: the suffix (a button) and the subtitle', () => {
+  const count = (blocks) => {
+    const flat = (items) => items.flatMap((a) => (a.isCells ? a.cells.flatMap((c) => flat(c.items)) : [a]))
+    const atoms = flat(blocks.flatMap((b) => b.items))
+    return [atoms.filter((a) => a.isButtons).length, atoms.filter((a) => a.text === '32 m²').length]
+  }
+  const suffix = node({ type: 'Button', label: 'View code', actionId: 'viewCode' })
+  const cardWith = (m) => island(node({ type: 'VerticalLayout' }, [node({ type: 'Card', title: node({ type: 'Text', text: 'Bay' }), content: node({ type: 'Text', text: 'body' }), ...m })]))
+  assert.deepEqual(count(cardWith({ headerSuffix: suffix, subtitle: node({ type: 'Text', text: '32 m²' }) })), [1, 1])
+  assert.deepEqual(count(cardWith({ headerSuffix: suffix, subtitle: '32 m²' })), [1, 1])
+  assert.deepEqual(count(cardWith({ subtitle: '32 m²' })), [0, 1])
+})
+
 test('a horizontal Card outside a row puts its media beside the rest', () => {
   const blocks = island(node({ type: 'VerticalLayout' }, [node({ type: 'Card', variants: ['horizontal'], media: node({ type: 'Image', src: '/g.svg' }), title: node({ type: 'Text', text: 'H' }), content: node({ type: 'Text', text: 'body' }) })]))
   const box = blocks.flatMap((b) => b.items).find((a) => a.isCells)

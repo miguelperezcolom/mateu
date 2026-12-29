@@ -1926,9 +1926,9 @@ export function islandContentOf(ctx, opts = {}) {
         else for (const n of parts.subtitle) visit(n, card)
         for (const n of [...parts.prefix, ...parts.header, ...parts.suffix]) visit(n, card)
       }
-      const cardSub = cardSubtitleOf()
+      // (a subtitle that is a component, and the header suffix, are drawn above with the title)
+      const cardSub = parts.subtitle.length ? '' : cardSubtitleOf()
       if (cardSub) card.items.push({ isText: true, text: cardSub, cls: 'oj-typography-body-sm oj-text-color-secondary oj-sm-margin-2x-bottom' })
-      cardSlot('headerSuffix', card)
       for (const child of node.children || []) visit(child, card)
       const cardInner = m.content
       if (Array.isArray(cardInner)) cardInner.forEach((c) => visit(c, card))
