@@ -6073,6 +6073,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the component tree: walks, fields, actions, islands, overlays, texts.
 
   const HOST_ID = '__root__'
@@ -6523,6 +6524,30 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return isDialogOverlay(ctx) ? overlayProjectionOf(reg, id) : null
   }
 
+  /**
+   * An overlay's own scope for its tab strips, panels and elements. Without one its first strip had the
+   * page's keys: choosing a tab in a drawer changed the PAGE under it, and the drawer stayed as it was.
+   * By its place in the stack, not by its id: a drawer refreshed in place takes a new id.
+   */
+  const overlayScopeOf = (reg, id) => 'overlay@' + Math.max(0, ((reg && reg.stack) || []).indexOf(id))
+
+  /**
+   * A tab chosen in a strip of an overlay: { reg, id, isDialog, overlay } — the registry with the choice
+   * kept in the overlay's context and the overlay projected again, with what was typed (`draft`) in its
+   * fields — or null when the tab is not an overlay's (the page's, an island's).
+   */
+  function overlayTabChosen(reg, tabId, draft) {
+    const id = ((reg && reg.stack) || []).find((k) => String(tabId || '').indexOf(overlayScopeOf(reg, k) + '/') === 0)
+    const ctx = id ? reg.contexts[id] : null
+    if (!ctx) return null
+    const chosen = { ...ctx, activeTabs: withActiveTab(ctx.activeTabs, tabId) }
+    const next = { ...reg, contexts: { ...reg.contexts, [id]: chosen } }
+    const typed = { ...chosen, state: { ...(ctx.state || {}), ...(draft || {}) } }
+    const overlay = overlayProjectionOf({ ...next, contexts: { ...next.contexts, [id]: typed } }, id)
+    // `state` stays what it opened with: the unsaved-changes rule compares the draft with it
+    return { reg: next, id, isDialog: isDialogOverlay(ctx), overlay: { ...overlay, state: ctx.state || {} } }
+  }
+
   /** Pops a given overlay (not necessarily the top one) — the user dismissed THAT panel. */
   function dismissOverlayById(reg, id) {
     if (!id || !reg.contexts || !reg.contexts[id]) return reg
@@ -6574,7 +6599,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       titleDropped = true
       return false
     }
-    const content = (islandContentOf(surfaceCtx) || [])
+    const content = (islandContentOf(surfaceCtx, { keyScope: overlayScopeOf(reg, id), activeTabs: ctx.activeTabs }) || [])
       .map((block) => ({
         ...block,
         items: block.items
@@ -10185,6 +10210,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return look
   }
 
+  /**
+   * The look of a button's MENU half: oj-menu-button knows neither `callToAction` nor `danger` (it throws on
+   * them, and the whole block is lost). They become `solid` in the same colours (app.css .mateu-menu-*).
+   */
+  function menuButtonLookOf(look) {
+    const own = { callToAction: 'mateu-menu-primary', danger: 'mateu-menu-danger' }[look.chroming]
+    return { menuChroming: own ? 'solid' : look.chroming, menuClass: [own, look.buttonClass].filter(Boolean).join(' ') }
+  }
+
+  /** buttonLookOf for an atom that IS a menu button (a group of actions). */
+  function menuLookOf(m) {
+    const look = buttonLookOf(m)
+    const { menuChroming, menuClass } = menuButtonLookOf(look)
+    return { ...look, chroming: menuChroming, buttonClass: menuClass }
+  }
+
   // ── LAYOUT BOXES (isCells) ──
   const FLEX_OF = { START: 'flex-start', CENTER: 'center', END: 'flex-end', STRETCH: 'stretch', BASELINE: 'baseline',
     BETWEEN: 'space-between', AROUND: 'space-around', EVENLY: 'space-evenly' }
@@ -10566,6 +10607,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const splitButtonOf = (m) => ({
       ...buttonOf(m),
       isSplit: true,
+      ...menuButtonLookOf(buttonLookOf(m)),
       moreLabel: chromeText('moreActions'),
       menuItems: actionMenuOf(m.children),
     })
@@ -10577,7 +10619,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         disabled: !st.enabled,
         reason: st.reason || '',
         tooltip: st.reason || '',
-        ...buttonLookOf(m),
+        ...menuLookOf(m),
         menuItems: actionMenuOf(m.children),
       }
     }
@@ -11480,7 +11522,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           // two on the same screen (one floor plan per floor, two tables in a foldout) shared
           // a slot and clobbered each other. Without an id of its own, name + ordinal: stable as long
           // as the screen's structure does not change
-          elementId: node.id && node.id !== 'fieldId' ? node.id : m.name + '#' + (elementOrdinal++),
+          // …and in its surface's scope: a drawer's element and the page's are told apart too
+          elementId: scoped(node.id && node.id !== 'fieldId' ? node.id : m.name + '#' + (elementOrdinal++)),
           name: m.name,
           importUrl: (m.attributes || {}).import || '',
           // the backend the owning screen came from: a root-relative `import` of a REMOTE screen
@@ -17418,7 +17461,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           // …keeping its unsaved-changes flag: re-sent with an error banner and the values the user
           // typed, they are still unsaved (the web's dirtyGuard.holdThroughReload); a successful
           // «Save and next» clears it with the MarkAsClean that comes with it
-          contexts[ctx.id] = { ...ctx, opener: contexts[open].opener || ctx.opener, dirty: !!contexts[open].dirty }
+          // …and the tab the user had chosen in it
+          contexts[ctx.id] = { ...ctx, opener: contexts[open].opener || ctx.opener, dirty: !!contexts[open].dirty, activeTabs: contexts[open].activeTabs }
           refreshed[open] = ctx.id
           delete contexts[open]
           stack[stack.indexOf(open)] = ctx.id
@@ -26985,6 +27029,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return out
   }
 
+  /** Mounts the elements of the overlays on screen: a drawer's and a dialog's content is painted by the
+   *  same template as the page's, but only the page's holes were filled — an Element in a drawer (a code
+   *  viewer, a diagram) never came to exist. A drawer slides in: it is given longer than the page. */
+  function mountOverlayElementsSoon(...overlays) {
+    mountElementsSoon(overlays.flatMap((o) => elementAtomsOf(o && o.content)), 60)
+  }
+
   /** The isElement atoms of a foldout's CONTENT (overview + each panel): an Element in a
    *  panel (e.g. a booking's «In other systems» table, server HTML) was left
    *  unmounted — the panel came out blank — because only those of the host's content were mounted. */
@@ -30525,7 +30576,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const kids = childrenOfAction(b)
       if (!b.actionId && kids.length) {
         return { isMenu: true, label: label(b.label || '') || chromeText('moreActions', null, lang), disabled: !st.enabled,
-          reason: st.reason || '', bulkRule: '', ...buttonLookOf(b), menuItems: menuOf(kids) }
+          reason: st.reason || '', bulkRule: '', ...menuLookOf(b), menuItems: menuOf(kids) }
       }
       return { isMenu: false, actionId: b.actionId, label: label(b.label || '') || b.actionId, disabled: !st.enabled,
         reason: st.reason || '', bulkRule: b.__bulkRule || '', parameters: b.parameters || {}, ...buttonLookOf(b) }
@@ -52113,6 +52164,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     setElementEventSink,
     setElementModuleBase,
     mountElementsSoon,
+    mountOverlayElementsSoon,
     elementAtomsOf,
     foldoutElementAtomsOf,
     applyFoldoutFoldsSoon,
@@ -52305,6 +52357,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // pestañas del contenido: activa POR BARRA (barras anidadas) y refresco de cada oj-tab-bar
     tabStripOf,
     withActiveTab,
+    overlayTabChosen,
     activeTabsRevealing,
     tabBarIdsOf,
     // P1: la URL de una pestaña con clave (@Tab(key)) y los niveles de app (maestros)

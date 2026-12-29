@@ -385,6 +385,22 @@ export function buttonLookOf(m) {
   return look
 }
 
+/**
+ * The look of a button's MENU half: oj-menu-button knows neither `callToAction` nor `danger` (it throws on
+ * them, and the whole block is lost). They become `solid` in the same colours (app.css .mateu-menu-*).
+ */
+export function menuButtonLookOf(look) {
+  const own = { callToAction: 'mateu-menu-primary', danger: 'mateu-menu-danger' }[look.chroming]
+  return { menuChroming: own ? 'solid' : look.chroming, menuClass: [own, look.buttonClass].filter(Boolean).join(' ') }
+}
+
+/** buttonLookOf for an atom that IS a menu button (a group of actions). */
+export function menuLookOf(m) {
+  const look = buttonLookOf(m)
+  const { menuChroming, menuClass } = menuButtonLookOf(look)
+  return { ...look, chroming: menuChroming, buttonClass: menuClass }
+}
+
 // ── LAYOUT BOXES (isCells) ──
 const FLEX_OF = { START: 'flex-start', CENTER: 'center', END: 'flex-end', STRETCH: 'stretch', BASELINE: 'baseline',
   BETWEEN: 'space-between', AROUND: 'space-around', EVENLY: 'space-evenly' }
@@ -766,6 +782,7 @@ export function islandContentOf(ctx, opts = {}) {
   const splitButtonOf = (m) => ({
     ...buttonOf(m),
     isSplit: true,
+    ...menuButtonLookOf(buttonLookOf(m)),
     moreLabel: chromeText('moreActions'),
     menuItems: actionMenuOf(m.children),
   })
@@ -777,7 +794,7 @@ export function islandContentOf(ctx, opts = {}) {
       disabled: !st.enabled,
       reason: st.reason || '',
       tooltip: st.reason || '',
-      ...buttonLookOf(m),
+      ...menuLookOf(m),
       menuItems: actionMenuOf(m.children),
     }
   }
@@ -1680,7 +1697,8 @@ export function islandContentOf(ctx, opts = {}) {
         // two on the same screen (one floor plan per floor, two tables in a foldout) shared
         // a slot and clobbered each other. Without an id of its own, name + ordinal: stable as long
         // as the screen's structure does not change
-        elementId: node.id && node.id !== 'fieldId' ? node.id : m.name + '#' + (elementOrdinal++),
+        // …and in its surface's scope: a drawer's element and the page's are told apart too
+        elementId: scoped(node.id && node.id !== 'fieldId' ? node.id : m.name + '#' + (elementOrdinal++)),
         name: m.name,
         importUrl: (m.attributes || {}).import || '',
         // the backend the owning screen came from: a root-relative `import` of a REMOTE screen

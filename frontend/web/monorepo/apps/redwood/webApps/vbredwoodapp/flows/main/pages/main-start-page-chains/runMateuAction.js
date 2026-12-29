@@ -359,6 +359,7 @@ define([
       const esModal = overlayVars.modal;
       // a listing in a Drawer is drawn inside the drawer (pickerNow.inDrawer), not in the selector's dialog
       $application.variables.mateuDrawerOpen = overlayVars.drawerOpen;
+      bridge.mountOverlayElementsSoon(overlayVars.drawer, overlayVars.dialog);
       if (esModal && !$page.variables.mateuModalOpen) {
         $page.variables.mateuModalOpen = true;
         await Actions.callComponentMethod(context, { selector: '#mateuModal', method: 'open' });
