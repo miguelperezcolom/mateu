@@ -18,10 +18,12 @@ examples:
   - title: The housekeeping board
     java: io.mateu.explorer.examples.behaviour.messages.HousekeepingBoard
 code:
+  - {label: "C#", path: src/main/ports/behaviour/messages/HousekeepingBoard.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/messages/housekeeping.ts}
+  - {label: Python, path: src/main/ports/behaviour/messages/housekeeping_board.py}
+  - {label: "Rust", path: src/main/ports/behaviour/messages/housekeeping_board.rs}
   - {label: "Java · test", path: target/contract-sources/action-effects/fixture.java}
   - {label: "C# · test", path: target/contract-sources/action-effects/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/action-effects/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/action-effects/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/action-effects/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/messages/HousekeepingBoard.cs}
-  - {label: Python, path: src/main/ports/behaviour/messages/housekeeping_board.py}
