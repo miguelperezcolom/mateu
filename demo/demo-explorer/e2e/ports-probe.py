@@ -64,6 +64,8 @@ def verify(key, reply, language="python"):
     types = {x.get("type") for x in walk(reply)}
     present = any(x.get("kpis") for x in walk(reply)) if key == "kpis" else kind in types
     missing = [s for s in samples.split("|") if s not in str(reply)]
+    if key in screens and screens[key].get("row") and screens[key]["row"] not in str(reply):
+        missing.append(screens[key]["row"])
     if not present or missing:
         raise ValueError(f"{key} expected {kind}, got {types}, missing {missing}")
     if key == "state" and not any(x.get("count") == 1 for x in walk(reply)):
@@ -105,6 +107,10 @@ def python():
             continue
         page = MateuTest(module if screen.get("module") else getattr(module, name)).open(route)
         result = [page.component, page.state]
+        if key == "hero-search":
+            page.listing().search("monet")
+        if screen.get("row"):
+            result.append([row.values for row in page.listing().rows])
         if key in ("dialogs", "drawers"):
             page.button("Publish" if key == "dialogs" else "Bottom drawer").press()
             result.extend([page.component, page.state])
@@ -161,7 +167,7 @@ def typescript(tmp):
         return "./built/" + str(f.relative_to(repo).with_suffix(".js"))
 
     (tmp / "cases.json").write_text(json.dumps({
-        "pages": [[key, js(f), route, key == "app-shell" or screens.get(key, {}).get("kind") == "App"] for key, f, _, route in files],
+        "pages": [[key, js(f), route, key == "app-shell" or screens.get(key, {}).get("kind") == "App", screens.get(key, {}).get("row")] for key, f, _, route in files],
         "tests": [js(f) for f in tests]}))
     (tmp / "open.mjs").write_text((demo / "e2e/open-ports.mjs").read_text())
     subprocess.run(["node", tmp / "open.mjs"], check=True)
@@ -201,6 +207,8 @@ async fn page_{i}() {{
 ''')
         actions = {"dialogs": "publish", "drawers": "bottomDrawer", "dialog": "showDetails", "drawer": "showDetails", "state": "arrive",
                    "autosave": "save", "branching": "next"}
+        if screens.get(key, {}).get("row"):
+            actions[key] = "search"
         if key in actions:
             action = actions[key]
             code.append(f'''

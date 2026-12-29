@@ -4,7 +4,7 @@ import { MateuTest } from '@mateu-io/server/testing'
 
 const local = name => new URL(name, import.meta.url)
 const { pages, tests } = JSON.parse(readFileSync(local('cases.json')))
-for (const [id, file, route, shell] of pages) {
+for (const [id, file, route, shell, row] of pages) {
   const app = MateuTest.start(Object.values(await import(file)))
   const result = []
   if (shell) {
@@ -12,6 +12,8 @@ for (const [id, file, route, shell] of pages) {
   } else {
     const page = await app.open(route)
     result.push(page.component, page.state)
+    if (id === 'hero-search') await page.listing().search('monet')
+    if (row) result.push(page.listing().rows.map(r => r.values))
     if (id === 'autosave' || id === 'branching') {
       await page.run(id === 'autosave' ? 'save' : 'next')
       result.push(page.state)
