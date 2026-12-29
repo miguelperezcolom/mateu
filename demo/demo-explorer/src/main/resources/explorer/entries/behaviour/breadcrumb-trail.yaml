@@ -20,6 +20,10 @@ examples:
 pages:
   - {route: "x/behaviour/breadcrumbs/invoices/:id", viewModel: io.mateu.explorer.examples.behaviour.breadcrumbs.InvoicePage}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/breadcrumb-trail/InvoicePage.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/breadcrumb-trail/breadcrumb-trail.ts}
+  - {label: "Python", path: src/main/ports/behaviour/breadcrumb-trail/invoice_page.py}
+  - {label: "Rust", path: src/main/ports/behaviour/breadcrumb-trail/invoice_page.rs}
   - {label: "Java · test", path: target/contract-sources/page-breadcrumbs/fixture.java}
   - {label: "C# · test", path: target/contract-sources/page-breadcrumbs/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/page-breadcrumbs/fixture.ts}
