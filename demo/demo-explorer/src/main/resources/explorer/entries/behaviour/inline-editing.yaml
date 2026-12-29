@@ -13,17 +13,21 @@ description: |
 
   The response tests check `route` for `x/behaviour/inline-editing` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript and Rust use an inline grid field and a change trigger. Saving sends the grid, unlike a CRUD cell commit.
 examples:
   - title: Stock
     yaml: specs/ui/explorer/behaviour/inline-editing/open.yaml
 pages:
   - {route: x/behaviour/inline-editing, viewModel: io.mateu.explorer.examples.behaviour.inlineediting.StockCrud}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/inline-editing/StockCrud.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/inline-editing/stock.ts}
+  - {label: Python, path: src/main/ports/behaviour/inline-editing/stock_crud.py}
+  - {label: "Rust", path: src/main/ports/behaviour/inline-editing/stock_crud.rs}
   - {label: "Java · response", path: target/contract-sources/wire-inline-editing/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-inline-editing/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-inline-editing/ResponseTest.ts}
   - {label: "Python · response", path: target/contract-sources/wire-inline-editing/ResponseTest.py}
   - {label: "Rust · response", path: target/contract-sources/wire-inline-editing/ResponseTest.rs}
-  - {label: "C#", path: src/main/ports/behaviour/inline-editing/StockCrud.cs}
-  - {label: Python, path: src/main/ports/behaviour/inline-editing/stock_crud.py}
 wireCheck: ["route", "x/behaviour/inline-editing"]
