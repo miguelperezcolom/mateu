@@ -18,10 +18,12 @@ examples:
   - title: The arrivals desk
     java: io.mateu.explorer.examples.behaviour.shortcuts.ArrivalsDesk
 code:
+  - {label: "C#", path: src/main/ports/behaviour/shortcuts/ArrivalsDesk.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/shortcuts/arrivals.ts}
+  - {label: Python, path: src/main/ports/behaviour/shortcuts/arrivals_desk.py}
+  - {label: "Rust", path: src/main/ports/behaviour/shortcuts/arrivals_desk.rs}
   - {label: "Java · test", path: target/contract-sources/tab-shortcuts/fixture.java}
   - {label: "C# · test", path: target/contract-sources/tab-shortcuts/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/tab-shortcuts/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/tab-shortcuts/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/tab-shortcuts/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/shortcuts/ArrivalsDesk.cs}
-  - {label: Python, path: src/main/ports/behaviour/shortcuts/arrivals_desk.py}
