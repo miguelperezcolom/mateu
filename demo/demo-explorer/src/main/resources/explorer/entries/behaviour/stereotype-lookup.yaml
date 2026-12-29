@@ -21,6 +21,10 @@ examples:
 pages:
   - {route: x/behaviour/stereotype-lookup/booking, viewModel: io.mateu.explorer.examples.behaviour.stereotypelookup.BookingForm}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/stereotype-lookup/BookingForm.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/stereotype-lookup/stereotype-lookup.ts}
+  - {label: "Python", path: src/main/ports/behaviour/stereotype-lookup/booking_form.py}
+  - {label: "Rust", path: src/main/ports/behaviour/stereotype-lookup/booking_form.rs}
   - {label: "Java · test", path: target/contract-sources/lookup/fixture.java}
   - {label: "C# · test", path: target/contract-sources/lookup/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/lookup/fixture.ts}
