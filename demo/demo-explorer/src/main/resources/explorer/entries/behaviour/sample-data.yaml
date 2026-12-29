@@ -25,12 +25,18 @@ description: |
 knownIssue: >-
   3.0-beta.64: a listing whose first load fails (404) shows no error.
 probeAllows: ["status of 404"]   # done on purpose (see the description)
+
+  The four SDK servers load this shared definition at `/explorer/behaviour/sample-data/forecast` from the demo directory. Run ExplorerDemoApi separately for live data.
 examples:
   - title: "An endpoint still to be built"
     route: x/behaviour/sample-data/forecast
 pages:
   - {route: x/behaviour/sample-data/forecast, layout: explorer/behaviour/sample-data/forecast.yaml}
 code:
+  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
+  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
   - {label: "Java · layout", path: src/main/ports/behaviour/sample-data/SampleDataTest.java}
   - {label: "C# · layout", path: src/main/ports/behaviour/sample-data/SampleDataTest.cs}
   - {label: "TypeScript · layout", path: src/main/ports/behaviour/sample-data/sample_data.ts}
