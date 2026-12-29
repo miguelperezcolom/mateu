@@ -21,11 +21,13 @@ examples:
 pages:
   - {route: x/behaviour/totals-grouping, viewModel: io.mateu.explorer.examples.behaviour.totalsgrouping.SalesCrud}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/totals-grouping/SalesCrud.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/totals-grouping/totals-grouping.ts}
+  - {label: Python, path: src/main/ports/behaviour/totals-grouping/sales_crud.py}
+  - {label: "Rust", path: src/main/ports/behaviour/totals-grouping/sales_crud.rs}
   - {label: "Java · response", path: target/contract-sources/wire-totals-grouping/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-totals-grouping/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-totals-grouping/ResponseTest.ts}
   - {label: "Python · response", path: target/contract-sources/wire-totals-grouping/ResponseTest.py}
   - {label: "Rust · response", path: target/contract-sources/wire-totals-grouping/ResponseTest.rs}
-  - {label: "C#", path: src/main/ports/behaviour/totals-grouping/SalesCrud.cs}
-  - {label: Python, path: src/main/ports/behaviour/totals-grouping/sales_crud.py}
 wireCheck: ["route", "x/behaviour/totals-grouping"]
