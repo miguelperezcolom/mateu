@@ -14,12 +14,18 @@ description: |
 
   [Compare the audit-history test](/explorer/contracts.html#audit-history) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  The ports focus on editing existing products and auditing price and stock changes.
 examples:
   - title: Price list
     yaml: specs/ui/explorer/behaviour/audit-history/open.yaml
 pages:
   - {route: x/behaviour/audit-history, viewModel: io.mateu.explorer.examples.behaviour.audithistory.PricesCrud}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/audit-history/PricesCrud.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/audit-history/audit-history.ts}
+  - {label: "Python", path: src/main/ports/behaviour/audit-history/prices_crud.py}
+  - {label: "Rust", path: src/main/ports/behaviour/audit-history/prices_crud.rs}
   - {label: "Java · test", path: target/contract-sources/audit-history/fixture.java}
   - {label: "C# · test", path: target/contract-sources/audit-history/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/audit-history/fixture.ts}
