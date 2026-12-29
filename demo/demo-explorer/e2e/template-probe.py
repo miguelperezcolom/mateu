@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--layouts-only", action="store_true")
+parser.add_argument("--separate-models", action="store_true")
 parser.add_argument("--url", default="http://127.0.0.1:8594")
 args = parser.parse_args()
 
@@ -48,6 +49,10 @@ for entry in sorted(entries.glob("*.yaml")):
         key = route.split("/")[-1]
         fragment = sync(route)["fragments"][0]
         assert expected in templates(fragment["component"]), route
+        if args.separate_models and (key in samples or key in actions):
+            route = route.replace("x/page-templates/", "models/")
+            fragment = sync(route)["fragments"][0]
+            assert "FormField" in str(fragment["component"]), route
         if not args.layouts_only and key in samples:
             field, value = samples[key]
             assert fragment["state"][field] == value, route

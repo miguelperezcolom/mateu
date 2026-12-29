@@ -26,3 +26,9 @@ for sdk in ("python", "typescript", "dotnet", "rust"):
         for module in (demo / "src/main/ports/page-templates").glob("*/*.py"):
             if "MateuTest" not in module.read_text() and module.name != "prepare.py":
                 shutil.copyfile(module, destination.parent / module.name)
+    if sdk == "rust":
+        crate = destination.parent / "rust-src"
+        crate.mkdir(exist_ok=True)
+        for module in (demo / "src/main/ports/page-templates").glob("*/*.rs"):
+            if "#[tokio::test]" not in module.read_text():
+                shutil.copyfile(module, crate / module.name)

@@ -302,12 +302,19 @@ a populated `backend/typescript/node_modules` and an offline Cargo cache.
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=../../backend/python python e2e/ports-probe.py python typescript rust
 ```
 
-The runners execute sequentially. They open component pages, verify metadata
-and representative values from `e2e/components.json`, exercise the dialog,
-drawer and counter actions, then check the shared layouts. Rust skips the
+The runners execute sequentially. They open the pages registered in
+`e2e/components.json` and `e2e/screens.json`, check component types, sample
+values and listing rows, exercise selected actions and then run the layout
+tests separately. The Rust probe enables the chrono feature for date fields. Rust skips the
 unsupported content slot. The i18n layout pins an untranslated title on
 TypeScript and Rust. The Rust probe builds outside this checkout and respects
 `CARGO_TARGET_DIR`. This does not run C#, the browser or the conformance suite.
+
+The [museum template servers](src/main/ports/page-templates/server/README.md)
+use the shared layout files. The [definition servers](src/main/ports/definitions/server)
+serve the catalogue, partial and REST examples from `src/main/resources/specs/ui`.
+Start them from the demo module with the same SDK dependencies. Each entry
+lists the route to open. Data sources still require the corresponding demo APIs.
 
 ### Gallery
 
