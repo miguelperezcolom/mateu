@@ -6,9 +6,12 @@
 //
 // Per entry: the page loads with no console error, no error marker ("Unknown metadata type",
 // "Page not found", "Something went wrong"…), every example card shows something besides its title,
-// and "View code" opens the drawer with the code of the example. An entry that fails but declares a `knownIssue:` is
+// and "View code" opens the drawer with the code of the example, in each language tab on screen. An entry that fails but declares a `knownIssue:` is
 // REPORTED, not failed (KNOWN_BUGS=strict fails on them too). What an example does ON PURPOSE (a
 // 403 of a permissions demo, a down remote) is listed in the entry's `probeAllows:`.
+//
+// With RENDERER=<name> (vaadin-lit, vaadin-aura, primer, ui5, slds, redwood) the same checks run on
+// that renderer; without it, on the default one.
 //
 // Env: EXPLORER_URL (default http://localhost:${EXPLORER_PORT:-8640}), PROBE_ONLY=<substring of a
 // route>, PROBE_CONCURRENCY (4), PROBE_REPORT=<file> (a markdown summary), PLAYWRIGHT_FROM=<dir
@@ -25,6 +28,8 @@ const { chromium } = require('playwright')
 const EXPLORER = process.env.EXPLORER_URL || `http://localhost:${process.env.EXPLORER_PORT || 8640}`
 const strict = process.env.KNOWN_BUGS === 'strict'
 const only = process.env.PROBE_ONLY
+const renderer = process.env.RENDERER || ''
+const LANGUAGES = ['C#', 'TypeScript', 'Python', 'Rust']
 const concurrency = Number(process.env.PROBE_CONCURRENCY || 4)
 const manifest = resolve(here, '../target/explorer-entries.json')
 
@@ -57,8 +62,8 @@ const IGNORED_CONSOLE = [
 const browser = await chromium.launch()
 
 /** Deep text of the page and of every card, shadow roots and slots included. */
-const snapshot = (page) =>
-  page.evaluate(() => {
+const snapshot = (page, examples) =>
+  page.evaluate((examples) => {
     const textOf = (root) => {
       const out = []
       const walk = (n) => {
@@ -99,8 +104,31 @@ const snapshot = (page) =>
       n.childNodes.forEach(visit)
     }
     visit(document.body)
+    if (!cards.length) {
+      // another renderer: the card is what holds the example's title, whatever it is drawn with
+      const parentOf = (n) => n.assignedSlot || n.parentElement || n.getRootNode().host || null
+      const seek = (n, title) => {
+        if (n.nodeType === 1 && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim() === title)) {
+          for (let up = n; up; up = parentOf(up)) {
+            if (up.nodeType === 1 && (up.dataset?.mateuType === 'Card' || up.classList.contains('oj-panel'))) return up
+          }
+        }
+        for (const c of [...(n.shadowRoot ? n.shadowRoot.childNodes : []), ...n.childNodes]) {
+          const found = c.nodeType === 1 || c.nodeType === 11 ? seek(c, title) : null
+          if (found) return found
+        }
+        return null
+      }
+      for (const title of examples) {
+        const card = seek(document.body, title)
+        if (!card) continue
+        const r = card.getBoundingClientRect()
+        const body = textOf(card).split(' | ').filter((t) => t !== title && t !== 'View code').join(' | ')
+        cards.push({ title, body, visible: r.width > 0 && r.height > 0, height: r.height })
+      }
+    }
     return { text: textOf(document.body), cards }
-  })
+  }, examples)
 
 const probe = async (entry) => {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 2000 } })
@@ -120,26 +148,27 @@ const probe = async (entry) => {
   const problems = []
   let snap = { text: '', cards: [] }
   try {
-    await page.goto(`${EXPLORER}/${entry.route}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
+    await page.goto(`${EXPLORER}/${entry.route}${renderer ? '?renderer=' + renderer : ''}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
     // settle: the title is drawn, every example card has content (islands load on their own). Where
     // the examples are tabs, one is drawn at a time: each is opened in turn.
     const tabs = entry.tabs?.length ? entry.tabs : [null]
     for (const [i, tab] of tabs.entries()) {
       if (tab) {
-        await page.getByRole('tab', { name: tab, exact: true }).first().waitFor({ timeout: 25000 })
-        await page.getByRole('tab', { name: tab, exact: true }).first().click()
+        const handle = page.getByRole('tab', { name: tab, exact: true }).first()
+        await handle.waitFor({ timeout: 25000 })
+        await handle.click()
       }
       const titles = tab ? [entry.examples[i]] : entry.examples
       const until = Date.now() + 25000
       let now
       for (;;) {
         await page.waitForTimeout(500)
-        now = await snapshot(page)
+        now = await snapshot(page, titles)
         const ready = now.text.includes(entry.title) && titles.every((t) => cardOf(now, t)?.body)
         if (ready || Date.now() > until) break
       }
       await page.waitForTimeout(tab ? 500 : 1000) // late errors
-      now = await snapshot(page)
+      now = await snapshot(page, titles)
       snap = { text: now.text, cards: tab ? [...snap.cards, ...now.cards.filter((c) => c.title === titles[0])] : now.cards }
     }
   } catch (e) {
@@ -166,6 +195,23 @@ const probe = async (entry) => {
       const text = await code.textContent()
       if (text.length < 40 || text.includes('could not be read')) problems.push('the code is (almost) empty')
       if ((await code.locator('span').count()) === 0) problems.push('the code has no colours')
+      // each language on screen shows ITS code (those behind a strip's overflow menu are not opened)
+      let before = text
+      for (const language of LANGUAGES) {
+        const tab = page.getByRole('tab', { name: language, exact: true }).filter({ visible: true }).last()
+        if (!(await tab.count()) || (await tab.getAttribute('aria-selected')) === 'true') continue // the open one: read above
+        await tab.click({ timeout: 5000 })
+        const shown = () => page.locator('explorer-code-view pre code').filter({ visible: true }).first().textContent({ timeout: 1000 }).catch(() => '')
+        const limit = Date.now() + 8000
+        let now = await shown()
+        while ((now === before || now.length < 40) && Date.now() < limit) {
+          await page.waitForTimeout(100)
+          now = await shown()
+        }
+        if (now === before || now.length < 40) problems.push(`the ${language} tab does not show its code`)
+        before = now
+      }
+      await page.waitForTimeout(300) // late errors
     } catch (e) {
       problems.push(`View code: ${String(e.message).split('\n')[0]}`)
     }
@@ -186,7 +232,7 @@ function cardOf(snap, title) {
   return { ...card, body: card.body.trim().length > 0 || card.height > 120 }
 }
 
-console.log(`Explorer ${EXPLORER} · ${entries.length} entries · concurrency ${concurrency}`)
+console.log(`Explorer ${EXPLORER} · ${renderer || 'default'} · ${entries.length} entries · concurrency ${concurrency}`)
 const results = []
 const queue = [...entries]
 await Promise.all(
