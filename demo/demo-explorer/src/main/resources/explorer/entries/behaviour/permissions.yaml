@@ -33,6 +33,8 @@ description: |
 probeAllows: ["status of 403"]   # done on purpose (see the description)
 
   The four SDK servers load this shared definition at `/explorer/behaviour/permissions/yaml-payroll` from the demo directory. The Java role switcher is separate.
+
+  The native payroll forms use the roles supplied by the host. The Java demo adds a role picker and an identity display.
 examples:
   - title: The role switcher (an app with an @AppContext selector)
     java: io.mateu.explorer.examples.behaviour.permissions.RoleSwitcher
@@ -44,6 +46,10 @@ examples:
 pages:
   - {route: x/behaviour/permissions/yaml, layout: explorer/behaviour/permissions/yaml-payroll.yaml}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/permissions/PayrollRecord.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/permissions/payroll_record.ts}
+  - {label: "Python", path: src/main/ports/behaviour/permissions/payroll_record.py}
+  - {label: "Rust", path: src/main/ports/behaviour/permissions/payroll_record.rs}
   - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
   - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
   - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
