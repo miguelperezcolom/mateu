@@ -18,6 +18,10 @@ examples:
   - title: Shipments
     java: io.mateu.explorer.examples.behaviour.columnwidths.Shipments
 code:
+  - {label: "C#", path: src/main/ports/behaviour/column-widths/Shipments.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/column-widths/column-widths.ts}
+  - {label: "Python", path: src/main/ports/behaviour/column-widths/shipments.py}
+  - {label: "Rust", path: src/main/ports/behaviour/column-widths/shipments.rs}
   - {label: "Java · test", path: target/contract-sources/listing-column-options/fixture.java}
   - {label: "C# · test", path: target/contract-sources/listing-column-options/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/listing-column-options/fixture.ts}
