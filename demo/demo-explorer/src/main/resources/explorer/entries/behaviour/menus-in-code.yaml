@@ -16,10 +16,16 @@ description: |
 
   [Compare the app-in-code test](/explorer/contracts.html#app-in-code) in five languages.
   The test tabs show excerpts from a separate conformance example.
+
+  Rust declares the parameterized route on the page. The other ports use route suppliers.
 examples:
   - title: A chain whose hotels come from data
     java: io.mateu.explorer.examples.behaviour.menusincode.HotelChainPreview
 code:
+  - {label: "C#", path: src/main/ports/behaviour/menus-in-code/HotelChainApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/menus-in-code/menus-in-code.ts}
+  - {label: "Python", path: src/main/ports/behaviour/menus-in-code/hotel_chain_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/menus-in-code/hotel_chain_app.rs}
   - {label: "Java · test", path: target/contract-sources/app-in-code/fixture.java}
   - {label: "C# · test", path: target/contract-sources/app-in-code/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/app-in-code/fixture.ts}
