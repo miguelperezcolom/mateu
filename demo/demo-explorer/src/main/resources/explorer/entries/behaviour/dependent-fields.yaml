@@ -17,11 +17,13 @@ examples:
   - title: An order line
     java: io.mateu.explorer.examples.behaviour.dependentfields.OrderLineForm
 code:
+  - {label: "C#", path: src/main/ports/behaviour/dependent-fields/OrderLineForm.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/dependent-fields/order-line.ts}
+  - {label: Python, path: src/main/ports/behaviour/dependent-fields/order_line_form.py}
+  - {label: "Rust", path: src/main/ports/behaviour/dependent-fields/order_line_form.rs}
   - {label: "Java · response", path: target/contract-sources/wire-dependent-fields/ResponseTest.java}
   - {label: "C# · response", path: target/contract-sources/wire-dependent-fields/ResponseTest.cs}
   - {label: "TypeScript · response", path: target/contract-sources/wire-dependent-fields/ResponseTest.ts}
   - {label: "Python · response", path: target/contract-sources/wire-dependent-fields/ResponseTest.py}
   - {label: "Rust · response", path: target/contract-sources/wire-dependent-fields/ResponseTest.rs}
-  - {label: "C#", path: src/main/ports/behaviour/dependent-fields/OrderLineForm.cs}
-  - {label: Python, path: src/main/ports/behaviour/dependent-fields/order_line_form.py}
 wireCheck: ["type", "OnValueChange"]
