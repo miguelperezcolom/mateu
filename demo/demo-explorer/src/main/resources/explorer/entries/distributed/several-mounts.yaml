@@ -19,10 +19,16 @@ description: |
 
   The five layout tests check the shared CLIENT declaration at the default demo URLs.
   Only the live setup exercises the remote and its browser or server policies.
+
+  The ports build MicroFrontend components for the default demo mounts. The two mounts must already be running.
 examples:
   - title: Each mount's own welcome route, embedded
     java: io.mateu.explorer.examples.distributed.severalmounts.SeveralMounts
 code:
+  - {label: "C#", path: src/main/ports/distributed/several-mounts/SeveralMounts.cs}
+  - {label: "TypeScript", path: src/main/ports/distributed/several-mounts/several-mounts-page.ts}
+  - {label: "Python", path: src/main/ports/distributed/several-mounts/several_mounts_page.py}
+  - {label: "Rust", path: src/main/ports/distributed/several-mounts/several_mounts_page.rs}
   - {label: "YAML · layout", path: src/main/ports/distributed/several-mounts/specs/ui/page.yaml}
   - {label: "Java · layout", path: src/main/ports/distributed/several-mounts/SeveralMountsTest.java}
   - {label: "C# · layout", path: src/main/ports/distributed/several-mounts/SeveralMountsTest.cs}
