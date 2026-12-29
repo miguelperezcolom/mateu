@@ -15,16 +15,22 @@ description: |
   single-component partial used twice.
 
   The five tests open the same YAML page and check the content that replaces the partial.
+
+  The four SDK servers load this shared definition at `/explorer/behaviour/partials/order` from the demo directory.
 examples:
   - title: "Partials spliced into a page"
     route: x/behaviour/partials/order
 pages:
   - {route: x/behaviour/partials/order, layout: explorer/behaviour/partials/order.yaml}
 code:
-  - {label: "YAML · address-block.yaml (a list partial)", path: src/main/resources/specs/ui/explorer/behaviour/partials/address-block.yaml}
-  - {label: "YAML · legal-notice.yaml (a one-component partial)", path: src/main/resources/specs/ui/explorer/behaviour/partials/legal-notice.yaml}
-  - {label: "Java", path: src/main/ports/behaviour/partials/AddressTest.java}
   - {label: "C#", path: src/main/ports/behaviour/partials/AddressTest.cs}
   - {label: "TypeScript", path: src/main/ports/behaviour/partials/address.ts}
   - {label: "Python", path: src/main/ports/behaviour/partials/address.py}
   - {label: "Rust", path: src/main/ports/behaviour/partials/address.rs}
+  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
+  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
+  - {label: "YAML · address-block.yaml (a list partial)", path: src/main/resources/specs/ui/explorer/behaviour/partials/address-block.yaml}
+  - {label: "YAML · legal-notice.yaml (a one-component partial)", path: src/main/resources/specs/ui/explorer/behaviour/partials/legal-notice.yaml}
+  - {label: "Java", path: src/main/ports/behaviour/partials/AddressTest.java}
