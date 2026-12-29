@@ -19,10 +19,12 @@ examples:
 pages:
   - {route: "x/behaviour/peer-nav/guests/:id", viewModel: io.mateu.explorer.examples.behaviour.peernav.GuestRecord}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/peer-nav/GuestRecord.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/peer-nav/guest-record.ts}
+  - {label: Python, path: src/main/ports/behaviour/peer-nav/guest_record.py}
+  - {label: "Rust", path: src/main/ports/behaviour/peer-nav/guest_record.rs}
   - {label: "Java · test", path: target/contract-sources/peer-nav/fixture.java}
   - {label: "C# · test", path: target/contract-sources/peer-nav/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/peer-nav/fixture.ts}
   - {label: "Python · test", path: target/contract-sources/peer-nav/fixture.py}
   - {label: "Rust · test", path: target/contract-sources/peer-nav/fixture.rs}
-  - {label: "C#", path: src/main/ports/behaviour/peer-nav/GuestRecord.cs}
-  - {label: Python, path: src/main/ports/behaviour/peer-nav/guest_record.py}
