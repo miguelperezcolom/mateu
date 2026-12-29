@@ -15,6 +15,8 @@ description: |
     in the browser, for static bundles. An unknown name renders a placeholder.
 
   The five tests open the same YAML page and check the content that replaces the partial.
+
+  The four SDK servers load this shared definition at `/explorer/components/partial/hours-page` from the demo directory.
 examples:
   - title: Shared layout test
     java: io.mateu.explorer.examples.components.partial.DeclaredHours
@@ -26,12 +28,16 @@ examples:
     java: io.mateu.explorer.examples.components.partial.MuseumInfo
     embed: inline
 code:
-  - {label: "Shared page", path: src/main/resources/specs/ui/explorer/components/partial/hours-page.yaml}
-  - {label: "The partial (YAML)", path: src/main/resources/specs/ui/explorer/components/partial/opening-hours.yaml}
-  - {label: "The catalogue (Java)", path: src/main/java/io/mateu/explorer/examples/components/partial/BusinessComponents.java}
-  - {label: "Java", path: src/main/ports/components/partial/HoursTest.java}
   - {label: "C#", path: src/main/ports/components/partial/HoursTest.cs}
   - {label: "TypeScript", path: src/main/ports/components/partial/hours.ts}
   - {label: "Python", path: src/main/ports/components/partial/hours.py}
   - {label: "Rust", path: src/main/ports/components/partial/hours.rs}
+  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
+  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
+  - {label: "Shared page", path: src/main/resources/specs/ui/explorer/components/partial/hours-page.yaml}
+  - {label: "The partial (YAML)", path: src/main/resources/specs/ui/explorer/components/partial/opening-hours.yaml}
+  - {label: "The catalogue (Java)", path: src/main/java/io/mateu/explorer/examples/components/partial/BusinessComponents.java}
+  - {label: "Java", path: src/main/ports/components/partial/HoursTest.java}
 doc: https://mateu.io/java-ui-definition/component-catalogue/
