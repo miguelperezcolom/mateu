@@ -20,20 +20,21 @@ description: |
   The layout tests open the shared YAML and check for `Orders over REST` in the response.
   They do not execute browser actions or call the demo API.
 
-  The four SDK servers load this shared definition at `/explorer/behaviour/rest-listing/check` from the demo directory. Run ExplorerDemoApi separately for live data.
+  The four SDK servers use the shared YAML as the complete screen definition at `/explorer/behaviour/rest-listing/check` from the demo directory. Run ExplorerDemoApi separately for live data.
 examples:
   - title: Orders over REST
     yaml: specs/ui/explorer/behaviour/rest-listing/orders.yaml
 code:
-  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
-  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
-  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
-  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
-  - {label: "Java · layout", path: src/main/ports/behaviour/rest-listing/RestListingTest.java}
-  - {label: "C# · layout", path: src/main/ports/behaviour/rest-listing/RestListingTest.cs}
-  - {label: "TypeScript · layout", path: src/main/ports/behaviour/rest-listing/rest_listing.ts}
-  - {label: "Python · layout", path: src/main/ports/behaviour/rest-listing/rest_listing.py}
-  - {label: "Rust · layout", path: src/main/ports/behaviour/rest-listing/rest_listing.rs}
+  - {label: "C#", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "TypeScript", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Python", path: src/main/ports/definitions/server/app.py}
+  - {label: "Rust", path: src/main/ports/definitions/server/main.rs}
+  - {label: "Java · routes", path: src/main/java/io/mateu/explorer/ExplorerRoutes.java}
+  - {label: "Java · layout test", path: src/main/ports/behaviour/rest-listing/RestListingTest.java}
+  - {label: "C# · layout test", path: src/main/ports/behaviour/rest-listing/RestListingTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/behaviour/rest-listing/rest_listing.ts}
+  - {label: "Python · layout test", path: src/main/ports/behaviour/rest-listing/rest_listing.py}
+  - {label: "Rust · layout test", path: src/main/ports/behaviour/rest-listing/rest_listing.rs}
   - {label: "YAML · test page", path: src/main/resources/specs/ui/explorer/behaviour/rest-listing/check.yaml}
   - {label: OrdersSource.java, path: src/main/java/io/mateu/explorer/examples/behaviour/restlisting/OrdersSource.java}
   - {label: OrdersApi.java, path: src/main/java/io/mateu/explorer/examples/behaviour/restlisting/OrdersApi.java}
