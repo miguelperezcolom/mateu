@@ -81,6 +81,8 @@ export default defineConfig({
 					label: 'Start here',
 					items: [
 						{ slug: 'mateu-about/what-is-mateu', label: 'What is Mateu' },
+						{ slug: 'mateu-about/why-mateu', label: 'Why Mateu' },
+						{ slug: 'mateu-about/comparison', label: 'Mateu vs JavaScript, module federation and AI' },
 						{ slug: 'start-here/whats-new', label: "What's new in 3.0" },
 						{ slug: 'start-here/videos', label: 'Videos' },
 						{ label: 'Mateu Explorer (live) ↗', link: 'https://explorer.mateu.io', attrs: { target: '_blank', rel: 'noopener' } },
@@ -99,10 +101,8 @@ export default defineConfig({
 							label: 'About the project',
 							collapsed: true,
 							items: [
-								{ slug: 'mateu-about/why-mateu', label: 'Why Mateu' },
 								{ slug: 'when-to-use-mateu' },
 								{ slug: 'use-cases' },
-								{ slug: 'mateu-about/comparison' },
 								{ slug: 'mateu-about/comparison-low-code', label: 'Mateu vs Visual Builders' },
 								{ slug: 'mateu-about/mateu-and-ai', label: 'Mateu and AI' },
 								{ slug: 'mateu-about/portability-and-exit', label: 'Portability & exit strategy' },

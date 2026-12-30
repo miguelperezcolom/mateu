@@ -4,7 +4,7 @@ description: "Define business UIs once, agnostically: one model, authored as YAM
 template: splash
 hero:
   title: Mateu
-  tagline: "Define business UIs once. Author the model as YAML, in a visual editor, or in Java, C# or Python. Render it on the web, on phones and on the desktop. Serve it from any backend — or from a CDN with no backend at all."
+  tagline: "Your service already knows what it does. With Mateu, it can show it too. Business UIs with no API just for the screen, no frontend project, and every application looking and behaving like the same product."
   actions:
     - text: Get started
       link: /start-here/choose-your-path/
@@ -23,6 +23,48 @@ import YouTube from '../../components/YouTube.astro';
 <YouTube id="eNJJ282CS0Y" title="Mateu — declare your UI once, render it everywhere" wide />
 
 <p style={{ textAlign: 'center', fontSize: 'var(--sl-text-sm)', marginTop: '.6rem' }}>Every screen in it is real. <a href="/reel.html">Play the interactive version</a> · <a href="https://youtu.be/eNJJ282CS0Y">Watch on YouTube</a> · <a href="https://youtu.be/wBJVq_LYFZo">En español</a> · <a href="/start-here/videos/">All the videos</a> · <a href="https://www.youtube.com/playlist?list=PLcKXSCrdEeCI">Deep dives</a></p>
+
+## Why choose it
+
+Most business applications end up as two applications:
+
+```text
+backend → API → frontend → duplicated model → duplicated validation
+```
+
+AI writes that second application faster, but somebody still has to review it, update it and keep it
+in step with the first. Mateu removes it.
+
+<CardGrid>
+  <Card title="No API just for the screen" icon="approve-check">
+    A screen calls your use cases directly. The endpoints, DTOs, client and repeated validation that
+    only existed to feed it are not written at all. Your APIs stay for the systems that need them.
+  </Card>
+  <Card title="No frontend to look after" icon="seti:html">
+    You declare what a screen contains. There is no JavaScript project to build, upgrade and secure
+    for each application.
+  </Card>
+  <Card title="Every application, one look" icon="star">
+    One renderer draws all the screens, so they match without a style guide that somebody has to
+    enforce, whoever or whatever wrote them.
+  </Card>
+  <Card title="Distributed by design" icon="puzzle">
+    Each service ships its own screens, and one application [brings them
+    together](/mateu-about/ui-federation/). What travels is a description of the screen, not a
+    JavaScript bundle, so there are no shared library versions to agree on.
+  </Card>
+  <Card title="The usual problems, already solved" icon="setting">
+    Listings, filters, forms, wizards, menus, translations and accessibility come with it. You spend
+    the time on what is yours.
+  </Card>
+  <Card title="And when is it not for you?" icon="information">
+    When the interface *is* the product, or your screens are nothing like forms, lists and processes.
+    [When to use Mateu](/when-to-use-mateu/) says so plainly.
+  </Card>
+</CardGrid>
+
+Choosing between this and a JavaScript framework with module federation and AI?
+[Here is the comparison](/mateu-about/comparison/#a-javascript-framework-module-federation-and-ai).
 
 ## The same screen, everywhere
 
@@ -46,18 +88,7 @@ Open them: they are live.
   @media (max-width: 50rem) { .mateu-surfaces { grid-template-columns: 1fr; } .mateu-surfaces a.phone { max-width: 16rem; margin: 0 auto; } }
 `}</style>
 
-## The problem
-
-Most business applications end up as two applications:
-
-```text
-backend → API → frontend → duplicated model → duplicated validation
-```
-
-That means duplicated concepts, duplicated validation, glue code, and one more project to keep
-alive.
-
-## The Mateu approach
+## How it works
 
 ```text
 model (YAML · visual editor · Java · C# · Python) → one wire model → browser · phone · desktop
@@ -81,9 +112,9 @@ repository, reviewed and released like any other code — not a project in someb
     [A backend](/deploy/) in Java (5 frameworks), .NET or Python (TypeScript and Rust in preview) — or a
     [static bundle](/deploy/static-bundle/) on a CDN with no backend.
   </Card>
-  <Card title="Compose it" icon="puzzle">
-    [Federate](/mateu-about/ui-federation/) UIs owned by different teams and domains into one
-    console.
+  <Card title="Put it inside something else" icon="external">
+    Mateu screens [embed](/when-to-use-mateu/#embedded-business-modules) in an application you already
+    have, so you can start with one screen.
   </Card>
 </CardGrid>
 
