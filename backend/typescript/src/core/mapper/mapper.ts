@@ -4,6 +4,7 @@
 import type { LinkSupplier } from "../../uidl/components.js";
 import { declaredSource, sourceForClient } from "../declaredSources.js";
 import { Exporters } from "../export.js";
+import type { RestDataSource } from "../restSources.js";
 import { callerHolds, isLocked, leftEnabled, leftOpen, mayReadField, mayReadIn, readableState } from "../fieldAccess.js";
 import { ofNestedForm } from "../nestedState.js";
 import { gridRows, readable } from "../heldValues.js";
@@ -1546,7 +1547,7 @@ export class Mapper {
         if (v !== undefined && v !== null) children = [...children, ...(Array.isArray(v) ? v : [v]).map((x) => this.mapComponent(x as Component))];
         continue;
       }
-      props[k] = this.mapProp(v);
+      props[k] = this.mapProp(v, k);
     }
     if ((wireType === "Dialog" || wireType === "Drawer") && "bind" in props) this.bindOverlay(props);
     const special = this.specialMetadata(wireType, c as Component, props, children);
@@ -1580,7 +1581,9 @@ export class Mapper {
     props["footer"] = this.mapComponent(new HorizontalLayout({ content: content as Component[], spacing: true, style: "width: 100%; justify-content: flex-end;" }));
   }
 
-  private mapProp(v: unknown): unknown {
+  /** `key`: the property it is the value of. A REST source goes as the client may see it. */
+  private mapProp(v: unknown, key = "", inAction = false): unknown {
+    if ((key.endsWith("Source") || (inAction && key === "source")) && v && typeof v === "object" && !Array.isArray(v) && !isComponent(v)) return sourceForClient(v as RestDataSource);
     if (v instanceof Component || isComponent(v)) return this.mapComponent(v as Component);
     if (Array.isArray(v)) return v.map((x) => this.mapProp(x));
     if (v instanceof Date) return toWire(undefined, v);
@@ -1589,12 +1592,12 @@ export class Mapper {
       const theirs = readable(this, undefined, v, (same) => same);
       if (theirs !== v) return theirs;
       const out: Json = {};
-      for (const [k, x] of Object.entries(v)) out[k] = this.mapProp(x);
+      for (const [k, x] of Object.entries(v)) out[k] = this.mapProp(x, k, key === "restAction");
       return out;
     }
     if (v && typeof v === "object") {
       const out: Json = {};
-      for (const [k, x] of Object.entries(v)) out[k] = this.mapProp(x);
+      for (const [k, x] of Object.entries(v)) out[k] = this.mapProp(x, k, key === "restAction");
       return out;
     }
     return v;
