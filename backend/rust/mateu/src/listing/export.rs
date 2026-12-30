@@ -4,7 +4,6 @@ use super::lists::Served;
 use crate::Model;
 use crate::component::Json;
 use crate::core::increment::Increment;
-use crate::core::view::title_of;
 use crate::effect::{ActionError, Forbidden, UiCommand, UserError};
 use crate::export::{ExportColumn, ExportFormat, ListingExport};
 use serde_json::{Value, json};
@@ -45,7 +44,7 @@ impl Served<'_> {
         let Some((row, search_text, mut rows)) = self.found(list, state, MAX_ROWS).await? else { return Ok(Increment::default()) };
         rows.truncate(MAX_ROWS);
         let columns = self.shown_columns(&drawing, row).map(|f| ExportColumn { id: f.id.into(), label: drawing.label(None, f) }).collect();
-        let listing = ListingExport { format, title: drawing.t(&title_of(list)), columns, rows, search_text };
+        let listing = ListingExport { format, title: drawing.title_of(list), columns, rows, search_text };
         let file = exporter.export(&listing).await?;
         let name = file.filename.unwrap_or_else(|| format.filename().into());
         let media_type = file.media_type.unwrap_or_else(|| format.media_type().into());
