@@ -68,7 +68,7 @@ pub use hooks::{AppPage, AppShell, LookupPage, MenuEntry, Page};
 pub use live::Live;
 pub use mateu_macros::{Choices, actions, model, ui};
 pub use model::{AnyField, Facets, FieldValue, Model, Running};
-pub use wizard::{SkipButton, Wizard};
+pub use wizard::{Draftable, SkipButton, Wizard};
 
 /// The examples of the README, compiled and run with the tests.
 #[cfg(doctest)]
@@ -86,7 +86,7 @@ pub mod prelude {
         AuditEntry, AuditFilters, Audited, Bar, Creatable, Crud, Deletable, Editable, Found, Hero, List, ListLook, Navigable, NoFilters, Offer, Query, Sort,
     };
     pub use crate::{Choices, FieldValue, Identity, Mateu, RequestContext, actions, model, parts, ui, wire};
-    pub use crate::{CollectionBadge, CollectionDetail, EditableView, SkipButton, Wizard};
+    pub use crate::{CollectionBadge, CollectionDetail, Draftable, EditableView, SkipButton, Wizard};
 }
 
 /// For the macros' output only.

@@ -46,6 +46,7 @@ pub struct Facets<'a> {
     pub app: Option<&'a dyn AppPage>,
     pub listing: Option<&'a dyn crate::listing::AnyListing>,
     pub wizard: Option<&'a dyn crate::wizard::Wizard>,
+    pub draftable: Option<&'a dyn crate::wizard::AnyDraftable>,
     pub crud: Option<&'a dyn crate::listing::AnyCrud>,
     pub navigable: Option<&'a dyn crate::listing::AnyNavigable>,
     pub editable: Option<&'a dyn crate::listing::AnyEditable>,

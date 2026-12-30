@@ -257,6 +257,7 @@ const FACETS: &[&str] = &[
     "app",
     "listing",
     "wizard",
+    "draftable",
     "crud",
     "navigable",
     "editable",

@@ -1,12 +1,13 @@
 //! A wizard on the wire: where the user is, the fields of the step and the buttons to leave it.
 
-use super::{STEP, SkipButton, Wizard};
+use super::{AnyDraftable, SAVE_AND_CLOSE, SAVE_DRAFT, STEP, SkipButton, Wizard};
 use crate::Model;
 use crate::core::build::{Node, new_id, obj, on, said};
 use crate::core::drawing::Drawing;
 use crate::core::request::Rq;
 use crate::core::state::SEAL;
 use crate::core::view::{title_of, wire_action};
+use crate::listing::Offer;
 use crate::meta::{ActionMeta, FieldMeta, TypeMeta};
 use serde_json::{Value, json};
 
@@ -35,7 +36,11 @@ impl Steps {
     pub fn applies(&self, wizard: &dyn Wizard, step: i64) -> bool {
         step > self.last() || wizard.step_applies(step)
     }
-    fn applicable(&self, wizard: &dyn Wizard) -> Vec<i64> {
+    /// The one with nothing to fill in.
+    pub fn is_result(&self, step: i64) -> bool {
+        self.completion.is_some() && self.total > 1 && step == self.total
+    }
+    pub fn applicable(&self, wizard: &dyn Wizard) -> Vec<i64> {
         (1..=self.last()).filter(|s| self.applies(wizard, *s)).collect()
     }
     pub fn applicable_until(&self, page: &dyn Model, step: i64) -> Vec<i64> {
@@ -72,7 +77,7 @@ impl Drawing<'_> {
         let steps = Steps::of(meta);
         let step = self.step.unwrap_or(1).clamp(1, steps.total);
         let has_result = steps.completion.is_some() && steps.total > 1;
-        let is_result = has_result && step == steps.total;
+        let is_result = steps.is_result(step);
         let look = meta.wizard.clone().unwrap_or_default();
         let kind = look.progress.as_deref().unwrap_or("bar");
         let title = Node::new("Text", json!({"text": self.t(&title_of(page)), "container": "h2"})).style("margin: 0;").done();
@@ -115,7 +120,7 @@ impl Drawing<'_> {
             Some("accumulative") => self.answers_so_far(page, wizard, &steps, step).into_iter().chain([card()]).collect(),
             _ => vec![card()],
         };
-        let buttons = if is_result { vec![] } else { self.step_buttons(wizard, &steps, step, (look.back.as_deref(), look.next.as_deref())) };
+        let buttons = if is_result { vec![] } else { self.step_buttons(wizard, facets.draftable, &steps, step, (look.back.as_deref(), look.next.as_deref())) };
         body.push(Node::new("HorizontalLayout", json!({"justification": "END"})).children(buttons).style("margin-top: 1rem;").done());
 
         let stacked = |children: Vec<Value>| Node::new("VerticalLayout", json!({})).children(children).style("width: 100%").done();
@@ -224,7 +229,14 @@ impl Drawing<'_> {
         said(Some(&text)).map(String::from)
     }
 
-    fn step_buttons(&self, wizard: &dyn Wizard, steps: &Steps, step: i64, (back, next): (Option<&str>, Option<&str>)) -> Vec<Value> {
+    fn step_buttons(
+        &self,
+        wizard: &dyn Wizard,
+        drafts: Option<&dyn AnyDraftable>,
+        steps: &Steps,
+        step: i64,
+        (back, next): (Option<&str>, Option<&str>),
+    ) -> Vec<Value> {
         let button = |label: &str, id: &str, style: Option<&str>| {
             Node::new("Button", json!({"label": self.t(label), "actionId": id, "buttonStyle": style, "color": "normal"})).done()
         };
@@ -244,6 +256,15 @@ impl Drawing<'_> {
                 skip["metadata"]["disabled"] = true.into();
             }
             out.push(skip);
+        }
+        for (label, id) in [("Save", SAVE_DRAFT), ("Save and close", SAVE_AND_CLOSE)] {
+            let Some(offer) = drafts.map(|d| d.button(id)).filter(|offer| *offer != Offer::Off) else { continue };
+            let mut save = button(label, id, None);
+            save["id"] = id.into();
+            if offer == Offer::Disabled {
+                save["metadata"]["disabled"] = true.into();
+            }
+            out.push(save);
         }
         if let Some(action) = steps.completion.filter(|_| steps.offered_early(wizard, step)) {
             out.push(completion(action, None));
@@ -265,7 +286,11 @@ impl Drawing<'_> {
             out.push(wire_action(action.id, Some(action), true).into());
         }
         if !is_result {
-            out.extend([plain("skip", false), plain("back", false)]);
+            out.push(plain("skip", false));
+            if page.facets().draftable.is_some() {
+                out.extend([plain(SAVE_DRAFT, false), plain(SAVE_AND_CLOSE, false)]);
+            }
+            out.push(plain("back", false));
         }
         out.extend(self.inner_actions(page).into_iter().map(Value::from));
         out

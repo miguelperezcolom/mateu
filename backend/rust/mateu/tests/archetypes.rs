@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use std::sync::Mutex;
 
 fn server() -> Mateu {
-    let mateu = Mateu::new().page::<Booking>().page::<InvoicePage>().page::<LockedPage>().page::<Rooms>().page::<Board>();
+    let mateu = Mateu::new().page::<Booking>().page::<InvoicePage>().page::<LockedPage>().page::<Rooms>().page::<Board>().page::<Onboarding>().page::<Shut>();
     mateu.log(|_| {}).build().unwrap()
 }
 
@@ -251,4 +251,120 @@ impl Default for Board {
 async fn a_dashboard_leaves_out_what_the_caller_may_not_see() {
     let answer = ask(json!({"route": "/board"})).await.to_string();
     assert!(answer.contains("87%") && !answer.contains("31%"));
+}
+
+// Each test has a thread of its own.
+thread_local! {
+    static DRAFTS: std::cell::RefCell<Vec<(String, u8)>> = const { std::cell::RefCell::new(vec![]) };
+    static CLOSE: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
+}
+
+#[ui("/onboarding")]
+#[derive(Default)]
+struct Onboarding {
+    #[field(required, step = 1)]
+    name: String,
+    #[field(required, step = 2)]
+    age: u8,
+    #[field(step = 3)]
+    notes: String,
+}
+impl Wizard for Onboarding {}
+impl Draftable for Onboarding {
+    async fn save_draft(&self) -> Result<Effect, ActionError> {
+        DRAFTS.with_borrow_mut(|d| d.push((self.name.clone(), self.age)));
+        Ok(if self.name == "full" { Message::error("The disk is full").into() } else { Effect::None })
+    }
+    fn close_draft(&self) -> Effect {
+        match CLOSE.get() {
+            Some(route) if route.starts_with('/') => Effect::navigate(route),
+            Some(text) => Message::info(text).into(),
+            None => Effect::None,
+        }
+    }
+    async fn resume_step(&self) -> Result<Option<i64>, ActionError> {
+        Ok(DRAFTS.with_borrow(|d| d.last().map(|(name, _)| if name == "far" { 9 } else { 2 })))
+    }
+}
+
+#[ui("/shut")]
+#[derive(Default)]
+struct Shut {
+    #[field(step = 1)]
+    name: String,
+    #[field(step = 2)]
+    email: String,
+}
+impl Wizard for Shut {}
+impl Draftable for Shut {
+    async fn save_draft(&self) -> Result<Effect, ActionError> {
+        DRAFTS.with_borrow_mut(|d| d.push(("shut".into(), 0)));
+        Ok(Effect::None)
+    }
+    fn save_draft_button(&self) -> Offer {
+        Offer::Disabled
+    }
+    fn save_and_close_button(&self) -> Offer {
+        Offer::Off
+    }
+}
+
+async fn draft(route: &str, action: &str, state: Value) -> Value {
+    ask(json!({"route": route, "actionId": action, "componentState": state})).await
+}
+fn kinds(answer: &Value) -> Vec<(&str, &Value)> {
+    answer["commands"].as_array().unwrap().iter().map(|c| (c["type"].as_str().unwrap(), &c["data"])).collect()
+}
+
+#[tokio::test]
+async fn a_draft_is_kept_as_it_is() {
+    let drawn = ask(json!({"route": "/onboarding"})).await;
+    assert_eq!((&button(&drawn, "saveDraft").unwrap()["label"], &button(&drawn, "saveAndClose").unwrap()["label"]), (&json!("Save"), &json!("Save and close")));
+    let ids = drawn["fragments"][0]["component"]["actions"].as_array().unwrap().iter().map(|a| a["id"].as_str().unwrap()).collect::<Vec<_>>();
+    assert_eq!(ids, ["next", "skip", "saveDraft", "saveAndClose", "back"]);
+    assert!(button(&ask(json!({"route": "/booking"})).await, "saveDraft").is_none());
+    let saved = draft("/onboarding", "saveDraft", json!({"__step": 1})).await;
+    assert_eq!((&saved["messages"][0]["text"], kinds(&saved)), (&json!("Draft saved"), vec![]));
+    assert_eq!(DRAFTS.take(), [(String::new(), 0)]);
+    // 300 is no `u8`: kept, it would be another number.
+    let lost = draft("/onboarding", "saveDraft", json!({"__step": 2, "name": "Ann", "age": 300})).await;
+    assert!(lost["messages"][0]["text"].as_str().unwrap().contains("age") && DRAFTS.take().is_empty());
+}
+
+#[tokio::test]
+async fn a_draft_is_left_where_its_wizard_says() {
+    let nothing = Value::Null;
+    for (close, route) in [(None, "/"), (Some("/people"), "/people")] {
+        CLOSE.set(close);
+        let left = draft("/onboarding", "saveAndClose", json!({"__step": 1, "name": "Ann"})).await;
+        assert_eq!(kinds(&left), [("MarkAsClean", &nothing), ("NavigateTo", &json!(route))]);
+    }
+    CLOSE.set(Some("Kept for later"));
+    let left = draft("/onboarding", "saveAndClose", json!({"__step": 1})).await;
+    assert_eq!((left["messages"].as_array().unwrap().len(), &left["messages"][0]["text"]), (1, &json!("Kept for later")));
+    // It was not kept: the user stays with what they wrote.
+    let stays = draft("/onboarding", "saveAndClose", json!({"__step": 1, "name": "full"})).await;
+    assert_eq!((&stays["messages"][0]["text"], kinds(&stays)), (&json!("The disk is full"), vec![]));
+}
+
+#[tokio::test]
+async fn a_draft_is_taken_up_where_it_was_left() {
+    let at = |answer: &Value| answer["fragments"][0]["state"]["__step"].clone();
+    assert_eq!(at(&draft("/onboarding", "", json!({})).await), 1);
+    draft("/onboarding", "saveDraft", json!({"__step": 2, "name": "Ann"})).await;
+    assert_eq!(at(&draft("/onboarding", "", json!({})).await), 2);
+    assert_eq!(at(&draft("/onboarding", "", json!({"__step": 1})).await), 1);
+    DRAFTS.with_borrow_mut(|d| d.push(("far".into(), 0)));
+    assert_eq!(at(&draft("/onboarding", "", json!({})).await), 1);
+}
+
+#[tokio::test]
+async fn a_draft_that_is_not_offered_is_not_kept() {
+    let drawn = ask(json!({"route": "/shut"})).await;
+    assert_eq!(button(&drawn, "saveDraft").unwrap()["disabled"], true);
+    assert!(button(&drawn, "saveAndClose").is_none());
+    for action in ["saveDraft", "saveAndClose"] {
+        draft("/shut", action, json!({"__step": 1})).await;
+    }
+    assert!(DRAFTS.take().is_empty());
 }

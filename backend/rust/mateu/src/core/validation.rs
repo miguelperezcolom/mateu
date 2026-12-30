@@ -13,7 +13,7 @@ use std::collections::HashMap;
 pub const TITLE: &str = "There are validation errors";
 const OPEN_LENGTH: i64 = 2_147_483_647;
 pub const REQUIRED: &str = "Cannot be empty";
-const NOT_READ: &str = "Not a valid value";
+pub const NOT_READ: &str = "Not a valid value";
 const MAX_DEPTH: usize = 8;
 
 fn plain(n: f64) -> String {
