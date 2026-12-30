@@ -25,7 +25,9 @@ pub fn router(mateu: Mateu) -> Router {
 fn routes(mateu: Mateu, all: bool) -> Router {
     let base = mateu.http_options().base_url.trim_matches('/').to_string();
     let base = if base.is_empty() { base } else { format!("/{base}") };
+    let being_written = mateu.dev().is_some();
     let router = Router::new().route(&format!("{base}/mateu/v3/{{*rest}}"), axum::routing::any(serve));
+    let router = if being_written { router.route(&format!("{base}/mateu/dev/{{*rest}}"), axum::routing::any(serve)) } else { router };
     let router = if all { router.fallback(serve) } else { router };
     router.with_state(Http::new(mateu))
 }

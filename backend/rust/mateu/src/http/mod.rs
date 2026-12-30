@@ -12,6 +12,7 @@ pub(crate) use uploads::{Uploads, digest_of};
 
 use crate::Mateu;
 use crate::context::{Identity, RequestContext};
+use crate::core::dev::{EVENTS, Events, RELOAD};
 use crate::core::errors;
 use crate::core::live::{Stream, UPDATES, event};
 use crate::effect::Forbidden;
@@ -30,6 +31,8 @@ pub const IDEMPOTENCY_KEY: &str = "Idempotency-Key";
 pub const SESSION: &str = "X-Session-Id";
 /// The proof that the user confirmed who they are.
 pub const STEP_UP: &str = "X-Mateu-Step-Up";
+/// What there is only while the application is being written.
+const DEV: &str = "/mateu/dev/";
 /// The largest body that is read.
 pub const MAX_BODY: usize = 10 * 1024 * 1024;
 
@@ -217,6 +220,13 @@ impl Http {
                 _ if request.method == "GET" && api.is_some_and(|api| api.starts_with("documents/")) => {
                     self.document(&request, &api.unwrap_or_default()["documents/".len()..]).await
                 }
+                (None, method)
+                    if self.mateu.dev().is_some() && (path.starts_with(DEV) || path.strip_prefix(&self.base_url).is_some_and(|p| p.starts_with(DEV))) =>
+                {
+                    let (told, stream) = self.while_written(&request, &path, method);
+                    rest = stream.map_or(Rest::Nothing, |events| Rest::Live(Box::new(events)));
+                    told
+                }
                 _ if (api.is_some_and(|a| a.split('/').next() == Some("sse")), request.method.as_str()) == (true, "POST") => {
                     let (first, stream) = self.sync(&request, true).await;
                     rest = stream.map_or(Rest::Nothing, |stream| Rest::Live(Box::new(stream)));
@@ -235,6 +245,24 @@ impl Http {
             }
         }
         (response, rest)
+    }
+
+    /// What a browser asks while the application is being written.
+    fn while_written(&self, request: &Request, path: &str, method: &str) -> (Response, Option<Events>) {
+        let asked = path.strip_prefix(&self.base_url).filter(|p| p.starts_with(DEV)).unwrap_or(path);
+        let (Some(dev), at) = (self.mateu.dev(), asked) else { return (Response::new(404), None) };
+        match (at, method) {
+            (EVENTS, "GET") => {
+                let told = Response::new(200).with("Cache-Control", "no-cache, no-transform").with("X-Accel-Buffering", "no");
+                (told.body("text/event-stream", ""), Some(dev.events()))
+            }
+            (RELOAD, "POST") => {
+                let query = request.path.split_once('?').map(|(_, q)| q).unwrap_or_default();
+                self.mateu.reload(query.split('&').any(|p| p == "scope=app"));
+                (Response::new(204), None)
+            }
+            _ => (Response::new(404), None),
+        }
     }
 
     async fn whole(&self, request: &Request, path: &str, api: Option<&str>) -> Response {
@@ -290,15 +318,19 @@ impl Http {
             Response::new(500)
         };
         let Some((content_type, compressible)) = page::asset(path) else {
-            if !of_the_app || !html || path.starts_with("/mateu/") {
+            if !of_the_app || !html || path.starts_with("/mateu/") || path[self.base_url.len()..].starts_with("/mateu/") {
                 return Response::new(404);
             }
             let context = RequestContext { locale: language(request.header("accept-language")), ..RequestContext::default() };
-            let (title, scheme) = self.mateu.window(&context);
+            let (title, scheme) = self.mateu.as_it_is_now().window(&context);
             return match renderer.index() {
-                Ok(template) => Response::new(200)
-                    .with("Cache-Control", page::REVALIDATE)
-                    .body(page::HTML, page::rendered(&template, &self.base_url, self.title.as_deref().unwrap_or(&title), scheme.as_deref())),
+                Ok(template) => {
+                    let mut html = page::rendered(&template, &self.base_url, self.title.as_deref().unwrap_or(&title), scheme.as_deref());
+                    if self.mateu.dev().is_some() {
+                        html = page::followed(html, &format!("{}{EVENTS}", self.base_url));
+                    }
+                    Response::new(200).with("Cache-Control", page::REVALIDATE).body(page::HTML, html)
+                }
                 Err(why) => failed(why),
             };
         };

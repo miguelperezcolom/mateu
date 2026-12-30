@@ -30,6 +30,8 @@ pub(crate) enum Change {
         scope: String,
         record: String,
     },
+    /// While the application is being written, for the browsers that follow that: the event.
+    Definitions(String),
 }
 
 /// What one stream has not sent yet.

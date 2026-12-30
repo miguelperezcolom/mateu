@@ -74,18 +74,19 @@ pub(crate) struct Options {
 pub(crate) struct Definitions {
     pub specs: Specs,
     over: Vec<Over>,
+    options: Arc<Options>,
+    pub folder: Option<PathBuf>,
     self_base_url: Option<String>,
-    secrets: Option<Box<Secrets>>,
     fetcher: Option<Arc<Fetcher>>,
 }
 
 impl Definitions {
-    pub fn load(options: Options, registry: &Registry, log: &(dyn Fn(&str) + Send + Sync)) -> Result<Self, BuildError> {
+    pub fn load(options: Arc<Options>, registry: &Registry, log: &(dyn Fn(&str) + Send + Sync)) -> Result<Self, BuildError> {
         let env = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
-        let folder = options.folder.or_else(|| env("MATEU_SPECS_DIR").map(PathBuf::from));
-        let environment = options.environment.or_else(|| env("MATEU_ENVIRONMENT"));
+        let folder = options.folder.clone().or_else(|| env("MATEU_SPECS_DIR").map(PathBuf::from));
+        let environment = options.environment.clone().or_else(|| env("MATEU_ENVIRONMENT"));
         let mut warnings = vec![];
-        let specs = folder.map(|f| Specs::load(&f, environment.as_deref(), &options.sources, env("MATEU_I18N_FALLBACK"), &mut warnings)).transpose()?;
+        let specs = folder.as_ref().map(|f| Specs::load(f, environment.as_deref(), &options.sources, env("MATEU_I18N_FALLBACK"), &mut warnings)).transpose()?;
         let mut specs = match specs {
             Some(specs) => specs,
             None => {
@@ -102,10 +103,18 @@ impl Definitions {
         Ok(Self {
             specs,
             over,
-            self_base_url: options.self_base_url.or_else(|| env("MATEU_SELF_BASE_URL")),
-            secrets: options.secrets,
-            fetcher: options.fetcher,
+            folder,
+            self_base_url: options.self_base_url.clone().or_else(|| env("MATEU_SELF_BASE_URL")),
+            fetcher: options.fetcher.clone(),
+            options,
         })
+    }
+
+    /// The same ones as their files are now.
+    pub fn read_again(&self, registry: &Registry, log: &(dyn Fn(&str) + Send + Sync)) -> Result<Self, BuildError> {
+        let again = Self::load(self.options.clone(), registry, log)?;
+        again.ensure_can_wait(registry)?;
+        Ok(again)
     }
 
     /// A call the browser makes itself cannot wait until the user confirms who they are.
@@ -130,7 +139,7 @@ impl Definitions {
             let name = if name.starts_with("MATEU_SECRET_") { name.into() } else { format!("MATEU_SECRET_{name}") };
             std::env::var(name).ok()
         };
-        self.secrets.as_ref().and_then(|secrets| secrets(name)).or_else(of_the_environment)
+        self.options.secrets.as_ref().and_then(|secrets| secrets(name)).or_else(of_the_environment)
     }
 }
 

@@ -4,6 +4,7 @@ pub(crate) mod access;
 pub(crate) mod app;
 pub(crate) mod build;
 pub(crate) mod confirmed;
+pub(crate) mod dev;
 pub(crate) mod drawing;
 pub(crate) mod errors;
 pub(crate) mod expression;
@@ -75,7 +76,7 @@ impl std::error::Error for BuildError {}
 
 /// The screens of an application, ready to be served. Cloning it is cheap.
 #[derive(Clone)]
-pub struct Mateu(Arc<Parts>);
+pub struct Mateu(Arc<Parts>, Arc<definitions::Definitions>);
 
 struct Parts {
     registry: Registry,
@@ -87,7 +88,6 @@ struct Parts {
     log: Box<Log>,
     detailed_errors: bool,
     http: crate::http::HttpOptions,
-    definitions: definitions::Definitions,
     renderer: Option<crate::http::Renderer>,
     inbox: Box<dyn InboxStore>,
     uploads: crate::http::Uploads,
@@ -100,6 +100,7 @@ struct Parts {
     saved_views: Option<Box<dyn SavedViewStore>>,
     push: Option<Push>,
     step_ups: StepUps,
+    dev: Option<dev::Dev>,
     /// When the ones that went silent were last taken out, in seconds.
     swept: AtomicU64,
     /// The texts already said to be missing.
@@ -136,6 +137,7 @@ pub struct MateuBuilder {
     expo_push: Option<bool>,
     step_ups: Vec<Box<dyn StepUpProvider>>,
     step_up_secret: Option<String>,
+    live_reload: Option<bool>,
 }
 
 impl MateuBuilder {
@@ -247,6 +249,12 @@ impl MateuBuilder {
         self.step_up_secret = Some(secret.into());
         self
     }
+    /// While the application is being written (`MATEU_DEV=true`): the definitions are read again when their files change, and
+    /// the open browsers draw again. Never in production: anybody can make them draw.
+    pub fn live_reload(mut self, on: bool) -> Self {
+        self.live_reload = Some(on);
+        self
+    }
     pub fn http(mut self, options: crate::http::HttpOptions) -> Self {
         self.http = options;
         self
@@ -334,7 +342,7 @@ impl MateuBuilder {
             }
             own => own,
         };
-        let definitions = definitions::Definitions::load(self.definitions, &registry, &*log)?;
+        let definitions = Arc::new(definitions::Definitions::load(Arc::new(self.definitions), &registry, &*log)?);
         definitions.ensure_can_wait(&registry)?;
         let methods: Vec<_> = self.step_ups.iter().map(|p| p.method().to_string()).collect();
         if let Some(twice) = methods.iter().enumerate().find_map(|(n, m)| methods[..n].contains(m).then_some(m)) {
@@ -349,9 +357,15 @@ impl MateuBuilder {
         let saved_views = (!in_browser).then(|| self.saved_views.unwrap_or_else(|| Box::<InMemorySavedViews>::default()));
         let ui = self.http.ui.clone().or_else(|| env("MATEU_UI").filter(|v| !v.trim().is_empty()).map(Into::into));
         let renderer = ui.map(|at| crate::http::Renderer::at(&at).map_err(|why| BuildError(format!("the web renderer at {}: {why}", at.display()))));
-        Ok(Mateu(Arc::new(Parts {
+        let dev = self.live_reload.unwrap_or_else(|| set("MATEU_DEV").is_some_and(|v| matches!(v.trim().to_lowercase().as_str(), "true" | "1")));
+        let watched = definitions.folder.clone().filter(|_| dev);
+        if dev {
+            let folder = watched.as_ref().map(|f| format!("{} is watched and ", f.display())).unwrap_or_default();
+            log(&format!("DEVELOPMENT MODE IS ON: {folder}{} and {} are served. Never in production", dev::EVENTS, dev::RELOAD));
+        }
+        let parts = Arc::new(Parts {
             renderer: renderer.transpose()?,
-            definitions,
+            dev: dev.then(|| dev::Dev::new(definitions.clone())),
             registry,
             routes,
             sealer: Sealer::new(self.secret.or_else(|| env("MATEU_UPLOADS_SECRET"))),
@@ -373,7 +387,11 @@ impl MateuBuilder {
             keys: self.keys.unwrap_or_else(|| Box::<InMemoryKeys>::default()),
             inbox: self.inbox.unwrap_or_else(|| Box::<InMemoryInbox>::default()),
             missing: Mutex::default(),
-        })))
+        });
+        if let Some(folder) = watched {
+            dev::watch(Arc::downgrade(&parts), folder);
+        }
+        Ok(Mateu(parts, definitions))
     }
 }
 
@@ -390,7 +408,7 @@ impl Mateu {
         &self.0.routes
     }
     pub(crate) fn definitions(&self) -> &definitions::Definitions {
-        &self.0.definitions
+        &self.1
     }
     pub(crate) fn inbox(&self) -> &dyn InboxStore {
         &*self.0.inbox
@@ -486,6 +504,10 @@ impl Mateu {
     }
 
     pub(crate) async fn answered(&self, body: &Value, request: &RequestContext, followed: &OnceLock<Followed>) -> Result<Value, Forbidden> {
+        self.as_it_is_now().answered_so(body, request, followed).await
+    }
+
+    async fn answered_so(&self, body: &Value, request: &RequestContext, followed: &OnceLock<Followed>) -> Result<Value, Forbidden> {
         let rq = Rq::read(body);
         let once = Once::new(&*self.0.keys, &rq, request);
         let confirmed = Confirmed::new(&rq);

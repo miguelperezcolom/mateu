@@ -209,6 +209,7 @@ impl Stream {
                 let data = json!({"notification": entry.map(|e| e.wire()), "removedId": removed});
                 json!({"type": "NotificationsChanged", "data": super::build::obj(data)})
             }),
+            Change::Definitions(_) => None,
             Change::Presence { scope, record } => {
                 let Some(user) = own.filter(|_| self.followed.presence && scope == self.followed.scope) else { return Ok(None) };
                 let (is_there, others) = self.mateu.others(&scope, &record, user).await?;
