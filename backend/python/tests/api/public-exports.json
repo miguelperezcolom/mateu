@@ -392,6 +392,7 @@
   "meta",
   "mobile_app",
   "no_breadcrumbs",
+  "no_crud_navigation",
   "offline",
   "offline_dataset",
   "overline",

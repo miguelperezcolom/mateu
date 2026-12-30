@@ -8113,6 +8113,9 @@
   "no_breadcrumbs": {
    "function": []
   },
+  "no_crud_navigation": {
+   "function": []
+  },
   "offline": {
    "function": [
     [
