@@ -8,6 +8,8 @@ import inspect
 from typing import Any
 from types import ModuleType
 
+from .naming import camel_case
+
 _log = logging.getLogger("mateu.registry")
 
 
@@ -342,17 +344,57 @@ class MateuRegistry:
         if server_side_type and server_side_type in self._by_name:
             return self._by_name[server_side_type]
         norm = normalize(route)
-        if norm in self._by_route:
-            return self._by_route[norm]
+        found = self._at(norm)
+        if found is not None:
+            return found
         relative = self.under_mount(norm)
-        if relative is not None and relative in self._by_route:
-            return self._by_route[relative]
+        if relative is not None and self._at(relative) is not None:
+            return self._at(relative)
         return self.app_type if norm == "" else None
+
+    def _at(self, path: str) -> type | None:
+        """The view declaring ``path``: literally, else by a @ui route with ``:parameters`` (Java's
+        ``@UI("/things/:id")``)."""
+        if path in self._by_route:
+            return self._by_route[path]
+        pattern = self._pattern_at(path)
+        return None if pattern is None else self._by_route[pattern]
+
+    def _pattern_at(self, path: str) -> str | None:
+        """The declared route with parameters ``path`` is a concrete form of: the one with the fewest."""
+        segments = path.split("/")
+        found = [
+            route
+            for route in self._by_route
+            if ":" in route
+            and len(route.split("/")) == len(segments)
+            and all(p.startswith(":") or p == s for p, s in zip(route.split("/"), segments))
+        ]
+        return min(found, key=lambda r: (r.count(":"), r)) if found else None
+
+    def path_params(self, route: str | None) -> dict[str, str]:
+        """The values of the parameters of the @ui route answering ``route`` (itself, or a page below
+        it, such as a crud's record); empty when a literal route does. Keys as the wire spells them."""
+        norm = normalize(route)
+        relative = self.under_mount(norm)
+        if relative is not None:
+            norm = relative
+        parts = norm.split("/") if norm else []
+        for n in range(len(parts), 0, -1):
+            prefix = "/".join(parts[:n])
+            if prefix in self._by_route:
+                break
+            pattern = self._pattern_at(prefix)
+            if pattern is not None:
+                return {
+                    camel_case(p[1:]): s for p, s in zip(pattern.split("/"), parts) if p.startswith(":")
+                }
+        return {}
 
     def under_mount(self, norm: str) -> str | None:
         """``norm`` (a normalized route) without the mount of a registered app it starts with, or
         None when it starts with none — or names a registered route as it is (that one wins)."""
-        if norm in self._by_route:
+        if self._at(norm) is not None:
             return None
         for mount in self._mounts:
             if norm.startswith(mount + "/"):
@@ -408,6 +450,7 @@ class MateuRegistry:
         parts = [] if norm == "" else norm.split("/")
         for n in range(len(parts), 0, -1):
             prefix = "/".join(parts[:n])
-            if prefix in self._by_route:
-                return self._by_route[prefix], prefix
+            found = self._at(prefix)
+            if found is not None:
+                return found, prefix
         return None

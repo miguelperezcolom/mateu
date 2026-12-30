@@ -140,6 +140,13 @@ class DispatchMixin(MixinBase):
         # busy labels are translated like the button labels, through the request's translator
         set_current_translate(self.mapper.T)
 
+        # the parameters of a @ui route (@ui("/things/:thing_id")) are the view's state; what the
+        # client already holds wins (the order of RouteMatch.params)
+        declared = self.registry.path_params(rq.route)
+        if declared:
+            state = {k: v for k, v in (rq.component_state or {}).items() if v is not None}
+            rq = rq.model_copy(update={"component_state": {**declared, **state}})
+
         # 0b. Visual-builder contract: the ModelView's bindable fields + actions instead of a render
         # (the tooling POSTs a sync request with the ModelView as serverSideType and this action;
         # mirrors Java's __contract__ reserved action).

@@ -139,9 +139,21 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     private RunActionRqDto MountRelativeLoad(RunActionRqDto rq) =>
         _routes.MountRelativeRoute(rq.Route, rq.ConsumedRoute) is { } absolute ? rq with { Route = absolute } : rq;
 
+    /// <summary>The parameters of a [UI] route (<c>[UI("/things/:thingId")]</c>) are the view's state;
+    /// what the client already holds wins (the order of <see cref="RouteMatch.Params"/>).</summary>
+    private RunActionRqDto WithDeclaredPathParams(RunActionRqDto rq)
+    {
+        var declared = registry.PathParams(rq.Route);
+        if (declared.Count == 0) return rq;
+        var state = new Dictionary<string, object?>(declared);
+        foreach (var (key, value) in rq.ComponentState ?? [])
+            if (value is not null) state[key] = value;
+        return rq with { ComponentState = state };
+    }
+
     public UIIncrementDto Handle(RunActionRqDto rq, string? requestBaseUrl = null)
     {
-        rq = MountRelativeLoad(Addressed(rq));
+        rq = WithDeclaredPathParams(MountRelativeLoad(Addressed(rq)));
         Observability.RequestObservation.Describe(new(rq.Route, rq.ActionId, rq.ServerSideType));
         var pending = MicroFrontends.MicroFrontendPending.Begin();
         var increment = StoreInbox(WithStreamsDrained(() => HandleUnresolved(rq, requestBaseUrl)), Principal?.Invoke());

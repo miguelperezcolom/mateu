@@ -148,8 +148,8 @@ internal sealed class MateuRegistry
         if (!string.IsNullOrEmpty(serverSideType) && _byName.TryGetValue(serverSideType, out var t))
             return t;
         var norm = Normalize(route);
-        if (_byRoute.TryGetValue(norm, out var r)) return r;
-        if (UnderMount(norm) is { } relative && _byRoute.TryGetValue(relative, out var rel)) return rel;
+        if (At(norm) is { } r) return r;
+        if (UnderMount(norm) is { } relative && At(relative) is { } rel) return rel;
         return norm == "" ? AppType : null;
     }
 
@@ -164,7 +164,7 @@ internal sealed class MateuRegistry
     /// when it starts with none, or names a registered route as it is (that one wins).</summary>
     public string? UnderMount(string norm)
     {
-        if (_byRoute.ContainsKey(norm)) return null;
+        if (At(norm) is not null) return null;
         foreach (var mount in _mounts)
             if (norm.StartsWith(mount + "/", StringComparison.Ordinal)) return norm[(mount.Length + 1)..];
         return null;
@@ -194,9 +194,47 @@ internal sealed class MateuRegistry
         for (var n = parts.Length; n >= 1; n--)
         {
             var prefix = string.Join('/', parts.Take(n));
-            if (_byRoute.TryGetValue(prefix, out var t)) return (t, prefix);
+            if (At(prefix) is { } t) return (t, prefix);
         }
         return null;
+    }
+
+    /// <summary>The view declaring <paramref name="path"/>: literally, else by a [UI] route with
+    /// <c>:parameters</c> (Java's <c>@UI("/things/:id")</c>).</summary>
+    private Type? At(string path) =>
+        _byRoute.TryGetValue(path, out var literal) ? literal : PatternAt(path) is { } found ? _byRoute[found] : null;
+
+    /// <summary>The declared route with parameters that <paramref name="path"/> is a concrete form of:
+    /// the one with the fewest parameters.</summary>
+    private string? PatternAt(string path)
+    {
+        var segments = path.Split('/');
+        return _byRoute.Keys.Where(k => k.Contains(':'))
+            .Select(k => (Route: k, Pattern: k.Split('/')))
+            .Where(c => c.Pattern.Length == segments.Length
+                        && c.Pattern.Zip(segments).All(z => z.First.StartsWith(':') || z.First == z.Second))
+            .OrderBy(c => c.Pattern.Count(x => x.StartsWith(':'))).ThenBy(c => c.Route, StringComparer.Ordinal)
+            .Select(c => c.Route)
+            .FirstOrDefault();
+    }
+
+    /// <summary>The values of the parameters of the [UI] route that answers <paramref name="route"/>
+    /// (itself, or a page below it, such as a crud's record); empty when a literal route does.</summary>
+    internal IReadOnlyDictionary<string, object?> PathParams(string? route)
+    {
+        var norm = Normalize(route);
+        if (UnderMount(norm) is { } relative) norm = relative;
+        var parts = norm.Length == 0 ? [] : norm.Split('/');
+        for (var n = parts.Length; n >= 1; n--)
+        {
+            var prefix = string.Join('/', parts.Take(n));
+            if (_byRoute.ContainsKey(prefix)) break;
+            if (PatternAt(prefix) is not { } pattern) continue;
+            return pattern.Split('/').Zip(parts)
+                .Where(z => z.First.StartsWith(':'))
+                .ToDictionary(z => z.First[1..], z => (object?)z.Second);
+        }
+        return new Dictionary<string, object?>();
     }
 
     public static string Normalize(string? route)
