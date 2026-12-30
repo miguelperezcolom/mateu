@@ -1,6 +1,7 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import { Exporters } from "../export.js";
 import { callerHolds, isLocked, leftEnabled, leftOpen, mayReadField, mayReadIn, readableState } from "../fieldAccess.js";
 import { ofNestedForm } from "../nestedState.js";
 import { gridRows, readable } from "../heldValues.js";
@@ -135,6 +136,7 @@ export class Mapper {
   translations?: TranslationRegistry;
   /** The registered file stores and the upload-ticket secret. */
   uploads?: Uploads;
+  exporters = new Exporters();
   /** The prefix the fields being mapped carry (`supplier-` inside an inline supplier). */
   prefix = "";
   level = 0;

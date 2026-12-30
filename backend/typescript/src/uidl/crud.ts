@@ -111,6 +111,18 @@ export abstract class CrudBase<T> {
   canCreate(): boolean {
     return true;
   }
+  /** Offer "Export CSV" in the toolbar: the whole filtered set, as a download. */
+  csvExportable(): boolean {
+    return false;
+  }
+  /** Offer "Export Excel"; shown while a ListingExporter for excel exists. */
+  excelExportable(): boolean {
+    return false;
+  }
+  /** Offer "Export PDF"; shown while a ListingExporter for pdf exists. */
+  pdfExportable(): boolean {
+    return false;
+  }
   /** Draw the selection actions in a BULK BAR above the rows while some are selected (see
    *  ListingBase.bulkBar). False by default. */
   bulkBar(): boolean {
@@ -226,6 +238,18 @@ export abstract class ListingBase<T, F = unknown> {
    *  some are selected ("3 selected · [actions] · Clear selection") instead of in the toolbar.
    *  False by default. */
   bulkBar(): boolean {
+    return false;
+  }
+  /** Offer "Export CSV" in the toolbar: the whole filtered set, as a download. */
+  csvExportable(): boolean {
+    return false;
+  }
+  /** Offer "Export Excel"; shown while a ListingExporter for excel exists. */
+  excelExportable(): boolean {
+    return false;
+  }
+  /** Offer "Export PDF"; shown while a ListingExporter for pdf exists. */
+  pdfExportable(): boolean {
     return false;
   }
 }

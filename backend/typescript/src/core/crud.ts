@@ -25,7 +25,9 @@ import { flattenState } from "./nestedState.js";
 import { sealed } from "./pageScope.js";
 import { increment, type Increment, type SyncHandler } from "./sync.js";
 import { clientValidations, editable, rowViolations, violations } from "./validation.js";
-import { isoDate, rowCell } from "./values.js";
+import { isoDate, rowCell, toWire } from "./values.js";
+import { EXPORTS, MAX_EXPORTED_ROWS } from "./export.js";
+import type { ExportColumn } from "../uidl/export.js";
 import { mayReadIn } from "./fieldAccess.js";
 import { fixed, readable } from "./heldValues.js";
 import { enumName } from "./reflection.js";
@@ -486,7 +488,7 @@ export class CrudMapper {
     if (createShown) toolbar.push(stripUndefined({ type: "Button", label: "New", actionId: "new", disabled: display.create === "disabled" || undefined }));
     if (deleteShown) toolbar.push(stripUndefined({ type: "Button", label: "Delete", actionId: "delete", color: "error", disabled: display.delete === "disabled" || undefined }));
     const [bulkButtons, bulkActions] = this.bulkToolbar(cls, "action-on-row-");
-    toolbar = [...bulkButtons, ...toolbar];
+    toolbar = [...bulkButtons, ...this.mapper.exporters.buttons(instance), ...toolbar];
     // Auditable: History, at the head of the toolbar (Java's ListRouteResolver; Crud.historyLabel)
     if (isAuditable(cls)) toolbar.unshift({ type: "Button", label: historyLabel(instance), actionId: HISTORY_ACTION });
     const compact = classMarker<boolean>(cls, "compact") === true;
@@ -519,6 +521,7 @@ export class CrudMapper {
       { id: "delete", validationRequired: false, confirmationRequired: true, rowsSelectedRequired: true },
       { id: "view", validationRequired: false },
       ...bulkActions,
+      ...this.mapper.exporters.actions(instance).map((id) => ({ id, validationRequired: false })),
     ];
     if (isAuditable(cls)) actions.push({ id: HISTORY_ACTION, validationRequired: false });
     const triggers: Json[] = [...(hero ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...this.mapper.eventsOf(cls).triggers];
@@ -575,6 +578,11 @@ export class CrudMapper {
       titleButtons = [...bulkButtons, history];
       actions.push({ id: HISTORY_ACTION, validationRequired: false });
     }
+    const exportButtons = this.mapper.exporters.buttons(instance);
+    // between the list's own buttons and New / Delete
+    toolbar.splice(bulkButtons.length, 0, ...exportButtons);
+    titleButtons = [...titleButtons, ...exportButtons];
+    for (const id of this.mapper.exporters.actions(instance)) actions.push({ id, validationRequired: false });
     const listingFilters = lt.options.filters ? this.listingFilters(lt.options.filters) : [];
     const compact = classMarker<boolean>(cls, "compact") === true;
     const crud = client(
@@ -977,6 +985,71 @@ export class CrudHandler {
     return answer;
   }
 
+  /** export-csv / export-excel / export-pdf: the WHOLE filtered result (the search text and filters of the list on
+   *  screen, not its page), one column per visible field, written by the format's exporter and sent as a DownloadFile
+   *  (Java's ExportActionRunner). */
+  private async exportList(list: CrudBase<unknown> | ListingBase<unknown>, cls: Function, rowType: Function, rq: RunActionRq): Promise<Increment> {
+    const aid = rq.actionId!;
+    const spec = EXPORTS[aid]!;
+    const exporter = this.mapper.exporters.for(spec.format);
+    if (!exporter) throw new UserFacingException("This application has no exporter for that format.", "Export not available");
+    // the button is only drawn when the list offers it: a request naming it anyway is refused
+    if (!this.mapper.exporters.optedIn(list, aid)) throw new MateuForbiddenException(`${aid}: ${cls.name} does not offer this export`);
+    const state = this.guardedState(rq.componentState ?? {}, rowType);
+    const props = this.rowProps(rowType);
+    let rows: unknown[];
+    let searchText = typeof state["searchText"] === "string" ? (state["searchText"] as string) : "";
+    if (list instanceof CrudBase) {
+      rows = ((await list.fetch(searchText)) ?? []).filter((i) => matchesText(i as Json, props, searchText) && matchesFilters(i as Json, props, state));
+    } else {
+      const { options } = listingTypes(cls)!;
+      if (!options.searchable) searchText = "";
+      const found = await list.search({
+        searchText,
+        filters: options.filters ? this.assembleFilters(options.filters, state) : null,
+        pageable: { page: 0, size: MAX_EXPORTED_ROWS, sort: [] },
+      });
+      rows = found instanceof ListingData ? found.rows : (found ?? []);
+    }
+    const file = await exporter.export({
+      format: spec.format,
+      title: this.mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name)),
+      columns: this.exportColumns(rowType),
+      rows: rows.slice(0, MAX_EXPORTED_ROWS),
+      searchText,
+    });
+    if (!file?.content) throw new Error(`${exporter.constructor.name} returned no file for ${spec.format}`);
+    const data = { filename: file.filename ?? spec.filename, mimeType: file.mediaType ?? spec.mediaType, base64Content: Buffer.from(file.content).toString("base64") };
+    return increment({ commands: [{ targetComponentId: this.handler.target(rq), type: "DownloadFile", data }] });
+  }
+
+  /** The columns of an export: the visible fields of the row, the ones the caller may not read left out. */
+  private exportColumns(rowType: Function): ExportColumn[] {
+    return viewFields(rowType)
+      .filter((f) => this.mapper.visible(f) && !f.has("hidden") && !f.has("hiddenInList"))
+      .map((f) => {
+        const value = (row: unknown): unknown => (mayReadIn((row as object | null)?.constructor, f) ? ((row as Json | null)?.[f.name] ?? null) : null);
+        return {
+          id: f.name,
+          label: this.mapper.T(f.marker<string>("label") ?? humanizeConstant(f.name)),
+          value,
+          text: (row: unknown) => this.cellText(f.type, value(row), f.marker("type") === "dateTime"),
+        };
+      });
+  }
+
+  private cellText(type: FieldType | undefined, value: unknown, declaredDateTime = false): string {
+    if (value === null || value === undefined) return "";
+    if (type?.kind === "enum") return enumName(type.enum, value) ?? "";
+    // as the grid shows it: a date, unless the field is declared a date and time
+    if (value instanceof Date) return type?.kind === "time" ? String(toWire(type, value)) : declaredDateTime ? localDateTime(value) : isoDate(value);
+    if (Array.isArray(value)) return `[${value.map((v) => this.cellText(type?.kind === "list" ? type.of : undefined, v)).join(", ")}]`;
+    if (typeof value !== "object") return String(value);
+    // a text its author wrote is what they want said; else only what the caller may read of it
+    if (value.toString !== Object.prototype.toString) return String(value);
+    return JSON.stringify(readable(this.mapper, type, value, (v) => toWire(type, v))) ?? "";
+  }
+
   /** An Auditable view's History: the dialog listing its trail, and that dialog's own search
    *  (Java's AuditActionRunner + AuditHistoryListing). */
   async auditAction(cls: Function, rq: RunActionRq): Promise<Increment> {
@@ -1143,6 +1216,7 @@ export class CrudHandler {
       return withOverride({ crudMode: form }, () => options(record));
     }
     if (aid === "search") return this.crudSearch(crud, element, rq);
+    if (EXPORTS[aid]) return this.exportList(crud, crudType, element, rq);
     const display = crud.display();
     const readOnlyCrud = classMarker<boolean>(crudType, "readOnly") === true;
     const mayCreate = !readOnlyCrud && display.create !== "off" && display.create !== "disabled" && crud.canCreate();
@@ -1483,6 +1557,7 @@ export class CrudHandler {
     const caps = capabilities(cls);
     const aid = rq.actionId ?? "";
     if (aid === "search") return this.listingSearch(view, rq);
+    if (EXPORTS[aid]) return this.exportList(view, cls, lt.row, rq);
     if (aid.startsWith("action-on-row-")) return this.actionOnRows(view, cls, lt.row, rq, aid.slice("action-on-row-".length), () => this.listingSearch(view, rq));
     const bulk = methodsWith(cls, "listToolbarButton").find((m) => camelCase(m.name) === aid);
     if (bulk) return this.actionOnRows(view, cls, lt.row, rq, aid, () => this.listingSearch(view, rq));

@@ -1,4 +1,6 @@
 // Builds the sync handler with every request kind wired in.
+import { Exporters } from "./export.js";
+import { ListingExporter } from "../uidl/export.js";
 import { appLevelAction, isAppLevel } from "./appLevel.js";
 import type { InboxStore } from "../uidl/inbox.js";
 import { TranslationRegistry } from "./translations.js";
@@ -69,6 +71,8 @@ export interface HandlerOptions {
   presenceStore?: PresenceStore;
   /** Where the `inbox` messages of signed-in callers are kept; default: the bounded in-memory store. */
   inboxStore?: InboxStore;
+  /** Writers of list exports (Excel, PDF, or a CSV of your own), besides the registered ListingExporter classes. */
+  exporters?: ListingExporter[];
   // ── micro frontends resolved in the server and content slots (EXPERIMENTAL) ──
   /** The remotes the host may call (win over MATEU_REMOTES / RemoteCatalogSupplier classes on the same id). */
   remotes?: RemoteDescriptor[];
@@ -137,6 +141,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   handler.contentSlotsDescriptorEnabled = options.contentSlotsDescriptorEnabled ?? ["1", "true", "yes", "on"].includes((process.env["MATEU_CONTENT_SLOTS_DESCRIPTOR_ENABLED"] ?? "").trim().toLowerCase());
   if (options.presenceStore) handler.presenceStore = options.presenceStore;
   if (options.inboxStore) handler.inboxStore = options.inboxStore;
+  handler.mapper.exporters = new Exporters([...(options.exporters ?? []), ...discovered(registry, ListingExporter as unknown as abstract new () => ListingExporter)]);
   handler.mapper.uploads = new Uploads(options.fileStorages ?? [], { secret: options.uploadsSecret });
   const apps = new AppMapper(handler.mapper, registry);
   /** The classes a request names: by its server-side type, by its route, or by a sub-route of theirs. */
