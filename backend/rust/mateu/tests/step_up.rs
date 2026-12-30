@@ -1,6 +1,7 @@
 //! Actions that wait until the user confirms who they are: nothing runs before, and it runs once after, whatever way it
 //! is asked for.
 
+use mateu::Route;
 use mateu::context::Identity as Who;
 use mateu::definitions::Fetched;
 use mateu::export::ExportFormat;
@@ -406,4 +407,117 @@ fn one_that_would_not_wait_is_said_when_it_starts() {
     assert!(why(Mateu::new().page::<Direct>()).contains("Direct.pay: step_up"));
     assert!(why(Mateu::new().page::<Unknown>()).contains("savve"));
     assert!(why(Mateu::new().step_up_provider(Asks).step_up_provider(Asks)).contains("'ok'"));
+}
+
+#[ui("/house")]
+#[derive(Default)]
+struct House {
+    name: String,
+    #[field(subresource)]
+    rows: Rows,
+    #[field(subresource, edit_in_drawer)]
+    creates: Creates,
+}
+
+/// The first part of an answer that is of a type.
+fn part_of<'v>(value: &'v Value, kind: &str) -> Option<&'v Value> {
+    if value["type"] == "ServerSide" && value["serverSideType"] == kind {
+        return Some(value);
+    }
+    match value {
+        Value::Array(all) => all.iter().find_map(|v| part_of(v, kind)),
+        Value::Object(all) => all.values().find_map(|v| part_of(v, kind)),
+        _ => None,
+    }
+}
+
+#[tokio::test]
+async fn a_list_inside_a_page_waits_as_well() {
+    let app = Mateu::new().page::<House>().step_up_provider(Asks).step_up_secret("k").log(|_| {}).build().unwrap();
+    let page = send(&app, &json!({"route": "/house"}), None).await;
+    let chosen = json!({"crud_selected_items": [{"id": "1"}]});
+    let new = json!({"id": "2", "name": "b", "_inDrawer": true});
+    for (kind, action, state, what) in
+        [("Rows", "delete", &chosen, "delete"), ("Rows", "action-on-row-bulk", &chosen, "bulk"), ("Creates", "create", &new, "save")]
+    {
+        let list = part_of(&page, kind).unwrap();
+        let mut held_by = list["initialData"].clone();
+        held_by.as_object_mut().unwrap().extend(state.as_object().unwrap().clone());
+        let rq = json!({"route": list["route"], "serverSideType": kind, "actionId": action, "componentState": held_by});
+        let first = send(&app, &rq, None).await;
+        assert!(held(&first) && ran().is_empty(), "{rq} answered {first}");
+        let second = send(&app, &rq, Some(&proof(&app, &first).await)).await;
+        assert_eq!(ran(), [what], "{rq} answered {second}");
+    }
+}
+
+#[tokio::test]
+async fn a_save_waits_before_its_form_is_looked_at_and_is_done_once_for_each_key() {
+    let app = app();
+    let save = json!({"route": "/offer/edit", "serverSideType": "Offer_", "actionId": "save", "componentState": {"name": "y"}});
+    let with = |proof: Option<String>| RequestContext { step_up_proof: proof, idempotency_key: Some("key-12345678".into()), ..who("ana") };
+    let first = app.answer(&save, &with(None)).await.unwrap();
+    app.answer(&save, &with(Some(proof(&app, &first).await))).await.unwrap();
+    let again = app.answer(&save, &with(None)).await.unwrap();
+    app.answer(&save, &with(Some(proof(&app, &again).await))).await.unwrap();
+    assert_eq!(ran(), ["offer"]);
+    // It waits before anything is said of what the form has, as the form of a list.
+    for (route, kind) in [("/offer/edit", "Offer_"), ("/saves/1/edit", "Saves")] {
+        let wrong = json!({"route": route, "serverSideType": kind, "actionId": "save", "componentState": {"id": "1", "name": ["y"]}});
+        assert!(held(&send(&app, &wrong, None).await), "{route}");
+    }
+}
+
+#[ui("/desk", app)]
+#[derive(Default)]
+struct Desk {}
+
+#[tokio::test]
+async fn a_page_under_another_and_a_stream_wait_as_well() {
+    use mateu::http::{Http, Request};
+    let routes = Mateu::new()
+        .page::<Desk>()
+        .route(Route::to::<Desk>("desk"))
+        .route(Route::to::<Page_>("desk/pay").under("desk"))
+        .route(Route::to::<Saves>("desk/kept").under("desk"));
+    let fetch = |_| {
+        did("rest");
+        async { Ok(Fetched { status: 200, body: "{}".into() }) }
+    };
+    let app = routes
+        .fetcher(fetch)
+        .rest_source(RestSource::new("open", RestCall::get("https://example.com/open")))
+        .rest_source(RestSource::new("held", RestCall::get("https://example.com/held")));
+    let http = Http::new(app.step_up_provider(Asks).step_up_secret("k").log(|_| {}).build().unwrap());
+    let ask = async |leg: &str, body: &Value, proof: Option<&str>| {
+        let mut headers = vec![("Content-Type".to_string(), "application/json".to_string())];
+        headers.extend(proof.map(|proof| ("x-mateu-step-up".to_string(), proof.to_string())));
+        let request = Request {
+            method: "POST".into(),
+            path: format!("/mateu/v3/{leg}/x"),
+            headers,
+            body: body.to_string().into(),
+            identity: Some(Identity::named("ana")),
+            ..Request::default()
+        };
+        let text = http.answer(request).await.text().to_string();
+        serde_json::from_str::<Value>(text.trim_start_matches("data: ").trim()).unwrap()
+    };
+    let rest = json!({"_sourceKind": "action", "_sourceId": "pay"});
+    for (route, consumed, kind, action, state, parameters, what) in [
+        ("/desk/pay", "/desk", "Page_", "press", json!({}), json!({}), "button"),
+        ("/pay", "/desk", "Page_", "press", json!({}), json!({}), "button"),
+        ("/desk/pay", "/desk", "Page_", "__restfetch__", json!({}), rest.clone(), "rest"),
+        ("/desk/kept/1/edit", "/desk", "Saves", "save", json!({"id": "1", "name": "b"}), json!({}), "save"),
+    ] {
+        for leg in ["sync", "sse"] {
+            let body = json!({"route": route, "consumedRoute": consumed, "serverSideType": kind, "actionId": action, "componentState": state, "parameters": parameters});
+            let first = ask(leg, &body, None).await;
+            assert!(held(&first) && ran().is_empty(), "{leg} {body} answered {first}");
+            let question = json!({"actionId": "_step-up-verify", "parameters": {"challenge": first["commands"][0]["data"]["challenge"], "response": "yes"}});
+            let proof = ask("sync", &question, None).await["fragments"][0]["data"]["_stepUp"]["proof"].as_str().unwrap().to_string();
+            let second = ask(leg, &body, Some(&proof)).await;
+            assert_eq!(ran(), [what], "{leg} {body} answered {second}");
+        }
+    }
 }

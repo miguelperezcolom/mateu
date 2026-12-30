@@ -132,13 +132,14 @@ impl Page<'_> {
             "cancel-edit" => Ok(self.moved(self.page(&*record, false, false).await?, &format!("{}/view", self.base), true)),
             "save" => {
                 self.ensure_editable()?;
+                // Who asks may save it: a repeat has the first answer, whatever the record is like now.
+                self.exchange.about_to_run(Some(self.owner), &["save"]).await?;
                 let drawing = self.drawing(true);
                 let made = self.filled(record, &drawing)?;
                 let broken = drawing.violations(&*made.page, &made.unread);
                 if !broken.is_empty() {
                     return Err(UserError::titled(TITLE, described(&broken)).into());
                 }
-                self.exchange.about_to_run(Some(self.owner), &["save"]).await?;
                 view.save(made.page, self.exchange.request).await?;
                 let saved = view.load(self.exchange.request).await?;
                 let mut out = self.moved(self.page(&*saved, false, false).await?, &format!("{}/view", self.base), true);

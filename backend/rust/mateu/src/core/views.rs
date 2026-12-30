@@ -99,12 +99,12 @@ impl Exchange<'_> {
             }
             "default" => {
                 let name = said("name").filter(|v| *v != "").map(|v| name(Some(v))).transpose()?;
+                self.about_to_run(None, &[]).await?;
                 if let Some(name) = &name
                     && store.list(owner, scope).await?.iter().all(|v| v.name != *name)
                 {
                     return Err(gone());
                 }
-                self.about_to_run(None, &[]).await?;
                 store.prefer(owner, scope, name.as_deref()).await?;
             }
             _ => return Err(Forbidden("no such action on the saved views".into()).into()),
