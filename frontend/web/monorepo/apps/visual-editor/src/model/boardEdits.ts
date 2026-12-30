@@ -121,6 +121,9 @@ export function giveRoute(files: ProjectFile[], file: string, route: string): Bo
 export function createScreen(files: ProjectFile[], route: string, template: ScreenTemplate, file?: string): BoardChange {
     const r = route.trim().replace(/^\/+|\/+$/g, '')
     const declared = flattenAll(files).find((x) => x.absolute === r)
+    if (declared?.definition && textOf(files, norm(declared.definition)) !== undefined) {
+        throw new Error(`The route "/${r}" already shows ${declared.definition}`)
+    }
     const path = norm(file ?? declared?.definition ?? fileForRoute(r, files))
     if (textOf(files, path) !== undefined) throw new Error(`${path} already exists`)
     const writes: FileWrite[] = [{ path, content: template.yaml }]

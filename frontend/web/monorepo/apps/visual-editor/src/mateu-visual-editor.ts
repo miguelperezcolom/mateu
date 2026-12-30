@@ -56,6 +56,8 @@ import { collectNotes, buildViewModelPrompt } from './model/notes'
 import { parentSelection, surviving } from './canvas/canvasSelection'
 import type { ProjectImage } from './model/projectImages'
 import { applyWrites, type FileWrite } from './model/boardEdits'
+import { askStyles, askText, askTexts, askYes } from './widgets/ask'
+import { hasPlaces, isOffered, placeInside, withFreeIds } from './model/placing'
 import { nameProblems, fixName, fixNameInText, type NameProblem } from './model/problems'
 import { tidyFindings, applyTidy, TIDY_RULES, TidyRule } from './model/tidy'
 import { resolveHost, HostBridge } from './host/hostBridge'
@@ -119,7 +121,7 @@ function shortVm(fqn: string): string {
  */
 @customElement('mateu-visual-editor')
 export class MateuVisualEditor extends LitElement {
-    static styles = css`
+    static styles = [askStyles, css`
         /* Design tokens — Lumo's values (the default renderer's design system), so the editor's own
            chrome and the canvas read as one product. Children inherit them through their shadow roots. */
         :host {
@@ -288,7 +290,7 @@ export class MateuVisualEditor extends LitElement {
         .parse-error pre { margin: 0; white-space: pre-wrap; background: var(--ve-error-10); color: var(--ve-error);
                            border-radius: var(--ve-radius); padding: 0.45rem 0.6rem; font: 12px ui-monospace, monospace; }
         .parse-error textarea.source { flex: 1; min-height: 18rem; }
-    `
+    `]
 
     @property() baseUrl = ''
 
@@ -808,6 +810,11 @@ export class MateuVisualEditor extends LitElement {
     private tidy(rules: TidyRule[]) {
         if (!this.doc) return
         const before = tidyFindings(this.doc).filter((f) => rules.includes(f.rule)).length
+        // An item both changed and moved is new to the writer, which drops its comments: labels go in first.
+        if (rules.includes('labelFields') && rules.length > 1 && !this.parseError && !awaitsItsContract(this.doc)) {
+            const labelled = applyTidy(this.doc, ['labelFields'])
+            this.lastText = writePreservingReport(this.lastText, parseSpec(serializePage(labelled))).text
+        }
         this.doc = applyTidy(this.doc, rules)
         this.selectedPath = null
         this.notifyChanged()
@@ -833,7 +840,11 @@ export class MateuVisualEditor extends LitElement {
         if (!this.doc) return
         let newPath: NodePath
         const sel = this.selectedPath ? nodeAt(this.doc, this.selectedPath) : undefined
-        if (this.selectedPath && sel && isContainer(sel)) {
+        node = withFreeIds(this.doc, node)
+        const into = sel ?? this.doc.layout
+        if (hasPlaces(into)) {
+            newPath = placeInside(this.doc, this.selectedPath ?? [], node)
+        } else if (this.selectedPath && sel && isContainer(sel)) {
             insertChild(sel, sel.content?.length ?? 0, node)
             newPath = [...this.selectedPath, (sel.content!.length - 1)]
         } else if (!this.selectedPath && !isContainer(this.doc.layout)) {
@@ -855,7 +866,7 @@ export class MateuVisualEditor extends LitElement {
 
     private onDropped(node: PageNode, to: { parentPath: NodePath; index: number }) {
         if (!this.doc) return
-        this.selectedPath = insertAt(this.doc, to.parentPath, to.index, node)
+        this.selectedPath = insertAt(this.doc, to.parentPath, to.index, withFreeIds(this.doc, node))
         this.commit()
     }
 
@@ -885,11 +896,11 @@ export class MateuVisualEditor extends LitElement {
     }
 
     /** Rename a field binding and every reference to it on the page; report other files that use it. */
-    private onRename(from: string) {
+    private async onRename(from: string) {
         if (!this.doc) return
-        const to = window.prompt(`Rename the binding "${from}" to:`, from)?.trim()
-        if (!to || to === from) return
-        if (!/^[A-Za-z_$][\w$]*$/.test(to)) { window.alert(`"${to}" is not a valid field id.`); return }
+        const to = await askText(this.askRoot, `Rename the field "${from}" and what refers to it on this page.`, { label: 'New id', value: from },
+            { ok: 'Rename', check: ([v]) => (/^[A-Za-z_$][\w$]*$/.test(v) ? undefined : 'An id is letters, digits and _, and does not start with a digit.') })
+        if (!to || to === from || !this.doc) return
         const { doc, changes } = renameBinding(this.doc, from, to)
         this.doc = doc
         this.commit()
@@ -1111,11 +1122,11 @@ export class MateuVisualEditor extends LitElement {
         navigator.clipboard?.writeText(JSON.stringify(this.previewSource.rowFixtures ?? {}, null, 2)).catch(() => {})
     }
 
-    private importRowFixtures() {
-        const json = window.prompt('Paste row fixtures JSON ({ "<source ref or url>": <raw endpoint JSON> })')
-        if (!json) return
-        const parsed = parseRowFixtures(json)
-        if (!parsed) { window.alert('Not valid JSON object.'); return }
+    private async importRowFixtures() {
+        const json = await askText(this.askRoot, 'Import rows', { label: 'JSON: { "<source ref or url>": <raw endpoint JSON> }', multiline: true },
+            { ok: 'Import', check: ([v]) => (parseRowFixtures(v) ? undefined : 'That is not a JSON object.') })
+        const parsed = json && parseRowFixtures(json)
+        if (!parsed) return
         this.updatePreviewSource({
             ...this.previewSource, mode: 'mock',
             rowFixtures: { ...this.previewSource.rowFixtures, ...parsed },
@@ -1143,11 +1154,11 @@ export class MateuVisualEditor extends LitElement {
         navigator.clipboard?.writeText(json).catch(() => {})
     }
 
-    private importFixtures() {
-        const json = window.prompt('Paste fixtures JSON (ViewModel FQN → { fields, actions })')
-        if (!json) return
-        const parsed = parseContractFixtures(json)
-        if (!parsed) { window.alert('Not valid fixtures JSON.'); return }
+    private async importFixtures() {
+        const json = await askText(this.askRoot, 'Import fixtures', { label: 'JSON: view model → { fields, actions }', multiline: true },
+            { ok: 'Import', check: ([v]) => (parseContractFixtures(v) ? undefined : 'That is not valid fixtures JSON.') })
+        const parsed = json && parseContractFixtures(json)
+        if (!parsed) return
         this.updatePreviewSource({
             ...this.previewSource, mode: 'mock',
             contractFixtures: { ...this.previewSource.contractFixtures, ...parsed },
@@ -1308,8 +1319,8 @@ export class MateuVisualEditor extends LitElement {
     }
 
     /** Replace the current page with a template's layout (keeping the model binding, if any). */
-    private applyTemplate(t: StarterTemplate) {
-        if (this.pageHasContent() && !window.confirm(`Replace the current page with the "${t.label}" template?`)) return
+    private async applyTemplate(t: StarterTemplate) {
+        if (!(await this.mayReplace(`the "${t.label}" template`))) return
         const fresh = parsePage(t.yaml)
         // Keep the page's data binding + declared write-half; only the layout is templated.
         this.doc = { ...fresh, modelView: this.doc?.modelView ?? fresh.modelView }
@@ -1318,6 +1329,13 @@ export class MateuVisualEditor extends LitElement {
         this.refreshContract()
         this.notifyChanged()
     }
+
+    /** A page with something on it is only replaced if its author says so. */
+    private async mayReplace(by: string): Promise<boolean> {
+        return !this.pageHasContent() || askYes(this.askRoot, `Replace what this page has with ${by}?`, 'Replace')
+    }
+
+    private get askRoot() { return this.renderRoot as ShadowRoot }
 
     /** True when the current page already holds something a template would overwrite. */
     private pageHasContent(): boolean {
@@ -1354,16 +1372,17 @@ export class MateuVisualEditor extends LitElement {
             </div>`
     }
 
-    private qsWireAction = () => {
-        const actionId = window.prompt('Action id (runs on click):', 'save')?.trim()
-        if (!actionId) return
-        const label = (window.prompt('Button label:', actionId.replace(/^./, (c) => c.toUpperCase())) ?? actionId).trim()
-        this.doc = wireAction(this.doc!, label, actionId)
+    private qsWireAction = async () => {
+        const said = await askTexts(this.askRoot, 'Add a button and the action it runs.', [{ label: 'Action id', value: 'save' }, { label: 'Button label', value: 'Save' }],
+            { ok: 'Add', check: ([id, label]) => (id && label ? undefined : 'Both are needed.') })
+        if (!said || !this.doc) return
+        this.doc = wireAction(this.doc, said[1], said[0])
         this.dock = null
         this.notifyChanged()
     }
 
-    private qsTurnIntoListing = () => {
+    private qsTurnIntoListing = async () => {
+        if (!(await this.mayReplace('a listing')) || !this.doc) return
         this.doc = turnIntoListing(this.doc!)
         this.selectedPath = null
         this.dock = null
@@ -1386,8 +1405,9 @@ export class MateuVisualEditor extends LitElement {
     /** Free-text bind: prompt for a ModelView FQN (the fallback when no known model fits / none exist). */
     private qsBindData = async () => {
         const vms = this.project?.viewModels ?? []
-        const vm = window.prompt(`Data source — model view FQN${vms.length ? ` (e.g. ${vms[0]})` : ''}:`, this.doc?.modelView ?? '')
-        if (vm == null) return
+        const vm = await askText(this.askRoot, 'Bind this page to a view model. Empty: to none.',
+            { label: 'Class name', value: this.doc?.modelView ?? '', placeholder: vms[0] ?? 'com.acme.Orders' }, { ok: 'Bind' })
+        if (vm === undefined) return
         await this.bindToViewModel(vm)
     }
 
@@ -1405,9 +1425,9 @@ export class MateuVisualEditor extends LitElement {
 
     private qsScaffoldFields = async () => {
         const vm = this.boundViewModel()
-        if (!vm) { window.alert('Bind a data source first.'); return }
+        if (!vm) { this.notice = 'Bind a data source first.'; return }
         const fields = this.doc?.inferred ?? (await this.inferredFieldsFor(vm))
-        if (!fields?.length) { window.alert('No fields found for this data source.'); return }
+        if (!fields?.length) { this.notice = 'No fields found for this data source. Is the app running?'; return }
         this.doc = scaffoldFieldsFromContract(this.doc!, fields)
         this.dock = null
         this.notifyChanged()
@@ -1509,12 +1529,12 @@ export class MateuVisualEditor extends LitElement {
         const desc = (this.renderRoot.querySelector('#ai-desc') as HTMLTextAreaElement | null)?.value ?? ''
         const vm = this.boundViewModel()
         const context = vm ? { modelView: vm, fields: this.contract?.fields, actions: this.contract?.actions } : undefined
-        const prompt = buildScaffoldPrompt(desc, this.knownTypes(), context)
+        const prompt = buildScaffoldPrompt(desc, this.knownTypes().filter(isPrompted), context)
         navigator.clipboard?.writeText(prompt).catch(() => {})
         this.aiMsg = 'Prompt copied to the clipboard — paste it into your AI, then paste its YAML below.'
     }
 
-    private aiLoad = () => {
+    private aiLoad = async () => {
         const yaml = (this.renderRoot.querySelector('#ai-yaml') as HTMLTextAreaElement | null)?.value ?? ''
         if (!yaml.trim()) { this.aiMsg = 'Paste the AI-generated YAML first.'; return }
         const v = validateScaffoldYaml(yaml, this.knownTypes())
@@ -1522,7 +1542,7 @@ export class MateuVisualEditor extends LitElement {
             this.aiMsg = v.error ?? `Unknown component types: ${v.unknownTypes.join(', ')} — ask the AI to use only real Mateu components.`
             return
         }
-        if (this.pageHasContent() && !window.confirm('Replace the current page with the AI-generated layout?')) return
+        if (!(await this.mayReplace('the pasted layout'))) return
         const fresh = parsePage(stripFences(yaml))
         this.doc = { ...fresh, modelView: this.doc?.modelView ?? fresh.modelView }
         this.selectedPath = null
@@ -1710,10 +1730,10 @@ export class MateuVisualEditor extends LitElement {
         const defs = Object.keys(manifest.definitions).length
         if (redwood) {
             const ok = manifest.entries?.filter((e) => e.ok).length ?? 0
-            window.alert(`Exported manifest.json for Redwood — ${ok} route(s) pre-rendered, ${defs} definition(s). Serve it beside the Redwood renderer's static app (${RENDERER_ARTIFACTS.redwood}, static/), with <mateu-ui bundleUrl="/manifest.json"> in its index.html — or let the mateu-bundle:bundle Maven goal write the whole site.`)
+            this.notice = (`Exported manifest.json for Redwood — ${ok} route(s) pre-rendered, ${defs} definition(s). Serve it beside the Redwood renderer's static app (${RENDERER_ARTIFACTS.redwood}, static/), with <mateu-ui bundleUrl="/manifest.json"> in its index.html — or let the mateu-bundle:bundle Maven goal write the whole site.`)
             return
         }
-        window.alert(`Exported manifest.json — ${defs} definition(s), ${routes} route(s) render with no backend. Serve it beside the Mateu renderer (specs mode) on any static host.`)
+        this.notice = (`Exported manifest.json — ${defs} definition(s), ${routes} route(s) render with no backend. Serve it beside the Mateu renderer (specs mode) on any static host.`)
     }
 
     /** Every static route pre-rendered by the in-browser runtime (the bundle store Play uses). */
@@ -1827,8 +1847,8 @@ export class MateuVisualEditor extends LitElement {
         this.commit()
     }
 
-    private addRestAction = () => {
-        const id = window.prompt('Action id (a button runs it by this id):', 'save')?.trim()
+    private addRestAction = async () => {
+        const id = await this.askActionId('save')
         if (!id || !this.doc) return
         if (pageActions(this.doc).some((a) => a.id === id)) { this.flowActionId = id; return }
         this.doc = upsertAction(this.doc, newRestAction(id, this.project?.sources?.[0]?.name))
@@ -1836,9 +1856,14 @@ export class MateuVisualEditor extends LitElement {
         this.notifyChanged()
     }
 
-    private addFlowActionUi = () => {
-        const id = window.prompt('Action id (the button/menu actionId that runs this flow):', 'doThing')?.trim()
+    private askActionId(value: string) {
+        return askText(this.askRoot, 'A new action. A button runs it by its id.', { label: 'Action id', value }, { ok: 'Add', check: ([v]) => (v ? undefined : 'It needs an id.') })
+    }
+
+    private addFlowActionUi = async () => {
+        const id = await this.askActionId('doThing')
         if (!id || !this.doc) return
+        if (pageActions(this.doc).some((a) => a.id === id)) { this.flowActionId = id; return }
         this.doc = upsertAction(this.doc, { id, steps: [] })
         this.flowActionId = id
         this.notifyChanged()
@@ -1898,6 +1923,11 @@ export class MateuVisualEditor extends LitElement {
         this.doc = { ...this.doc!, triggers }
         this.notifyChanged()
     }
+}
+
+/** What an AI may write on a page: what the palette offers, and the parts of the layouts that have parts. */
+function isPrompted(type: string): boolean {
+    return isOffered(type) || ['Tab', 'AccordionPanel', 'DashboardPanel', 'FoldoutPanel', 'BoardLayoutRow', 'GridColumn', 'GridGroupColumn'].includes(type)
 }
 
 function parseSourcesFromText(text: string): unknown[] {

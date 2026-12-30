@@ -3,6 +3,7 @@ import { parseSources, parseTypes, withSampleFiles, type FieldTypeEntry, type Pr
 import { isRoutesYaml, parseRoutes, flattenRoutes } from './routesModel'
 import { catalogueOf, environmentName, parseTranslationsFile, type TranslationsFile } from './translationsModel'
 import { lowerCatalogue } from '@infra/ui/actionCatalogue.ts'
+import { withoutAccessKeys } from '@infra/expander/accessKeys.ts'
 import { inlineReferences } from './inlineReferences'
 import { parseComponentCatalogue } from './componentCatalogue'
 
@@ -46,7 +47,12 @@ export interface PlayRoute {
     data?: Record<string, unknown>
 }
 
-export function buildPlayManifest(files: ProjectFile[], generatedAt = new Date().toISOString()): PlayManifest {
+/**
+ * `showAll` is for Play: it has no identity to check the access rules against, so it takes them off and shows
+ * everything (with them on, the runtime answers "Not found", as it must). An export keeps them, so a
+ * bundle never ships what they withhold.
+ */
+export function buildPlayManifest(files: ProjectFile[], generatedAt = new Date().toISOString(), showAll = false): PlayManifest {
     const routes: PlayRoute[] = []
     const definitions: Record<string, unknown> = {}
     const sources: unknown[] = []
@@ -77,7 +83,7 @@ export function buildPlayManifest(files: ProjectFile[], generatedAt = new Date()
         else if (parseComponentCatalogue(f.content)) continue
         // a partial and a business-component reference are inlined from the project's files: the
         // browser's expander knows neither (Play showed "Unknown metadata type Partial")
-        else definitions[normalizePath(f.path)] = inlineReferences(obj, files)
+        else definitions[normalizePath(f.path)] = showAll ? withoutAccessKeys(inlineReferences(obj, files)) : inlineReferences(obj, files)
     }
     const lowered = lowerCatalogue(actions)
     const manifest: PlayManifest = {

@@ -1,8 +1,6 @@
 import { LitElement, html, css } from 'lit'
 import { customElement, property } from 'lit/decorators.js'
-import {
-    PROJECT_RENDERERS, PROJECT_RENDERER_LABELS, RENDERER_ARTIFACTS, parseProjectSettings, withRenderer, type ProjectRendererId,
-} from '../model/projectSettings'
+import { DECLARED_RENDERERS, declaredRenderer, parseProjectSettings, withRenderer } from '../model/projectSettings'
 
 /**
  * The project descriptor's editor (`project.yaml`, `type: Project`) — the settings true of the whole
@@ -27,25 +25,27 @@ export class ProjectEditor extends LitElement {
     @property() yaml = ''
 
     render() {
-        const current = parseProjectSettings(this.yaml).renderer
+        const current = declaredRenderer(this.yaml)
+        const drawnWith = parseProjectSettings(this.yaml).renderer
         return html`
             <div class="head"><h2>Project settings</h2>
                 <span class="sub">project.yaml · one per project · what the whole project paints with</span></div>
             <div class="card">
                 <fieldset>
                     <legend>Renderer</legend>
-                    ${PROJECT_RENDERERS.map((r) => html`
-                        <label><input type="radio" name="renderer" .value=${r} ?checked=${r === current}
-                                      @change=${() => this.choose(r)}>
-                            ${PROJECT_RENDERER_LABELS[r]} <span class="artifact">${RENDERER_ARTIFACTS[r]}</span></label>`)}
+                    ${DECLARED_RENDERERS.map((r) => html`
+                        <label><input type="radio" name="renderer" .value=${r.id} .checked=${r.id === current.id}
+                                      @change=${() => this.choose(r.id)}>
+                            ${r.label} <span class="artifact">${r.artifact}</span></label>`)}
                 </fieldset>
-                <p>The editor's canvas and Play open in this renderer, and the static bundle ships it. A served app
-                   renders with its Maven dependency — depend on <code>${RENDERER_ARTIFACTS[current]}</code>; the server
+                <p>${drawnWith === current.id ? "The editor's canvas and Play open in this renderer, and the static bundle ships it."
+                    : `The editor's canvas and Play draw it with Vaadin's components: the structure is the same, the look is not. The static bundle ships ${current.label}.`} A served app
+                   renders with its Maven dependency — depend on <code>${current.artifact}</code>; the server
                    warns at startup when the two disagree.</p>
             </div>`
     }
 
-    private choose(renderer: ProjectRendererId) {
+    private choose(renderer: string) {
         const yaml = withRenderer(this.yaml, renderer)
         this.dispatchEvent(new CustomEvent('project-save', { detail: { yaml }, bubbles: true, composed: true }))
     }

@@ -4,7 +4,7 @@ import {
     AppDoc, AppFields, AppMenuItem, parseApp, serializeApp,
     appActionIds, appActionSteps, setAppActionSteps, addAppFlowAction, removeAppAction,
     WIDGET_KINDS, widgetProp, addWidget, setWidgetProp, moveWidget, removeWidget, appExtra, withAppExtra,
-    menuItemLook, isCardsGroup, withMenuItemLook, type MenuItemLook,
+    menuItemLook, isCardsGroup, withMenuItemLook, moveMenuItem, type MenuItemLook,
 } from '../model/appModel'
 import '../flow/step-tree'
 import { enumValues } from '../model/schemaCatalog'
@@ -18,6 +18,7 @@ import '../widgets/ve-select'
 import '../widgets/ve-icon-picker'
 import './app-header-extras'
 import { APP_HEADER_KEYS } from '../model/headerProps'
+import { humanize } from '../model/tidy'
 
 /**
  * The app-shell editor: a form over the `app:` block of `routes.yaml` — title, chrome and the
@@ -142,7 +143,7 @@ export class AppEditor extends LitElement {
                     ${this.check('Access keys', 'accessKeys', f, 'Holding Alt shows a key next to every button and tab')}
                     ${this.check('Open on mobile', 'mobileQr', f, 'A header button with the QR that adds this UI to the Mateu mobile app')}
                 </div>
-                <div class="note">Unticked: the @App class (if any) decides.</div>
+                <div class="note">—: the @App class (if any) decides.</div>
 
                 <div class="section">Header extras</div>
                 <app-header-extras .value=${Object.fromEntries(APP_HEADER_KEYS.map((k) => [k, appExtra(this.doc, k)]))}
@@ -181,9 +182,16 @@ export class AppEditor extends LitElement {
     // --- header switches ---
 
     private check(label: string, key: 'themeToggle' | 'commandCenter' | 'chromeless' | 'accessKeys' | 'mobileQr', f: AppFields, title: string) {
+        const now = f[key] === undefined ? '' : String(f[key])
         return html`<label class="check" title=${title}>
-            <input type="checkbox" .checked=${f[key] === true}
-                @change=${(e: Event) => this.setField(key, (e.target as HTMLInputElement).checked)} />
+            <ve-select aria-label=${label} @change=${(e: Event) => {
+                const v = (e.target as HTMLSelectElement).value
+                this.setSwitch(key, v === '' ? undefined : v === 'true')
+            }}>
+                <option value="" ?selected=${now === ''}>—</option>
+                <option value="true" ?selected=${now === 'true'}>On</option>
+                <option value="false" ?selected=${now === 'false'}>Off</option>
+            </ve-select>
             ${label}
         </label>`
     }
@@ -250,6 +258,15 @@ export class AppEditor extends LitElement {
             <ve-select @change=${(e: Event) => this.setField(key, (e.target as HTMLSelectElement).value)}>
                 ${options.map((o) => html`<option value=${o} ?selected=${(f[key] ?? '') === o}>${o || '—'}</option>`)}
             </ve-select>`
+    }
+
+    /** A switch written `false` is not the same as one not written: it overrides the class. */
+    private setSwitch(key: keyof AppFields, value: boolean | undefined) {
+        const fields = { ...this.doc.fields }
+        if (value === undefined) delete fields[key]
+        else (fields as Record<string, unknown>)[key] = value
+        this.doc = { ...this.doc, fields }
+        this.commit()
     }
 
     private setField(key: keyof AppFields, value: string | boolean) {
@@ -320,7 +337,7 @@ export class AppEditor extends LitElement {
             ${inCards ? this.cardRow(item, path, true) : ''}
             ${inCards ? html`<div class="note">Not a destination: its entries are the card's actions.</div>` : ''}
             <div class="sub">
-                ${item.submenu.map((child, j) => this.menuItem(child, [...path, j], cards))}
+                ${(item.submenu ?? []).map((child, j) => this.menuItem(child, [...path, j], cards))}
                 <div class="adds">
                     <button @click=${() => this.addItem(path, 'link')}>+ Link</button>
                     <button @click=${() => this.addItem(path, 'action')}>+ Action</button>
@@ -381,7 +398,9 @@ export class AppEditor extends LitElement {
     }
 
     private delBtn(path: number[]) {
-        return html`<button class="del" title="Remove" @click=${() => this.removeItem(path)}>✕</button>`
+        return html`<button class="mini" title="Move up" aria-label="Move up" @click=${() => this.moveItem(path, -1)}>↑</button>
+            <button class="mini" title="Move down" aria-label="Move down" @click=${() => this.moveItem(path, 1)}>↓</button>
+            <button class="del" title="Remove" @click=${() => this.removeItem(path)}>✕</button>`
     }
 
     private setItem(path: number[], key: 'label' | 'route' | 'icon' | 'actionId', value: string) {
@@ -397,16 +416,32 @@ export class AppEditor extends LitElement {
 
     private addItem(parentPath: number[], kind: 'link' | 'action' | 'group' | 'separator') {
         const fresh: AppMenuItem =
-            kind === 'link' ? { kind: 'link', label: 'Label', route: 'route', extra: {} }
-            : kind === 'action' ? { kind: 'action', label: 'Action', actionId: 'actionId', extra: {} }
+            kind === 'link' ? this.freshLink()
+            : kind === 'action' ? { kind: 'action', label: 'Action', actionId: this.actionOptions[0]?.value ?? '', extra: {} }
             : kind === 'group' ? { kind: 'group', label: 'Group', submenu: [], extra: {} }
             : { kind: 'separator' }
         const menu = structuredClone(this.doc.menu)
         if (parentPath.length === 0) menu.push(fresh)
         else {
             const parent = this.at(menu, parentPath)
-            if (parent && parent.kind === 'group') parent.submenu.push(fresh)
+            if (parent && parent.kind === 'group') (parent.submenu ??= []).push(fresh)
         }
+        this.doc = { ...this.doc, menu }
+        this.commit()
+    }
+
+    /** A link to the first route the menu does not have yet. */
+    private freshLink(): AppMenuItem {
+        const linked = JSON.stringify(this.doc.menu)
+        const o = this.routeOptions.find((r) => !r.value.includes(':') && !linked.includes(`"${r.value}"`)) ?? this.routeOptions[0]
+        const name = o?.value.split('/').pop() ?? ''
+        return { kind: 'link', label: name ? humanize(name) : 'Link', route: o?.value ?? '', extra: {} }
+    }
+
+    /** Up or down among its siblings; past an end, into the group next to it or out of its own. */
+    private moveItem(path: number[], delta: number) {
+        const menu = structuredClone(this.doc.menu)
+        if (!moveMenuItem(menu, path, delta)) return
         this.doc = { ...this.doc, menu }
         this.commit()
     }

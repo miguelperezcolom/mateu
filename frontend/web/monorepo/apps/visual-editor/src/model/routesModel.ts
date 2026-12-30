@@ -85,13 +85,13 @@ export function parseRoutes(yaml: string): RoutesDoc {
 
 function rowToRaw(row: RouteRow): Record<string, unknown> {
     const out: Record<string, unknown> = { route: row.route ?? '' }
-    if (row.definition) out.layout = row.definition
-    if (row.viewModel) out.viewModel = row.viewModel
-    if (row.data !== undefined && row.data !== '') out.data = row.data
-    if (row.fixedParams && Object.keys(row.fixedParams).length) out.fixedParams = row.fixedParams
-    if (row.defaultParams && Object.keys(row.defaultParams).length) out.defaultParams = row.defaultParams
-    if (row.defaultChild) out.defaultChild = row.defaultChild
-    if (row.children?.length) out.children = row.children.map(rowToRaw)
+    if (row.definition !== undefined) out.layout = row.definition
+    if (row.viewModel !== undefined) out.viewModel = row.viewModel
+    if (row.data !== undefined) out.data = row.data
+    if (row.fixedParams) out.fixedParams = row.fixedParams
+    if (row.defaultParams) out.defaultParams = row.defaultParams
+    if (row.defaultChild !== undefined) out.defaultChild = row.defaultChild
+    if (row.children) out.children = row.children.map(rowToRaw)
     return { ...out, ...(row.extra ?? {}) }
 }
 
@@ -132,7 +132,7 @@ export function masterWithTabs(route: string, tabs: string[]): RouteRow {
 /** Parse a `key=value, key2=value2` string into a param map, coercing obvious booleans/numbers. */
 export function parseParams(text: string): Record<string, unknown> {
     const out: Record<string, unknown> = {}
-    for (const pair of text.split(',')) {
+    for (const pair of splitPairs(text)) {
         const eq = pair.indexOf('=')
         if (eq < 0) continue
         const key = pair.slice(0, eq).trim()
@@ -142,13 +142,40 @@ export function parseParams(text: string): Record<string, unknown> {
     return out
 }
 
+/** Split on the commas that separate pairs: not those inside a JSON value (`"a, b"`, `{…}`, `[…]`). */
+function splitPairs(text: string): string[] {
+    const out: string[] = []
+    let from = 0, depth = 0, quoted = false
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i]
+        if (quoted) { if (c === '\\') i++; else if (c === '"') quoted = false; continue }
+        // a quote opens a JSON text only where a value starts: 5" pipe is just text
+        if (c === '"' && (depth || /=\s*$/.test(text.slice(from, i)))) quoted = true
+        else if ((c === '{' || c === '[') && (depth || /=\s*$/.test(text.slice(from, i)))) depth++
+        else if ((c === '}' || c === ']') && depth) depth--
+        else if (c === ',' && !depth) { out.push(text.slice(from, i)); from = i + 1 }
+    }
+    out.push(text.slice(from))
+    return out
+}
+
 /** Render a param map back as a `key=value, …` string for editing. */
 export function formatParams(params: Record<string, unknown> | undefined): string {
     if (!params) return ''
-    return Object.entries(params).map(([k, v]) => `${k}=${v}`).join(', ')
+    return Object.entries(params).map(([k, v]) => `${k}=${formatValue(v)}`).join(', ')
+}
+
+/** A value as it is typed: plain when that reads back the same, JSON when it would not (`"1"`, a list, a comma). */
+function formatValue(v: unknown): string {
+    if (typeof v !== 'string') return JSON.stringify(v)
+    return coerce(v) === v && v === v.trim() && !v.includes(',') && !/^["{[]/.test(v) ? v : JSON.stringify(v)
 }
 
 function coerce(value: string): unknown {
+    if (value === 'null') return null
+    if (/^["{[]/.test(value)) {
+        try { return JSON.parse(value) } catch { return value }
+    }
     if (value === 'true') return true
     if (value === 'false') return false
     if (value !== '' && !isNaN(Number(value)) && /^-?\d+(\.\d+)?$/.test(value)) return Number(value)

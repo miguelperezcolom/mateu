@@ -1,7 +1,8 @@
 import { LitElement, html, css } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
 import { styleMap } from 'lit/directives/style-map.js'
-import { ComponentSpec, GROUPS, createNode } from '../model/componentSchema'
+import { ComponentSpec, GROUPS } from '../model/componentSchema'
+import { isOffered, newNode } from '../model/placing'
 import { SCHEMA } from '../model/schemaCatalog'
 import { defaultLook, thumbnailUrl, ThumbnailLook, THUMBNAIL_LOOK_LABELS } from '../model/thumbnails'
 import { NO_THUMBNAIL } from '../model/thumbnailSamples'
@@ -10,8 +11,8 @@ import { fieldOfKind, searchComponents, searchFieldKinds } from '../model/palett
 import type { PageNode } from '../model/pageModel'
 
 /**
- * The component palette (left pane), driven by the generated schema so it offers the WHOLE catalog
- * rather than a hand-kept subset. A search box finds by name, by the other names people know a component by (table,
+ * The component palette (left pane), driven by the generated schema: every component that can be placed
+ * on a page (see model/placing.ts for what cannot). A search box finds by name, by the other names people know a component by (table,
  * modal, dropdown…) and by kind of field (see model/paletteSearch.ts); entries are grouped into coarse
  * buckets. Click an entry to add it to the current selection (or the root); drag it onto the canvas
  * to drop it at a precise spot. Emits `palette-add` {node} and `ve-drag-start` {node,clientX,clientY}.
@@ -61,7 +62,7 @@ export class EditorPalette extends LitElement {
     @state() private peek?: { name: string; url: string; top: number; left: number }
 
     render() {
-        const all = [...SCHEMA.components.values()]
+        const all = [...SCHEMA.components.values()].filter((c) => isOffered(c.name))
         const matches = searchComponents(all, this.query)
         const field = SCHEMA.components.get('FormField')
         const kinds = field ? searchFieldKinds(this.query) : []
@@ -138,7 +139,7 @@ export class EditorPalette extends LitElement {
         this.peek = { name, url, left: host.right + 8, top: Math.max(8, Math.min(r.top, window.innerHeight - 320)) }
     }
 
-    private add(item: ComponentSpec) { this.addNode(createNode(item)) }
+    private add(item: ComponentSpec) { this.addNode(newNode(item)) }
 
     private addNode(node: PageNode) {
         this.dispatchEvent(new CustomEvent('palette-add', { detail: { node }, bubbles: true, composed: true }))
@@ -150,7 +151,7 @@ export class EditorPalette extends LitElement {
      * webview; pointer events behave identically across the browser and both IDE hosts. A plain click
      * (no drag) still adds via `@click`.
      */
-    private onPointerDown(e: MouseEvent, item: ComponentSpec) { this.dragNode(e, createNode(item)) }
+    private onPointerDown(e: MouseEvent, item: ComponentSpec) { this.dragNode(e, newNode(item)) }
 
     private dragNode(e: MouseEvent, node: PageNode) {
         e.preventDefault() // avoid text selection / focus steal while dragging

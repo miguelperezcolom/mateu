@@ -80,8 +80,25 @@ export function writePreservingReport(original: string | undefined, value: unkno
     }
     let out: string | undefined
     try { out = doc.toString(styleOf(original)) } catch { out = undefined }
+    if (out !== undefined) {
+        const spaced = withCommentsWhereTheyWere(original, out)
+        if (reads(spaced, value)) return { text: spaced, rewritten: false }
+    }
     if (out !== undefined && reads(out, value)) return { text: out, rewritten: false }
     return { text: stringify(value), rewritten: true }
+}
+
+/** The serializer leaves one space before a comment at the end of a line: a column of them comes back as it was. */
+function withCommentsWhereTheyWere(original: string, written: string): string {
+    const was = new Map<string, string>()
+    for (const line of original.split('\n')) {
+        const m = /^\s*(\S.*?)\s{2,}(#.*)$/.exec(line)
+        if (m) was.set(`${m[1]} ${m[2].trimEnd()}`, line.trim())
+    }
+    return was.size ? written.split('\n').map((line) => {
+        const before = was.get(line.trim())
+        return before ? line.slice(0, line.length - line.trimStart().length) + before : line
+    }).join('\n') : written
 }
 
 /** Whether `text` parses (as the editor reads a spec) to exactly `value`. */
@@ -278,6 +295,8 @@ function merge(node: Node | null | undefined, value: unknown, doc: Document, tra
     }
     if (Array.isArray(value) && isSeq(node)) {
         const old = node.items as Node[]
+        // `content: []` was only empty: what goes in it is written one per line, not in one long line
+        if (!old.length && node.flow && !inFlow && value.some(isPlainObject)) node.flow = false
         const oldJson = old.map((n) => toJs(n, doc))
         const used = new Set<number>()
         const newIds = new Set<string | undefined>(value.map(identity).filter((id) => id !== undefined))

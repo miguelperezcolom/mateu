@@ -119,7 +119,7 @@ export class MountPlay extends LitElement {
     private manifestSource?: string
 
     private loadManifest() {
-        const built = buildPlayManifest(this.files)
+        const built = buildPlayManifest(this.files, undefined, true)
         built.definitions = withPreviewImages(built.definitions, this.images)
         const manifest = JSON.stringify(built)
         // The same files arriving again (the editor re-rendering, the IDE pushing the file or image

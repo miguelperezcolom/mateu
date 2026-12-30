@@ -41,7 +41,7 @@ export interface AppFields {
 
 export type AppMenuItem =
     | { kind: 'link'; label?: string; route?: string; icon?: string; extra: Record<string, unknown> }
-    | { kind: 'group'; label?: string; submenu: AppMenuItem[]; extra: Record<string, unknown> }
+    | { kind: 'group'; label?: string; submenu?: AppMenuItem[]; extra: Record<string, unknown> }
     // A menu leaf that RUNS an action instead of navigating: a RuleLink with a single RunAction rule
     // (the unified menu-leaf `route | rule` model). Runs client-side — a declared flow or a named @Action.
     | { kind: 'action'; label?: string; actionId?: string; extra: Record<string, unknown> }
@@ -97,7 +97,7 @@ export function serializeApp(doc: AppDoc): string {
     const out: Record<string, unknown> = { type: 'AppShell' }
     for (const key of SCALARS) {
         const v = doc.fields[key]
-        if (v !== undefined && v !== '' && v !== false) out[key] = v
+        if (v !== undefined) out[key] = v // false and '' too: written, they override the @App class
     }
     if (doc.actions?.length) out.actions = doc.actions
     if (doc.menu.length) out.menu = doc.menu.map(menuItemToRaw)
@@ -111,7 +111,7 @@ function toMenuItem(raw: any): AppMenuItem {
         return { kind: 'link', label: raw.label, route: raw.route, icon: raw.icon, extra: rest(raw, ['type', 'label', 'route', 'icon']) }
     }
     if (raw?.type === 'Menu') {
-        return { kind: 'group', label: raw.label, submenu: Array.isArray(raw.submenu) ? raw.submenu.map(toMenuItem) : [], extra: rest(raw, ['type', 'label', 'submenu']) }
+        return { kind: 'group', label: raw.label, submenu: Array.isArray(raw.submenu) ? raw.submenu.map(toMenuItem) : undefined, extra: rest(raw, ['type', 'label', 'submenu']) }
     }
     if (raw?.type === 'MenuSeparator') return { kind: 'separator' }
     // A RuleLink whose single rule runs an action → an editable "action" leaf. Anything richer (RunJS,
@@ -128,20 +128,20 @@ function toMenuItem(raw: any): AppMenuItem {
 function menuItemToRaw(item: AppMenuItem): unknown {
     if (item.kind === 'link') {
         const out: Record<string, unknown> = { type: 'RouteLink' }
-        if (item.label) out.label = item.label
-        if (item.route) out.route = item.route
-        if (item.icon) out.icon = item.icon
+        if (item.label !== undefined) out.label = item.label
+        if (item.route !== undefined) out.route = item.route
+        if (item.icon !== undefined) out.icon = item.icon
         return { ...out, ...item.extra }
     }
     if (item.kind === 'group') {
         const out: Record<string, unknown> = { type: 'Menu' }
-        if (item.label) out.label = item.label
-        out.submenu = item.submenu.map(menuItemToRaw)
+        if (item.label !== undefined) out.label = item.label
+        if (item.submenu) out.submenu = item.submenu.map(menuItemToRaw)
         return { ...out, ...item.extra }
     }
     if (item.kind === 'action') {
         const out: Record<string, unknown> = { type: 'RuleLink' }
-        if (item.label) out.label = item.label
+        if (item.label !== undefined) out.label = item.label
         out.rules = [{ action: 'RunAction', actionId: item.actionId ?? '' }]
         return { ...out, ...item.extra }
     }
@@ -298,4 +298,36 @@ export function withAppExtra(doc: AppDoc, key: string, value: unknown): AppDoc {
     if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) delete appRest[key]
     else appRest[key] = value
     return { ...doc, appRest }
+}
+
+/**
+ * Moves an entry of the menu one place, in `menu` itself. Going past a group that is next to it, it
+ * goes in; past the end of its own group, it comes out. A card group's inner group stays among cards.
+ * False when it has nowhere to go.
+ */
+export function moveMenuItem(menu: AppMenuItem[], path: number[], delta: number): boolean {
+    const listAt = (p: number[]): AppMenuItem[] | undefined => p.reduce<AppMenuItem[] | undefined>((list, i) => {
+        const item = list?.[i]
+        return item?.kind === 'group' ? (item.submenu ??= []) : undefined
+    }, menu)
+    const parent = path.slice(0, -1)
+    const at = path[path.length - 1]
+    const list = listAt(parent)
+    const item = list?.[at]
+    if (!list || !item) return false
+    const beside = list[at + delta]
+    if (!beside) {
+        if (!parent.length) return false
+        const outer = listAt(parent.slice(0, -1))!
+        list.splice(at, 1)
+        outer.splice(parent[parent.length - 1] + (delta > 0 ? 1 : 0), 0, item)
+        return true
+    }
+    list.splice(at, 1)
+    if (beside.kind === 'group' && item.kind !== 'group') {
+        beside.submenu ??= []
+        if (delta > 0) beside.submenu.unshift(item)
+        else beside.submenu.push(item)
+    } else list.splice(at + delta, 0, item)
+    return true
 }
