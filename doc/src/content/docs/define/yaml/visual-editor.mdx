@@ -539,7 +539,9 @@ a browser with no IDE they change the in-browser project.
 the app. The menu (including menu entries that run a shell flow), row clicks, buttons and save landings take you where the app would, and a small
 address bar with back and forward follows along. A mount that is only YAML needs no backend: play
 expands each screen in the browser, the same way a statically deployed bundle does. A route served
-by a view model goes to the preview backend, if you have one. The width selector shows the app on a
+by a view model goes to the preview backend, if you have one. A screen with
+both a page and a view model is drawn as you are editing it, with the data and the actions of the
+running app. The width selector shows the app on a
 tablet or a phone, starting at the canvas's width.
 
 Play always runs in the **project's renderer** (a badge in its bar names it), like the canvas. With `renderer: redwood` the whole mount runs in the real Redwood app, framed like

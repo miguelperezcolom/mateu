@@ -11,6 +11,7 @@ import { buildPlayManifest, filesDeclareAccess } from '../model/playManifest'
 import { withPreviewImages, type ProjectImage } from '../model/projectImages'
 import { VIEWPORTS, ViewportId, viewportWidth } from '../model/viewport'
 import { PROJECT_RENDERER_LABELS, type ProjectRendererId } from '../model/projectSettings'
+import { playBoundPages, takeBoundPages } from './boundPages'
 import './redwood-play'
 import '../widgets/ve-select'
 
@@ -93,14 +94,19 @@ export class MountPlay extends LitElement {
 
     private get route(): string { return this.history[this.at] ?? '' }
 
+    private boundPages: ReturnType<typeof takeBoundPages> = []
+    private stopBoundPages?: () => void
+
     connectedCallback() {
         super.connectedCallback()
+        this.stopBoundPages = playBoundPages(() => this.boundPages)
         this.addEventListener('url-update-requested', this.onUrlUpdate)
         this.addEventListener('navigate-to-requested', this.onNavigateTo)
     }
 
     disconnectedCallback() {
         super.disconnectedCallback()
+        this.stopBoundPages?.()
         this.removeEventListener('url-update-requested', this.onUrlUpdate)
         this.removeEventListener('navigate-to-requested', this.onNavigateTo)
         // Leave the runtime as the editor had it: no bundle answering route loads, the canvas's catalogue.
@@ -122,9 +128,9 @@ export class MountPlay extends LitElement {
 
     private loadManifest() {
         const built = buildPlayManifest(this.files, undefined, true)
-        // the page alone has nobody behind its buttons: with the app running, the app answers for it
-        if (this.live) for (const r of built.routes.routes) if (r.viewModel) delete r.definition
         built.definitions = withPreviewImages(built.definitions, this.images)
+        // a page alone has nobody behind its buttons: with the app running, the app answers for it
+        this.boundPages = this.live ? takeBoundPages(built) : []
         const manifest = JSON.stringify(built)
         // The same files arriving again (the editor re-rendering, the IDE pushing the file or image
         // list after any VFS event) is not a change: reloading would remount the running app under
